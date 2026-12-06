@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { captureEvidencePath } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('reschedules and cancels selected publications from Queue', async ({ page }) => {
     test.setTimeout(30_000)
 
@@ -174,9 +176,9 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({ path: '/tmp/postdot-content382-narrow.png', fullPage: true })
+    await captureEvidencePath(page, { path: '/tmp/postdot-content382-narrow.png', fullPage: true })
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.screenshot({ path: '/tmp/postdot-content382-wide.png', fullPage: true })
+    await captureEvidencePath(page, { path: '/tmp/postdot-content382-wide.png', fullPage: true })
     await view.getByRole('button', { name: 'Per channel', exact: true }).click()
     await expect(groups).toHaveCount(0)
     await expect(selectionToggles).toHaveCount(3)
@@ -292,37 +294,8 @@ function publicationFixture(input: {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E queue bulk ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-queue-bulk-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-queue-bulk-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E queue bulk project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E queue bulk project ${suffix}`,
+    })
+    return projectId
 }

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
-
 const quotedUrl = 'https://x.com/postdot/status/1790000000000000001'
 
 test('quotes a channel post picked from its published posts and previews the quoted card', async ({
@@ -94,12 +94,12 @@ test('quotes a channel post picked from its published posts and previews the quo
     await page.keyboard.press('Escape')
     await expect(chip).toContainText('x.com/postdot/status')
 
-    await page.screenshot({ path: info.outputPath('quote-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'quote-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await chip.scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('quote-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'quote-mobile.png', { fullPage: true })
 
     const reopened = await openChannelOption(page, '/quoteUrl')
     await reopened.getByRole('button', { name: 'Remove quote', exact: true }).click()

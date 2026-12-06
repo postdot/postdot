@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { expect, test, type Page } from '@playwright/test'
 
 import de from '../apps/web/messages/de.json' with { type: 'json' }
@@ -7,7 +5,8 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import es from '../apps/web/messages/es.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { authenticateAsAdmin } from './support/session'
 test.use({ reducedMotion: 'reduce' })
 
 const unavailable = {
@@ -16,17 +15,7 @@ const unavailable = {
 }
 
 async function setup(page: Page) {
-    expect(
-        (
-            await page.request.post('/api/auth/sign-up/email', {
-                data: {
-                    name: 'Save retry reviewer',
-                    email: `save-retry-${randomUUID()}@example.test`,
-                    password: 'composer-retry-password',
-                },
-            })
-        ).status()
-    ).toBe(200)
+    await authenticateAsAdmin(page)
     const made = await page.request.post('/api/projects', { data: { name: 'Retry desk' } })
     expect(made.status()).toBe(201)
     const { project } = await made.json()
@@ -98,7 +87,7 @@ for (const [locale, copy, theme] of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
             ).toBe(false)
-            await page.screenshot({ path: info.outputPath(`save-error-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `save-error-${width}.png`)
         }
         expect(writes).toBe(1)
         let releaseRetry: () => void = () => {}
@@ -155,7 +144,7 @@ for (const [locale, copy, theme] of [
             await page.setViewportSize({ width, height: 900 })
             await alert.scrollIntoViewIfNeeded()
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: info.outputPath(`creation-error-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `creation-error-${width}.png`)
         }
         // Reopening restores the composition whose retry succeeded (ADR-103 §6).
         await page.reload()

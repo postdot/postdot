@@ -10,33 +10,34 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { file as mediaFile } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
+import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
 
 async function prepare(page: Page, enabled: boolean | null = true, rich = false) {
-    const signup = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Avery Morgan',
-            email: `assistant-${randomUUID()}@postdot.local`,
-            password: 'assistant-workspace-password',
-        },
+    // Assistant conversations, model choices, and memories are user-scoped, so each test
+    // uses its own account through the API.
+    await signUpFreshAccount(page, {
+        name: 'Avery Morgan',
+        email: `assistant-${randomUUID()}@postdot.local`,
+        password: 'assistant-workspace-password',
     })
-    expect(signup.ok()).toBe(true)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Field Notes Editorial', timeZone: 'UTC' },
     })
     expect(created.status()).toBe(201)
     const { project } = await created.json()
-    const channelIds: string[] = []
     const channelNames = ['Community newsletter', 'Daily.dev personal', 'Editorial updates']
     if (rich) channelNames.push('Field reports')
-    for (const name of channelNames) {
-        const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
-            data: { name },
+    const channelIds = await Promise.all(
+        channelNames.map(async name => {
+            const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
+                data: { name },
+            })
+            expect(channel.status()).toBe(201)
+            return ((await channel.json()) as { channel: { id: string } }).channel.id
         })
-        expect(channel.status()).toBe(201)
-        channelIds.push((await channel.json()).channel.id)
-    }
+    )
     const scheduled = new Date()
     scheduled.setDate(scheduled.getDate() + 1)
     const post = await page.request.post(`/api/projects/${project.id}/posts`, {
@@ -432,7 +433,7 @@ test('opens the unconfigured assistant for a member on a phone', async ({ page, 
     const administrator = await browser.newContext()
     try {
         const adminPage = await administrator.newPage()
-        await prepare(adminPage, null)
+        await authenticateAsAdmin(adminPage)
         const demote = await adminPage.request.patch(
             `/api/access/members/${access.membership.userId}`,
             {
@@ -1691,7 +1692,7 @@ test('renders mention and inline image chips in history, supports pasted images,
             await administrator.close()
         }
     }
-    await prepare(adminPage, null)
+    await authenticateAsAdmin(adminPage)
     const demote = await adminPage.request.patch(
         `/api/access/members/${access.membership.userId}`,
         { data: { role: 'member' } }

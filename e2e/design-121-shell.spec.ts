@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import { openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('keeps the workspace navigation reachable when reduced and on mobile', async ({ page }) => {
     test.setTimeout(30_000)
 
@@ -307,7 +308,7 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
     ).toBe(false)
     await expect(header).toHaveCSS('border-bottom-width', '0px')
     await expect(page.locator('[data-dashboard-frame-edge]')).toHaveCount(0)
-    await page.screenshot({ path: info.outputPath('window-scrolled.png') })
+    await captureEvidenceScreenshot(page, info, 'window-scrolled.png')
     await page.setViewportSize({ width: 1280, height: 720 })
 
     const { channels } = (await (
@@ -356,7 +357,7 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
     }))
     expect(geometry.height).toBeLessThan(geometry.lineHeight * 2)
     expect(geometry.contentWidth).toBeLessThanOrEqual(geometry.width)
-    await page.screenshot({ path: info.outputPath('intrinsic-menu.png') })
+    await captureEvidenceScreenshot(page, info, 'intrinsic-menu.png')
     await page.getByRole('menuitem', { name: 'Archive', exact: true }).click()
     await page
         .getByRole('dialog')
@@ -365,7 +366,7 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
     const message = page.locator('[data-slot="toast"]')
     await expect(message).toContainText('“Menu sizing destination” archived')
     await expect(page.getByRole('dialog', { name: 'Archive channel', exact: true })).toHaveCount(0)
-    await page.screenshot({ path: info.outputPath('action-toast.png') })
+    await captureEvidenceScreenshot(page, info, 'action-toast.png')
     await page.keyboard.press('F6')
     await message.getByRole('button', { name: 'Dismiss message', exact: true }).click()
     await expect(message).toHaveCount(0)
@@ -395,29 +396,8 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<void> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-121 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-121-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-121-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-121 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await createAuthenticatedProject(page, {
+        name: `E2E-121 project ${suffix}`,
+        navigateToOverview: true,
+    })
 }

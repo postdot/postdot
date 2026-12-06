@@ -8,7 +8,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import es from '../apps/web/messages/es.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test.use({ reducedMotion: 'reduce' })
 
 async function upload(page: Page, projectId: string, filename: string, portrait: boolean) {
@@ -197,7 +197,7 @@ for (const [locale, copy, theme, choice] of [
                 false
             )
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: info.outputPath(`identities-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `identities-${width}.png`)
         }
         // Optional references distinguish assets even if two files have the same name.
         await localMedia.nth(0).getByText(copy.composer_conflict_reference, { exact: true }).click()

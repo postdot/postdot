@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { createAuthenticatedProject } from './support/session'
 type ComputedStyleView = {
     getComputedStyle: (element: unknown) => {
         overflowX: string
@@ -79,31 +80,8 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<void> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-121 filters ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-121-filters-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-121-filters-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E-121 filters project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await createAuthenticatedProject(page, {
+        name: `E2E-121 filters project ${suffix}`,
+        navigateToOverview: true,
+    })
 }

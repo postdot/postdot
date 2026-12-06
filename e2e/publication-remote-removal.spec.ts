@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 test.use({ timezoneId: 'UTC' })
 
 /**
@@ -150,8 +150,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await expect(dialog).toContainText('The post stays in Postdot and is not moved to the trash.')
     await expect(dialog).toContainText('federated deletion is not guaranteed')
     await expect(dialog).not.toContainText('instance')
-    await dialog.screenshot({
-        path: testInfo.outputPath('remote-removal-confirmation.png'),
+    await captureEvidenceScreenshot(dialog, testInfo, 'remote-removal-confirmation.png', {
         animations: 'disabled',
     })
 
@@ -188,8 +187,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.setViewportSize({ width: 390, height: 844 })
     await review.getByRole('button', { name: 'Remove from platform' }).click()
-    await review.screenshot({
-        path: testInfo.outputPath('platform-review-mobile.png'),
+    await captureEvidenceScreenshot(review, testInfo, 'platform-review-mobile.png', {
         animations: 'disabled',
     })
     await review.getByRole('button', { name: 'I checked: it happened' }).click()
@@ -204,8 +202,7 @@ test('deletes a published post on Mastodon after confirmation and shows the remo
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: testInfo.outputPath('remote-removal-removed-mobile.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'remote-removal-removed-mobile.png', {
         animations: 'disabled',
     })
 })

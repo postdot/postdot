@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 for (const provider of ['bluesky', 'mastodon'] as const)
     test(`${provider}: reads comments on demand, retains a failed refresh, and offers no reply actions`, async ({
         page,
@@ -179,8 +179,7 @@ for (const provider of ['bluesky', 'mastodon'] as const)
             client: element.clientWidth,
         }))
         expect(width.scroll).toBeLessThanOrEqual(width.client)
-        await page.screenshot({
-            path: testInfo.outputPath(`${provider}-comments-mobile-fr.png`),
+        await captureEvidenceScreenshot(page, testInfo, `${provider}-comments-mobile-fr.png`, {
             fullPage: true,
             animations: 'disabled',
         })

@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('an instance admin can create, copy, revoke, and accept invitations', async ({
     page,
 }, testInfo) => {
@@ -59,8 +60,7 @@ test('an instance admin can create, copy, revoke, and accept invitations', async
                 await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: testInfo.outputPath(`members-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, testInfo, `members-${theme}-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -73,8 +73,7 @@ test('an instance admin can create, copy, revoke, and accept invitations', async
     await expect(page.getByText(`Invitation for ${pendingEmail}`, { exact: true })).toBeVisible()
 
     const pendingLink = await readInvitationLink(page)
-    await page.screenshot({
-        path: testInfo.outputPath('members-invitation-link.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'members-invitation-link.png', {
         fullPage: true,
     })
     expect(pendingLink).toContain('/invite?token=')
@@ -153,50 +152,12 @@ async function readInvitationLink(page: Page) {
 
 async function createAccountAndProject(page: Page, suffix: string) {
     const email = `e2e-132-admin-${suffix}@postdot.local`
-    const projectName = `E2E-132 access project ${suffix}`
-
-    await page.goto('/setup')
-    if (page.url().endsWith('/setup')) {
-        await page.getByLabel('Name', { exact: true }).fill(`E2E-132 admin ${suffix}`)
-        await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
-        await page.getByLabel('Password', { exact: true }).fill('e2e-132-admin-password')
-        await Promise.all([
-            page.waitForResponse(
-                response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-            ),
-            page.getByRole('button', { name: 'Create account', exact: true }).click(),
-        ])
-        await page.goto('/dashboard?projectId=none')
-        await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-        await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-        await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-        await page.getByRole('textbox', { name: 'Name', exact: true }).fill(projectName)
-        await page
-            .locator('form')
-            .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-            .getByRole('button', { name: 'Create project', exact: true })
-            .click()
-    } else {
-        const response = await page.request.post('/api/auth/sign-up/email', {
-            data: {
-                email,
-                name: `E2E-132 admin ${suffix}`,
-                password: 'e2e-132-admin-password',
-            },
-        })
-        expect(response.status()).toBe(200)
-        const projectResponse = await page.request.post('/api/projects', {
-            data: { name: projectName },
-        })
-        expect(projectResponse.status()).toBe(201)
-        const projectBody = (await projectResponse.json()) as { project: { id: string } }
-        await page.goto(`/dashboard/projects/${projectBody.project.id}/overview`)
-    }
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return { email, projectId: match[1] }
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        accountName: `E2E-132 admin ${suffix}`,
+        email,
+        password: 'e2e-132-admin-password',
+        name: `E2E-132 access project ${suffix}`,
+    })
+    return { email, projectId }
 }

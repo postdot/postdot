@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-
 import { expect, test, type Page, type Request, type Response } from '@playwright/test'
 
 import { composerText } from './support/post-editor'
+import { authenticateAsAdmin } from './support/session'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -73,16 +72,7 @@ test('opening a post loads only its own publications instead of the project list
     page,
 }) => {
     test.setTimeout(120_000)
-    const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    const account = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Morgan Lee',
-            email: `morgan-${suffix}@postdot.local`,
-            password: 'broadcast-password',
-        },
-    })
-    expect(account.ok()).toBe(true)
+    await authenticateAsAdmin(page)
 
     const created = await page.request.post('/api/projects', {
         data: { name: 'High volume editorial', timeZone: 'UTC' },

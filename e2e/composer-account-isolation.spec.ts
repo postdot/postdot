@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { accounts, login } from './composer-account-fixture'
 import { signOut } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test('separates local recovery for two authors sharing a project and restores the original author', async ({
     page,
 }, info) => {
@@ -36,7 +36,7 @@ test('separates local recovery for two authors sharing a project and restores th
         await login(page, data.memberEmail, data.password)
         await page.goto(data.url)
         await expect(form).toHaveAttribute('aria-busy', 'false')
-        await page.screenshot({ path: info.outputPath('second-author-composer.png') })
+        await captureEvidenceScreenshot(page, info, 'second-author-composer.png')
         await expect(page.locator('[data-new-publication-restored]')).toHaveCount(0)
         await expect(page.locator('[data-composer-conflict]')).toHaveCount(0)
         await expect(page.getByRole('textbox', { name: 'Content', exact: true })).toHaveText('')
@@ -360,13 +360,13 @@ test('keeps a pending local recovery when discard detects an account change', as
         await expect(form).toHaveAttribute('inert', '')
         // Capture the settled channel rail after the recovery dialog changes page geometry.
         await expect(page.locator('[data-channel-selected]')).toHaveCSS('transform', 'none')
-        await page.screenshot({ path: info.outputPath('account-changed-desktop.png') })
+        await captureEvidenceScreenshot(page, info, 'account-changed-desktop.png')
         await page.setViewportSize({ width: 390, height: 844 })
         await expect(page.locator('[data-channel-selected]')).toHaveCSS('transform', 'none')
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
             true
         )
-        await page.screenshot({ path: info.outputPath('account-changed-mobile.png') })
+        await captureEvidenceScreenshot(page, info, 'account-changed-mobile.png')
         const key = `postdot:publication-composer:v1:${encodeURIComponent(data.project.id)}:user:${encodeURIComponent(data.owner.id)}`
         await expect
             .poll(() =>

@@ -9,7 +9,8 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { calendarLocales } from '../packages/ui/src/components/calendar'
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 type TestEventSourceController = {
     readonly url: string
     readonly withCredentials: boolean
@@ -511,7 +512,7 @@ test('keeps operational labels localized without changing custom notification co
         expect(readBounds!.height).toBeGreaterThanOrEqual(minimumTarget)
         expect(archiveBounds!.width).toBeGreaterThanOrEqual(minimumTarget)
         expect(archiveBounds!.x).toBeGreaterThanOrEqual(readBounds!.x + readBounds!.width + 4)
-        await page.screenshot({ path: testInfo.outputPath(`notifications-${locale}.png`) })
+        await captureEvidenceScreenshot(page, testInfo, `notifications-${locale}.png`)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         expect(
             await page.locator('body').evaluate(element => element.scrollWidth <= window.innerWidth)
@@ -877,9 +878,11 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                     .locator('body')
                     .evaluate(element => element.scrollWidth <= window.innerWidth)
             ).toBe(true)
-            await page.screenshot({
-                path: testInfo.outputPath(`notification-groups-${locale}-${width}-${theme}.png`),
-            })
+            await captureEvidenceScreenshot(
+                page,
+                testInfo,
+                `notification-groups-${locale}-${width}-${theme}.png`
+            )
             await page.keyboard.press('Escape')
         }
     }
@@ -1080,7 +1083,7 @@ test('opens notification subjects without acknowledgement and handles unavailabl
         await expect(page).toHaveURL(/\/overview$/)
         expect(mutations).toBe(0)
     }
-    await page.screenshot({ path: testInfo.outputPath('notification-unavailable-mobile.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'notification-unavailable-mobile.png')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.keyboard.press('Escape')
     await switchTheme(page, 'dark')
@@ -1088,7 +1091,7 @@ test('opens notification subjects without acknowledgement and handles unavailabl
     mode = 'forbidden'
     await subject.click()
     await expect(page.getByRole('alert')).toHaveText(en.notifications_subject_unavailable)
-    await page.screenshot({ path: testInfo.outputPath('notification-unavailable-dark-mobile.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'notification-unavailable-dark-mobile.png')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     mode = 'race'
     editorRequests = 0
@@ -1102,44 +1105,13 @@ test('opens notification subjects without acknowledgement and handles unavailabl
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E realtime ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-realtime-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-realtime-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E realtime project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        name: `E2E realtime project ${suffix}`,
+        navigateToOverview: true,
+    })
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    return projectIdFromUrl(page.url())
-}
-
-function projectIdFromUrl(value: string): string {
-    const match = new URL(value).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${value}`)
-    }
-
-    return match[1]
+    return projectId
 }
 
 function calendarLabel(value: string | ((argument: undefined) => string) | undefined): string {

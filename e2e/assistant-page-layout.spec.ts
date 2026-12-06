@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { authenticateAsAdmin } from './support/session'
 
 // Pages beside the Assistant respond to the width they actually get (container queries on the
 // page column), so a page next to the open pane must lay out like it does on a narrow screen.
@@ -17,31 +17,25 @@ type Fixture = {
 }
 
 async function prepare(page: Page): Promise<Fixture> {
-    const signup = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Avery Morgan',
-            email: `layout-${randomUUID()}@postdot.local`,
-            password: 'assistant-layout-password',
-        },
-    })
-    expect(signup.ok()).toBe(true)
+    await authenticateAsAdmin(page)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Field Notes Editorial and Community Programme', timeZone: 'UTC' },
     })
     expect(created.status()).toBe(201)
     const { project } = await created.json()
-    const channelIds: string[] = []
-    for (const name of [
-        'Community newsletter for regional editors',
-        'Daily.dev personal account',
-        'Editorial updates and announcements',
-    ]) {
-        const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
-            data: { name },
+    const channelIds = await Promise.all(
+        [
+            'Community newsletter for regional editors',
+            'Daily.dev personal account',
+            'Editorial updates and announcements',
+        ].map(async name => {
+            const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
+                data: { name },
+            })
+            expect(channel.status()).toBe(201)
+            return ((await channel.json()) as { channel: { id: string } }).channel.id
         })
-        expect(channel.status()).toBe(201)
-        channelIds.push((await channel.json()).channel.id)
-    }
+    )
     async function createPost(title: string, scheduledAt: number | null) {
         const response = await page.request.post(`/api/projects/${project.id}/posts`, {
             data: {
@@ -61,13 +55,15 @@ async function prepare(page: Page): Promise<Fixture> {
         return response.json()
     }
     const tomorrow = Date.now() + 86_400_000
-    const scheduled = await createPost(
-        'December field notes, community events and the regional editors meeting',
-        tomorrow
-    )
-    await createPost('Draft without a time for the January programme', null)
-    // A manual publication whose time has passed is due by hand: the fourth summary figure.
-    await createPost('Regional editors meeting notes to publish by hand', Date.now() + 2_000)
+    const [scheduled] = await Promise.all([
+        createPost(
+            'December field notes, community events and the regional editors meeting',
+            tomorrow
+        ),
+        createPost('Draft without a time for the January programme', null),
+        // A manual publication whose time has passed is due by hand: the fourth summary figure.
+        createPost('Regional editors meeting notes to publish by hand', Date.now() + 2_000),
+    ])
     await page.route('**/api/assistant', route =>
         route.fulfill({ json: { enabled: true, hasConversation: true } })
     )
@@ -136,6 +132,7 @@ async function horizontalOverflow(page: Page) {
 
 async function capture(page: Page, width: number, name: string) {
     if (!screenshots) return
+    await page.waitForLoadState('networkidle')
     await page.evaluate(async () => document.fonts.ready.then(() => undefined))
     await page.screenshot({ path: join(screenshots, `${width}-${name}.png`) })
 }
@@ -172,7 +169,9 @@ for (const width of [1280, 1440]) {
                 await page.goto(path)
                 await expect(page.locator('[data-dashboard-scroll] h1').first()).toBeVisible()
                 await openPane(page)
-                await page.waitForLoadState('networkidle')
+                await expect(
+                    page.locator('[data-dashboard-scroll] [data-slot="skeleton"]')
+                ).toHaveCount(0)
                 await capture(page, width, name)
                 expect(await horizontalOverflow(page), name).toEqual([])
             })

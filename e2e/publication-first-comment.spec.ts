@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 for (const provider of ['bluesky', 'mastodon'] as const) {
     test(`${provider}: explicitly enables one first comment, retains local edits across a concurrent change and cancels without publishing`, async ({
         page,
@@ -93,8 +93,7 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
         await conflict
         await expect(text).toHaveValue('My unsaved edit must survive.')
         await expect(section).toContainText('Another editor saved this.')
-        await section.screenshot({
-            path: info.outputPath('first-comment-concurrent-desktop-en.png'),
+        await captureEvidenceScreenshot(section, info, 'first-comment-concurrent-desktop-en.png', {
             animations: 'disabled',
         })
         await page.setViewportSize({ width: 390, height: 844 })
@@ -109,8 +108,7 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
         expect(
             await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
         ).toBe(true)
-        await section.screenshot({
-            path: info.outputPath('first-comment-concurrent-mobile-fr.png'),
+        await captureEvidenceScreenshot(section, info, 'first-comment-concurrent-mobile-fr.png', {
             animations: 'disabled',
         })
         await section

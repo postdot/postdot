@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
 import { expect, test, type Page, type BrowserContext } from '@playwright/test'
@@ -6,19 +5,10 @@ import { expect, test, type Page, type BrowserContext } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { authenticateAsAdmin } from './support/session'
 async function setup(page: Page, context: BrowserContext) {
-    expect(
-        (
-            await page.request.post('/api/auth/sign-up/email', {
-                data: {
-                    name: 'Concurrent composer reviewer',
-                    email: `concurrent-${randomUUID()}@example.test`,
-                    password: 'concurrent-composer-password',
-                },
-            })
-        ).status()
-    ).toBe(200)
+    await authenticateAsAdmin(page)
     const made = await page.request.post('/api/projects', { data: { name: 'Concurrent desk' } })
     expect(made.status()).toBe(201)
     const { project } = await made.json()
@@ -118,7 +108,7 @@ for (const [locale, copy, theme] of [
                     await other.evaluate(() => document.documentElement.scrollWidth > innerWidth)
                 ).toBe(false)
                 expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
-                await other.screenshot({ path: info.outputPath(`comparison-${width}.png`) })
+                await captureEvidenceScreenshot(other, info, `comparison-${width}.png`)
             }
             const downloading = other.waitForEvent('download')
             await comparison

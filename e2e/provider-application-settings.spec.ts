@@ -8,7 +8,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 const DIALOG_SELECTOR = '[role="alertdialog"], [role="dialog"]:not([data-slot="toast"])'
 
 async function maybeScreenshot(page: Page, filename: string) {
@@ -138,7 +138,7 @@ test('turns X quote posts on for an X application and keeps them off by default'
     await quotes.click()
     await meteredReads.click()
     await expect(quotes).toBeChecked()
-    await page.screenshot({ path: info.outputPath('x-quote-posts.png') })
+    await captureEvidenceScreenshot(page, info, 'x-quote-posts.png')
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const stored = async () =>
@@ -260,13 +260,13 @@ test('keeps publisher application configuration in a focused and recoverable for
                 await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: testInfo.outputPath(`oauth-list-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, testInfo, `oauth-list-${theme}-${width}.png`)
             await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
             await expect(
                 dialog.getByLabel(en.provider_apps_client_secret, { exact: true })
             ).toHaveValue('')
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: testInfo.outputPath(`oauth-form-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, testInfo, `oauth-form-${theme}-${width}.png`)
             await page.keyboard.press('Escape')
             await expect(dialog).toHaveCount(0)
             await expect(
@@ -287,7 +287,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     await page.getByRole('button', { name: fr.provider_apps_new, exact: true }).click()
     await expect(dialog.getByLabel(fr.provider_apps_client_secret, { exact: true })).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: testInfo.outputPath('oauth-form-fr-mobile.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'oauth-form-fr-mobile.png')
 })
 
 test('confirms before disabling an active platform application and shows channel impact', async ({

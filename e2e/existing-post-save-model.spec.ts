@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { switchTheme } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText } from './support/post-editor'
-
+import { authenticateAsAdmin } from './support/session'
 test.use({ timezoneId: 'UTC' })
 
 test('keeps scheduled changes visible and saves drafts while editing', async ({
@@ -13,15 +14,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
 }, info) => {
     test.setTimeout(90_000)
     const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    const account = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Riley Chen',
-            email: `riley-${suffix}@postdot.local`,
-            password: 'broadcast-password',
-        },
-    })
-    expect(account.ok()).toBe(true)
+    await authenticateAsAdmin(page)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Launch communications', timeZone: 'UTC' },
     })
@@ -134,7 +127,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
             await switchTheme(page, theme)
             await page.evaluate(() => window.scrollTo(0, 0))
             await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()
-            await page.screenshot({ path: info.outputPath(`existing-post-${width}-${theme}.png`) })
+            await captureEvidenceScreenshot(page, info, `existing-post-${width}-${theme}.png`)
         }
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         await expect(bar.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport()

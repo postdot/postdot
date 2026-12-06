@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('a workspace invitation joins the selected group and unlocks its project access', async ({
     page,
 }, testInfo) => {
@@ -100,7 +101,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         'Editors'
     )
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: testInfo.outputPath('workspace-invite-error.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'workspace-invite-error.png')
     await page.unroute(invitationEndpoint)
     await inviteDialog.getByRole('button', { name: 'Send invite', exact: true }).click()
 
@@ -122,8 +123,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
                 await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: testInfo.outputPath(`workspace-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, testInfo, `workspace-${theme}-${width}.png`, {
                 fullPage: true,
             })
             await page.getByRole('tab', { name: 'Groups', exact: true }).click()
@@ -135,8 +135,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
                 await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: testInfo.outputPath(`groups-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, testInfo, `groups-${theme}-${width}.png`, {
                 fullPage: true,
             })
             await page.getByRole('tab', { name: 'Members', exact: true }).click()
@@ -148,7 +147,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         .click()
     await expect(inviteDialog).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: testInfo.outputPath('workspace-mobile-invite.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'workspace-mobile-invite.png')
     await page.keyboard.press('Escape')
     await expect(inviteDialog).toHaveCount(0)
     await expect(
@@ -207,8 +206,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
         await page.getByRole('tab', { name: 'Groups', exact: true }).click()
         const refreshedEditorsGroup = page.getByRole('article', { name: 'Editors', exact: true })
         await expect(refreshedEditorsGroup.getByText(memberName, { exact: true })).toBeVisible()
-        await page.screenshot({
-            path: testInfo.outputPath('workspace-populated-members.png'),
+        await captureEvidenceScreenshot(page, testInfo, 'workspace-populated-members.png', {
             fullPage: true,
         })
         await refreshedEditorsGroup
@@ -251,36 +249,13 @@ test('a workspace invitation joins the selected group and unlocks its project ac
 })
 
 async function createAccountAndProject(page: Page, suffix: string) {
-    const email = `e2e-135-owner-${suffix}@postdot.local`
     const projectName = `E2E-135 project ${suffix}`
-
-    await page.goto('/setup')
-    await expect(page).toHaveURL(/\/setup$/)
-    await page.getByLabel('Name', { exact: true }).fill(`E2E-135 owner ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-135-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(projectName)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return { projectId: match[1], projectName }
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        accountName: `E2E-135 owner ${suffix}`,
+        email: `e2e-135-owner-${suffix}@postdot.local`,
+        password: 'e2e-135-owner-password',
+        name: projectName,
+    })
+    return { projectId, projectName }
 }

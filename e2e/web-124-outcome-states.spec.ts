@@ -6,7 +6,8 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('keeps failed and ambiguous publications legible across queue and overview', async ({
     page,
 }) => {
@@ -393,11 +394,11 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(cards).toHaveCount(3)
         await page.reload()
         await expect(cards).toHaveCount(3)
-        await page.screenshot({
-            path: testInfo.outputPath(
-                `queue-${variant.locale}-${variant.theme}-${variant.width}.png`
-            ),
-        })
+        await captureEvidenceScreenshot(
+            page,
+            testInfo,
+            `queue-${variant.locale}-${variant.theme}-${variant.width}.png`
+        )
         for (const [index, action] of [
             [0, 'record-published'],
             [1, 'retry'],
@@ -422,11 +423,11 @@ test('reviews mixed operational work across responsive locale and theme combinat
             expect(header.titleBelow).toBe(true)
             await assertNoOverflow(page)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: testInfo.outputPath(
-                    `detail-${index}-${variant.locale}-${variant.theme}-${variant.width}.png`
-                ),
-            })
+            await captureEvidenceScreenshot(
+                page,
+                testInfo,
+                `detail-${index}-${variant.locale}-${variant.theme}-${variant.width}.png`
+            )
             const back = page.getByRole('link', { name: copy.editor_back_to_queue, exact: true })
             await back.focus()
             await page.keyboard.press('Enter')
@@ -438,11 +439,11 @@ test('reviews mixed operational work across responsive locale and theme combinat
             await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
         await assertNoOverflow(page)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({
-            path: testInfo.outputPath(
-                `overview-${variant.locale}-${variant.theme}-${variant.width}.png`
-            ),
-        })
+        await captureEvidenceScreenshot(
+            page,
+            testInfo,
+            `overview-${variant.locale}-${variant.theme}-${variant.width}.png`
+        )
     }
     await page.unrouteAll({ behavior: 'wait' })
 })
@@ -559,9 +560,11 @@ test('keeps draft content truthful in destination-specific preview compositions'
                 backgrounds.push(
                     await preview.evaluate(element => getComputedStyle(element).backgroundColor)
                 )
-                await preview.screenshot({
-                    path: testInfo.outputPath(`preview-${profileId}-${theme}.png`),
-                })
+                await captureEvidenceScreenshot(
+                    preview,
+                    testInfo,
+                    `preview-${profileId}-${theme}.png`
+                )
             }
             expect(backgrounds[0]).not.toBe(backgrounds[1])
         }
@@ -570,9 +573,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
             await page.setViewportSize({ width, height: 900 })
             await assertNoOverflow(page)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await preview.screenshot({
-                path: testInfo.outputPath(`preview-${profileId}-${width}.png`),
-            })
+            await captureEvidenceScreenshot(preview, testInfo, `preview-${profileId}-${width}.png`)
         }
         await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
         await expect(
@@ -594,9 +595,11 @@ test('keeps draft content truthful in destination-specific preview compositions'
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 })
         await assertNoOverflow(page)
-        await messagePreview.screenshot({
-            path: testInfo.outputPath(`preview-discord-rich-${width}.png`),
-        })
+        await captureEvidenceScreenshot(
+            messagePreview,
+            testInfo,
+            `preview-discord-rich-${width}.png`
+        )
     }
     await switchTheme(page, 'light')
     await expect(page.locator('html')).toHaveClass(/\blight\b/)
@@ -605,9 +608,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
             .locator('del')
             .evaluate(element => getComputedStyle(element).textDecorationLine)
     ).toBe('line-through')
-    await messagePreview.screenshot({
-        path: testInfo.outputPath('preview-discord-rich-light-390.png'),
-    })
+    await captureEvidenceScreenshot(messagePreview, testInfo, 'preview-discord-rich-light-390.png')
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
     const source = page.getByRole('textbox', {
         name: en.publication_new_source_content,
@@ -636,9 +637,11 @@ test('keeps draft content truthful in destination-specific preview compositions'
                 normal: Number.parseFloat(getComputedStyle(element.querySelector('p')!).fontSize),
             }))
             expect(sizes.small).toBeLessThan(sizes.normal)
-            await messagePreview.screenshot({
-                path: testInfo.outputPath(`preview-discord-native-${theme}-${width}.png`),
-            })
+            await captureEvidenceScreenshot(
+                messagePreview,
+                testInfo,
+                `preview-discord-native-${theme}-${width}.png`
+            )
         }
     }
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
@@ -662,9 +665,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
     await expect(spoilers.nth(1).getByText('Second', { exact: true })).toBeVisible()
     await expect(spoilers.nth(1)).toHaveAccessibleName(`Second ${en.publication_spoiler_hide}`)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await messagePreview.screenshot({
-        path: testInfo.outputPath('preview-discord-spoilers-390.png'),
-    })
+    await captureEvidenceScreenshot(messagePreview, testInfo, 'preview-discord-spoilers-390.png')
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
     await expect(source).toHaveText('Before ||**Secret**|| and ||Second|| after `||literal||`')
     await source.fill('Before ||**Secret**|| and ||Second|| after `||literal||` updated')
@@ -779,9 +780,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
         expect(gridBounds.width / gridBounds.height).toBeGreaterThan(1.8)
         expect(gridBounds.width / gridBounds.height).toBeLessThan(2.2)
         await assertNoOverflow(page)
-        await mosaic.screenshot({
-            path: testInfo.outputPath(`preview-bluesky-mosaic-${width}.png`),
-        })
+        await captureEvidenceScreenshot(mosaic, testInfo, `preview-bluesky-mosaic-${width}.png`)
     }
     const previewIds = await mosaicGrid
         .locator('img')
@@ -808,9 +807,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
         socialBackgrounds.push(
             await mosaic.evaluate(element => getComputedStyle(element).backgroundColor)
         )
-        await mosaic.screenshot({
-            path: testInfo.outputPath(`preview-bluesky-mosaic-${theme}.png`),
-        })
+        await captureEvidenceScreenshot(mosaic, testInfo, `preview-bluesky-mosaic-${theme}.png`)
     }
     expect(socialBackgrounds[0]).not.toBe(socialBackgrounds[1])
     for (const profileId of ['x', 'mastodon']) {
@@ -975,9 +972,7 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
                     .locator('[data-dashboard-scroll]')
                     .evaluate(element => element.scrollWidth <= element.clientWidth)
             ).toBe(true)
-            await page.screenshot({
-                path: testInfo.outputPath(`performance-${theme}-${width}.png`),
-            })
+            await captureEvidenceScreenshot(page, testInfo, `performance-${theme}-${width}.png`)
         }
     }
     await openLanguageMenu(page)
@@ -986,36 +981,10 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-124 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-124-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-124-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-124 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E-124 project ${suffix}`,
+    })
+    return projectId
 }
 
 test('keeps manual channel images compact without internal scrolling', async ({ page }, info) => {
@@ -1063,7 +1032,7 @@ test('keeps manual channel images compact without internal scrolling', async ({ 
         if (width === 1280) expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(settings!.y)
         else expect(settings!.y + settings!.height).toBeLessThanOrEqual(bounds!.y)
         await assertNoOverflow(page)
-        await page.screenshot({ path: info.outputPath(`manual-preview-layout-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `manual-preview-layout-${width}.png`)
     }
 })
 
@@ -1140,7 +1109,7 @@ test('keeps article images compact and clear of delivery settings', async ({ pag
             )
         }
         await assertNoOverflow(page)
-        await page.screenshot({ path: info.outputPath(`article-preview-layout-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `article-preview-layout-${width}.png`)
         await page.getByRole('button', { name: 'View article-0.png', exact: true }).click()
         const viewer = page.locator('[data-media-viewer="true"]')
         const descriptionField = viewer.getByRole('textbox', {
@@ -1168,7 +1137,7 @@ test('keeps article images compact and clear of delivery settings', async ({ pag
             'First image at sunset'
         )
         await assertNoOverflow(page)
-        await page.screenshot({ path: info.outputPath(`article-description-editor-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `article-description-editor-${width}.png`)
         await viewer.locator('[data-media-viewer-close]').click()
         await expect(viewer).toHaveCount(0)
         await expect(page.locator('[data-publication-preview-media] img').first()).toHaveAttribute(

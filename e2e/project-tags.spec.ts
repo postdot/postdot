@@ -4,23 +4,14 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
 import { composerText } from './support/post-editor'
+import { createAuthenticatedProject } from './support/session'
 
 async function createProject(page: Page) {
-    const suffix = randomUUID().slice(0, 8)
-    const signup = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Tag workflow operator',
-            email: `tags-${suffix}@postdot.local`,
-            password: 'tags-local-fixture-password',
-        },
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `Tag workflow ${randomUUID().slice(0, 8)}`,
+        timeZone: 'UTC',
     })
-    expect(signup.status()).toBe(200)
-    const response = await page.request.post('/api/projects', {
-        data: { name: `Tag workflow ${suffix}`, timeZone: 'UTC' },
-    })
-    expect(response.status()).toBe(201)
-    const { project } = (await response.json()) as { project: { id: string } }
-    return project.id
+    return projectId
 }
 
 test('creates tags without losing composition and synchronizes archived assignments', async ({

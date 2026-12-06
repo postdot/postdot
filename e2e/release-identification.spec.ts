@@ -7,7 +7,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import type { ReleaseIdentity } from '../apps/web/src/lib/release-identity'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 const studio: ReleaseIdentity =
     process.env.POSTDOT_E2E_PRODUCTION_WEB === 'true'
         ? JSON.parse(
@@ -75,9 +75,7 @@ for (const [locale, messages] of [
                 expect(
                     await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
                 ).toBe(false)
-                await section.screenshot({
-                    path: testInfo.outputPath(`release-${state}-${width}.png`),
-                })
+                await captureEvidenceScreenshot(section, testInfo, `release-${state}-${width}.png`)
             }
         }
         await assertStudio()

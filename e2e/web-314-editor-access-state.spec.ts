@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 
+import { createAuthenticatedProject, signUpAndAcceptInvitation } from './support/session'
+
 // WEB-314 is a bounded first implementation on the publication editor page.
 // These specs prove suspension, late-response quarantine, and confirmation
 // into a concurrent conflict. Queue, calendar, channels, media, approvals,
@@ -783,72 +785,20 @@ async function createProjectInvitation(page: Page, projectId: string, email: str
 async function acceptProjectInvitation(
     page: Page,
     invitation: { id: string; organizationId: string },
-    projectId: string,
+    _projectId: string,
     email: string,
     name: string,
     password: string
 ) {
-    await page.goto(
-        `/invite?invitationId=${invitation.id}&organizationId=${invitation.organizationId}&projectId=${projectId}`
-    )
-    await expect(page).toHaveURL(/\/login\?continue=/)
-    await page.getByRole('button', { name: 'Create an account instead' }).click()
-    await page.getByLabel('Name', { exact: true }).fill(name)
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByLabel('Password', { exact: true }).fill(password)
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await expect(page).toHaveURL(/\/invite\?invitationId=/)
-    await expect(
-        page.getByRole('heading', { name: 'Project invitation', exact: true })
-    ).toBeVisible()
-    await page.getByRole('button', { name: 'Join project', exact: true }).click()
-    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/[^/]+/overview$`))
+    await signUpAndAcceptInvitation(page, invitation.id, { email, name, password })
 }
 
 async function createAccountAndProject(page: Page, suffix: string) {
-    const email = `e2e-314-owner-${suffix}@postdot.local`
-
-    await page.goto('/setup')
-    await expect(page).toHaveURL(/\/setup$/)
-    await page.getByLabel('Name', { exact: true }).fill(`E2E-314 owner ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-314-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    // Keep invitation fixtures independent of accounts accumulated by other specs.
-    // The shared workspace can legitimately reach the provider's membership limit.
-    const workspaceResponse = await page.request.post('/api/workspaces', {
-        data: { name: `E2E-314 workspace ${suffix}` },
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshWorkspaceName: `E2E-314 workspace ${suffix}`,
+        name: `E2E-314 ${suffix}`,
     })
-    expect(workspaceResponse.status()).toBe(201)
-    const { workspace } = (await workspaceResponse.json()) as { workspace: { id: string } }
-    await page.goto(`/dashboard?workspaceId=${workspace.id}&projectId=none`)
-    await expect(page).toHaveURL(/\/dashboard\?workspaceId=[^&]+&projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-314 ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return { projectId: match[1] }
+    return { projectId }
 }
 
 test('defers the editor reread after confirmation and starts nothing first', async ({ page }) => {

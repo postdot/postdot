@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 const resetSubject = 'Reset your Postdot password'
 
 test('requests and completes a password reset through the configured mail relay', async ({
@@ -341,7 +342,7 @@ test('configures SMTP in administration and sends a real test without exposing c
     await expect(
         page.getByRole('button', { name: 'Send me a test email', exact: true })
     ).toHaveCount(0)
-    await page.screenshot({ path: testInfo.outputPath('smtp-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'smtp-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByLabel('SMTP server', { exact: true })).toHaveCount(0)
     await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()
@@ -350,7 +351,7 @@ test('configures SMTP in administration and sends a real test without exposing c
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({ path: testInfo.outputPath('smtp-narrow.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'smtp-narrow.png', { fullPage: true })
     await page.getByRole('button', { name: 'Save', exact: true }).scrollIntoViewIfNeeded()
-    await page.screenshot({ path: testInfo.outputPath('smtp-narrow-fields.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'smtp-narrow-fields.png', { fullPage: true })
 })

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 const png = readFileSync(new URL('./fixtures/identity.png', import.meta.url))
 
 test('uploads a project image and uses a channel website favicon throughout Studio', async ({
@@ -170,7 +170,7 @@ test('uploads a project image and uses a channel website favicon throughout Stud
         await switchTheme(page, theme)
         for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 900 })
-            await page.screenshot({ path: info.outputPath(`image-settings-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `image-settings-${theme}-${width}.png`)
         }
     }
     await workspaceSection
@@ -196,7 +196,7 @@ test('uploads a project image and uses a channel website favicon throughout Stud
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
             ).toBe(true)
-            await page.screenshot({ path: info.outputPath(`identity-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `identity-${theme}-${width}.png`)
         }
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

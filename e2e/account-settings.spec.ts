@@ -6,7 +6,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test('edits personal identity and safely changes the password across settings layouts', async ({
     page,
 }, testInfo) => {
@@ -98,9 +98,11 @@ test('edits personal identity and safely changes the password across settings la
             for (const width of [1280, 820, 390]) {
                 await page.setViewportSize({ width, height: 844 })
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-                await page.screenshot({
-                    path: testInfo.outputPath(`account-${locale}-${theme}-${width}.png`),
-                })
+                await captureEvidenceScreenshot(
+                    page,
+                    testInfo,
+                    `account-${locale}-${theme}-${width}.png`
+                )
                 await page
                     .getByRole('button', { name: copy.account_change_password, exact: true })
                     .click()
@@ -129,9 +131,11 @@ test('edits personal identity and safely changes the password across settings la
                     .click()
                 await expect(currentField).toHaveAttribute('type', 'password')
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-                await page.screenshot({
-                    path: testInfo.outputPath(`password-${locale}-${theme}-${width}.png`),
-                })
+                await captureEvidenceScreenshot(
+                    page,
+                    testInfo,
+                    `password-${locale}-${theme}-${width}.png`
+                )
                 await dialog.getByRole('button', { name: copy.common_close, exact: true }).click()
                 await expect(dialog).toHaveCount(0)
             }

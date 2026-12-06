@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { accounts } from './composer-account-fixture'
 import { openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test('copies a canonical internal link from Queue and publication details', async ({ page }) => {
     const fixture = await accounts(page)
     try {
@@ -134,7 +134,7 @@ test('readers can copy manually when clipboard permission is denied, in French',
         await expect(input).toHaveValue(new URL(path, reader.url()).href)
         await expect(input).toHaveJSProperty('readOnly', true)
         await expect(input).toBeFocused()
-        await reader.screenshot({ path: testInfo.outputPath('manual-copy-fr.png') })
+        await captureEvidenceScreenshot(reader, testInfo, 'manual-copy-fr.png')
         // The footer button; the corner one has the same name but no visible text.
         await dialog
             .getByRole('button', { name: 'Fermer', exact: true }) // cspell:disable-line

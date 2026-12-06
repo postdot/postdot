@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { composerText } from './support/post-editor'
+import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -12,15 +13,11 @@ test.use({ timezoneId: 'UTC' })
 test('moves posts to the trash, restores them and deletes them permanently', async ({ page }) => {
     test.setTimeout(120_000)
     const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    const account = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Morgan Ellis',
-            email: `morgan-trash-${suffix}@postdot.local`,
-            password: 'broadcast-password',
-        },
+    await signUpFreshAccount(page, {
+        name: 'Morgan Ellis',
+        email: `morgan-trash-${suffix}@postdot.local`,
+        password: 'broadcast-password',
     })
-    expect(account.ok()).toBe(true)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Spring campaign', timeZone: 'UTC' },
     })
@@ -132,16 +129,7 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
 })
 
 test('lets owners open published post removal to editors', async ({ page }) => {
-    const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    const account = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Sam Porter',
-            email: `sam-policy-${suffix}@postdot.local`,
-            password: 'broadcast-password',
-        },
-    })
-    expect(account.ok()).toBe(true)
+    await authenticateAsAdmin(page)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Policy project', timeZone: 'UTC' },
     })

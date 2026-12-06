@@ -4,7 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 interface EditableProfile {
     contentSchema: { properties: { body: { maxLength: number } } }
     fieldBindings: { id: string }[]
@@ -143,7 +144,7 @@ test('explains profile errors by field and preserves work until a valid draft is
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(alert).toBeVisible()
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-    await page.screenshot({ path: info.outputPath('profile-validation-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'profile-validation-mobile.png')
     await page.setViewportSize({ width: 1280, height: 900 })
 
     // Editing the definition clears the stale diagnostic.
@@ -233,29 +234,8 @@ function bodyMaximum(scope: Locator): Locator {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<void> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-142 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-142-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-142-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-142 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await createAuthenticatedProject(page, {
+        name: `E2E-142 project ${suffix}`,
+        navigateToOverview: true,
+    })
 }

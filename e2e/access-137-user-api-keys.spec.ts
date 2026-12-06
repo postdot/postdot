@@ -5,7 +5,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('creates and edits user-owned API keys with bounded project and action access', async ({
     page,
 }, testInfo) => {
@@ -147,8 +148,7 @@ test('creates and edits user-owned API keys with bounded project and action acce
                 await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: testInfo.outputPath(`api-keys-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, testInfo, `api-keys-${theme}-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -185,30 +185,13 @@ async function createAccountAndProject(
     suffix: string,
     projectName: string
 ): Promise<string> {
-    await page.goto('/setup')
-    await expect(page).toHaveURL(/\/setup$/)
-    await page.getByLabel('Name', { exact: true }).fill(`E2E-137 owner ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(`e2e-137-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-137-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const projectDialog = page.getByRole('dialog')
-    await projectDialog.getByRole('textbox', { name: 'Name', exact: true }).fill(projectName)
-    await projectDialog.getByRole('button', { name: 'Create project', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        accountName: `E2E-137 owner ${suffix}`,
+        email: `e2e-137-${suffix}@postdot.local`,
+        password: 'e2e-137-owner-password',
+        name: projectName,
+        navigateToOverview: true,
+    })
+    return projectId
 }

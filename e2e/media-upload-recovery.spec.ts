@@ -5,7 +5,7 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { accounts } from './composer-account-fixture'
 import { file, waitForStoredUpload } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 for (const [locale, copy, theme] of [
     ['en', en, 'dark'],
     ['fr', fr, 'light'],
@@ -43,7 +43,7 @@ for (const [locale, copy, theme] of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
             ).toBe(true)
-            await page.screenshot({ path: info.outputPath('failed-upload-mobile.png') })
+            await captureEvidenceScreenshot(page, info, 'failed-upload-mobile.png')
             cut = false
             await retry.click()
             await expect(
