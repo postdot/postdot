@@ -30,15 +30,30 @@ services:
         build: ./containers/postdot-browser
         init: true
         stop_grace_period: 30s
+        mem_limit: 2g
+        cpus: 2
+        pids_limit: 512
         environment:
             POSTDOT_BROWSER_TOKEN: ${POSTDOT_BROWSER_TOKEN:-}
             POSTDOT_BROWSER_CONTROL_INTERFACE: control0
+            POSTDOT_BROWSER_BLOCKED_ORIGINS: ${POSTDOT_BROWSER_BLOCKED_ORIGINS:-${BETTER_AUTH_URL:-},${POSTDOT_WEB_ORIGIN:-}}
+            POSTDOT_BROWSER_ALLOW_UNSANDBOXED: ${POSTDOT_BROWSER_ALLOW_UNSANDBOXED:-false}
+        # Entrypoint uses these capabilities only to apply firewall rules and drop to UIDs 65000/65100.
+        cap_drop:
+            - ALL
         cap_add:
             - NET_ADMIN
-        cap_drop:
-            - NET_RAW
+            - SETUID
+            - SETGID
+            - SETPCAP
+            - CHOWN
+            - DAC_OVERRIDE
+            - FOWNER
+        # Allow Chromium's user-namespace sandbox without CAP_SYS_ADMIN or unconfined seccomp.
+        security_opt:
+            - seccomp=./containers/postdot-browser/seccomp.json
         tmpfs:
-            - /run/chromium:size=512m,mode=0711
+            - /run/chromium:size=512m,mode=0700,uid=65000,gid=65000
             - /tmp:size=64m
         shm_size: 256m
         volumes:

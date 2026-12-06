@@ -1,0 +1,687 @@
+import { spawnSync } from 'node:child_process'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { isIP, connect as netConnect } from 'node:net'
+import { resolve } from 'node:path'
+
+const repositoryRoot = resolve(import.meta.dir, '..')
+const runId = randomUUID().replaceAll('-', '').slice(0, 12)
+const suppliedImage = process.env.POSTDOT_BROWSER_TEST_IMAGE
+const imageTag = suppliedImage ?? `postdot-browser-verify:${runId}`
+const containerName = `postdot-browser-verify-${runId}`
+const failLoudContainerName = `postdot-browser-fail-loud-${runId}`
+const controlNetwork = `postdot-browser-ctrl-${runId}`
+const egressNetwork = `postdot-browser-egress-${runId}`
+const token = randomBytes(32).toString('hex')
+const profileId = randomBytes(32).toString('hex')
+const profileKey = randomBytes(32).toString('hex')
+
+interface DockerResult {
+    status: number | null
+    stdout: string
+    stderr: string
+}
+
+function runDockerRaw(args: readonly string[]): DockerResult {
+    const result = spawnSync('docker', args, {
+        cwd: repositoryRoot,
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+    })
+    if (result.error !== undefined) throw result.error
+    return {
+        status: result.status,
+        stdout: result.stdout.trim(),
+        stderr: result.stderr.trim(),
+    }
+}
+
+function runDocker(args: readonly string[], allowFailure = false): string {
+    const result = runDockerRaw(args)
+    if (!allowFailure && result.status !== 0) {
+        throw new Error(
+            `docker ${args[0]} failed (${result.status}): ${result.stderr || result.stdout}`
+        )
+    }
+    return result.stdout
+}
+
+function execInContainer(script: string): string {
+    return runDocker(['exec', containerName, '/bin/sh', '-eu', '-c', script])
+}
+
+function readContainerState(name: string): {
+    status: string
+    running: boolean
+    exitCode: number
+    oomKilled: boolean
+    error: string
+} | null {
+    const res = runDockerRaw([
+        'inspect',
+        name,
+        '--format',
+        '{{.State.Status}}|{{.State.Running}}|{{.State.ExitCode}}|{{.State.OOMKilled}}|{{.State.Error}}',
+    ])
+    if (res.status !== 0 || !res.stdout) return null
+    const [status = '', running = 'false', exitCode = '0', oomKilled = 'false', ...rest] =
+        res.stdout.split('|')
+    return {
+        status,
+        running: running === 'true',
+        exitCode: Number(exitCode),
+        oomKilled: oomKilled === 'true',
+        error: rest.join('|'),
+    }
+}
+
+function readHostAppArmorSysctl(): string {
+    try {
+        return readFileSync('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').trim()
+    } catch {
+        return 'unavailable'
+    }
+}
+
+function printContainerDiagnostics(name: string): void {
+    const state = readContainerState(name)
+    const logs = runDockerRaw(['logs', name])
+    const networks = runDockerRaw([
+        'inspect',
+        name,
+        '--format',
+        '{{json .NetworkSettings.Networks}}',
+    ])
+    const securityOptions = runDockerRaw(['info', '--format', '{{json .SecurityOptions}}'])
+    console.error(`[browser-verify] --- Diagnostics for ${name} ---`)
+    console.error(`[browser-verify] Host docker SecurityOptions: ${securityOptions.stdout}`)
+    console.error(
+        `[browser-verify] Host kernel.apparmor_restrict_unprivileged_userns: ${readHostAppArmorSysctl()}`
+    )
+    console.error(`[browser-verify] Container state: ${JSON.stringify(state)}`)
+    console.error(`[browser-verify] Container networks: ${networks.stdout}`)
+    if (logs.stdout) {
+        console.error(`[browser-verify] Container stdout:\n${logs.stdout}`)
+    }
+    if (logs.stderr) {
+        console.error(`[browser-verify] Container stderr:\n${logs.stderr}`)
+    }
+    if (!logs.stdout && !logs.stderr) {
+        console.error('[browser-verify] Container logs: <empty>')
+    }
+    if (state?.running) {
+        const netAndProcs = runDockerRaw([
+            'exec',
+            name,
+            'node',
+            '-e',
+            'const os=require("node:os"),fs=require("node:fs"); const procs=[]; for (const e of fs.readdirSync("/proc")) { if (!/^\\d+$/.test(e)) continue; try { const cmd=fs.readFileSync("/proc/"+e+"/cmdline","utf8").replace(/\\0/g," ").trim(); const st=fs.readFileSync("/proc/"+e+"/status","utf8"); procs.push({pid:e,uid:/^Uid:\\s+(\\d+)/m.exec(st)?.[1],capBnd:/^CapBnd:\\s+(\\S+)/m.exec(st)?.[1],cmd}); } catch {} } console.log(JSON.stringify({interfaces:os.networkInterfaces(),procs}));',
+        ])
+        if (netAndProcs.stdout) {
+            console.error(`[browser-verify] In-container interfaces/procs: ${netAndProcs.stdout}`)
+        }
+    }
+    console.error(`[browser-verify] --- End diagnostics ---`)
+}
+
+function resolveAppArmorSecurityOpt(image: string): string | undefined {
+    const explicit = process.env.POSTDOT_BROWSER_APPARMOR_PROFILE?.trim()
+    if (explicit) return `apparmor=${explicit}`
+
+    const info = runDockerRaw(['info', '--format', '{{json .SecurityOptions}}'])
+    if (!info.stdout.includes('apparmor')) return undefined
+
+    const probe = runDockerRaw([
+        'run',
+        '--rm',
+        '--security-opt',
+        'apparmor=postdot-browser',
+        '--entrypoint',
+        '/bin/true',
+        image,
+    ])
+    if (probe.status === 0) return 'apparmor=postdot-browser'
+    return undefined
+}
+
+async function sendCommand(
+    controlIp: string,
+    action: string,
+    input: Record<string, unknown> = {},
+    actor: 'studio' | 'assistant' = 'studio'
+): Promise<{ status: number; body: Record<string, unknown> }> {
+    const response = await fetch(`http://${controlIp}:8080/command`, {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+            id: profileId,
+            profileKey,
+            actor,
+            action,
+            ...input,
+        }),
+        signal: AbortSignal.timeout(25_000),
+    })
+    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
+    return { status: response.status, body }
+}
+
+async function waitForControlServer(controlIp: string): Promise<void> {
+    const deadline = Date.now() + 20_000
+    let lastError = 'no response'
+    while (Date.now() < deadline) {
+        const state = readContainerState(containerName)
+        if (state && !state.running) {
+            throw new Error(
+                `postdot-browser exited before binding control server (status=${state.status}, exitCode=${state.exitCode})`
+            )
+        }
+        try {
+            const response = await fetch(`http://${controlIp}:8080/health`, {
+                signal: AbortSignal.timeout(1_000),
+            })
+            if (response.status === 401) return
+            lastError = `unexpected HTTP status ${response.status}`
+        } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error)
+        }
+        await Bun.sleep(100)
+    }
+    throw new Error(
+        `Timed out waiting for postdot-browser control server at ${controlIp}:8080 (last error: ${lastError})`
+    )
+}
+
+async function assertPortClosed(host: string, port: number): Promise<void> {
+    const connected = await new Promise<boolean>(resolvePromise => {
+        const socket = netConnect({ host, port })
+        socket.setTimeout(1_000)
+        socket.once('connect', () => {
+            socket.destroy()
+            resolvePromise(true)
+        })
+        socket.once('error', () => {
+            socket.destroy()
+            resolvePromise(false)
+        })
+        socket.once('timeout', () => {
+            socket.destroy()
+            resolvePromise(false)
+        })
+    })
+    if (connected) {
+        throw new Error(`Expected ${host}:${port} to refuse connections`)
+    }
+}
+
+function readContainerMemoryBytes(): number {
+    const output = execInContainer(`
+if [ -r /sys/fs/cgroup/memory.current ]; then
+    cat /sys/fs/cgroup/memory.current
+elif [ -r /sys/fs/cgroup/memory/memory.usage_in_bytes ]; then
+    cat /sys/fs/cgroup/memory/memory.usage_in_bytes
+else
+    awk '/^VmRSS:/ { total += $2 } END { print total * 1024 }' /proc/[0-9]*/status 2>/dev/null || echo 0
+fi
+`)
+    return Number(output) || 0
+}
+
+let imageBuilt = false
+let containerCreated = false
+let failLoudCreated = false
+let controlNetCreated = false
+let egressNetCreated = false
+let diagnosticsPrinted = false
+
+try {
+    if (!suppliedImage) {
+        console.log(`[browser-verify] Building ${imageTag}...`)
+        runDocker(['build', '-t', imageTag, './containers/postdot-browser'])
+        imageBuilt = true
+    }
+
+    const imageSizeBytes = Number(
+        runDocker(['image', 'inspect', imageTag, '--format', '{{.Size}}'])
+    )
+    console.log(
+        `[browser-verify] Image size: ${(imageSizeBytes / (1024 * 1024)).toFixed(1)} MiB (${imageSizeBytes} bytes)`
+    )
+
+    // 0. Verify fail-loud startup when Chromium's user-namespace sandbox is blocked (Docker default seccomp).
+    const failLoudRun = runDockerRaw([
+        'run',
+        '--name',
+        failLoudContainerName,
+        '--init',
+        '--cap-drop=ALL',
+        '--cap-add=NET_ADMIN',
+        '--cap-add=SETUID',
+        '--cap-add=SETGID',
+        '--cap-add=SETPCAP',
+        '--cap-add=CHOWN',
+        '--cap-add=DAC_OVERRIDE',
+        '--cap-add=FOWNER',
+        '-e',
+        `POSTDOT_BROWSER_TOKEN=${token}`,
+        imageTag,
+    ])
+    failLoudCreated = true
+    const failLoudOutput = `${failLoudRun.stdout}\n${failLoudRun.stderr}`
+    if (
+        failLoudRun.status === 0 ||
+        !failLoudOutput.includes("Chromium's user-namespace sandbox cannot start") ||
+        !failLoudOutput.includes('POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true')
+    ) {
+        throw new Error(
+            `Expected postdot-browser to fail loudly when userns sandbox is blocked (exit=${failLoudRun.status}): ${failLoudOutput}`
+        )
+    }
+    runDocker(['rm', '-f', failLoudContainerName], true)
+    failLoudCreated = false
+    console.log('[browser-verify] Fail-loud sandbox refusal verified')
+
+    runDocker(['network', 'create', '--internal', controlNetwork])
+    controlNetCreated = true
+    runDocker(['network', 'create', egressNetwork])
+    egressNetCreated = true
+
+    const seccompPath = resolve(repositoryRoot, 'containers/postdot-browser/seccomp.json')
+    const appArmorOpt = resolveAppArmorSecurityOpt(imageTag)
+    if (appArmorOpt) {
+        console.log(`[browser-verify] Using security option ${appArmorOpt}`)
+    }
+    const createArgs = [
+        'create',
+        '--name',
+        containerName,
+        '--init',
+        '--network',
+        `name=${controlNetwork},driver-opt=com.docker.network.endpoint.ifname=control0`,
+        '--cap-drop=ALL',
+        '--cap-add=NET_ADMIN',
+        '--cap-add=SETUID',
+        '--cap-add=SETGID',
+        '--cap-add=SETPCAP',
+        '--cap-add=CHOWN',
+        '--cap-add=DAC_OVERRIDE',
+        '--cap-add=FOWNER',
+        '--security-opt',
+        `seccomp=${seccompPath}`,
+        ...(appArmorOpt ? ['--security-opt', appArmorOpt] : []),
+        '--memory=2g',
+        '--cpus=2',
+        '--pids-limit=512',
+        '--shm-size=256m',
+        '--tmpfs',
+        '/run/chromium:size=512m,mode=0700,uid=65000,gid=65000',
+        '--tmpfs',
+        '/tmp:size=64m',
+        '-e',
+        `POSTDOT_BROWSER_TOKEN=${token}`,
+        '-e',
+        'POSTDOT_BROWSER_CONTROL_INTERFACE=control0',
+        '-e',
+        'POSTDOT_BROWSER_BLOCKED_ORIGINS=https://postdot.example.com',
+        imageTag,
+    ]
+    runDocker(createArgs)
+    containerCreated = true
+    runDocker(['network', 'connect', egressNetwork, containerName])
+    runDocker(['start', containerName])
+
+    const controlIp = runDocker([
+        'inspect',
+        containerName,
+        '--format',
+        `{{(index .NetworkSettings.Networks "${controlNetwork}").IPAddress}}`,
+    ])
+    const egressIp = runDocker([
+        'inspect',
+        containerName,
+        '--format',
+        `{{(index .NetworkSettings.Networks "${egressNetwork}").IPAddress}}`,
+    ])
+    if (isIP(controlIp) === 0 || isIP(egressIp) === 0) {
+        const state = readContainerState(containerName)
+        throw new Error(
+            `Missing valid container network IPs (control=${controlIp}, egress=${egressIp}, state=${JSON.stringify(state)})`
+        )
+    }
+
+    await waitForControlServer(controlIp)
+    await assertPortClosed(egressIp, 8080)
+    console.log(
+        `[browser-verify] Control server bound only on ${controlIp}:8080 (egress ${egressIp}:8080 refused)`
+    )
+
+    // 1. Verify non-root processes, cleared bounding set, and stripped token for server.mjs and proxy.mjs.
+    const processAudit = execInContainer(`
+node -e '
+const fs = require("node:fs");
+const procs = [];
+for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\\d+$/.test(entry)) continue;
+    try {
+        const cmdline = fs.readFileSync("/proc/" + entry + "/cmdline", "utf8").replace(/\\0/g, " ").trim();
+        const status = fs.readFileSync("/proc/" + entry + "/status", "utf8");
+        const uid = /^Uid:\\s+(\\d+)/m.exec(status)?.[1];
+        const noNewPrivs = /^NoNewPrivs:\\s+(\\d+)/m.exec(status)?.[1];
+        const capBnd = /^CapBnd:\\s+(\\S+)/m.exec(status)?.[1];
+        procs.push({ pid: entry, cmdline, uid, noNewPrivs, capBnd });
+    } catch {}
+}
+console.log(JSON.stringify(procs));
+'
+`)
+    const procs = JSON.parse(processAudit) as {
+        pid: string
+        cmdline: string
+        uid: string
+        noNewPrivs: string
+        capBnd: string
+    }[]
+    const serverProc = procs.find(p => p.cmdline.includes('/app/server.mjs'))
+    const proxyProc = procs.find(p => p.cmdline.includes('/app/proxy.mjs'))
+    if (
+        !serverProc ||
+        serverProc.uid !== '65000' ||
+        serverProc.noNewPrivs !== '1' ||
+        serverProc.capBnd !== '0000000000000000'
+    ) {
+        throw new Error(
+            `Expected non-root server.mjs (UID 65000, CapBnd=0), got: ${JSON.stringify(serverProc)}`
+        )
+    }
+    if (
+        !proxyProc ||
+        proxyProc.uid !== '65100' ||
+        proxyProc.noNewPrivs !== '1' ||
+        proxyProc.capBnd !== '0000000000000000'
+    ) {
+        throw new Error(
+            `Expected non-root proxy.mjs (UID 65100, CapBnd=0), got: ${JSON.stringify(proxyProc)}`
+        )
+    }
+    const proxyHasToken = runDocker([
+        'exec',
+        '-u',
+        '65100:65100',
+        containerName,
+        'node',
+        '-e',
+        `const fs = require("node:fs"); const env = fs.readFileSync("/proc/${proxyProc.pid}/environ", "utf8"); console.log(env.includes("POSTDOT_BROWSER_TOKEN=") ? "yes" : "no");`,
+    ])
+    if (proxyHasToken !== 'no') {
+        throw new Error(
+            `Expected proxy.mjs environment not to contain POSTDOT_BROWSER_TOKEN, got: ${proxyHasToken}`
+        )
+    }
+    console.log(
+        '[browser-verify] Non-root server (65000) and proxy (65100, CapBnd=0, no token) verified'
+    )
+
+    const idleRssBytes = readContainerMemoryBytes()
+    console.log(
+        `[browser-verify] Idle memory (cgroup): ${(idleRssBytes / (1024 * 1024)).toFixed(1)} MiB`
+    )
+
+    // 2. Verify proxy port and origin denial inside the container.
+    const proxyCheck = execInContainer(`
+node -e '
+const net = require("node:net");
+function send(target) {
+    return new Promise((resolve, reject) => {
+        const s = net.connect(3128, "127.0.0.1", () => {
+            s.write("CONNECT " + target + " HTTP/1.1\\r\\nHost: " + target + "\\r\\n\\r\\n");
+        });
+        let data = "";
+        s.on("data", chunk => {
+            data += chunk.toString();
+            if (data.includes("\\r\\n\\r\\n")) { s.destroy(); resolve(data.split("\\r\\n")[0]); }
+        });
+        s.on("end", () => resolve(data.split("\\r\\n")[0]));
+        s.on("error", reject);
+    });
+}
+Promise.all([
+    send("example.com:8080"),
+    send("postdot.example.com:443"),
+    send("127.0.0.1:443"),
+]).then(res => console.log(JSON.stringify(res)));
+'
+`)
+    const proxyResults = JSON.parse(proxyCheck) as string[]
+    for (const line of proxyResults) {
+        if (line !== 'HTTP/1.1 403 Forbidden') {
+            throw new Error(
+                `Expected 403 Forbidden from proxy, got: ${JSON.stringify(proxyResults)}`
+            )
+        }
+    }
+    console.log('[browser-verify] In-container proxy port/origin/private denial verified')
+
+    // 3. Launch Chromium via /command, verify sandbox and non-root UID, and test real popups.
+    const takeResult = await sendCommand(controlIp, 'take')
+    if (takeResult.status !== 200) {
+        throw new Error(`take failed: ${takeResult.status} ${JSON.stringify(takeResult.body)}`)
+    }
+    const initialShot = await sendCommand(controlIp, 'screenshot')
+    if (initialShot.status !== 200 || typeof initialShot.body.image !== 'string') {
+        throw new Error(
+            `Initial screenshot failed: ${initialShot.status} ${JSON.stringify(initialShot.body)}`
+        )
+    }
+
+    // Verify Chromium is running sandboxed as UID 65000 without --no-sandbox.
+    const chromeAudit = execInContainer(`
+node -e '
+const fs = require("node:fs");
+const procs = [];
+for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\\d+$/.test(entry)) continue;
+    try {
+        const cmdline = fs.readFileSync("/proc/" + entry + "/cmdline", "utf8").replace(/\\0/g, " ").trim();
+        if (entry === String(process.pid) || entry === String(process.ppid)) continue;
+        if (!cmdline.includes("/chromium/chromium") && !cmdline.startsWith("/usr/bin/chromium")) continue;
+        const status = fs.readFileSync("/proc/" + entry + "/status", "utf8");
+        const uid = /^Uid:\\s+(\\d+)/m.exec(status)?.[1];
+        const noNewPrivs = /^NoNewPrivs:\\s+(\\d+)/m.exec(status)?.[1];
+        const seccomp = /^Seccomp:\\s+(\\d+)/m.exec(status)?.[1];
+        procs.push({ pid: entry, cmdline, uid, noNewPrivs, seccomp });
+    } catch {}
+}
+console.log(JSON.stringify(procs));
+'
+`)
+    const chromeProcs = JSON.parse(chromeAudit) as {
+        pid: string
+        cmdline: string
+        uid: string
+        noNewPrivs: string
+        seccomp: string
+    }[]
+    if (chromeProcs.length === 0) {
+        throw new Error('Expected running Chromium processes')
+    }
+    for (const proc of chromeProcs) {
+        if (proc.uid !== '65000') {
+            throw new Error(`Chromium process ran as UID ${proc.uid}, expected 65000`)
+        }
+        if (proc.cmdline.includes('--no-sandbox')) {
+            throw new Error(`Chromium process contains --no-sandbox: ${proc.cmdline}`)
+        }
+        if (proc.noNewPrivs !== '1') {
+            throw new Error(`Chromium process missing NoNewPrivs=1: ${JSON.stringify(proc)}`)
+        }
+    }
+    const sandboxedChildren = chromeProcs.filter(proc => proc.seccomp === '2')
+    if (sandboxedChildren.length === 0) {
+        throw new Error(
+            `Expected sandboxed Chromium child processes with Seccomp=2, got: ${JSON.stringify(chromeProcs)}`
+        )
+    }
+    console.log(
+        `[browser-verify] Sandboxed Chromium verified (${chromeProcs.length} processes, UID 65000, no --no-sandbox, ${sandboxedChildren.length} with Seccomp=2)`
+    )
+
+    const activeRssBytes = readContainerMemoryBytes()
+    console.log(
+        `[browser-verify] Active memory (1 profile, cgroup): ${(activeRssBytes / (1024 * 1024)).toFixed(1)} MiB`
+    )
+
+    // 4. Verify real-Chromium popup handling through /command.
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const page = browser.contexts()[0].pages()[0];
+    await page.setContent(\`<!doctype html><h1>Opener Content</h1><button id="open-popup">Open Popup</button><script>
+        document.getElementById("open-popup").addEventListener("click", () => {
+            const w = window.open("about:blank", "_blank");
+            w.document.write("<!doctype html><h1>Popup Content</h1><button id=close-popup onclick=window.close()>Close</button>");
+            w.document.close();
+        });
+    </script>\`);
+    await browser.close();
+})();
+'
+`)
+    // Release control so assistant actor can use selector clicks and read.
+    await sendCommand(controlIp, 'release')
+    const beforePopup = await sendCommand(controlIp, 'read', {}, 'assistant')
+    if (
+        beforePopup.status !== 200 ||
+        !String(beforePopup.body.text ?? '').includes('Opener Content')
+    ) {
+        throw new Error(`Expected Opener Content, got: ${JSON.stringify(beforePopup)}`)
+    }
+    const clickOpen = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-popup' },
+        'assistant'
+    )
+    if (clickOpen.status !== 200) {
+        throw new Error(`Failed clicking #open-popup: ${JSON.stringify(clickOpen)}`)
+    }
+    const insidePopup = await sendCommand(controlIp, 'read', {}, 'assistant')
+    if (
+        insidePopup.status !== 200 ||
+        !String(insidePopup.body.text ?? '').includes('Popup Content')
+    ) {
+        throw new Error(`Expected Popup Content in popup tab, got: ${JSON.stringify(insidePopup)}`)
+    }
+    const clickClose = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#close-popup' },
+        'assistant'
+    )
+    if (clickClose.status !== 200) {
+        throw new Error(`Failed clicking #close-popup: ${JSON.stringify(clickClose)}`)
+    }
+    const afterPopup = await sendCommand(controlIp, 'read', {}, 'assistant')
+    if (
+        afterPopup.status !== 200 ||
+        !String(afterPopup.body.text ?? '').includes('Opener Content')
+    ) {
+        throw new Error(
+            `Expected focus to return to Opener Content, got: ${JSON.stringify(afterPopup)}`
+        )
+    }
+    console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
+
+    // 5. Verify crash recovery: kill all Chromium processes as UID 65000 with SIGKILL and ensure next command recovers cleanly.
+    const initialPids = new Set(chromeProcs.map(p => p.pid))
+    runDocker([
+        'exec',
+        '-u',
+        '65000:65000',
+        containerName,
+        'node',
+        '-e',
+        `
+const fs = require("node:fs");
+for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\\d+$/.test(entry)) continue;
+    if (entry === String(process.pid) || entry === String(process.ppid)) continue;
+    try {
+        const cmdline = fs.readFileSync("/proc/" + entry + "/cmdline", "utf8");
+        if (cmdline.includes("/chromium/chromium") || cmdline.startsWith("/usr/bin/chromium")) process.kill(Number(entry), "SIGKILL");
+    } catch {}
+}
+`,
+    ])
+
+    // Wait briefly for the SIGKILL exit event to propagate, then request a screenshot.
+    await Bun.sleep(300)
+    let recovered = await sendCommand(controlIp, 'screenshot')
+    if (recovered.status === 503) {
+        recovered = await sendCommand(controlIp, 'screenshot')
+    }
+    if (recovered.status !== 200 || typeof recovered.body.image !== 'string') {
+        throw new Error(
+            `Expected crash recovery screenshot to succeed, got: ${recovered.status} ${JSON.stringify(recovered.body)}`
+        )
+    }
+
+    const afterCrashAudit = execInContainer(`
+node -e '
+const fs = require("node:fs");
+const pids = [];
+for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\\d+$/.test(entry)) continue;
+    try {
+        const cmdline = fs.readFileSync("/proc/" + entry + "/cmdline", "utf8");
+        if (entry === String(process.pid) || entry === String(process.ppid)) continue;
+        if (cmdline.includes("/chromium/chromium") || cmdline.startsWith("/usr/bin/chromium")) pids.push(entry);
+    } catch {}
+}
+console.log(JSON.stringify(pids));
+'
+`)
+    const newPids = JSON.parse(afterCrashAudit) as string[]
+    if (newPids.length === 0 || newPids.some(pid => initialPids.has(pid))) {
+        throw new Error(
+            `Expected fresh Chromium PIDs after crash recovery, got: ${JSON.stringify(newPids)}`
+        )
+    }
+    console.log(
+        `[browser-verify] Crash recovery verified (${newPids.length} fresh Chromium processes)`
+    )
+
+    console.log(
+        `[browser-verify] PASS | image=${(imageSizeBytes / (1024 * 1024)).toFixed(1)} MiB | idle_rss=${(idleRssBytes / (1024 * 1024)).toFixed(1)} MiB | active_rss=${(activeRssBytes / (1024 * 1024)).toFixed(1)} MiB`
+    )
+} catch (error) {
+    if (containerCreated && !diagnosticsPrinted) {
+        diagnosticsPrinted = true
+        printContainerDiagnostics(containerName)
+    }
+    throw error
+} finally {
+    if (failLoudCreated) {
+        runDocker(['rm', '-f', failLoudContainerName], true)
+    }
+    if (containerCreated) {
+        runDocker(['rm', '-f', containerName], true)
+    }
+    if (controlNetCreated) {
+        runDocker(['network', 'rm', controlNetwork], true)
+    }
+    if (egressNetCreated) {
+        runDocker(['network', 'rm', egressNetwork], true)
+    }
+    if (imageBuilt) {
+        runDocker(['rmi', '-f', imageTag], true)
+    }
+}

@@ -325,9 +325,14 @@ jobs:
                   tags: postdot:recovery
                   cache-from: type=gha,scope=ci-image
                   cache-to: type=gha,scope=ci-image,mode=max,ignore-error=true
+            - name: Load postdot-browser AppArmor profile
+              run: |
+                  sudo install -m 0644 containers/postdot-browser/apparmor-profile /etc/apparmor.d/postdot-browser
+                  sudo apparmor_parser -r -W /etc/apparmor.d/postdot-browser
             - name: Verify production image backup and restore
               env:
                   POSTDOT_CONTAINER_TEST_IMAGE: postdot:recovery
+                  POSTDOT_BROWSER_APPARMOR_PROFILE: postdot-browser
               run: bun run test:container:recovery
 
     upgrade:
