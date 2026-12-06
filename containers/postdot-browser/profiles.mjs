@@ -1,4 +1,4 @@
-// cspell:ignore nolisten
+// cspell:ignore nolisten NEWUSER
 import { execFile, spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -10,8 +10,28 @@ const runExecFile = promisify(execFile)
 const archiveLimit = 200 * 1024 * 1024
 const defaultIdleMs = 5 * 60_000
 const maxSlots = 4
+const maxStartupStderrBytes = 8192
 
-export function buildChromiumArgs(directory, slot) {
+export class ChromiumSandboxError extends Error {
+    constructor(message) {
+        super(message)
+        this.name = 'ChromiumSandboxError'
+        this.code = 'SANDBOX_UNAVAILABLE'
+    }
+}
+
+export function isUnsandboxedAllowed(env = process.env) {
+    return env.POSTDOT_BROWSER_ALLOW_UNSANDBOXED === 'true'
+}
+
+export function isSandboxFailureMessage(stderr) {
+    if (!stderr) return false
+    return /Failed to move to new namespace|No usable sandbox|SUID sandbox helper|CLONE_NEWUSER|Operation not permitted/i.test(
+        stderr
+    )
+}
+
+export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } = {}) {
     return [
         '-a',
         '-n',
@@ -19,6 +39,7 @@ export function buildChromiumArgs(directory, slot) {
         '-s',
         '-screen 0 1366x900x24 -nolisten tcp',
         '/usr/bin/chromium',
+        ...(allowUnsandboxed ? ['--no-sandbox'] : []),
         '--no-first-run',
         '--disable-quic',
         '--disable-background-networking',
@@ -125,21 +146,40 @@ export async function openProfile(id, key, slot, { onExit } = {}) {
             ])
             await rm(`${directory}/restore.tar.gz`)
         }
+        const allowUnsandboxed = isUnsandboxedAllowed()
         const env = {
             HOME: directory,
             PATH: '/usr/bin:/bin',
         }
-        child = spawn('/usr/bin/xvfb-run', buildChromiumArgs(directory, slot), {
+        child = spawn('/usr/bin/xvfb-run', buildChromiumArgs(directory, slot, { allowUnsandboxed }), {
             env,
             detached: true,
-            stdio: 'ignore',
+            stdio: ['ignore', 'ignore', 'pipe'],
+        })
+        let startupStderr = ''
+        let capturingStderr = true
+        child.stderr?.on('data', chunk => {
+            if (!capturingStderr || startupStderr.length >= maxStartupStderrBytes) return
+            startupStderr += chunk.toString('utf8').slice(0, maxStartupStderrBytes - startupStderr.length)
         })
         exit = once(child, 'exit')
         // Prevent a spawn error from becoming an unhandled rejection during startup.
         exit.catch(() => {})
         let port
         for (let attempt = 0; attempt < 100; attempt++) {
-            if (child.exitCode !== null || !child.pid) throw new Error('Chromium exited')
+            if (child.exitCode !== null || !child.pid) {
+                const detail = startupStderr.trim()
+                if (!allowUnsandboxed && isSandboxFailureMessage(detail)) {
+                    throw new ChromiumSandboxError(
+                        `Chromium's user-namespace sandbox failed to start (${detail}). Install containers/postdot-browser/apparmor-profile on Ubuntu 24.04+ or explicitly opt out with POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true.`
+                    )
+                }
+                throw new Error(
+                    detail
+                        ? `Chromium exited with code ${child.exitCode}: ${detail}`
+                        : `Chromium exited with code ${child.exitCode}`
+                )
+            }
             const endpoint = await readFile(`${directory}/data/DevToolsActivePort`, 'utf8').catch(
                 () => ''
             )
@@ -147,7 +187,16 @@ export async function openProfile(id, key, slot, { onExit } = {}) {
             if (port) break
             await delay(50)
         }
-        if (!port) throw new Error('Chromium did not start')
+        capturingStderr = false
+        if (!port) {
+            const detail = startupStderr.trim()
+            if (!allowUnsandboxed && isSandboxFailureMessage(detail)) {
+                throw new ChromiumSandboxError(
+                    `Chromium's user-namespace sandbox failed to start (${detail}). Install containers/postdot-browser/apparmor-profile on Ubuntu 24.04+ or explicitly opt out with POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true.`
+                )
+            }
+            throw new Error(detail ? `Chromium did not start: ${detail}` : 'Chromium did not start')
+        }
         const { chromium } = await import('playwright-core')
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
         try {

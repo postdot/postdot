@@ -10,8 +10,11 @@ import {
 
 import {
     buildChromiumArgs,
+    ChromiumSandboxError,
     createPageTracker,
     createProfiles,
+    isSandboxFailureMessage,
+    isUnsandboxedAllowed,
 } from '../containers/postdot-browser/profiles.mjs'
 import {
     createProxy,
@@ -224,7 +227,13 @@ describe('postdot-browser control server and launch flags', () => {
         expect(resolveBindHost({ controlInterface: '', bindHost: undefined })).toBe('127.0.0.1')
     })
 
-    test('builds Chromium arguments without --no-sandbox', () => {
+    test('builds Chromium arguments without --no-sandbox unless explicitly opted in', () => {
+        expect(isUnsandboxedAllowed({})).toBe(false)
+        expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: 'false' })).toBe(false)
+        expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: '1' })).toBe(false)
+        expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: 'yes' })).toBe(false)
+        expect(isUnsandboxedAllowed({ POSTDOT_BROWSER_ALLOW_UNSANDBOXED: 'true' })).toBe(true)
+
         const args = buildChromiumArgs('/run/chromium/profile-test', 2)
         expect(args).not.toContain('--no-sandbox')
         expect(args).not.toContain('--disable-setuid-sandbox')
@@ -232,6 +241,50 @@ describe('postdot-browser control server and launch flags', () => {
         expect(args).toContain('--proxy-server=http://127.0.0.1:3128')
         expect(args).toContain('--user-data-dir=/run/chromium/profile-test/data')
         expect(args).toContain('102')
+
+        const optOutArgs = buildChromiumArgs('/run/chromium/profile-test', 2, {
+            allowUnsandboxed: true,
+        })
+        expect(optOutArgs).toContain('--no-sandbox')
+        expect(optOutArgs).not.toContain('--disable-setuid-sandbox')
+    })
+
+    test('detects Chromium sandbox launch errors and reports actionable 503 status', async () => {
+        expect(
+            isSandboxFailureMessage(
+                'Failed to move to new namespace: PID namespaces supported, Network namespace supported, but failed: errno = Operation not permitted'
+            )
+        ).toBe(true)
+        expect(isSandboxFailureMessage('No usable sandbox! Update your kernel')).toBe(true)
+        expect(isSandboxFailureMessage('DevTools listening on ws://127.0.0.1:9222')).toBe(false)
+
+        const secret = 'y'.repeat(32)
+        const profiles = createProfiles({
+            openProfile: async () => {
+                throw new ChromiumSandboxError('Chromium sandbox failed to start')
+            },
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const response = await fetch(`http://127.0.0.1:${port}/command`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+                id: 'd'.repeat(64),
+                profileKey: 'e'.repeat(64),
+                actor: 'studio',
+                action: 'screenshot',
+            }),
+        })
+        expect(response.status).toBe(503)
+        expect(await response.json()).toEqual({
+            error: 'Browser sandbox could not start; check postdot-browser logs',
+        })
+        await profiles.stop()
     })
 })
 

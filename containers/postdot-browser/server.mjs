@@ -174,11 +174,18 @@ export function createBrowserServer({ secret, profiles }) {
             })
             response.end(JSON.stringify(result))
         } catch (error) {
-            if (!(error instanceof RequestError)) console.error('Browser command failed', error.name)
+            if (!(error instanceof RequestError)) {
+                console.error('Browser command failed:', error.message || error.name)
+            }
+            const message =
+                error instanceof RequestError
+                    ? error.message
+                    : error?.code === 'SANDBOX_UNAVAILABLE'
+                      ? 'Browser sandbox could not start; check postdot-browser logs'
+                      : 'Browser is unavailable'
             response.writeHead(error.status ?? 503).end(
                 JSON.stringify({
-                    error:
-                        error instanceof RequestError ? error.message : 'Browser is unavailable',
+                    error: message,
                 })
             )
         }

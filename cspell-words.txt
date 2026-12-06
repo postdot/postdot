@@ -197,3 +197,6 @@ cgnat
 fowner
 privs
 seccomp
+setpcap
+unsandboxed
+userns

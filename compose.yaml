@@ -37,6 +37,7 @@ services:
             POSTDOT_BROWSER_TOKEN: ${POSTDOT_BROWSER_TOKEN:-}
             POSTDOT_BROWSER_CONTROL_INTERFACE: control0
             POSTDOT_BROWSER_BLOCKED_ORIGINS: ${POSTDOT_BROWSER_BLOCKED_ORIGINS:-${BETTER_AUTH_URL:-},${POSTDOT_WEB_ORIGIN:-}}
+            POSTDOT_BROWSER_ALLOW_UNSANDBOXED: ${POSTDOT_BROWSER_ALLOW_UNSANDBOXED:-false}
         # Entrypoint uses these capabilities only to apply firewall rules and drop to UIDs 65000/65100.
         cap_drop:
             - ALL
@@ -44,6 +45,7 @@ services:
             - NET_ADMIN
             - SETUID
             - SETGID
+            - SETPCAP
             - CHOWN
             - DAC_OVERRIDE
             - FOWNER

@@ -195,6 +195,60 @@ unreachable, set [`POSTDOT_ASSISTANT_INTERNAL_URL`](/docs/provider-configuration
 to a separate internal origin for each container. Mount the same persistent transcript
 directory on all eligible servers to retain conversations when the leader changes.
 
+### Assistant browser sidecar (Labs)
+
+The optional `postdot-browser` sidecar lets the Assistant open a browser session for
+manual publishing workflows. It is a Labs feature and starts off until an administrator
+turns on **Assistant browser** in **Settings > General > Labs** (or seeds
+`POSTDOT_LABS_ENABLED=assistant-browser`).
+
+You need Docker Compose 2.35 or later and a Postdot source checkout. In `.env`, set
+`POSTDOT_BROWSER_URL=http://postdot-browser:8080`, set `POSTDOT_BROWSER_TOKEN` to a
+random value of at least 32 characters (for example from `openssl rand -hex 32`), and
+start Postdot with `docker compose --profile browser up -d --build`.
+
+The sidecar runs its control server and Chromium as unprivileged UID `65000`, runs its
+egress proxy as UID `65100` without the control token, drops all Linux capabilities
+after applying firewall rules, binds the control API only to the internal `control0`
+network interface, and applies `containers/postdot-browser/seccomp.json` so Chromium's
+user-namespace sandbox runs without `CAP_SYS_ADMIN`. The proxy allows `CONNECT` only on
+ports 80 and 443 and blocks private addresses and your installation's public origins
+(`BETTER_AUTH_URL`, `POSTDOT_WEB_ORIGIN`, and any extra entries in
+`POSTDOT_BROWSER_BLOCKED_ORIGINS`).
+
+#### Ubuntu 24.04 and later
+
+Ubuntu 24.04 and later enable `kernel.apparmor_restrict_unprivileged_userns=1` by
+default. Under Docker's default `docker-default` AppArmor profile, that policy blocks
+Chromium's user-namespace sandbox and causes `postdot-browser` to exit at startup with
+an error rather than silently disabling the sandbox.
+
+Load the shipped AppArmor profile on the host so `postdot-browser` keeps container
+confinement while permitting Chromium's user-namespace sandbox:
+
+```sh
+sudo install -m 0644 containers/postdot-browser/apparmor-profile /etc/apparmor.d/postdot-browser
+sudo apparmor_parser -r -W /etc/apparmor.d/postdot-browser
+```
+
+Then attach that profile in a `compose.override.yaml` file beside `compose.yaml`:
+
+```yaml
+services:
+    postdot-browser:
+        security_opt:
+            - seccomp=./containers/postdot-browser/seccomp.json
+            - apparmor=postdot-browser
+```
+
+Start or recreate the sidecar with `docker compose --profile browser up -d --build`.
+
+If your host cannot load a custom AppArmor profile or enable unprivileged user
+namespaces, you can explicitly opt out of Chromium's internal sandbox by setting
+`POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` in `.env` and recreating `postdot-browser`. The
+container logs a startup warning and starts Chromium with `--no-sandbox`; non-root UID
+isolation, capability drops, seccomp, and egress proxy filtering stay active.
+
 ### Check and control the container
 
 ```sh
