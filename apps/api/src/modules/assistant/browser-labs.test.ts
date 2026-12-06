@@ -236,7 +236,7 @@ describe('assistant-browser Labs gate', () => {
                     expect.arrayContaining(['browser_open', 'browser_read', 'browser_screenshot'])
                 )
                 expect(allowedTurn.system).toContain('named browser session')
-                expect(browserCalls).toHaveLength(1)
+                expect(browserCalls.filter(call => call.action !== 'unlock')).toHaveLength(1)
                 await settled(2)
 
                 // Labs turned off while a browser tool call is in flight: execution is refused.
@@ -244,7 +244,7 @@ describe('assistant-browser Labs gate', () => {
                 expect(await refusedToolResult.promise).toContain(
                     'Not done: the experimental browser feature is turned off.'
                 )
-                expect(browserCalls).toHaveLength(1)
+                expect(browserCalls.filter(call => call.action !== 'unlock')).toHaveLength(1)
                 await settled(3)
 
                 // Subsequent turn no longer offers browser tools or prompt.

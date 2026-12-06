@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
+import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
 import {
     ArchiveLimitError,
     BrowserLimitError,
@@ -15,6 +16,8 @@ import { startProxy } from './proxy.mjs'
 
 const maxCommandTimeoutMs = 60_000
 const mutatingActions = new Set(['open', 'click', 'type', 'press', 'upload', 'take', 'release'])
+const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
+const leaseTokenPattern = /^[a-f0-9]{16,128}$/
 
 export function resolveBindHost(options = {}) {
     const controlInterface =
@@ -125,9 +128,10 @@ const operations = {
 }
 
 class RequestError extends Error {
-    constructor(status, message) {
+    constructor(status, message, code) {
         super(message)
         this.status = status
+        this.code = code
     }
 }
 
@@ -149,6 +153,7 @@ async function readInput(request) {
 function isExposedError(error) {
     return (
         error instanceof RequestError ||
+        error instanceof ControlConflictError ||
         error instanceof BrowserLimitError ||
         error instanceof ArchiveLimitError ||
         error instanceof CommandTimeoutError ||
@@ -156,7 +161,12 @@ function isExposedError(error) {
     )
 }
 
-export function createBrowserServer({ secret, profiles, now = Date.now }) {
+export function createBrowserServer({
+    secret,
+    profiles,
+    now = Date.now,
+    control = createProfileControl({ now }),
+}) {
     if (!secret || secret.length < 32) {
         throw new Error('Set a browser token of at least 32 characters')
     }
@@ -185,8 +195,19 @@ export function createBrowserServer({ secret, profiles, now = Date.now }) {
         response.once('close', onClientClose)
 
         try {
-            const { id, profileKey, ownerId, timeoutMs, action, actor, ...input } =
-                await readInput(request)
+            const {
+                id,
+                profileKey,
+                ownerId,
+                timeoutMs,
+                action,
+                actor,
+                clientId,
+                leaseToken,
+                conversationId,
+                expectedOrigin,
+                ...input
+            } = await readInput(request)
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
             }
@@ -195,6 +216,30 @@ export function createBrowserServer({ secret, profiles, now = Date.now }) {
             }
             if (!['studio', 'assistant'].includes(actor)) {
                 throw new RequestError(400, 'Invalid browser actor')
+            }
+            if (
+                clientId !== undefined &&
+                (typeof clientId !== 'string' || !identifierPattern.test(clientId))
+            ) {
+                throw new RequestError(400, 'Invalid Studio tab session')
+            }
+            if (
+                leaseToken !== undefined &&
+                (typeof leaseToken !== 'string' || !leaseTokenPattern.test(leaseToken))
+            ) {
+                throw new RequestError(400, 'Invalid takeover lease token')
+            }
+            if (
+                conversationId !== undefined &&
+                (typeof conversationId !== 'string' || !identifierPattern.test(conversationId))
+            ) {
+                throw new RequestError(400, 'Invalid conversation identifier')
+            }
+            if (
+                expectedOrigin !== undefined &&
+                (typeof expectedOrigin !== 'string' || expectedOrigin.length > 500)
+            ) {
+                throw new RequestError(400, 'Invalid expected origin')
             }
 
             let deadlineMs
@@ -215,9 +260,23 @@ export function createBrowserServer({ secret, profiles, now = Date.now }) {
             }
 
             if (actor === 'studio' && action === 'delete') {
+                control.delete(id)
                 await profiles.delete(id)
                 if (!response.writableEnded) response.end(JSON.stringify({ deleted: true }))
                 return
+            }
+
+            if (actor === 'assistant' && action === 'unlock') {
+                const unlocked = control.unlockConversation(id, { conversationId })
+                if (!response.writableEnded) response.end(JSON.stringify(unlocked))
+                return
+            }
+
+            // Fail fast before consuming a profile queue slot when another owner holds control or the conversation lock.
+            if (actor === 'assistant') {
+                control.assertAssistantAction(id, { conversationId })
+            } else if (actor === 'studio' && action !== 'screenshot' && action !== 'take' && action !== 'resume') {
+                control.assertStudioAction(id, { clientId, leaseToken })
             }
 
             const result = await profiles.run(
@@ -225,30 +284,83 @@ export function createBrowserServer({ secret, profiles, now = Date.now }) {
                 Buffer.from(profileKey, 'hex'),
                 async (profile, context) => {
                     if (actor === 'studio' && action === 'take') {
-                        profile.takenUntil = now() + 60_000
-                        return {}
+                        const taken = control.take(id, { clientId, leaseToken })
+                        const page = await profile.getPage()
+                        const pageInfo = describePageOrigin(page?.url?.())
+                        return {
+                            ...pageInfo,
+                            leaseToken: taken.leaseToken,
+                            taken: true,
+                            control: taken.control,
+                        }
+                    }
+                    if (actor === 'studio' && action === 'heartbeat') {
+                        const beat = control.heartbeat(id, { clientId, leaseToken })
+                        const page = await profile.getPage()
+                        const pageInfo = describePageOrigin(page?.url?.())
+                        return {
+                            ...pageInfo,
+                            taken: true,
+                            control: beat.control,
+                        }
                     }
                     if (actor === 'studio' && action === 'release') {
-                        profile.takenUntil = 0
-                        return {}
+                        const released = control.release(id, { clientId, leaseToken })
+                        const page = await profile.getPage()
+                        const pageInfo = describePageOrigin(page?.url?.())
+                        return {
+                            ...pageInfo,
+                            taken: false,
+                            control: released.control,
+                        }
                     }
+                    if (actor === 'studio' && action === 'resume') {
+                        const resumed = control.resume(id, { clientId })
+                        const page = await profile.getPage()
+                        const pageInfo = describePageOrigin(page?.url?.())
+                        return {
+                            ...pageInfo,
+                            taken: false,
+                            control: resumed.control,
+                        }
+                    }
+
                     const operation = Object.hasOwn(operations, action) && operations[action]
                     if (!operation) throw new RequestError(400, 'Unknown browser action')
-                    const taken = profile.takenUntil > now()
-                    if (actor === 'assistant' && taken) {
-                        throw new RequestError(409, 'Studio has control of the browser')
+
+                    if (actor === 'assistant') {
+                        control.assertAssistantAction(id, { conversationId })
+                    } else if (actor === 'studio' && action !== 'screenshot') {
+                        control.assertStudioAction(id, { clientId, leaseToken })
                     }
-                    if (actor === 'studio' && action !== 'screenshot' && !taken) {
-                        throw new RequestError(409, 'Take control of the browser first')
-                    }
+
                     try {
                         const page = await profile.getPage()
-                        const output = await operation(page, input, context)
-                        if (actor === 'studio' && action !== 'screenshot') {
-                            profile.takenUntil = now() + 60_000
+                        if (actor === 'studio' && action === 'click' && expectedOrigin !== undefined) {
+                            const currentOrigin = describePageOrigin(page?.url?.()).origin
+                            if (currentOrigin !== expectedOrigin) {
+                                throw new ControlConflictError(
+                                    409,
+                                    'The page changed site before your click landed.',
+                                    'STALE_CLICK'
+                                )
+                            }
                         }
-                        return { ...output, taken }
+                        const output = await operation(page, input, context)
+                        const pageInfo = describePageOrigin(page?.url?.())
+                        const state = control.describe(id, {
+                            clientId,
+                            leaseToken,
+                            conversationId,
+                        })
+                        return {
+                            ...output,
+                            ...pageInfo,
+                            taken: state.state === 'taken' && state.ownedByCaller,
+                            control: state,
+                        }
                     } catch (error) {
+                        if (error instanceof ControlConflictError) throw error
                         if (controller.signal.aborted) {
                             throw controller.signal.reason instanceof Error
                                 ? controller.signal.reason
@@ -279,11 +391,11 @@ export function createBrowserServer({ secret, profiles, now = Date.now }) {
                 : error?.code === 'SANDBOX_UNAVAILABLE'
                   ? 'Browser sandbox could not start; check postdot-browser logs'
                   : 'Browser is unavailable'
-            response.writeHead(error.status ?? 503).end(
-                JSON.stringify({
-                    error: message,
-                })
-            )
+            const payload = { error: message }
+            if (isExposedError(error) && error.code) {
+                payload.code = error.code
+            }
+            response.writeHead(error.status ?? 503).end(JSON.stringify(payload))
         } finally {
             if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
             response.off('close', onClientClose)
@@ -295,9 +407,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const secret = process.env.POSTDOT_BROWSER_TOKEN
     delete process.env.POSTDOT_BROWSER_TOKEN
     const bindHost = resolveBindHost()
-    const profiles = createProfiles()
+    const control = createProfileControl()
+    const profiles = createProfiles({ isProtected: id => control.hasActiveLease(id) })
     const proxy = process.env.POSTDOT_BROWSER_EXTERNAL_PROXY === '1' ? undefined : startProxy()
-    const server = createBrowserServer({ secret, profiles })
+    const server = createBrowserServer({ secret, profiles, control })
     server.listen(8080, bindHost)
     process.once('SIGTERM', () => {
         server.close()

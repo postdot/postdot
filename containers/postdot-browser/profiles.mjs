@@ -555,6 +555,7 @@ export function createProfiles(options = {}) {
     const maxQueueDepth = options.maxQueueDepth ?? defaultMaxQueueDepth
     const maxTotalQueued = options.maxTotalQueued ?? defaultMaxTotalQueued
     const profilesDir = options.profilesDir ?? '/profiles'
+    const isProtected = options.isProtected ?? (() => false)
 
     const active = new Map()
     const operations = new Map()
@@ -600,7 +601,7 @@ export function createProfiles(options = {}) {
         for (const [id, profile] of active) {
             if (operations.has(id)) continue
             const dead = !profile.isAlive()
-            if (dead || now() - profile.lastUsed >= idleMs) {
+            if (dead || (!isProtected(id) && now() - profile.lastUsed >= idleMs)) {
                 void enqueue(id, () => close(id, { save: !dead })).catch(() => {
                     console.error('Browser profile could not be saved')
                 })

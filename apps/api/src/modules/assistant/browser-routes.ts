@@ -9,7 +9,9 @@ import { assistantUnauthorized, assistantUserId } from './session'
 const hidden = { detail: { hide: true } }
 const studioCommands = new Set([
     'take',
+    'heartbeat',
     'release',
+    'resume',
     'screenshot',
     'open',
     'click',
@@ -72,7 +74,13 @@ export function createAssistantBrowserRoutes(options: {
                 return Response.json(result, { headers: { 'cache-control': 'no-store' } })
             } catch (error) {
                 if (!(error instanceof AssistantBrowserError)) throw error
-                return Response.json({ error: error.message }, { status: error.status })
+                return Response.json(
+                    {
+                        error: error.message,
+                        ...(error.code ? { code: error.code } : {}),
+                    },
+                    { status: error.status }
+                )
             }
         }
     )

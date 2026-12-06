@@ -221,6 +221,10 @@ interface OpenConversation {
     readonly memoryContext: { projectId: string | null }
     /** Re-checks the installation switches for memory and web tools before a message. */
     readonly refreshMemoryTools: () => Promise<void>
+    /** Browser profiles locked by this conversation during an active run. */
+    readonly browserProfiles: Set<string>
+    /** Releases any browser conversation locks held by this conversation. */
+    readonly releaseBrowserLocks: () => Promise<void>
 }
 
 /** Reads stored transcript entries, as a harness hook or a conversation can. */
@@ -655,6 +659,24 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                       })
                   )
         const browser = options.browser
+        const browserProfiles = new Set<string>()
+        async function releaseBrowserLocks() {
+            if (!browser || browserProfiles.size === 0) return
+            const locked = [...browserProfiles]
+            browserProfiles.clear()
+            await Promise.all(
+                locked.map(profileName =>
+                    browser(
+                        userId,
+                        profileName,
+                        'assistant',
+                        'unlock',
+                        {},
+                        { conversationId: id }
+                    ).catch(() => {})
+                )
+            )
+        }
         async function canOfferBrowserTools() {
             return browser !== undefined && (await (options.browserEnabled?.() ?? true))
         }
@@ -805,14 +827,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                             options.dispatch
                                         )
                                       : input
+                              const profileName =
+                                  due?.browserProfile ??
+                                  (typeof profile === 'string' ? profile : 'default')
+                              await releaseFinishedBrowserLocks(userId, profileName, id)
                               const result = await browser(
                                   userId,
-                                  due?.browserProfile ??
-                                      (typeof profile === 'string' ? profile : 'default'),
+                                  profileName,
                                   'assistant',
                                   action,
-                                  request
+                                  request,
+                                  { conversationId: id }
                               )
+                              browserProfiles.add(profileName)
                               return {
                                   output:
                                       typeof result.image === 'string'
@@ -1426,6 +1453,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 disconnect: new Set(),
                 memoryContext,
                 refreshMemoryTools,
+                browserProfiles,
+                releaseBrowserLocks,
             }
             const tracker = new AssistantFrameTracker(approvalToolNames)
             const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
@@ -1444,6 +1473,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 )
                 const frame = tracker.next(value, snapshots)
                 if (frame === null) return
+                if (browserProfiles.size > 0 && frame.running === false) {
+                    void releaseBrowserLocks().catch(report)
+                }
                 const pending =
                     frame.approvals === undefined ? undefined : frame.approvals.length !== 0
                 if (pending !== undefined) await index.approval(userId, id, pending)
@@ -1533,6 +1565,23 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         return assistant
     }
 
+    async function releaseFinishedBrowserLocks(
+        targetUserId: string,
+        profileName: string,
+        excludeConversationId: string
+    ): Promise<void> {
+        const prefix = `${targetUserId}:`
+        const excludedKey = keyFor(targetUserId, excludeConversationId)
+        for (const [key, opened] of openConversations) {
+            if (key === excludedKey || !key.startsWith(prefix)) continue
+            const other = await opened.catch(() => undefined)
+            if (other === undefined || !other.browserProfiles.has(profileName)) continue
+            if (!(await isRunning(other, true))) {
+                await other.releaseBrowserLocks().catch(report)
+            }
+        }
+    }
+
     async function close(key: string): Promise<void> {
         const opened = openConversations.get(key)
         openConversations.delete(key)
@@ -1542,6 +1591,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 await Promise.all([...assistant.disconnect].map(disconnect => disconnect()))
                 await assistant.stopIndexing?.()
             } finally {
+                await assistant.releaseBrowserLocks().catch(report)
                 const context = (await loadedPi()).chord.BACKGROUND_CONTEXT
                 await closeStorage(() => assistant.harness.close(context))
             }
@@ -2219,6 +2269,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 config()
                 const assistant = await open(userId, id)
                 await assistant.conversation.abort((await loadedPi()).chord.BACKGROUND_CONTEXT)
+                await assistant.releaseBrowserLocks().catch(report)
             })
         },
 

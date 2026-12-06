@@ -16,6 +16,7 @@ import {
     AssistantBrowserError,
     createAssistantBrowser,
 } from '../apps/api/src/modules/assistant/browser'
+import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
 import {
     ArchiveLimitError,
     BrowserLimitError,
@@ -1067,5 +1068,494 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         })
         expect(await afterStore.read('user-1', 'my-blog')).toBeNull()
         await expect(stat(archivePath)).rejects.toThrow()
+    })
+})
+
+describe('postdot-browser exclusive takeover, conversation lock, and origin bar', () => {
+    test('enforces single-tab exclusive lease, blocks steal/release from another tab, suppresses assistant screenshots, and removes 60s auto-return', async () => {
+        const secret = 'e'.repeat(40)
+        const id = '1'.repeat(64)
+        const key = '2'.repeat(64)
+        let clock = 1_000_000
+        let currentUrl = 'https://blog.example/admin'
+        const clicks: { x: number; y: number }[] = []
+
+        const control = createProfileControl({
+            now: () => clock,
+            leaseTimeoutMs: 600_000,
+        })
+        const profiles = createProfiles({
+            now: () => clock,
+            isProtected: (profileId: string) => control.hasActiveLease(profileId),
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: clock,
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => currentUrl,
+                    goto: async (target: string) => {
+                        currentUrl = target
+                    },
+                    screenshot: async () => Buffer.from('jpg'),
+                    mouse: {
+                        click: async (x: number, y: number) => {
+                            clicks.push({ x, y })
+                        },
+                    },
+                    keyboard: {
+                        press: async () => {},
+                        insertText: async () => {},
+                    },
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({
+            secret,
+            profiles,
+            now: () => clock,
+            control,
+        })
+        const port = await listen(server)
+
+        const send = (body: Record<string, unknown>) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({ id, profileKey: key, ...body }),
+            })
+
+        // Tab A acquires exclusive lease.
+        const takeA = await send({ actor: 'studio', action: 'take', clientId: 'tab-a' })
+        expect(takeA.status).toBe(200)
+        const takeABody = (await takeA.json()) as {
+            leaseToken: string
+            taken: boolean
+            origin: string
+            security: string
+            control: { state: string; ownedByCaller: boolean; leaseTimeoutMs: number }
+        }
+        expect(takeABody.leaseToken).toMatch(/^[a-f0-9]{48}$/)
+        expect(takeABody.taken).toBe(true)
+        expect(takeABody.origin).toBe('https://blog.example')
+        expect(takeABody.security).toBe('https')
+        expect(takeABody.control).toMatchObject({
+            state: 'taken',
+            ownedByCaller: true,
+            leaseTimeoutMs: 600_000,
+        })
+
+        // Tab B cannot steal, release, heartbeat, or send inputs.
+        for (const action of ['take', 'release', 'heartbeat', 'click', 'press', 'type']) {
+            const extra =
+                action === 'click'
+                    ? { x: 10, y: 10 }
+                    : action === 'press'
+                      ? { key: 'a' }
+                      : action === 'type'
+                        ? { text: 'hi' }
+                        : {}
+            const steal = await send({ actor: 'studio', action, clientId: 'tab-b', ...extra })
+            expect(steal.status).toBe(409)
+            expect(await steal.json()).toMatchObject({ code: 'LEASE_HELD_BY_OTHER' })
+        }
+        expect(clicks).toHaveLength(0)
+
+        // Tab B can still watch read-only screenshots and sees it does not own control.
+        const watchB = await send({ actor: 'studio', action: 'screenshot', clientId: 'tab-b' })
+        expect(watchB.status).toBe(200)
+        expect(await watchB.json()).toMatchObject({
+            taken: false,
+            origin: 'https://blog.example',
+            security: 'https',
+            control: { state: 'taken', ownedByCaller: false },
+        })
+
+        // Assistant is completely blocked (including screenshots) while taken.
+        for (const action of ['open', 'screenshot']) {
+            const assistantAttempt = await send({
+                actor: 'assistant',
+                action,
+                conversationId: 'conv-1',
+                ...(action === 'open' ? { url: 'https://blog.example/post' } : {}),
+            })
+            expect(assistantAttempt.status).toBe(409)
+            expect(await assistantAttempt.json()).toMatchObject({ code: 'BROWSER_TAKEN' })
+        }
+
+        // Advance past the old 60 s timeout: lease stays active (no silent auto-return).
+        clock += 65_000
+        const stillBlocked = await send({
+            actor: 'assistant',
+            action: 'screenshot',
+            conversationId: 'conv-1',
+        })
+        expect(stillBlocked.status).toBe(409)
+        expect(await stillBlocked.json()).toMatchObject({ code: 'BROWSER_TAKEN' })
+
+        // Tab A heartbeats and extends its lease cleanly.
+        const beatA = await send({
+            actor: 'studio',
+            action: 'heartbeat',
+            clientId: 'tab-a',
+            leaseToken: takeABody.leaseToken,
+        })
+        expect(beatA.status).toBe(200)
+        expect(await beatA.json()).toMatchObject({
+            taken: true,
+            control: { state: 'taken', ownedByCaller: true, leaseExpiresAt: clock + 600_000 },
+        })
+
+        // Tab A explicitly releases control -> Assistant regains access.
+        const releaseA = await send({
+            actor: 'studio',
+            action: 'release',
+            clientId: 'tab-a',
+            leaseToken: takeABody.leaseToken,
+        })
+        expect(releaseA.status).toBe(200)
+        expect(await releaseA.json()).toMatchObject({
+            taken: false,
+            control: { state: 'assistant', ownedByCaller: false },
+        })
+
+        const assistantAfterRelease = await send({
+            actor: 'assistant',
+            action: 'screenshot',
+            conversationId: 'conv-1',
+        })
+        expect(assistantAfterRelease.status).toBe(200)
+    })
+
+    test('transitions an abandoned lease into paused state instead of resuming the assistant blindly', async () => {
+        const secret = 'f'.repeat(40)
+        const id = '3'.repeat(64)
+        const key = '4'.repeat(64)
+        let clock = 2_000_000
+
+        const control = createProfileControl({
+            now: () => clock,
+            leaseTimeoutMs: 600_000,
+        })
+        const profiles = createProfiles({
+            now: () => clock,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: clock,
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example/login',
+                    screenshot: async () => Buffer.from('jpg'),
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({
+            secret,
+            profiles,
+            now: () => clock,
+            control,
+        })
+        const port = await listen(server)
+
+        const send = (body: Record<string, unknown>) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({ id, profileKey: key, ...body }),
+            })
+
+        const take = await send({ actor: 'studio', action: 'take', clientId: 'abandoned-tab' })
+        expect(take.status).toBe(200)
+
+        // Tab closes without heartbeat; advance clock past the generous timeout.
+        clock += 600_000
+
+        // Assistant must NOT resume blindly; it sees BROWSER_PAUSED.
+        const assistantAttempt = await send({
+            actor: 'assistant',
+            action: 'screenshot',
+            conversationId: 'conv-1',
+        })
+        expect(assistantAttempt.status).toBe(409)
+        expect(await assistantAttempt.json()).toMatchObject({ code: 'BROWSER_PAUSED' })
+
+        // Studio sees paused state with reason.
+        const frame = await send({ actor: 'studio', action: 'screenshot', clientId: 'new-tab' })
+        expect(frame.status).toBe(200)
+        expect(await frame.json()).toMatchObject({
+            taken: false,
+            control: {
+                state: 'paused',
+                pauseReason: 'lease_expired',
+                ownedByCaller: false,
+            },
+        })
+
+        // Explicit resume returns control to the assistant.
+        const resume = await send({ actor: 'studio', action: 'resume', clientId: 'new-tab' })
+        expect(resume.status).toBe(200)
+        expect(await resume.json()).toMatchObject({
+            taken: false,
+            control: { state: 'assistant', pauseReason: null },
+        })
+
+        const assistantResumed = await send({
+            actor: 'assistant',
+            action: 'screenshot',
+            conversationId: 'conv-1',
+        })
+        expect(assistantResumed.status).toBe(200)
+    })
+
+    test('prevents interleaving across conversations with per-profile conversation lock', async () => {
+        const secret = 'g'.repeat(40)
+        const id = '5'.repeat(64)
+        const key = '6'.repeat(64)
+        const clock = 3_000_000
+        let currentUrl = 'https://blog.example/'
+
+        const control = createProfileControl({ now: () => clock })
+        const profiles = createProfiles({
+            now: () => clock,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: clock,
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => currentUrl,
+                    goto: async (target: string) => {
+                        currentUrl = target
+                    },
+                    screenshot: async () => Buffer.from('jpg'),
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles, now: () => clock, control })
+        const port = await listen(server)
+
+        const send = (body: Record<string, unknown>) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({ id, profileKey: key, ...body }),
+            })
+
+        // Conversation A acquires the profile lock.
+        const openA = await send({
+            actor: 'assistant',
+            action: 'open',
+            conversationId: 'conv-a',
+            url: 'https://blog.example/draft',
+        })
+        expect(openA.status).toBe(200)
+
+        // Conversation B cannot interleave on the same profile.
+        const openB = await send({
+            actor: 'assistant',
+            action: 'open',
+            conversationId: 'conv-b',
+            url: 'https://other.example/',
+        })
+        expect(openB.status).toBe(409)
+        expect(await openB.json()).toMatchObject({ code: 'CONVERSATION_BUSY' })
+
+        // Conversation B cannot unlock Conversation A's lock.
+        const wrongUnlock = await send({
+            actor: 'assistant',
+            action: 'unlock',
+            conversationId: 'conv-b',
+        })
+        expect(wrongUnlock.status).toBe(200)
+        expect(await wrongUnlock.json()).toEqual({ unlocked: false })
+
+        // Studio viewing from Conversation B sees busyInOtherConversation: true.
+        const studioInB = await send({
+            actor: 'studio',
+            action: 'screenshot',
+            clientId: 'tab-1',
+            conversationId: 'conv-b',
+        })
+        expect(studioInB.status).toBe(200)
+        expect(await studioInB.json()).toMatchObject({
+            control: { state: 'assistant', busy: true, busyInOtherConversation: true },
+        })
+
+        // Conversation A continues and then unlocks.
+        const shotA = await send({
+            actor: 'assistant',
+            action: 'screenshot',
+            conversationId: 'conv-a',
+        })
+        expect(shotA.status).toBe(200)
+
+        const unlockA = await send({
+            actor: 'assistant',
+            action: 'unlock',
+            conversationId: 'conv-a',
+        })
+        expect(unlockA.status).toBe(200)
+        expect(await unlockA.json()).toEqual({ unlocked: true })
+
+        // Now Conversation B can use the profile.
+        const openBAfter = await send({
+            actor: 'assistant',
+            action: 'open',
+            conversationId: 'conv-b',
+            url: 'https://other.example/',
+        })
+        expect(openBAfter.status).toBe(200)
+    })
+
+    test('reports authoritative origin and security state and rejects stale clicks after cross-origin navigation', async () => {
+        expect(describePageOrigin('https://ghost.example/admin')).toEqual({
+            url: 'https://ghost.example/admin',
+            origin: 'https://ghost.example',
+            security: 'https',
+        })
+        expect(describePageOrigin('http://plain.example:8080/login')).toEqual({
+            url: 'http://plain.example:8080/login',
+            origin: 'http://plain.example:8080',
+            security: 'http',
+        })
+        expect(describePageOrigin('about:blank')).toEqual({
+            url: 'about:blank',
+            origin: 'about:blank',
+            security: 'other',
+        })
+
+        const secret = 'h'.repeat(40)
+        const id = '7'.repeat(64)
+        const key = '8'.repeat(64)
+        let currentUrl = 'https://ghost.example/admin'
+        const clicks: { x: number; y: number }[] = []
+
+        const control = createProfileControl()
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => currentUrl,
+                    screenshot: async () => Buffer.from('jpg'),
+                    mouse: {
+                        click: async (x: number, y: number) => {
+                            clicks.push({ x, y })
+                        },
+                    },
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles, control })
+        const port = await listen(server)
+
+        const send = (body: Record<string, unknown>) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({ id, profileKey: key, ...body }),
+            })
+
+        const take = (await (
+            await send({ actor: 'studio', action: 'take', clientId: 'tab-origin' })
+        ).json()) as { leaseToken: string }
+
+        // Click matching current origin lands.
+        const matchingClick = await send({
+            actor: 'studio',
+            action: 'click',
+            clientId: 'tab-origin',
+            leaseToken: take.leaseToken,
+            x: 100,
+            y: 200,
+            expectedOrigin: 'https://ghost.example',
+        })
+        expect(matchingClick.status).toBe(200)
+        expect(clicks).toEqual([{ x: 100, y: 200 }])
+
+        // Page redirects to an unencrypted HTTP origin.
+        currentUrl = 'http://phish.example/login'
+        const staleClick = await send({
+            actor: 'studio',
+            action: 'click',
+            clientId: 'tab-origin',
+            leaseToken: take.leaseToken,
+            x: 120,
+            y: 220,
+            expectedOrigin: 'https://ghost.example',
+        })
+        expect(staleClick.status).toBe(409)
+        expect(await staleClick.json()).toMatchObject({ code: 'STALE_CLICK' })
+        expect(clicks).toHaveLength(1)
+
+        // Screenshot reports the real HTTP origin and insecure state.
+        const frame = await send({
+            actor: 'studio',
+            action: 'screenshot',
+            clientId: 'tab-origin',
+            leaseToken: take.leaseToken,
+        })
+        expect(frame.status).toBe(200)
+        expect(await frame.json()).toMatchObject({
+            url: 'http://phish.example/login',
+            origin: 'http://phish.example',
+            security: 'http',
+        })
+    })
+
+    test('protects an actively leased profile from idle eviction until released', async () => {
+        let clock = 4_000_000
+        let closed = 0
+        const closedDone = Promise.withResolvers<void>()
+        const id = '9'.repeat(64)
+        const key = Buffer.alloc(32, 9)
+
+        const control = createProfileControl({ now: () => clock, leaseTimeoutMs: 600_000 })
+        const profiles = createProfiles({
+            now: () => clock,
+            idleMs: 60_000,
+            isProtected: (profileId: string) => control.hasActiveLease(profileId),
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: clock,
+                isAlive: () => true,
+                getPage: async () => ({ url: () => 'https://blog.example' }),
+                close: async () => {
+                    closed++
+                    closedDone.resolve()
+                },
+            }),
+        })
+
+        await profiles.run(id, key, async () => 'ok')
+        const { leaseToken } = control.take(id, { clientId: 'tab-a' })
+
+        // Advance past idleMs while lease is still active: profile must stay open.
+        clock += 120_000
+        profiles.sweepNow()
+        await profiles.run(id, key, async () => 'still-open')
+        expect(closed).toBe(0)
+
+        // Release lease and advance past idleMs again: idle profile is now evicted.
+        control.release(id, { clientId: 'tab-a', leaseToken })
+        clock += 120_000
+        profiles.sweepNow()
+        await closedDone.promise
+        expect(closed).toBe(1)
     })
 })
