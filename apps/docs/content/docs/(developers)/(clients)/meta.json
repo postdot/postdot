@@ -1,6 +1,6 @@
 {
     "title": "Clients & integrations",
     "defaultOpen": true,
-    "pages": ["automation", "webhooks", "n8n", "mcp", "cli-reference"],
+    "pages": ["automation", "webhooks", "n8n", "mcp", "grok-bot", "cli-reference"],
     "icon": "code"
 }
