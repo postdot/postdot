@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-
 import { expect, test } from '@playwright/test'
 
 import { composerText, openAllChannels } from './support/post-editor'
+import { authenticateAsAdmin } from './support/session'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -12,16 +11,7 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
     page,
 }) => {
     test.setTimeout(90_000)
-    const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    const account = await page.request.post('/api/auth/sign-up/email', {
-        data: {
-            name: 'Riley Chen',
-            email: `riley-cancel-${suffix}@postdot.local`,
-            password: 'broadcast-password',
-        },
-    })
-    expect(account.ok()).toBe(true)
+    await authenticateAsAdmin(page)
     const created = await page.request.post('/api/projects', {
         data: { name: 'Launch communications', timeZone: 'UTC' },
     })

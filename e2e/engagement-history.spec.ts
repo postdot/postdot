@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 for (const [provider, metrics] of [
     ['bluesky', ['likeCount', 'replyCount', 'repostCount']],
     ['devto', ['page_views', 'reactions', 'comments']],
@@ -186,8 +186,7 @@ for (const [provider, metrics] of [
         await expect(history.locator('[data-history-difference]')).toContainText('-4')
         await expect(history.locator('[data-history-segment]')).toHaveCount(1)
         await history.scrollIntoViewIfNeeded()
-        await page.screenshot({
-            path: info.outputPath(`${provider}-history-desktop.png`),
+        await captureEvidenceScreenshot(page, info, `${provider}-history-desktop.png`, {
             fullPage: true,
         })
         await page.setViewportSize({ width: 390, height: 844 })
@@ -196,8 +195,7 @@ for (const [provider, metrics] of [
             true
         )
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({
-            path: info.outputPath(`${provider}-history-mobile.png`),
+        await captureEvidenceScreenshot(page, info, `${provider}-history-mobile.png`, {
             fullPage: true,
         })
         await history.getByRole('combobox', { name: 'Engagement metric', exact: true }).click()

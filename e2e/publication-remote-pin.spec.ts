@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 test('pins and unpins a published channel from its menu and explains missing access', async ({
     page,
 }, testInfo) => {
@@ -85,8 +85,7 @@ test('pins and unpins a published channel from its menu and explains missing acc
     await pin.click()
     const pinDialog = page.getByRole('dialog', { name: 'Pin on Mastodon' })
     await expect(pinDialog).toContainText('Pin the published post on Mastodon community?')
-    await page.screenshot({
-        path: testInfo.outputPath('platform-pin-desktop.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'platform-pin-desktop.png', {
         animations: 'disabled',
     })
     expect(requests).toEqual([])
@@ -125,8 +124,7 @@ test('pins and unpins a published channel from its menu and explains missing acc
         name: 'Pin on Mastodon Reconnect this channel to pin posts.',
     })
     await expect(unavailable).toBeDisabled()
-    await page.screenshot({
-        path: testInfo.outputPath('platform-pin-mobile.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'platform-pin-mobile.png', {
         animations: 'disabled',
     })
 })

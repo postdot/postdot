@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
-
+import { captureEvidencePath } from './support/evidence'
 test('searches across projects, opens source posts and keeps failures inside the palette', async ({
     page,
 }) => {
@@ -72,7 +72,7 @@ test('searches across projects, opens source posts and keeps failures inside the
     expect(
         Math.abs(loaderBox!.y + loaderBox!.height / 2 - (listBox!.y + listBox!.height / 2))
     ).toBeLessThan(8)
-    await page.screenshot({ path: '/tmp/postdot-search-loading.png' })
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-loading.png' })
     releaseSearch()
     await page.unrouteAll({ behavior: 'wait' })
     await expect(dialog.getByRole('option', { name: new RegExp('searchable post') })).toHaveCount(2)
@@ -85,10 +85,10 @@ test('searches across projects, opens source posts and keeps failures inside the
     await expect(dialog.getByText('No results found.', { exact: true })).toBeVisible()
     expect((await input.boundingBox())?.y).toBe(initialGeometry?.y)
     expect((await dialog.boundingBox())?.height).toBe(initialPanel?.height)
-    await page.screenshot({ path: '/tmp/postdot-search-empty.png' })
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-empty.png' })
     await input.fill('constellation')
     await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
-    await page.screenshot({ path: '/tmp/postdot-search-wide.png' })
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-wide.png' })
     const darkSurface = await dialog.evaluate(element => getComputedStyle(element).backgroundColor)
     await page.keyboard.press('Escape')
     await switchTheme(page, 'light')
@@ -98,7 +98,7 @@ test('searches across projects, opens source posts and keeps failures inside the
         .poll(() => dialog.evaluate(element => getComputedStyle(element).backgroundColor))
         .not.toBe(darkSurface)
     await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
-    await page.screenshot({ path: '/tmp/postdot-search-light.png' })
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-light.png' })
     await page.keyboard.press('Escape')
     await switchTheme(page, 'dark')
     await page.keyboard.press('Control+k')
@@ -107,7 +107,7 @@ test('searches across projects, opens source posts and keeps failures inside the
     await expect
         .poll(() => dialog.evaluate(element => element.getBoundingClientRect().width))
         .toBeLessThan(359)
-    await page.screenshot({ path: '/tmp/postdot-search-narrow.png' })
+    await captureEvidencePath(page, { path: '/tmp/postdot-search-narrow.png' })
     await input.focus()
     await input.press('ArrowDown')
     await input.press('Enter')
@@ -156,7 +156,7 @@ test('searches across projects, opens source posts and keeps failures inside the
         await expect(
             information.getByRole('heading', { name: mediaName, exact: true })
         ).toBeVisible()
-        await page.screenshot({ path: '/tmp/postdot-search-media.png' })
+        await captureEvidencePath(page, { path: '/tmp/postdot-search-media.png' })
         await page.keyboard.press('Escape')
         await expect(information).not.toBeVisible()
         await expect(page).toHaveURL(new RegExp('/media$'))

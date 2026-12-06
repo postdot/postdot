@@ -6,9 +6,10 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { editActiveChannel } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
-
+import { createAuthenticatedProject } from './support/session'
 const fill = (template: string, values: Record<string, string>) =>
     template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '')
 
@@ -27,7 +28,7 @@ test('creates manual channels with defaults and explains provider setup before c
     await expect(dialog).toContainText(en.channel_manual_creation_help)
     await expect(dialog.getByRole('group', { name: 'Body', exact: true })).toHaveCount(0)
     await dialog.getByLabel(en.channel_name).fill('Manual announcements')
-    await page.screenshot({ path: info.outputPath('manual-defaults.png') })
+    await captureEvidenceScreenshot(page, info, 'manual-defaults.png')
     await dialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const channels = (await (await page.request.get(`/api/projects/${projectId}/channels`)).json())
@@ -54,7 +55,7 @@ test('creates manual channels with defaults and explains provider setup before c
         expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
             false
         )
-        await page.screenshot({ path: info.outputPath(`provider-setup-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `provider-setup-${width}.png`)
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await settings.click()
@@ -70,7 +71,7 @@ test('creates manual channels with defaults and explains provider setup before c
                 exact: true,
             })
     ).toBeVisible()
-    await page.screenshot({ path: info.outputPath('provider-setup-fr-390.png') })
+    await captureEvidenceScreenshot(page, info, 'provider-setup-fr-390.png')
 })
 
 test('explains missing provider setup to a project owner without installation administration', async ({
@@ -125,13 +126,13 @@ test('distinguishes repeated platforms and creates a channel without leaving the
             await switchTheme(page, theme)
         }
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({ path: testInfo.outputPath(`channels-surfaces-${theme}.png`) })
+        await captureEvidenceScreenshot(page, testInfo, `channels-surfaces-${theme}.png`)
     }
     await page.goto(`/dashboard/projects/${projectId}/publications/new`)
     await expect(page.locator('[data-new-publication-form]')).toHaveAttribute('aria-busy', 'false')
     for (const theme of ['light', 'dark'] as const) {
         await switchTheme(page, theme)
-        await page.screenshot({ path: testInfo.outputPath(`compose-surfaces-${theme}.png`) })
+        await captureEvidenceScreenshot(page, testInfo, `compose-surfaces-${theme}.png`)
     }
 
     const content = page.getByRole('textbox', {
@@ -206,7 +207,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
                 .evaluate(element => element.scrollWidth <= element.clientWidth + 1)
         ).toBe(true)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({ path: testInfo.outputPath(`channel-rail-${width}.png`) })
+        await captureEvidenceScreenshot(page, testInfo, `channel-rail-${width}.png`)
     }
     await rail.getByRole('button', { name: 'X.com · A', exact: true }).focus()
     await page.keyboard.press('Enter')
@@ -266,36 +267,10 @@ test('distinguishes repeated platforms and creates a channel without leaving the
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-124 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-124-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-124-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-124 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E-124 project ${suffix}`,
+    })
+    return projectId
 }
 
 test('keeps Bluesky connection failures inside the dialog and preserves the handle', async ({
@@ -477,9 +452,7 @@ test('keeps connection errors and retries in each form without losing entered de
         expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(
             true
         )
-        await page.screenshot({
-            path: testInfo.outputPath(`connection-${provider.name}-narrow.png`),
-        })
+        await captureEvidenceScreenshot(page, testInfo, `connection-${provider.name}-narrow.png`)
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
         await expect(dialog).toHaveCount(0)
         await page.getByRole('button', { name: label, exact: true }).click()
@@ -522,7 +495,7 @@ test('keeps connection errors and retries in each form without losing entered de
     await expect(
         linkedinDialog.getByLabel(en.publisher_organization_id, { exact: true })
     ).toHaveValue('123456')
-    await page.screenshot({ path: testInfo.outputPath('connection-linkedin-wide.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'connection-linkedin-wide.png')
 })
 
 test('creates the first destination while preserving the first publication', async ({
@@ -542,7 +515,7 @@ test('creates the first destination while preserving the first publication', asy
     await content.fill(body)
     await expect(page.locator('[data-publication-schedule-disclosure]')).toHaveCount(0)
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.screenshot({ path: info.outputPath('first-publication-empty.png') })
+    await captureEvidenceScreenshot(page, info, 'first-publication-empty.png')
     await page.getByRole('button', { name: en.channel_add, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -559,7 +532,7 @@ test('creates the first destination while preserving the first publication', asy
     await expect(content).toHaveText(body)
     await expect(page.locator('[data-channel-selected-button]')).toContainText('First destination')
     await expect(page.locator('[data-publication-schedule-disclosure]')).toBeVisible()
-    await page.screenshot({ path: info.outputPath('first-publication-ready.png') })
+    await captureEvidenceScreenshot(page, info, 'first-publication-ready.png')
     const submit = page.locator('button[name="publication-action"][value="schedule"]')
     const created = page.waitForResponse(
         response =>
@@ -640,7 +613,7 @@ test('resumes composition from channel setup and after an OAuth callback reload'
                 exact: true,
             })
         ).toHaveCount(0)
-        await page.screenshot({ path: info.outputPath(`resume-${result}.png`) })
+        await captureEvidenceScreenshot(page, info, `resume-${result}.png`)
         await resume.click()
         // ADR-103 §6: the composition comes back without a question.
         await expect(page.locator('[data-new-publication-restored]')).toBeVisible()

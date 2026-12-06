@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 // The editor lab is a development page; a production build redirects it to the start page.
 test.skip(
     process.env.POSTDOT_E2E_PRODUCTION_WEB === 'true',
@@ -142,7 +142,7 @@ test('supports rich editing and emoji undo at desktop and mobile widths', async 
                 await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
             ).toBe(true)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: info.outputPath(`editor-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `editor-${theme}-${width}.png`)
         }
     }
 })
@@ -283,7 +283,7 @@ test('uses shared action hints and keeps the emoji panel stable while loading', 
     const popup = page.getByRole('dialog', { name: 'Insert emoji', exact: true })
     await expect(popup.locator('[data-slot="skeleton"]')).not.toHaveCount(0)
     const before = await popup.boundingBox()
-    await page.screenshot({ path: info.outputPath('emoji-loading-390.png') })
+    await captureEvidenceScreenshot(page, info, 'emoji-loading-390.png')
     release()
     const search = page.getByRole('searchbox', { name: 'Search emojis', exact: true })
     await expect(search).toHaveAttribute('data-slot', 'input')
@@ -294,7 +294,7 @@ test('uses shared action hints and keeps the emoji panel stable while loading', 
     expect(after).not.toBeNull()
     expect(Math.abs((before?.height ?? 0) - (after?.height ?? 0))).toBeLessThanOrEqual(2)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('emoji-ready-390.png') })
+    await captureEvidenceScreenshot(page, info, 'emoji-ready-390.png')
     await page.keyboard.press('Escape')
     await expect(popup).toHaveCount(0)
     await page.getByRole('button', { name: 'DEV.to', exact: true }).click()

@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText, editActiveChannel, saveButton } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
-
+import { createAuthenticatedProject } from './support/session'
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
 
@@ -182,27 +183,21 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(editorNotice).not.toContainText('Editor status')
     await expect(page.locator('[data-channel-active]')).toContainText('Publish by hand')
 
-    await page.screenshot({
-        path: testInfo.outputPath('manual-detail-desktop.png'),
-        fullPage: true,
-    })
+    await captureEvidenceScreenshot(page, testInfo, 'manual-detail-desktop.png', { fullPage: true })
     lifecycleState = 'failed'
     await page.reload()
     await expect(page.locator('[data-publication-action="retry"]')).toBeVisible()
     await expect(page.locator('[data-publication-error="true"]')).toContainText(
         'The destination rejected the publication.'
     )
-    await page.screenshot({
-        path: testInfo.outputPath('failed-detail-desktop.png'),
-        fullPage: true,
-    })
+    await captureEvidenceScreenshot(page, testInfo, 'failed-detail-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     const failedDetailWidth = await page.locator('[data-dashboard-scroll]').evaluate(region => ({
         client: region.clientWidth,
         scroll: region.scrollWidth,
     }))
     expect(failedDetailWidth.scroll).toBeLessThanOrEqual(failedDetailWidth.client)
-    await page.screenshot({ path: testInfo.outputPath('failed-detail-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'failed-detail-mobile.png', { fullPage: true })
     sourceConflict = true
     await page.reload()
     const conflict = page.locator('[data-publication-conflict]')
@@ -215,10 +210,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
         })
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Review and update', exact: true })).toBeEnabled()
-    await page.screenshot({
-        path: testInfo.outputPath('stale-version-mobile.png'),
-        fullPage: true,
-    })
+    await captureEvidenceScreenshot(page, testInfo, 'stale-version-mobile.png', { fullPage: true })
 })
 
 test('shows the active-profile refusal when promotion rejects a superseded draft', async ({
@@ -439,12 +431,12 @@ test('adapts a draft explicitly without changing its source or selecting a publi
     await expect(adaptation.locator('[data-target-field="body"] textarea')).toHaveValue(
         'Previous destination'
     )
-    await page.screenshot({ path: testInfo.outputPath('adoption-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'adoption-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 820, height: 1180 })
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({ path: testInfo.outputPath('adoption-tablet.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'adoption-tablet.png', { fullPage: true })
     const previousSummary = adaptation
         .locator('summary')
         .filter({ hasText: /^Complete previous draft$/ })
@@ -462,12 +454,9 @@ test('adapts a draft explicitly without changing its source or selecting a publi
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({ path: testInfo.outputPath('adoption-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'adoption-mobile.png', { fullPage: true })
     await switchTheme(page, 'light')
-    await page.screenshot({
-        path: testInfo.outputPath('adoption-mobile-light.png'),
-        fullPage: true,
-    })
+    await captureEvidenceScreenshot(page, testInfo, 'adoption-mobile-light.png', { fullPage: true })
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     const frenchAdaptation = page.getByRole('region', {
@@ -486,8 +475,7 @@ test('adapts a draft explicitly without changing its source or selecting a publi
             { exact: false }
         )
     ).toBeVisible()
-    await page.screenshot({
-        path: testInfo.outputPath('adoption-mobile-french.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'adoption-mobile-french.png', {
         fullPage: true,
     })
     await openLanguageMenu(page)
@@ -577,39 +565,11 @@ test('adapts a draft explicitly without changing its source or selecting a publi
 })
 
 async function createAccountAndProject(page: Page, suffix: string) {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E detail ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-detail-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-detail-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E detail project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E detail project ${suffix}`,
+        navigateToOverview: true,
+    })
+    return projectId
 }
 
 test('requires destination confirmation after reconnecting while retaining the scheduled target', async ({
@@ -700,7 +660,7 @@ test('requires destination confirmation after reconnecting while retaining the s
         section.getByRole('button', { name: 'Confirm this account', exact: true })
     ).toBeEnabled()
     await expect(section).toContainText('Any delivery already scheduled can resume')
-    await page.screenshot({ path: testInfo.outputPath('destination-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, testInfo, 'destination-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -710,8 +670,7 @@ test('requires destination confirmation after reconnecting while retaining the s
     await expect(
         section.getByRole('button', { name: frenchTranslation('destination_confirm'), exact: true })
     ).toBeEnabled()
-    await page.screenshot({
-        path: testInfo.outputPath('destination-mobile-french.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'destination-mobile-french.png', {
         fullPage: true,
         animations: 'disabled',
     })

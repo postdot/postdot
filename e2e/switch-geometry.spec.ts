@@ -2,23 +2,14 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { createAuthenticatedProject } from './support/session'
+
 for (const rootSize of [14, 16, 20]) {
     test(`centers the switch thumb at a ${rootSize}px root font size`, async ({ page }) => {
-        await page.goto('/')
-        const signup = await page.request.post('/api/auth/sign-up/email', {
-            data: {
-                name: 'Switch operator',
-                email: `switch-${randomUUID()}@postdot.local`,
-                password: 'switch-test-password',
-            },
+        const { projectId } = await createAuthenticatedProject(page, {
+            name: `Switch project ${randomUUID()}`,
         })
-        expect(signup.ok()).toBe(true)
-        const created = await page.request.post('/api/projects', {
-            data: { name: `Switch project ${randomUUID()}` },
-        })
-        expect(created.status()).toBe(201)
-        const { project } = await created.json()
-        await page.goto(`/dashboard/projects/${project.id}/overview`)
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
         await page.evaluate(size => {
             document.documentElement.style.fontSize = `${size}px`
         }, rootSize)

@@ -3,36 +3,28 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
+import { authenticateAsAdmin } from './support/session'
 async function setup(page: Page) {
     await page.addInitScript(() => {
         localStorage.setItem('PARAGLIDE_LOCALE', 'en')
         localStorage.setItem('postdot-theme', 'dark')
     })
-    expect(
-        (
-            await page.request.post('/api/auth/sign-up/email', {
-                data: {
-                    name: 'Delivery operator',
-                    email: `delivery-${randomUUID()}@postdot.local`,
-                    password: 'delivery-analytics-password',
-                },
-            })
-        ).status()
-    ).toBe(200)
+    await authenticateAsAdmin(page)
     const { project } = await (
         await page.request.post('/api/projects', {
             data: { name: 'Delivery analytics', timeZone: 'Europe/Paris' },
         })
     ).json()
     const base = `/api/projects/${project.id}`
-    const channels: { id: string; name: string }[] = []
-    for (const name of ['Manual desk', 'Other desk']) {
-        const response = await page.request.post(`${base}/channels`, { data: { name } })
-        expect(response.status()).toBe(201)
-        channels.push((await response.json()).channel)
-    }
+    const channels = await Promise.all(
+        ['Manual desk', 'Other desk'].map(async name => {
+            const response = await page.request.post(`${base}/channels`, { data: { name } })
+            expect(response.status()).toBe(201)
+            return ((await response.json()) as { channel: { id: string; name: string } }).channel
+        })
+    )
     return { base, project, channels }
 }
 
@@ -114,14 +106,13 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('1')
     await expect(dashboard.locator('[data-delivery-period="true"]')).toContainText('Last 7 days')
-    await page.screenshot({ path: info.outputPath('delivery-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'delivery-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('delivery-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'delivery-mobile.png', { fullPage: true })
     await dashboard.locator('[data-delivery-destinations]').scrollIntoViewIfNeeded()
-    await page.screenshot({
-        path: info.outputPath('delivery-mobile-destinations.png'),
+    await captureEvidenceScreenshot(page, info, 'delivery-mobile-destinations.png', {
         fullPage: true,
     })
     await dashboard.locator('[data-delivery-period="true"]').click()
@@ -130,7 +121,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await expect.poll(() => dashboard.locator('[data-delivery-day]').count()).toBeGreaterThan(80)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await dashboard.locator('[data-delivery-day]').last().scrollIntoViewIfNeeded()
-    await page.screenshot({ path: info.outputPath('delivery-mobile-90-days.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'delivery-mobile-90-days.png', { fullPage: true })
     await page.route(`**${base}/analytics?*`, route =>
         route.fulfill({
             status: 503,

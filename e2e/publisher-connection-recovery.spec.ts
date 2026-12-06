@@ -5,8 +5,9 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
+import { createAuthenticatedProject } from './support/session'
 test('makes a revoked publisher connection actionable', async ({ page }) => {
     test.setTimeout(45_000)
 
@@ -187,7 +188,6 @@ test('targets connection repair from automatic publication detail without changi
         state = connectionState
         publicationState = connectionState === 'missing' ? 'draft' : 'failed'
         await page.goto(detailUrl)
-        await page.reload()
         await expect(lifecycle.locator('[data-publication-connection-issue]')).toContainText(
             connectionState === 'missing'
                 ? 'requires a connection'
@@ -215,10 +215,12 @@ test('targets connection repair from automatic publication detail without changi
                     )
                 ).toBe(true)
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-                await page.screenshot({
-                    path: info.outputPath(`connection-${connectionState}-${theme}-${width}.png`),
-                    fullPage: true,
-                })
+                await captureEvidenceScreenshot(
+                    page,
+                    info,
+                    `connection-${connectionState}-${theme}-${width}.png`,
+                    { fullPage: true }
+                )
             }
         }
         await repair.click()
@@ -238,7 +240,6 @@ test('targets connection repair from automatic publication detail without changi
     }
     state = 'active'
     await page.goto(detailUrl)
-    await page.reload()
     await expect(repair).toHaveCount(0)
     state = 'revoked'
     deliveryMode = 'manual'
@@ -353,7 +354,7 @@ test('uses active execution for custom channel readiness and connection actions'
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
             true
         )
-        await manual.screenshot({ path: info.outputPath(`custom-manual-${width}.png`) })
+        await captureEvidenceScreenshot(manual, info, `custom-manual-${width}.png`)
     }
     await webhook.getByRole('button', { name: 'Connect HTTP', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -461,37 +462,9 @@ test('uses active execution for custom channel readiness and connection actions'
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E recovery ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-recovery-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-recovery-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E recovery project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E recovery project ${suffix}`,
+        navigateToOverview: true,
+    })
+    return projectId
 }

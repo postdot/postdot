@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { captureEvidenceScreenshot } from './support/evidence'
 for (const [locale, messages] of [
     ['en', en],
     ['fr', fr],
@@ -102,7 +103,7 @@ for (const [locale, messages] of [
         expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
             false
         )
-        await page.screenshot({ path: info.outputPath(`deletion-${locale}-mobile.png`) })
+        await captureEvidenceScreenshot(page, info, `deletion-${locale}-mobile.png`)
         await dialog.getByRole('button', { name: messages.lifecycle_delete, exact: true }).click()
         await expect(dialog).toHaveCount(0)
         await expect

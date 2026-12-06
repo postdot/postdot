@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page, type Request, type Response } from '@playwright/test'
 
 import { composerText } from './support/post-editor'
-
+import { createAuthenticatedProject } from './support/session'
 interface RealtimeRecorderEvent {
     readonly url: string
     readonly listenerType: string
@@ -577,34 +577,11 @@ function cursorSequence(cursor: string | null): number {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`Realtime acceptance ${suffix}`)
-    await page.getByLabel('Email').fill(`realtime-acceptance-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('realtime-acceptance-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`Realtime acceptance project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
-    return projectIdFromUrl(page.url())
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `Realtime acceptance project ${suffix}`,
+        navigateToOverview: true,
+    })
+    return projectId
 }
 
 async function readProjectTimeZone(page: Page, projectId: string): Promise<string> {
@@ -731,12 +708,4 @@ async function withTimeout(
     } finally {
         if (timer !== undefined) clearTimeout(timer)
     }
-}
-
-function projectIdFromUrl(value: string): string {
-    const match = new URL(value).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${value}`)
-    }
-    return match[1]
 }

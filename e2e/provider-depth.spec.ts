@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
-
 async function setup(page: Page, profile: string) {
     await page.addInitScript(() => {
         localStorage.setItem('PARAGLIDE_LOCALE', 'en')
@@ -111,14 +111,14 @@ for (const profile of ['instagram', 'facebook'])
             await page.keyboard.press('Enter')
             await expect(preview).toContainText('1 of 2')
         } else await expect(preview.getByRole('img')).toHaveCount(2)
-        await page.screenshot({ path: info.outputPath(`${profile}-desktop.png`), fullPage: true })
+        await captureEvidenceScreenshot(page, info, `${profile}-desktop.png`, { fullPage: true })
         await page.setViewportSize({ width: 390, height: 844 })
         await preview.scrollIntoViewIfNeeded()
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
             true
         )
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({ path: info.outputPath(`${profile}-mobile.png`), fullPage: true })
+        await captureEvidenceScreenshot(page, info, `${profile}-mobile.png`, { fullPage: true })
     })
 
 test('edits and retains a Bluesky link card with a thumbnail and blocks credentialed URLs from selection', async ({
@@ -204,12 +204,12 @@ test('edits and retains a Bluesky link card with a thumbnail and blocks credenti
     await expect(page.getByText(/^(Saved|Changes pending)$/)).toBeVisible()
     await page.reload()
     await expect(card).toContainText('Edited article title')
-    await page.screenshot({ path: info.outputPath('bluesky-card-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'bluesky-card-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await card.scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('bluesky-card-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'bluesky-card-mobile.png', { fullPage: true })
 })
 
 test('authors DEV.to article metadata without defaulting AI disclosure and rejects invalid canonical URLs or tags', async ({
@@ -330,10 +330,10 @@ test('authors DEV.to article metadata without defaulting AI disclosure and rejec
     await page.reload()
     await expect(preview).toContainText('Series: Release Notes')
     await expect(preview).toContainText('#typescript')
-    await page.screenshot({ path: info.outputPath('devto-v2-desktop.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'devto-v2-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await preview.scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('devto-v2-mobile.png'), fullPage: true })
+    await captureEvidenceScreenshot(page, info, 'devto-v2-mobile.png', { fullPage: true })
 })

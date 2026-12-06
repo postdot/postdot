@@ -6,6 +6,7 @@ import type { MediaReference } from '@postdot/client'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
+import { captureEvidencePath, captureEvidenceScreenshot } from './support/evidence'
 import {
     composerText,
     compositionSaved,
@@ -15,7 +16,7 @@ import {
     saveButton,
 } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
-
+import { createAuthenticatedProject } from './support/session'
 const e2eApiPort = process.env.POSTDOT_E2E_API_PORT
 if (e2eApiPort === undefined) {
     throw new Error('POSTDOT_E2E_API_PORT must be set by the Playwright E2E runtime')
@@ -586,7 +587,7 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(libraryLoading).toBeVisible()
     await expect(libraryLoading).toHaveText('')
     await expect(libraryLoading.locator('[data-slot="skeleton"]')).toHaveCount(18)
-    await page.screenshot({
+    await captureEvidencePath(page, {
         path: '/tmp/postdot-media-library-loading.png',
         animations: 'disabled',
     })
@@ -966,7 +967,7 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await page.getByRole('menuitem', { name: 'Information', exact: true }).click()
     const mediaInformationDialog = page.locator('[data-media-info-dialog="true"]')
     await expect(mediaInformationDialog).toBeVisible()
-    await page.screenshot({
+    await captureEvidencePath(page, {
         path: '/tmp/postdot-media-information-dark.png',
         animations: 'disabled',
     })
@@ -1675,9 +1676,7 @@ test('persists mixed and media-only publications through the dashboard', async (
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
             ).toBe(true)
-            await page.screenshot({
-                path: info.outputPath(`existing-media-only-${theme}-${width}.png`),
-            })
+            await captureEvidenceScreenshot(page, info, `existing-media-only-${theme}-${width}.png`)
         }
     }
     await mediaToolbar.getByRole('button', { name: 'Add media', exact: true }).focus()
@@ -1790,35 +1789,12 @@ test('persists mixed and media-only publications through the dashboard', async (
 })
 
 async function createAccountAndProject(page: Page, suffix: string, projectName?: string) {
-    const email = `e2e-33-${suffix}@postdot.local`
     const resolvedProjectName = projectName ?? `E2E-33 Project ${suffix}`
-
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill('E2E-33 Operator')
-    await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-33-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(resolvedProjectName)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    return { email, projectId: projectIdFromUrl(page.url()), projectName: resolvedProjectName }
+    const { account, projectId } = await createAuthenticatedProject(page, {
+        name: resolvedProjectName,
+        navigateToOverview: true,
+    })
+    return { email: account.email, projectId, projectName: resolvedProjectName }
 }
 
 async function createChannel(page: Page, channelName: string, profileName?: string) {

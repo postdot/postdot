@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
-
 test('authors a Telegram poll, retains it through reload and selects an immutable target without publishing', async ({
     page,
 }, info) => {
@@ -53,8 +53,7 @@ test('authors a Telegram poll, retains it through reload and selects an immutabl
     await expect(preview).toContainText('Product updates')
     await expect(preview).toContainText('Closes 1 hour after publication')
     await expect(preview.getByRole('button')).toHaveCount(0)
-    await preview.screenshot({
-        path: info.outputPath('telegram-poll-preview-en.png'),
+    await captureEvidenceScreenshot(preview, info, 'telegram-poll-preview-en.png', {
         animations: 'disabled',
     })
     await expect
@@ -91,8 +90,7 @@ test('authors a Telegram poll, retains it through reload and selects an immutabl
             )
         })
         .toBe(true)
-    await page.screenshot({
-        path: info.outputPath('telegram-poll-desktop-en.png'),
+    await captureEvidenceScreenshot(page, info, 'telegram-poll-desktop-en.png', {
         fullPage: true,
         animations: 'disabled',
     })
@@ -107,8 +105,7 @@ test('authors a Telegram poll, retains it through reload and selects an immutabl
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: info.outputPath('telegram-poll-mobile-fr.png'),
+    await captureEvidenceScreenshot(page, info, 'telegram-poll-mobile-fr.png', {
         fullPage: true,
         animations: 'disabled',
     })

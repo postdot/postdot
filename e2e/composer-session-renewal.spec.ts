@@ -4,7 +4,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { accounts, login } from './composer-account-fixture'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 for (const sameAuthor of [false, true]) {
     test(`revalidating the same project ${sameAuthor ? 'preserves the same author composition' : 'resets composition for a different author'}`, async ({
         page,
@@ -135,7 +135,7 @@ for (const [locale, copy, theme] of [
                         'transform',
                         'none'
                     )
-                    await page.screenshot({ path: info.outputPath('session-ended-desktop.png') })
+                    await captureEvidenceScreenshot(page, info, 'session-ended-desktop.png')
                     await page.setViewportSize({ width: 390, height: 844 })
                     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
                     expect(
@@ -143,7 +143,7 @@ for (const [locale, copy, theme] of [
                             () => document.documentElement.scrollWidth <= innerWidth
                         )
                     ).toBe(true)
-                    await page.screenshot({ path: info.outputPath('session-ended-mobile.png') })
+                    await captureEvidenceScreenshot(page, info, 'session-ended-mobile.png')
                 }
                 await page
                     .getByRole('button', { name: copy.composer_session_ended_sign_in, exact: true })

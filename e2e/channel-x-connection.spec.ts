@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { createAuthenticatedProject } from './support/session'
 test('connects and recovers an X channel from the web workflow', async ({ page }) => {
     test.setTimeout(90_000)
 
@@ -266,49 +267,8 @@ test('connects and recovers an X channel from the web workflow', async ({ page }
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/setup')
-    if (page.url().endsWith('/setup')) {
-        await page.getByLabel('Name', { exact: true }).fill(`E2E X admin ${suffix}`)
-        await page.getByLabel('Email', { exact: true }).fill(`e2e-x-${suffix}@postdot.local`)
-        await page.getByLabel('Password', { exact: true }).fill('e2e-x-connection-password')
-        await Promise.all([
-            page.waitForResponse(
-                response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-            ),
-            page.getByRole('button', { name: 'Create account', exact: true }).click(),
-        ])
-        await page.goto('/dashboard?projectId=none')
-        await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-        await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-        await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-        await page
-            .getByRole('textbox', { name: 'Name', exact: true })
-            .fill(`E2E X project ${suffix}`)
-        await page
-            .locator('form')
-            .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-            .getByRole('button', { name: 'Create project', exact: true })
-            .click()
-    } else {
-        const accountResponse = await page.request.post('/api/auth/sign-up/email', {
-            data: {
-                email: `e2e-x-${suffix}@postdot.local`,
-                name: `E2E X admin ${suffix}`,
-                password: 'e2e-x-connection-password',
-            },
-        })
-        expect(accountResponse.status()).toBe(200)
-        const projectResponse = await page.request.post('/api/projects', {
-            data: { name: `E2E X project ${suffix}` },
-        })
-        expect(projectResponse.status()).toBe(201)
-        const responseBody = (await projectResponse.json()) as { project: { id: string } }
-        await page.goto(`/dashboard/projects/${responseBody.project.id}/overview`)
-    }
-
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E X project ${suffix}`,
+    })
+    return projectId
 }

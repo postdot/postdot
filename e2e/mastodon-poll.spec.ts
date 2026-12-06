@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
-
 test('authors a Mastodon poll, retains it through reload and selects an immutable target without publishing', async ({
     page,
 }, info) => {
@@ -101,8 +101,7 @@ test('authors a Mastodon poll, retains it through reload and selects an immutabl
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: info.outputPath('mastodon-poll-mobile-fr.png'),
+    await captureEvidenceScreenshot(page, info, 'mastodon-poll-mobile-fr.png', {
         fullPage: true,
         animations: 'disabled',
     })

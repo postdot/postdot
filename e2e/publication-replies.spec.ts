@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 for (const provider of ['bluesky', 'mastodon'] as const) {
     const platform = provider === 'mastodon' ? 'Mastodon' : 'Bluesky'
     test(`${provider}: composes a public reply, safely repeats a lost request and displays sent and uncertain history`, async ({
@@ -211,8 +211,7 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
             client: element.clientWidth,
         }))
         expect(width.scroll).toBeLessThanOrEqual(width.client)
-        await page.screenshot({
-            path: testInfo.outputPath('replies-mobile-fr.png'),
+        await captureEvidenceScreenshot(page, testInfo, 'replies-mobile-fr.png', {
             fullPage: true,
             animations: 'disabled',
         })

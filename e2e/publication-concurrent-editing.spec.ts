@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page, type Request } from '@playwright
 import type { PublicationEditorState } from '@postdot/client'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import {
     composerText,
     compositionSaved,
@@ -11,7 +12,7 @@ import {
     openAllChannels,
     saveButton,
 } from './support/post-editor'
-
+import { createAuthenticatedProject, uploadProjectMedia } from './support/session'
 // Seeded local copies are written in UTC; the project must share that time zone.
 test.use({ timezoneId: 'UTC' })
 
@@ -82,8 +83,7 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
             await other.setViewportSize({ width, height: 900 })
             await notice.scrollIntoViewIfNeeded()
             expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
-            await other.screenshot({
-                path: info.outputPath(`stale-notice-${width}.png`),
+            await captureEvidenceScreenshot(other, info, `stale-notice-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -142,8 +142,7 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
             .locator('[data-new-publication-editor="true"] > [data-media-picker="true"]')
             .scrollIntoViewIfNeeded()
         expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
-        await other.screenshot({
-            path: info.outputPath('rebased-destination-mobile.png'),
+        await captureEvidenceScreenshot(other, info, 'rebased-destination-mobile.png', {
             fullPage: true,
         })
     } finally {
@@ -446,8 +445,7 @@ for (const outcome of ['rejected', 'lost_response'] as const) {
                 )
             ).toBe(true)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({
-                path: info.outputPath(`application-${outcome}-${width}.png`),
+            await captureEvidenceScreenshot(page, info, `application-${outcome}-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -482,58 +480,27 @@ async function comparisonText(region: Locator): Promise<string> {
 
 async function createDraftPair(page: Page, manual = false) {
     const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name', { exact: true }).fill('Concurrent editor owner')
-    await page.getByLabel('Email', { exact: true }).fill(`concurrent-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('concurrent-editor-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
-    await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Concurrent project')
-    await dialog.getByRole('button', { name: 'Create project', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    const id = new URL(page.url()).pathname.split('/')[3]!
-    const channels: string[] = []
-    for (const name of ['First channel', 'Second channel']) {
-        const response = await page.request.post(`/api/projects/${id}/channels`, {
-            data: { name, profile: manual ? 'manual-message' : 'discord' },
+    const { projectId: id } = await createAuthenticatedProject(page, {
+        name: `Concurrent project ${suffix}`,
+        timeZone: 'UTC',
+    })
+    const channels = await Promise.all(
+        ['First channel', 'Second channel'].map(async name => {
+            const response = await page.request.post(`/api/projects/${id}/channels`, {
+                data: { name, profile: manual ? 'manual-message' : 'discord' },
+            })
+            expect(response.ok()).toBe(true)
+            return ((await response.json()) as { channel: { id: string } }).channel.id
         })
-        expect(response.ok()).toBe(true)
-        channels.push((await response.json()).channel.id)
-    }
-    await page.goto(`/dashboard/projects/${id}/publications/new`)
-    await page.getByRole('button', { name: 'Add media', exact: true }).click()
-    const library = page.locator('[data-media-library="true"]')
-    await library.getByRole('button', { name: 'Import', exact: true }).first().click()
-    await page.locator('[data-media-source="device"]').click()
-    await page.locator('input[type="file"]').setInputFiles(
-        ['first.png', 'second.png'].map(name => ({
-            name,
-            mimeType: 'image/png',
-            buffer: Buffer.from(
-                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-                'base64'
-            ),
-        }))
     )
-    await expect(library.locator('article').filter({ hasText: 'first.png' }).first()).toBeVisible()
-    await expect(library.locator('article').filter({ hasText: 'second.png' }).first()).toBeVisible()
-    await page.getByRole('button', { name: 'Done', exact: true }).click()
-    const assets = (await (await page.request.get(`/api/projects/${id}/media`)).json()).media as {
-        asset: { id: string; originalFilename: string }
-    }[]
-    const media = ['first.png', 'second.png'].map(filename => ({
-        assetId: assets.find(item => item.asset.originalFilename === filename)!.asset.id,
-        accessibilityText: filename,
-    }))
+    const media = manual
+        ? []
+        : await Promise.all(
+              ['first.png', 'second.png'].map(async filename => ({
+                  assetId: await uploadProjectMedia(page, id, filename),
+                  accessibilityText: filename,
+              }))
+          )
     const source = {
         body: { format: 'plain_text' as const, text: 'Initial common source' },
         ...(manual ? { headline: 'The quiet launch' } : {}),
@@ -640,7 +607,7 @@ test('updates only checked stale channel versions and removes the notice when cu
             const footer = dialog.locator('[data-slot="dialog-footer"]')
             const bounds = await footer.boundingBox()
             expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(900)
-            await page.screenshot({ path: info.outputPath(`source-review-${theme}-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `source-review-${theme}-${width}.png`)
         }
     }
     await first.getByRole('checkbox').uncheck()
@@ -840,7 +807,7 @@ test('opens the shared post from queue and keeps every destination reachable', a
         expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
             false
         )
-        await page.screenshot({ path: info.outputPath(`shared-post-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `shared-post-${width}.png`)
     }
     await expect(page.getByRole('button', { name: 'Review and update', exact: true })).toHaveCount(
         0
@@ -1114,7 +1081,7 @@ test('shows locked channel reasons and hides review when every version is locked
     await expect(dialog.getByRole('checkbox')).toHaveCount(2)
     await page.setViewportSize({ width: 390, height: 900 })
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: info.outputPath('source-review-locked-long-name-390.png') })
+    await captureEvidenceScreenshot(page, info, 'source-review-locked-long-name-390.png')
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     expect(
         (
@@ -1176,9 +1143,7 @@ test('compares only changed words in text and titles without empty media counts'
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
             ).toBe(false)
-            await page.screenshot({
-                path: info.outputPath(`word-comparison-${theme}-${width}.png`),
-            })
+            await captureEvidenceScreenshot(page, info, `word-comparison-${theme}-${width}.png`)
         }
     }
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()

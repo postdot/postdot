@@ -5,7 +5,8 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { authenticateAsAdmin } from './support/session'
 for (const [locale, copy, theme] of [
     ['en', en, 'dark'],
     ['fr', fr, 'light'],
@@ -21,17 +22,7 @@ for (const [locale, copy, theme] of [
                 },
                 { locale, theme }
             )
-            expect(
-                (
-                    await page.request.post('/api/auth/sign-up/email', {
-                        data: {
-                            name: 'Draft recovery reviewer',
-                            email: `draft-${randomUUID()}@example.test`,
-                            password: 'draft-recovery-password',
-                        },
-                    })
-                ).status()
-            ).toBe(200)
+            await authenticateAsAdmin(page)
             const created = await page.request.post('/api/projects', {
                 data: { name: 'Recovery desk' },
             })
@@ -122,7 +113,7 @@ for (const [locale, copy, theme] of [
                 await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
             ).toBe(false)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            await page.screenshot({ path: info.outputPath('draft-read-error.png') })
+            await captureEvidenceScreenshot(page, info, 'draft-read-error.png')
             expect(writes).toBe(0)
             await page.unroute(endpoint)
             await page.getByRole('button', { name: copy.common_retry, exact: true }).click()
@@ -230,7 +221,7 @@ for (const [locale, copy] of [
         ).toContain('Keep this draft until discard succeeds')
         await page.setViewportSize({ width: 390, height: 900 })
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({ path: info.outputPath('discard-error.png') })
+        await captureEvidenceScreenshot(page, info, 'discard-error.png')
         await page.unroute(endpoint)
         await startOver.click()
         await expect(recovery).toHaveCount(0)

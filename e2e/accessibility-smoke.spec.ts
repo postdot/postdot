@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
-
+import { createAuthenticatedProject } from './support/session'
 test('keeps core project surfaces free of automated accessibility violations', async ({ page }) => {
     test.setTimeout(120_000)
 
@@ -39,32 +39,8 @@ test('keeps core project surfaces free of automated accessibility violations', a
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E accessibility ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-accessibility-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-accessibility-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E accessibility project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const projectId = page.url().match(/\/projects\/([^/]+)\/overview$/)?.[1]
-    if (projectId === undefined) throw new Error('Expected the created project id in the URL')
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E accessibility project ${suffix}`,
+    })
     return projectId
 }

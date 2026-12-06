@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { fulfillEditedJson } from './support/route'
 test('creates a native Instagram channel and connects a professional account directly', async ({
     page,
 }, testInfo) => {
@@ -38,34 +39,29 @@ test('creates a native Instagram channel and connects a professional account dir
     let connected = false
     let failStart = true
     await page.route(`**/api/projects/${project.id}/publishers`, async route => {
-        const response = await route.fetch()
-        const body = await response.json()
-        await route.fulfill({
-            response,
-            json: {
-                ...body,
-                oauthReadiness: { ...body.oauthReadiness, instagram: 'ready' },
-                connections: connected
-                    ? [
-                          {
-                              id: 'instagram-synthetic-connection',
-                              projectId: project.id,
-                              channelId,
-                              providerId: 'instagram',
-                              kind: 'instagram',
-                              credentialId: 'instagram-synthetic-credential',
-                              connectedByActorId: 'operator',
-                              externalAccountId: '5678',
-                              externalAccountName: 'studio_test',
-                              destination: { type: 'account', id: '5678', name: 'studio_test' },
-                              state: 'active',
-                              createdAt: Date.now(),
-                              updatedAt: Date.now(),
-                          },
-                      ]
-                    : [],
-            },
-        })
+        await fulfillEditedJson(route, body => ({
+            ...body,
+            oauthReadiness: { ...body.oauthReadiness, instagram: 'ready' },
+            connections: connected
+                ? [
+                      {
+                          id: 'instagram-synthetic-connection',
+                          projectId: project.id,
+                          channelId,
+                          providerId: 'instagram',
+                          kind: 'instagram',
+                          credentialId: 'instagram-synthetic-credential',
+                          connectedByActorId: 'operator',
+                          externalAccountId: '5678',
+                          externalAccountName: 'studio_test',
+                          destination: { type: 'account', id: '5678', name: 'studio_test' },
+                          state: 'active',
+                          createdAt: Date.now(),
+                          updatedAt: Date.now(),
+                      },
+                  ]
+                : [],
+        }))
     })
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await page.getByRole('button', { name: en.channel_add, exact: true }).click()
@@ -130,8 +126,7 @@ test('creates a native Instagram channel and connects a professional account dir
     await expect(row).toContainText('studio_test')
     await expect(row).toContainText('Connected')
     await expect(row.getByRole('button', { name: 'Connect Instagram', exact: true })).toHaveCount(0)
-    await page.screenshot({
-        path: testInfo.outputPath('instagram-channel-desktop.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'instagram-channel-desktop.png', {
         fullPage: true,
     })
     await page.setViewportSize({ width: 390, height: 844 })
@@ -139,8 +134,7 @@ test('creates a native Instagram channel and connects a professional account dir
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: testInfo.outputPath('instagram-channel-mobile.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'instagram-channel-mobile.png', {
         fullPage: true,
     })
 })

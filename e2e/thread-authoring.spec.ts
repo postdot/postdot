@@ -1,10 +1,9 @@
-import { randomUUID } from 'node:crypto'
-
 import { expect, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
-
+import { authenticateAsAdmin } from './support/session'
 for (const profile of ['x', 'bluesky', 'mastodon']) {
     test(`authors, reorders and retains a ${profile} thread with per-message validation`, async ({
         page,
@@ -13,17 +12,7 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
             localStorage.setItem('PARAGLIDE_LOCALE', 'en')
             localStorage.setItem('postdot-theme', 'dark')
         })
-        expect(
-            (
-                await page.request.post('/api/auth/sign-up/email', {
-                    data: {
-                        name: 'Thread editor',
-                        email: `thread-${randomUUID()}@example.test`,
-                        password: 'thread-editor-password',
-                    },
-                })
-            ).status()
-        ).toBe(200)
+        await authenticateAsAdmin(page)
         const { project } = await (
             await page.request.post('/api/projects', {
                 data: { name: 'Thread authoring', timeZone: 'UTC' },
@@ -128,8 +117,7 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
         await expect(thread.getByLabel('Message 3', { exact: true })).toHaveValue(
             'The second message'
         )
-        await page.screenshot({
-            path: info.outputPath(`${profile}-thread-desktop.png`),
+        await captureEvidenceScreenshot(page, info, `${profile}-thread-desktop.png`, {
             fullPage: true,
         })
         await page.setViewportSize({ width: 390, height: 844 })
@@ -138,8 +126,7 @@ for (const profile of ['x', 'bluesky', 'mastodon']) {
             true
         )
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({
-            path: info.outputPath(`${profile}-thread-mobile.png`),
+        await captureEvidenceScreenshot(page, info, `${profile}-thread-mobile.png`, {
             fullPage: true,
         })
         await thread.getByRole('button', { name: 'Remove message 2', exact: true }).click()

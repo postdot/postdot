@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 test('sets and removes a reaction from the published channel menu', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.request.post('/api/auth/sign-up/email', {
@@ -108,8 +108,7 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
     await uncertain.click()
     const review = page.getByRole('dialog', { name: 'Record what happened' })
     await review.getByRole('button', { name: 'Like', exact: true }).click()
-    await review.screenshot({
-        path: testInfo.outputPath('platform-review-desktop.png'),
+    await captureEvidenceScreenshot(review, testInfo, 'platform-review-desktop.png', {
         animations: 'disabled',
     })
     await expect(review.getByRole('link', { name: 'Open on platform' })).toHaveAttribute(
@@ -159,8 +158,7 @@ test('sets and removes a reaction from the published channel menu', async ({ pag
     await expect(
         page.getByRole('menuitem', { name: /Reconnect this channel to enable the action/ })
     ).toBeDisabled()
-    await page.screenshot({
-        path: testInfo.outputPath('platform-engagement-mobile.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'platform-engagement-mobile.png', {
         animations: 'disabled',
     })
 })

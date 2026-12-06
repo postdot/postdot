@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { captureEvidencePath, captureEvidenceScreenshot } from './support/evidence'
 import {
     composerText,
     compositionSaved,
@@ -14,7 +15,7 @@ import {
     openMediaDescription,
     saveButton,
 } from './support/post-editor'
-
+import { createAuthenticatedProject } from './support/session'
 test('recovers composition text, target formatting and media through the existing draft contract', async ({
     page,
 }, info) => {
@@ -131,7 +132,7 @@ test('recovers composition text, target formatting and media through the existin
     for (const width of [1280, 820, 390]) {
         await page.setViewportSize({ width, height: 900 })
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({ path: info.outputPath(`composer-pilot-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `composer-pilot-${width}.png`)
     }
     await page.getByRole('button', { name: 'Pilot X', exact: true }).click()
     await target.fill('X copy')
@@ -185,8 +186,7 @@ test('recovers composition text, target formatting and media through the existin
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 })
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({
-            path: info.outputPath(`article-validation-${width}.png`),
+        await captureEvidenceScreenshot(page, info, `article-validation-${width}.png`, {
             fullPage: true,
         })
     }
@@ -268,8 +268,7 @@ test('recovers composition text, target formatting and media through the existin
     for (const width of [1280, 820, 390]) {
         await page.setViewportSize({ width, height: 900 })
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await page.screenshot({
-            path: info.outputPath(`existing-pilot-${width}.png`),
+        await captureEvidenceScreenshot(page, info, `existing-pilot-${width}.png`, {
             fullPage: true,
         })
     }
@@ -489,8 +488,7 @@ test('corrects destination attachments without changing shared media or another 
             await expect(page.getByRole('button', { name: 'Add media', exact: true })).toBeVisible()
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
             await mediaField.scrollIntoViewIfNeeded()
-            await page.screenshot({
-                path: info.outputPath(`destination-media-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, info, `destination-media-${theme}-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -640,8 +638,7 @@ test('previews the article destination headline through adaptation and locked in
                     .locator('[data-dashboard-scroll]')
                     .evaluate(element => element.scrollWidth <= element.clientWidth + 1)
             ).toBe(true)
-            await page.screenshot({
-                path: info.outputPath(`article-title-${theme}-${width}.png`),
+            await captureEvidenceScreenshot(page, info, `article-title-${theme}-${width}.png`, {
                 fullPage: true,
             })
         }
@@ -892,7 +889,7 @@ test('shows custom headline and length feedback without blocking invalid drafts'
         'Long custom body'
     )
     await expect(page.locator('#new-post-title')).toHaveValue('Custom headline')
-    await page.screenshot({ path: '/tmp/ux347-narrow.png', fullPage: true })
+    await captureEvidencePath(page, { path: '/tmp/ux347-narrow.png', fullPage: true })
     const created = page.waitForResponse(
         response => response.url().endsWith('/posts') && response.request().method() === 'POST'
     )
@@ -1070,28 +1067,10 @@ async function createMediaAsset(page: Page, projectId: string, filename: string)
 }
 
 async function createProject(page: Page) {
-    const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name', { exact: true }).fill('Editor pilot owner')
-    await page.getByLabel('Email', { exact: true }).fill(`pilot-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('editor-pilot-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
-    await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Editor pilot project')
-    await dialog.getByRole('button', { name: 'Create project', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    const id = new URL(page.url()).pathname.split('/')[3]
-    if (!id) throw new Error('Missing pilot project')
-    return id
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `Editor pilot project ${randomUUID().slice(0, 8)}`,
+    })
+    return projectId
 }
 
 test('composer native presentation follows execution rather than profile identity', async ({
@@ -1465,7 +1444,7 @@ for (const platform of ['linkedin', 'mastodon', 'discord', 'bluesky'] as const) 
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
             ).toBe(true)
-            await page.screenshot({ path: info.outputPath(`${platform}-video-${width}.png`) })
+            await captureEvidenceScreenshot(page, info, `${platform}-video-${width}.png`)
         }
         const saving = page.waitForResponse(
             response => response.url().endsWith('/posts') && response.request().method() === 'POST'
@@ -1544,7 +1523,7 @@ test('adds a destination draft to the existing post with explicit repeated-chann
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(dialog).toBeVisible()
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-    await page.screenshot({ path: info.outputPath('add-destination-narrow.png') })
+    await captureEvidenceScreenshot(page, info, 'add-destination-narrow.png')
     const submitted = page.waitForResponse(
         response =>
             response.url().endsWith(`/posts/${created.post.id}/destinations`) &&

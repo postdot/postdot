@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { switchTheme } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('offers provider profiles as custom channel starters with read-only provider rules', async ({
     page,
 }) => {
@@ -168,7 +169,7 @@ test('shows affected publications before stricter rules apply, without rewriting
             scroll: element.scrollWidth,
         }))
         expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client)
-        await page.screenshot({ path: info.outputPath(`profile-impact-${width}.png`) })
+        await captureEvidenceScreenshot(page, info, `profile-impact-${width}.png`)
     }
     await page.setViewportSize({ width: 1280, height: 900 })
 
@@ -182,7 +183,7 @@ test('shows affected publications before stricter rules apply, without rewriting
     await expect(bodyMaximum(dialog)).toHaveValue('12')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(longRow).toContainText('Long publication')
-    await page.screenshot({ path: info.outputPath('profile-impact-dark.png') })
+    await captureEvidenceScreenshot(page, info, 'profile-impact-dark.png')
     expect((await (await page.request.get(profileUrl)).json()).active).toEqual(originalProfile)
     for (const [index, publication] of publications.entries()) {
         expect(
@@ -336,7 +337,7 @@ test('confirms stricter rules, preserves affected work, and exposes explicit ada
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(dialog.locator(`[data-profile-impact-publication="${late.id}"]`)).toBeVisible()
     await page.setViewportSize({ width: 390, height: 900 })
-    await page.screenshot({ path: info.outputPath('activation-confirm-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'activation-confirm-mobile.png')
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
     const finalLate = await createPublication(
         'Created during confirmation',
@@ -379,7 +380,7 @@ test('confirms stricter rules, preserves affected work, and exposes explicit ada
     await expect
         .poll(() => dialog.evaluate(element => element.getBoundingClientRect().width))
         .toBeGreaterThan(600)
-    await page.screenshot({ path: info.outputPath('activation-result-desktop.png') })
+    await captureEvidenceScreenshot(page, info, 'activation-result-desktop.png')
     await dialog
         .locator(`[data-profile-impact-publication="${long.id}"]`)
         .getByRole('link', { name: 'Open', exact: true })
@@ -458,7 +459,7 @@ test('saves rules repeatedly while Postdot owns technical metadata out of sight'
     await expect(bodyMaximum(dialog)).toHaveValue('800')
     await page.setViewportSize({ width: 390, height: 900 })
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-    await page.screenshot({ path: info.outputPath('content-rules-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'content-rules-mobile.png')
 })
 
 /** The structured form exposes the body rules as a named group. */
@@ -484,29 +485,8 @@ async function channelProfileState(page: Page, projectId: string, channelName: s
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<void> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-142 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-142-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-142-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-142 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await createAuthenticatedProject(page, {
+        name: `E2E-142 project ${suffix}`,
+        navigateToOverview: true,
+    })
 }

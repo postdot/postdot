@@ -6,7 +6,8 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { signUpFreshAccount } from './support/session'
 test('keeps personal and installation settings open when changing workspace context', async ({
     page,
 }, testInfo) => {
@@ -14,13 +15,11 @@ test('keeps personal and installation settings open when changing workspace cont
     test.setTimeout(180_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const suffix = randomUUID().slice(0, 8)
-    await page.goto('/')
-    await page.getByRole('button', { name: en.auth_setup_postdot, exact: true }).click()
-    await page.getByLabel('Name').fill(`Settings ${suffix}`)
-    await page.getByLabel('Email').fill(`settings-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('settings-context-password')
-    await page.getByRole('button', { name: 'Create account', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard/)
+    await signUpFreshAccount(page, {
+        name: `Settings ${suffix}`,
+        email: `settings-${suffix}@postdot.local`,
+        password: 'settings-context-password',
+    })
     const workspaces: { id: string; name: string; projectId: string }[] = []
     for (const name of [`Workspace A ${suffix}`, `Workspace B ${suffix}`]) {
         const workspaceResponse = await page.request.post('/api/workspaces', { data: { name } })
@@ -110,6 +109,7 @@ test('keeps personal and installation settings open when changing workspace cont
         if (locale === 'fr') {
             await openLanguageMenu(page)
             await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
+            await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
         }
         await page.goto(`/dashboard/preferences?workspaceId=${second!.id}&projectId=none`)
         await expect(
@@ -122,9 +122,11 @@ test('keeps personal and installation settings open when changing workspace cont
             for (const width of [1280, 820, 390]) {
                 await page.setViewportSize({ width, height: 844 })
                 expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-                await page.screenshot({
-                    path: testInfo.outputPath(`settings-${locale}-${theme}-${width}.png`),
-                })
+                await captureEvidenceScreenshot(
+                    page,
+                    testInfo,
+                    `settings-${locale}-${theme}-${width}.png`
+                )
             }
         }
     }
@@ -136,7 +138,7 @@ test('keeps personal and installation settings open when changing workspace cont
         page.getByRole('navigation', { name: fr.nav_instance_navigation, exact: true })
     ).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.screenshot({ path: testInfo.outputPath('settings-fr-dark-mobile-navigation.png') })
+    await captureEvidenceScreenshot(page, testInfo, 'settings-fr-dark-mobile-navigation.png')
     await page.keyboard.press('Escape')
     await expect(
         page.getByRole('navigation', { name: fr.nav_personal_settings, exact: true })

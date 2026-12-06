@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { createAuthenticatedProject } from './support/session'
 test('shows an API-prepared publication for human approval before it is scheduled', async ({
     page,
 }) => {
@@ -136,30 +136,8 @@ test('shows an API-prepared publication for human approval before it is schedule
 })
 
 async function createAccountAndProject(page: Page, suffix: string) {
-    await page.goto('/setup')
-    await expect(page).toHaveURL(/\/setup$/)
-    await page.getByLabel('Name', { exact: true }).fill(`E2E approval ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(`e2e-approval-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-approval-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const projectDialog = page.getByRole('dialog')
-    await projectDialog
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E approval project ${suffix}`)
-    await projectDialog.getByRole('button', { name: 'Create project', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E approval project ${suffix}`,
+    })
+    return projectId
 }

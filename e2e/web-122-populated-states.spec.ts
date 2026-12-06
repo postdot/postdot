@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 // Fixtures are placed in UTC; the project and the browser must agree on the day.
 test.use({ timezoneId: 'UTC' })
 
@@ -251,10 +252,7 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
     for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 900 })
         await expect(review.locator('[data-publication-review-required="true"]')).toBeVisible()
-        await page.screenshot({
-            path: info.outputPath(`queue-review-${width}.png`),
-            fullPage: true,
-        })
+        await captureEvidenceScreenshot(page, info, `queue-review-${width}.png`, { fullPage: true })
     }
     await page.getByRole('tab', { name: 'Needs attention 1', exact: true }).click()
     await expect(review).toBeVisible()
@@ -404,11 +402,11 @@ test('keeps calendar titles readable across intermediate workspace widths', asyn
                 expect(layout.toolbarOverflow).toBeLessThanOrEqual(1)
             }
             await page.setViewportSize({ width: 775, height: 900 })
-            await page.screenshot({
-                path: testInfo.outputPath(
-                    `calendar-${view}-${collapsed ? 'compact' : 'expanded'}-775.png`
-                ),
-            })
+            await captureEvidenceScreenshot(
+                page,
+                testInfo,
+                `calendar-${view}-${collapsed ? 'compact' : 'expanded'}-775.png`
+            )
         }
     }
 })
@@ -809,36 +807,8 @@ function currentMonthAt(hour: number, minute = 0) {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-122 populated ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-122-populated-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-122-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E-122 populated project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined) {
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    }
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E-122 populated project ${suffix}`,
+    })
+    return projectId
 }

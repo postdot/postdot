@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 import { composerMedia } from './support/post-editor'
-
 test('retains and reorders a mixed Telegram album through reload and target selection', async ({
     page,
 }, info) => {
@@ -97,16 +97,14 @@ test('retains and reorders a mixed Telegram album through reload and target sele
     const preview = page.locator('[data-preview-platform="telegram"]')
     await expect(preview.locator('video')).toHaveCount(1)
     await expect(preview).toContainText(caption)
-    await preview.screenshot({
-        path: info.outputPath('telegram-album-desktop.png'),
+    await captureEvidenceScreenshot(preview, info, 'telegram-album-desktop.png', {
         animations: 'disabled',
     })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await preview.screenshot({
-        path: info.outputPath('telegram-album-mobile.png'),
+    await captureEvidenceScreenshot(preview, info, 'telegram-album-mobile.png', {
         animations: 'disabled',
     })
     const selected = await editor()

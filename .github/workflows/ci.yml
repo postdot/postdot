@@ -216,19 +216,19 @@ jobs:
               run: bun scripts/run-postgres-ci.ts --start-postgres --scope="$SCOPE"
 
     e2e:
-        name: Browser tests (${{ matrix.shard }}/5)
+        name: Browser tests (${{ matrix.shard }}/10)
         needs: [scope, build]
         if: needs.scope.outputs.product == 'true'
         runs-on: ubuntu-latest
         env:
             POSTDOT_E2E_PRODUCTION_WEB: 'true'
-            # Recorded per-test durations are back-heavy alphabetically; weights
-            # keep every shard (including password reset on shard 1) near the mean.
-            PWTEST_SHARD_WEIGHTS: '57:56:59:43:45'
+            # Recorded per-test durations are uneven alphabetically; weights
+            # keep every shard (including password reset on shard 1) balanced.
+            PWTEST_SHARD_WEIGHTS: '21:44:52:29:41:39:28:24:33:31'
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4, 5]
+                shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -242,27 +242,25 @@ jobs:
             - name: Restore the production web build
               run: tar -xzf "$RUNNER_TEMP/web-dist.tgz" -C apps/web
 
-            - name: Remove runner-only Google Chrome APT source
-              run: |
-                  for source in /etc/apt/sources.list.d/google-chrome.*; do
-                      if [ -f "$source" ]; then
-                          sudo rm -f "$source"
-                      fi
-                  done
-
-            - uses: actions/cache@v6
+            - id: playwright-cache
+              uses: actions/cache@v6
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+                  key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
-            - name: Install Playwright Chromium
-              run: npx --no-install playwright install --with-deps chromium
+            - name: Install Playwright Chromium headless shell
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: npx --no-install playwright install --only-shell chromium
 
             - name: Browser tests
-              run: npx --no-install playwright test --shard=${{ matrix.shard }}/5
+              env:
+                  TMPDIR: /dev/shm
+              run: npx --no-install playwright test --shard=${{ matrix.shard }}/10
 
             - name: Password reset browser test
               if: matrix.shard == 1
+              env:
+                  TMPDIR: /dev/shm
               run: bun run test:e2e:password-reset
 
             - name: Preserve failed browser evidence
@@ -284,23 +282,19 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
-            - name: Remove runner-only Google Chrome APT source
-              run: |
-                  for source in /etc/apt/sources.list.d/google-chrome.*; do
-                      if [ -f "$source" ]; then
-                          sudo rm -f "$source"
-                      fi
-                  done
-
-            - uses: actions/cache@v6
+            - id: playwright-cache
+              uses: actions/cache@v6
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+                  key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
-            - name: Install Playwright Chromium
-              run: npx --no-install playwright install --with-deps chromium
+            - name: Install Playwright Chromium headless shell
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: npx --no-install playwright install --only-shell chromium
 
             - name: Editor lab browser tests
+              env:
+                  TMPDIR: /dev/shm
               run: npx --no-install playwright test e2e/editor-experiment.spec.ts
 
             - name: Preserve failed browser evidence

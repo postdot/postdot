@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
+import { createAuthenticatedProject } from './support/session'
 test('shows X weighted text feedback in the publication composer', async ({ page }) => {
     test.setTimeout(60_000)
 
@@ -58,7 +59,7 @@ test('inserts emojis at the cursor and keeps destination changes separate', asyn
     await search.fill('grinning face')
     const emoji = page.locator('[frimousse-emoji]').filter({ hasText: '😀' }).first()
     await expect(emoji).toBeVisible()
-    await page.screenshot({ path: info.outputPath('emoji-picker-desktop.png') })
+    await captureEvidenceScreenshot(page, info, 'emoji-picker-desktop.png')
     await emoji.click()
     await expect(source).toHaveText('Hello 😀')
     await expect(source).toBeFocused()
@@ -88,7 +89,7 @@ test('inserts emojis at the cursor and keeps destination changes separate', asyn
     await page.getByRole('button', { name: 'Insert emoji', exact: true }).click()
     await search.fill('grinning face')
     await expect(emoji).toBeVisible()
-    await page.screenshot({ path: info.outputPath('emoji-picker-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'emoji-picker-mobile.png')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await saveObserved
     await emoji.focus()
@@ -119,7 +120,7 @@ test('inserts emojis at the cursor and keeps destination changes separate', asyn
         .getByRole('searchbox', { name: fr.publication_emoji_search, exact: true })
         .fill('visage')
     await expect(page.getByRole('gridcell').first()).toBeVisible()
-    await page.screenshot({ path: info.outputPath('emoji-picker-french-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'emoji-picker-french-mobile.png')
     await page.keyboard.press('Escape')
     await expect(
         page.getByRole('textbox', { name: fr.publication_new_source_content, exact: true })
@@ -127,32 +128,8 @@ test('inserts emojis at the cursor and keeps destination changes separate', asyn
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name', { exact: true }).fill(`E2E X owner ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(`e2e-x-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-x-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    const projectDialog = page.getByRole('dialog')
-    await projectDialog
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .fill(`E2E X project ${suffix}`)
-    await projectDialog.getByRole('button', { name: 'Create project', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return match[1]
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E X project ${suffix}`,
+    })
+    return projectId
 }

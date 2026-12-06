@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 test('opens a published channel for reading and confirms an edit from its menu', async ({
     page,
 }, testInfo) => {
@@ -90,14 +90,12 @@ test('opens a published channel for reading and confirms an edit from its menu',
     await expect(dialog).toContainText(
         'Apply these changes to the published post on Mastodon for Mastodon community?'
     )
-    await dialog.screenshot({
-        path: testInfo.outputPath('platform-edit-desktop.png'),
+    await captureEvidenceScreenshot(dialog, testInfo, 'platform-edit-desktop.png', {
         animations: 'disabled',
     })
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(dialog.getByRole('button', { name: 'Apply edit' })).toBeVisible()
-    await dialog.screenshot({
-        path: testInfo.outputPath('platform-edit-mobile.png'),
+    await captureEvidenceScreenshot(dialog, testInfo, 'platform-edit-mobile.png', {
         animations: 'disabled',
     })
     expect(requests).toEqual([])

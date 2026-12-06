@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu } from './locale'
-
+import { createAuthenticatedProject } from './support/session'
 test('directs administrators to Diagnostics if platform readiness cannot be checked', async ({
     page,
 }) => {
@@ -248,29 +248,8 @@ function withoutCapabilities(definition: ReturnType<typeof customDefinition>) {
 }
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
-    await page.goto('/')
-    await expect(page).toHaveURL(/\/login$/)
-    await page.getByRole('button', { name: 'Set up Postdot', exact: true }).click()
-    await page.getByLabel('Name').fill(`E2E-332 ${suffix}`)
-    await page.getByLabel('Email').fill(`e2e-332-${suffix}@postdot.local`)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-332-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-332 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-    return new URL(page.url()).pathname.split('/')[3]!
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E-332 project ${suffix}`,
+    })
+    return projectId
 }

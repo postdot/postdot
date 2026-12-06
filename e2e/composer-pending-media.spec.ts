@@ -6,7 +6,7 @@ import { accounts } from './composer-account-fixture'
 import { file, waitForStoredUpload } from './media-upload-fixture'
 // cspell:words filechooser
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 for (const [locale, copy, theme] of [
     ['en', en, 'dark'],
     ['fr', fr, 'light'],
@@ -94,7 +94,7 @@ for (const [locale, copy, theme] of [
                             () => document.documentElement.scrollWidth <= innerWidth
                         )
                     ).toBe(true)
-                    await page.screenshot({ path: info.outputPath('creation-waits-for-media.png') })
+                    await captureEvidenceScreenshot(page, info, 'creation-waits-for-media.png')
                 }
                 release()
                 await expect(

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 // UX-774: the calendar quick view reads as the post and keeps one action in front: a due
 // manual post offers "Mark published", the rest waits in the post's menu.
 test('the calendar quick view leads with the next action and keeps the rest in a menu', async ({
@@ -77,7 +77,7 @@ test('the calendar quick view leads with the next action and keeps the rest in a
     expect(
         (await new AxeBuilder({ page }).include('[data-calendar-preview]').analyze()).violations
     ).toEqual([])
-    await page.screenshot({ path: info.outputPath('quick-view-desktop.png') })
+    await captureEvidenceScreenshot(page, info, 'quick-view-desktop.png')
 
     await quickView.locator('[data-calendar-preview-primary]').click()
     await expect(page.getByText('Marked as published')).toBeVisible()
@@ -86,5 +86,5 @@ test('the calendar quick view leads with the next action and keeps the rest in a
 
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.screenshot({ path: info.outputPath('quick-view-mobile.png') })
+    await captureEvidenceScreenshot(page, info, 'quick-view-mobile.png')
 })

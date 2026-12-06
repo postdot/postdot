@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import type { PublicationSummary } from '@postdot/client'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test('exports all filtered stored results and handles cancellation or incomplete reads without partial downloads', async ({
     page,
 }, info) => {
@@ -154,8 +154,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
     expect(csv.trim().split('\r\n')).toHaveLength(7)
     expect(laterPages).toBe(1)
     await expect(page.locator('[data-performance-publication]')).toHaveCount(1)
-    await page.screenshot({
-        path: info.outputPath('performance-export-desktop.png'),
+    await captureEvidenceScreenshot(page, info, 'performance-export-desktop.png', {
         fullPage: true,
     })
     mode = 'held'
@@ -185,8 +184,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: info.outputPath('performance-export-mobile-fr.png'),
+    await captureEvidenceScreenshot(page, info, 'performance-export-mobile-fr.png', {
         fullPage: true,
     })
 })

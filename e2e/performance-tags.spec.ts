@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
-
+import { captureEvidenceScreenshot } from './support/evidence'
 test('filters real publication cohorts by current tags and retains selection across reload', async ({
     page,
 }, info) => {
@@ -167,8 +167,7 @@ test('filters real publication cohorts by current tags and retains selection acr
     await expect(activeFilters).toContainText('Legacy')
     await expect(activeFilters).not.toContainText('Archived')
     await expect(page.locator(`[data-performance-publication="${publications[2]}"]`)).toBeVisible()
-    await page.screenshot({
-        path: info.outputPath('performance-tags-desktop-en.png'),
+    await captureEvidenceScreenshot(page, info, 'performance-tags-desktop-en.png', {
         fullPage: true,
         animations: 'disabled',
     })
@@ -187,8 +186,7 @@ test('filters real publication cohorts by current tags and retains selection acr
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
-    await page.screenshot({
-        path: info.outputPath('performance-tags-mobile-fr.png'),
+    await captureEvidenceScreenshot(page, info, 'performance-tags-mobile-fr.png', {
         fullPage: true,
         animations: 'disabled',
     })

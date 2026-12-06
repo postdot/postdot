@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-
+import { captureEvidencePath } from './support/evidence'
 for (const [locale, messages] of [
     ['en', en],
     ['fr', fr],
@@ -82,7 +82,7 @@ for (const [locale, messages] of [
             expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
             if (locale === 'en' && width !== 820)
-                await page.screenshot({ path: `/tmp/postdot-move-${width}.png` })
+                await captureEvidencePath(page, { path: `/tmp/postdot-move-${width}.png` })
         }
         const responsePromise = page.waitForResponse(
             response =>

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { createAuthenticatedProject } from './support/session'
 test('an owner can invite, update, and remove project members', async ({ page }) => {
     test.setTimeout(60_000)
 
@@ -110,33 +111,12 @@ test('an owner can invite, update, and remove project members', async ({ page })
 
 async function createAccountAndProject(page: Page, suffix: string) {
     const email = `e2e-134-owner-${suffix}@postdot.local`
-
-    await page.goto('/setup')
-    await expect(page).toHaveURL(/\/setup$/)
-    await page.getByLabel('Name', { exact: true }).fill(`E2E-134 owner ${suffix}`)
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByLabel('Password', { exact: true }).fill('e2e-134-owner-password')
-    await Promise.all([
-        page.waitForResponse(
-            response => response.url().includes('/api/auth/sign-up/email') && response.ok()
-        ),
-        page.getByRole('button', { name: 'Create account', exact: true }).click(),
-    ])
-    await page.goto('/dashboard?projectId=none')
-    await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-
-    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('button', { name: 'Create project', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`E2E-134 project ${suffix}`)
-    await page
-        .locator('form')
-        .filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) })
-        .getByRole('button', { name: 'Create project', exact: true })
-        .click()
-    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
-
-    const match = new URL(page.url()).pathname.match(/^\/dashboard\/projects\/([^/]+)/)
-    if (match?.[1] === undefined)
-        throw new Error(`Expected a project route, received ${page.url()}`)
-    return { email, projectId: match[1] }
+    const { projectId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        accountName: `E2E-134 owner ${suffix}`,
+        email,
+        password: 'e2e-134-owner-password',
+        name: `E2E-134 project ${suffix}`,
+    })
+    return { email, projectId }
 }

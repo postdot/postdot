@@ -3,8 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 
 export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legacy') {
-    await page.goto('/')
-    const origin = new URL(page.url()).origin
     const suffix = randomUUID()
     const password = 'account-isolation-password'
     const ownerEmail = `owner-${suffix}@example.test`
@@ -13,32 +11,31 @@ export async function accounts(page: Page, editor: 'legacy' | 'default' = 'legac
         data: { name: 'Original author', email: ownerEmail, password },
     })
     expect(signup.status()).toBe(200)
+    const origin = new URL(signup.url()).origin
     const owner = (await signup.json()).user as { id: string }
-    const made = await page.request.post('/api/projects', {
-        data: { name: 'Shared recovery desk' },
-    })
+    const browser = page.context().browser()!
+    const [made, admin, member] = await Promise.all([
+        page.request.post('/api/projects', {
+            data: { name: 'Shared recovery desk' },
+        }),
+        browser.newContext({ baseURL: origin }),
+        browser.newContext({ baseURL: origin }),
+    ])
     expect(made.status()).toBe(201)
     const { project } = await made.json()
-    expect(
-        (
-            await page.request.post(`/api/projects/${project.id}/channels`, {
-                data: { name: 'Manual destination' },
-            })
-        ).status()
-    ).toBe(201)
-    const browser = page.context().browser()!
-    const admin = await browser.newContext({ baseURL: origin })
-    const member = await browser.newContext({ baseURL: origin })
-    expect(
-        (
-            await admin.request.post('/api/auth/sign-in/email', {
-                data: { email: ownerEmail, password },
-            })
-        ).status()
-    ).toBe(200)
-    const registered = await member.request.post('/api/auth/sign-up/email', {
-        data: { name: 'Second author', email: memberEmail, password },
-    })
+    const [channelResponse, adminSignIn, registered] = await Promise.all([
+        page.request.post(`/api/projects/${project.id}/channels`, {
+            data: { name: 'Manual destination' },
+        }),
+        admin.request.post('/api/auth/sign-in/email', {
+            data: { email: ownerEmail, password },
+        }),
+        member.request.post('/api/auth/sign-up/email', {
+            data: { name: 'Second author', email: memberEmail, password },
+        }),
+    ])
+    expect(channelResponse.status()).toBe(201)
+    expect(adminSignIn.status()).toBe(200)
     expect(registered.status()).toBe(200)
     const second = (await registered.json()).user as { id: string }
     // The E2E signup seam already joins the shared workspace. These scenarios

@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
-
 test('groups loaded destinations by source and distinguishes zero, missing, and failed reads', async ({
     page,
 }, testInfo) => {
@@ -164,8 +164,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
     await mastodon.getByRole('button', { name: 'Refresh: Mastodon', exact: true }).click()
     await expect(mastodon.getByText('8', { exact: true })).toBeVisible()
     expect(collectCalls).toBe(1)
-    await page.screenshot({
-        path: testInfo.outputPath('grouped-performance-en.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'grouped-performance-en.png', {
         animations: 'disabled',
     })
     await page.setViewportSize({ width: 390, height: 844 })
@@ -178,8 +177,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         .locator('[data-dashboard-scroll]')
         .evaluate(element => ({ client: element.clientWidth, scroll: element.scrollWidth }))
     expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client)
-    await page.screenshot({
-        path: testInfo.outputPath('grouped-performance-fr.png'),
+    await captureEvidenceScreenshot(page, testInfo, 'grouped-performance-fr.png', {
         animations: 'disabled',
     })
     failReads = true
