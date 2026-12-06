@@ -99,3 +99,110 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
     await featureSwitch.click()
     await expect(featureSwitch).not.toBeChecked()
 })
+
+test('hides Assistant browser surfaces until assistant-browser is enabled in Labs', async ({
+    page,
+}) => {
+    await signUpAdmin(page)
+    const origin = new URL(page.url()).origin
+    const createdProject = await page.request.post('/api/projects', {
+        headers: { origin },
+        data: { name: `Browser Labs ${randomUUID().slice(0, 6)}`, timeZone: 'UTC' },
+    })
+    expect(createdProject.status()).toBe(201)
+    const { project } = (await createdProject.json()) as { project: { id: string } }
+
+    const createdChannel = await page.request.post(`/api/projects/${project.id}/channels`, {
+        headers: { origin },
+        data: { name: 'Personal Blog' },
+    })
+    expect(createdChannel.status()).toBe(201)
+
+    // Simulate a deployment with a configured Assistant + browser sidecar so this test
+    // exercises Studio's Labs visibility gate end-to-end against the real /api/settings/labs API.
+    await page.route(
+        url => url.pathname === '/api/assistant',
+        async route => {
+            await fulfillEditedJson(route, () => ({
+                enabled: true,
+                browserEnabled: true,
+                hasConversation: false,
+                defaultConnectionId: 'fixture',
+                defaultModel: 'gpt-fixture',
+                connections: [
+                    {
+                        id: 'fixture',
+                        label: 'Fixture',
+                        provider: 'openai',
+                        models: [{ id: 'gpt-fixture', label: 'Fixture' }],
+                    },
+                ],
+                models: [{ id: 'gpt-fixture', label: 'Fixture' }],
+            }))
+        }
+    )
+    await page.route(
+        url => url.pathname === '/api/assistant/conversations',
+        async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ conversations: [] }),
+            })
+        }
+    )
+
+    // Ensure assistant-browser starts off.
+    const resetOff = await page.request.put('/api/settings/labs', {
+        headers: { origin },
+        data: { features: [{ id: 'assistant-browser', enabled: false }] },
+    })
+    expect(resetOff.status()).toBe(200)
+
+    // While off: channel menu omits Assistant instruction and Assistant omits Browser.
+    await page.goto(`/dashboard/projects/${project.id}/channels`)
+    const channelActions = page.getByRole('button', {
+        name: /Personal Blog/i,
+    })
+    await expect(channelActions).toBeVisible()
+    await channelActions.click()
+    await expect(
+        page.getByRole('menuitem', { name: en.assistant_due_action, exact: true })
+    ).toBeHidden()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(
+        page.getByRole('button', { name: en.assistant_browser_title, exact: true })
+    ).toBeHidden()
+
+    // Turn on Assistant browser in Settings > General > Labs.
+    await page.goto('/dashboard/settings/general#labs-settings')
+    const browserSwitch = page.getByRole('switch', {
+        name: en.labs_feature_assistant_browser_name,
+    })
+    await expect(browserSwitch).toBeVisible()
+    await expect(browserSwitch).not.toBeChecked()
+    await browserSwitch.click()
+    await expect(browserSwitch).toBeChecked()
+
+    // While on: both the channel Assistant instruction item and Assistant Browser button appear.
+    await page.goto(`/dashboard/projects/${project.id}/channels`)
+    await expect(channelActions).toBeVisible()
+    await channelActions.click()
+    await expect(
+        page.getByRole('menuitem', { name: en.assistant_due_action, exact: true })
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+    await expect(
+        page.getByRole('button', { name: en.assistant_browser_title, exact: true })
+    ).toBeVisible()
+
+    // Turn back off so the shared E2E server returns to default state.
+    await page.goto('/dashboard/settings/general#labs-settings')
+    await expect(browserSwitch).toBeChecked()
+    await browserSwitch.click()
+    await expect(browserSwitch).not.toBeChecked()
+})

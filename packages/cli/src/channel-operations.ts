@@ -13,6 +13,46 @@ import {
 
 export function registerChannelOperations(program: Command) {
     {
+        const command = useProject(
+            commandAt(program, 'channels assistant-instruction', 'Read the Assistant instruction.')
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        runOperation<{ channel: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                ['assistant-instruction'].get()
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels set-assistant-instruction',
+                'Set the instruction the Assistant follows when a manual publication is due.'
+            )
+        )
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--instruction <text>', 'Instruction (use an empty string to clear)')
+        command.option('--browser-session <name>', 'Named browser session', 'default')
+        runOperation<{ channel: string; instruction: string; browserSession: string }>(
+            command,
+            'project',
+            ({ client, projectId, options }) =>
+                client.api
+                    .projects({ projectId })
+                    .channels({ channelId: options.channel })
+                    ['assistant-instruction'].put({
+                        settings: options.instruction.trim()
+                            ? {
+                                  instruction: options.instruction,
+                                  browserProfile: options.browserSession,
+                              }
+                            : null,
+                    })
+        )
+    }
+    {
         const command = commandAt(
             program,
             'channels presets',

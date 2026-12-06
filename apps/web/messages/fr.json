@@ -4010,6 +4010,8 @@
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Recherche web de l’assistant",
     "labs_feature_assistant_web_search_description": "L’assistant de Studio peut chercher sur le web et lire des pages publiques. Choisissez le service de recherche dans Paramètres > Assistant.",
+    "labs_feature_assistant_browser_name": "Navigateur de l’assistant",
+    "labs_feature_assistant_browser_description": "L’assistant de Studio peut parcourir des sites web, réutiliser des sessions enregistrées et exécuter des publications programmées dans le navigateur. Les pages web ne sont pas fiables. En activant cette option, vous acceptez ce risque.",
     "labs_settings_description": "Activez des fonctionnalités expérimentales pour cette installation sans redéployer.",
     "labs_settings_experimental_note": "Expérimental, peut évoluer ou disparaître.",
     "labs_settings_empty": "Aucune fonctionnalité expérimentale n’est disponible dans cette version.",
@@ -4047,5 +4049,18 @@
     "error_reporting_invalid": "Saisissez un DSN public. Utilisez HTTPS à distance.",
     "error_reporting_load_failed": "Impossible de charger les paramètres des rapports d’erreur.",
     "error_reporting_reload": "Enregistrez, puis rechargez Studio.",
-    "stale_chunk_reload": "La page n’a pas chargé. Enregistrez votre travail. Recharger ?"
+    "stale_chunk_reload": "La page n’a pas chargé. Enregistrez votre travail. Recharger ?",
+    "assistant_browser_title": "Navigateur",
+    "assistant_browser_description": "Suivez le navigateur ou prenez la main pour vous connecter.",
+    "assistant_browser_session": "Session de navigation",
+    "assistant_browser_watch": "Afficher",
+    "assistant_browser_return": "Rendre la main",
+    "assistant_browser_take": "Prendre la main",
+    "assistant_browser_address": "Adresse web",
+    "assistant_browser_go": "Aller",
+    "assistant_browser_page": "Page du navigateur",
+    "assistant_browser_error": "Le navigateur n’a pas pu terminer cette action.",
+    "assistant_due_description": "À échéance, l’assistant agit. Effacez pour publier à la main.",
+    "assistant_due_action": "Instruction de l’assistant",
+    "assistant_due_example": "Publie ce post sur mon blog et enregistre son adresse."
 }

@@ -10,6 +10,7 @@ import {
     processNextWorkflowEvent,
 } from '@postdot/core'
 
+import { createAssistantDueStore } from './assistant-due-store'
 import type { PostdotDatabase } from './client'
 import {
     closeDatabase,
@@ -1912,6 +1913,22 @@ describe('manual publication.due journal sweep', () => {
                 profile: testProfile,
                 createdByActorId: humanActorId,
             })
+            const userId = 'manual-due-operator'
+            await insertRow(database, 'user', {
+                id: userId,
+                name: 'Manual Editor',
+                email: 'manual-due@example.com',
+            })
+            await database.sql
+                .statement("update channels set execution_mode = 'manual' where id = ?1")
+                .run(channelId)
+            const dueAssistant = createAssistantDueStore(database, () => dueAt - 1000)
+            await dueAssistant.save(projectId, channelId, {
+                userId,
+                instruction: 'Publish this post on my blog and record the URL.',
+                browserProfile: 'my-blog',
+            })
+            expect(await dueAssistant.due()).toEqual([])
             await insertRow(database, 'posts', {
                 id: postId,
                 projectId,
@@ -2080,10 +2097,23 @@ describe('manual publication.due journal sweep', () => {
                 externalUrl: null,
             })
 
+            const [dueEvent] = await dueAssistant.due()
+            expect(dueEvent).toMatchObject({
+                eventId: rows[0]!.id,
+                publicationId: firstPubId,
+                userId,
+                browserProfile: 'my-blog',
+            })
+            expect(await dueAssistant.claim(dueEvent!, 'run-1')).toBe(true)
+            expect(await dueAssistant.claim(dueEvent!, 'run-2')).toBe(false)
+            expect(await dueAssistant.due()).toEqual([])
+            expect(await dueAssistant.run(userId, 'run-1')).toMatchObject({ active: 1 })
+
             // Rescheduling firstPubId to a new due time produces one new due row when that time arrives.
             await database.sql
                 .statement('update publications set scheduled_at = ?1 where id = ?2')
                 .run(rescheduledDueAt, firstPubId)
+            expect(await dueAssistant.run(userId, 'run-1')).toMatchObject({ active: 0 })
             expect(
                 await store.recordDueManualPublications({ projectId, now: rescheduledDueAt })
             ).toBe(2)

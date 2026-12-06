@@ -4010,6 +4010,8 @@
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Ricerca web dell’assistente",
     "labs_feature_assistant_web_search_description": "L’assistente di Studio può cercare sul web e leggere pagine pubbliche. Scegli il servizio di ricerca in Impostazioni > Assistente.",
+    "labs_feature_assistant_browser_name": "Browser dell’assistente",
+    "labs_feature_assistant_browser_description": "L’assistente di Studio può navigare sui siti web, riutilizzare le sessioni salvate ed eseguire pubblicazioni programmate nel browser. Le pagine web non sono attendibili. Attivando questa funzione accetti tale rischio.",
     "labs_settings_description": "Attiva le funzioni sperimentali per questa installazione senza riavviare la distribuzione.",
     "labs_settings_experimental_note": "Sperimentale, può cambiare o scomparire.",
     "labs_settings_empty": "Nessuna funzione sperimentale è disponibile in questa build.",
@@ -4047,5 +4049,18 @@
     "error_reporting_invalid": "Inserisci un DSN pubblico. Usa HTTPS da remoto.",
     "error_reporting_load_failed": "Impossibile caricare queste impostazioni.",
     "error_reporting_reload": "Dopo aver salvato, ricarica Studio per applicare la modifica.",
-    "stale_chunk_reload": "Pagina non caricata. Salva il lavoro. Vuoi ricaricarla?"
+    "stale_chunk_reload": "Pagina non caricata. Salva il lavoro. Vuoi ricaricarla?",
+    "assistant_browser_title": "Navigatore",
+    "assistant_browser_description": "Guarda o prendi il controllo per accedere.",
+    "assistant_browser_session": "Sessione di navigazione",
+    "assistant_browser_watch": "Guarda",
+    "assistant_browser_return": "Restituisci il controllo",
+    "assistant_browser_take": "Prendi il controllo",
+    "assistant_browser_address": "Indirizzo web",
+    "assistant_browser_go": "Vai",
+    "assistant_browser_page": "Pagina del navigatore",
+    "assistant_browser_error": "Il navigatore non ha completato l’azione.",
+    "assistant_due_description": "Parte all’ora prevista. Cancella per pubblicare a mano.",
+    "assistant_due_action": "Istruzione per l’assistente",
+    "assistant_due_example": "Pubblica il post sul mio blog e salva il suo indirizzo."
 }

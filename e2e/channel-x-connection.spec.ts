@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import { fulfillEditedJson } from './support/route'
 import { createAuthenticatedProject } from './support/session'
 test('connects and recovers an X channel from the web workflow', async ({ page }) => {
     test.setTimeout(90_000)
@@ -34,32 +35,29 @@ test('connects and recovers an X channel from the web workflow', async ({ page }
         }
 
         const now = Date.now()
-        await route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify({
-                instance: {
-                    id: 'default',
-                    state: 'claimed',
-                    bootstrapBlocked: false,
-                    claimedByUserId: `e2e-admin-${suffix}`,
-                    claimedAt: now,
-                    createdAt: now,
-                    updatedAt: now,
-                },
-                membership: {
-                    id: `e2e-membership-${suffix}`,
-                    userId: `e2e-admin-${suffix}`,
-                    email: `e2e-x-${suffix}@postdot.local`,
-                    name: `E2E X ${suffix}`,
-                    role: 'admin',
-                    state: 'enabled',
-                    createdAt: now,
-                    updatedAt: now,
-                },
-                isAdmin: true,
-            }),
-        })
+        await fulfillEditedJson(route, body => ({
+            ...(body as object),
+            instance: {
+                id: 'default',
+                state: 'claimed',
+                bootstrapBlocked: false,
+                claimedByUserId: `e2e-admin-${suffix}`,
+                claimedAt: now,
+                createdAt: now,
+                updatedAt: now,
+            },
+            membership: {
+                id: `e2e-membership-${suffix}`,
+                userId: `e2e-admin-${suffix}`,
+                email: `e2e-x-${suffix}@postdot.local`,
+                name: `E2E X ${suffix}`,
+                role: 'admin',
+                state: 'enabled',
+                createdAt: now,
+                updatedAt: now,
+            },
+            isAdmin: true,
+        }))
     })
 
     await page.route('**/api/settings/provider-applications', async route => {

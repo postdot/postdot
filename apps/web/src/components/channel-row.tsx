@@ -120,6 +120,7 @@ export function ChannelActionsMenu({
     onLifecycleAction,
     onDisconnect,
     onCadence,
+    onAssistantInstruction,
     onShare,
     onChoosePlatform,
     sharingLabel,
@@ -129,6 +130,7 @@ export function ChannelActionsMenu({
     readonly disabled: boolean
     readonly onEditProfile?: () => void
     readonly onDisconnect?: () => void
+    readonly onAssistantInstruction?: () => void
     readonly onCadence?: () => void
     readonly sharingLabel?: string
     readonly onShare?: () => void
@@ -172,6 +174,12 @@ export function ChannelActionsMenu({
                             {m.channel_rename()}
                         </DropdownMenuItem>
                     </>
+                ) : null}
+                {canManage && onAssistantInstruction && !archived ? (
+                    <DropdownMenuItem onClick={onAssistantInstruction}>
+                        <Pen2Icon aria-hidden="true" />
+                        {m.assistant_due_action()}
+                    </DropdownMenuItem>
                 ) : null}
                 {canManage && onCadence && !archived ? (
                     <DropdownMenuItem onClick={onCadence}>

@@ -28,6 +28,10 @@ const featureCopy: Record<
         name: m.labs_feature_assistant_web_search_name,
         description: m.labs_feature_assistant_web_search_description,
     },
+    'assistant-browser': {
+        name: m.labs_feature_assistant_browser_name,
+        description: m.labs_feature_assistant_browser_description,
+    },
 }
 
 /**
@@ -72,6 +76,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         try {
             const saved = await api.saveLabsSettings([{ id: featureId, enabled }])
             client.setQueryData(queryKey, saved)
+            void client.invalidateQueries({ queryKey: ['assistant-status'] })
             setNotice(m.labs_settings_saved())
             await router.invalidate()
         } catch (cause) {

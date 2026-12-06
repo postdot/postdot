@@ -4010,6 +4010,8 @@
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Assistant web search",
     "labs_feature_assistant_web_search_description": "The Studio assistant can search the web and read public pages. Choose the search service in Settings > Assistant.",
+    "labs_feature_assistant_browser_name": "Assistant browser",
+    "labs_feature_assistant_browser_description": "The Studio assistant can browse websites, reuse saved sessions, and run scheduled browser publishing. Web pages are untrusted. Turning this on accepts that risk.",
     "labs_settings_description": "Turn on experimental features for this installation without redeploying.",
     "labs_settings_experimental_note": "Experimental, may change or disappear.",
     "labs_settings_empty": "No experimental features are available in this build.",
@@ -4047,5 +4049,18 @@
     "error_reporting_invalid": "Enter a public tracker DSN. Use HTTPS for a remote tracker.",
     "error_reporting_load_failed": "Couldn’t load error reporting settings.",
     "error_reporting_reload": "Reload Studio after saving to apply the change.",
-    "stale_chunk_reload": "Studio couldn’t load this page. Save your work first. Reload now?"
+    "stale_chunk_reload": "Studio couldn’t load this page. Save your work first. Reload now?",
+    "assistant_browser_title": "Browser",
+    "assistant_browser_description": "Watch or take control to sign in.",
+    "assistant_browser_session": "Browser session",
+    "assistant_browser_watch": "Watch",
+    "assistant_browser_return": "Return control",
+    "assistant_browser_take": "Take control",
+    "assistant_browser_address": "Web address",
+    "assistant_browser_go": "Go",
+    "assistant_browser_page": "Browser page",
+    "assistant_browser_error": "The browser could not complete this action.",
+    "assistant_due_description": "Runs when due. Clear it to publish by hand.",
+    "assistant_due_action": "Assistant instruction",
+    "assistant_due_example": "Publish this post on my blog and record its address."
 }
