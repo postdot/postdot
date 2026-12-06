@@ -11,11 +11,25 @@ it('uses only packaged release metadata and rejects corrupt identity', async () 
     const filename = join(directory, 'release.json')
     try {
         expect(readReleaseInfo(pathToFileURL(filename))).toEqual({ version: null, revision: null })
-        const identity = { version: '0.1.0-alpha.3', revision: 'a'.repeat(40) }
-        await writeFile(filename, JSON.stringify(identity))
-        expect(readReleaseInfo(pathToFileURL(filename))).toEqual(identity)
-        await writeFile(filename, JSON.stringify({ version: 'latest', revision: 'main' }))
-        expect(() => readReleaseInfo(pathToFileURL(filename))).toThrow('Invalid packaged')
+        for (const identity of [
+            { version: '0.1.0-alpha.3', revision: 'a'.repeat(40) },
+            { version: '0.3.0', revision: 'a'.repeat(40) },
+            { version: 'edge-bda8253', revision: `bda8253${'0'.repeat(33)}` },
+        ]) {
+            await writeFile(filename, JSON.stringify(identity))
+            expect(readReleaseInfo(pathToFileURL(filename))).toEqual(identity)
+        }
+        for (const invalid of [
+            { version: 'latest', revision: 'main' },
+            { version: 'edge', revision: 'a'.repeat(40) },
+            { version: 'edge-123456', revision: 'a'.repeat(40) },
+            { version: 'edge-BDA8253', revision: 'a'.repeat(40) },
+            { version: 'edge-latest', revision: 'a'.repeat(40) },
+            { version: 'v0.3.0', revision: 'a'.repeat(40) },
+        ]) {
+            await writeFile(filename, JSON.stringify(invalid))
+            expect(() => readReleaseInfo(pathToFileURL(filename))).toThrow('Invalid packaged')
+        }
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
