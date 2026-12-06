@@ -1,4 +1,4 @@
-Installed production dependency notices, snapshot 2026-12-05.
+Installed production dependency notices, snapshot 2026-12-06.
 
 Conservative closure of workspace dependencies and installed optional dependencies.
 Individual texts apply only to their respective upstream material.
@@ -6177,7 +6177,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@fontsource-variable/recursive@5.3.0
+@fontsource-variable/recursive@5.3.1
 Declared license: OFL-1.1
 
 
@@ -14148,7 +14148,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/query-core@5.108.5
+@tanstack/query-core@5.108.6
 Declared license: MIT
 
 
@@ -14208,7 +14208,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-query@5.108.5
+@tanstack/react-query@5.108.6
 Declared license: MIT
 
 
@@ -14238,7 +14238,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-router@1.170.46
+@tanstack/react-router@1.171.0
 Declared license: MIT
 
 
@@ -14268,7 +14268,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-client@1.168.45
+@tanstack/react-start-client@1.168.46
 Declared license: MIT
 
 
@@ -14298,7 +14298,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-rsc@0.1.69
+@tanstack/react-start-rsc@0.1.70
 Declared license: MIT
 
 
@@ -14328,7 +14328,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start-server@1.167.52
+@tanstack/react-start-server@1.167.53
 Declared license: MIT
 
 
@@ -14358,7 +14358,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-start@1.170.0
+@tanstack/react-start@1.170.1
 Declared license: MIT
 
 
@@ -14418,7 +14418,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-core@1.171.39
+@tanstack/router-core@1.172.0
 Declared license: MIT
 
 
@@ -14448,7 +14448,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-generator@1.169.0
+@tanstack/router-generator@1.169.1
 Declared license: MIT
 
 
@@ -14478,7 +14478,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/router-plugin@1.170.0
+@tanstack/router-plugin@1.170.1
 Declared license: MIT
 
 
@@ -14538,7 +14538,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-client-core@1.170.39
+@tanstack/start-client-core@1.170.40
 Declared license: MIT
 
 
@@ -14598,7 +14598,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-plugin-core@1.173.0
+@tanstack/start-plugin-core@1.173.1
 Declared license: MIT
 
 
@@ -14628,7 +14628,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-server-core@1.169.45
+@tanstack/start-server-core@1.169.46
 Declared license: MIT
 
 
@@ -14658,7 +14658,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-static-server-functions@1.167.44
+@tanstack/start-static-server-functions@1.167.45
 Declared license: MIT
 
 
@@ -14688,7 +14688,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/start-storage-context@1.167.41
+@tanstack/start-storage-context@1.167.42
 Declared license: MIT
 
 
@@ -19055,7 +19055,43 @@ THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 ========================================================================
+dom-serializer@3.2.0
+Declared license: MIT
+
+
+--- LICENSE ---
+Copyright © 2022 The Cheerio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+
+========================================================================
 domelementtype@2.3.0
+Declared license: BSD-2-Clause
+
+
+--- LICENSE ---
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+========================================================================
+domelementtype@3.0.0
 Declared license: BSD-2-Clause
 
 
@@ -19095,7 +19131,47 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ========================================================================
+domhandler@6.0.1
+Declared license: BSD-2-Clause
+
+
+--- LICENSE ---
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+========================================================================
 domutils@3.2.2
+Declared license: BSD-2-Clause
+
+
+--- LICENSE ---
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+========================================================================
+domutils@4.1.2
 Declared license: BSD-2-Clause
 
 
@@ -19376,6 +19452,26 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
 entities@7.0.1
+Declared license: BSD-2-Clause
+
+
+--- LICENSE ---
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+========================================================================
+entities@8.1.0
 Declared license: BSD-2-Clause
 
 
@@ -21555,6 +21651,33 @@ SOFTWARE.
 
 ========================================================================
 htmlparser2@10.1.0
+Declared license: MIT
+
+
+--- LICENSE ---
+Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+ 
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+ 
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+
+
+========================================================================
+htmlparser2@12.0.0
 Declared license: MIT
 
 
@@ -26208,7 +26331,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-nodemailer@10.6.3
+nodemailer@10.6.4
 Declared license: MIT-0
 
 

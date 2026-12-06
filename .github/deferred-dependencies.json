@@ -1,5 +1,5 @@
 {
-    "reviewed": "2026-12-05",
+    "reviewed": "2026-12-06",
     "issue": 78,
     "deferred": [
         {
@@ -89,13 +89,13 @@
         {
             "name": "@tanstack/hotkeys",
             "from": "0.10.1",
-            "to": "0.44.0",
+            "to": "0.45.0",
             "reason": "Pre-1.0 API churn; the shortcut registry needs a keyboard pass in the Studio, not only a type check."
         },
         {
             "name": "@tanstack/react-hotkeys",
             "from": "0.12.1",
-            "to": "0.32.0",
+            "to": "0.33.0",
             "reason": "Follows @tanstack/hotkeys; the React bindings change with the same keyboard review."
         },
         {

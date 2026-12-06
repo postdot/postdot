@@ -71,7 +71,7 @@
         "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^7.0.2009",
         "rimraf": "^6.1.4",
-        "turbo": "^2.11.13",
+        "turbo": "^2.11.14",
         "typescript": "7.0.2",
         "wrangler": "4.171.0"
     },
