@@ -8,6 +8,11 @@ import type { AccessProjectMembership, AccessStore } from '@postdot/db'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import {
+    canManageProjectInvitations,
+    canViewProjectAccess,
+    getProjectWorkspace,
+} from '../access/people-access'
+import {
     createProjectInvitationBody,
     errorResponse,
     projectInvitationParams,
@@ -92,37 +97,12 @@ async function projectExists(projectId: string, access: AccessStore): Promise<bo
     return (await access.getProjectWorkspaceId(projectId)) !== null
 }
 
-async function getProjectWorkspace(projectId: string, access: AccessStore) {
-    const workspaceId = await access.getProjectWorkspaceId(projectId)
-    return workspaceId === null ? null : access.getWorkspace(workspaceId)
-}
-
 async function canManageProject(
     projectId: string,
     access: AccessStore,
     userId: string
 ): Promise<boolean> {
     return await access.canAccessProject(projectId, userId, 'owner')
-}
-
-async function canManageProjectInvitations(
-    projectId: string,
-    access: AccessStore,
-    userId: string
-): Promise<boolean> {
-    const workspace = await getProjectWorkspace(projectId, access)
-    return workspace !== null && (await access.canManageWorkspace(workspace.id, userId))
-}
-
-async function canViewProjectAccess(
-    projectId: string,
-    access: AccessStore,
-    userId: string
-): Promise<boolean> {
-    if (await access.canAccessProject(projectId, userId, 'viewer')) return true
-
-    const workspaceId = await access.getProjectWorkspaceId(projectId)
-    return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))
 }
 
 function normalizeProjectInvitationRole(value: string | null | undefined): ProjectRole {

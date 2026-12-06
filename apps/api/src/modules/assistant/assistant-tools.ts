@@ -1272,7 +1272,7 @@ export const assistantTools: readonly AssistantToolSpec[] = [
         },
         approval: false,
         async run(input, api) {
-            const query = new URLSearchParams({ q: String(input.query) })
+            const query = new URLSearchParams({ q: String(input.query), kind: 'content' })
             if (input.project !== undefined)
                 query.set('projectId', (await resolveProject(api, input.project)).id)
             const body = await ok(api, 'GET', `/api/search?${query}`)

@@ -209,22 +209,31 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(
             program,
             'search',
-            'Search current source posts, channels, media and accessible projects.'
+            'Search source posts, channels, media, projects and visible people.'
         )
         command.requiredOption('--query <value>', 'Search text')
         command.option('--references', 'References')
         command.option('--project <value>', 'Project id')
-        runOperation<{ query: string; references?: boolean; project?: string }>(
-            command,
-            'instance',
-            ({ client, options }) =>
-                client.api.search.get({
-                    query: {
-                        q: options.query,
-                        references: options.references,
-                        projectId: options.project,
-                    },
-                })
+        command.addOption(
+            new Option('--kind <value>', 'Only people or only content').choices([
+                'person',
+                'content',
+            ])
+        )
+        runOperation<{
+            query: string
+            references?: boolean
+            project?: string
+            kind?: 'person' | 'content'
+        }>(command, 'instance', ({ client, options }) =>
+            client.api.search.get({
+                query: {
+                    q: options.query,
+                    references: options.references,
+                    projectId: options.project,
+                    kind: options.kind,
+                },
+            })
         )
     }
     {
@@ -475,7 +484,9 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(program, 'categories list', 'List instance project categories.')
         command.option('--include-archived', 'Include archived')
         runOperation<{ includeArchived?: boolean }>(command, 'instance', ({ client, options }) =>
-            client.api.categories.get({ query: { includeArchived: options.includeArchived } })
+            client.api.categories.get({
+                query: { includeArchived: options.includeArchived },
+            })
         )
     }
     {

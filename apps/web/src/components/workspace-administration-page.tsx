@@ -9,7 +9,13 @@ import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
-export function WorkspaceAdministrationPage({ view }: { readonly view: 'people' | 'settings' }) {
+export function WorkspaceAdministrationPage({
+    view,
+    person,
+}: {
+    readonly view: 'people' | 'settings'
+    readonly person?: string
+}) {
     useLanguage()
     // The dashboard loader owns scope and permission checks. A second workspace
     // selection here can race navigation after archiving or deleting that scope.
@@ -21,7 +27,11 @@ export function WorkspaceAdministrationPage({ view }: { readonly view: 'people' 
     return (
         <>
             {workspace && view === 'people' ? (
-                <WorkspaceGroupsSection key={workspace.id} workspaceId={workspace.id} />
+                <WorkspaceGroupsSection
+                    key={workspace.id}
+                    workspaceId={workspace.id}
+                    person={person}
+                />
             ) : (
                 <>
                     <SettingsPage

@@ -21,6 +21,7 @@ import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
+import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
@@ -45,10 +46,10 @@ import {
 import * as m from '@/paraglide/messages.js'
 
 type SearchResult = Awaited<ReturnType<typeof api.search>>['results'][number]
-type ContentKind = 'post' | 'channel' | 'media' | 'project'
+type ContentKind = Exclude<SearchResult['kind'], 'publication'>
 type SearchScope = 'all' | 'settings' | ContentKind
 
-const contentKinds: readonly ContentKind[] = ['post', 'channel', 'media', 'project']
+const contentKinds: readonly ContentKind[] = ['post', 'channel', 'media', 'project', 'person']
 const searchScopes: readonly SearchScope[] = ['all', 'settings', ...contentKinds]
 /** In All, settings share the list with content; the Settings scope shows every match. */
 const settingsInAll = 8
@@ -67,6 +68,8 @@ function scopeLabel(scope: SearchScope): string {
             return m.nav_media()
         case 'project':
             return m.search_projects()
+        case 'person':
+            return m.access_workspace_title()
     }
 }
 
@@ -119,6 +122,7 @@ export function DashboardSearch({
     const selectedProject = projectScope === 'current' ? projectId : null
     const searching = needle.length >= 2 && !isShortcutsMode
     const searchesContent = searching && scope !== 'settings'
+    const searchKind = scope === 'all' ? undefined : scope === 'person' ? 'person' : 'content'
     const allShortcuts = getAppShortcuts()
 
     useEffect(() => {
@@ -165,7 +169,7 @@ export function DashboardSearch({
         setPhase('loading')
         const timer = window.setTimeout(() => {
             void api
-                .search(needle, selectedProject ?? undefined)
+                .search(needle, selectedProject ?? undefined, searchKind)
                 .then(response => {
                     if (active) {
                         setResults(response.results)
@@ -180,7 +184,7 @@ export function DashboardSearch({
             active = false
             window.clearTimeout(timer)
         }
-    }, [open, needle, selectedProject, searchesContent, attempt])
+    }, [open, needle, selectedProject, searchesContent, searchKind, attempt])
 
     const viewer: SettingsViewer = {
         isInstanceAdmin,
@@ -219,6 +223,16 @@ export function DashboardSearch({
     function go(href: string) {
         setOpen(false)
         void navigate({ href })
+    }
+
+    function personHref(result: Extract<SearchResult, { kind: 'person' }>) {
+        const search = new URLSearchParams({ person: `${result.entry}:${result.id}` })
+        if (result.scope === 'project') {
+            return `/dashboard/projects/${encodeURIComponent(result.scopeId)}/access?${search}`
+        }
+        search.set('workspaceId', result.scopeId)
+        search.set('projectId', result.scopeId === workspaceId ? (projectId ?? 'none') : 'none')
+        return `/dashboard/settings/workspace/people?${search}`
     }
 
     function chooseScope(next: SearchScope, focus = false) {
@@ -542,32 +556,32 @@ export function DashboardSearch({
                                       ? LinkIcon
                                       : kind === 'media'
                                         ? GalleryIcon
-                                        : Widget2Icon
-                            const heading =
-                                kind === 'post'
-                                    ? m.search_posts()
-                                    : kind === 'channel'
-                                      ? m.nav_channels()
-                                      : kind === 'media'
-                                        ? m.nav_media()
-                                        : m.search_projects()
+                                        : kind === 'person'
+                                          ? UsersGroupTwoRoundedIcon
+                                          : Widget2Icon
                             return items.length === 0 ? null : (
-                                <CommandGroup key={kind} heading={heading}>
+                                <CommandGroup key={kind} heading={scopeLabel(kind)}>
                                     {items.map(result => {
                                         const project =
                                             kind === 'project'
                                                 ? projects.find(item => item.id === result.id)
                                                 : undefined
+                                        const key =
+                                            result.kind === 'person'
+                                                ? `person:${result.scope}:${result.scopeId}:${result.entry}:${result.id}`
+                                                : `${kind}:${result.id}`
                                         return (
                                             <CommandItem
-                                                key={`${kind}:${result.id}`}
-                                                value={`${kind}:${result.id}`}
+                                                key={key}
+                                                value={key}
                                                 onSelect={() =>
                                                     go(
-                                                        `/dashboard/projects/${encodeURIComponent(result.projectId)}/${kind === 'post' ? `posts/${encodeURIComponent(result.id)}` : kind === 'channel' ? `channels#publisher-connection-${encodeURIComponent(result.id)}` : kind === 'media' ? `media?assetId=${encodeURIComponent(result.id)}` : 'overview'}`
+                                                        result.kind === 'person'
+                                                            ? personHref(result)
+                                                            : `/dashboard/projects/${encodeURIComponent(result.projectId)}/${kind === 'post' ? `posts/${encodeURIComponent(result.id)}` : kind === 'channel' ? `channels#publisher-connection-${encodeURIComponent(result.id)}` : kind === 'media' ? `media?assetId=${encodeURIComponent(result.id)}` : 'overview'}`
                                                     )
                                                 }>
-                                                {kind === 'media' &&
+                                                {result.kind === 'media' &&
                                                 result.contentType?.startsWith('image/') ? (
                                                     <img
                                                         src={api.mediaContentUrl(
@@ -599,7 +613,13 @@ export function DashboardSearch({
                                                         {result.title || m.search_untitled_post()}
                                                     </div>
                                                     <div className="truncate text-xs text-muted-foreground">
-                                                        {result.projectName}
+                                                        {result.kind === 'person'
+                                                            ? `${result.scope === 'project' ? m.nav_project() : m.nav_workspace()} · ${result.scopeName}`
+                                                            : result.projectName}
+                                                        {result.kind === 'person' &&
+                                                        result.entry === 'invitation'
+                                                            ? ` · ${m.people_invited()}`
+                                                            : ''}
                                                         {result.description
                                                             ? ` · ${result.description}`
                                                             : ''}

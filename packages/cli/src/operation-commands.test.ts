@@ -376,6 +376,15 @@ const fixtures = [
         null,
     ],
     [
+        ['search', '--query', 'test-q', '--kind', 'person'],
+        'GET /api/search',
+        {
+            q: 'test-q',
+            kind: 'person',
+        },
+        null,
+    ],
+    [
         ['projects', 'membership', '--project', 'test-projectId'],
         'GET /api/projects/test-projectId/membership',
         {},

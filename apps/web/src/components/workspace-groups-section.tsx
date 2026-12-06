@@ -56,10 +56,12 @@ import {
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { usePeopleHighlight } from '@/lib/people-highlight'
 import { workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
 
 interface WorkspaceGroupsSectionProps {
+    readonly person?: string
     readonly workspaceId: string
 }
 
@@ -73,15 +75,17 @@ interface WorkspaceTeamProject {
 
 type TeamProjectsById = Record<string, WorkspaceTeamProject[]>
 
-export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionProps) {
+export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsSectionProps) {
     useLanguage()
+    const highlight = usePeopleHighlight(person)
     const { session } = useDashboardGlobal()
     const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null)
     const [teamMembers, setTeamMembers] = useState<TeamMembersById>({})
     const [teamProjects, setTeamProjects] = useState<TeamProjectsById>({})
     const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([])
     const [addingToTeam, setAddingToTeam] = useState<string | null>(null)
-    const [view, setView] = useState('members')
+    const [tab, setTab] = useState({ value: 'members', person })
+    const view = tab.person === person ? tab.value : 'members'
     const [activeForm, setActiveForm] = useState<'invite' | 'group' | null>(null)
     const [newTeamName, setNewTeamName] = useState('')
     const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
@@ -458,7 +462,9 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                         </p>
                     ) : null}
 
-                    <Tabs value={view} onValueChange={value => setView(String(value))}>
+                    <Tabs
+                        value={view}
+                        onValueChange={value => setTab({ value: String(value), person })}>
                         <TabsList variant="line">
                             <TabsTrigger value="members">
                                 {m.access_workspace_members_title()}
@@ -480,7 +486,11 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                             pendingAction === `remove-workspace-member:${member.id}`
 
                                         return (
-                                            <li key={member.id} aria-busy={pendingMemberAction}>
+                                            <li
+                                                key={member.id}
+                                                {...highlight('member', member.id)}
+                                                aria-busy={pendingMemberAction}
+                                                className="aria-[current=true]:bg-surface-selected">
                                                 <SettingsRow
                                                     icon={
                                                         <UserAvatar
@@ -590,7 +600,10 @@ export function WorkspaceGroupsSection({ workspaceId }: WorkspaceGroupsSectionPr
                                     <SettingsCard>
                                         <ul className="divide-y divide-border">
                                             {invitations.map(invitation => (
-                                                <li key={invitation.id}>
+                                                <li
+                                                    key={invitation.id}
+                                                    {...highlight('invitation', invitation.id)}
+                                                    className="aria-[current=true]:bg-surface-selected">
                                                     <SettingsRow
                                                         title={invitation.email}
                                                         description={

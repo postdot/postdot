@@ -641,9 +641,9 @@ export const api = {
         return unwrap(await client.api.access.invitations.accept.post({ token }))
     },
 
-    async search(query: string, projectId?: string) {
+    async search(query: string, projectId?: string, kind?: 'person' | 'content') {
         const result = await client.api.search.get({
-            query: { q: query, ...(projectId === undefined ? {} : { projectId }) },
+            query: { q: query, projectId, kind },
         })
         return unwrap(result)
     },
