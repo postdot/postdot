@@ -161,6 +161,8 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/settings/media', 'instance:admin'],
         ['GET', '/api/settings/labs', 'instance:admin'],
         ['PUT', '/api/settings/labs', 'instance:admin'],
+        ['GET', '/api/settings/error-reporting', 'instance:admin'],
+        ['PUT', '/api/settings/error-reporting', 'instance:admin'],
         ['GET', '/api/projects/project-1/analytics/provider/devto', 'project:read'],
         ['GET', '/api/projects/project-1/analytics/provider/facebook', 'project:read'],
         ['GET', '/api/projects/project-1/analytics/provider/facebook/latest', 'project:read'],
