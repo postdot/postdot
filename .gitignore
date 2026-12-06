@@ -20,6 +20,7 @@ coverage/
 __pycache__/
 playwright-report/
 test-results/
+apps/web/.i18n/
 apps/web/src/locales/
 
 # Runtime data

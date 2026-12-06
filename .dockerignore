@@ -1,5 +1,6 @@
 .git
 **/.turbo
+/apps/web/.i18n
 **/.vite
 **/build
 **/coverage

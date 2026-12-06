@@ -9,7 +9,7 @@
             "dependsOn": ["i18n:compile"]
         },
         "i18n:compile": {
-            "outputs": ["src/paraglide/**", "src/locales/**"]
+            "cache": false
         },
         "test": {
             "dependsOn": ["i18n:compile"]

@@ -1,62 +1,87 @@
-/**
- * Compiles the Paraglide catalog once per run.
- *
- * Turbo owns the compile as a task that `build`, `test`, `typecheck` and `dev` depend on, so
- * the generated files are written once, before any consumer reads them. The bun `pre*` hooks
- * run this script too, so a direct `bun run --cwd apps/web test` still works: when the
- * generated catalog is already newer than every input, it returns without compiling again.
- */
-
-import { readdirSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { Database } from 'bun:sqlite'
+import { createHash } from 'node:crypto'
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 
 import { splitLocales } from './i18n-split-locales'
 
 const rootDirectory = resolve(import.meta.dir, '..')
 const webDirectory = join(rootDirectory, 'apps/web')
-const paraglideDirectory = join(webDirectory, 'src/paraglide')
-const localesDirectory = join(webDirectory, 'src/locales')
-const nonBaseLocales = ['fr', 'es', 'de', 'it'] as const
+const sourceDirectory = join(webDirectory, 'src')
+const workDirectory = join(webDirectory, '.i18n')
+const stampPath = join(workDirectory, 'catalog.json')
+const outputDirectories = ['paraglide', 'locales']
 
-const inputPaths = [
-    join(webDirectory, 'project.inlang/settings.json'),
-    join(rootDirectory, 'scripts/i18n-compile.ts'),
-    join(rootDirectory, 'scripts/i18n-split-locales.ts'),
-    ...readdirSync(join(webDirectory, 'messages')).map(name =>
-        join(webDirectory, 'messages', name)
-    ),
-]
+function listFiles(directory: string): string[] {
+    return readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => join(entry.parentPath, entry.name))
+}
 
-/** Files that only exist once the catalog and every locale chunk have been written. */
-const outputPaths = [
-    join(paraglideDirectory, 'runtime.js'),
-    join(paraglideDirectory, 'messages.d.ts'),
-    ...nonBaseLocales.map(locale => join(localesDirectory, `${locale}.js`)),
-]
+function fingerprint(): string {
+    const project = join(webDirectory, 'project.inlang')
+    const inputs = [
+        import.meta.path,
+        join(import.meta.dir, 'i18n-split-locales.ts'),
+        join(rootDirectory, 'bun.lock'),
+        ...listFiles(join(webDirectory, 'messages')),
+        join(project, 'settings.json'),
+        ...readdirSync(project)
+            .filter(name => name.startsWith('paraglide.config.'))
+            .map(name => join(project, name)),
+    ]
+    const hash = createHash('sha256')
+    for (const path of inputs.sort()) {
+        const contents = readFileSync(path)
+        hash.update(JSON.stringify([relative(rootDirectory, path), contents.length]))
+        hash.update(contents)
+    }
+    return hash.digest('hex')
+}
 
-function modifiedAt(path: string): number | undefined {
-    try {
-        return statSync(path).mtimeMs
-    } catch {
-        return undefined
+function isCurrent(digest: string): boolean {
+    if (!existsSync(stampPath)) return false
+    const stamp: { digest: string; files: string[] } = JSON.parse(readFileSync(stampPath, 'utf8'))
+    return (
+        stamp.digest === digest &&
+        stamp.files.every(file => existsSync(join(sourceDirectory, file)))
+    )
+}
+
+// Each replacement is atomic. Keep unchanged files in place so Vite only sees real edits.
+function publishDirectory(staged: string, destination: string): void {
+    if (!existsSync(destination)) {
+        renameSync(staged, destination)
+        return
+    }
+
+    const entries = readdirSync(staged, { withFileTypes: true })
+    const names = new Set(entries.map(entry => entry.name))
+    for (const entry of entries) {
+        const from = join(staged, entry.name)
+        const to = join(destination, entry.name)
+        if (entry.isDirectory()) {
+            publishDirectory(from, to)
+        } else if (!existsSync(to) || !readFileSync(to).equals(readFileSync(from))) {
+            renameSync(from, to)
+        }
+    }
+
+    for (const name of readdirSync(destination)) {
+        if (!names.has(name)) rmSync(join(destination, name), { recursive: true })
     }
 }
 
-/** A catalog older than any input would hide a message edit, so only a newer one is reused. */
-function isCurrent(): boolean {
-    let newestInput = 0
-    for (const path of inputPaths) {
-        const mtime = modifiedAt(path)
-        if (mtime === undefined) return false
-        newestInput = Math.max(newestInput, mtime)
-    }
-    return outputPaths.every(path => {
-        const mtime = modifiedAt(path)
-        return mtime !== undefined && mtime >= newestInput
-    })
-}
-
-function runParaglide(): void {
+function runParaglide(outdir: string): void {
     const result = Bun.spawnSync(
         [
             'bunx',
@@ -65,11 +90,13 @@ function runParaglide(): void {
             '--project',
             './project.inlang',
             '--outdir',
-            './src/paraglide',
+            outdir,
             '--strategy',
             'localStorage',
             'preferredLanguage',
             'baseLocale',
+            '--is-server',
+            "import.meta.env?.SSR ?? typeof window === 'undefined'",
             '--emit-ts-declarations',
             '--output-structure',
             'message-modules',
@@ -81,9 +108,42 @@ function runParaglide(): void {
     }
 }
 
-if (isCurrent()) {
-    console.log('[i18n] Generated catalog is current; skipping the compile')
-} else {
-    runParaglide()
-    await splitLocales()
+mkdirSync(workDirectory, { recursive: true })
+const lock = new Database(join(workDirectory, 'compile.sqlite'))
+try {
+    // The OS releases SQLite's write lock if a compiler process exits unexpectedly.
+    lock.run('PRAGMA busy_timeout = 120000')
+    lock.run('BEGIN IMMEDIATE')
+
+    for (;;) {
+        const digest = fingerprint()
+        if (isCurrent(digest)) break
+
+        const stage = mkdtempSync(join(workDirectory, 'compile-'))
+        try {
+            const paraglide = join(stage, 'paraglide')
+            runParaglide(paraglide)
+            await splitLocales(paraglide, join(stage, 'locales'))
+
+            // An edit during compilation must be compiled again before publication.
+            if (digest !== fingerprint()) continue
+
+            const files = outputDirectories.flatMap(directory =>
+                listFiles(join(stage, directory)).map(path => relative(stage, path))
+            )
+            rmSync(stampPath, { force: true })
+            mkdirSync(sourceDirectory, { recursive: true })
+            for (const directory of outputDirectories) {
+                publishDirectory(join(stage, directory), join(sourceDirectory, directory))
+            }
+            const stagedStamp = join(stage, 'catalog.json')
+            writeFileSync(stagedStamp, JSON.stringify({ digest, files }))
+            renameSync(stagedStamp, stampPath)
+            break
+        } finally {
+            rmSync(stage, { recursive: true, force: true })
+        }
+    }
+} finally {
+    lock.close()
 }
