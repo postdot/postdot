@@ -8,6 +8,7 @@ import {
     findPinMismatches,
     formatReleaseDate,
     latestPublishedRelease,
+    PACKAGE_MANIFESTS,
     parseReleaseSections,
     readPackageVersions,
     RELEASES_FILE,
@@ -32,12 +33,13 @@ test('every package pin names the version its manifest publishes', () => {
     const mismatches = findPackagePinMismatches(readPackageVersions(read), read, list)
     if (mismatches.length === 0) return
     // A release pull request versions the packages before they publish; until its pins
-    // commit, the guides keep naming the versions the previous release published.
-    const tag = `v${latestPublishedRelease(read(RELEASES_FILE) ?? '').version}`
-    const published = readPackageVersions(file => {
-        const shown = Bun.spawnSync(['git', 'show', `${tag}:${file}`], { cwd: ROOT })
-        return shown.success ? shown.stdout.toString() : undefined
-    })
+    // commit, the guides keep naming the previous version, the second changelog entry.
+    const published = Object.fromEntries(
+        PACKAGE_MANIFESTS.map(({ name, manifest }) => {
+            const changelog = read(manifest.replace(/package\.json$/, 'CHANGELOG.md')) ?? ''
+            return [name, [...changelog.matchAll(/^## (\S+)$/gm)][1]?.[1] ?? '']
+        })
+    )
     expect(findPackagePinMismatches(published, read, list)).toEqual([])
 })
 
