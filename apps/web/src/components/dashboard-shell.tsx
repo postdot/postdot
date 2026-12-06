@@ -35,6 +35,7 @@ import {
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
+import { useSectionArrival } from '@/lib/use-section-arrival'
 import * as m from '@/paraglide/messages.js'
 
 import { CadenceConfirmationDialog } from './cadence-confirmation-dialog'
@@ -78,6 +79,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
     const { pathname } = useLocation()
     useLanguage()
+    useSectionArrival()
     const workspace = useAssistantWorkspace()
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
@@ -188,6 +190,7 @@ export function DashboardShell({
                     pending={pending}
                     projectId={selectedProjectId}
                     projectName={projectName}
+                    projectRole={projectRole}
                     projectTimeZone={global.projectTimeZone}
                     projects={shellProjects}
                     session={session}

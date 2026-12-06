@@ -195,6 +195,41 @@ html:has([data-dashboard-header]) {
     }
 }
 
+/* A section reached from search or a shared link: the page scrolls it below the header and
+   a soft halo, outside its box so nothing moves, fades out (GitHub #197). */
+[data-settings-section] {
+    scroll-margin-top: 5rem;
+    border-radius: var(--radius-lg);
+}
+
+[data-settings-section][data-arrived] {
+    animation: postdot-section-arrival 1.8s ease-out both;
+}
+
+[data-settings-section] > :first-child h2:focus {
+    outline: none;
+}
+
+@keyframes postdot-section-arrival {
+    0%,
+    35% {
+        box-shadow: 0 0 0 0.625rem color-mix(in oklab, var(--primary) 14%, transparent);
+        background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 0.625rem transparent;
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-settings-section][data-arrived] {
+        animation: none;
+        box-shadow: 0 0 0 0.625rem color-mix(in oklab, var(--primary) 14%, transparent);
+        background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+    }
+}
+
 /* S14: one disclosure look. The browser triangle never shows; summaries without their own
    chevron get the same one the rest of Studio uses, turning when open. */
 summary {

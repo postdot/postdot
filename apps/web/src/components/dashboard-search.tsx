@@ -12,36 +12,28 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@postdot/ui/componen
 import { Kbd, KbdGroup } from '@postdot/ui/components/kbd'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
-import { ArchiveIcon } from '@solar-icons/react/linear/archive'
-import { BookIcon } from '@solar-icons/react/linear/book'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
-import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
-import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
-import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
-import { ListIcon } from '@solar-icons/react/linear/list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmark'
-import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
-import { TagIcon } from '@solar-icons/react/linear/tag'
-import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
-import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
-import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
-import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { EmptyIllustration } from '@/components/empty-state'
-import { api } from '@/lib/api'
+import { ResourceAvatar } from '@/components/identity-visuals'
+import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { installationSettings } from '@/lib/installation-settings'
+import {
+    foldSearchText,
+    listSettingsPages,
+    searchSettings,
+    type SettingsViewer,
+} from '@/lib/settings-search'
 import {
     getAppShortcuts,
     getShortcutCategoryTitle,
@@ -52,6 +44,30 @@ import {
 import * as m from '@/paraglide/messages.js'
 
 type SearchResult = Awaited<ReturnType<typeof api.search>>['results'][number]
+type ContentKind = 'post' | 'channel' | 'media' | 'project'
+type SearchScope = 'all' | 'settings' | ContentKind
+
+const contentKinds: readonly ContentKind[] = ['post', 'channel', 'media', 'project']
+const searchScopes: readonly SearchScope[] = ['all', 'settings', ...contentKinds]
+/** In All, settings share the list with content; the Settings scope shows every match. */
+const settingsInAll = 8
+
+function scopeLabel(scope: SearchScope): string {
+    switch (scope) {
+        case 'all':
+            return m.search_scope_all()
+        case 'settings':
+            return m.search_scope_settings()
+        case 'post':
+            return m.search_posts()
+        case 'channel':
+            return m.nav_channels()
+        case 'media':
+            return m.nav_media()
+        case 'project':
+            return m.search_projects()
+    }
+}
 
 function isEditableTarget(target: EventTarget | null): boolean {
     return (
@@ -79,29 +95,34 @@ function getShortcutIcon(category: ShortcutCategory) {
 
 export function DashboardSearch({
     projectId,
+    projectRole,
     workspaceId,
 }: {
     projectId: string | null
+    projectRole: ProjectMemberRole | null
     workspaceId: string | null
 }) {
     const navigate = useNavigate()
-    const { isInstanceAdmin, workspaces } = useDashboardGlobal()
+    const { isInstanceAdmin, onWorkspaceChange, projects, workspaces } = useDashboardGlobal()
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
-    const [scope, setScope] = useState('all')
+    const [scope, setScope] = useState<SearchScope>('all')
+    const [projectScope, setProjectScope] = useState<'all' | 'current'>('all')
     const [results, setResults] = useState<SearchResult[]>([])
     const [phase, setPhase] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
     const [attempt, setAttempt] = useState(0)
+    const scopeButtons = useRef(new Map<SearchScope, HTMLButtonElement>())
 
     const needle = query.trim()
     const isShortcutsMode = isShortcutsQuery(needle)
-    const selectedProject = scope === 'current' ? projectId : null
+    const selectedProject = projectScope === 'current' ? projectId : null
     const searching = needle.length >= 2 && !isShortcutsMode
+    const searchesContent = searching && scope !== 'settings'
     const allShortcuts = getAppShortcuts()
 
     useEffect(() => {
         let previousKeyAt = 0
-        const onKeyDown = (event: KeyboardEvent) => {
+        const onKeyDown = (event: globalThis.KeyboardEvent) => {
             if (event.isComposing) return
             // A plain N in the middle of typing is text, even if the field it was meant for
             // just became read-only (an editor frozen during an access check, for example).
@@ -136,7 +157,7 @@ export function DashboardSearch({
     useEffect(() => {
         let active = true
         setResults([])
-        if (!open || !searching) {
+        if (!open || !searchesContent) {
             setPhase('idle')
             return
         }
@@ -158,145 +179,38 @@ export function DashboardSearch({
             active = false
             window.clearTimeout(timer)
         }
-    }, [open, needle, selectedProject, searching, attempt])
+    }, [open, needle, selectedProject, searchesContent, attempt])
 
-    const context = new URLSearchParams({
-        projectId: projectId ?? 'none',
-        ...(workspaceId === null ? {} : { workspaceId }),
-    }).toString()
-
-    const pages = isShortcutsMode
-        ? []
-        : [
-              {
-                  title: m.nav_projects(),
-                  href: `/dashboard?${new URLSearchParams({ projectId: 'none', ...(workspaceId === null ? {} : { workspaceId }) })}`,
-                  keywords: m.search_projects(),
-              },
-              {
-                  title: m.nav_preferences_general(),
-                  href: `/dashboard/preferences?${context}`,
-                  keywords: m.search_aliases_preferences(),
-              },
-              {
-                  title: m.nav_preferences_account(),
-                  href: `/dashboard/preferences/account?${context}`,
-                  keywords: m.search_aliases_account(),
-              },
-              {
-                  title: m.nav_preferences_api_keys(),
-                  href: `/dashboard/preferences/api-keys?${context}`,
-                  keywords: m.search_aliases_api_keys(),
-              },
-              {
-                  title: m.nav_preferences_assistant_memory(),
-                  href: `/dashboard/preferences/assistant-memory?${context}`,
-                  keywords: m.search_aliases_assistant_memory(),
-              },
-              {
-                  title: m.lifecycle_archives(),
-                  href: `/dashboard/settings/archives?${context}`,
-                  keywords: m.nav_resources(),
-              },
-              {
-                  title: m.help_title(),
-                  href: `/dashboard/settings/help?${context}`,
-                  keywords: m.search_aliases_help(),
-              },
-              ...(isInstanceAdmin
-                  ? [
-                        ...installationSettings.map(({ title, path, keywords }) => ({
-                            title: title(),
-                            scopeLabel: m.nav_installation(),
-                            href: `${path}?${context}`,
-                            keywords: keywords(),
-                        })),
-                        {
-                            title: m.nav_instance_access(),
-                            scopeLabel: m.nav_installation(),
-                            href: `/dashboard/settings/access?${context}`,
-                            keywords: m.search_aliases_instance_access(),
-                        },
-                        {
-                            title: m.nav_instance_provider_apps(),
-                            href: `/dashboard/settings/provider-applications?${context}`,
-                            keywords: m.search_aliases_provider_apps(),
-                        },
-                        {
-                            title: m.nav_instance_diagnostics(),
-                            href: `/dashboard/settings/diagnostics?${context}`,
-                            keywords: m.search_aliases_diagnostics(),
-                        },
-                    ]
-                  : []),
-              ...(workspaces.some(
-                  workspace =>
-                      workspace.id === workspaceId &&
-                      (workspace.role === 'owner' || workspace.role === 'admin')
+    const viewer: SettingsViewer = {
+        isInstanceAdmin,
+        projectId,
+        projectRole,
+        workspaceId,
+        workspaceRole: workspaces.find(workspace => workspace.id === workspaceId)?.role ?? null,
+    }
+    const settingsOnly = scope === 'settings'
+    const settingsResults =
+        isShortcutsMode || (scope !== 'all' && scope !== 'settings')
+            ? []
+            : needle.length === 0
+              ? listSettingsPages(viewer, { settingsOnly })
+              : searchSettings(viewer, needle, { settingsOnly }).slice(
+                    0,
+                    settingsOnly ? undefined : settingsInAll
+                )
+    const contentResults = results.filter(
+        result => result.kind !== 'publication' && (scope === 'all' || result.kind === scope)
+    )
+    const workspaceResults =
+        searching && (scope === 'all' || scope === 'project') && workspaces.length > 1
+            ? workspaces.filter(workspace =>
+                  foldSearchText(workspace.name).includes(foldSearchText(needle))
               )
-                  ? [
-                        {
-                            title: m.nav_workspace_administration(),
-                            scopeLabel: m.nav_workspace(),
-                            href: `/dashboard/settings/workspace/people?${context}`,
-                            keywords: m.search_aliases_workspace(),
-                        },
-                        {
-                            title: m.nav_workspace_settings(),
-                            href: `/dashboard/settings/workspace/settings?${context}`,
-                            keywords: `${m.search_aliases_workspace()} ${m.lifecycle_title()}`,
-                        },
-                    ]
-                  : []),
-              ...(projectId === null
-                  ? []
-                  : [
-                        {
-                            title: m.nav_access(),
-                            scopeLabel: m.nav_project(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/access`,
-                            keywords: m.search_aliases_instance_access(),
-                        },
-                        {
-                            title: m.nav_project_configuration(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/settings`,
-                            keywords: `${m.nav_project_configuration()} ${m.project_timezone_title()} ${m.lifecycle_title()}`,
-                        },
-                        {
-                            title: m.nav_overview(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/overview`,
-                            keywords: m.search_aliases_overview(),
-                        },
-                        {
-                            title: m.nav_queue(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/queue`,
-                            keywords: m.search_aliases_queue(),
-                        },
-                        {
-                            title: m.nav_channels(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/channels`,
-                            keywords: m.search_aliases_channels(),
-                        },
-                        {
-                            title: m.nav_media(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/media`,
-                            keywords: m.search_aliases_media(),
-                        },
-                        {
-                            title: m.nav_performance(),
-                            href: `/dashboard/projects/${encodeURIComponent(projectId)}/performance`,
-                            keywords: m.search_aliases_performance(),
-                        },
-                    ]),
-          ].filter(page =>
-              `${page.title} ${page.keywords}`
-                  .toLocaleLowerCase()
-                  .includes(needle.toLocaleLowerCase())
-          )
+            : []
 
     const matchingShortcuts = allShortcuts.filter(item => {
         if (isShortcutsMode) return true
-        if (!searching) return false
+        if (!searching || scope !== 'all') return false
         const text = `${item.title()} ${item.keywords}`.toLowerCase()
         return text.includes(needle.toLowerCase())
     })
@@ -306,6 +220,47 @@ export function DashboardSearch({
         void navigate({ href })
     }
 
+    function chooseScope(next: SearchScope, focus = false) {
+        setScope(next)
+        if (focus) scopeButtons.current.get(next)?.focus()
+    }
+
+    function onScopeKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        // The palette treats arrows, Home, End and Enter as list navigation; inside the
+        // scope chips they move between chips instead.
+        if (
+            ![
+                'ArrowLeft',
+                'ArrowRight',
+                'ArrowUp',
+                'ArrowDown',
+                'Home',
+                'End',
+                'Enter',
+                ' ',
+            ].includes(event.key)
+        )
+            return
+        event.stopPropagation()
+        if (event.key === 'Enter' || event.key === ' ') return
+        event.preventDefault()
+        const index = searchScopes.indexOf(scope)
+        const last = searchScopes.length - 1
+        const next =
+            event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? last
+                  : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                    ? index === 0
+                        ? last
+                        : index - 1
+                    : index === last
+                      ? 0
+                      : index + 1
+        chooseScope(searchScopes[next]!, true)
+    }
+
     const shortcutCategories: readonly ShortcutCategory[] = [
         'composer',
         'general',
@@ -313,12 +268,15 @@ export function DashboardSearch({
         'media',
     ]
 
+    const showActions = scope === 'all' && !searching && !isShortcutsMode
     const hasAnyContent =
-        pages.length > 0 ||
-        results.length > 0 ||
+        settingsResults.length > 0 ||
+        contentResults.length > 0 ||
+        workspaceResults.length > 0 ||
         matchingShortcuts.length > 0 ||
         isShortcutsMode ||
-        (!searching && !isShortcutsMode)
+        showActions
+    const showProjectSwitch = projectId !== null && !isShortcutsMode && scope !== 'settings'
 
     return (
         <>
@@ -361,26 +319,49 @@ export function DashboardSearch({
                         onValueChange={setQuery}
                         maxLength={200}
                     />
-                    <div className="flex h-14 shrink-0 items-center justify-between px-4 pb-2 pt-3">
-                        {projectId !== null && !isShortcutsMode ? (
-                            <label className="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground">
+                    <div className="flex h-14 shrink-0 items-center gap-3 pt-3 pb-2">
+                        {isShortcutsMode ? null : (
+                            <div
+                                role="radiogroup"
+                                aria-label={m.search_scopes()}
+                                onKeyDown={onScopeKeyDown}
+                                className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                {searchScopes.map(candidate => (
+                                    <button
+                                        key={candidate}
+                                        ref={element => {
+                                            if (element)
+                                                scopeButtons.current.set(candidate, element)
+                                            else scopeButtons.current.delete(candidate)
+                                        }}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={scope === candidate}
+                                        tabIndex={scope === candidate ? 0 : -1}
+                                        onClick={() => chooseScope(candidate)}
+                                        className="h-7 shrink-0 cursor-pointer rounded-full px-3 text-xs whitespace-nowrap text-muted-foreground outline-none transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-surface-selected aria-checked:font-medium aria-checked:text-foreground">
+                                        {scopeLabel(candidate)}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {showProjectSwitch ? (
+                            <label className="me-4 flex shrink-0 cursor-pointer items-center gap-2.5 text-xs whitespace-nowrap text-muted-foreground">
                                 <Switch
                                     className="bg-surface-selected data-checked:bg-foreground/35 dark:data-checked:bg-foreground/30 [&_[data-slot=switch-thumb]]:bg-white"
-                                    checked={scope === 'all'}
+                                    checked={projectScope === 'all'}
                                     onCheckedChange={checked =>
-                                        setScope(checked ? 'all' : 'current')
+                                        setProjectScope(checked ? 'all' : 'current')
                                     }
                                 />
                                 {m.search_all_projects()}
                             </label>
-                        ) : (
-                            <span />
-                        )}
+                        ) : null}
                     </div>
                     <CommandList
                         className="relative h-[min(20rem,calc(82dvh-11rem))] max-h-none px-2 pb-3"
                         aria-busy={phase === 'loading'}>
-                        {!searching && !isShortcutsMode && (
+                        {showActions && (
                             <CommandGroup heading={m.search_actions()}>
                                 {projectId !== null ? (
                                     <CommandItem
@@ -506,33 +487,58 @@ export function DashboardSearch({
                             </CommandGroup>
                         )}
 
-                        {pages.length > 0 && (
+                        {settingsResults.length > 0 && (
                             <CommandGroup heading={m.search_pages()}>
-                                {pages.map(page => {
-                                    const PageIcon = pageIcon(page.href)
-                                    return (
-                                        <CommandItem
-                                            key={page.href}
-                                            value={page.href}
-                                            onSelect={() => go(page.href)}>
-                                            <PageIcon
-                                                aria-hidden="true"
-                                                className="size-5 shrink-0 text-muted-foreground"
-                                            />
-                                            <span className="flex-1">{page.title}</span>
-                                            {'scopeLabel' in page ? (
-                                                <span className="text-xs text-muted-foreground">
-                                                    {page.scopeLabel}
-                                                </span>
-                                            ) : null}
-                                        </CommandItem>
-                                    )
-                                })}
+                                {settingsResults.map(result => (
+                                    <CommandItem
+                                        key={result.id}
+                                        value={result.id}
+                                        onSelect={() => go(result.href)}>
+                                        <result.icon
+                                            aria-hidden="true"
+                                            className="size-5 shrink-0 text-muted-foreground"
+                                        />
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {result.title}
+                                        </span>
+                                        {result.context === null ? null : (
+                                            <span className="max-w-[55%] shrink-0 truncate text-xs text-muted-foreground">
+                                                {result.context}
+                                            </span>
+                                        )}
+                                    </CommandItem>
+                                ))}
                             </CommandGroup>
                         )}
 
-                        {(['post', 'channel', 'project', 'media'] as const).map(kind => {
-                            const items = results.filter(result => result.kind === kind)
+                        {workspaceResults.length > 0 && (
+                            <CommandGroup heading={m.search_workspaces()}>
+                                {workspaceResults.map(workspace => (
+                                    <CommandItem
+                                        key={`workspace:${workspace.id}`}
+                                        value={`workspace:${workspace.id}`}
+                                        onSelect={() => {
+                                            setOpen(false)
+                                            onWorkspaceChange(workspace.id)
+                                        }}>
+                                        <span className="flex size-5 shrink-0 items-center justify-center">
+                                            <ResourceAvatar
+                                                imageUrl={workspace.imageUrl}
+                                                kind="workspace"
+                                                name={workspace.name}
+                                                seed={workspace.id}
+                                            />
+                                        </span>
+                                        <span className="min-w-0 flex-1 truncate font-medium">
+                                            {workspace.name}
+                                        </span>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+
+                        {contentKinds.map(kind => {
+                            const items = contentResults.filter(result => result.kind === kind)
                             const Icon =
                                 kind === 'post'
                                     ? DocumentTextIcon
@@ -551,46 +557,61 @@ export function DashboardSearch({
                                         : m.search_projects()
                             return items.length === 0 ? null : (
                                 <CommandGroup key={kind} heading={heading}>
-                                    {items.map(result => (
-                                        <CommandItem
-                                            key={`${kind}:${result.id}`}
-                                            value={`${kind}:${result.id}`}
-                                            onSelect={() =>
-                                                go(
-                                                    `/dashboard/projects/${encodeURIComponent(result.projectId)}/${kind === 'post' ? `posts/${encodeURIComponent(result.id)}` : kind === 'channel' ? `channels#publisher-connection-${encodeURIComponent(result.id)}` : kind === 'media' ? `media?assetId=${encodeURIComponent(result.id)}` : 'overview'}`
-                                                )
-                                            }>
-                                            {kind === 'media' &&
-                                            result.contentType?.startsWith('image/') ? (
-                                                <img
-                                                    src={api.mediaContentUrl(
-                                                        result.projectId,
-                                                        result.id,
-                                                        'thumbnail'
-                                                    )}
-                                                    alt=""
-                                                    loading="lazy"
-                                                    className="size-12 shrink-0 rounded-md bg-surface-inset object-cover"
-                                                />
-                                            ) : (
-                                                <Icon
-                                                    aria-hidden="true"
-                                                    className="size-5 shrink-0 text-muted-foreground"
-                                                />
-                                            )}
-                                            <div className="min-w-0 flex-1">
-                                                <div className="truncate font-medium">
-                                                    {result.title || m.search_untitled_post()}
+                                    {items.map(result => {
+                                        const project =
+                                            kind === 'project'
+                                                ? projects.find(item => item.id === result.id)
+                                                : undefined
+                                        return (
+                                            <CommandItem
+                                                key={`${kind}:${result.id}`}
+                                                value={`${kind}:${result.id}`}
+                                                onSelect={() =>
+                                                    go(
+                                                        `/dashboard/projects/${encodeURIComponent(result.projectId)}/${kind === 'post' ? `posts/${encodeURIComponent(result.id)}` : kind === 'channel' ? `channels#publisher-connection-${encodeURIComponent(result.id)}` : kind === 'media' ? `media?assetId=${encodeURIComponent(result.id)}` : 'overview'}`
+                                                    )
+                                                }>
+                                                {kind === 'media' &&
+                                                result.contentType?.startsWith('image/') ? (
+                                                    <img
+                                                        src={api.mediaContentUrl(
+                                                            result.projectId,
+                                                            result.id,
+                                                            'thumbnail'
+                                                        )}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="size-12 shrink-0 rounded-md bg-surface-inset object-cover"
+                                                    />
+                                                ) : project ? (
+                                                    <span className="flex size-5 shrink-0 items-center justify-center">
+                                                        <ResourceAvatar
+                                                            imageUrl={project.imageUrl}
+                                                            kind="project"
+                                                            name={project.name}
+                                                            seed={project.id}
+                                                        />
+                                                    </span>
+                                                ) : (
+                                                    <Icon
+                                                        aria-hidden="true"
+                                                        className="size-5 shrink-0 text-muted-foreground"
+                                                    />
+                                                )}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate font-medium">
+                                                        {result.title || m.search_untitled_post()}
+                                                    </div>
+                                                    <div className="truncate text-xs text-muted-foreground">
+                                                        {result.projectName}
+                                                        {result.description
+                                                            ? ` · ${result.description}`
+                                                            : ''}
+                                                    </div>
                                                 </div>
-                                                <div className="truncate text-xs text-muted-foreground">
-                                                    {result.projectName}
-                                                    {result.description
-                                                        ? ` · ${result.description}`
-                                                        : ''}
-                                                </div>
-                                            </div>
-                                        </CommandItem>
-                                    ))}
+                                            </CommandItem>
+                                        )
+                                    })}
                                 </CommandGroup>
                             )
                         })}
@@ -600,7 +621,9 @@ export function DashboardSearch({
                                 role="status"
                                 aria-label={m.search_loading()}
                                 className={
-                                    pages.length === 0 && matchingShortcuts.length === 0
+                                    settingsResults.length === 0 &&
+                                    matchingShortcuts.length === 0 &&
+                                    workspaceResults.length === 0
                                         ? 'absolute inset-0 flex items-center justify-center'
                                         : 'flex justify-center py-10'
                                 }>
@@ -647,7 +670,7 @@ export function DashboardSearch({
                             </CommandEmpty>
                         )}
 
-                        {results.some(
+                        {contentResults.some(
                             result =>
                                 results.filter(item => item.kind === result.kind).length === 10
                         ) && (
@@ -684,31 +707,4 @@ export function DashboardSearch({
             </CommandDialog>
         </>
     )
-}
-
-/** The palette shows each destination with the icon the sidebar gives it. */
-function pageIcon(href: string) {
-    const path = href.split('?')[0] ?? href
-    if (path === '/dashboard') return Widget2Icon
-    if (path.endsWith('/overview')) return Widget2Icon
-    if (path.endsWith('/queue')) return ListIcon
-    if (path.endsWith('/performance')) return ChartSquareIcon
-    if (path.endsWith('/channels')) return LinkIcon
-    if (path.endsWith('/media')) return GalleryIcon
-    if (path.endsWith('/tags')) return TagIcon
-    if (path.endsWith('/access') || path.endsWith('/people')) return UsersGroupTwoRoundedIcon
-    if (path.endsWith('/settings/archives')) return ArchiveIcon
-    if (path.endsWith('/settings/help')) return BookIcon
-    if (path.endsWith('/preferences/account')) return UserCircleIcon
-    if (path.endsWith('/preferences/api-keys')) return KeyMinimalisticIcon
-    if (path.endsWith('/preferences/assistant-memory')) return NotebookBookmarkIcon
-    const installationPage = installationSettings.find(page => page.path === path)
-    if (installationPage) return installationPage.icon
-    if (path.endsWith('/settings/access')) return UserPlusRoundedIcon
-    if (path.endsWith('/provider-applications')) return Widget5Icon
-    if (path.endsWith('/settings/diagnostics')) return HeartPulseIcon
-    if (path.endsWith('/settings') && path.startsWith('/dashboard/projects/'))
-        return SettingsMinimalisticIcon
-    if (path.endsWith('/workspace/settings')) return SettingsMinimalisticIcon
-    return SettingsIcon
 }
