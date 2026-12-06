@@ -19,6 +19,7 @@ import {
 import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
 import {
     ArchiveLimitError,
+    browserContextOptions,
     BrowserLimitError,
     buildChromiumArgs,
     ChromiumSandboxError,
@@ -1569,5 +1570,164 @@ describe('postdot-browser exclusive takeover, conversation lock, and origin bar'
         profiles.sweepNow()
         await closedDone.promise
         expect(closed).toBe(1)
+    })
+})
+
+describe('postdot-browser streaming uploads, submit policy, and download denial', () => {
+    test('streams POST /upload to disk, passes file path to setInputFiles, cleans up temp files, and enforces domain and origin limits', async () => {
+        const secret = 'f'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+        let currentUrl = 'https://blog.example.com/editor'
+        const uploaded = { path: null as string | null, content: null as string | null }
+        const submittedSelectors: string[] = []
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => currentUrl,
+                    locator: (selector: string) => ({
+                        setInputFiles: async (filePath: string) => {
+                            uploaded.path = filePath
+                            uploaded.content = await readFile(filePath, 'utf8')
+                        },
+                        click: async () => {
+                            submittedSelectors.push(selector)
+                        },
+                    }),
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        // Streaming upload succeeds on an allowed domain and cleans up the temp file afterward.
+        const uploadMeta = encodeURIComponent(
+            JSON.stringify({
+                id,
+                profileKey: key,
+                actor: 'assistant',
+                conversationId: 'conv-upload',
+                selector: 'input[type=file]',
+                fileName: 'photo.txt',
+                mimeType: 'text/plain',
+                allowedDomains: ['blog.example.com'],
+            })
+        )
+        const okUpload = await fetch(`http://127.0.0.1:${port}/upload`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'content-type': 'text/plain',
+                'x-postdot-browser-meta': uploadMeta,
+            },
+            body: 'streamed-file-payload',
+        })
+        expect(okUpload.status).toBe(200)
+        const okBody = (await okUpload.json()) as {
+            uploaded: boolean
+            fileName: string
+            bytes: number
+            origin: string
+        }
+        expect(okBody.uploaded).toBe(true)
+        expect(okBody.fileName).toBe('photo.txt')
+        expect(okBody.bytes).toBe('streamed-file-payload'.length)
+        expect(okBody.origin).toBe('https://blog.example.com')
+        expect(uploaded.content).toBe('streamed-file-payload')
+        expect(uploaded.path).not.toBeNull()
+        // Temp upload directory is removed after the request completes.
+        await expect(stat(uploaded.path!)).rejects.toThrow()
+
+        // Disallowed domain is rejected on /upload with 403 DOMAIN_NOT_ALLOWED.
+        currentUrl = 'https://other.example.net/form'
+        const blockedUpload = await fetch(`http://127.0.0.1:${port}/upload`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'content-type': 'text/plain',
+                'x-postdot-browser-meta': uploadMeta,
+            },
+            body: 'should-not-upload',
+        })
+        expect(blockedUpload.status).toBe(403)
+        expect(await blockedUpload.json()).toMatchObject({ code: 'DOMAIN_NOT_ALLOWED' })
+
+        // submit rejects expectedOrigin mismatch with 409 ORIGIN_CHANGED.
+        const originMismatch = await fetch(`http://127.0.0.1:${port}/command`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+                id,
+                profileKey: key,
+                actor: 'assistant',
+                action: 'submit',
+                conversationId: 'conv-upload',
+                selector: 'button[type=submit]',
+                expectedOrigin: 'https://blog.example.com',
+            }),
+        })
+        expect(originMismatch.status).toBe(409)
+        expect(await originMismatch.json()).toMatchObject({ code: 'ORIGIN_CHANGED' })
+        expect(submittedSelectors).toHaveLength(0)
+
+        // submit succeeds when origin and allowedDomains match.
+        currentUrl = 'https://blog.example.com/editor'
+        const okSubmit = await fetch(`http://127.0.0.1:${port}/command`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${secret}`,
+                'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+                id,
+                profileKey: key,
+                actor: 'assistant',
+                action: 'submit',
+                conversationId: 'conv-upload',
+                selector: 'button[type=submit]',
+                expectedOrigin: 'https://blog.example.com',
+                allowedDomains: ['blog.example.com'],
+            }),
+        })
+        expect(okSubmit.status).toBe(200)
+        expect(await okSubmit.json()).toMatchObject({ submitted: true })
+        expect(submittedSelectors).toEqual(['button[type=submit]'])
+    })
+
+    test('sets acceptDownloads: false and cancels download events on tracked pages', async () => {
+        expect(browserContextOptions).toEqual({ acceptDownloads: false })
+
+        let downloadHandler: ((download: { cancel: () => Promise<void> }) => void) | undefined
+        const fakePage = {
+            isClosed: () => false,
+            bringToFront: async () => {},
+            once: () => {},
+            on: (event: string, handler: (download: { cancel: () => Promise<void> }) => void) => {
+                if (event === 'download') downloadHandler = handler
+            },
+        }
+        const fakeContext = {
+            pages: () => [fakePage],
+            on: () => {},
+            newPage: async () => fakePage,
+        }
+        await createPageTracker(fakeContext)
+        expect(downloadHandler).toBeDefined()
+
+        let cancelled = false
+        downloadHandler!({
+            cancel: async () => {
+                cancelled = true
+            },
+        })
+        expect(cancelled).toBe(true)
     })
 })

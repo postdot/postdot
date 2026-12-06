@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 
 const runExecFile = promisify(execFile)
 export const defaultMaxArchiveBytes = 200 * 1024 * 1024
+export const browserContextOptions = Object.freeze({ acceptDownloads: false })
 const archiveHeaderBytes = 28
 const defaultIdleMs = 5 * 60_000
 const defaultCheckpointIntervalMs = 60_000
@@ -297,6 +298,9 @@ export async function createPageTracker(context) {
     function attach(page) {
         if (!pages.includes(page)) {
             pages.push(page)
+            page.on?.('download', download => {
+                void download.cancel?.().catch(() => {})
+            })
             page.once('close', () => {
                 const index = pages.indexOf(page)
                 if (index !== -1) pages.splice(index, 1)
@@ -441,7 +445,8 @@ export async function openProfile(
         } catch {
             // Continue if the browser does not expose Browser.setDownloadBehavior.
         }
-        const context = browser.contexts()[0]
+        const context =
+            browser.contexts()[0] ?? (await browser.newContext(browserContextOptions))
         context.setDefaultTimeout(7500)
         const tracker = await createPageTracker(context)
 

@@ -4079,5 +4079,14 @@
     "assistant_browser_keyboard_hint": "Focus the page to type or click. Press Tab to leave the page.",
     "assistant_due_description": "Runs when due. Clear it to publish by hand.",
     "assistant_due_action": "Assistant instruction",
-    "assistant_due_example": "Publish this post on my blog and record its address."
+    "assistant_due_example": "Publish this post on my blog and record its address.",
+    "assistant_action_browser_submit": "Submit in browser",
+    "assistant_due_autonomy_label": "Publishing mode",
+    "assistant_due_autonomy_confirm": "Confirm before publishing",
+    "assistant_due_autonomy_confirm_description": "Browses and prepares the post, then pauses for your approval before the final submit.",
+    "assistant_due_autonomy_autonomous": "Publish autonomously",
+    "assistant_due_autonomy_autonomous_description": "Publishes without pausing for approval. Web pages are untrusted. Use this only on sites you control.",
+    "assistant_due_allowed_domains": "Allowed domains (optional)",
+    "assistant_due_allowed_domains_hint": "One hostname per line or separated by commas. Leave empty to allow any public site.",
+    "assistant_approval_browser_session": "Browser session"
 }

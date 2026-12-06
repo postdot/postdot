@@ -1,4 +1,8 @@
-import { ChannelProfileValidationError } from '@postdot/core'
+import {
+    ChannelProfileValidationError,
+    maxAssistantAllowedDomains,
+    normalizeAssistantAllowedDomains,
+} from '@postdot/core'
 import type { AccessStore, AssistantDueStore, InstallationLabsSettingsStore } from '@postdot/db'
 import { mapSequential } from '@postdot/db'
 import { Type } from 'typebox'
@@ -126,9 +130,24 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
         weeklyMax: Type.Union([Type.Integer(), Type.Null()]),
         minimumIntervalMs: Type.Union([Type.Integer(), Type.Null()]),
     })
-    const instructionSchema = Type.Object({
+    const autonomyModeSchema = Type.Union([Type.Literal('confirm'), Type.Literal('autonomous')])
+    const instructionBodySchema = Type.Object({
         instruction: Type.String({ minLength: 1, maxLength: 4000 }),
         browserProfile: Type.String({ pattern: '^[a-z0-9][a-z0-9-]{0,39}$' }),
+        autonomyMode: Type.Optional(autonomyModeSchema),
+        allowedDomains: Type.Optional(
+            Type.Array(Type.String({ minLength: 1, maxLength: 253 }), {
+                maxItems: maxAssistantAllowedDomains,
+            })
+        ),
+    })
+    const instructionResponseSchema = Type.Object({
+        instruction: Type.String({ minLength: 1, maxLength: 4000 }),
+        browserProfile: Type.String({ pattern: '^[a-z0-9][a-z0-9-]{0,39}$' }),
+        autonomyMode: autonomyModeSchema,
+        allowedDomains: Type.Array(Type.String({ minLength: 1, maxLength: 253 }), {
+            maxItems: maxAssistantAllowedDomains,
+        }),
     })
     const dueForbidden = Type.Object({
         error: Type.Object({
@@ -138,7 +157,8 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
         }),
     })
     const dueResponse = {
-        200: Type.Object({ settings: Type.Union([instructionSchema, Type.Null()]) }),
+        200: Type.Object({ settings: Type.Union([instructionResponseSchema, Type.Null()]) }),
+        400: errorResponse,
         401: errorResponse,
         403: dueForbidden,
         404: errorResponse,
@@ -196,10 +216,14 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 if (!channel) return status(404, dueUnavailable)
                 const saved = await assistantDue.read(projectId, channelId)
                 return {
-                    settings: saved && {
-                        instruction: saved.instruction,
-                        browserProfile: saved.browserProfile,
-                    },
+                    settings: saved
+                        ? {
+                              instruction: saved.instruction,
+                              browserProfile: saved.browserProfile,
+                              autonomyMode: saved.autonomyMode,
+                              allowedDomains: [...saved.allowedDomains],
+                          }
+                        : null,
                 }
             }
         )
@@ -208,7 +232,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
             {
                 auth: true,
                 params: channelParams,
-                body: Type.Object({ settings: Type.Union([instructionSchema, Type.Null()]) }),
+                body: Type.Object({ settings: Type.Union([instructionBodySchema, Type.Null()]) }),
                 response: dueResponse,
                 detail: {
                     operationId: 'setChannelAssistantInstruction',
@@ -250,13 +274,31 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 )
                 if (!channel) return status(404, dueUnavailable)
                 const instruction = body.settings?.instruction.trim()
-                const settings =
-                    instruction && body.settings
-                        ? {
-                              instruction,
-                              browserProfile: body.settings.browserProfile,
-                          }
-                        : null
+                let settings: {
+                    instruction: string
+                    browserProfile: string
+                    autonomyMode: 'confirm' | 'autonomous'
+                    allowedDomains: string[]
+                } | null = null
+                if (instruction && body.settings) {
+                    const normalizedDomains = normalizeAssistantAllowedDomains(
+                        body.settings.allowedDomains
+                    )
+                    if (!normalizedDomains.ok) {
+                        return status(400, {
+                            error: {
+                                code: 'invalid_allowed_domains',
+                                message: normalizedDomains.message,
+                            },
+                        })
+                    }
+                    settings = {
+                        instruction,
+                        browserProfile: body.settings.browserProfile,
+                        autonomyMode: body.settings.autonomyMode ?? 'confirm',
+                        allowedDomains: normalizedDomains.domains,
+                    }
+                }
                 await assistantDue.save(
                     projectId,
                     channelId,

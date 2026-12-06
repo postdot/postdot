@@ -4079,5 +4079,14 @@
     "assistant_browser_keyboard_hint": "Fokussieren Sie die Seite zum Tippen oder Klicken. Drücken Sie Tab, um die Seite zu verlassen.",
     "assistant_due_description": "Läuft bei Fälligkeit. Leeren für manuelles Publizieren.",
     "assistant_due_action": "Anweisung für den Assistenten",
-    "assistant_due_example": "Post im Blog veröffentlichen und Adresse speichern."
+    "assistant_due_example": "Post im Blog veröffentlichen und Adresse speichern.",
+    "assistant_action_browser_submit": "Im Browser absenden",
+    "assistant_due_autonomy_label": "Veröffentlichungsmodus",
+    "assistant_due_autonomy_confirm": "Vor dem Veröffentlichen bestätigen",
+    "assistant_due_autonomy_confirm_description": "Bereitet den Beitrag im Browser vor und wartet vor dem endgültigen Absenden auf Ihre Freigabe.",
+    "assistant_due_autonomy_autonomous": "Autonom veröffentlichen",
+    "assistant_due_autonomy_autonomous_description": "Veröffentlicht ohne vorherige Freigabe. Webseiten sind nicht vertrauenswürdig. Nutzen Sie dies nur auf Websites, die Sie kontrollieren.",
+    "assistant_due_allowed_domains": "Erlaubte Domains (optional)",
+    "assistant_due_allowed_domains_hint": "Ein Hostname pro Zeile oder durch Kommas getrennt. Leer lassen, um jede öffentliche Website zuzulassen.",
+    "assistant_approval_browser_session": "Browsersitzung"
 }

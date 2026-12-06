@@ -4079,5 +4079,14 @@
     "assistant_browser_keyboard_hint": "Placez le focus sur la page pour saisir ou cliquer. Appuyez sur Tab pour quitter la page.",
     "assistant_due_description": "À échéance, l’assistant agit. Effacez pour publier à la main.",
     "assistant_due_action": "Instruction de l’assistant",
-    "assistant_due_example": "Publie ce post sur mon blog et enregistre son adresse."
+    "assistant_due_example": "Publie ce post sur mon blog et enregistre son adresse.",
+    "assistant_action_browser_submit": "Envoyer dans le navigateur",
+    "assistant_due_autonomy_label": "Mode de publication",
+    "assistant_due_autonomy_confirm": "Confirmer avant de publier",
+    "assistant_due_autonomy_confirm_description": "Navigue et prépare la publication, puis attend votre validation avant l’envoi final.",
+    "assistant_due_autonomy_autonomous": "Publier automatiquement",
+    "assistant_due_autonomy_autonomous_description": "Publie sans demander de validation. Les pages web ne sont pas fiables. Utilisez ce mode uniquement sur des sites que vous contrôlez.",
+    "assistant_due_allowed_domains": "Domaines autorisés (facultatif)",
+    "assistant_due_allowed_domains_hint": "Un nom d’hôte par ligne ou séparé par des virgules. Laissez vide pour autoriser tout site public.",
+    "assistant_approval_browser_session": "Session du navigateur"
 }

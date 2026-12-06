@@ -446,7 +446,12 @@ describe('assistant-browser Labs gate', () => {
             )
             expect(putOn.status).toBe(200)
             expect(await putOn.json()).toEqual({
-                settings: { instruction: 'Publish on blog', browserProfile: 'my-blog' },
+                settings: {
+                    instruction: 'Publish on blog',
+                    browserProfile: 'my-blog',
+                    autonomyMode: 'confirm',
+                    allowedDomains: [],
+                },
             })
 
             const getOn = await app.handle(
@@ -454,7 +459,12 @@ describe('assistant-browser Labs gate', () => {
             )
             expect(getOn.status).toBe(200)
             expect(await getOn.json()).toEqual({
-                settings: { instruction: 'Publish on blog', browserProfile: 'my-blog' },
+                settings: {
+                    instruction: 'Publish on blog',
+                    browserProfile: 'my-blog',
+                    autonomyMode: 'confirm',
+                    allowedDomains: [],
+                },
             })
 
             // Disabling immediately blocks both routes again.
@@ -502,6 +512,8 @@ describe('assistant-browser Labs gate', () => {
             browserProfile: 'my-blog',
             updatedAt: 100,
             createdByApiKeyId: null,
+            autonomyMode: 'confirm',
+            allowedDomains: [],
         }
         const dueRuntime = createAssistantDueRuntime({
             store: {

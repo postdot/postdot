@@ -488,7 +488,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'setChannelAssistantInstruction',
         confirm: true,
         guidance:
-            'Authorizes the Studio assistant to publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
+            'Authorizes the Studio assistant to prepare or publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. autonomyMode defaults to confirm (pauses for user approval before the final submit) and may be set to autonomous with an optional allowedDomains hostname list. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
     },
 
     // Posts and publications

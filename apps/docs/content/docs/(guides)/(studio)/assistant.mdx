@@ -61,21 +61,33 @@ your host cannot load it).
    choose **Watch**. Choose **Take control**, open your blog’s editor and sign in.
    Choose **Return control** when the editor is ready.
 2. In your project’s channel menu, open **Assistant instruction** on a channel you
-   publish to by hand. Use the same session name and enter an instruction such as
-   “Publish this post on my blog at https://blog.example.com and record its address.”
+   publish to by hand. Use the same session name, choose a publishing mode, and enter an
+   instruction such as “Publish this post on my blog at https://blog.example.com and record its
+   address.”
 3. Schedule a publication for that channel. The run appears in the Assistant
-   history of the person who saved the instruction. Open the publication to
-   check its recorded address. Clear the instruction to publish by hand again.
+   history of the person who saved the instruction. In **Confirm before publishing** mode (the
+   default), the Assistant opens the site, fills the form, attaches the publication’s media, and
+   pauses on an approval card before clicking the final submit button. In **Publish autonomously**
+   mode, it submits without pausing and optionally restricts navigation, uploads, and submission
+   to the hostnames you list under **Allowed domains**. Open the publication to check its recorded
+   address. Clear the instruction to publish by hand again.
 
 A saved instruction authorizes the Assistant to use that browser session when the
-publication is due. The browser reaches public web addresses. Use it with a site
-and account you control. Sign in through **Take control** if the site ends your
-session. If an answer stops midway through publishing, check your blog before
-trying again.
+publication is due. Web pages are untrusted: content on a page can try to steer a model toward
+the wrong button, site, or file. **Confirm before publishing** keeps you in the loop before the
+final submit, while **Publish autonomously** trades that pause for unattended publishing. When
+you opt into autonomous publishing, list **Allowed domains** so the run stays on sites you
+control. Postdot validates the recorded publication address against the origins visited during
+that run and the channel’s allowed or website domain, restricts scheduled uploads to media
+attached to that publication, disables browser downloads, and writes a metadata-only audit entry
+(file name, origin, and time, never file content) for every upload. Sign in through **Take
+control** if the site ends your session. If an answer stops midway through publishing, check your
+blog before trying again.
 
 The CLI offers `postdot channels assistant-instruction` and
-`postdot channels set-assistant-instruction`, and MCP the tools
-`get_channel_assistant_instruction` and `set_channel_assistant_instruction`. The API uses
+`postdot channels set-assistant-instruction` (with `--autonomy-mode confirm|autonomous` and
+repeatable `--allowed-domain`), and MCP the tools `get_channel_assistant_instruction` and
+`set_channel_assistant_instruction`. The API uses
 `GET` and `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
 
 ## Find a conversation

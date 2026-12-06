@@ -13,13 +13,19 @@ import type {
     ToolHookCall,
 } from '@earendil-works/pi-durable'
 import {
+    extractTargetMediaReferences,
+    extractUrlHostname,
+    extractUrlOrigin,
+    hostMatchesAllowedDomains,
     isAssistantMemorySnapshot,
     parseAssistantPublishedUrl,
     parseAssistantReferences,
     isProjectGuidelineSnapshot,
+    type ChannelProfileDefinition,
     type ProjectGuidelineSnapshot,
     readAssistantBlock,
     type AssistantApprovalSnapshot,
+    type AssistantApprovalTarget,
     type AssistantBlock,
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
@@ -51,7 +57,7 @@ import {
     AssistantBrowserError,
     assistantBrowserTools,
     assistantBrowserPrompt,
-    browserUpload,
+    prepareBrowserUpload,
     type AssistantBrowser,
 } from './browser'
 import { indexAssistantTranscript } from './conversation-search'
@@ -254,6 +260,7 @@ const preferenceWriteTools = new Set([...assistantMemoryWriteToolNames, guidelin
 const approvalToolNames: ReadonlySet<string> = new Set([
     ...assistantApprovalToolNames,
     ...preferenceWriteTools,
+    'browser_submit',
 ])
 const projectContextId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const blockedEnvelopeRe =
@@ -272,6 +279,97 @@ function isApprovalSnapshot(value: unknown): value is AssistantApprovalSnapshot 
         typeof value.project.timeZone === 'string' &&
         Array.isArray(value.targets)
     )
+}
+
+function readBrowserOriginFromDetails(details: unknown): string | null {
+    if (!isRecord(details)) return null
+    if (typeof details.browserOrigin === 'string') {
+        const origin = extractUrlOrigin(details.browserOrigin)
+        if (origin !== null) return origin
+    }
+    if (typeof details.browserUrl === 'string') {
+        return extractUrlOrigin(details.browserUrl)
+    }
+    return null
+}
+
+function extractPublicationMediaIds(editorBody: unknown): Set<string> {
+    const ids = new Set<string>()
+    if (!isRecord(editorBody)) return ids
+    const editor = isRecord(editorBody.editor) ? editorBody.editor : editorBody
+    const profileObj = isRecord(editor.selectedTargetProfile)
+        ? editor.selectedTargetProfile
+        : isRecord(editor.profile)
+          ? editor.profile
+          : null
+    const profileDef =
+        profileObj && isRecord(profileObj.definition)
+            ? (profileObj.definition as unknown as ChannelProfileDefinition)
+            : null
+    const targetContent = isRecord(editor.selectedTarget)
+        ? editor.selectedTarget.content
+        : isRecord(editor.draft)
+          ? editor.draft.content
+          : null
+    if (profileDef && isRecord(targetContent)) {
+        try {
+            for (const ref of extractTargetMediaReferences(profileDef, targetContent)) {
+                ids.add(ref.assetId)
+            }
+        } catch {
+            // Fall through to direct structural scan below.
+        }
+    }
+    const collectFromMediaList = (list: unknown) => {
+        if (!Array.isArray(list)) return
+        for (const item of list) {
+            if (isRecord(item) && typeof item.assetId === 'string' && item.assetId.length > 0) {
+                ids.add(item.assetId)
+            }
+        }
+    }
+    if (isRecord(targetContent)) {
+        collectFromMediaList(targetContent.media)
+        collectFromMediaList(targetContent.attachments)
+    }
+    if (isRecord(editor.draft) && isRecord(editor.draft.content)) {
+        collectFromMediaList(editor.draft.content.media)
+        collectFromMediaList(editor.draft.content.attachments)
+    }
+    if (isRecord(editor.post) && isRecord(editor.post.sourceContent)) {
+        collectFromMediaList(editor.post.sourceContent.media)
+        collectFromMediaList(editor.post.sourceContent.attachments)
+    }
+    return ids
+}
+
+function extractChannelWebsiteHost(editorBody: unknown): string | null {
+    if (!isRecord(editorBody)) return null
+    const editor = isRecord(editorBody.editor) ? editorBody.editor : editorBody
+    const channel = isRecord(editor.channel) ? editor.channel : null
+    return typeof channel?.websiteUrl === 'string' ? extractUrlHostname(channel.websiteUrl) : null
+}
+
+function extractDueApprovalTarget(editorBody: unknown): AssistantApprovalTarget | null {
+    if (!isRecord(editorBody)) return null
+    const editor = isRecord(editorBody.editor) ? editorBody.editor : editorBody
+    const publication = isRecord(editor.publication) ? editor.publication : null
+    const channel = isRecord(editor.channel) ? editor.channel : null
+    const post = isRecord(editor.post) ? editor.post : null
+    if (!publication || typeof publication.id !== 'string') return null
+    return {
+        id: publication.id,
+        ...(typeof post?.id === 'string' ? { postId: post.id } : {}),
+        title: typeof post?.title === 'string' ? post.title : null,
+        ...(typeof channel?.id === 'string' ? { channelId: channel.id } : {}),
+        channelName: typeof channel?.name === 'string' ? channel.name : 'Channel',
+        ...(typeof channel?.profileId === 'string' ? { channelProfileId: channel.profileId } : {}),
+        ...(typeof channel?.imageUrl === 'string' || channel?.imageUrl === null
+            ? { channelImageUrl: channel.imageUrl as string | null }
+            : {}),
+        state: typeof publication.state === 'string' ? publication.state : 'scheduled',
+        scheduledAt: typeof publication.scheduledAt === 'number' ? publication.scheduledAt : null,
+    }
 }
 
 function entryUserText(entry: {
@@ -660,6 +758,42 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   )
         const browser = options.browser
         const browserProfiles = new Set<string>()
+        const visitedBrowserOrigins = new Set<string>()
+        const lastBrowserPageByProfile = new Map<
+            string,
+            { readonly url: string | null; readonly origin: string | null }
+        >()
+        function recordBrowserPage(profileName: string, result: Record<string, unknown>) {
+            const url = typeof result.url === 'string' ? result.url : null
+            const origin =
+                (typeof result.origin === 'string' ? extractUrlOrigin(result.origin) : null) ??
+                extractUrlOrigin(url)
+            if (origin !== null) visitedBrowserOrigins.add(origin)
+            if (url !== null || origin !== null) {
+                lastBrowserPageByProfile.set(profileName, { url, origin })
+            }
+            return { url, origin }
+        }
+        async function retrievedBrowserOrigins(
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ): Promise<Set<string>> {
+            const origins = new Set<string>(visitedBrowserOrigins)
+            const reader = transcript
+            if (reader === undefined) return origins
+            let cursor: unknown
+            for (let pages = 0; pages < 10; pages += 1) {
+                const page = await reader.entries({ order: 'descending' }, 200, cursor, context)
+                for (const entry of page.items)
+                    for (const message of entry.model ?? [])
+                        if (isRecord(message) && message.role === 'toolResult') {
+                            const origin = readBrowserOriginFromDetails(message.details)
+                            if (origin !== null) origins.add(origin)
+                        }
+                if (page.next === undefined) break
+                cursor = page.next
+            }
+            return origins
+        }
         async function releaseBrowserLocks() {
             if (!browser || browserProfiles.size === 0) return
             const locked = [...browserProfiles]
@@ -703,7 +837,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 '/publications/' +
                 encodeURIComponent(due.publicationId)
             const read = await client.api.call('GET', path + '/editor')
-            return read.status === 200 ? { client, path, body: read.body } : null
+            return read.status === 200
+                ? {
+                      client,
+                      path,
+                      body: read.body,
+                      autonomyMode: current.autonomyMode,
+                      allowedDomains: current.allowedDomains,
+                  }
+                : null
         }
         const dueTools = due
             ? [
@@ -738,12 +880,45 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           required: ['url'],
                           additionalProperties: false,
                       },
-                      async execute(args: { url: string }): Promise<ToolExecutionResult> {
+                      async execute(
+                          args: { url: string },
+                          _execApi,
+                          context
+                      ): Promise<ToolExecutionResult> {
                           const url = parseAssistantPublishedUrl(args.url)
                           if (!url) return toolText('Use a valid HTTP or HTTPS address.')
                           const result = await duePublication()
                           if (!result)
                               return toolText('The publication changed or access was removed.')
+                          const urlOrigin = extractUrlOrigin(url)
+                          const urlHost = extractUrlHostname(url)
+                          const visited = await retrievedBrowserOrigins(context)
+                          if (!urlOrigin || !visited.has(urlOrigin)) {
+                              return toolText(
+                                  'Not done: the published address does not match any site visited during this run.'
+                              )
+                          }
+                          if (result.allowedDomains.length > 0) {
+                              if (
+                                  !urlHost ||
+                                  !hostMatchesAllowedDomains(urlHost, result.allowedDomains)
+                              ) {
+                                  return toolText(
+                                      'Not done: the published address is outside the allowed domains for this channel.'
+                                  )
+                              }
+                          } else {
+                              const channelWebsiteHost = extractChannelWebsiteHost(result.body)
+                              if (
+                                  channelWebsiteHost !== null &&
+                                  (!urlHost ||
+                                      !hostMatchesAllowedDomains(urlHost, [channelWebsiteHost]))
+                              ) {
+                                  return toolText(
+                                      'Not done: the published address does not match the channel website domain.'
+                                  )
+                              }
+                          }
                           const published = await result.client.api.call(
                               'POST',
                               result.path + '/publish',
@@ -771,7 +946,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               ...Object.fromEntries(
                                   fields.map(field => [field, { type: 'string' }])
                               ),
-                              ...(action === 'click'
+                              ...(action === 'click' || action === 'submit'
                                   ? {
                                         selector: { type: 'string' },
                                         x: { type: 'number' },
@@ -782,7 +957,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           required: [...fields],
                           additionalProperties: false,
                       },
-                      async execute(args: Record<string, unknown>): Promise<ToolExecutionResult> {
+                      async execute(
+                          args: Record<string, unknown>,
+                          execApi,
+                          context
+                      ): Promise<ToolExecutionResult> {
                           if (!(await canOfferBrowserTools())) {
                               return toolText(
                                   'Not done: the experimental browser feature is turned off.'
@@ -791,9 +970,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           const token = await options.credentials.stored(userId)
                           if (token === null) return toolText('The assistant has no access.')
                           const { profile, ...input } = args
+                          let preparedUpload:
+                              | Awaited<ReturnType<typeof prepareBrowserUpload>>
+                              | undefined
                           try {
+                              let dueState: Awaited<ReturnType<typeof duePublication>> = null
                               if (due) {
-                                  if (!(await duePublication())) {
+                                  dueState = await duePublication()
+                                  if (!dueState) {
                                       return toolText(
                                           'The publication changed or access was removed.'
                                       )
@@ -807,29 +991,91 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       return toolText('The assistant has no access.')
                                   }
                               }
-                              if (due && action === 'upload') {
+                              const allowedDomains =
+                                  dueState && dueState.allowedDomains.length > 0
+                                      ? [...dueState.allowedDomains]
+                                      : undefined
+                              if (action === 'open' && allowedDomains !== undefined) {
+                                  const targetHost =
+                                      typeof input.url === 'string'
+                                          ? extractUrlHostname(input.url)
+                                          : null
+                                  if (
+                                      targetHost === null ||
+                                      !hostMatchesAllowedDomains(targetHost, allowedDomains)
+                                  ) {
+                                      return toolText(
+                                          'Not done: this site is outside the allowed domains for this channel.'
+                                      )
+                                  }
+                              }
+                              if (action === 'upload') {
                                   const [media] =
                                       typeof input.media === 'string'
                                           ? parseAssistantReferences(input.media)
                                           : []
-                                  if (media?.projectId !== due.projectId) {
-                                      return toolText(
-                                          'Choose media from the publication’s project.'
+                                  if (media?.kind !== 'media') {
+                                      return toolText('Use a Postdot media reference.')
+                                  }
+                                  if (due && dueState) {
+                                      const attachedMedia = extractPublicationMediaIds(
+                                          dueState.body
                                       )
+                                      if (
+                                          media.projectId !== due.projectId ||
+                                          !attachedMedia.has(media.id)
+                                      ) {
+                                          return toolText(
+                                              'Choose media attached to this publication.'
+                                          )
+                                      }
+                                  } else if (transcript !== undefined) {
+                                      const userTexts = await storedUserTexts(transcript, context)
+                                      if (!trustedWriteProjects(userTexts).has(media.projectId)) {
+                                          return toolText(
+                                              'Choose media from a project in scope for this conversation.'
+                                          )
+                                      }
                                   }
                               }
-                              const request =
-                                  action === 'upload'
-                                      ? await browserUpload(
-                                            input,
-                                            options.origin,
-                                            token,
-                                            options.dispatch
-                                        )
-                                      : input
                               const profileName =
                                   due?.browserProfile ??
                                   (typeof profile === 'string' ? profile : 'default')
+                              let request: Record<string, unknown>
+                              if (action === 'upload') {
+                                  preparedUpload = await prepareBrowserUpload(
+                                      input,
+                                      options.origin,
+                                      token,
+                                      options.dispatch
+                                  )
+                                  request = {
+                                      selector: preparedUpload.selector,
+                                      fileName: preparedUpload.fileName,
+                                      mimeType: preparedUpload.mimeType,
+                                      stream: preparedUpload.stream,
+                                      ...(allowedDomains !== undefined ? { allowedDomains } : {}),
+                                  }
+                              } else if (action === 'submit') {
+                                  const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                                  const expectedOrigin =
+                                      isApprovalSnapshot(pinned) && pinned.browserSubmit?.origin
+                                          ? pinned.browserSubmit.origin
+                                          : undefined
+                                  const { summary: _summary, ...submitInput } = input
+                                  request = {
+                                      ...submitInput,
+                                      ...(expectedOrigin !== undefined ? { expectedOrigin } : {}),
+                                      ...(allowedDomains !== undefined ? { allowedDomains } : {}),
+                                  }
+                              } else {
+                                  request = {
+                                      ...input,
+                                      ...(action === 'open' && allowedDomains !== undefined
+                                          ? { allowedDomains }
+                                          : {}),
+                                  }
+                              }
                               await releaseFinishedBrowserLocks(userId, profileName, id)
                               const result = await browser(
                                   userId,
@@ -840,6 +1086,42 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   { conversationId: id }
                               )
                               browserProfiles.add(profileName)
+                              const page = recordBrowserPage(profileName, result)
+                              if (action === 'upload' && preparedUpload) {
+                                  const auditedOrigin =
+                                      page.origin ??
+                                      (typeof result.origin === 'string' && result.origin.length > 0
+                                          ? result.origin
+                                          : 'unknown')
+                                  const auditedBytes =
+                                      typeof result.bytes === 'number' &&
+                                      Number.isFinite(result.bytes)
+                                          ? Math.max(0, Math.round(result.bytes))
+                                          : 0
+                                  await options.due
+                                      ?.recordBrowserUploadAudit({
+                                          projectId: preparedUpload.projectId,
+                                          userId,
+                                          mediaId: preparedUpload.mediaId,
+                                          fileName: preparedUpload.fileName,
+                                          mimeType: preparedUpload.mimeType,
+                                          bytes: auditedBytes,
+                                          origin: auditedOrigin,
+                                          profile: profileName,
+                                          conversationId: id,
+                                          ...(due ? { publicationId: due.publicationId } : {}),
+                                      })
+                                      .catch(report)
+                              }
+                              const pageDetails =
+                                  page.origin !== null || page.url !== null
+                                      ? {
+                                            ...(page.origin !== null
+                                                ? { browserOrigin: page.origin }
+                                                : {}),
+                                            ...(page.url !== null ? { browserUrl: page.url } : {}),
+                                        }
+                                      : undefined
                               return {
                                   output:
                                       typeof result.image === 'string'
@@ -863,8 +1145,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                                     ),
                                                 },
                                             ],
+                                  ...(pageDetails !== undefined ? { details: pageDetails } : {}),
                               }
                           } catch (error) {
+                              await preparedUpload?.cancel()
                               if (error instanceof AssistantBrowserError) {
                                   return toolText(error.message)
                               }
@@ -1099,6 +1383,113 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
         }
 
+        const browserSubmitBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            if (!(await canOfferBrowserTools())) {
+                return { block: 'Not done: the experimental browser feature is turned off.' }
+            }
+            const profileName =
+                due?.browserProfile ??
+                (typeof call.arguments.profile === 'string' ? call.arguments.profile : 'default')
+            const page = lastBrowserPageByProfile.get(profileName) ?? { url: null, origin: null }
+
+            let dueState: Awaited<ReturnType<typeof duePublication>> = null
+            if (due) {
+                dueState = await duePublication()
+                if (!dueState) {
+                    return { block: 'Not done: the publication changed or access was removed.' }
+                }
+                if (dueState.allowedDomains.length > 0) {
+                    const currentHost = extractUrlHostname(page.url ?? page.origin)
+                    if (
+                        currentHost !== null &&
+                        !hostMatchesAllowedDomains(currentHost, dueState.allowedDomains)
+                    ) {
+                        return {
+                            block: 'Not done: this site is outside the allowed domains for this channel.',
+                        }
+                    }
+                }
+                if (dueState.autonomyMode === 'autonomous') {
+                    return undefined
+                }
+            }
+
+            const state = await api.readSignal(lib.Approval, call.id, context)
+            if (state?.kind === 'expired') return { block: 'Not done: nobody approved it.' }
+            if (state?.kind === 'value') {
+                if (!state.value.allow) {
+                    return { block: 'Not done: the person declined this action.' }
+                }
+                const pinned = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                if (!isApprovalSnapshot(pinned) || pinned.browserSubmit === undefined) {
+                    return { block: 'Not done: approval details were lost. Ask again.' }
+                }
+                return undefined
+            }
+            const existing = await api.memo(APPROVAL_SNAPSHOT_MEMO, context)
+            if (isApprovalSnapshot(existing) && existing.browserSubmit !== undefined) {
+                return { sleep: { signals: [lib.Approval.key(call.id)] } }
+            }
+
+            const summary =
+                typeof call.arguments.summary === 'string' && call.arguments.summary.trim()
+                    ? call.arguments.summary.trim().slice(0, 400)
+                    : 'Submit in browser'
+            const selector =
+                typeof call.arguments.selector === 'string' && call.arguments.selector.trim()
+                    ? call.arguments.selector.trim().slice(0, 500)
+                    : undefined
+            const x = typeof call.arguments.x === 'number' ? call.arguments.x : undefined
+            const y = typeof call.arguments.y === 'number' ? call.arguments.y : undefined
+
+            let project = { id: 'browser', name: profileName, timeZone: 'UTC' }
+            const targets: AssistantApprovalTarget[] = []
+            if (due && dueState) {
+                const target = extractDueApprovalTarget(dueState.body)
+                if (target) targets.push(target)
+                try {
+                    project = await resolveAssistantToolProject(dueState.client.api, due.projectId)
+                } catch {
+                    project = { id: due.projectId, name: due.projectId, timeZone: 'UTC' }
+                }
+            } else {
+                const client = await createAssistantApi(userId)
+                if (client) {
+                    const userTexts = await storedUserTexts(api, context)
+                    const activeProjectId = [...trustedWriteProjects(userTexts)][0]
+                    if (activeProjectId) {
+                        try {
+                            project = await resolveAssistantToolProject(client.api, activeProjectId)
+                        } catch {
+                            // Keep browser fallback project metadata.
+                        }
+                    }
+                }
+            }
+
+            const snapshot: AssistantApprovalSnapshot = {
+                project,
+                targets,
+                ...(page.url ? { url: page.url } : {}),
+                browserSubmit: {
+                    profile: profileName,
+                    url: page.url,
+                    origin: page.origin,
+                    summary,
+                    ...(selector !== undefined ? { selector } : {}),
+                    ...(x !== undefined ? { x } : {}),
+                    ...(y !== undefined ? { y } : {}),
+                },
+            }
+            await api.memo(APPROVAL_SNAPSHOT_MEMO, snapshot as unknown as JsonValue, context)
+            notifyHistory(userId)
+            return { sleep: { signals: [lib.Approval.key(call.id)] } }
+        }
+
         const approvals = lib.durable.defineExtension({
             name: 'postdot-approvals',
             hooks: [
@@ -1106,6 +1497,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     beforeTool: async (call, api, context) => {
                         if (preferenceWriteTools.has(call.name))
                             return memoryBeforeTool(call, api, context)
+                        if (call.name === 'browser_submit')
+                            return browserSubmitBeforeTool(call, api, context)
                         const spec = byName.get(call.name)
                         if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
@@ -2025,6 +2418,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const request = [
                 'Scheduled manual publication.',
                 'Read the assigned publication with read_due_publication before using the browser.',
+                'Use browser_submit for the final publish or submit action.',
+                event.autonomyMode === 'autonomous'
+                    ? event.allowedDomains.length > 0
+                        ? `Autonomous mode is enabled for: ${event.allowedDomains.join(', ')}.`
+                        : 'Autonomous mode is enabled for this channel.'
+                    : 'Confirm mode is enabled: browser_submit will pause for explicit user approval before publishing.',
                 'Follow the saved instruction below. After confirming the external post is live,',
                 'record its public address with publish_manual_publication.',
                 'If the post may be live and you cannot verify it, report what happened.',
