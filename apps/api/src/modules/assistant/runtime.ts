@@ -57,6 +57,7 @@ import {
 import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
+import type { AssistantDueAuthorizationInput } from './due-authorization'
 import {
     guidelineAuthority,
     guidelineProposalRules,
@@ -168,7 +169,7 @@ export interface AssistantRuntimeOptions {
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
     readonly due?: AssistantDueStore
-    readonly canPublishDue?: (projectId: string, userId: string) => Promise<boolean>
+    readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
 }
 
 const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
@@ -661,7 +662,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function duePublication() {
             if (!due || !(await canOfferBrowserTools())) return null
             const current = await options.due?.run(userId, id)
-            if (current?.active !== 1 || !(await options.canPublishDue?.(due.projectId, userId)))
+            if (
+                current?.active !== 1 ||
+                (options.canPublishDue &&
+                    !(await options.canPublishDue({
+                        projectId: current.projectId,
+                        channelId: current.channelId,
+                        userId,
+                        createdByApiKeyId: current.createdByApiKeyId,
+                    })))
+            )
                 return null
             const client = await createAssistantApi(userId)
             if (!client) return null
@@ -1942,6 +1952,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return
             const current = options.settings.current()
             if (!current) return
+            if (
+                options.canPublishDue &&
+                !(await options.canPublishDue({
+                    projectId: event.projectId,
+                    channelId: event.channelId,
+                    userId: event.userId,
+                    createdByApiKeyId: event.createdByApiKeyId,
+                }))
+            )
+                return
             const id = randomUUID()
             if (!(await options.due.claim(event, id))) return
             await index.create(

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -7,6 +8,7 @@ import {
     providerApplicationPolicies,
     providerStoredSecretGroups,
 } from '../../../apps/api/src/providers/registry'
+import { createAssistantBrowserProfilesStore } from './assistant-browser-profiles-store'
 import { createAssistantConnectionsStore } from './assistant-connections-store'
 import { createAssistantPeopleStore } from './assistant-people-store'
 import type { DatabaseHandle } from './client'
@@ -142,6 +144,87 @@ for (const engine of testEngines) {
             await close()
         }
     })
+
+    test(`rotates browser profile keys while keeping saved .aes archives readable on ${engine.name}`, async () => {
+        const { database, close } = await engine.open()
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-rotation-'))
+        try {
+            await runPortableMigrations(database)
+            const time = 1_800_000_000_000
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('person', 'Person', 'person@postdot.test', 1, ?1, ?1)`
+                )
+                .run(time)
+
+            const beforeProfiles = createAssistantBrowserProfilesStore(
+                database,
+                createSecretCipher({ ...initial, domain: 'postdot.assistant-browser-profile' }),
+                () => time
+            )
+            const created = await beforeProfiles.getOrCreate('person', 'my-blog')
+
+            // Encrypt a profile archive using the exact sidecar AES-256-GCM wire format.
+            const archivePath = join(directory, `${created.archiveId}.aes`)
+            const nonce = randomBytes(12)
+            const cipher = createCipheriv(
+                'aes-256-gcm',
+                Buffer.from(created.profileKey, 'hex'),
+                nonce
+            )
+            cipher.setAAD(Buffer.from(created.archiveId))
+            const ciphertext = Buffer.concat([
+                cipher.update(Buffer.from('session=saved-login-token')),
+                cipher.final(),
+            ])
+            await writeFile(archivePath, Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]))
+
+            const both = source([
+                ['v1', oldKey],
+                ['rotated', newKey],
+            ])
+            await initializeStoredSecretKey(database, both)
+            expect(await rotateStoredSecrets(database, both, 'rotated')).toEqual({
+                activeKeyId: 'rotated',
+                remaining: 0,
+            })
+
+            const retired = source([['rotated', newKey]], 'rotated')
+            const active = await resolveStoredSecretKey(database, retired)
+            expect(await verifyStoredSecrets(database, active)).toEqual({
+                activeKeyId: 'rotated',
+                remaining: 0,
+            })
+
+            const afterProfiles = createAssistantBrowserProfilesStore(
+                database,
+                createSecretCipher({ ...active, domain: 'postdot.assistant-browser-profile' }),
+                () => time
+            )
+            const rotated = await afterProfiles.read('person', 'my-blog')
+            expect(rotated).not.toBeNull()
+            expect(rotated!.archiveId).toBe(created.archiveId)
+            expect(rotated!.profileKey).toBe(created.profileKey)
+
+            const raw = await readFile(archivePath)
+            const decipher = createDecipheriv(
+                'aes-256-gcm',
+                Buffer.from(rotated!.profileKey, 'hex'),
+                raw.subarray(0, 12)
+            )
+            decipher.setAAD(Buffer.from(rotated!.archiveId))
+            decipher.setAuthTag(raw.subarray(12, 28))
+            const plaintext = Buffer.concat([
+                decipher.update(raw.subarray(28)),
+                decipher.final(),
+            ]).toString('utf8')
+            expect(plaintext).toBe('session=saved-login-token')
+        } finally {
+            await close()
+            await rm(directory, { recursive: true, force: true })
+        }
+    })
 }
 
 test('registers every encrypted column for rotation and verification', async () => {
@@ -204,6 +287,11 @@ test('rotates every stored secret so its own store reads it with only the new ke
                 ),
                 connections: createAssistantConnectionsStore(database, assistant),
                 people: createAssistantPeopleStore(database, cipher('postdot.assistant-people')),
+                browserProfiles: createAssistantBrowserProfilesStore(
+                    database,
+                    cipher('postdot.assistant-browser-profile'),
+                    () => time
+                ),
                 applications: createProviderApplicationStore(database, {
                     policies: providerApplicationPolicies,
                     cipher: cipher('postdot.provider-application'),
@@ -242,6 +330,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
             apiKey: 'connection-secret',
         })
         await before.people.write('person', 'key-1', 'person-secret', time)
+        const browserProfile = await before.browserProfiles.getOrCreate('person', 'default')
         const application = await before.applications.createProviderApplication({
             providerId: 'linkedin',
             name: 'LinkedIn',
@@ -294,6 +383,10 @@ test('rotates every stored secret so its own store reads it with only the new ke
             'connection-secret'
         )
         expect((await after.people.read('person'))?.token).toBe('person-secret')
+        expect(await after.browserProfiles.read('person', 'default')).toMatchObject({
+            archiveId: browserProfile.archiveId,
+            profileKey: browserProfile.profileKey,
+        })
         expect(
             (await after.applications.resolveProviderApplication('linkedin'))?.clientSecret
         ).toBe('client-secret')

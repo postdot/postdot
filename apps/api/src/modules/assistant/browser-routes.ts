@@ -16,6 +16,7 @@ const studioCommands = new Set([
     'type',
     'press',
     'scroll',
+    'delete',
 ])
 
 export function createAssistantBrowserRoutes(options: {

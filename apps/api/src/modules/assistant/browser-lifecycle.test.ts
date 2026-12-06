@@ -1,0 +1,484 @@
+import { describe, expect, test } from 'bun:test'
+
+import {
+    createAuth,
+    createPostdotAuthServerActions,
+    postdotUserApiKeyConfigId,
+} from '@postdot/auth'
+import {
+    createAccessStore,
+    createAssistantBrowserProfilesStore,
+    createAssistantDueStore,
+    createInstallationLabsSettingsStore,
+    createManualStore,
+    createSecretCipher,
+} from '@postdot/db'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
+
+import { runPortableMigrations } from '../../../../../packages/db/src/sql/migrator'
+import { testEngines } from '../../../../../packages/db/src/sql/test-engines'
+import { createApp } from '../../app'
+import { metadataForProjectAccess } from '../access/api-key-routes'
+import { permissionsForCapabilities } from '../projects/api-key-permissions'
+import { createPublisherRuntime } from '../publishers/runtime'
+import { AssistantBrowserError, createAssistantBrowser } from './browser'
+import { createAssistantDueAuthorization } from './due-authorization'
+
+const baseURL = 'http://localhost:3000'
+const authSecret = 'postdot-test-secret-with-at-least-32-characters'
+const browserToken = 'postdot-browser-test-token-with-at-least-32-chars'
+const encryptionKey = new Uint8Array(32).fill(17)
+
+describe('assistant browser lifecycle and cancellation', () => {
+    test('persists wrapped profile keys, propagates timeout and ownerId, and deletes keys on delete', async () => {
+        const { database } = await openTestDatabase()
+        const received: Record<string, unknown>[] = []
+        const openBlocked = Promise.withResolvers<void>()
+        const openStarted = Promise.withResolvers<void>()
+        let server: ReturnType<typeof Bun.serve> | undefined
+
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+                )
+                .run()
+
+            const profileStore = createAssistantBrowserProfilesStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.assistant-browser-profile',
+                })
+            )
+
+            server = Bun.serve({
+                port: 0,
+                hostname: '127.0.0.1',
+                async fetch(request) {
+                    const body = (await request.json()) as Record<string, unknown>
+                    received.push(body)
+                    if (body.action === 'open') {
+                        openStarted.resolve()
+                        await openBlocked.promise
+                    }
+                    if (body.action === 'delete') {
+                        return Response.json({ deleted: true })
+                    }
+                    return Response.json({ taken: false })
+                },
+            })
+
+            const browser = createAssistantBrowser({
+                origin: `http://127.0.0.1:${server.port}`,
+                token: browserToken,
+                profiles: profileStore,
+                timeoutMs: 12_345,
+            })
+
+            expect(await browser('user-1', 'my-blog', 'studio', 'screenshot')).toEqual({
+                taken: false,
+            })
+            const savedKey = await profileStore.read('user-1', 'my-blog')
+            expect(savedKey).not.toBeNull()
+            expect(received[0]).toMatchObject({
+                actor: 'studio',
+                action: 'screenshot',
+                id: savedKey!.archiveId,
+                profileKey: savedKey!.profileKey,
+                timeoutMs: 12_345,
+            })
+            expect(String(received[0]!.ownerId)).toMatch(/^[a-f0-9]{64}$/)
+
+            // Aborting a command maps to a 504 timeout error on the API client.
+            const controller = new AbortController()
+            const pending = browser(
+                'user-1',
+                'my-blog',
+                'assistant',
+                'open',
+                { url: 'https://blog.example/' },
+                { signal: controller.signal }
+            )
+            await openStarted.promise
+            controller.abort()
+            await expect(pending).rejects.toMatchObject({ status: 504 })
+            await expect(pending).rejects.toBeInstanceOf(AssistantBrowserError)
+            openBlocked.resolve()
+
+            // Deleting a profile removes the persisted key row after the sidecar confirms.
+            expect(await browser('user-1', 'my-blog', 'studio', 'delete')).toEqual({
+                deleted: true,
+            })
+            expect(await profileStore.read('user-1', 'my-blog')).toBeNull()
+        } finally {
+            await server?.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+})
+
+describe('revoked API key stops browser grants and standing instructions', () => {
+    for (const engine of testEngines) {
+        test(`due store filters out standing instructions after API key revocation, disable, or expiry on ${engine.name}`, async () => {
+            const { database, close } = await engine.open()
+            let nowMs = 1_800_000_000_000
+            try {
+                await runPortableMigrations(database)
+                const manual = createManualStore(database, { now: () => nowMs })
+                const workspaceId = await seedTestWorkspace(database)
+                const userId = 'owner-user'
+                await database.sql
+                    .statement(
+                        `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                         values (?1, 'Owner', 'owner@postdot.test', 1, ?2, ?2)`
+                    )
+                    .run(userId, nowMs)
+
+                const { project, actor } = await manual.createProject({
+                    workspaceId,
+                    name: 'Due Test',
+                    subjectId: userId,
+                    displayName: 'Owner',
+                })
+                const channel = await manual.createChannel({
+                    projectId: project.id,
+                    subjectId: userId,
+                    name: 'Manual Blog',
+                })
+                if (channel === null) throw new Error('Expected manual channel')
+
+                const scheduledAt = nowMs + 60_000
+                const createdPost = await manual.createPost({
+                    projectId: project.id,
+                    subjectId: userId,
+                    sourceContent: {
+                        body: { format: 'plain_text', text: 'Hello world' },
+                        media: [],
+                    },
+                    publications: [{ channelId: channel.id, scheduledAt }],
+                })
+                const publication = createdPost?.publications[0] ?? null
+                if (publication === null) throw new Error('Expected publication')
+
+                const keyId = 'api-key-standing-1'
+                await database.sql
+                    .statement(
+                        `insert into "apikey" (
+                            id, config_id, name, reference_id, key, enabled,
+                            expires_at, created_at, updated_at
+                         ) values (?1, ?2, 'Automation', ?3, 'hashed-key', 1, ?4, ?5, ?5)`
+                    )
+                    .run(keyId, postdotUserApiKeyConfigId, userId, nowMs + 3_600_000, nowMs)
+
+                const dueStore = createAssistantDueStore(database, () => nowMs)
+                await dueStore.save(project.id, channel.id, {
+                    userId,
+                    instruction: 'Publish to blog',
+                    browserProfile: 'my-blog',
+                    createdByApiKeyId: keyId,
+                })
+
+                // Emit a due audit event after the instruction was saved.
+                nowMs += 1_000
+                const eventId = 'evt-due-1'
+                await database.sql
+                    .statement(
+                        `insert into audit_events (
+                            id, project_id, workspace_id, actor_id, action, entity_type,
+                            entity_id, correlation_id, metadata_json, created_at
+                         ) values (?1, ?2, null, ?3, 'publication.due', 'publication', ?4, ?5, '{}', ?6)`
+                    )
+                    .run(eventId, project.id, actor.id, publication.id, String(scheduledAt), nowMs)
+
+                // Active key: due() returns the event.
+                const dueEvents = await dueStore.due()
+                expect(dueEvents).toHaveLength(1)
+                expect(dueEvents[0]).toMatchObject({
+                    eventId,
+                    channelId: channel.id,
+                    createdByApiKeyId: keyId,
+                })
+
+                // Claim the run; run() reports active: 1 while key is active.
+                expect(await dueStore.claim(dueEvents[0]!, 'conv-1')).toBe(true)
+                expect(await dueStore.run(userId, 'conv-1')).toMatchObject({
+                    active: 1,
+                    channelId: channel.id,
+                    createdByApiKeyId: keyId,
+                })
+
+                // Disable key: run() immediately flips to active: 0 and releasing the claim will not re-surface due().
+                await database.sql
+                    .statement('update "apikey" set enabled = 0 where id = ?1')
+                    .run(keyId)
+                expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(0)
+                await dueStore.unclaim(eventId, 'conv-1')
+                expect(await dueStore.due()).toEqual([])
+
+                // Re-enable, then expire key: due() stays empty.
+                await database.sql
+                    .statement('update "apikey" set enabled = 1, expires_at = ?2 where id = ?1')
+                    .run(keyId, nowMs - 1)
+                expect(await dueStore.due()).toEqual([])
+
+                // Restore expiry, then delete (revoke) key: due() stays empty.
+                await database.sql
+                    .statement('update "apikey" set expires_at = null where id = ?1')
+                    .run(keyId)
+                expect(await dueStore.due()).toHaveLength(1)
+                await database.sql.statement('delete from "apikey" where id = ?1').run(keyId)
+                expect(await dueStore.due()).toEqual([])
+            } finally {
+                await close()
+            }
+        })
+    }
+
+    test('revoking an API key or downgrading permissions blocks runtime authorization', async () => {
+        const { database } = await openTestDatabase()
+        const now = 1_800_000_000_000
+        try {
+            const access = createAccessStore(database, { now: () => now })
+            const auth = createAuth(database, {
+                baseURL,
+                secret: authSecret,
+                access,
+                isOpenSignupAllowed: () => true,
+                allowAdditionalSignups: true,
+            })
+            const labs = createInstallationLabsSettingsStore(database, { now: () => now })
+            await labs.write([{ id: 'assistant-browser', enabled: true }])
+
+            const publisher = createPublisherRuntime(database, {
+                apiOrigin: baseURL,
+                webOrigin: 'http://localhost:5173',
+                publisherEncryptionKey: encryptionKey,
+                publisherEncryptionKeyId: 'test-v1',
+            })
+            const app = createApp({
+                auth,
+                access,
+                database,
+                publisher,
+                labsSettings: labs,
+                manualStore: { now: () => now },
+                accountOrigins: [baseURL],
+            })
+
+            // Sign up first user (owner) and create a project + manual channel via the API.
+            const signup = await auth.api.signUpEmail({
+                body: {
+                    name: 'Owner',
+                    email: 'owner@postdot.test',
+                    password: 'correct-horse-battery-staple',
+                },
+            })
+            const userId = signup.user.id
+            await access.claimFirstAccount({ userId })
+            const setupKey = await auth.api.createApiKey({
+                body: {
+                    configId: postdotUserApiKeyConfigId,
+                    name: 'Setup Key',
+                    userId,
+                    metadata: metadataForProjectAccess(null),
+                },
+            })
+            const projectRes = await app.handle(
+                new Request(`${baseURL}/api/projects`, {
+                    method: 'POST',
+                    headers: {
+                        authorization: `Bearer ${setupKey.key}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ name: 'Grants Project', timeZone: 'UTC' }),
+                })
+            )
+            expect(projectRes.status).toBe(201)
+            const { project } = (await projectRes.json()) as { project: { id: string } }
+
+            const channelRes = await app.handle(
+                new Request(`${baseURL}/api/projects/${project.id}/channels`, {
+                    method: 'POST',
+                    headers: {
+                        authorization: `Bearer ${setupKey.key}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ name: 'Blog Channel' }),
+                })
+            )
+            expect(channelRes.status).toBe(201)
+            const { channel } = (await channelRes.json()) as { channel: { id: string } }
+
+            // Create a user API key with publication:dispatch + channel management permissions.
+            const createdKey = await auth.api.createApiKey({
+                body: {
+                    configId: postdotUserApiKeyConfigId,
+                    name: 'Scheduler Key',
+                    userId,
+                    metadata: metadataForProjectAccess([project.id]),
+                    permissions: permissionsForCapabilities([
+                        'project:read',
+                        'channel:manage',
+                        'publication:dispatch',
+                    ]),
+                },
+            })
+
+            // Save a standing instruction using that API key over HTTP.
+            const saveResponse = await app.handle(
+                new Request(
+                    `${baseURL}/api/projects/${project.id}/channels/${channel.id}/assistant-instruction`,
+                    {
+                        method: 'PUT',
+                        headers: {
+                            authorization: `Bearer ${createdKey.key}`,
+                            'content-type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            settings: {
+                                instruction: 'Publish via browser',
+                                browserProfile: 'my-blog',
+                            },
+                        }),
+                    }
+                )
+            )
+            expect(saveResponse.status).toBe(200)
+
+            const dueStore = createAssistantDueStore(database, () => now)
+            const saved = await dueStore.read(project.id, channel.id)
+            expect(saved).toMatchObject({
+                userId,
+                browserProfile: 'my-blog',
+                createdByApiKeyId: createdKey.id,
+            })
+
+            const canPublishDue = createAssistantDueAuthorization({
+                auth,
+                database,
+                access,
+                manualStore: { now: () => now },
+            })
+
+            // Authorized while key is active and scoped to the project.
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId,
+                    createdByApiKeyId: createdKey.id,
+                })
+            ).toBe(true)
+
+            // Narrowing key permissions (removing publication:dispatch) revokes runtime access.
+            const serverActions = createPostdotAuthServerActions(auth)
+            await auth.api.updateApiKey({
+                body: {
+                    userId,
+                    keyId: createdKey.id,
+                    configId: postdotUserApiKeyConfigId,
+                    permissions: permissionsForCapabilities(['project:read']),
+                },
+            })
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId,
+                    createdByApiKeyId: createdKey.id,
+                })
+            ).toBe(false)
+
+            // Restoring permissions, then deleting (revoking) the API key revokes runtime access.
+            await auth.api.updateApiKey({
+                body: {
+                    userId,
+                    keyId: createdKey.id,
+                    configId: postdotUserApiKeyConfigId,
+                    permissions: permissionsForCapabilities([
+                        'project:read',
+                        'channel:manage',
+                        'publication:dispatch',
+                    ]),
+                },
+            })
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId,
+                    createdByApiKeyId: createdKey.id,
+                })
+            ).toBe(true)
+
+            await serverActions.deleteUserApiKey({
+                userId,
+                keyId: createdKey.id,
+                configId: postdotUserApiKeyConfigId,
+            })
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId,
+                    createdByApiKeyId: createdKey.id,
+                })
+            ).toBe(false)
+
+            // Downgrading a non-admin collaborator from editor to viewer revokes runtime access.
+            const secondUser = await auth.api.signUpEmail({
+                body: {
+                    name: 'Collaborator',
+                    email: 'collaborator@postdot.test',
+                    password: 'correct-horse-battery-staple',
+                },
+            })
+            const demoteRes = await app.handle(
+                new Request(`${baseURL}/api/access/members/${secondUser.user.id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        authorization: `Bearer ${setupKey.key}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ role: 'member' }),
+                })
+            )
+            expect(demoteRes.status).toBe(200)
+            await database.sql
+                .statement('update member set role = ?1 where user_id = ?2')
+                .run('member', secondUser.user.id)
+            await access.grantProjectUserAccess({
+                projectId: project.id,
+                userId: secondUser.user.id,
+                role: 'editor',
+            })
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId: secondUser.user.id,
+                    createdByApiKeyId: null,
+                })
+            ).toBe(true)
+
+            await access.grantProjectUserAccess({
+                projectId: project.id,
+                userId: secondUser.user.id,
+                role: 'viewer',
+            })
+            expect(
+                await canPublishDue({
+                    projectId: project.id,
+                    channelId: channel.id,
+                    userId: secondUser.user.id,
+                    createdByApiKeyId: null,
+                })
+            ).toBe(false)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})

@@ -176,6 +176,15 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'user_id',
         columns: [column('', 'assistant-api-key')],
     },
+    {
+        table: 'assistant_browser_profiles',
+        domain: 'postdot.assistant-browser-profile',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['user_id', 'profile_name'],
+        recordId: 'archive_id',
+        columns: [column('', '$user_id', '$profile_name', 'browser-profile-key')],
+    },
 ]
 
 type Row = Record<string, SqlValue>

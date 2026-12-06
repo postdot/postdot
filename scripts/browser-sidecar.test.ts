@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import { randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { type Server as HttpServer } from 'node:http'
 import {
     connect as netConnect,
@@ -7,14 +9,26 @@ import {
     type AddressInfo,
     type Server as NetServer,
 } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import {
+    AssistantBrowserError,
+    createAssistantBrowser,
+} from '../apps/api/src/modules/assistant/browser'
+import {
+    ArchiveLimitError,
+    BrowserLimitError,
     buildChromiumArgs,
     ChromiumSandboxError,
+    CommandCancelledError,
+    CommandTimeoutError,
     createPageTracker,
     createProfiles,
     isSandboxFailureMessage,
     isUnsandboxedAllowed,
+    restoreProfileArchive,
+    saveProfileArchive,
 } from '../containers/postdot-browser/profiles.mjs'
 import {
     createProxy,
@@ -23,6 +37,14 @@ import {
     parseBlockedOrigins,
 } from '../containers/postdot-browser/proxy.mjs'
 import { createBrowserServer, resolveBindHost } from '../containers/postdot-browser/server.mjs'
+import {
+    createAssistantBrowserProfilesStore,
+    createSecretCipher,
+    initializeStoredSecretKey,
+    resolveStoredSecretKey,
+    rotateStoredSecrets,
+} from '../packages/db/src/index'
+import { closeTestDatabase, openTestDatabase } from '../packages/db/src/testing'
 
 const closers: (() => Promise<void>)[] = []
 
@@ -468,5 +490,582 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         })
         expect(response.status).toBe(503)
         await profiles.stop()
+    })
+})
+
+describe('postdot-browser profile lifecycle, streaming archives, cancellation, and bounds', () => {
+    test('preserves the last good archive when a crash interrupts save mid-write', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-atomic-'))
+        closers.push(() => rm(directory, { recursive: true, force: true }))
+
+        const dataDir = join(directory, 'data')
+        const restoreDir = join(directory, 'restored')
+        const tempDir = join(directory, 'temp')
+        await mkdir(dataDir, { recursive: true })
+        await mkdir(restoreDir, { recursive: true })
+        await mkdir(tempDir, { recursive: true })
+
+        const id = '1'.repeat(64)
+        const key = Buffer.alloc(32, 7)
+        const archivePath = join(directory, `${id}.aes`)
+
+        await writeFile(join(dataDir, 'cookies.txt'), 'session=good-login')
+        await saveProfileArchive({ id, key, dataDir, archivePath })
+
+        // Simulate a crash right before atomic rename while writing updated state.
+        await writeFile(join(dataDir, 'cookies.txt'), 'session=partial-crash')
+        await expect(
+            saveProfileArchive({
+                id,
+                key,
+                dataDir,
+                archivePath,
+                atomicRename: async () => {
+                    throw new Error('Simulated crash before rename')
+                },
+            })
+        ).rejects.toThrow('Simulated crash before rename')
+
+        // No temporary files remain and the last good archive restores cleanly.
+        const files = await readdir(directory)
+        expect(files.filter(name => name.endsWith('.tmp'))).toEqual([])
+
+        const restored = await restoreProfileArchive({
+            id,
+            key,
+            dataDir: restoreDir,
+            archivePath,
+            tempDir,
+        })
+        expect(restored).toBe(true)
+        expect(await readFile(join(restoreDir, 'cookies.txt'), 'utf8')).toBe('session=good-login')
+    })
+
+    test('enforces the streaming archive size cap on save and restore without corrupting prior archives', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-cap-'))
+        closers.push(() => rm(directory, { recursive: true, force: true }))
+
+        const dataDir = join(directory, 'data')
+        const restoreDir = join(directory, 'restored')
+        const tempDir = join(directory, 'temp')
+        await mkdir(dataDir, { recursive: true })
+        await mkdir(restoreDir, { recursive: true })
+        await mkdir(tempDir, { recursive: true })
+
+        const id = '2'.repeat(64)
+        const key = Buffer.alloc(32, 9)
+        const archivePath = join(directory, `${id}.aes`)
+
+        // Save a small good archive first.
+        await writeFile(join(dataDir, 'cookies.txt'), 'session=small')
+        await saveProfileArchive({ id, key, dataDir, archivePath, maxArchiveBytes: 16 * 1024 })
+
+        // Write incompressible data that exceeds the cap and attempt to save.
+        await writeFile(join(dataDir, 'blob.bin'), randomBytes(48 * 1024))
+        await expect(
+            saveProfileArchive({ id, key, dataDir, archivePath, maxArchiveBytes: 8 * 1024 })
+        ).rejects.toBeInstanceOf(ArchiveLimitError)
+
+        const files = await readdir(directory)
+        expect(files.filter(name => name.endsWith('.tmp'))).toEqual([])
+
+        // Prior good archive is still intact.
+        expect(
+            await restoreProfileArchive({
+                id,
+                key,
+                dataDir: restoreDir,
+                archivePath,
+                tempDir,
+                maxArchiveBytes: 16 * 1024,
+            })
+        ).toBe(true)
+        expect(await readFile(join(restoreDir, 'cookies.txt'), 'utf8')).toBe('session=small')
+
+        // Restore rejects an archive larger than the configured cap before extracting.
+        const largeArchivePath = join(directory, `${'3'.repeat(64)}.aes`)
+        await saveProfileArchive({
+            id: '3'.repeat(64),
+            key,
+            dataDir,
+            archivePath: largeArchivePath,
+            maxArchiveBytes: 128 * 1024,
+        })
+        await expect(
+            restoreProfileArchive({
+                id: '3'.repeat(64),
+                key,
+                dataDir: restoreDir,
+                archivePath: largeArchivePath,
+                tempDir,
+                maxArchiveBytes: 8 * 1024,
+            })
+        ).rejects.toBeInstanceOf(ArchiveLimitError)
+    })
+
+    test('checkpoints profiles on release and periodically so saved logins survive a crash', async () => {
+        let nowMs = 1_000_000
+        let saves = 0
+        const closeSaves: boolean[] = []
+
+        const profiles = createProfiles({
+            now: () => nowMs,
+            checkpointIntervalMs: 30_000,
+            idleMs: 300_000,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                let alive = true
+                return {
+                    slot,
+                    takenUntil: 0,
+                    lastUsed: nowMs,
+                    lastSaved: nowMs,
+                    dirty: false,
+                    isAlive: () => alive,
+                    getPage: async () => ({}),
+                    save: async () => {
+                        saves++
+                    },
+                    close: async ({ save = true } = {}) => {
+                        alive = false
+                        closeSaves.push(save)
+                    },
+                }
+            },
+        })
+
+        const id = '4'.repeat(64)
+        const key = Buffer.alloc(32, 3)
+
+        // Explicit release checkpoints immediately.
+        await profiles.run(id, key, async () => ({}), { mutates: true, checkpoint: true })
+        expect(saves).toBe(1)
+
+        // Mutating command marks dirty; periodic sweep checkpoints once interval passes.
+        nowMs += 5_000
+        await profiles.run(id, key, async () => ({}), { mutates: true })
+        expect(saves).toBe(1)
+
+        nowMs += 30_000
+        profiles.sweepNow()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(saves).toBe(2)
+
+        // Even if Chromium crashes later without a clean close save, checkpoints already ran.
+        await profiles.stop()
+        expect(closeSaves).toEqual([true])
+    })
+
+    test('drops expired and cancelled queued commands without executing them', async () => {
+        let nowMs = 5_000
+        let executed: string[] = []
+        const firstGate = Promise.withResolvers<void>()
+        const firstStarted = Promise.withResolvers<void>()
+
+        const profiles = createProfiles({
+            now: () => nowMs,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                takenUntil: 0,
+                lastUsed: nowMs,
+                isAlive: () => true,
+                getPage: async () => ({}),
+                close: async () => {},
+            }),
+        })
+
+        const id = '5'.repeat(64)
+        const key = Buffer.alloc(32, 5)
+
+        const first = profiles.run(id, key, async () => {
+            executed.push('first')
+            firstStarted.resolve()
+            await firstGate.promise
+            return 'first-ok'
+        })
+        await firstStarted.promise
+
+        // Queue a command with a deadline, then advance time past the deadline before first ends.
+        const expired = profiles.run(
+            id,
+            key,
+            async () => {
+                executed.push('expired')
+                return 'should-not-run'
+            },
+            { deadlineMs: nowMs + 1000 }
+        )
+
+        // Queue a command with an AbortController and abort it while queued.
+        const controller = new AbortController()
+        const aborted = profiles.run(
+            id,
+            key,
+            async () => {
+                executed.push('aborted')
+                return 'should-not-run'
+            },
+            { signal: controller.signal }
+        )
+
+        nowMs += 2000
+        controller.abort(new CommandCancelledError())
+        await expect(aborted).rejects.toBeInstanceOf(CommandCancelledError)
+
+        firstGate.resolve()
+        expect(await first).toBe('first-ok')
+        await expect(expired).rejects.toBeInstanceOf(CommandTimeoutError)
+        expect(executed).toEqual(['first'])
+
+        await profiles.stop()
+    })
+
+    test('control server drops expired commands and enforces queue, per-user, and global concurrency bounds', async () => {
+        const secret = 'y'.repeat(32)
+        const gate = Promise.withResolvers<void>()
+        const started = Promise.withResolvers<void>()
+        const executed: string[] = []
+
+        const profiles = createProfiles({
+            maxSlots: 2,
+            maxSlotsPerUser: 1,
+            maxQueueDepth: 2,
+            maxTotalQueued: 4,
+            openProfile: async (id: string, _key: Buffer, slot: number) => ({
+                slot,
+                takenUntil: 0,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    screenshot: async () => {
+                        executed.push(id)
+                        if (id === 'a'.repeat(64)) {
+                            started.resolve()
+                            await gate.promise
+                        }
+                        return Buffer.from('jpg')
+                    },
+                }),
+                close: async () => {},
+            }),
+        })
+        const queuedEntered = Promise.withResolvers<void>()
+        const trackedProfiles = {
+            ...profiles,
+            run(
+                id: string,
+                profileKey: Buffer,
+                action: Parameters<typeof profiles.run>[2],
+                options: Parameters<typeof profiles.run>[3]
+            ) {
+                const promise = profiles.run(id, profileKey, action, options)
+                if (id === 'a'.repeat(64) && executed.includes('a'.repeat(64))) {
+                    queuedEntered.resolve()
+                }
+                return promise
+            },
+        }
+        const server = createBrowserServer({ secret, profiles: trackedProfiles })
+        const port = await listen(server)
+
+        const send = (body: Record<string, unknown>) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify(body),
+            })
+
+        const userA = 'f'.repeat(64)
+        const userB = 'e'.repeat(64)
+        const key = 'c'.repeat(64)
+
+        // Start command 1 on profile A (occupies slot 1 for user A, queue depth 1).
+        const firstRequest = send({
+            id: 'a'.repeat(64),
+            profileKey: key,
+            ownerId: userA,
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        await started.promise
+
+        // Per-user slot cap: user A cannot open a second distinct profile while slot 1 is active.
+        const secondUserProfile = await send({
+            id: 'b'.repeat(64),
+            profileKey: key,
+            ownerId: userA,
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        expect(secondUserProfile.status).toBe(429)
+        expect(((await secondUserProfile.json()) as { error: string }).error).toContain(
+            'Too many active browser sessions'
+        )
+
+        // User B can open slot 2 (within global maxSlots: 2).
+        const userBResponse = await send({
+            id: 'd'.repeat(64),
+            profileKey: key,
+            ownerId: userB,
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        expect(userBResponse.status).toBe(200)
+
+        // Global maxSlots (2) reached: a third user cannot open a 3rd profile.
+        const userCResponse = await send({
+            id: '9'.repeat(64),
+            profileKey: key,
+            ownerId: '1'.repeat(64),
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        expect(userCResponse.status).toBe(429)
+        expect(((await userCResponse.json()) as { error: string }).error).toContain('capacity')
+
+        // Pre-expired command (timeoutMs: 0) is rejected with 408 and never runs.
+        const expiredResponse = await send({
+            id: 'a'.repeat(64),
+            profileKey: key,
+            ownerId: userA,
+            actor: 'studio',
+            action: 'screenshot',
+            timeoutMs: 0,
+        })
+        expect(expiredResponse.status).toBe(408)
+
+        // Per-profile queue depth cap (maxQueueDepth: 2): 1 running + 1 waiting = full; 3rd -> 429.
+        const queuedRequest = send({
+            id: 'a'.repeat(64),
+            profileKey: key,
+            ownerId: userA,
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        await queuedEntered.promise
+        const overflowResponse = await send({
+            id: 'a'.repeat(64),
+            profileKey: key,
+            ownerId: userA,
+            actor: 'studio',
+            action: 'screenshot',
+        })
+        expect(overflowResponse.status).toBe(429)
+        expect(((await overflowResponse.json()) as { error: string }).error).toContain(
+            'Too many queued commands'
+        )
+
+        gate.resolve()
+        expect((await firstRequest).status).toBe(200)
+        expect((await queuedRequest).status).toBe(200)
+        // Expired and overflow commands never ran.
+        expect(executed.filter(item => item === 'a'.repeat(64))).toHaveLength(2)
+
+        await profiles.stop()
+    })
+
+    test('createProfiles exposes BrowserLimitError for total queue cap', async () => {
+        const gate = Promise.withResolvers<void>()
+        const started = Promise.withResolvers<void>()
+        const profiles = createProfiles({
+            maxSlots: 4,
+            maxQueueDepth: 4,
+            maxTotalQueued: 2,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                takenUntil: 0,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({}),
+                close: async () => {},
+            }),
+        })
+        const key = Buffer.alloc(32, 1)
+        const first = profiles.run('a'.repeat(64), key, async () => {
+            started.resolve()
+            await gate.promise
+        })
+        await started.promise
+        const second = profiles.run('a'.repeat(64), key, async () => {})
+        expect(() => profiles.run('b'.repeat(64), key, async () => {})).toThrow(BrowserLimitError)
+
+        gate.resolve()
+        await first
+        await second
+        await profiles.stop()
+    })
+
+    test('API browser client drops aborted commands in the real sidecar and survives secret-key rotation with a streaming .aes archive', async () => {
+        const { database } = await openTestDatabase()
+        closers.push(() => closeTestDatabase(database))
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-e2e-lifecycle-'))
+        closers.push(() => rm(directory, { recursive: true, force: true }))
+
+        await database.sql
+            .statement(
+                `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                 values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+            )
+            .run()
+
+        const oldKey = new Uint8Array(32).fill(11)
+        const newKey = new Uint8Array(32).fill(22)
+        const profilesDir = join(directory, 'profiles')
+        const sourceDir = join(directory, 'source')
+        const restoreDir = join(directory, 'restored')
+        const tempDir = join(directory, 'temp')
+        await mkdir(profilesDir, { recursive: true })
+        await mkdir(sourceDir, { recursive: true })
+        await mkdir(restoreDir, { recursive: true })
+        await mkdir(tempDir, { recursive: true })
+
+        const secret = 'z'.repeat(32)
+        const firstGate = Promise.withResolvers<void>()
+        const firstStarted = Promise.withResolvers<void>()
+        const queuedEntered = Promise.withResolvers<void>()
+        const executedActions: string[] = []
+
+        const workerProfiles = createProfiles({
+            profilesDir,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                takenUntil: 0,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    screenshot: async () => {
+                        executedActions.push('screenshot')
+                        firstStarted.resolve()
+                        await firstGate.promise
+                        return Buffer.from('jpg')
+                    },
+                    goto: async () => {
+                        executedActions.push('open')
+                    },
+                    url: () => 'https://blog.example/',
+                }),
+                close: async () => {},
+            }),
+        })
+        closers.push(async () => {
+            await workerProfiles.stop()
+        })
+        const trackedProfiles = {
+            ...workerProfiles,
+            run(
+                id: string,
+                key: Buffer,
+                action: Parameters<typeof workerProfiles.run>[2],
+                options: Parameters<typeof workerProfiles.run>[3]
+            ) {
+                const promise = workerProfiles.run(id, key, action, options)
+                if (executedActions.length > 0) queuedEntered.resolve()
+                return promise
+            },
+        }
+        const server = createBrowserServer({ secret, profiles: trackedProfiles })
+        const port = await listen(server)
+
+        const beforeStore = createAssistantBrowserProfilesStore(
+            database,
+            createSecretCipher({
+                keyId: 'v1',
+                key: oldKey,
+                domain: 'postdot.assistant-browser-profile',
+            })
+        )
+        const browser = createAssistantBrowser({
+            origin: `http://127.0.0.1:${port}`,
+            token: secret,
+            profiles: beforeStore,
+        })
+
+        // Abort a queued API command: API reports 504 and sidecar drops it without executing.
+        const first = browser('user-1', 'my-blog', 'studio', 'screenshot')
+        await firstStarted.promise
+        const abortController = new AbortController()
+        const aborted = browser(
+            'user-1',
+            'my-blog',
+            'assistant',
+            'open',
+            { url: 'https://blog.example/' },
+            { signal: abortController.signal }
+        )
+        await queuedEntered.promise
+        abortController.abort()
+        await expect(aborted).rejects.toMatchObject({ status: 504 })
+        await expect(aborted).rejects.toBeInstanceOf(AssistantBrowserError)
+
+        firstGate.resolve()
+        expect(await first).toMatchObject({ taken: false })
+        expect(executedActions).toEqual(['screenshot'])
+
+        // Save a streaming .aes archive with the v1-wrapped profile key, then rotate to v2.
+        const beforeKey = await beforeStore.read('user-1', 'my-blog')
+        expect(beforeKey).not.toBeNull()
+        await writeFile(join(sourceDir, 'cookies.txt'), 'session=rotated-ok')
+        const archivePath = join(profilesDir, `${beforeKey!.archiveId}.aes`)
+        await saveProfileArchive({
+            id: beforeKey!.archiveId,
+            key: Buffer.from(beforeKey!.profileKey, 'hex'),
+            dataDir: sourceDir,
+            archivePath,
+        })
+
+        const both = {
+            initialKeyId: 'v1',
+            keys: new Map<string, Uint8Array>([
+                ['v1', oldKey],
+                ['v2', newKey],
+            ]),
+        }
+        await initializeStoredSecretKey(database, both)
+        expect(await rotateStoredSecrets(database, both, 'v2')).toEqual({
+            activeKeyId: 'v2',
+            remaining: 0,
+        })
+
+        const rotatedKeys = await resolveStoredSecretKey(database, {
+            initialKeyId: 'v2',
+            keys: new Map<string, Uint8Array>([['v2', newKey]]),
+        })
+        const afterStore = createAssistantBrowserProfilesStore(
+            database,
+            createSecretCipher({
+                ...rotatedKeys,
+                domain: 'postdot.assistant-browser-profile',
+            })
+        )
+        const afterKey = await afterStore.read('user-1', 'my-blog')
+        expect(afterKey).toMatchObject({
+            archiveId: beforeKey!.archiveId,
+            profileKey: beforeKey!.profileKey,
+        })
+        expect(
+            await restoreProfileArchive({
+                id: afterKey!.archiveId,
+                key: Buffer.from(afterKey!.profileKey, 'hex'),
+                dataDir: restoreDir,
+                archivePath,
+                tempDir,
+            })
+        ).toBe(true)
+        expect(await readFile(join(restoreDir, 'cookies.txt'), 'utf8')).toBe('session=rotated-ok')
+
+        // Delete removes both DB key and archive file.
+        const afterBrowser = createAssistantBrowser({
+            origin: `http://127.0.0.1:${port}`,
+            token: secret,
+            profiles: afterStore,
+        })
+        expect(await afterBrowser('user-1', 'my-blog', 'studio', 'delete')).toEqual({
+            deleted: true,
+        })
+        expect(await afterStore.read('user-1', 'my-blog')).toBeNull()
+        await expect(stat(archivePath)).rejects.toThrow()
     })
 })

@@ -9,6 +9,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createAssistantBrowserProfilesStore,
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantMemoryStore,
@@ -820,7 +821,13 @@ async function startServerWithRuntimeLock(
                 : {
                       browser: createAssistantBrowser({
                           ...config.assistant.browser,
-                          encryptionKey: secretKey.key,
+                          profiles: createAssistantBrowserProfilesStore(
+                              database,
+                              createSecretCipher({
+                                  ...secretKey,
+                                  domain: 'postdot.assistant-browser-profile',
+                              })
+                          ),
                       }),
                   }),
             origin: config.auth.baseURL,

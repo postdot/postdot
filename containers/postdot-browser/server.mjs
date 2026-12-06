@@ -4,8 +4,17 @@ import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
-import { createProfiles } from './profiles.mjs'
+import {
+    ArchiveLimitError,
+    BrowserLimitError,
+    CommandCancelledError,
+    CommandTimeoutError,
+    createProfiles,
+} from './profiles.mjs'
 import { startProxy } from './proxy.mjs'
+
+const maxCommandTimeoutMs = 60_000
+const mutatingActions = new Set(['open', 'click', 'type', 'press', 'upload', 'take', 'release'])
 
 export function resolveBindHost(options = {}) {
     const controlInterface =
@@ -35,20 +44,30 @@ function text(value, limit = 4000) {
     return value
 }
 
+function boundedTimeout(remainingMs, fallbackMs) {
+    const remaining = remainingMs?.()
+    if (remaining === undefined) return fallbackMs
+    return Math.max(1, Math.min(remaining, fallbackMs))
+}
+
 const operations = {
-    async open(page, input) {
+    async open(page, input, { remainingMs } = {}) {
         const url = new URL(text(input.url))
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
             throw new Error('Use an HTTP or HTTPS address without credentials')
         }
-        await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 20_000 })
+        await page.goto(url.href, {
+            waitUntil: 'domcontentloaded',
+            timeout: boundedTimeout(remainingMs, 20_000),
+        })
         return { url: page.url() }
     },
-    async read(page) {
+    async read(page, _input, { remainingMs } = {}) {
+        const timeout = boundedTimeout(remainingMs, 7500)
         const body = page.locator('body')
         const [accessibility, visibleText] = await Promise.all([
-            body.ariaSnapshot(),
-            body.innerText(),
+            body.ariaSnapshot({ timeout }),
+            body.innerText({ timeout }),
         ])
         return {
             url: page.url(),
@@ -56,13 +75,19 @@ const operations = {
             text: visibleText.slice(0, 10_000),
         }
     },
-    async screenshot(page) {
-        const frame = await page.screenshot({ type: 'jpeg', quality: 65, timeout: 5000 })
+    async screenshot(page, _input, { remainingMs } = {}) {
+        const frame = await page.screenshot({
+            type: 'jpeg',
+            quality: 65,
+            timeout: boundedTimeout(remainingMs, 5000),
+        })
         return { image: frame.toString('base64') }
     },
-    async click(page, input) {
+    async click(page, input, { remainingMs } = {}) {
         if (input.selector !== undefined) {
-            await page.locator(text(input.selector, 500)).click()
+            await page.locator(text(input.selector, 500)).click({
+                timeout: boundedTimeout(remainingMs, 7500),
+            })
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
@@ -82,15 +107,20 @@ const operations = {
         }
         await page.mouse.wheel(0, input.delta)
     },
-    async wait(page, input) {
-        await page.locator(text(input.selector, 500)).waitFor()
-    },
-    async upload(page, input) {
-        await page.locator(text(input.selector, 500)).setInputFiles({
-            name: text(input.fileName, 255),
-            mimeType: text(input.mimeType, 100),
-            buffer: Buffer.from(text(input.content, 14_000_000), 'base64'),
+    async wait(page, input, { remainingMs } = {}) {
+        await page.locator(text(input.selector, 500)).waitFor({
+            timeout: boundedTimeout(remainingMs, 7500),
         })
+    },
+    async upload(page, input, { remainingMs } = {}) {
+        await page.locator(text(input.selector, 500)).setInputFiles(
+            {
+                name: text(input.fileName, 255),
+                mimeType: text(input.mimeType, 100),
+                buffer: Buffer.from(text(input.content, 14_000_000), 'base64'),
+            },
+            { timeout: boundedTimeout(remainingMs, 7500) }
+        )
     },
 }
 
@@ -116,7 +146,17 @@ async function readInput(request) {
     }
 }
 
-export function createBrowserServer({ secret, profiles }) {
+function isExposedError(error) {
+    return (
+        error instanceof RequestError ||
+        error instanceof BrowserLimitError ||
+        error instanceof ArchiveLimitError ||
+        error instanceof CommandTimeoutError ||
+        error instanceof CommandCancelledError
+    )
+}
+
+export function createBrowserServer({ secret, profiles, now = Date.now }) {
     if (!secret || secret.length < 32) {
         throw new Error('Set a browser token of at least 32 characters')
     }
@@ -134,60 +174,119 @@ export function createBrowserServer({ secret, profiles }) {
             response.writeHead(404).end()
             return
         }
+
+        const controller = new AbortController()
+        let timeoutHandle
+        const onClientClose = () => {
+            if (!response.writableEnded) {
+                controller.abort(new CommandCancelledError())
+            }
+        }
+        response.once('close', onClientClose)
+
         try {
-            const { id, profileKey, action, actor, ...input } = await readInput(request)
+            const { id, profileKey, ownerId, timeoutMs, action, actor, ...input } =
+                await readInput(request)
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
+            }
+            if (ownerId !== undefined && !/^[a-f0-9]{64}$/.test(ownerId)) {
+                throw new RequestError(400, 'Invalid browser session owner')
             }
             if (!['studio', 'assistant'].includes(actor)) {
                 throw new RequestError(400, 'Invalid browser actor')
             }
-            const result = await profiles.run(id, Buffer.from(profileKey, 'hex'), async profile => {
-                if (actor === 'studio' && action === 'take') {
-                    profile.takenUntil = Date.now() + 60_000
-                    return {}
+
+            let deadlineMs
+            if (timeoutMs !== undefined) {
+                if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs < 0) {
+                    throw new RequestError(400, 'Invalid command timeout')
                 }
-                if (actor === 'studio' && action === 'release') {
-                    profile.takenUntil = 0
-                    return {}
+                const effectiveTimeoutMs = Math.min(timeoutMs, maxCommandTimeoutMs)
+                deadlineMs = now() + effectiveTimeoutMs
+                if (effectiveTimeoutMs === 0) {
+                    controller.abort(new CommandTimeoutError())
+                } else {
+                    timeoutHandle = setTimeout(() => {
+                        controller.abort(new CommandTimeoutError())
+                    }, effectiveTimeoutMs)
+                    timeoutHandle.unref?.()
                 }
-                const operation = Object.hasOwn(operations, action) && operations[action]
-                if (!operation) throw new RequestError(400, 'Unknown browser action')
-                const taken = profile.takenUntil > Date.now()
-                if (actor === 'assistant' && taken) {
-                    throw new RequestError(409, 'Studio has control of the browser')
-                }
-                if (actor === 'studio' && action !== 'screenshot' && !taken) {
-                    throw new RequestError(409, 'Take control of the browser first')
-                }
-                try {
-                    const page = await profile.getPage()
-                    const output = await operation(page, input)
-                    if (actor === 'studio' && action !== 'screenshot') {
-                        profile.takenUntil = Date.now() + 60_000
+            }
+
+            if (actor === 'studio' && action === 'delete') {
+                await profiles.delete(id)
+                if (!response.writableEnded) response.end(JSON.stringify({ deleted: true }))
+                return
+            }
+
+            const result = await profiles.run(
+                id,
+                Buffer.from(profileKey, 'hex'),
+                async (profile, context) => {
+                    if (actor === 'studio' && action === 'take') {
+                        profile.takenUntil = now() + 60_000
+                        return {}
                     }
-                    return { ...output, taken }
-                } catch (error) {
-                    if (!profile.isAlive()) throw error
-                    throw new RequestError(422, 'The browser could not complete this action')
+                    if (actor === 'studio' && action === 'release') {
+                        profile.takenUntil = 0
+                        return {}
+                    }
+                    const operation = Object.hasOwn(operations, action) && operations[action]
+                    if (!operation) throw new RequestError(400, 'Unknown browser action')
+                    const taken = profile.takenUntil > now()
+                    if (actor === 'assistant' && taken) {
+                        throw new RequestError(409, 'Studio has control of the browser')
+                    }
+                    if (actor === 'studio' && action !== 'screenshot' && !taken) {
+                        throw new RequestError(409, 'Take control of the browser first')
+                    }
+                    try {
+                        const page = await profile.getPage()
+                        const output = await operation(page, input, context)
+                        if (actor === 'studio' && action !== 'screenshot') {
+                            profile.takenUntil = now() + 60_000
+                        }
+                        return { ...output, taken }
+                    } catch (error) {
+                        if (controller.signal.aborted) {
+                            throw controller.signal.reason instanceof Error
+                                ? controller.signal.reason
+                                : new CommandCancelledError()
+                        }
+                        if (!profile.isAlive()) throw error
+                        throw new RequestError(422, 'The browser could not complete this action')
+                    }
+                },
+                {
+                    ownerId,
+                    signal: controller.signal,
+                    deadlineMs,
+                    mutates: mutatingActions.has(action),
+                    checkpoint: actor === 'studio' && action === 'release',
                 }
-            })
-            response.end(JSON.stringify(result))
+            )
+            if (!response.writableEnded) {
+                response.end(JSON.stringify(result))
+            }
         } catch (error) {
-            if (!(error instanceof RequestError)) {
+            if (!isExposedError(error)) {
                 console.error('Browser command failed:', error.message || error.name)
             }
-            const message =
-                error instanceof RequestError
-                    ? error.message
-                    : error?.code === 'SANDBOX_UNAVAILABLE'
-                      ? 'Browser sandbox could not start; check postdot-browser logs'
-                      : 'Browser is unavailable'
+            if (response.writableEnded || response.destroyed) return
+            const message = isExposedError(error)
+                ? error.message
+                : error?.code === 'SANDBOX_UNAVAILABLE'
+                  ? 'Browser sandbox could not start; check postdot-browser logs'
+                  : 'Browser is unavailable'
             response.writeHead(error.status ?? 503).end(
                 JSON.stringify({
                     error: message,
                 })
             )
+        } finally {
+            if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
+            response.off('close', onClientClose)
         }
     })
 }

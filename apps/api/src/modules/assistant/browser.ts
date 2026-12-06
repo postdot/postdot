@@ -1,17 +1,25 @@
-import { createHmac } from 'node:crypto'
+import { createHash } from 'node:crypto'
 
 import { parseAssistantReferences } from '@postdot/core'
+import type { AssistantBrowserProfilesStore } from '@postdot/db'
 
 import { readBoundedRequestBytes } from '../../request-body'
 
 const maxUploadBytes = 10 * 1024 * 1024
+const defaultCommandTimeoutMs = 27_000
 
 export const browserProfileName = /^[a-z0-9][a-z0-9-]{0,39}$/
 
 export interface AssistantBrowserConfig {
     readonly origin: string
     readonly token: string
-    readonly encryptionKey: Uint8Array
+    readonly profiles: AssistantBrowserProfilesStore
+    readonly timeoutMs?: number
+}
+
+export interface AssistantBrowserCommandOptions {
+    readonly signal?: AbortSignal
+    readonly timeoutMs?: number
 }
 
 export class AssistantBrowserError extends Error {
@@ -23,23 +31,35 @@ export class AssistantBrowserError extends Error {
     }
 }
 
+function ownerDigest(userId: string): string {
+    return createHash('sha256').update('postdot-browser-owner-v1\0').update(userId).digest('hex')
+}
+
 export function createAssistantBrowser(config: AssistantBrowserConfig) {
+    const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
     return async function command(
         userId: string,
         profile: string,
         actor: 'studio' | 'assistant',
         action: string,
-        input: Record<string, unknown> = {}
+        input: Record<string, unknown> = {},
+        options: AssistantBrowserCommandOptions = {}
     ): Promise<Record<string, unknown>> {
         if (!browserProfileName.test(profile)) {
             throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
         }
-        const identity = JSON.stringify([userId, profile])
-        const derive = (purpose: string) =>
-            createHmac('sha256', config.encryptionKey)
-                .update(purpose)
-                .update(identity)
-                .digest('hex')
+        const keyRecord =
+            action === 'delete'
+                ? await config.profiles.read(userId, profile)
+                : await config.profiles.getOrCreate(userId, profile)
+        if (keyRecord === null) {
+            return { deleted: false }
+        }
+        const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
+        const timeoutSignal = AbortSignal.timeout(timeoutMs)
+        const signal = options.signal
+            ? AbortSignal.any([timeoutSignal, options.signal])
+            : timeoutSignal
         try {
             const response = await fetch(new URL('/command', config.origin), {
                 method: 'POST',
@@ -51,22 +71,34 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
                     ...input,
                     actor,
                     action,
-                    id: derive('postdot-browser-id-v1'),
-                    profileKey: derive('postdot-browser-key-v1'),
+                    id: keyRecord.archiveId,
+                    profileKey: keyRecord.profileKey,
+                    ownerId: ownerDigest(userId),
+                    timeoutMs,
                 }),
                 redirect: 'error',
-                signal: AbortSignal.timeout(27_000),
+                signal,
             })
             if (!response.ok) {
-                const { error } = (await response.json()) as { error?: string }
+                const { error } = (await response.json().catch(() => ({}))) as { error?: string }
                 throw new AssistantBrowserError(
                     response.status,
                     error ?? 'The browser is unavailable'
                 )
             }
-            return (await response.json()) as Record<string, unknown>
+            const body = (await response.json()) as Record<string, unknown>
+            if (action === 'delete') {
+                await config.profiles.delete(userId, profile)
+            }
+            return body
         } catch (error) {
             if (error instanceof AssistantBrowserError) throw error
+            if (
+                error instanceof Error &&
+                (error.name === 'TimeoutError' || error.name === 'AbortError')
+            ) {
+                throw new AssistantBrowserError(504, 'The browser timed out')
+            }
             throw new AssistantBrowserError(503, 'The browser is unavailable')
         }
     }
