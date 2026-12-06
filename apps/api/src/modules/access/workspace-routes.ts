@@ -9,6 +9,7 @@ import { filterSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { sessionSecurity, type AuthenticatedElysia } from '../../plugins/auth'
+import { hasWorkspaceRole } from './people-access'
 import { workspaceSchema } from './workspace-schema'
 
 const errorResponse = Type.Object({
@@ -279,18 +280,6 @@ function toWorkspaceInvitation(invitation: {
         expiresAt: invitation.expiresAt.getTime(),
         createdAt: invitation.createdAt.getTime(),
     }
-}
-
-async function hasWorkspaceRole(
-    access: AccessStore,
-    workspaceId: string,
-    userId: string,
-    required: 'member' | 'admin'
-): Promise<boolean> {
-    const membership = await access.getWorkspaceMembership(workspaceId, userId)
-    if (membership === null) return false
-    if (required === 'member') return true
-    return await access.canManageWorkspace(workspaceId, userId)
 }
 
 function hasOrganizationRole(role: string, expected: 'owner' | 'admin'): boolean {

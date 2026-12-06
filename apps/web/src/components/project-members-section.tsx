@@ -50,6 +50,7 @@ import {
     type WorkspaceSummary,
 } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { usePeopleHighlight } from '@/lib/people-highlight'
 import { useOptionalProjectAccess } from '@/lib/project-access'
 import * as m from '@/paraglide/messages.js'
 
@@ -62,6 +63,7 @@ interface CreatedProjectInvitation {
 }
 
 interface ProjectMembersSectionProps {
+    readonly person?: string
     readonly currentUserId: string
     readonly projectId: string
     readonly projectName: string
@@ -89,8 +91,10 @@ export function ProjectMembersSection({
     projectId,
     projectName,
     workspaceId,
+    person,
 }: ProjectMembersSectionProps) {
     useLanguage()
+    const highlight = usePeopleHighlight(person)
     const [form, setForm] = useState<'invite' | 'member' | null>(null)
     const access = useOptionalProjectAccess()
     const [loadedAccessRevision, setLoadedAccessRevision] = useState<number | null>(null)
@@ -417,7 +421,8 @@ export function ProjectMembersSection({
                             return (
                                 <li
                                     key={member.userId}
-                                    className="flex min-w-0 items-center gap-3 px-4 py-4">
+                                    {...highlight('member', member.id)}
+                                    className="flex min-w-0 items-center gap-3 px-4 py-4 aria-[current=true]:bg-surface-selected">
                                     <UserAvatar
                                         imageUrl={member.image}
                                         name={member.name}
@@ -510,7 +515,8 @@ export function ProjectMembersSection({
                             {pendingInvitations.map(invitation => (
                                 <li
                                     key={invitation.id}
-                                    className="flex min-w-0 items-center gap-3 px-4 py-4">
+                                    {...highlight('invitation', invitation.id)}
+                                    className="flex min-w-0 items-center gap-3 px-4 py-4 aria-[current=true]:bg-surface-selected">
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm">{invitation.email}</p>
                                         <span className="text-xs text-muted-foreground">

@@ -197,3 +197,70 @@ async function createMediaAsset(page: Page, projectId: string, filename: string)
     expect(finalized_.status).toBe('ready')
     return finalized_.media.asset.id
 }
+
+test('filters to People and highlights project and workspace invitation rows', async ({ page }) => {
+    const marker = `roster-${randomUUID().slice(0, 8)}`
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'People operator',
+            email: `operator-${marker}@postdot.local`,
+            password: 'search-test-password',
+        },
+    })
+    expect(signup.status()).toBe(200)
+    const createdWorkspace = await page.request.post('/api/workspaces', {
+        data: { name: 'Editorial workspace' },
+    })
+    expect(createdWorkspace.status()).toBe(201)
+    const { workspace } = await createdWorkspace.json()
+    const createdProject = await page.request.post('/api/projects', {
+        data: { name: `Project ${marker}`, workspaceId: workspace.id },
+    })
+    expect(createdProject.status()).toBe(201)
+    const { project } = await createdProject.json()
+    const projectEmail = `project-${marker}@postdot.local`
+    const workspaceEmail = `workspace-${marker}@postdot.local`
+    expect(
+        (
+            await page.request.post(`/api/projects/${project.id}/invitations`, {
+                data: { email: projectEmail, role: 'viewer' },
+            })
+        ).status()
+    ).toBe(201)
+    expect(
+        (
+            await page.request.post(`/api/workspaces/${workspace.id}/invitations`, {
+                data: { email: workspaceEmail },
+            })
+        ).status()
+    ).toBe(201)
+
+    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    const dialog = page.getByRole('dialog', { name: 'Search Postdot', exact: true })
+    const input = dialog.getByRole('combobox', { name: 'Search Postdot', exact: true })
+    await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+    await input.fill(marker)
+    const projectResult = dialog.getByRole('option', {
+        name: new RegExp(`^Project ${marker}`),
+    })
+    await expect(projectResult).toBeVisible()
+    const people = dialog.getByRole('radio', { name: 'People', exact: true })
+    await people.click()
+    await expect(people).toBeChecked()
+    const projectInvitation = dialog.getByRole('option', { name: new RegExp(projectEmail) })
+    await expect(projectInvitation).toBeVisible()
+    await expect(projectResult).toHaveCount(0)
+    await projectInvitation.click()
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/access\?/)
+    const projectRow = page.getByRole('listitem').filter({ hasText: projectEmail })
+    await expect(projectRow).toHaveAttribute('aria-current', 'true')
+    await expect(projectRow).toBeInViewport()
+
+    await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+    await input.fill(workspaceEmail)
+    await dialog.getByRole('option', { name: new RegExp(workspaceEmail) }).click()
+    await expect(page).toHaveURL(/\/settings\/workspace\/people\?/)
+    const workspaceRow = page.getByRole('listitem').filter({ hasText: workspaceEmail })
+    await expect(workspaceRow).toHaveAttribute('aria-current', 'true')
+    await expect(workspaceRow).toBeInViewport()
+})

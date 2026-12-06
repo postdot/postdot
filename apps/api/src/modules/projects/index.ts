@@ -355,7 +355,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const searchRoutes = registerSearchRoutes(
         registerProjectGuidelineRoutes(projectRoutes, options.guidelines, options.access),
         options.manualStore,
-        options.access
+        options.access,
+        options.auth,
+        options.resourceLifecycle
     )
     const projectMemberRoutes = registerProjectMemberRoutes(
         searchRoutes,

@@ -539,6 +539,21 @@ describe('MCP endpoint', () => {
                 .projects
             expect(visible.map(project => project.id)).toEqual([first])
 
+            const search = await reader.client.callTool({
+                name: 'search_postdot',
+                arguments: { q: 'Agent Owner' },
+            })
+            expect(search.isError).toBe(false)
+            expect(JSON.parse(textOf(search)).results).toEqual([
+                expect.objectContaining({
+                    kind: 'person',
+                    entry: 'member',
+                    scope: 'project',
+                    scopeId: first,
+                    title: 'Agent Owner',
+                }),
+            ])
+
             // A project outside the key's scope answers as if it did not exist.
             const hidden = await reader.client.callTool({
                 name: 'list_project_channels',

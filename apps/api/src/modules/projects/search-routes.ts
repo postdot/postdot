@@ -1,11 +1,13 @@
-import type { AccessStore } from '@postdot/db'
+import { createPostdotAuthServerActions, type PostdotAuth } from '@postdot/auth'
+import type { AccessStore, ResourceLifecycleStore } from '@postdot/db'
 import { filterSequential } from '@postdot/db'
 import { Type, type Static } from 'typebox'
 
 import { errorResponse } from './models'
+import { personSearchResult, searchPeople } from './people-search'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
-const searchResult = Type.Object({
+const contentSearchResult = Type.Object({
     kind: Type.Union([
         Type.Literal('post'),
         Type.Literal('channel'),
@@ -21,14 +23,19 @@ const searchResult = Type.Object({
     contentType: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 })
 
-export const searchResponseSchema = Type.Object({ results: Type.Array(searchResult) })
+export const searchResponseSchema = Type.Object({
+    results: Type.Array(Type.Union([contentSearchResult, personSearchResult])),
+})
 export type SearchResponse = Static<typeof searchResponseSchema>
 
 export function registerSearchRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     manualStore: ManualStore,
-    access: AccessStore
+    access: AccessStore,
+    auth: PostdotAuth,
+    lifecycle?: ResourceLifecycleStore
 ) {
+    const serverActions = createPostdotAuthServerActions(auth)
     return app.get(
         '/api/search',
         {
@@ -36,6 +43,7 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
             query: Type.Object({
                 q: Type.String({ minLength: 2, maxLength: 200 }),
                 references: Type.Optional(Type.Boolean()),
+                kind: Type.Optional(Type.Union([Type.Literal('person'), Type.Literal('content')])),
                 projectId: Type.Optional(Type.String({ minLength: 1 })),
             }),
             response: {
@@ -46,15 +54,16 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
             },
             detail: {
                 operationId: 'searchPostdot',
-                summary: 'Search current source posts, channels, media and accessible projects',
+                summary: 'Search source posts, channels, media, projects and visible people',
                 tags: ['Search'],
             },
         },
-        async ({ user, authMethod, apiKeyProjectIds, query }) => {
+        async ({ user, authMethod, apiKeyProjectIds, apiKeyPermissions, query }) => {
             const candidates = new Map(
                 (await manualStore.listProjects(user.id)).map(project => [project.id, project])
             )
-            for (const workspace of await access.listWorkspacesForUser(user.id)) {
+            const workspaces = await access.listWorkspacesForUser(user.id)
+            for (const workspace of workspaces) {
                 for (const project of await manualStore.listProjectsForWorkspace(workspace.id))
                     candidates.set(project.id, project)
             }
@@ -62,16 +71,41 @@ export function registerSearchRoutes<const Routes extends Record<string, unknown
                 authMethod === 'user_api_key' && apiKeyProjectIds != null
                     ? new Set(apiKeyProjectIds)
                     : null
-            const projectIds = (
-                await filterSequential(
-                    [...candidates.values()],
-                    async project =>
-                        (allowedProjectIds === null || allowedProjectIds.has(project.id)) &&
-                        (await access.canAccessProject(project.id, user.id)) &&
-                        (query.projectId === undefined || project.id === query.projectId)
-                )
-            ).map(project => project.id)
-            return { results: await manualStore.search(projectIds, query.q, query.references) }
+            const projects = await filterSequential(
+                [...candidates.values()],
+                async project =>
+                    (allowedProjectIds === null || allowedProjectIds.has(project.id)) &&
+                    (await access.canAccessProject(project.id, user.id)) &&
+                    (query.projectId === undefined || project.id === query.projectId)
+            )
+            const results =
+                query.kind === 'person'
+                    ? []
+                    : await manualStore.search(
+                          projects.map(project => project.id),
+                          query.q,
+                          query.references
+                      )
+            if (
+                query.kind === 'content' ||
+                (query.references && query.kind !== 'person') ||
+                query.q.trim().length < 2
+            )
+                return { results }
+
+            const people = await searchPeople({
+                access,
+                serverActions,
+                lifecycle,
+                userId: user.id,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds: apiKeyProjectIds ?? null,
+                projects,
+                workspaces: query.projectId === undefined ? workspaces : [],
+                query: query.q,
+            })
+            return { results: [...results, ...people] }
         }
     )
 }

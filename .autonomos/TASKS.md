@@ -5,6 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [x] **[SEARCH-207]** Search visible people and invitations `Priority: 🔵` `Complexity: M` [GitHub #207](https://github.com/postdot/postdot/issues/207)
+
 - [x] **[UX-957]** Search settings sections from the Studio search (#197) `Priority: 🟠` `Complexity: L`
   [Worklog](worklogs/2026-12-06-UX-957.md)
 
