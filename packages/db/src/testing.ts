@@ -8,7 +8,11 @@ import {
     type DatabaseHandle,
 } from './client'
 import { runMigrations } from './migrations'
-import { runPortableMigrations } from './sql/migrator'
+import {
+    dropPostgresTestDatabase,
+    ensureMigratedPostgresTemplate,
+    postgresDatabaseUrl,
+} from './sql/postgres-test-admin'
 import { createWorkspaceActorStore } from './workspace-actor-store'
 
 /** Test fixture: an idempotent workspace row so projects can be created under the required ownership boundary. */
@@ -178,19 +182,17 @@ async function openEngineDatabase(): Promise<TestDatabase> {
     if (url === undefined) {
         throw new Error('POSTDOT_TEST_ENGINE=postgres requires POSTDOT_TEST_POSTGRES_URL')
     }
+    const template = await ensureMigratedPostgresTemplate(url)
     const name = `postdot_test_${crypto.randomUUID().replaceAll('-', '')}`
-    const admin = createPostgresDatabase(url, { max: 1 })
-    await admin.sql.exec(`create database ${name}`)
-    const target = new URL(url)
-    target.pathname = `/${name}`
-    const database = createPostgresDatabase(target.toString(), { max: 4 })
-    await runPortableMigrations(database)
+    await template.admin.unsafe(
+        `create database ${name} template ${template.templateName} strategy ${template.cloneStrategy}`
+    )
+    const database = createPostgresDatabase(postgresDatabaseUrl(url, name), { max: 4 })
     return {
         database,
         async close() {
             await closePostgresDatabase(database)
-            await admin.sql.exec(`drop database if exists ${name} with (force)`)
-            await closePostgresDatabase(admin)
+            await dropPostgresTestDatabase(template.admin, name)
         },
     }
 }
