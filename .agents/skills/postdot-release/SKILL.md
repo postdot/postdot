@@ -136,6 +136,11 @@ and [#78](https://github.com/postdot/postdot/issues/78) track the recurring part
   exists after the merge, so it goes in the worklog, not in the release section.
   Commit the pins in the same PR and wait for CI. The CLI reference, the n8n guide and the
   CLI qualification name the versions in `integrations/`, which publish when the PR merges.
+  While that new `@postdot/cli` manifest version is not on npm yet,
+  `qualify-public-cli.ts --released` packs and qualifies the local tarball of the same
+  version against the published container image, so the `npm packages` check passes on the
+  pins commit and during the merge push without a rerun. Once npm serves the version,
+  `--released` installs from npm.
 - Merge with a **merge commit** so the published image tag's SHA stays on main.
   Monitor **Publish npm packages**. If the run failed or was superseded, use its
   release-mode dispatch from main once there are no pending changesets. Confirm the
