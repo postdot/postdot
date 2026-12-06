@@ -22,23 +22,9 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
     page,
 }) => {
     await signUpAdmin(page)
-    await page.goto('/dashboard/preferences')
-
-    // Settings search locates the Labs section by synonym and focuses its heading.
-    await page.getByRole('button', { name: en.search_open, exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: en.search_open, exact: true })
-    const combobox = dialog.getByRole('combobox', { name: en.search_open, exact: true })
-    await combobox.fill('experimental')
-    await dialog.getByRole('option', { name: new RegExp(`^${en.labs_settings_title}`) }).click()
-    await expect(page).toHaveURL(
-        url => url.pathname === '/dashboard/settings/general' && url.hash === '#labs-settings'
-    )
-    const labsHeading = page.getByRole('heading', { name: en.labs_settings_title, level: 2 })
-    await expect(labsHeading).toBeFocused()
-    await expect(labsHeading).toBeInViewport()
-    await expect(page.getByText(en.labs_settings_empty)).toBeVisible()
-
-    // With a registered feature, toggling its switch sends PUT /api/settings/labs and updates state.
+    // The route serves an empty registry first, then one feature, so the test does not depend
+    // on which features this build registers.
+    let registered = false
     let enabled = false
     const feature = () => ({
         id: 'assistant-web-search',
@@ -65,12 +51,43 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
                 })
                 return
             }
-            await fulfillEditedJson(route, () => ({ features: [feature()] }))
+            await fulfillEditedJson(route, () => ({
+                features: registered ? [feature()] : [],
+            }))
         }
     )
 
+    await page.goto('/dashboard/preferences')
+
+    // Settings search locates the Labs section by synonym and focuses its heading.
+    await page.getByRole('button', { name: en.search_open, exact: true }).click()
+    const dialog = page.getByRole('dialog', {
+        name: en.search_open,
+        exact: true,
+    })
+    const combobox = dialog.getByRole('combobox', {
+        name: en.search_open,
+        exact: true,
+    })
+    await combobox.fill('experimental')
+    await dialog.getByRole('option', { name: new RegExp(`^${en.labs_settings_title}`) }).click()
+    await expect(page).toHaveURL(
+        url => url.pathname === '/dashboard/settings/general' && url.hash === '#labs-settings'
+    )
+    const labsHeading = page.getByRole('heading', {
+        name: en.labs_settings_title,
+        level: 2,
+    })
+    await expect(labsHeading).toBeFocused()
+    await expect(labsHeading).toBeInViewport()
+    await expect(page.getByText(en.labs_settings_empty)).toBeVisible()
+
+    // A registered feature appears; toggling its switch sends PUT /api/settings/labs.
+    registered = true
     await page.reload()
-    const featureSwitch = page.getByRole('switch', { name: 'Assistant web search' })
+    const featureSwitch = page.getByRole('switch', {
+        name: 'Assistant web search',
+    })
     await expect(featureSwitch).toBeVisible()
     await expect(featureSwitch).not.toBeChecked()
     await expect(page.getByText(en.labs_settings_experimental_note)).toBeVisible()
