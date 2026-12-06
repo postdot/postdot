@@ -56,7 +56,7 @@ const sqliteSearchObjects = new Set([
     'assistant_search_fts',
     'assistant_search_fts_data',
     'assistant_search_fts_idx',
-    'assistant_search_fts_docsize',
+    'assistant_search_fts_docsize', // cspell:disable-line
     'assistant_search_fts_config',
     'assistant_search_fts_insert',
     'assistant_search_fts_delete',

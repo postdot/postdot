@@ -19,7 +19,7 @@ import { Input } from '@postdot/ui/components/input'
 import { SidebarGroup, SidebarGroupLabel, useSidebar } from '@postdot/ui/components/sidebar'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import type { AssistantHistoryRow } from '@/lib/assistant-history'
@@ -46,7 +46,63 @@ export function AssistantHistory() {
         }
     }
 
+    function historyActions(row: AssistantHistoryRow, name: string) {
+        return (
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={
+                        <IconButton
+                            label={m.assistant_history_actions({
+                                title: name,
+                            })}
+                            variant="ghost"
+                            size="icon-xs">
+                            <MenuDotsIcon aria-hidden="true" />
+                        </IconButton>
+                    }
+                />
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                        onClick={() => {
+                            setFailed(false)
+                            setTitle(row.title)
+                            setAction({ kind: 'rename', row })
+                        }}>
+                        {m.assistant_rename()}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        onClick={() =>
+                            void change(() =>
+                                workspace.updateConversation(row.id, {
+                                    pinned: !row.pinned,
+                                })
+                            )
+                        }>
+                        {row.pinned ? m.assistant_unpin() : m.assistant_pin()}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => {
+                            setFailed(false)
+                            setAction({ kind: 'delete', row })
+                        }}>
+                        {m.common_delete()}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        )
+    }
+
+    function selectConversation(id: string, messageId?: string) {
+        workspace.selectConversation(id, messageId)
+        if (isMobile) setOpenMobile(false)
+    }
+
     const searching = workspace.historySearch.trim() !== ''
+    const historyById = useMemo(
+        () => (searching ? new Map(workspace.history.map(row => [row.id, row])) : undefined),
+        [searching, workspace.history]
+    )
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const week = new Date(today)
@@ -73,6 +129,15 @@ export function AssistantHistory() {
                   rows: workspace.history.filter(row => !row.pinned && row.updatedAt < +week),
               },
           ]
+
+    const pendingApproval = (
+        <span
+            className="shrink-0 text-xs text-state-attention"
+            role="img"
+            aria-label={m.assistant_approval_title()}>
+            ●
+        </span>
+    )
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
@@ -114,27 +179,39 @@ export function AssistantHistory() {
             ) : null}
             {searching ? (
                 <ul aria-busy={workspace.searchPending} className="grid gap-1">
-                    {workspace.searchResults.map(row => (
-                        <li key={row.id}>
-                            <button
-                                type="button"
-                                className="grid w-full min-w-0 gap-0.5 rounded-md px-2 py-2
-                                    text-left text-sm hover:bg-surface-hover"
-                                onClick={() => {
-                                    workspace.selectConversation(row.id, row.messageId ?? undefined)
-                                    if (isMobile) setOpenMobile(false)
-                                }}>
-                                <span className="truncate">
-                                    {row.title || m.assistant_untitled_conversation()}
-                                </span>
-                                {row.snippet && (
-                                    <span className="line-clamp-2 text-xs text-muted-foreground">
-                                        {row.snippet}
+                    {workspace.searchResults.map(hit => {
+                        const row = historyById?.get(hit.id)
+                        const name = hit.title || m.assistant_untitled_conversation()
+                        const active = workspace.conversationId === hit.id
+                        return (
+                            <li
+                                key={hit.id}
+                                className={`flex min-w-0 items-center rounded-md
+                                    hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}>
+                                <button
+                                    type="button"
+                                    aria-current={active ? 'page' : undefined}
+                                    className="grid min-w-0 flex-1 gap-0.5 rounded-md px-2 py-2
+                                        text-left text-sm outline-offset-[-2px]"
+                                    onClick={() =>
+                                        selectConversation(hit.id, hit.messageId ?? undefined)
+                                    }>
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <span className="truncate">{name}</span>
+                                        {row?.pending ? pendingApproval : null}
                                     </span>
-                                )}
-                            </button>
-                        </li>
-                    ))}
+                                    {hit.snippet && (
+                                        <span
+                                            className="line-clamp-2 text-xs
+                                            text-muted-foreground">
+                                            {hit.snippet}
+                                        </span>
+                                    )}
+                                </button>
+                                {row && historyActions(row, name)}
+                            </li>
+                        )
+                    })}
                 </ul>
             ) : null}
             {groups.map(group =>
@@ -157,59 +234,9 @@ export function AssistantHistory() {
                                             if (isMobile) setOpenMobile(false)
                                         }}>
                                         <span className="truncate">{name}</span>
-                                        {row.pending ? (
-                                            <span
-                                                className="shrink-0 text-xs text-state-attention"
-                                                role="img"
-                                                aria-label={m.assistant_approval_title()}>
-                                                ●
-                                            </span>
-                                        ) : null}
+                                        {row.pending ? pendingApproval : null}
                                     </button>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger
-                                            render={
-                                                <IconButton
-                                                    label={m.assistant_history_actions({
-                                                        title: name,
-                                                    })}
-                                                    variant="ghost"
-                                                    size="icon-xs">
-                                                    <MenuDotsIcon aria-hidden="true" />
-                                                </IconButton>
-                                            }
-                                        />
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    setFailed(false)
-                                                    setTitle(row.title)
-                                                    setAction({ kind: 'rename', row })
-                                                }}>
-                                                {m.assistant_rename()}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                onClick={() =>
-                                                    void change(() =>
-                                                        workspace.updateConversation(row.id, {
-                                                            pinned: !row.pinned,
-                                                        })
-                                                    )
-                                                }>
-                                                {row.pinned
-                                                    ? m.assistant_unpin()
-                                                    : m.assistant_pin()}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() => {
-                                                    setFailed(false)
-                                                    setAction({ kind: 'delete', row })
-                                                }}>
-                                                {m.common_delete()}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                    {historyActions(row, name)}
                                 </div>
                             )
                         })}

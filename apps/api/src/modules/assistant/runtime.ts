@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, rm, stat } from 'node:fs/promises'
+import { mkdir, opendir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setImmediate } from 'node:timers/promises'
@@ -1287,11 +1287,26 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         while (await indexAssistantTranscript(search, key, file)) await setImmediate()
     }
 
+    async function adoptLegacySearch() {
+        const directory = await opendir(options.directory).catch(error => {
+            if (error.code !== 'ENOENT') throw error
+            return null
+        })
+        if (directory === null) return
+        for await (const entry of directory) {
+            if (closing !== undefined) return
+            const owner = /^([A-Za-z0-9_-]+)\.sqlite$/.exec(entry.name)?.[1]
+            if (owner !== undefined && entry.isFile())
+                await serialize(() => adopt(owner)).catch(report)
+        }
+    }
+
     let backfilling = false
     async function backfillSearch() {
         if (search === undefined || backfilling || options.settings.current() === undefined) return
         backfilling = true
         try {
+            await adoptLegacySearch()
             let after: { userId: string; id: string } | undefined
             while (closing === undefined) {
                 const keys = await serialize(() => search.page(after))

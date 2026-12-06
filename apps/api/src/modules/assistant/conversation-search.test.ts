@@ -10,9 +10,10 @@ import { commitWrites } from '@earendil-works/pi-durable/testing'
 import { createAssistantConversationStore, createAssistantSearchStore } from '@postdot/db'
 import { openTestDatabase } from '@postdot/db/testing'
 
-import { indexAssistantTranscript } from './conversation-search'
+import { createAssistantRuntime } from './runtime'
+import { defaultAssistantLimits } from './settings'
 
-test('backfills committed text from a closed transcript and excludes internal entries', async () => {
+test('backfills legacy messages and erases their search results with history', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'postdot-search-'))
     const opened = await openTestDatabase()
     try {
@@ -25,9 +26,8 @@ test('backfills committed text from a closed transcript and excludes internal en
              values ('ada', 'Ada', 'ada@postdot.test', 1, 100, 100)`
             )
             .run()
-        const key = { userId: 'ada', id: 'existing' }
-        await conversations.create(key.userId, key.id, 'model', 100)
-        const file = join(directory, 'existing.sqlite')
+        const key = { userId: 'ada', id: 'legacy' }
+        const file = join(directory, 'ada.sqlite')
         const storage = await openNodeSqliteStorage(file)
         const make = (
             id: number,
@@ -99,16 +99,50 @@ test('backfills committed text from a closed transcript and excludes internal en
         } finally {
             await storage.close(BACKGROUND_CONTEXT)
         }
-        await indexAssistantTranscript(search, key, file)
-        await indexAssistantTranscript(search, key, file)
-        expect(await search.search(key.userId, 'campaign')).toMatchObject([
-            { id: key.id, messageId: '2', snippet: 'Spring campaign' },
-        ])
-        expect(await search.search(key.userId, 'schedule')).toMatchObject([
-            { id: key.id, messageId: '3', snippet: 'Community schedule' },
-        ])
-        expect(await search.search(key.userId, 'hidden')).toEqual([])
-        expect(await search.search(key.userId, 'internal')).toEqual([])
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    defaultConnectionId: 'test',
+                    defaultModel: 'model',
+                    limits: defaultAssistantLimits,
+                    connections: [],
+                }),
+            },
+            conversations,
+            search,
+            directory,
+            origin: 'http://localhost',
+            dispatch: async () => new Response(null, { status: 404 }),
+            credentials: {
+                ensure: async () => 'fixture-key',
+                stored: async () => null,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+        })
+        try {
+            const finished = Promise.withResolvers<void>()
+            runtime.watchWorkspace(
+                key.userId,
+                () => finished.resolve(),
+                new AbortController().signal,
+                () => {}
+            )
+            await finished.promise
+            expect(await search.search(key.userId, 'campaign')).toMatchObject([
+                { id: key.id, messageId: '2', snippet: 'Spring campaign' },
+            ])
+            expect(await search.search(key.userId, 'schedule')).toMatchObject([
+                { id: key.id, messageId: '3', snippet: 'Community schedule' },
+            ])
+            expect(await search.search(key.userId, 'hidden')).toEqual([])
+            expect(await search.search(key.userId, 'internal')).toEqual([])
+            await runtime.forget(key.userId)
+            expect(await search.search(key.userId, 'campaign')).toEqual([])
+        } finally {
+            await runtime.close()
+        }
     } finally {
         await opened.close()
         await rm(directory, { recursive: true, force: true })

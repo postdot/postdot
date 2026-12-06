@@ -1972,6 +1972,11 @@ test('opens the message matched by conversation search', async ({ page }) => {
         await page
             .getByRole('searchbox', { name: en.assistant_search_conversations })
             .fill('lighthouse')
+        await expect(
+            page.getByRole('button', {
+                name: en.assistant_history_actions.replace('{title}', 'Editorial notes'),
+            })
+        ).toBeVisible()
         await page.getByRole('button', { name: /Editorial notes.*lighthouse/ }).click()
         await expect(
             page.getByRole('log').getByRole('listitem').filter({ hasText: transcript })

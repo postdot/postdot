@@ -1,4 +1,5 @@
 import { looksLikeAssistantMemoryCredential } from '@postdot/core'
+// cspell:ignore recordset
 
 import type { DatabaseHandle } from './client'
 

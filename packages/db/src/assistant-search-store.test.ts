@@ -1,3 +1,5 @@
+// cspell:ignore campan strasse citta
+
 import { expect, test } from 'bun:test'
 
 import { createAssistantConversationStore } from './assistant-conversation-store'
@@ -24,7 +26,7 @@ async function withSearch(
     }
 }
 
-test('finds the latest matching message per conversation, putting title matches first', async () => {
+test('ranks title matches first and finds the latest matching message', async () => {
     await withSearch(async (search, conversations) => {
         await conversations.create('ada', 'title', 'model', 100)
         await conversations.patch('ada', 'title', { title: 'Editorial review' })
@@ -78,7 +80,7 @@ test('erasure removes hits and prevents old transcripts from being indexed again
         expect(await search.search(key.userId, 'lighthouse')).toHaveLength(1)
         await search.erase(key.userId, 120)
         await search.append(key, 7, [
-            { id: 6, timestamp: 115, text: 'Unindexed lighthouse.' },
+            { id: 6, timestamp: 115, text: 'Older lighthouse report.' },
             { id: 7, timestamp: 130, text: 'New harbor layout.' },
         ])
         expect(await search.search(key.userId, 'lighthouse')).toEqual([])
