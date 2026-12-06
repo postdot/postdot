@@ -2,6 +2,31 @@ import { describe, expect, it } from 'bun:test'
 
 import { createNotificationProjectionRuntime } from './runtime'
 
+/** Below the runner's own limit, so the reported failure names the missing behavior. */
+const safetyTimeoutMs = 3_000
+
+/**
+ * Fails with the expected behavior named when a completion signal never arrives, instead of
+ * hanging on the runner's own timeout or passing on a machine that happens to be fast.
+ */
+async function withinSafetyTimeout(signal: Promise<void>, description: string): Promise<void> {
+    const failure = new Error(`timed out after ${safetyTimeoutMs} ms waiting for ${description}`)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(failure), safetyTimeoutMs)
+    })
+    try {
+        await Promise.race([signal, timeout])
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
+/** Lets the runtime finish the run it is in before the assertions read its state. */
+function settle(): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, 0))
+}
+
 describe('notification projection runtime', () => {
     it('waits for an in-flight projection before completing shutdown', async () => {
         const entered = Promise.withResolvers<void>()
@@ -50,22 +75,30 @@ describe('notification projection runtime', () => {
     })
 
     it('continues projecting after the per-run batch budget is reached', async () => {
+        const backlogDrained = Promise.withResolvers<void>()
         let calls = 0
         const runtime = createNotificationProjectionRuntime({
             listProjectIds: async () => ['project-1'],
-            project: async () => ({
-                scanned: 1,
-                created: 0,
-                hasMore: ++calls < 25,
-            }),
+            project: async () => {
+                calls += 1
+                const hasMore = calls < 25
+                if (!hasMore) backlogDrained.resolve()
+                return { scanned: 1, created: 0, hasMore }
+            },
         })
 
         runtime.start()
-        await new Promise(resolve => setTimeout(resolve, 25))
+        await withinSafetyTimeout(
+            backlogDrained.promise,
+            'the notification projection to drain its backlog'
+        )
+        await settle()
 
         expect(calls).toBe(25)
         expect(runtime.state).toBe('started')
         await runtime.stop()
+        expect(calls).toBe(25)
+        expect(runtime.state).toBe('stopped')
     })
 
     it('reports failure and recovers on a later run', async () => {

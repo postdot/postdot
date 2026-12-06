@@ -4,16 +4,35 @@ import type { ReconcileMediaResult } from '@postdot/db'
 
 import { createMediaReconciliationRuntime } from './runtime'
 
+const emptyResult: ReconcileMediaResult = {
+    expiredUploads: 0,
+    missingObjects: 0,
+    deletedAssets: 0,
+}
+
+/** Only for the negative checks: a slower machine cannot make "nothing else ran" fail. */
+function wait(milliseconds: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, milliseconds))
+}
+
 describe('media runtime maintenance', () => {
     it('reconciles periodically, avoids overlapping runs, and stops cleanly', async () => {
         let calls = 0
-        let release: (() => void) | undefined
+        const entered = new Map<number, () => void>()
+        const releases = new Map<number, () => void>()
+        const enteredCall = (call: number): Promise<void> => {
+            if (calls >= call) return Promise.resolve()
+            return new Promise(resolve => entered.set(call, resolve))
+        }
+        const releaseCall = (call: number): void => {
+            releases.get(call)?.()
+        }
         const media = {
             reconcile: () => {
                 calls += 1
+                entered.get(calls)?.()
                 return new Promise<ReconcileMediaResult>(resolve => {
-                    release = () =>
-                        resolve({ expiredUploads: 0, missingObjects: 0, deletedAssets: 0 })
+                    releases.set(calls, () => resolve(emptyResult))
                 })
             },
         }
@@ -23,25 +42,28 @@ describe('media runtime maintenance', () => {
         runtime.start()
         runtime.start()
         expect(runtime.state).toBe('started')
-        await new Promise(resolve => setTimeout(resolve, 20))
+
+        await enteredCall(1)
+        expect(runtime.state).toBe('running')
+        // Four intervals pass while the first reconciliation is held open: no overlap.
+        await wait(20)
         expect(calls).toBe(1)
+
+        releaseCall(1)
+        await enteredCall(2)
         expect(runtime.state).toBe('running')
 
-        release?.()
-        await new Promise(resolve => setTimeout(resolve, 10))
-        expect(calls).toBe(2)
-        expect(runtime.state).toBe('running')
-        release?.()
-        await new Promise(resolve => setTimeout(resolve, 10))
+        releaseCall(2)
+        await enteredCall(3)
         expect(runtime.state).toBe('running')
 
         // Shutdown waits for the reconciliation still in flight.
         const stopping = runtime.stop()
         expect(runtime.state).toBe('stopped')
-        release?.()
+        releaseCall(3)
         await stopping
         const callsAfterStop = calls
-        await new Promise(resolve => setTimeout(resolve, 15))
+        await wait(15)
         expect(calls).toBe(callsAfterStop)
     })
 
@@ -90,26 +112,44 @@ describe('media runtime maintenance', () => {
         let calls = 0
         const failure = new Error('storage unavailable')
         const errors: unknown[] = []
+        const failed = Promise.withResolvers<void>()
+        const retryEntered = Promise.withResolvers<void>()
+        const retryRelease = Promise.withResolvers<void>()
         const runtime = createMediaReconciliationRuntime(
             {
                 reconcile: async () => {
                     calls += 1
                     if (calls === 1) throw failure
-                    return { expiredUploads: 0, missingObjects: 0, deletedAssets: 0 }
+                    retryEntered.resolve()
+                    await retryRelease.promise
+                    return emptyResult
                 },
             },
-            { intervalMs: 50, onError: error => errors.push(error) }
+            {
+                intervalMs: 5,
+                onError: error => {
+                    errors.push(error)
+                    failed.resolve()
+                },
+            }
         )
 
         runtime.start()
-        await new Promise(resolve => setTimeout(resolve, 70))
+        await failed.promise
         expect(runtime.state).toBe('failed')
         expect(errors).toEqual([failure])
 
         await runtime.stop()
         runtime.start()
         expect(runtime.state).toBe('recovering')
-        await new Promise(resolve => setTimeout(resolve, 70))
+
+        // The retry succeeds, which clears the recovery requirement while it is still running.
+        await retryEntered.promise
+        const stopping = runtime.stop()
+        retryRelease.resolve()
+        await stopping
+
+        runtime.start()
         expect(runtime.state).toBe('started')
         expect(calls).toBe(2)
 

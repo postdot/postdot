@@ -2,7 +2,20 @@
     "extends": ["//"],
     "tasks": {
         "build": {
-            "env": ["POSTDOT_VERSION", "POSTDOT_REVISION"]
+            "env": ["POSTDOT_VERSION", "POSTDOT_REVISION"],
+            "dependsOn": ["$TURBO_EXTENDS$", "i18n:compile"]
+        },
+        "dev": {
+            "dependsOn": ["i18n:compile"]
+        },
+        "i18n:compile": {
+            "outputs": ["src/paraglide/**", "src/locales/**"]
+        },
+        "test": {
+            "dependsOn": ["i18n:compile"]
+        },
+        "typecheck": {
+            "dependsOn": ["$TURBO_EXTENDS$", "i18n:compile"]
         }
     }
 }

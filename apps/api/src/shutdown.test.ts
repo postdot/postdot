@@ -90,6 +90,7 @@ describe('createShutdownHandler', () => {
     test('waits for an in-flight operation before touching cleanup resources', async () => {
         const calls: string[] = []
         const outcome = recordOutcome()
+        const workerStopEntered = Promise.withResolvers<void>()
         let releaseWorker!: () => void
         const gate = new Promise<void>(resolve => {
             releaseWorker = resolve
@@ -98,13 +99,14 @@ describe('createShutdownHandler', () => {
             ...baseDependencies(call => calls.push(call), outcome.exit),
             stopWorker: () => {
                 calls.push('worker')
+                workerStopEntered.resolve()
                 return gate
             },
             log: () => {},
         })
 
         const shutdown = handleShutdown('SIGTERM')
-        await new Promise(resolve => setTimeout(resolve, 10))
+        await workerStopEntered.promise
         expect(calls).toEqual(['worker'])
 
         releaseWorker()
