@@ -7,15 +7,15 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[RELEASE-996]** Publish Postdot 0.3.0 `Priority: 🟠` `Complexity: M`
+- [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-06-RELEASE-996.md)
 
 ## Current direction
 
-The current published image is `0.2.0` (`87a3982b`, RELEASE-994); RELEASE-996 prepares
-`0.3.0` with `@postdot/cli` `0.2.0` and `@postdot/n8n-nodes-postdot` `0.1.1`: secret key
-rotation, wider search, Italian, Labs (Assistant web search and browser), optional browser
-error reporting and the `edge` image. Each release is covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+The current published image is `0.3.0` (`a635f508`, RELEASE-996), with `@postdot/cli`
+`0.2.0` and `@postdot/n8n-nodes-postdot` `0.1.1`: secret key rotation, wider search,
+Italian, Labs (Assistant web search and browser), optional browser error reporting and the
+`edge` image. Each release is covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
 Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
