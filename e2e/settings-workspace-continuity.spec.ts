@@ -109,6 +109,7 @@ test('keeps personal and installation settings open when changing workspace cont
         if (locale === 'fr') {
             await openLanguageMenu(page)
             await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
+            await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
         }
         await page.goto(`/dashboard/preferences?workspaceId=${second!.id}&projectId=none`)
         await expect(

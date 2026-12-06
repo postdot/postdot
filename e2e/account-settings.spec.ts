@@ -90,6 +90,7 @@ test('edits personal identity and safely changes the password across settings la
         if (locale === 'fr') {
             await openLanguageMenu(page)
             await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
+            await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
         }
         for (const theme of ['light', 'dark'] as const) {
             if (!(await page.locator('html').getAttribute('class'))?.split(' ').includes(theme)) {
