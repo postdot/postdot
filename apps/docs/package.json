@@ -26,9 +26,9 @@
         "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",
-        "@tanstack/react-router": "1.170.46",
-        "@tanstack/react-start": "1.170.0",
-        "@tanstack/start-static-server-functions": "1.167.44",
+        "@tanstack/react-router": "1.171.0",
+        "@tanstack/react-start": "1.170.1",
+        "@tanstack/start-static-server-functions": "1.167.45",
         "@wrksz/themes": "1.1.0",
         "fumadocs-core": "16.19.11",
         "fumadocs-mdx": "15.6.6",
@@ -42,7 +42,7 @@
         "shiki": "4.6.0"
     },
     "devDependencies": {
-        "@fontsource/host-grotesk": "5.3.0",
+        "@fontsource/host-grotesk": "5.3.1",
         "@iconify-json/logos": "1.2.21",
         "@iconify-json/ph": "1.2.2",
         "@iconify/utils": "3.1.8",

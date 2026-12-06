@@ -24,6 +24,9 @@
 - [/] **[OPS-216]** Studio browser error reporting and recovery `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-06-OPS-216.md)
 
+- [x] **[DEPS-995]** Refresh the dependency baseline for 0.3.0 `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-06-DEPS-995.md)
+
 ## Current direction
 
 The current published image is `0.2.0` (`87a3982b`, RELEASE-994), the first release
