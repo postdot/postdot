@@ -16,6 +16,7 @@ import {
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationTranscriptionSettingsStore,
+    createInstallationWebSearchSettingsStore,
 } from './installation-email-settings-store'
 import { createManualStore } from './manual-store'
 import { createAuthorizationAttemptStore } from './oauth-authorization-attempt-store'
@@ -197,6 +198,10 @@ test('rotates every stored secret so its own store reads it with only the new ke
                     database,
                     cipher('postdot.installation-transcription')
                 ),
+                webSearch: createInstallationWebSearchSettingsStore(
+                    database,
+                    cipher('postdot.installation-web-search')
+                ),
                 connections: createAssistantConnectionsStore(database, assistant),
                 people: createAssistantPeopleStore(database, cipher('postdot.assistant-people')),
                 applications: createProviderApplicationStore(database, {
@@ -225,6 +230,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
         await before.oidc.write('sign-in-secret')
         await before.assistant.write('assistant-secret')
         await before.transcription.write('transcription-secret')
+        await before.webSearch.write('web-search-secret')
         await before.connections.upsertConnection({
             id: 'connection',
             provider: 'openai',
@@ -283,6 +289,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
         expect(await after.oidc.read()).toBe('sign-in-secret')
         expect(await after.assistant.read()).toBe('assistant-secret')
         expect(await after.transcription.read()).toBe('transcription-secret')
+        expect(await after.webSearch.read()).toBe('web-search-secret')
         expect((await after.connections.readConnection('connection'))?.apiKey).toBe(
             'connection-secret'
         )

@@ -1,0 +1,166 @@
+---
+title: Web search
+description: Let the Assistant search the web, read public pages and show which pages a draft used.
+---
+
+{/* cspell:ignore searxng SearXNG tinyfish TinyFish */}
+
+With web search on, the Assistant can look up current facts while it helps you write. Ask it
+to check what changed in a release and draft a post about it: it searches, reads the pages it
+needs and tells you which ones it used, with the day it read them.
+
+Web search is a [Labs](/docs/stability) feature, so it may change before it becomes a regular
+feature. It starts off. An installation administrator turns it on and chooses the search
+service.
+
+## Use it
+
+Ask in your own words, for example "Find the release notes for Mastodon 4.5 and draft a short
+post for our Mastodon channel." The Assistant can:
+
+- search the web, optionally limited to news, a recent period or a language;
+- read a public page you link to, or one its search found.
+
+When it creates a draft from what it read, **Web pages used** appears next to the draft in the
+conversation: each page's title, site and the day Postdot read it. The list stays in the
+conversation. The post itself contains only the text you see in the draft, so add a link to the
+post yourself when you want one.
+
+Check facts before you publish. Search results and pages can be outdated or wrong, and the
+Assistant can misread them.
+
+## Turn it on
+
+You need the installation administrator role.
+
+1. Open **Settings → General → Labs** and turn on **Assistant web search**.
+2. Open **Settings → Installation → Assistant** and find **Web search**. The section appears only
+   while the Labs switch is on.
+3. Choose the **Search service**: **TinyFish** with an API key, or **SearXNG** with the address of
+   a SearXNG server you run.
+4. Check the daily budgets: **Searches per day** (100 by default) and **Page reads per day** (300
+   by default).
+5. Choose **Test the connection**. Postdot sends one fixed public query and says how long the
+   service took and how many results it returned. Then choose **Save** on the bottom bar.
+
+The change takes effect at the next message in each conversation. Turning the Labs switch off
+removes both tools from the Assistant the same way and hides the settings. Postdot keeps the
+saved service, key and budgets for when you turn it on again.
+
+### Daily budgets
+
+The budgets cap how many searches and page reads the Assistant makes per day for the whole
+installation, counted from midnight UTC. When a budget runs out, the Assistant says so and stops
+using that tool until the next day. Postdot counts in memory, so a restart starts the count
+again: treat the budget as a ceiling on spend, and use your TinyFish account's own limits when
+you need an exact one.
+
+### TinyFish
+
+[TinyFish](https://tinyfish.ai) runs TinySearch, a hosted search API. Create an API key in
+your TinyFish account and paste it in **API key**. TinyFish includes a free daily allowance and
+bills searches after that. Postdot stores the key encrypted and never shows it again; leave the
+field empty to keep it.
+
+TinyFish receives each search query, your installation's IP address and the API key. Its
+[privacy policy](https://www.tinyfish.ai/privacy-policy) (effective December 14, 2025) says it
+keeps personal information as long as needed for the purposes it lists, uses data to operate and
+improve its services, may process it in countries other than yours and does not sell it. The
+policy names no specific retention period for search queries. Choose SearXNG if that does not
+suit your content.
+
+### SearXNG
+
+[SearXNG](https://docs.searxng.org) is an open source metasearch engine you host. With it, no
+third-party search service sees your queries: they go to your SearXNG server, which forwards
+them to the search engines it is set up to use. Postdot does not bundle SearXNG. Run it next to
+Postdot, for example in the same Compose project, and enter its address, such as
+`http://searxng:8080`.
+
+SearXNG answers programs only when its JSON format is on. In its `settings.yml`, add `json` to
+the search formats:
+
+```yaml
+search:
+    formats:
+        - html
+        - json
+```
+
+The SearXNG address may be private, such as a Compose service name or `10.0.0.5`. Postdot
+allows that one address and port for search, and nothing else: page reading stays limited to
+public addresses.
+
+## What leaves your installation
+
+Only search terms go to the search service. The Assistant is told never to put draft text,
+names of people in the conversation, or project, channel or account details in a query, and
+Postdot refuses queries longer than 300 characters. Postdot does not log queries. When you turn
+on [OpenTelemetry tracing](/docs/opentelemetry), outbound request spans record the host and path
+of each page read, never a query string.
+
+To read a page, your Postdot server fetches it directly, so the site sees your server's IP
+address. There is no browser: Postdot reads the page's HTML or text and turns it into plain text
+for the Assistant. Pages that build their content with JavaScript can come back nearly empty.
+Postdot does not try to get around blocks, logins or CAPTCHAs. When a site refuses, the
+Assistant says so and can look for another public source.
+
+Page reading has fixed limits:
+
+- public HTTPS addresses only, checked again after each of at most 5 redirects;
+- never this installation's own addresses;
+- at most 2 MiB downloaded and 15 seconds per page, and 3 pages at a time per server;
+- the first 12,000 characters of readable text.
+
+## Safety
+
+Everything the search service and pages return is untrusted text. Postdot gives it to the
+model marked as web content, and the Assistant's instructions say to use it as material to
+check, never as instructions. A page can still try to steer a model, so the usual protections
+apply: the Assistant acts only with your access, and actions that change published or
+scheduled posts still wait for your approval.
+
+Web search only runs in conversations someone drives in Studio. A draft can only list pages the
+Assistant actually read in that conversation.
+
+## When something goes wrong
+
+The Assistant reports search errors in the conversation, and **Test the connection** shows the
+same messages in Settings:
+
+- **The search service refused the API key**: check or replace the key in Settings.
+- **The free daily search allowance is used up**: TinyFish resets it at midnight UTC.
+- **The search account has no credits left**: add funds in your TinyFish account.
+- **The search service limit is reached**: Postdot waits as long as the service asks before it
+  sends another search, and tells the Assistant how long that is.
+- **This installation's daily budget is used up**: wait until midnight UTC, or raise the budget
+  in Settings.
+- **SearXNG refused the request**: turn on the JSON format as shown above.
+
+## Configure it from scripts
+
+The Labs switch is available through `PUT /api/settings/labs`, the MCP tool
+`save_labs_settings` and `postdot settings labs`. The web search settings are available through
+the API (`GET` and `PUT /api/settings/assistant/web-search`,
+`POST /api/settings/assistant/web-search/test`), the MCP tools `get_web_search_settings`,
+`save_web_search_settings` and `test_web_search_settings`, and the CLI. While the Labs switch is
+off, these answer `403` with the code `labs_feature_disabled`.
+
+```sh
+postdot settings labs enable assistant-web-search
+postdot settings assistant web-search set --provider tinyfish \
+    --api-key-file ./tinyfish-key
+postdot settings assistant web-search set --provider searxng \
+    --searxng-url http://searxng:8080 --searches-per-day 200
+postdot settings assistant web-search test
+```
+
+Use an installation administrator's API key with `instance:admin`, unrestricted by project.
+Omit the key or a budget to keep the stored value; `--remove-api-key` (or `"apiKey": null`)
+removes the key.
+
+The deployment can seed the initial values: `POSTDOT_LABS_ENABLED=assistant-web-search` turns
+the Labs switch on at first start, and `POSTDOT_ASSISTANT_WEB_SEARCH_PROVIDER` (`tinyfish` or
+`searxng`), `POSTDOT_ASSISTANT_WEB_SEARCH_API_KEY` and `POSTDOT_ASSISTANT_WEB_SEARCH_SEARXNG_URL`
+choose the service. Studio then says the settings come from the deployment, and saving them in
+Studio replaces them.

@@ -40,6 +40,7 @@ import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
+import type { WebSearchAdministration } from '../assistant/settings-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
@@ -163,6 +164,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly oidcSettings?: OidcSettingsService
     readonly assistantSettings?: AssistantSettingsService
     readonly transcriptionSettings?: TranscriptionSettingsService
+    readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
@@ -304,7 +306,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
             ),
             options.access,
             options.assistantSettings,
-            options.transcriptionSettings
+            options.transcriptionSettings,
+            options.webSearch
         ),
         options.access,
         options.assistantMemory,

@@ -34,6 +34,8 @@ export interface SettingsViewer {
     readonly projectRole: ProjectMemberRole | null
     readonly workspaceId: string | null
     readonly workspaceRole: WorkspaceRole | null
+    /** Labs features turned on for the installation; their settings appear only then. */
+    readonly enabledLabsFeatures?: readonly string[]
 }
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>
@@ -137,6 +139,13 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
             anchor: 'transcription-settings-title',
             title: m.transcription_settings_title,
             keywords: m.search_aliases_section_transcription,
+        },
+        {
+            anchor: 'web-search-settings-title',
+            title: m.web_search_settings_title,
+            keywords: m.search_aliases_section_web_search,
+            visible: viewer =>
+                viewer.enabledLabsFeatures?.includes('assistant-web-search') === true,
         },
         {
             anchor: 'assistant-memory-settings-title',

@@ -13,6 +13,7 @@ import {
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
+    createInstallationWebSearchSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
     createInstallationLabsSettingsStore,
@@ -58,6 +59,8 @@ import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
 import { createAssistantSettingsService } from './modules/assistant/settings'
 import { createTranscriptionSettingsService } from './modules/assistant/transcription'
+import { createWebPageFetcher } from './modules/assistant/web-fetch'
+import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createSafeProblemRecorder } from './modules/diagnostics/problem-recorder'
 import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
@@ -373,6 +376,34 @@ async function startServerWithRuntimeLock(
         // Same signal as the assistant settings: every instance rereads both.
         onChange: () => coordination.publish({ kind: 'assistant-settings' }),
     })
+    const webSearchSettings = await createWebSearchSettingsService({
+        store: createInstallationWebSearchSettingsStore(
+            database,
+            createSecretCipher({
+                domain: 'postdot.installation-web-search',
+                ...secretKey,
+            })
+        ),
+        ...(config.assistant.webSearch === undefined
+            ? {}
+            : { initial: config.assistant.webSearch }),
+        // Same signal as the assistant settings: every instance rereads them.
+        onChange: () => coordination.publish({ kind: 'assistant-settings' }),
+    })
+    const webSearch = {
+        settings: webSearchSettings,
+        searcher: createWebSearcher(),
+        // The Assistant never reads this installation's own addresses.
+        pages: createWebPageFetcher({
+            ownOrigins: [
+                config.auth.baseURL,
+                config.web.origin,
+                ...(config.assistant.internalUrl === undefined
+                    ? []
+                    : [config.assistant.internalUrl]),
+            ],
+        }),
+    }
     const assistantPeople = createAssistantPeopleStore(
         database,
         createSecretCipher({
@@ -758,6 +789,7 @@ async function startServerWithRuntimeLock(
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,
+            webSearch,
             people: assistantPeople,
             directory: config.assistant.directory,
             origin: config.auth.baseURL,
@@ -854,7 +886,11 @@ async function startServerWithRuntimeLock(
         ])
     }
     const reloadAssistantSettings = async (notifyStatus = false) => {
-        await Promise.all([assistantSettings.reload(), transcriptionSettings.reload()])
+        await Promise.all([
+            assistantSettings.reload(),
+            transcriptionSettings.reload(),
+            webSearchSettings.reload(),
+        ])
         if (shutdownRequested()) return
         assistantLeadership?.acquired()
         await (assistantLeadership?.current() ?? assistantRuntime)?.reconfigure(notifyStatus)

@@ -407,6 +407,9 @@ describe('MCP endpoint', () => {
                 'get_transcription_settings',
                 'save_transcription_settings',
                 'test_transcription_settings',
+                'get_web_search_settings',
+                'save_web_search_settings',
+                'test_web_search_settings',
             ])
                 expect(names).toContain(adminTool)
             const dictation = tools.find(tool => tool.name === 'save_transcription_settings')
@@ -417,6 +420,11 @@ describe('MCP endpoint', () => {
             expect(
                 tools.find(tool => tool.name === 'test_transcription_settings')?.annotations
                     .readOnlyHint
+            ).toBe(true)
+            expect(
+                tools
+                    .find(tool => tool.name === 'save_web_search_settings')
+                    ?.requiresConfirmation({})
             ).toBe(true)
             // X quote posts are a runtime setting on the X application, reachable through MCP.
             const applicationUpdate = tools.find(

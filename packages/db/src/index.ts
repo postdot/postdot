@@ -429,6 +429,7 @@ export {
 export {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
+    createInstallationWebSearchSettingsStore,
     createInstallationEmailSettingsStore,
     createInstallationOidcSettingsStore,
 } from './installation-email-settings-store'

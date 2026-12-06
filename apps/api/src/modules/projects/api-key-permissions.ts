@@ -273,13 +273,13 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 4 &&
-                segments[3] === 'transcription' &&
+                (segments[3] === 'transcription' || segments[3] === 'web-search') &&
                 (normalizedMethod === 'GET' || normalizedMethod === 'PUT')
             )
                 return 'instance:admin'
             if (
                 segments.length === 5 &&
-                segments[3] === 'transcription' &&
+                (segments[3] === 'transcription' || segments[3] === 'web-search') &&
                 segments[4] === 'test' &&
                 normalizedMethod === 'POST'
             )

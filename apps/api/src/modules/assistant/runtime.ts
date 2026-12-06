@@ -114,6 +114,15 @@ import {
     renderEntry,
     type AssistantFrame,
 } from './view'
+import {
+    assistantWebToolDeclarations,
+    citedSources,
+    readWebSources,
+    runAssistantWebTool,
+    webToolsPromptSection,
+    type AssistantWebAccess,
+    type WebSource,
+} from './web-tools'
 
 /**
  * The assistant (SPEC-018, ADR-104): one pi-durable harness per conversation, on a personal
@@ -142,6 +151,8 @@ export interface AssistantRuntimeOptions {
     /** Assistant memory (ADR-106): injected into the prompt and written through cards. */
     readonly memory?: AssistantMemoryService
     readonly guidelines?: ProjectGuidelineService
+    /** Web search and page reading (SPEC-019): offered only while its Labs switch is on. */
+    readonly web?: AssistantWebAccess
 }
 
 const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
@@ -191,6 +202,7 @@ interface OpenConversation {
     stopIndexing?: () => Promise<unknown>
     /** The project whose preferences the prompt carries (ADR-106 §6). */
     readonly memoryContext: { projectId: string | null }
+    /** Re-checks the installation switches for memory and web tools before a message. */
     readonly refreshMemoryTools: () => Promise<void>
 }
 
@@ -517,15 +529,28 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                 : isDisplayToolResult(result)
                                   ? result.text
                                   : ''
+                        if (isDisplayToolResult(result))
+                            return {
+                                output: [
+                                    { type: 'text' as const, text: untrustedData(tool.name, text) },
+                                ],
+                                details: { block: result.block },
+                            }
+                        // A draft's cited web sources: kept only when this conversation read them.
+                        const cited =
+                            tool.name === 'create_draft' && Array.isArray(args.sources)
+                                ? citedSources(args.sources, await retrievedWebSources(context))
+                                : undefined
+                        const note =
+                            cited !== undefined && cited.dropped > 0
+                                ? `\n${cited.dropped} source address(es) were not retrieved in this conversation and are not shown.`
+                                : ''
                         const output = [
-                            {
-                                type: 'text' as const,
-                                text: untrustedData(tool.name, text),
-                            },
+                            { type: 'text' as const, text: untrustedData(tool.name, text + note) },
                         ]
-                        return isDisplayToolResult(result)
-                            ? { output, details: { block: result.block } }
-                            : { output }
+                        if (cited?.block !== undefined)
+                            return { output, details: { block: cited.block } }
+                        return { output }
                     } catch (error) {
                         if (client.isRevoked()) {
                             await options.credentials.invalidate(userId)
@@ -547,6 +572,70 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 },
             })
         )
+        // Web search (SPEC-019): the tools exist while the Labs switch is on and a search service
+        // is configured. Their results carry the retrieved addresses, so draft citations can be
+        // checked later.
+        const web = options.web
+        let webTools = (await web?.current()) !== undefined
+        // Set once the conversation opens; tools run only after that.
+        let transcript: StoredEntryReader | undefined
+        async function retrievedWebSources(
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ): Promise<Map<string, WebSource>> {
+            const sources = new Map<string, WebSource>()
+            const reader = transcript
+            if (reader === undefined) return sources
+            let cursor: unknown
+            for (let pages = 0; pages < 10; pages += 1) {
+                const page = await reader.entries({ order: 'descending' }, 200, cursor, context)
+                for (const entry of page.items)
+                    for (const message of entry.model ?? [])
+                        if (isRecord(message) && message.role === 'toolResult')
+                            for (const source of readWebSources(message.details))
+                                if (!sources.has(source.url)) sources.set(source.url, source)
+                if (page.next === undefined) break
+                cursor = page.next
+            }
+            return sources
+        }
+        const webToolDefinitions =
+            web === undefined
+                ? []
+                : assistantWebToolDeclarations.map(tool =>
+                      lib.durable.defineTool({
+                          name: tool.name,
+                          description: tool.description,
+                          parameters: tool.parameters as unknown as Record<string, unknown>,
+                          async execute(
+                              args: Record<string, unknown>
+                          ): Promise<ToolExecutionResult> {
+                              try {
+                                  const result = await runAssistantWebTool(
+                                      tool.name,
+                                      args,
+                                      web,
+                                      now
+                                  )
+                                  const output = [{ type: 'text' as const, text: result.text }]
+                                  if (result.sources.length === 0)
+                                      return result.text.startsWith('Not done:')
+                                          ? { output, isError: true }
+                                          : { output }
+                                  return {
+                                      output,
+                                      details: {
+                                          webSources: result.sources.map(source => ({
+                                              ...source,
+                                          })),
+                                      },
+                                  }
+                              } catch (error) {
+                                  report(error)
+                                  return toolText('Not done: Postdot could not read the web.')
+                              }
+                          },
+                      })
+                  )
         // Assistant memory (ADR-106): the tools exist while the installation allows memory, and
         // for installation administrators, whose first card can turn it on.
         const memory = options.memory
@@ -957,6 +1046,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             : assistantSystemPrompt,
                     { tag: false }
                 ),
+                lib.durable.section(
+                    'postdot-web',
+                    () => (webTools ? webToolsPromptSection : undefined),
+                    { tag: false }
+                ),
                 ...(memory === undefined
                     ? []
                     : [
@@ -1019,13 +1113,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ...memoryToolDefinitions.filter(
                         tool => memoryTools || tool.name === guidelineToolName
                     ),
+                    ...(webTools ? webToolDefinitions : []),
                 ],
             })
         }
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
-            if (enabled === memoryTools) return
+            const webEnabled = (await web?.current()) !== undefined
+            if (enabled === memoryTools && webEnabled === webTools) return
             memoryTools = enabled
+            webTools = webEnabled
             installPostdot()
         }
         installPostdot()
@@ -1069,6 +1166,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 thinkingLevel,
             }
             const conversation = await harness.root(lib.chord.BACKGROUND_CONTEXT, { agent })
+            transcript = conversation
             // The project in use is the one on the newest message, until the next message.
             if (memory !== undefined || guidelines !== undefined) {
                 const newest = await conversation.entries(

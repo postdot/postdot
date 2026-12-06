@@ -87,9 +87,9 @@ const column = (prefix: string, ...purpose: string[]): SecretColumn => ({
     purpose,
 })
 
-const settings = (name: string, purpose: string) => ({
+const settings = (name: string, purpose: string, domain = name) => ({
     table: `installation_${name}_settings`,
-    domain: `postdot.installation-${name}`,
+    domain: `postdot.installation-${domain}`,
     key: 'encryption_key_id',
     version: 'encryption_version',
     identity: ['id'],
@@ -157,6 +157,7 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
     settings('oidc', 'oidc-configuration'),
     settings('assistant', 'assistant-configuration'),
     settings('transcription', 'transcription-configuration'),
+    settings('web_search', 'web-search-configuration', 'web-search'),
     {
         table: 'assistant_provider_connections',
         domain: 'postdot.installation-assistant',

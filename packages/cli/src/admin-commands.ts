@@ -1822,6 +1822,140 @@ export function registerAdminCommands(program: Command) {
         output(body, `The transcription model answered in ${body.latencyMs} ms.`, options)
     })
 
+    const webSearch = assistant
+        .command('web-search')
+        .description(
+            'Inspect and configure web search for the assistant: TinyFish or a SearXNG server you run, and daily budgets. Needs the Labs feature assistant-web-search.'
+        )
+    const webSearchProviders = ['tinyfish', 'searxng'] as const
+    type WebSearchProvider = (typeof webSearchProviders)[number]
+    type WebSearchOptions = Options & {
+        provider?: WebSearchProvider
+        searxngUrl?: string
+        apiKeyFile?: string
+        apiKeyStdin?: boolean
+        removeApiKey?: boolean
+        searchesPerDay?: number
+        pageReadsPerDay?: number
+    }
+    const withWebSearchOptions = (target: Command) =>
+        target
+            .option(
+                '--provider <name>',
+                `One of ${webSearchProviders.join(', ')}`,
+                (value: string): WebSearchProvider => {
+                    if (!(webSearchProviders as readonly string[]).includes(value))
+                        throw new CliError(
+                            `Provider must be one of ${webSearchProviders.join(', ')}.`,
+                            'invalid_input',
+                            2
+                        )
+                    return value as WebSearchProvider
+                }
+            )
+            .option(
+                '--searxng-url <url>',
+                'Address of your SearXNG server, such as http://searxng:8080'
+            )
+            .option('--api-key-file <path>', 'Read the TinyFish API key from a file')
+            .option('--api-key-stdin', 'Read the TinyFish API key from stdin')
+            .option('--remove-api-key', 'Remove the stored TinyFish API key')
+            .option(
+                '--searches-per-day <n>',
+                'Searches the assistant may send per UTC day',
+                parseCount
+            )
+            .option(
+                '--page-reads-per-day <n>',
+                'Pages the assistant may read per UTC day',
+                parseCount
+            )
+    async function webSearchInput(options: WebSearchOptions) {
+        const current = await result(connection(options).api.settings.assistant['web-search'].get())
+        const key = await resolveOptionalSecret(
+            'API key',
+            undefined,
+            options.apiKeyStdin,
+            options.apiKeyFile,
+            undefined,
+            undefined
+        )
+        if (key.value !== undefined && options.removeApiKey)
+            throw new CliError('Pass an API key or --remove-api-key, not both.', 'invalid_input', 2)
+        return {
+            provider: options.provider ?? current.provider,
+            searxngUrl: options.searxngUrl ?? current.searxngUrl,
+            ...(options.searchesPerDay === undefined
+                ? {}
+                : { searchesPerDay: options.searchesPerDay }),
+            ...(options.pageReadsPerDay === undefined
+                ? {}
+                : { pageReadsPerDay: options.pageReadsPerDay }),
+            ...(options.removeApiKey
+                ? { apiKey: null }
+                : key.value === undefined
+                  ? {}
+                  : { apiKey: key.value }),
+        }
+    }
+    webSearch
+        .command('get')
+        .description('Show the web search settings; the API key is never shown.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings.assistant['web-search'].get()
+            )
+            output(
+                body,
+                [
+                    `Service: ${body.provider} (${body.source})`,
+                    ...(body.searxngUrl ? [`SearXNG: ${body.searxngUrl}`] : []),
+                    `TinyFish API key: ${body.hasApiKey ? 'stored' : 'none'}`,
+                    `Daily budget: ${body.searchesPerDay} searches, ${body.pageReadsPerDay} page reads`,
+                ].join('\n'),
+                options
+            )
+        })
+    withWebSearchOptions(
+        webSearch
+            .command('set')
+            .description(
+                'Save web search settings; omitted options keep their current value. Takes effect at once.'
+            )
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<WebSearchOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant['web-search'].put(
+                await webSearchInput(options)
+            )
+        )
+        output(body, `Web search settings saved: ${body.provider}.`, options)
+    })
+    withWebSearchOptions(
+        webSearch
+            .command('test')
+            .description('Send one fixed public query to the search service; saves nothing.')
+    ).action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<WebSearchOptions>()
+        const body = await result(
+            connection(options).api.settings.assistant['web-search'].test.post(
+                await webSearchInput(options)
+            )
+        )
+        if (!body.ok)
+            throw new CliError(
+                `The search service did not answer: ${body.message}`,
+                'web_search_unreachable',
+                1
+            )
+        output(
+            body,
+            `The search service answered in ${body.latencyMs} ms with ${body.results} result(s).`,
+            options
+        )
+    })
+
     const recovery = settings
         .command('recovery')
         .description('Inspect and resume post-restore dispatch holds.')

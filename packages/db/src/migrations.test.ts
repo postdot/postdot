@@ -57,6 +57,7 @@ describe('database migrations', () => {
                     'installation_assistant_config',
                     'assistant_leader',
                     'installation_transcription_settings',
+                    'installation_web_search_settings',
                     'installation_trash_settings',
                     'assistant_memories',
                     'assistant_memory_settings',

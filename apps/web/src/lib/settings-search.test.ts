@@ -43,6 +43,13 @@ describe('settings search', () => {
         expect(anchors(member, 'dark mode')).toContain('preferences-display')
     })
 
+    test('lists a labs section only while its labs feature is on', () => {
+        expect(anchors(administrator, 'tinyfish')).not.toContain('web-search-settings-title')
+        expect(
+            anchors({ ...administrator, enabledLabsFeatures: ['assistant-web-search'] }, 'tinyfish')
+        ).toContain('web-search-settings-title')
+    })
+
     test('matches every word, in any case, by word prefix', () => {
         expect(anchors(administrator, 'EMAIL SMTP')).toContain('smtp-title')
         expect(anchors(administrator, 'smtp zapier')).toEqual([])

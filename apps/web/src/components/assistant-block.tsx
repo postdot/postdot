@@ -11,6 +11,7 @@ import { PostChannelPreview } from '@/components/post-composer/post-channel-prev
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { api } from '@/lib/api'
 import { assistantBlockHref } from '@/lib/assistant-block-navigation'
+import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { calendarDateFromKey, formatCalendarTitle } from '@/lib/publication-calendar'
@@ -19,7 +20,11 @@ import { defaultPublicationQueueSort } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
-type DataBlock = Exclude<AssistantBlock, { kind: 'choices' | 'memory-saved' | 'guideline-saved' }>
+type DataBlock = Exclude<
+    AssistantBlock,
+    { kind: 'choices' | 'memory-saved' | 'guideline-saved' | 'web-sources' }
+>
+type WebSources = Extract<AssistantBlock, { kind: 'web-sources' }>
 type PublicationBlock = Extract<DataBlock, { kind: 'calendar-extract' | 'publication-list' }>
 const emptySelection = new Set<string>()
 const noop = () => {}
@@ -48,10 +53,47 @@ export function AssistantBlockView({
                 <PreviewBlock block={block} />
             ) : block.kind === 'performance-chart' ? (
                 <PerformanceBlock block={block} />
+            ) : block.kind === 'web-sources' ? (
+                <WebSourcesBlock block={block} />
             ) : block.kind === 'memory-saved' || block.kind === 'guideline-saved' ? null : (
                 <PublicationBlockView block={block} />
             )}
         </div>
+    )
+}
+
+/** The web pages a draft relies on, with the day Postdot read them; never part of the post. */
+function WebSourcesBlock({ block }: { readonly block: WebSources }) {
+    const { locale } = useLanguage()
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return (
+        <section className="min-w-0 space-y-2">
+            <h3 className="text-sm font-medium">{m.assistant_web_sources_title()}</h3>
+            <ul className="min-w-0 space-y-1.5">
+                {block.sources.map(source => {
+                    const url = new URL(source.url)
+                    return (
+                        <li key={source.url} className="min-w-0 text-sm">
+                            <a
+                                href={url.href}
+                                className="break-words text-primary underline underline-offset-2"
+                                rel="noopener noreferrer nofollow"
+                                target="_blank">
+                                {source.title}
+                            </a>
+                            <span className="block text-xs text-muted-foreground">
+                                <bdi dir="ltr">{url.host}</bdi>
+                                {' · '}
+                                {m.assistant_web_sources_retrieved({
+                                    date: formatDate(source.retrievedAt, timeZone, locale),
+                                })}
+                            </span>
+                        </li>
+                    )
+                })}
+            </ul>
+            <p className="text-xs text-muted-foreground">{m.assistant_web_sources_note()}</p>
+        </section>
     )
 }
 
