@@ -122,7 +122,7 @@ export function ApprovalCard({
         (data?.targets.some(target => target.state === 'published') ?? false)
     const time = snapshot?.scheduledAt
     const href =
-        data && project
+        data && project && project.id !== 'browser'
             ? assistantProjectPath(
                   project.id,
                   data.path,
@@ -146,12 +146,24 @@ export function ApprovalCard({
             className="mt-4 rounded-md border border-border bg-surface-raised p-3">
             <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
             <p className="mt-1 text-sm">{label}</p>
-            {project ? (
+            {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
                     {m.nav_project()}
                     {' · '}
                     <bdi>{project.name}</bdi>
                 </p>
+            ) : null}
+            {snapshot?.browserSubmit ? (
+                <div className="mt-2 space-y-1 text-sm break-words">
+                    <p>
+                        <bdi>{snapshot.browserSubmit.summary}</bdi>
+                    </p>
+                    <p className="text-muted-foreground">
+                        {m.assistant_approval_browser_session()}
+                        {' · '}
+                        <bdi>{snapshot.browserSubmit.profile}</bdi>
+                    </p>
+                </div>
             ) : null}
             {snapshot?.crossProject ? (
                 <p className="text-sm font-medium" data-approval-cross-project>

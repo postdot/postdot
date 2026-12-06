@@ -268,4 +268,23 @@ describe('ApprovalCard', () => {
         expect(manyHtml).toContain('data-approval-all-targets')
         expect(manyHtml).toContain('<bdi>Channel 5</bdi>')
     })
+
+    test('renders browser_submit approval card with session, summary, and page URL', () => {
+        const html = render('browser_submit', {
+            project,
+            targets: [target('pub-1', { channelName: 'My Blog' })],
+            url: 'https://blog.example.com/editor',
+            browserSubmit: {
+                profile: 'my-blog',
+                url: 'https://blog.example.com/editor',
+                origin: 'https://blog.example.com',
+                summary: 'Click Publish on blog.example.com',
+                selector: 'button[type=submit]',
+            },
+        })
+        expect(html).toContain('<bdi>Click Publish on blog.example.com</bdi>')
+        expect(html).toContain('<bdi>my-blog</bdi>')
+        expect(html).toContain('https://blog.example.com/editor')
+        expect(html).not.toContain('disabled=""')
+    })
 })

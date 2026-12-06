@@ -1,3 +1,4 @@
+import { normalizeAssistantAllowedDomains, type AssistantBrowserAutonomyMode } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -10,6 +11,9 @@ import {
 import { Input } from '@postdot/ui/components/input'
 import { Label } from '@postdot/ui/components/label'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { BotIcon } from '@solar-icons/react/linear/bot'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
+import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
@@ -62,7 +66,19 @@ export function ChannelAssistantInstruction({
     )
 }
 
-type Settings = { instruction: string; browserProfile: string }
+type Settings = {
+    instruction: string
+    browserProfile: string
+    autonomyMode: AssistantBrowserAutonomyMode
+    allowedDomains: string[]
+}
+
+function parseDomainText(raw: string): string[] {
+    return raw
+        .split(/[\n,]+/)
+        .map(entry => entry.trim())
+        .filter(Boolean)
+}
 
 function InstructionForm({
     settings,
@@ -73,21 +89,57 @@ function InstructionForm({
 }) {
     const [instruction, setInstruction] = useState(settings?.instruction ?? '')
     const [browserProfile, setBrowserProfile] = useState(settings?.browserProfile ?? 'default')
+    const [autonomyMode, setAutonomyMode] = useState<AssistantBrowserAutonomyMode>(
+        settings?.autonomyMode ?? 'confirm'
+    )
+    const [allowedDomainsText, setAllowedDomainsText] = useState(
+        (settings?.allowedDomains ?? []).join('\n')
+    )
+    const [domainError, setDomainError] = useState<string>()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string>()
     const instructionId = useId()
     const browserId = useId()
+    const autonomyLabelId = useId()
+    const domainsId = useId()
+
     return (
         <form
             className="grid gap-4"
             onSubmit={async event => {
                 event.preventDefault()
-                setPending(true)
+                setDomainError(undefined)
                 setError(undefined)
+                const trimmed = instruction.trim()
+                if (!trimmed) {
+                    setPending(true)
+                    try {
+                        await onSave(null)
+                    } catch (saveError) {
+                        setError(formatApiError(saveError))
+                    } finally {
+                        setPending(false)
+                    }
+                    return
+                }
+                const parsedDomains =
+                    autonomyMode === 'autonomous'
+                        ? normalizeAssistantAllowedDomains(parseDomainText(allowedDomainsText))
+                        : { ok: true as const, domains: [] as string[] }
+                if (!parsedDomains.ok) {
+                    setDomainError(parsedDomains.message)
+                    return
+                }
+                setPending(true)
                 try {
-                    await onSave(instruction.trim() ? { instruction, browserProfile } : null)
-                } catch (error) {
-                    setError(formatApiError(error))
+                    await onSave({
+                        instruction: trimmed,
+                        browserProfile,
+                        autonomyMode,
+                        allowedDomains: parsedDomains.domains,
+                    })
+                } catch (saveError) {
+                    setError(formatApiError(saveError))
                 } finally {
                     setPending(false)
                 }
@@ -114,7 +166,97 @@ function InstructionForm({
                     onChange={event => setBrowserProfile(event.target.value)}
                 />
             </div>
-            {error ? <p role="alert">{error}</p> : null}
+            <div className="grid gap-2">
+                <span id={autonomyLabelId} className="text-sm font-medium text-foreground">
+                    {m.assistant_due_autonomy_label()}
+                </span>
+                <div role="radiogroup" aria-labelledby={autonomyLabelId} className="grid gap-1.5">
+                    {(
+                        [
+                            {
+                                value: 'confirm' as const,
+                                icon: ShieldCheckIcon,
+                                title: m.assistant_due_autonomy_confirm(),
+                                description: m.assistant_due_autonomy_confirm_description(),
+                            },
+                            {
+                                value: 'autonomous' as const,
+                                icon: BotIcon,
+                                title: m.assistant_due_autonomy_autonomous(),
+                                description: m.assistant_due_autonomy_autonomous_description(),
+                            },
+                        ] as const
+                    ).map(option => {
+                        const Icon = option.icon
+                        const selected = autonomyMode === option.value
+                        return (
+                            <button
+                                key={option.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                disabled={pending}
+                                onClick={() => {
+                                    setAutonomyMode(option.value)
+                                    setDomainError(undefined)
+                                }}
+                                className={[
+                                    'flex items-start gap-3 rounded-sm px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+                                    selected
+                                        ? 'bg-surface-hover text-foreground'
+                                        : 'bg-surface-recessed/70 text-foreground/85 hover:bg-surface-hover/60',
+                                ].join(' ')}>
+                                <Icon
+                                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                                <span className="grid min-w-0 gap-0.5">
+                                    <span className="text-sm font-medium">{option.title}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        {option.description}
+                                    </span>
+                                </span>
+                            </button>
+                        )
+                    })}
+                </div>
+            </div>
+            {autonomyMode === 'autonomous' ? (
+                <div className="grid gap-2 rounded-sm bg-surface-recessed/60 p-3">
+                    <div className="flex items-center gap-2">
+                        <GlobalIcon
+                            className="size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <Label htmlFor={domainsId}>{m.assistant_due_allowed_domains()}</Label>
+                    </div>
+                    <Textarea
+                        id={domainsId}
+                        value={allowedDomainsText}
+                        rows={3}
+                        disabled={pending}
+                        placeholder="blog.example.com"
+                        aria-invalid={domainError ? true : undefined}
+                        onChange={event => {
+                            setAllowedDomainsText(event.target.value)
+                            if (domainError) setDomainError(undefined)
+                        }}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {m.assistant_due_allowed_domains_hint()}
+                    </p>
+                    {domainError ? (
+                        <p role="alert" className="text-xs text-destructive">
+                            {domainError}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
+            {error ? (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            ) : null}
             <DialogFooter>
                 <Button type="submit" disabled={pending}>
                     {m.common_save()}

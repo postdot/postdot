@@ -1867,7 +1867,12 @@ export const api = {
     async setChannelAssistantInstruction(
         projectId: string,
         channelId: string,
-        settings: { instruction: string; browserProfile: string } | null
+        settings: {
+            instruction: string
+            browserProfile: string
+            autonomyMode?: 'confirm' | 'autonomous'
+            allowedDomains?: string[]
+        } | null
     ) {
         return unwrap(
             await client.api

@@ -4079,5 +4079,14 @@
     "assistant_browser_keyboard_hint": "Enfoca la página para escribir o hacer clic. Pulsa Tab para salir de la página.",
     "assistant_due_description": "Actúa a la hora programada. Borra para publicar a mano.",
     "assistant_due_action": "Instrucción del asistente",
-    "assistant_due_example": "Publica este post en mi blog y guarda su dirección."
+    "assistant_due_example": "Publica este post en mi blog y guarda su dirección.",
+    "assistant_action_browser_submit": "Enviar en el navegador",
+    "assistant_due_autonomy_label": "Modo de publicación",
+    "assistant_due_autonomy_confirm": "Confirmar antes de publicar",
+    "assistant_due_autonomy_confirm_description": "Navega y prepara la publicación, y luego se detiene para pedir tu aprobación antes del envío final.",
+    "assistant_due_autonomy_autonomous": "Publicar de forma autónoma",
+    "assistant_due_autonomy_autonomous_description": "Publica sin pausar para pedir aprobación. Las páginas web no son de confianza. Úsalo solo en sitios que tú controles.",
+    "assistant_due_allowed_domains": "Dominios permitidos (opcional)",
+    "assistant_due_allowed_domains_hint": "Un dominio por línea o separados por comas. Déjalo vacío para permitir cualquier sitio público.",
+    "assistant_approval_browser_session": "Sesión del navegador"
 }

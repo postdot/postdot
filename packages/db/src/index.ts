@@ -658,6 +658,9 @@ export {
 } from './assistant-browser-profiles-store'
 export {
     createAssistantDueStore,
+    type AssistantBrowserUploadAuditInput,
+    type AssistantChannelInstruction,
+    type AssistantChannelInstructionRecord,
     type AssistantDueStore,
     type AssistantDueEvent,
 } from './assistant-due-store'

@@ -35,21 +35,42 @@ export function registerChannelOperations(program: Command) {
         command.requiredOption('--channel <value>', 'Channel id')
         command.requiredOption('--instruction <text>', 'Instruction (use an empty string to clear)')
         command.option('--browser-session <name>', 'Named browser session', 'default')
-        runOperation<{ channel: string; instruction: string; browserSession: string }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    .channels({ channelId: options.channel })
-                    ['assistant-instruction'].put({
-                        settings: options.instruction.trim()
-                            ? {
-                                  instruction: options.instruction,
-                                  browserProfile: options.browserSession,
-                              }
-                            : null,
-                    })
+        command.addOption(
+            new Option(
+                '--autonomy-mode <mode>',
+                'confirm pauses before final submit; autonomous publishes without pausing'
+            )
+                .choices(['confirm', 'autonomous'])
+                .default('confirm')
+        )
+        command.option(
+            '--allowed-domain <domain>',
+            'Allowed hostname for autonomous publishing (repeatable)',
+            (value: string, previous: string[]) => [...previous, value],
+            [] as string[]
+        )
+        runOperation<{
+            channel: string
+            instruction: string
+            browserSession: string
+            autonomyMode: 'confirm' | 'autonomous'
+            allowedDomain: string[]
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                ['assistant-instruction'].put({
+                    settings: options.instruction.trim()
+                        ? {
+                              instruction: options.instruction,
+                              browserProfile: options.browserSession,
+                              autonomyMode: options.autonomyMode,
+                              ...(options.allowedDomain.length > 0
+                                  ? { allowedDomains: options.allowedDomain }
+                                  : {}),
+                          }
+                        : null,
+                })
         )
     }
     {

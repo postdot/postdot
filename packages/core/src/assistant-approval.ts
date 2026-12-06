@@ -39,6 +39,18 @@ export interface AssistantApprovalChannel {
     readonly imageUrl?: string | null
 }
 
+export type AssistantBrowserAutonomyMode = 'confirm' | 'autonomous'
+
+export interface AssistantBrowserSubmitSnapshot {
+    readonly profile: string
+    readonly url: string | null
+    readonly origin: string | null
+    readonly summary: string
+    readonly selector?: string
+    readonly x?: number
+    readonly y?: number
+}
+
 export interface AssistantApprovalSnapshot {
     readonly project: AssistantApprovalProject
     readonly crossProject?: boolean
@@ -57,6 +69,7 @@ export interface AssistantApprovalSnapshot {
     readonly scheduledAt?: number
     readonly exceedCadence?: boolean
     readonly url?: string
+    readonly browserSubmit?: AssistantBrowserSubmitSnapshot
 }
 
 // eslint-disable-next-line no-control-regex
@@ -90,4 +103,98 @@ export function parseAssistantPublishedUrl(value: unknown): string | undefined |
         return null
     }
     return parsed.href
+}
+
+export const maxAssistantAllowedDomains = 20
+
+const allowedDomainPattern =
+    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*)$/
+
+/**
+ * Normalizes and validates an optional list of allowed hostnames for autonomous
+ * browser publishing. Rejects schemes, ports, paths, userinfo, wildcards, and
+ * malformed labels so policy matching is exact and predictable.
+ */
+export function normalizeAssistantAllowedDomains(
+    domains: readonly string[] | undefined | null
+):
+    | { readonly ok: true; readonly domains: string[] }
+    | { readonly ok: false; readonly message: string } {
+    if (domains === undefined || domains === null) return { ok: true, domains: [] }
+    const normalized: string[] = []
+    const seen = new Set<string>()
+    for (const raw of domains) {
+        if (typeof raw !== 'string') {
+            return { ok: false, message: 'Use plain hostnames such as blog.example.com' }
+        }
+        const trimmed = raw.trim().toLowerCase().replace(/\.+$/, '')
+        if (trimmed === '') continue
+        if (
+            trimmed.length > 253 ||
+            trimmed.includes('://') ||
+            trimmed.includes('/') ||
+            trimmed.includes(':') ||
+            trimmed.includes('@') ||
+            trimmed.includes('*') ||
+            !allowedDomainPattern.test(trimmed)
+        ) {
+            return {
+                ok: false,
+                message: `Invalid allowed domain "${raw.trim()}". Use a hostname such as blog.example.com.`,
+            }
+        }
+        if (!seen.has(trimmed)) {
+            seen.add(trimmed)
+            normalized.push(trimmed)
+        }
+        if (normalized.length > maxAssistantAllowedDomains) {
+            return {
+                ok: false,
+                message: `List at most ${maxAssistantAllowedDomains} allowed domains.`,
+            }
+        }
+    }
+    return { ok: true, domains: normalized }
+}
+
+/** Extracts a lowercase hostname without trailing dot from an HTTP(S) URL. */
+export function extractUrlHostname(value: string | null | undefined): string | null {
+    if (!value) return null
+    try {
+        const parsed = new URL(value)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+        return parsed.hostname.toLowerCase().replace(/\.+$/, '') || null
+    } catch {
+        return null
+    }
+}
+
+/** Extracts the canonical origin (`scheme://host[:port]`) from an HTTP(S) URL. */
+export function extractUrlOrigin(value: string | null | undefined): string | null {
+    if (!value) return null
+    try {
+        const parsed = new URL(value)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+        return parsed.origin.toLowerCase()
+    } catch {
+        return null
+    }
+}
+
+/**
+ * Returns true when `hostname` matches any entry in `allowedDomains` (exact host
+ * or subdomain, never a suffix collision like `evil-example.com`).
+ */
+export function hostMatchesAllowedDomains(
+    hostname: string,
+    allowedDomains: readonly string[]
+): boolean {
+    const host = hostname.trim().toLowerCase().replace(/\.+$/, '')
+    if (!host) return false
+    for (const raw of allowedDomains) {
+        const allowed = raw.trim().toLowerCase().replace(/\.+$/, '')
+        if (!allowed) continue
+        if (host === allowed || host.endsWith(`.${allowed}`)) return true
+    }
+    return false
 }

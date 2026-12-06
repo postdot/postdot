@@ -71,6 +71,7 @@ const actionLabels: Record<string, () => string> = {
     mark_published: m.assistant_action_mark_published,
     retry_failed: m.assistant_action_retry_failed,
     delete_draft: m.assistant_action_delete_draft,
+    browser_submit: m.assistant_action_browser_submit,
     remember: m.assistant_action_remember,
     propose_guideline: m.guideline_action,
     forget: m.assistant_action_forget,

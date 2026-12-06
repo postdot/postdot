@@ -1,0 +1,961 @@
+import { describe, expect, test } from 'bun:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import type { PostdotAuth } from '@postdot/auth'
+import {
+    createAccessStore,
+    createAssistantConversationStore,
+    createAssistantDueStore,
+    createInstallationLabsSettingsStore,
+    createMediaAssetStore,
+    createWorkflowStore,
+} from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { createLocalMediaStore } from '@postdot/media'
+
+import { createApp } from '../../app'
+import { permissionsForCapabilities } from '../projects/api-key-permissions'
+import { createPublisherRuntime } from '../publishers/runtime'
+import { createAssistantRuntime } from './runtime'
+import { defaultAssistantLimits } from './settings'
+import type { AssistantFrame } from './view'
+
+async function waitForFrame(
+    runtime: ReturnType<typeof createAssistantRuntime>,
+    userId: string,
+    conversationId: string,
+    until: (frame: AssistantFrame) => boolean
+): Promise<AssistantFrame[]> {
+    const frames: AssistantFrame[] = []
+    const controller = new AbortController()
+    const done = Promise.withResolvers<AssistantFrame[]>()
+    await runtime.watch(
+        userId,
+        conversationId,
+        frame => {
+            frames.push(frame)
+            if (until(frame)) {
+                controller.abort()
+                done.resolve(frames)
+            }
+        },
+        controller.signal,
+        () => {}
+    )
+    return done.promise
+}
+
+async function waitForAssistantText(
+    runtime: ReturnType<typeof createAssistantRuntime>,
+    userId: string,
+    conversationId: string,
+    expectedText: string
+): Promise<AssistantFrame[]> {
+    return waitForFrame(runtime, userId, conversationId, frame =>
+        (frame.entries ?? []).some(
+            entry => entry.role === 'assistant' && entry.text.includes(expectedText)
+        )
+    )
+}
+
+async function setupProjectAndDuePublication(options: {
+    readonly autonomyMode: 'confirm' | 'autonomous'
+    readonly allowedDomains?: readonly string[]
+    readonly channelWebsiteUrl?: string | null
+    readonly attachMedia?: boolean
+}) {
+    const { database } = await openTestDatabase()
+    const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-autonomy-'))
+    const mediaStorage = createLocalMediaStore({
+        storeId: 'local-test',
+        rootDirectory: join(directory, 'media'),
+        maxObjectBytes: 10 * 1024 * 1024,
+    })
+    const labs = createInstallationLabsSettingsStore(database)
+    await labs.write([{ id: 'assistant-browser', enabled: true }])
+
+    const access = createAccessStore(database)
+    const userId = 'user-autonomy-owner'
+    await database.sql
+        .statement<void, [string, string, string, number, number]>(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values (?1, ?2, ?3, 1, ?4, ?5)`
+        )
+        .run(userId, 'Owner', 'owner@example.test', Date.now(), Date.now())
+    await access.claimFirstAccount({ userId })
+
+    const auth = {
+        api: {
+            getSession: async ({ headers }: { headers: Headers }) =>
+                headers.get('cookie')
+                    ? {
+                          user: { id: userId, name: 'Owner', email: 'owner@example.test' },
+                          session: { id: 'session-autonomy', userId },
+                      }
+                    : null,
+            verifyApiKey: async ({ body }: { body: { key: string } }) =>
+                body.key === 'postdot_pat_assistant_test_token'
+                    ? {
+                          valid: true,
+                          key: {
+                              id: 'key-assistant-test',
+                              referenceId: userId,
+                              enabled: true,
+                              expiresAt: null,
+                              metadata: {
+                                  postdotApiKeyVersion: 2,
+                                  postdotProjectAccess: 'all',
+                              },
+                              permissions: permissionsForCapabilities([
+                                  'project:read',
+                                  'publication:manage',
+                                  'publication:dispatch',
+                              ]),
+                          },
+                      }
+                    : { valid: false, key: null },
+        },
+    } as unknown as PostdotAuth
+
+    const publisher = createPublisherRuntime(database, {
+        apiOrigin: 'http://localhost',
+        webOrigin: 'http://localhost:5173',
+        publisherEncryptionKey: new Uint8Array(32).fill(9),
+        publisherEncryptionKeyId: 'test-v1',
+    })
+
+    const media = createMediaAssetStore(database, mediaStorage)
+    const app = createApp({
+        auth,
+        database,
+        access,
+        publisher,
+        media,
+        mediaStore: mediaStorage,
+        labsSettings: labs,
+        accountOrigins: ['http://localhost'],
+    })
+
+    const cookie = 'session=test'
+    const token = 'postdot_pat_assistant_test_token'
+
+    const request = async (
+        method: string,
+        path: string,
+        cookieHeader?: string,
+        body?: unknown,
+        headers?: Record<string, string>
+    ) => {
+        const initHeaders: Record<string, string> = {
+            origin: 'http://localhost',
+            ...headers,
+        }
+        if (cookieHeader) initHeaders.cookie = cookieHeader
+        let requestBody: string | Uint8Array | undefined
+        if (body instanceof Uint8Array) {
+            requestBody = new Uint8Array(body)
+        } else if (body !== undefined) {
+            initHeaders['content-type'] = 'application/json'
+            requestBody = JSON.stringify(body)
+        }
+        return app.handle(
+            new Request(`http://localhost${path}`, {
+                method,
+                headers: initHeaders,
+                body: requestBody,
+            })
+        )
+    }
+
+    const projectRes = await request('POST', '/api/projects', cookie, {
+        name: 'Blog Project',
+        timeZone: 'UTC',
+    })
+    expect(projectRes.status).toBe(201)
+    const { project } = (await projectRes.json()) as { project: { id: string } }
+
+    const channelRes = await request('POST', `/api/projects/${project.id}/channels`, cookie, {
+        name: 'My Blog',
+        executionMode: 'manual',
+    })
+    expect(channelRes.status).toBe(201)
+    const { channel } = (await channelRes.json()) as { channel: { id: string } }
+
+    if (options.channelWebsiteUrl) {
+        await database.sql
+            .statement<void, [string, string]>(`update channels set website_url = ?1 where id = ?2`)
+            .run(options.channelWebsiteUrl, channel.id)
+    }
+
+    const uploadMedia = async (filename: string, bytes: Uint8Array) => {
+        const reserve = await request('POST', `/api/projects/${project.id}/media/uploads`, cookie, {
+            originalFilename: filename,
+            defaultAccessibilityText: 'Cover',
+            expectedSize: bytes.byteLength,
+            contentType: 'image/png',
+        })
+        expect(reserve.status).toBe(201)
+        const { intent, asset } = (await reserve.json()) as {
+            intent: { id: string }
+            asset: { id: string }
+        }
+        const put = await request(
+            'PUT',
+            `/api/projects/${project.id}/media/uploads/${intent.id}`,
+            cookie,
+            bytes,
+            { 'content-type': 'image/png' }
+        )
+        expect(put.status).toBe(200)
+        const fin = await request(
+            'POST',
+            `/api/projects/${project.id}/media/uploads/${intent.id}/finalize`,
+            cookie
+        )
+        expect(fin.status).toBe(200)
+        return asset.id
+    }
+
+    // Minimal valid 1x1 PNG bytes with a distinct marker in an ancillary text chunk.
+    const pngHeader = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90,
+        0x77, 0x53, 0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63, 0xf8,
+        0xcf, 0xc0, 0x00, 0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d, 0xb0, 0x00, 0x00, 0x00,
+        0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ])
+    const secretPayload = new TextEncoder().encode('TOP_SECRET_MEDIA_CONTENT_NEVER_LOG')
+    const attachedBytes = new Uint8Array(pngHeader.length + secretPayload.length)
+    attachedBytes.set(pngHeader, 0)
+    attachedBytes.set(secretPayload, pngHeader.length)
+
+    let attachedMediaId: string | undefined
+    let unattachedMediaId: string | undefined
+    if (options.attachMedia) {
+        attachedMediaId = await uploadMedia('cover.png', attachedBytes)
+        unattachedMediaId = await uploadMedia('private-other.png', pngHeader)
+    }
+
+    const instructionRes = await request(
+        'PUT',
+        `/api/projects/${project.id}/channels/${channel.id}/assistant-instruction`,
+        cookie,
+        {
+            settings: {
+                instruction: 'Publish on blog.example.com and record the URL.',
+                browserProfile: 'my-blog',
+                autonomyMode: options.autonomyMode,
+                ...(options.allowedDomains ? { allowedDomains: [...options.allowedDomains] } : {}),
+            },
+        }
+    )
+    expect(instructionRes.status).toBe(200)
+
+    const scheduledAt = Date.now() + 60_000
+    const postRes = await request('POST', `/api/projects/${project.id}/posts`, cookie, {
+        title: 'Launch post',
+        sourceContent: {
+            body: { text: 'Hello blog world', format: 'plain_text' },
+            media: attachedMediaId
+                ? [{ assetId: attachedMediaId, accessibilityText: 'Cover' }]
+                : [],
+        },
+        publications: [
+            {
+                channelId: channel.id,
+                deliveryMode: 'manual',
+                scheduledAt,
+            },
+        ],
+    })
+    expect(postRes.status).toBe(201)
+    const createdPost = (await postRes.json()) as {
+        publications: { id: string }[]
+    }
+    const publicationId = createdPost.publications[0]!.id
+
+    // Mark the scheduled manual publication due so AssistantDueStore sees it.
+    const workflowStore = createWorkflowStore(database)
+    await workflowStore.recordDueManualPublications({
+        projectId: project.id,
+        now: scheduledAt + 1000,
+    })
+
+    const dueStore = createAssistantDueStore(database)
+    const dueEvents = await dueStore.due()
+    expect(dueEvents).toHaveLength(1)
+
+    return {
+        database,
+        directory,
+        app,
+        cookie,
+        userId,
+        projectId: project.id,
+        channelId: channel.id,
+        publicationId,
+        attachedMediaId,
+        unattachedMediaId,
+        dueStore,
+        dueEvent: dueEvents[0]!,
+        token,
+        request,
+        cleanup: async () => {
+            await closeTestDatabase(database)
+            await rm(directory, { recursive: true, force: true })
+        },
+    }
+}
+
+function createScriptedModelServer(
+    steps: readonly {
+        readonly call?: { readonly id: string; readonly name: string; readonly args: object }
+        readonly text?: string
+    }[]
+) {
+    const toolResults: string[] = []
+    let turn = 0
+    const server = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        async fetch(request) {
+            const body = (await request.json()) as {
+                messages: { role: string; content: string }[]
+            }
+            const last = body.messages.at(-1)!
+            if (last.role === 'tool') toolResults.push(last.content)
+            const matched = steps[turn] ?? steps.at(-1)
+            turn += 1
+            const chunk = (delta: object, reason: string | null) =>
+                `data: ${JSON.stringify({
+                    id: 'autonomy-fixture',
+                    object: 'chat.completion.chunk',
+                    model: 'fixture',
+                    created: 1,
+                    choices: [{ index: 0, delta, finish_reason: reason }],
+                })}\n\n`
+            const delta = matched?.call
+                ? {
+                      role: 'assistant',
+                      tool_calls: [
+                          {
+                              index: 0,
+                              id: matched.call.id,
+                              type: 'function',
+                              function: {
+                                  name: matched.call.name,
+                                  arguments: JSON.stringify(matched.call.args),
+                              },
+                          },
+                      ],
+                  }
+                : { role: 'assistant', content: matched?.text ?? 'Done.' }
+            return new Response(
+                chunk(delta, null) +
+                    chunk({}, matched?.call ? 'tool_calls' : 'stop') +
+                    'data: [DONE]\n\n',
+                { headers: { 'content-type': 'text/event-stream' } }
+            )
+        },
+    })
+    return { server, toolResults }
+}
+
+describe('assistant browser autonomy, URL validation, and scoped uploads', () => {
+    test('API validates autonomyMode and allowedDomains with confirm as default', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        try {
+            const readDefault = await fixture.request(
+                'GET',
+                `/api/projects/${fixture.projectId}/channels/${fixture.channelId}/assistant-instruction`,
+                fixture.cookie
+            )
+            expect(readDefault.status).toBe(200)
+            expect(await readDefault.json()).toEqual({
+                settings: {
+                    instruction: 'Publish on blog.example.com and record the URL.',
+                    browserProfile: 'my-blog',
+                    autonomyMode: 'confirm',
+                    allowedDomains: [],
+                },
+            })
+
+            const invalid = await fixture.request(
+                'PUT',
+                `/api/projects/${fixture.projectId}/channels/${fixture.channelId}/assistant-instruction`,
+                fixture.cookie,
+                {
+                    settings: {
+                        instruction: 'Publish on blog',
+                        browserProfile: 'my-blog',
+                        autonomyMode: 'autonomous',
+                        allowedDomains: ['https://blog.example.com'],
+                    },
+                }
+            )
+            expect(invalid.status).toBe(400)
+
+            const wildcard = await fixture.request(
+                'PUT',
+                `/api/projects/${fixture.projectId}/channels/${fixture.channelId}/assistant-instruction`,
+                fixture.cookie,
+                {
+                    settings: {
+                        instruction: 'Publish on blog',
+                        browserProfile: 'my-blog',
+                        autonomyMode: 'autonomous',
+                        allowedDomains: ['*.example.com'],
+                    },
+                }
+            )
+            expect(wildcard.status).toBe(400)
+
+            const valid = await fixture.request(
+                'PUT',
+                `/api/projects/${fixture.projectId}/channels/${fixture.channelId}/assistant-instruction`,
+                fixture.cookie,
+                {
+                    settings: {
+                        instruction: 'Publish on blog',
+                        browserProfile: 'my-blog',
+                        autonomyMode: 'autonomous',
+                        allowedDomains: ['Blog.Example.COM.', 'cms.example.com'],
+                    },
+                }
+            )
+            expect(valid.status).toBe(200)
+            expect(await valid.json()).toEqual({
+                settings: {
+                    instruction: 'Publish on blog',
+                    browserProfile: 'my-blog',
+                    autonomyMode: 'autonomous',
+                    allowedDomains: ['blog.example.com', 'cms.example.com'],
+                },
+            })
+        } finally {
+            await fixture.cleanup()
+        }
+    })
+
+    test('confirm mode parks browser_submit for ADR-105 approval and executes only after approval', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-submit',
+                    name: 'browser_submit',
+                    args: {
+                        selector: 'button[type=submit]',
+                        summary: 'Publish Launch post on blog.example.com',
+                    },
+                },
+            },
+            {
+                text: 'Published after approval.',
+            },
+        ])
+
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            browser: async (_userId, _profile, _actor, action, input = {}) => {
+                browserCalls.push({ action, input })
+                if (action === 'open') {
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                if (action === 'submit') {
+                    return {
+                        submitted: true,
+                        url: 'https://blog.example.com/posts/launch',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent)
+            const [conversation] = await runtime.list(fixture.userId)
+            expect(conversation).toBeDefined()
+
+            // Wait for the approval card to park on browser_submit.
+            const parkedFrames = await waitForFrame(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                frame => (frame.approvals?.length ?? 0) > 0
+            )
+            const approval = parkedFrames.at(-1)!.approvals![0]!
+            expect(approval.name).toBe('browser_submit')
+            expect(approval.snapshot && 'browserSubmit' in approval.snapshot).toBe(true)
+            const snapshot = approval.snapshot as unknown as {
+                browserSubmit?: { profile: string; origin: string | null; summary: string }
+                targets: { id: string }[]
+            }
+            expect(snapshot.browserSubmit?.profile).toBe('my-blog')
+            expect(snapshot.browserSubmit?.origin).toBe('https://blog.example.com')
+            expect(snapshot.browserSubmit?.summary).toContain('Launch post')
+            expect(snapshot.targets.map(t => t.id)).toEqual([fixture.publicationId])
+
+            // Submit has NOT executed yet.
+            expect(browserCalls.some(c => c.action === 'submit')).toBe(false)
+
+            // Approve the parked submit action.
+            await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
+
+            // Wait for completion.
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Published after approval.'
+            )
+
+            const submitCall = browserCalls.find(c => c.action === 'submit')
+            expect(submitCall).toBeDefined()
+            expect(submitCall!.input.expectedOrigin).toBe('https://blog.example.com')
+            expect(submitCall!.input.selector).toBe('button[type=submit]')
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('autonomous mode enforces allowedDomains and submits without approval inside them', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'autonomous',
+            allowedDomains: ['blog.example.com'],
+        })
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open-disallowed',
+                    name: 'browser_open',
+                    args: { url: 'https://evil.example.net/steal' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-open-allowed',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-submit-allowed',
+                    name: 'browser_submit',
+                    args: {
+                        selector: 'button.publish',
+                        summary: 'Publish autonomously on blog.example.com',
+                    },
+                },
+            },
+            {
+                text: 'Autonomous publish finished.',
+            },
+        ])
+
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            browser: async (_userId, _profile, _actor, action, input = {}) => {
+                browserCalls.push({ action, input })
+                if (action === 'open') {
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                if (action === 'submit') {
+                    return {
+                        submitted: true,
+                        url: 'https://blog.example.com/posts/1',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent)
+            const [conversation] = await runtime.list(fixture.userId)
+            const frames = await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Autonomous publish finished.'
+            )
+            // No approval cards were parked.
+            expect(frames.every(frame => (frame.approvals?.length ?? 0) === 0)).toBe(true)
+            // Disallowed domain was refused before hitting the sidecar.
+            expect(scripted.toolResults).toEqual(
+                expect.arrayContaining([expect.stringContaining('outside the allowed domains')])
+            )
+            expect(
+                browserCalls.some(
+                    c => c.action === 'open' && c.input.url === 'https://evil.example.net/steal'
+                )
+            ).toBe(false)
+            // Allowed domain open + autonomous submit both ran.
+            expect(browserCalls.some(c => c.action === 'open')).toBe(true)
+            expect(browserCalls.some(c => c.action === 'submit')).toBe(true)
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('validates recorded publication URL against visited origins and channel domain', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'autonomous',
+            channelWebsiteUrl: 'https://blog.example.com',
+        })
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open-other',
+                    name: 'browser_open',
+                    args: { url: 'https://other.example.org/post' },
+                },
+            },
+            {
+                // Unvisited origin: must be refused.
+                call: {
+                    id: 'call-publish-unvisited',
+                    name: 'publish_manual_publication',
+                    args: { url: 'https://blog.example.com/never-visited' },
+                },
+            },
+            {
+                // Visited origin, but wrong domain vs channel.websiteUrl: must be refused.
+                call: {
+                    id: 'call-publish-wrong-domain',
+                    name: 'publish_manual_publication',
+                    args: { url: 'https://other.example.org/post' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-open-blog',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/posts/live' },
+                },
+            },
+            {
+                // Visited origin AND matches channel.websiteUrl: must succeed!
+                call: {
+                    id: 'call-publish-valid',
+                    name: 'publish_manual_publication',
+                    args: { url: 'https://blog.example.com/posts/live' },
+                },
+            },
+            {
+                text: 'Recorded valid URL.',
+            },
+        ])
+
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            browser: async (_userId, _profile, _actor, action, input = {}) => {
+                if (action === 'open') {
+                    const url = String(input.url)
+                    return { url, origin: new URL(url).origin }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent)
+            const [conversation] = await runtime.list(fixture.userId)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Recorded valid URL.'
+            )
+
+            expect(
+                scripted.toolResults.some(t =>
+                    t.includes('does not match any site visited during this run')
+                )
+            ).toBe(true)
+            expect(
+                scripted.toolResults.some(t =>
+                    t.includes('does not match the channel website domain')
+                )
+            ).toBe(true)
+            expect(scripted.toolResults.some(t => t.includes('Recorded as published.'))).toBe(true)
+
+            const editorRes = await fixture.request(
+                'GET',
+                `/api/projects/${fixture.projectId}/publications/${fixture.publicationId}/editor`,
+                fixture.cookie
+            )
+            const { editor } = (await editorRes.json()) as {
+                editor: { publication: { state: string; externalUrl: string | null } }
+            }
+            expect(editor.publication.state).toBe('published')
+            expect(editor.publication.externalUrl).toBe('https://blog.example.com/posts/live')
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('scopes due uploads to attached media, streams without base64, and writes metadata-only audit events', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'autonomous',
+            allowedDomains: ['blog.example.com'],
+            attachMedia: true,
+        })
+        const uploadRequests: Record<string, unknown>[] = []
+        const scripted = createScriptedModelServer([
+            {
+                // Attempt to upload unattached project media: must be refused.
+                call: {
+                    id: 'call-upload-unattached',
+                    name: 'browser_upload',
+                    args: {
+                        selector: 'input[type=file]',
+                        media: `@[private-other.png](media:${fixture.projectId}:${fixture.unattachedMediaId})`,
+                    },
+                },
+            },
+            {
+                // Upload attached publication media: must succeed via stream.
+                call: {
+                    id: 'call-upload-attached',
+                    name: 'browser_upload',
+                    args: {
+                        selector: 'input[type=file]',
+                        media: `@[cover.png](media:${fixture.projectId}:${fixture.attachedMediaId})`,
+                    },
+                },
+            },
+            {
+                text: 'Uploaded attached media.',
+            },
+        ])
+
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            browser: async (_userId, _profile, _actor, action, input = {}) => {
+                if (action === 'upload') {
+                    uploadRequests.push(input)
+                    const stream = input.stream as ReadableStream<Uint8Array>
+                    const reader = stream.getReader()
+                    let bytes = 0
+                    while (true) {
+                        const { done, value } = await reader.read()
+                        if (done) break
+                        bytes += value.byteLength
+                    }
+                    return {
+                        uploaded: true,
+                        fileName: input.fileName,
+                        bytes,
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent)
+            const [conversation] = await runtime.list(fixture.userId)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Uploaded attached media.'
+            )
+
+            // Unattached media was rejected before calling the browser.
+            expect(scripted.toolResults.some(t => t.includes('attached to this publication'))).toBe(
+                true
+            )
+            expect(uploadRequests).toHaveLength(1)
+            // Streaming upload: stream is passed directly, never base64 `content`.
+            expect(uploadRequests[0]!.content).toBeUndefined()
+            expect(typeof (uploadRequests[0]!.stream as ReadableStream).getReader).toBe('function')
+
+            // Verify metadata-only audit entry in audit_events.
+            const auditRows = await fixture.database.sql
+                .statement<
+                    {
+                        readonly action: string
+                        readonly entityType: string
+                        readonly entityId: string
+                        readonly metadataJson: string | null
+                        readonly createdAt: number
+                    },
+                    [string]
+                >(
+                    `select action, entity_type as "entityType", entity_id as "entityId",
+                            metadata_json as "metadataJson", created_at as "createdAt"
+                     from audit_events
+                     where project_id = ?1 and action = 'assistant.browser.upload'`
+                )
+                .all(fixture.projectId)
+            expect(auditRows).toHaveLength(1)
+            const entry = auditRows[0]!
+            expect(entry.entityType).toBe('media_asset')
+            expect(entry.entityId).toBe(fixture.attachedMediaId!)
+            expect(entry.createdAt).toBeGreaterThan(0)
+            expect(entry.metadataJson).not.toContain('TOP_SECRET_MEDIA_CONTENT_NEVER_LOG')
+            const metadata = JSON.parse(entry.metadataJson!) as Record<string, unknown>
+            expect(metadata.fileName).toBe('cover.png')
+            expect(metadata.mimeType).toBe('image/png')
+            expect(metadata.origin).toBe('https://blog.example.com')
+            expect(metadata.profile).toBe('my-blog')
+            expect(metadata.publicationId).toBe(fixture.publicationId)
+            expect(typeof metadata.bytes).toBe('number')
+            expect(metadata.bytes).toBeGreaterThan(0)
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+})

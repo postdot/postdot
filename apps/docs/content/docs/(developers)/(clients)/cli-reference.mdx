@@ -376,8 +376,10 @@ server.
 When the Labs feature `assistant-browser` is on, `postdot channels assistant-instruction
 --channel <id>` reads the instruction the Assistant follows when a manual publication on that
 channel is due, and `channels set-assistant-instruction --channel <id> --instruction <text>
---browser-session <name>` saves it. An empty `--instruction` removes it. Saving an
-instruction with an API key needs `publication:dispatch`.
+--browser-session <name>` saves it. Pass `--autonomy-mode confirm` (the default, pauses for
+approval before final submit) or `--autonomy-mode autonomous` with optional repeatable
+`--allowed-domain <hostname>` flags. An empty `--instruction` removes it. Saving an instruction
+with an API key needs `publication:dispatch`.
 
 ## Inspect and schedule
 

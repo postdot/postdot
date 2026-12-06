@@ -1,7 +1,9 @@
 // cspell:ignore domcontentloaded
 import { timingSafeEqual } from 'node:crypto'
+import { mkdtemp, open as openFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { networkInterfaces } from 'node:os'
+import { networkInterfaces, tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
@@ -15,7 +17,18 @@ import {
 import { startProxy } from './proxy.mjs'
 
 const maxCommandTimeoutMs = 60_000
-const mutatingActions = new Set(['open', 'click', 'type', 'press', 'upload', 'take', 'release'])
+const maxUploadBytes = 10 * 1024 * 1024
+const maxUploadMetaBytes = 8192
+const mutatingActions = new Set([
+    'open',
+    'click',
+    'submit',
+    'type',
+    'press',
+    'upload',
+    'take',
+    'release',
+])
 const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
 const leaseTokenPattern = /^[a-f0-9]{16,128}$/
 
@@ -53,11 +66,67 @@ function boundedTimeout(remainingMs, fallbackMs) {
     return Math.max(1, Math.min(remaining, fallbackMs))
 }
 
+function hostMatchesAllowedDomains(urlString, allowedDomains) {
+    if (!Array.isArray(allowedDomains) || allowedDomains.length === 0) return true
+    let parsed
+    try {
+        parsed = new URL(urlString)
+    } catch {
+        return false
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '')
+    if (!host) return false
+    for (const raw of allowedDomains) {
+        if (typeof raw !== 'string') continue
+        const allowed = raw.trim().toLowerCase().replace(/\.+$/, '')
+        if (!allowed) continue
+        if (host === allowed || host.endsWith(`.${allowed}`)) return true
+    }
+    return false
+}
+
+function normalizeAllowedDomainsInput(value) {
+    if (value === undefined) return undefined
+    if (!Array.isArray(value) || value.length > 20) {
+        throw new RequestError(400, 'Invalid allowed domains')
+    }
+    const domains = []
+    for (const item of value) {
+        if (typeof item !== 'string' || item.length === 0 || item.length > 253) {
+            throw new RequestError(400, 'Invalid allowed domains')
+        }
+        domains.push(item.trim().toLowerCase().replace(/\.+$/, ''))
+    }
+    return domains
+}
+
+function sanitizeUploadFileName(value) {
+    const raw = text(value, 255)
+    const clean = raw
+        .replace(/[/\\]/g, '_')
+        .replace(/\.\./g, '_')
+        .replace(/[^\p{L}\p{N}_. -]/gu, '_')
+        .trim()
+        .slice(0, 120)
+    return clean && clean !== '.' && clean !== '..' ? clean : 'media'
+}
+
 const operations = {
     async open(page, input, { remainingMs } = {}) {
         const url = new URL(text(input.url))
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
             throw new Error('Use an HTTP or HTTPS address without credentials')
+        }
+        if (
+            input.allowedDomains?.length > 0 &&
+            !hostMatchesAllowedDomains(url.href, input.allowedDomains)
+        ) {
+            throw new RequestError(
+                403,
+                'This site is outside the allowed domains for this channel.',
+                'DOMAIN_NOT_ALLOWED'
+            )
         }
         await page.goto(url.href, {
             waitUntil: 'domcontentloaded',
@@ -98,6 +167,30 @@ const operations = {
             await page.mouse.click(input.x, input.y)
         }
     },
+    async submit(page, input, { remainingMs } = {}) {
+        const currentUrl = page?.url?.() ?? ''
+        if (
+            input.allowedDomains?.length > 0 &&
+            !hostMatchesAllowedDomains(currentUrl, input.allowedDomains)
+        ) {
+            throw new RequestError(
+                403,
+                'This site is outside the allowed domains for this channel.',
+                'DOMAIN_NOT_ALLOWED'
+            )
+        }
+        if (input.selector !== undefined) {
+            await page.locator(text(input.selector, 500)).click({
+                timeout: boundedTimeout(remainingMs, 7500),
+            })
+        } else {
+            if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
+                throw new Error('Invalid coordinates')
+            }
+            await page.mouse.click(input.x, input.y)
+        }
+        return { submitted: true }
+    },
     async type(page, input) {
         await page.keyboard.insertText(text(input.text, 20_000))
     },
@@ -115,16 +208,6 @@ const operations = {
             timeout: boundedTimeout(remainingMs, 7500),
         })
     },
-    async upload(page, input, { remainingMs } = {}) {
-        await page.locator(text(input.selector, 500)).setInputFiles(
-            {
-                name: text(input.fileName, 255),
-                mimeType: text(input.mimeType, 100),
-                buffer: Buffer.from(text(input.content, 14_000_000), 'base64'),
-            },
-            { timeout: boundedTimeout(remainingMs, 7500) }
-        )
-    },
 }
 
 class RequestError extends Error {
@@ -140,13 +223,64 @@ async function readInput(request) {
     const chunks = []
     for await (const chunk of request) {
         length += chunk.length
-        if (length > 15_000_000) throw new RequestError(413, 'File is too large')
+        if (length > 256 * 1024) throw new RequestError(413, 'Request is too large')
         chunks.push(chunk)
     }
     try {
         return JSON.parse(Buffer.concat(chunks).toString())
     } catch {
         throw new RequestError(400, 'Invalid request')
+    }
+}
+
+function readUploadMeta(request) {
+    const rawHeader = request.headers['x-postdot-browser-meta']
+    if (typeof rawHeader !== 'string' || rawHeader.length === 0 || rawHeader.length > maxUploadMetaBytes) {
+        throw new RequestError(400, 'Missing upload metadata')
+    }
+    try {
+        const parsed = JSON.parse(decodeURIComponent(rawHeader))
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+            throw new RequestError(400, 'Invalid upload metadata')
+        }
+        return parsed
+    } catch (error) {
+        if (error instanceof RequestError) throw error
+        throw new RequestError(400, 'Invalid upload metadata')
+    }
+}
+
+async function createUploadDirectory(uploadTempRoot) {
+    if (uploadTempRoot) {
+        try {
+            return await mkdtemp(join(uploadTempRoot, 'upload-'))
+        } catch {
+            // Fall back to OS temp directory when the container root is absent in unit tests.
+        }
+    }
+    return mkdtemp(join(tmpdir(), 'postdot-browser-upload-'))
+}
+
+async function streamRequestToFile(request, filePath, limitBytes) {
+    let handle
+    let totalBytes = 0
+    try {
+        handle = await openFile(filePath, 'w', 0o600)
+        for await (const chunk of request) {
+            const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+            totalBytes += buffer.length
+            if (totalBytes > limitBytes) {
+                throw new RequestError(413, 'File is too large')
+            }
+            if (buffer.length > 0) {
+                await handle.write(buffer, 0, buffer.length, totalBytes - buffer.length)
+            }
+        }
+        await handle.close()
+        handle = undefined
+        return totalBytes
+    } finally {
+        if (handle) await handle.close().catch(() => {})
     }
 }
 
@@ -166,6 +300,7 @@ export function createBrowserServer({
     profiles,
     now = Date.now,
     control = createProfileControl({ now }),
+    uploadTempRoot = '/run/chromium',
 }) {
     if (!secret || secret.length < 32) {
         throw new Error('Set a browser token of at least 32 characters')
@@ -180,13 +315,16 @@ export function createBrowserServer({
             response.writeHead(401).end()
             return
         }
-        if (request.method !== 'POST' || request.url !== '/command') {
+        const isUpload = request.method === 'POST' && request.url === '/upload'
+        const isCommand = request.method === 'POST' && request.url === '/command'
+        if (!isUpload && !isCommand) {
             response.writeHead(404).end()
             return
         }
 
         const controller = new AbortController()
         let timeoutHandle
+        let uploadDir
         const onClientClose = () => {
             if (!response.writableEnded) {
                 controller.abort(new CommandCancelledError())
@@ -195,19 +333,22 @@ export function createBrowserServer({
         response.once('close', onClientClose)
 
         try {
+            const payload = isUpload ? readUploadMeta(request) : await readInput(request)
             const {
                 id,
                 profileKey,
                 ownerId,
                 timeoutMs,
-                action,
+                action: rawAction,
                 actor,
                 clientId,
                 leaseToken,
                 conversationId,
                 expectedOrigin,
+                allowedDomains: rawAllowedDomains,
                 ...input
-            } = await readInput(request)
+            } = payload
+            const action = isUpload ? 'upload' : rawAction
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
             }
@@ -215,6 +356,9 @@ export function createBrowserServer({
                 throw new RequestError(400, 'Invalid browser session owner')
             }
             if (!['studio', 'assistant'].includes(actor)) {
+                throw new RequestError(400, 'Invalid browser actor')
+            }
+            if (isUpload && actor !== 'assistant') {
                 throw new RequestError(400, 'Invalid browser actor')
             }
             if (
@@ -241,6 +385,10 @@ export function createBrowserServer({
             ) {
                 throw new RequestError(400, 'Invalid expected origin')
             }
+            const allowedDomains = normalizeAllowedDomainsInput(rawAllowedDomains)
+            if (allowedDomains !== undefined) {
+                input.allowedDomains = allowedDomains
+            }
 
             let deadlineMs
             if (timeoutMs !== undefined) {
@@ -257,6 +405,76 @@ export function createBrowserServer({
                     }, effectiveTimeoutMs)
                     timeoutHandle.unref?.()
                 }
+            }
+
+            if (isUpload) {
+                const selector = text(input.selector, 500)
+                const safeFileName = sanitizeUploadFileName(input.fileName)
+                control.assertAssistantAction(id, { conversationId })
+                uploadDir = await createUploadDirectory(uploadTempRoot)
+                const tempFilePath = join(uploadDir, safeFileName)
+                const bytes = await streamRequestToFile(request, tempFilePath, maxUploadBytes)
+
+                const result = await profiles.run(
+                    id,
+                    Buffer.from(profileKey, 'hex'),
+                    async (profile, context) => {
+                        control.assertAssistantAction(id, { conversationId })
+                        try {
+                            const page = await profile.getPage()
+                            const currentUrl = page?.url?.() ?? ''
+                            if (
+                                allowedDomains?.length > 0 &&
+                                !hostMatchesAllowedDomains(currentUrl, allowedDomains)
+                            ) {
+                                throw new RequestError(
+                                    403,
+                                    'This site is outside the allowed domains for this channel.',
+                                    'DOMAIN_NOT_ALLOWED'
+                                )
+                            }
+                            await page.locator(selector).setInputFiles(tempFilePath, {
+                                timeout: boundedTimeout(context.remainingMs, 7500),
+                            })
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            const state = control.describe(id, {
+                                clientId,
+                                leaseToken,
+                                conversationId,
+                            })
+                            return {
+                                uploaded: true,
+                                fileName: safeFileName,
+                                bytes,
+                                ...pageInfo,
+                                taken: state.state === 'taken' && state.ownedByCaller,
+                                control: state,
+                            }
+                        } catch (error) {
+                            if (error instanceof RequestError || error instanceof ControlConflictError) {
+                                throw error
+                            }
+                            if (controller.signal.aborted) {
+                                throw controller.signal.reason instanceof Error
+                                    ? controller.signal.reason
+                                    : new CommandCancelledError()
+                            }
+                            if (!profile.isAlive()) throw error
+                            throw new RequestError(422, 'The browser could not complete this action')
+                        }
+                    },
+                    {
+                        ownerId,
+                        signal: controller.signal,
+                        deadlineMs,
+                        mutates: true,
+                        checkpoint: false,
+                    }
+                )
+                if (!response.writableEnded) {
+                    response.end(JSON.stringify(result))
+                }
+                return
             }
 
             if (actor === 'studio' && action === 'delete') {
@@ -336,13 +554,19 @@ export function createBrowserServer({
 
                     try {
                         const page = await profile.getPage()
-                        if (actor === 'studio' && action === 'click' && expectedOrigin !== undefined) {
+                        if (
+                            expectedOrigin !== undefined &&
+                            ((actor === 'studio' && action === 'click') ||
+                                (actor === 'assistant' && action === 'submit'))
+                        ) {
                             const currentOrigin = describePageOrigin(page?.url?.()).origin
                             if (currentOrigin !== expectedOrigin) {
                                 throw new ControlConflictError(
                                     409,
-                                    'The page changed site before your click landed.',
-                                    'STALE_CLICK'
+                                    action === 'submit'
+                                        ? 'The page moved to another site after approval.'
+                                        : 'The page changed site before your click landed.',
+                                    action === 'submit' ? 'ORIGIN_CHANGED' : 'STALE_CLICK'
                                 )
                             }
                         }
@@ -360,7 +584,9 @@ export function createBrowserServer({
                             control: state,
                         }
                     } catch (error) {
-                        if (error instanceof ControlConflictError) throw error
+                        if (error instanceof RequestError || error instanceof ControlConflictError) {
+                            throw error
+                        }
                         if (controller.signal.aborted) {
                             throw controller.signal.reason instanceof Error
                                 ? controller.signal.reason
@@ -399,6 +625,9 @@ export function createBrowserServer({
         } finally {
             if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
             response.off('close', onClientClose)
+            if (uploadDir) {
+                await rm(uploadDir, { recursive: true, force: true }).catch(() => {})
+            }
         }
     })
 }
