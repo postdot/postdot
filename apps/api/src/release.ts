@@ -5,6 +5,17 @@ export interface ReleaseInfo {
     readonly revision: string | null
 }
 
+const RELEASE_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/
+const EDGE_VERSION_PATTERN = /^edge-[a-f0-9]{7,40}$/
+const REVISION_PATTERN = /^[a-f0-9]{40}$/
+
+function isValidBuildVersion(version: unknown): version is string {
+    return (
+        typeof version === 'string' &&
+        (RELEASE_VERSION_PATTERN.test(version) || EDGE_VERSION_PATTERN.test(version))
+    )
+}
+
 // Packaged beside postdot.js; runtime environment variables cannot change identity.
 export function readReleaseInfo(
     filename: URL = new URL('./release.json', import.meta.url)
@@ -14,11 +25,8 @@ export function readReleaseInfo(
     if (!value || typeof value !== 'object') throw new Error('Invalid packaged release metadata')
     const { version, revision } = value as Record<string, unknown>
     if (
-        !(
-            version === null ||
-            (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version))
-        ) ||
-        !(revision === null || (typeof revision === 'string' && /^[a-f0-9]{40}$/.test(revision)))
+        !(version === null || isValidBuildVersion(version)) ||
+        !(revision === null || (typeof revision === 'string' && REVISION_PATTERN.test(revision)))
     ) {
         throw new Error('Invalid packaged release metadata')
     }

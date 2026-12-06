@@ -9,6 +9,7 @@ import { createPostdotClient } from '@postdot/client'
 import { result } from '../packages/cli/src/context'
 import { qualifyPublications, qualifyUncertainWrite } from './cli-publication-acceptance'
 import type { CliQualificationFixture } from './cli-qualification-fixture'
+import { isNpmVersionPublished, resolveCliPackageSource } from './cli-qualification-package'
 
 // This acceptance tool owns its temporary installation, server and database.
 // It exercises the actual npm artifact and executable, not a source-only import.
@@ -69,6 +70,20 @@ async function child(
 }
 
 try {
+    const cliManifest = (await Bun.file(join(root, 'integrations/cli/package.json')).json()) as {
+        version?: unknown
+    }
+    assert.equal(
+        typeof cliManifest.version,
+        'string',
+        'integrations/cli/package.json must declare a version'
+    )
+    const packageSource = await resolveCliPackageSource({
+        released,
+        packageSpec,
+        manifestVersion: cliManifest.version as string,
+        isVersionPublished: isNpmVersionPublished,
+    })
     server = released
         ? await (
               await import('./cli-qualification-container')
@@ -77,7 +92,7 @@ try {
               await import('./cli-qualification-source')
           ).createSourceCliFixture(directory, clock)
     let installSpec = packageSpec
-    if (!released) {
+    if (packageSource.kind === 'local-tarball') {
         await child([process.execPath, 'run', '--cwd', 'packages/cli', 'build'], root)
         if (standalone)
             await child(
@@ -112,9 +127,13 @@ try {
         join(installed, 'node_modules/@postdot/cli/package.json')
     ).json()
     assert.equal(identity.name, '@postdot/cli')
-    if (released) assert.equal(identity.version, packageSpec.slice('@postdot/cli@'.length))
+    if (released) assert.equal(identity.version, packageSource.version)
+    const packageOrigin =
+        packageSource.kind === 'local-tarball' && packageSource.reason === 'pending-npm-release'
+            ? ' (local tarball, pending npm publication)'
+            : ''
     console.log(
-        `Installed ${identity.name}@${identity.version}; ${released ? 'published container' : 'checkout source'} server`
+        `Installed ${identity.name}@${identity.version}${packageOrigin}; ${released ? 'published container' : 'checkout source'} server`
     )
     const native = join(directory, process.platform === 'win32' ? 'postdot.exe' : 'postdot')
     if (standalone)

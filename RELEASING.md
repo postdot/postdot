@@ -31,9 +31,13 @@ Everything for a release lands in one pull request from `release/<version>`:
    agent dispatches "Publish container release" with a repository admin's credentials, and
    the workflow publishes that head.
 5. `bun run release:pins` fills in the digest and points every pin at the new release,
-   in the same pull request.
+   in the same pull request. While the new `@postdot/cli` version is still unpublished on
+   npm, released CLI qualification packs and tests the local tarball of that matching
+   manifest version against the published container image so the `npm packages` check
+   stays green.
 6. Merge with a merge commit (never squash, the tag must stay on `main`). The push to
-   `main` publishes the npm packages.
+   `main` publishes the npm packages, after which released CLI qualification installs from
+   npm.
 
 [#167]: https://github.com/postdot/postdot/issues/167
 
