@@ -164,7 +164,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required to manage provider applications',
+                                'Only installation administrators can manage provider applications',
                         },
                     })
                 }
@@ -199,7 +199,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required to manage provider applications',
+                                'Only installation administrators can manage provider applications',
                         },
                     })
                 }
@@ -260,7 +260,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required to manage provider applications',
+                                'Only installation administrators can manage provider applications',
                         },
                     })
                 }
@@ -322,7 +322,7 @@ export function registerProviderApplicationRoutes<const Routes extends Record<st
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required to manage provider applications',
+                                'Only installation administrators can manage provider applications',
                         },
                     })
                 }

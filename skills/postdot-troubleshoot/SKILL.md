@@ -9,7 +9,7 @@ metadata:
 
 # Troubleshoot Postdot
 
-Start from the observed action and expected result. Identify the instance,
+Start from the observed action and expected result. Identify the installation,
 application version/digest, affected project/publication and timestamp/timezone.
 Use access already authorized for this investigation. Investigation does not
 imply permission to restore data, resend a social post or deploy modified code.

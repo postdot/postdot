@@ -76,7 +76,7 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                             Available
                         </span>
                         <h3>MCP</h3>
-                        <p>Connect your agent to your instance.</p>
+                        <p>Connect your agent to your installation.</p>
                     </div>
                     <motion.div
                         className="usage-mcp-mark"

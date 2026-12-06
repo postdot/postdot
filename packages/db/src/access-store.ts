@@ -1473,7 +1473,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             const actorUserId = requireNonBlank(input.actorUserId, 'actorUserId')
             const userId = requireNonBlank(input.userId, 'userId')
             if (input.role === undefined && input.state === undefined) {
-                throw new Error('At least one instance membership field must be provided')
+                throw new Error('At least one installation membership field must be provided')
             }
 
             const existing = await loadInstanceMembershipStatement.get(userId)
@@ -1514,7 +1514,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             if (update.changes !== 1) return { kind: 'not_found' }
 
             const membership = await loadInstanceMembershipStatement.get(userId)
-            if (membership === null) throw new Error('The instance membership was not persisted')
+            if (membership === null)
+                throw new Error('The installation membership was not persisted')
             return { kind: 'updated', membership: toInstanceMembership(membership) }
         }
     )
@@ -1608,7 +1609,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
     return {
         async getInstanceState(): Promise<AccessInstanceStateRecord> {
             const row = await loadInstanceStateStatement.get()
-            if (row === null) throw new Error('The Postdot instance state row is missing')
+            if (row === null) throw new Error('The Postdot installation state row is missing')
             return toInstanceState(row)
         },
 
@@ -1821,7 +1822,7 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                 }
                 const membership = await loadInstanceMembershipStatement.get(userId)
                 if (membership === null) {
-                    throw new Error('The instance membership was not persisted')
+                    throw new Error('The installation membership was not persisted')
                 }
                 return toInstanceMembership(membership)
             }, 'immediate')

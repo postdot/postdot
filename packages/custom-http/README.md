@@ -72,7 +72,7 @@ included in Postdot envelopes, mapped content, errors, or logs.
 
 Public HTTPS endpoints are allowed by default. Public plain HTTP, private
 addresses, infrastructure metadata addresses, redirects, URL credentials, and
-non-HTTP schemes are rejected. An instance operator may explicitly allow an exact
+non-HTTP schemes are rejected. An installation operator may explicitly allow an exact
 private hostname or a bounded private CIDR with a port and scheme. DNS is resolved
 and checked for every attempt, and the validated address is pinned for the
 request.

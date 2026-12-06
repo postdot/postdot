@@ -94,7 +94,9 @@ export const createWebhookBody = Type.Object({
         minLength: 1,
         maxLength: 2048,
         description:
-            'Destination HTTPS URL for webhook deliveries. Private, loopback, and link-local destinations are rejected unless explicitly permitted by instance network policy.',
+            'Destination HTTPS URL for webhook deliveries. Private, loopback, and link-local ' +
+            'destinations are rejected unless explicitly permitted by installation network ' +
+            'policy.',
     }),
     events: Type.Array(webhookEventTypeSchema, {
         minItems: 1,
@@ -109,7 +111,8 @@ export const updateWebhookBody = Type.Object(
                 minLength: 1,
                 maxLength: 2048,
                 description:
-                    'Replacement destination HTTPS URL validated against instance network policy.',
+                    'Replacement destination HTTPS URL validated against installation network ' +
+                    'policy.',
             })
         ),
         events: Type.Optional(

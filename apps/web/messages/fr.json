@@ -1317,7 +1317,7 @@
     "api_keys_action_manage_webhooks": "Gérer les webhooks du projet",
     "api_keys_action_manage_workspaces": "Créer et administrer des espaces de travail",
     "api_keys_action_manage_api_keys": "Gérer vos propres clés API",
-    "api_keys_action_administer_instance": "Administrer les utilisateurs, réglages et apps de l’instance",
+    "api_keys_action_administer_instance": "Gérer les membres, réglages et apps de l’installation",
     "api_keys_actions_project_group": "Projets et publication",
     "api_keys_actions_admin_group": "Administration et clés",
     "api_keys_admin_role_required": "Nécessite le rôle d’administrateur de l’installation",

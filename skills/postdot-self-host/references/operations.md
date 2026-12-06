@@ -39,7 +39,7 @@ docker compose up -d --no-build --wait
 ```
 
 Restore enables recovery hold. Login and reads work; mutations and delivery are
-held. `/ready` can succeed with `checks.recovery: held`. An authorized instance
+held. `/ready` can succeed with `checks.recovery: held`. An authorized installation
 administrator must inspect recovered state and explicitly resume it in Studio's
 Administration page, or via an All-projects API key with `instance:admin`
 (`postdot settings recovery resume` or MCP `resume_after_restore`).

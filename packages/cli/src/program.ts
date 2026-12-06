@@ -27,7 +27,7 @@ export function createProgram({
 } = {}) {
     const program = new Command()
         .name('postdot')
-        .description('Operate a remote Postdot instance.')
+        .description('Operate a remote Postdot installation.')
         .version(manifest.version)
         .option('--base-url <origin>', 'Postdot server origin (or POSTDOT_URL)')
         .option('--profile <name>', 'Saved connection profile (or POSTDOT_PROFILE)')

@@ -75,7 +75,15 @@ export async function handleMcpMessage(
                 capabilities: { tools: { listChanged: false } },
                 serverInfo: { name: 'postdot', title: 'Postdot', version: context.serverVersion },
                 instructions:
-                    'Postdot publishes to social destinations and administers workspaces, access, and API keys. Tools act as the API key owner within the key’s projects and capabilities. Read before writing; calls that can change delivery, access, API keys, workspaces, or instance settings need confirm:true after the user agrees. Before drafting, read get_project_guidelines and, when available, list_assistant_memories for the project. The current request takes precedence over both. Project guidelines take precedence for project content and personal preferences apply to how you work with the person. Neither grants permission to act.',
+                    'Postdot publishes to social destinations and administers workspaces, ' +
+                    'access, and API keys. Tools act as the API key owner within the key’s ' +
+                    'projects and capabilities. Read before writing; calls that can change ' +
+                    'delivery, access, API keys, workspaces, or installation settings need ' +
+                    'confirm:true after the user agrees. Before drafting, read ' +
+                    'get_project_guidelines and, when available, list_assistant_memories for the ' +
+                    'project. The current request takes precedence over both. Project guidelines ' +
+                    'take precedence for project content and personal preferences apply to how ' +
+                    'you work with the person. Neither grants permission to act.',
             })
         }
         case 'ping':
@@ -118,7 +126,9 @@ async function callTool(id: JsonRpcId, params: Json, context: McpServerContext):
         return success(
             id,
             toolResult(
-                `Nothing was changed. ${tool.name} can change publishing delivery, access, API keys, workspaces, connections, or instance settings. Ask the user to confirm, then call again with confirm:true.`,
+                `Nothing was changed. ${tool.name} can change publishing delivery, ` +
+                    'access, API keys, workspaces, connections, or installation settings. ' +
+                    'Ask the user to confirm, then call again with confirm:true.',
                 true
             )
         )

@@ -1354,7 +1354,7 @@ function mediaUnavailableError() {
     return {
         error: {
             code: 'media_unavailable',
-            message: 'Media storage is not configured for this instance',
+            message: 'Media storage is not configured for this installation',
         },
     } as const
 }

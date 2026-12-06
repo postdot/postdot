@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
+# cspell:ignore newurl
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -71,7 +72,7 @@ def main():
         or "\\" in decoded
         or any(c.isspace() for c in args.path)
     ):
-        parser.error("path must be an instance-relative project or workspace API route")
+        parser.error("path must be an installation-relative project or workspace API route")
     if args.method == "GET" and args.input:
         parser.error("GET does not accept a request body")
     data = None

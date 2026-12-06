@@ -6,7 +6,7 @@ Manage your Postdot publications from the terminal.
 [Install Postdot](https://postdot.app/docs/installation/) ·
 [Report an issue](https://github.com/postdot/postdot/issues)
 
-Start with [installation](#install), [connect your instance](#connect-to-an-instance)
+Start with [installation](#install), [connect your installation](#connect-to-an-installation)
 and [create a draft](#create-a-draft). For scripts, see [automation](#run-in-automation).
 
 ## Install
@@ -24,9 +24,9 @@ With Bun, run the same package explicitly through Bun:
 bunx --bun --package @postdot/cli postdot --help
 ```
 
-## Connect to an instance
+## Connect to an installation
 
-Create an API key in your instance's Studio. Give it read access to the project
+Create an API key in your installation's Studio. Give it read access to the project
 and permission to perform the operations you need. Add a server profile and an
 optional default project:
 
@@ -46,7 +46,7 @@ unencrypted file with user-only permissions. Persistent key storage is currently
 implemented for POSIX systems; on Windows, use `POSTDOT_API_KEY` until credential
 storage has been qualified there.
 
-## Use multiple instances
+## Use multiple installations
 
 ```sh
 postdot config add staging --url https://staging.example.com

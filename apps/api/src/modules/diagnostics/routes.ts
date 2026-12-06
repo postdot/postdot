@@ -60,7 +60,7 @@ export const diagnosticProblemsResponseSchema = Type.Object({
 })
 
 const denied = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 
 export interface DiagnosticsRoutesServices {

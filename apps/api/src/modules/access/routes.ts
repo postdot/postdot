@@ -138,7 +138,7 @@ const acceptedInvitationSchema = Type.Object({
 const forbiddenResponse = () => ({
     error: {
         code: 'forbidden',
-        message: 'An enabled instance administrator is required for access administration',
+        message: 'An enabled installation administrator is required for access administration',
     },
 })
 const insufficientApiKeyPermissionsResponse = () => ({
@@ -150,7 +150,7 @@ const insufficientApiKeyPermissionsResponse = () => ({
 const adminSyncFailedResponse = () => ({
     error: {
         code: 'admin_sync_failed',
-        message: 'The instance membership changed, but Better Auth could not be synchronized',
+        message: 'The installation membership changed, but Better Auth could not be synchronized',
     },
 })
 
@@ -184,7 +184,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'getCurrentInstanceAccess',
-                    summary: 'Get the current user instance access summary',
+                    summary: 'Get the current user’s installation access summary',
                     tags: ['Access'],
                 },
             },
@@ -223,7 +223,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'listAccessMembers',
-                    summary: 'List instance members',
+                    summary: 'List installation members',
                     tags: ['Access'],
                 },
             },
@@ -250,7 +250,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 detail: {
                     operationId: 'createAccessMember',
                     summary:
-                        'Provision an enabled instance member or service account with an optional initial API key',
+                        'Provision an enabled installation member or service account with an ' +
+                        'optional initial API key',
                     tags: ['Access'],
                 },
             },
@@ -424,7 +425,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'updateAccessMember',
-                    summary: 'Update an instance member role or state',
+                    summary: 'Update an installation member role or state',
                     tags: ['Access'],
                 },
             },
@@ -442,7 +443,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 })
                 if (result.kind === 'not_found') {
                     return status(404, {
-                        error: { code: 'not_found', message: 'Instance member not found' },
+                        error: { code: 'not_found', message: 'Installation member not found' },
                     })
                 }
                 if (result.kind === 'last_admin') {
@@ -450,7 +451,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                         error: {
                             code: 'last_admin',
                             message:
-                                'The last enabled instance administrator cannot be demoted or disabled',
+                                'Cannot demote or disable the last enabled installation ' +
+                                'administrator',
                         },
                     })
                 }
@@ -459,7 +461,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                         error: {
                             code: 'self_membership_update',
                             message:
-                                'An instance administrator cannot demote or disable their own membership',
+                                'Installation administrators cannot demote or disable themselves',
                         },
                     })
                 }
@@ -476,7 +478,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     if (nextState === 'disabled') {
                         await serverActions.banUser({
                             userId: params.userId,
-                            banReason: 'Disabled by a Postdot instance administrator',
+                            banReason: 'Disabled by a Postdot installation administrator',
                         })
                     } else {
                         await serverActions.unbanUser({
@@ -507,7 +509,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                         if (previousState === 'disabled') {
                             await serverActions.banUser({
                                 userId: params.userId,
-                                banReason: 'Disabled by a Postdot instance administrator',
+                                banReason: 'Disabled by a Postdot installation administrator',
                             })
                         } else {
                             await serverActions.unbanUser({
@@ -540,8 +542,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'listMemberApiKeys',
-                    summary:
-                        'List API keys owned by an instance member for administration/offboarding',
+                    summary: 'List an installation member’s API keys',
                     tags: ['Access'],
                 },
             },
@@ -557,7 +558,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 }
                 if ((await access.getInstanceMembership(params.userId)) === null) {
                     return status(404, {
-                        error: { code: 'not_found', message: 'Instance member not found' },
+                        error: { code: 'not_found', message: 'Installation member not found' },
                     })
                 }
                 const listed = await serverActions.listUserApiKeys({
@@ -584,7 +585,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'revokeMemberApiKey',
-                    summary: 'Revoke an API key owned by an instance member during offboarding',
+                    summary: 'Revoke an API key owned by an installation member during offboarding',
                     tags: ['Access'],
                 },
             },
@@ -600,7 +601,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 }
                 if ((await access.getInstanceMembership(params.userId)) === null) {
                     return status(404, {
-                        error: { code: 'not_found', message: 'Instance member not found' },
+                        error: { code: 'not_found', message: 'Installation member not found' },
                     })
                 }
                 try {
@@ -628,7 +629,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'listAccessInvitations',
-                    summary: 'List instance invitations',
+                    summary: 'List installation invitations',
                     tags: ['Access'],
                 },
             },
@@ -652,7 +653,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'createAccessInvitation',
-                    summary: 'Create an instance invitation',
+                    summary: 'Create an installation invitation',
                     tags: ['Access'],
                 },
             },
@@ -692,7 +693,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'revokeAccessInvitation',
-                    summary: 'Revoke an instance invitation',
+                    summary: 'Revoke an installation invitation',
                     tags: ['Access'],
                 },
             },
@@ -729,7 +730,7 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                 },
                 detail: {
                     operationId: 'acceptAccessInvitation',
-                    summary: 'Accept an instance invitation for the current user',
+                    summary: 'Accept an installation invitation for the current user',
                     tags: ['Access'],
                     security: sessionSecurity,
                 },

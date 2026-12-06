@@ -311,7 +311,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                 },
                 detail: {
                     operationId: 'createWorkspace',
-                    summary: 'Create a workspace for the Postdot instance',
+                    summary: 'Create a workspace for the Postdot installation',
                     tags: ['Access'],
                 },
             },
@@ -320,7 +320,7 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                     return status(403, {
                         error: {
                             code: 'forbidden',
-                            message: 'An instance administrator role is required',
+                            message: 'An installation administrator role is required',
                         },
                     })
                 }

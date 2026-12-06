@@ -481,7 +481,11 @@ export function registerProjectOperations(program: Command) {
         )
     }
     {
-        const command = commandAt(program, 'categories list', 'List instance project categories.')
+        const command = commandAt(
+            program,
+            'categories list',
+            'List project categories for this installation.'
+        )
         command.option('--include-archived', 'Include archived')
         runOperation<{ includeArchived?: boolean }>(command, 'instance', ({ client, options }) =>
             client.api.categories.get({
@@ -493,7 +497,7 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(
             program,
             'categories create',
-            'Create an instance project category.'
+            'Create an installation project category.'
         )
         command.requiredOption('--name <value>', 'Name')
         runOperation<{ name: string }>(command, 'instance', ({ client, options }) =>
@@ -504,7 +508,7 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(
             program,
             'categories rename',
-            'Rename an instance project category.'
+            'Rename an installation project category.'
         )
         command.requiredOption('--category <value>', 'Category id')
         command.requiredOption('--name <value>', 'Name')
@@ -521,7 +525,7 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(
             program,
             'categories archive',
-            'Archive an instance project category.'
+            'Archive an installation project category.'
         )
         command.requiredOption('--category <value>', 'Category id')
         runOperation<{ category: string }>(command, 'instance', ({ client, options }) =>
@@ -532,7 +536,7 @@ export function registerProjectOperations(program: Command) {
         const command = commandAt(
             program,
             'categories restore',
-            'Restore an archived instance project category.'
+            'Restore an archived installation project category.'
         )
         command.requiredOption('--category <value>', 'Category id')
         runOperation<{ category: string }>(command, 'instance', ({ client, options }) =>

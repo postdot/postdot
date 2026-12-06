@@ -179,7 +179,7 @@ docker rm postdot-notices
 
 Replace `IMAGE_REFERENCE` with the exact local image ID or published digest.
 Choose an unused container name. These commands do not run the application or
-mount an instance database.
+mount an installation database.
 
 ## Additional available upstream notices
 

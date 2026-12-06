@@ -112,7 +112,7 @@ export const alternatives: Alternative[] = [
         otherFit: [
             'Publish to a wider network catalog, including YouTube, TikTok and Pinterest.',
             'Use client preview links and broader account-level analytics.',
-            'Choose a managed Cloud service instead of operating an instance.',
+            'Choose a managed Cloud service instead of operating an installation.',
         ],
         columns: ['Postiz'],
         values: {

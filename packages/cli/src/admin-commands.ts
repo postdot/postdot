@@ -60,7 +60,7 @@ export function registerAdminCommands(program: Command) {
     // --- Instance readiness and token-gated bootstrap ---
     const instance = program
         .command('instance')
-        .description('Inspect installation readiness and bootstrap an unclaimed instance.')
+        .description('Check setup readiness or bootstrap an installation.')
 
     instance
         .command('status')
@@ -77,7 +77,7 @@ export function registerAdminCommands(program: Command) {
 
     instance
         .command('bootstrap')
-        .description('Claim an unclaimed instance and optionally issue an initial API key.')
+        .description('Claim an unclaimed installation and optionally issue an initial API key.')
         .requiredOption('--name <name>', 'Initial administrator display name')
         .requiredOption('--email <email>', 'Initial administrator email address')
         .option('--password <password>', 'Initial administrator password (avoid shared shells)')
@@ -191,25 +191,26 @@ export function registerAdminCommands(program: Command) {
     // --- Access summary, members, invitations ---
     const access = program
         .command('access')
-        .description('Inspect and administer instance membership and invitations.')
+        .description('Inspect and administer installation membership and invitations.')
 
     access
         .command('summary')
-        .description('Inspect the calling user instance membership and admin status.')
+        .description('Check your installation membership and administrator status.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.access.get())
             output(
                 body,
-                `Instance ${body.instance.state}; role=${body.membership?.role ?? 'none'}; admin=${body.isAdmin}.`,
+                `Installation ${body.instance.state}; role=${body.membership?.role ?? 'none'}; ` +
+                    `admin=${body.isAdmin}.`,
                 options
             )
         })
 
-    const accessMembers = access.command('members').description('Manage instance members.')
+    const accessMembers = access.command('members').description('Manage installation members.')
     accessMembers
         .command('list')
-        .description('List instance members.')
+        .description('List installation members.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.access.members.get())
@@ -231,7 +232,7 @@ export function registerAdminCommands(program: Command) {
         )
         .requiredOption('--email <email>', 'Member or service account email address')
         .requiredOption('--name <name>', 'Display name')
-        .addOption(new Option('--role <role>', 'Instance role').choices(['admin', 'member']))
+        .addOption(new Option('--role <role>', 'Installation role').choices(['admin', 'member']))
         .option('--password <password>', 'Optional initial password')
         .option('--password-stdin', 'Read optional initial password from stdin')
         .option('--password-file <path>', 'Read optional initial password from a file')
@@ -308,9 +309,11 @@ export function registerAdminCommands(program: Command) {
         })
     accessMembers
         .command('update')
-        .description('Update an instance member role or enabled state.')
+        .description('Update an installation member role or enabled state.')
         .requiredOption('--user <id>', 'Target user identifier')
-        .addOption(new Option('--role <role>', 'New instance role').choices(['admin', 'member']))
+        .addOption(
+            new Option('--role <role>', 'New installation role').choices(['admin', 'member'])
+        )
         .addOption(
             new Option('--state <state>', 'New account state').choices(['enabled', 'disabled'])
         )
@@ -341,7 +344,7 @@ export function registerAdminCommands(program: Command) {
         })
     accessMembers
         .command('api-keys')
-        .description('List API keys owned by an instance member.')
+        .description('List API keys owned by an installation member.')
         .requiredOption('--user <id>', 'Target user identifier')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { user: string }>()
@@ -357,7 +360,7 @@ export function registerAdminCommands(program: Command) {
         })
     accessMembers
         .command('revoke-key')
-        .description('Revoke an API key belonging to an instance member.')
+        .description('Revoke an API key belonging to an installation member.')
         .requiredOption('--user <id>', 'Target user identifier')
         .requiredOption('--key <id>', 'API key identifier')
         .action(async (_options, command: Command) => {
@@ -373,10 +376,10 @@ export function registerAdminCommands(program: Command) {
 
     const accessInvitations = access
         .command('invitations')
-        .description('Manage instance invitations.')
+        .description('Manage installation invitations.')
     accessInvitations
         .command('list')
-        .description('List instance invitations.')
+        .description('List installation invitations.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.access.invitations.get())
@@ -390,7 +393,7 @@ export function registerAdminCommands(program: Command) {
         })
     accessInvitations
         .command('create')
-        .description('Create an instance invitation.')
+        .description('Create an installation invitation.')
         .requiredOption('--email <email>', 'Invited email address')
         .option(
             '--expires-at <epochMs>',
@@ -415,7 +418,7 @@ export function registerAdminCommands(program: Command) {
         })
     accessInvitations
         .command('revoke')
-        .description('Revoke an instance invitation.')
+        .description('Revoke an installation invitation.')
         .requiredOption('--invitation <id>', 'Invitation identifier')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { invitation: string }>()
@@ -844,7 +847,8 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage installation-level SMTP email, sign-in security, trash retention, media storage, Labs features, single sign-on, recovery, and OAuth provider apps.'
+            'Manage installation-level SMTP email, sign-in security, trash retention, media ' +
+                'storage, Labs features, single sign-on, recovery, and OAuth provider apps.'
         )
 
     const email = settings

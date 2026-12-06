@@ -9,7 +9,7 @@ import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 
 const adminRequired = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 
 export const labsFeatureStateSchema = Type.Object({

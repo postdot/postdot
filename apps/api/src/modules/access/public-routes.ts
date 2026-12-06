@@ -123,7 +123,7 @@ export function createPublicInstanceRoutes(
                 response: { 200: instanceSetupStatusSchema },
                 detail: {
                     operationId: 'getInstanceSetupStatus',
-                    summary: 'Check whether first-run instance setup is available',
+                    summary: 'Check whether first-run installation setup is available',
                     tags: ['System'],
                     security: [],
                 },
@@ -155,8 +155,7 @@ export function createPublicInstanceRoutes(
                 },
                 detail: {
                     operationId: 'bootstrapInstance',
-                    summary:
-                        'Claim the fresh Postdot instance and optionally mint an initial API key',
+                    summary: 'Claim the installation and optionally issue an initial API key',
                     tags: ['System'],
                     security: [],
                 },
@@ -171,8 +170,7 @@ export function createPublicInstanceRoutes(
                         return status(403, {
                             error: {
                                 code: 'invalid_bootstrap_token',
-                                message:
-                                    'A valid bootstrap token is required to initialize this instance',
+                                message: 'A valid bootstrap token is required to set up Postdot',
                             },
                         })
                     }
@@ -183,7 +181,7 @@ export function createPublicInstanceRoutes(
                     return status(409, {
                         error: {
                             code: 'already_claimed',
-                            message: 'This Postdot instance has already been claimed',
+                            message: 'This Postdot installation has already been claimed',
                         },
                     })
                 }
@@ -244,7 +242,7 @@ export function createPublicInstanceRoutes(
                                     stateBeforeSignUp.state !== 'claimable' ||
                                     !(await access.isSignupAllowed())
                                 ) {
-                                    throw new BootstrapConflictError('Instance already claimed')
+                                    throw new BootstrapConflictError('Installation already claimed')
                                 }
 
                                 const signUpResponse = await options.auth.handler(
@@ -305,7 +303,7 @@ export function createPublicInstanceRoutes(
                                     claimedState.claimedAt === null
                                 ) {
                                     throw new BootstrapConflictError(
-                                        'Instance claim was not confirmed'
+                                        'Installation claim was not confirmed'
                                     )
                                 }
 
@@ -378,7 +376,7 @@ export function createPublicInstanceRoutes(
                         return status(409, {
                             error: {
                                 code: 'already_claimed',
-                                message: 'This Postdot instance has already been claimed',
+                                message: 'This Postdot installation has already been claimed',
                             },
                         })
                     }
@@ -404,7 +402,7 @@ export function createPublicInstanceRoutes(
                 },
                 detail: {
                     operationId: 'getAccessInvitationPreview',
-                    summary: 'Preview a public instance invitation',
+                    summary: 'Preview a public installation invitation',
                     tags: ['Access'],
                     security: [],
                 },

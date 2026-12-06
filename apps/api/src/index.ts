@@ -969,9 +969,13 @@ async function startServerWithRuntimeLock(
             if (failures.length) throw new AggregateError(failures, 'Coordination recovery failed')
         },
     })
+    const topologyLabel =
+        server.topology.instances === 'single'
+            ? 'single server process'
+            : 'several server processes (leader-elected runtimes)'
     console.info(
         `[postdot-topology] ${server.topology.engine} database, ${server.topology.media} media, ` +
-            `${server.topology.instances === 'single' ? 'single instance' : 'several instances (leader-elected runtimes)'}`
+            `${topologyLabel}`
     )
     if (coordination.mode === 'single') {
         // One server: it leads at once, and runtimes start before serving.
@@ -993,7 +997,7 @@ async function startServerWithRuntimeLock(
         // Several servers: every one serves; the elected leader runs the runtimes.
         coordination.lead({
             acquired: () => {
-                console.info('[postdot-topology] this instance now leads the background runtimes')
+                console.info('[postdot-topology] this server now leads the background runtimes')
                 assistantLeadership?.acquired()
                 void (async () => {
                     if (shutdownRequested()) return
