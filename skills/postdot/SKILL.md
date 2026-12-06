@@ -15,7 +15,7 @@ publisher. Discover the actual destination contract before preparing content.
 
 ## Connect and discover
 
-Use the user-selected instance, project and API key. Never send a key to an
+Use the user-selected installation, project and API key. Never send a key to an
 assumed cloud service. Read [API access](references/api.md) for the bundled
 standard-library HTTP helper and endpoint examples. Python 3 is sufficient; a
 Postdot development checkout and Bun are not required.

@@ -52,7 +52,7 @@ and historical actors:
 bun apps/api/src/index.ts account recover-password --database ./postdot.sqlite
 ```
 
-Run the command with Postdot stopped. It does not create users or change instance
+Run the command with Postdot stopped. It does not create users or change installation
 roles. The generated backup is stored in an owner-only directory beside the
 database, with owner-only file permissions; retain or remove it according to the
 deployment's backup policy.

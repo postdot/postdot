@@ -217,7 +217,8 @@ export async function runCli(
             const body = await typedCall(client.api.access.get())
             write(
                 body,
-                `Instance ${body.instance.state}; role=${body.membership?.role ?? 'none'}; admin=${body.isAdmin}.`
+                `Installation ${body.instance.state}; role=${body.membership?.role ?? 'none'}; ` +
+                    `admin=${body.isAdmin}.`
             )
             return
         }
@@ -1483,8 +1484,8 @@ Resources:
   instance bootstrap --name <name> --email <email> (--password-stdin|--password-file <path>|--password <pw>)
     [--bootstrap-token <token>|--bootstrap-token-stdin|--bootstrap-token-file <path>]
     [--issue-api-key] [--api-key-name <name>] [--projects <ids>] [--actions <caps>] [--expires-at <epoch-ms>]
-  access summary                     Inspect instance membership and admin status
-  access members list                List instance members
+  access summary                     Inspect installation membership and admin status
+  access members list                List installation members
   access members create --email <email> --name <name> [--role admin|member]
     [--password <pw>|--password-stdin|--password-file <path>] [--no-default-workspace]
     [--issue-api-key] [--api-key-name <name>] [--projects <ids>] [--actions <caps>] [--expires-at <epoch-ms>]

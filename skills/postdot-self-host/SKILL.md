@@ -31,7 +31,7 @@ bundled preparation script only in a new dedicated deployment directory. Resolve
 
 - The bundled setup uses one application process with persistent SQLite/media on
   a local filesystem supporting SQLite locks. Do not share that SQLite database
-  between running instances. For PostgreSQL and coordinated instances, follow
+  between running servers. For PostgreSQL and coordinated servers, follow
   [PostgreSQL operations](https://postdot.app/docs/postgresql).
 - Bind to loopback behind the selected HTTPS proxy. Set the two application
   origins to the same public HTTPS origin. A proxy container needs an explicit
@@ -42,7 +42,7 @@ bundled preparation script only in a new dedicated deployment directory. Resolve
   Diagnostics. For PostgreSQL and S3, match the conversation requirements to the
   installed version in [operations](references/operations.md#assistant-conversations).
 - The first account becomes administrator. Complete that setup over a protected
-  connection before exposing an unclaimed instance. Ask the user to complete
+  connection before exposing an unclaimed installation. Ask the user to complete
   identity/provider sign-in when the agent lacks an authorized session.
 - Record the exact image digest, architecture, data location, configured origin,
   backup location and checks performed. Keep secret values out of the handoff.

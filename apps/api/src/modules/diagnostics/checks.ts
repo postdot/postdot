@@ -335,7 +335,7 @@ function summarizeRuntimes(checks: ReadinessChecks): DiagnosticCheckResult {
         return {
             id: 'runtimes',
             status: 'ok',
-            summary: 'This instance is a follower; the leader runs background workers.',
+            summary: 'This server is a follower. The leader runs background workers.',
             detail,
         }
     }

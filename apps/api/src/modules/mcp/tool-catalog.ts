@@ -63,21 +63,22 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'updateAccessMember',
         confirm: true,
-        guidance: 'Updates an instance member role or enabled status.',
+        guidance: 'Updates an installation member role or enabled status.',
     },
     { operationId: 'listMemberApiKeys' },
     {
         operationId: 'revokeMemberApiKey',
         destructive: true,
         confirm: true,
-        guidance: 'Immediately revokes an instance member API key.',
+        guidance: 'Immediately revokes an installation member API key.',
     },
     { operationId: 'listAccessInvitations' },
     {
         operationId: 'createAccessInvitation',
         confirm: true,
         guidance:
-            'Creates an instance invitation whose returned token grants account registration and appears in tool output.',
+            'Creates an installation invitation whose returned token grants account registration ' +
+            'and appears in tool output.',
     },
     { operationId: 'revokeAccessInvitation', destructive: true, confirm: true },
     { operationId: 'listUserApiKeys' },
@@ -99,7 +100,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'saveEmailSettings',
         confirm: true,
-        guidance: 'Updates instance SMTP host, sender, and credentials.',
+        guidance: 'Updates installation SMTP host, sender, and credentials.',
     },
     { operationId: 'testEmailSettings', openWorld: true, confirm: true },
     { operationId: 'getSecuritySettings' },
@@ -107,7 +108,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'saveSecuritySettings',
         confirm: true,
         guidance:
-            'Updates instance sign-in security policy, including whether two-factor authentication is required for everyone.',
+            'Updates installation sign-in security policy, including whether two-factor ' +
+            'authentication is required for everyone.',
     },
     { operationId: 'getTrashSettings' },
     {

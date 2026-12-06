@@ -11,7 +11,7 @@ import {
 } from './oidc-settings'
 
 const denied = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 const unavailable = {
     error: { code: 'unavailable', message: 'Single sign-on configuration is unavailable' },

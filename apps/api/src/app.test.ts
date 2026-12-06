@@ -3268,7 +3268,7 @@ describe('Postdot API', () => {
             expect(await response.json()).toEqual({
                 error: {
                     code: 'media_unavailable',
-                    message: 'Media storage is not configured for this instance',
+                    message: 'Media storage is not configured for this installation',
                 },
             })
         } finally {

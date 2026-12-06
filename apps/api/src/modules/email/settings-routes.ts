@@ -32,7 +32,7 @@ const emailTestFailure = Type.Object({
 })
 
 const denied = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 const unavailable = {
     error: { code: 'unavailable', message: 'Email configuration is unavailable' },

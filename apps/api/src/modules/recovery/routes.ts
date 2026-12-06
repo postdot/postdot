@@ -18,7 +18,7 @@ const recoverySchema = Type.Object({
     ]),
 })
 const denied = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 
 export function registerRecoveryRoutes<const Routes extends Record<string, unknown>>(

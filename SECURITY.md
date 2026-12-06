@@ -39,18 +39,18 @@ Out of scope:
 
 - vulnerabilities in third-party services or dependencies themselves (please report
   them upstream, and tell me if our use of them makes them exploitable);
-- deployments that go against the documentation, such as exposing an instance
+- deployments that go against the documentation, such as exposing an installation
   without TLS or sharing its secrets;
 - social engineering, denial of service by sheer volume, and anything that needs
   physical access or an already compromised host.
 
 ## Testing
 
-Please test against your own instance and avoid other people's data. The website at
+Please test against your own installation and avoid other people's data. The website at
 postdot.app is static; its feedback form writes public GitHub discussions, so please
 do not test it with automated requests.
 
-## Running an instance
+## Running an installation
 
 Operators are responsible for their own secrets, updates and backups. The
 [self-hosting guide](<apps/docs/content/docs/(self-hosting)/(deployment)/installation.mdx>) describes the supported setup

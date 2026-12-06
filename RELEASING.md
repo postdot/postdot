@@ -9,7 +9,7 @@ each step and which steps need the owner.
 ## When to release
 
 Release a batch, not a fix. A release is cut when `main` holds enough to be worth testing
-on a real instance, and an instance gets time to be tested before the next one replaces
+on a real installation, and an installation gets time to be tested before the next one replaces
 it. A security fix is the exception.
 
 ## One pull request

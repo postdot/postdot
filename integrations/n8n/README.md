@@ -14,7 +14,7 @@ use Studio to add media, schedule and publish.
 
 ## Install
 
-You need a running Postdot instance that n8n can reach and permission to install community nodes in n8n.
+You need a Postdot installation that n8n can reach and permission to install community nodes.
 
 1. In n8n, open **Settings > Community Nodes** and select **Install**.
 2. Enter `@postdot/n8n-nodes-postdot` as the package name.
@@ -24,7 +24,7 @@ Add a node to your workflow and search for **Postdot**.
 
 For Docker, queue mode or installations managed from the command line, see [n8n's manual installation guide](https://docs.n8n.io/integrations/community-nodes/installation/manual-install/). Use `@postdot/n8n-nodes-postdot` as the package name and keep the installation in n8n's persistent user directory.
 
-## Connect your Postdot instance
+## Connect your Postdot installation
 
 In Postdot Studio, open **Settings > API keys**. Create a key limited to the project you want to use, with these actions:
 
@@ -35,7 +35,7 @@ In n8n, create a **Postdot API** credential and fill in:
 
 | Field | Value |
 | --- | --- |
-| **Postdot URL** | Your instance address, such as `https://postdot.example`, without `/api` or another path. |
+| **Postdot URL** | Installation origin, such as `https://postdot.example`, without a path. |
 | **API Key** | The secret from the Postdot API key you just created. |
 
 Save and test the credential. The test lists accessible projects. Store your API key in the credential so it stays out of workflow parameters and exports.

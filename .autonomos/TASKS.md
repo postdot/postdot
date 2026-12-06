@@ -20,6 +20,8 @@
 
 - [x] **[I18N-209]** Serialize Paraglide catalog generation `Priority: 🟠` `Complexity: S` #209
 
+- [x] **[API-214]** Use installation wording in Postdot `Priority: 🔵` `Complexity: S`
+
 ## Current direction
 
 The current published image is `0.2.0` (`87a3982b`, RELEASE-994), the first release

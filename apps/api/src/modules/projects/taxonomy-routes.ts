@@ -46,7 +46,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 },
                 detail: {
                     operationId: 'listProjectCategories',
-                    summary: 'List instance project categories',
+                    summary: 'List installation project categories',
                     tags: ['Taxonomy'],
                 },
             },
@@ -71,7 +71,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 },
                 detail: {
                     operationId: 'createProjectCategory',
-                    summary: 'Create an instance project category',
+                    summary: 'Create an installation project category',
                     tags: ['Taxonomy'],
                 },
             },
@@ -81,7 +81,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required for project category administration',
+                                'Only installation administrators can manage project categories',
                         },
                     })
                 }
@@ -105,7 +105,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 },
                 detail: {
                     operationId: 'renameProjectCategory',
-                    summary: 'Rename an instance project category',
+                    summary: 'Rename an installation project category',
                     tags: ['Taxonomy'],
                 },
             },
@@ -115,7 +115,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required for project category administration',
+                                'Only installation administrators can manage project categories',
                         },
                     })
                 }
@@ -146,7 +146,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 },
                 detail: {
                     operationId: 'archiveProjectCategory',
-                    summary: 'Archive an instance project category',
+                    summary: 'Archive an installation project category',
                     tags: ['Taxonomy'],
                 },
             },
@@ -156,7 +156,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required for project category administration',
+                                'Only installation administrators can manage project categories',
                         },
                     })
                 }
@@ -184,7 +184,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                 },
                 detail: {
                     operationId: 'restoreProjectCategory',
-                    summary: 'Restore an archived instance project category',
+                    summary: 'Restore an archived installation project category',
                     tags: ['Taxonomy'],
                 },
             },
@@ -194,7 +194,7 @@ export function registerTaxonomyRoutes<const Routes extends Record<string, unkno
                         error: {
                             code: 'forbidden',
                             message:
-                                'An instance administrator role is required for project category administration',
+                                'Only installation administrators can manage project categories',
                         },
                     })
                 }

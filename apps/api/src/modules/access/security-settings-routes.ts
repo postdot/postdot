@@ -13,7 +13,7 @@ export const securitySettingsInputSchema = Type.Object({
 })
 
 const denied = {
-    error: { code: 'forbidden', message: 'An instance administrator role is required' },
+    error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 
 export function registerSecuritySettingsRoutes<const Routes extends Record<string, unknown>>(

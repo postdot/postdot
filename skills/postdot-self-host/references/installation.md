@@ -74,7 +74,7 @@ email alerts are unavailable. Copyable invitation links remain available. Do not
 make invitation verification mandatory before configuring working email delivery.
 An SMTP check sends a real email; use a recipient authorized by the user.
 
-The running instance exposes its API contract at `/openapi/json`. Match the
+The running installation exposes its API contract at `/openapi/json`. Match the
 installed release rather than assuming the repository's latest branch applies.
 
 ## Sign-in security

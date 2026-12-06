@@ -2,7 +2,7 @@
 
 ## Start with Postdot's own diagnostics
 
-From `0.1.0-alpha.10`, an instance administrator (or an API key with
+From `0.1.0-alpha.10`, an installation administrator (or an API key with
 `instance:admin`) can run the built-in checks and read recent failures before
 touching the host:
 
@@ -45,13 +45,13 @@ after a crash. Never delete volumes, sidecars or locks to bypass a startup error
 ## Refused access
 
 401 can mean missing/expired authentication. 403 can mean owner role, key action
-ceiling or project scope excludes the operation. Confirm instance/project/key
+ceiling or project scope excludes the operation. Confirm installation/project/key
 selection without displaying secrets. Interactive provider OAuth flows, account
 password changes, invitation acceptance and notification/realtime session routes
 require a human session. Scoped API keys can approve publications
 (`publication:approve`), manage project access (`project:access_manage`), manage
 workspaces (`workspace:manage`), manage own keys (`api_key:manage`) or administer
-the instance (`instance:admin`, including recovery resume), subject to the
+the installation (`instance:admin`, including recovery resume), subject to the
 owner's live roles and an All-projects scope for `workspace:manage` and
 `instance:admin`.
 A 404 can also hide an inaccessible resource; do not infer it was deleted.
@@ -84,7 +84,7 @@ cached analytics read from an active provider refresh, which makes a real call.
 ## Restored installation
 
 A restored database may predate remote effects. Recovery hold deliberately pauses
-work. Only an authorized instance administrator (through Studio Administration or
+work. Only an authorized installation administrator (through Studio Administration or
 an All-projects `instance:admin` API key) can acknowledge and resume it.
 Do not remove its marker, restore over current traffic or mark ambiguous items
 published just to clear the queue. Preserve evidence and ask for the actual

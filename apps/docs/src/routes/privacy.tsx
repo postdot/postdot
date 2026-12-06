@@ -21,8 +21,8 @@ function Privacy() {
         <LegalPage title="Privacy policy" updated={legal.updated}>
             <p>
                 This policy covers the Postdot website and documentation at postdot.app. It does not
-                cover a Postdot instance that you run yourself: that software sends nothing to the
-                publisher.
+                cover a Postdot installation that you run yourself: that software sends nothing to
+                the publisher.
             </p>
 
             <p>
@@ -34,7 +34,7 @@ function Privacy() {
                 <Link to="/docs/$" params={{ _splat: 'delete-application-data' }}>
                     Delete application data
                 </Link>
-                . The operator of your instance provides its own policy and handles its data
+                . The operator of your installation provides its own policy and handles its data
                 requests.
             </p>
 

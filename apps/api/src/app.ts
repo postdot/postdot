@@ -544,7 +544,7 @@ function createDomainApp({
                     security: [{ bearerAuth: [] }, { sessionCookie: [] }],
                     tags: [
                         { name: 'System', description: 'Service health and runtime information.' },
-                        { name: 'Access', description: 'Instance membership and invitations.' },
+                        { name: 'Access', description: 'Installation membership and invitations.' },
                         { name: 'Projects', description: 'Project lifecycle and access.' },
                         { name: 'Channels', description: 'Project publication destinations.' },
                         { name: 'Posts', description: 'Source posts and publication creation.' },
@@ -556,7 +556,7 @@ function createDomainApp({
                         { name: 'Media', description: 'Project media assets and uploads.' },
                         {
                             name: 'Settings',
-                            description: 'Instance-level runtime configuration.',
+                            description: 'Installation-level runtime configuration.',
                         },
                         { name: 'Audit', description: 'Project audit history.' },
                         {

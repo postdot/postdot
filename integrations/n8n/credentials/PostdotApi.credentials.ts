@@ -22,7 +22,7 @@ export class PostdotApi implements ICredentialType {
             default: '',
             required: true,
             placeholder: 'https://postdot.example',
-            description: 'Origin of your Postdot instance, without /api or a trailing path',
+            description: 'Origin of your Postdot installation, without /api or a trailing path',
         },
         {
             displayName: 'API Key',

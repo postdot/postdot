@@ -40,7 +40,8 @@ interface OpenApiParameter {
 const confirmProperty = {
     type: 'boolean',
     description:
-        'Set to true to acknowledge that this call can change publishing delivery, access, API keys, workspaces, connections, or instance settings. Without it nothing is changed.',
+        'Set to true to acknowledge that this call can change publishing delivery, access, API ' +
+        'keys, workspaces, connections, or installation settings. Without it nothing is changed.',
 } as const
 
 function snakeCase(value: string): string {

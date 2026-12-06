@@ -1,7 +1,7 @@
 {
     "name": "@postdot/cli",
     "version": "0.1.0",
-    "description": "Operate a remote Postdot instance from your terminal",
+    "description": "Operate a remote Postdot installation from your terminal",
     "homepage": "https://github.com/postdot/postdot/tree/main/integrations/cli#readme",
     "license": "AGPL-3.0-only",
     "repository": {
