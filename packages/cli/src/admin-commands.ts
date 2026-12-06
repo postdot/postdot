@@ -847,9 +847,41 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage installation-level SMTP email, sign-in security, trash retention, media ' +
-                'storage, Labs features, single sign-on, recovery, and OAuth provider apps.'
+            'Manage installation-level Studio error reporting, SMTP email, sign-in security, ' +
+                'trash retention, media storage, Labs features, single sign-on, recovery, and ' +
+                'OAuth provider apps.'
         )
+
+    const errorReporting = settings
+        .command('error-reporting')
+        .description('Inspect and configure optional Studio error reporting.')
+
+    errorReporting
+        .command('get')
+        .description('Show the saved error reporting settings.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings['error-reporting'].get())
+            output(body, JSON.stringify(body, null, 2), options)
+        })
+
+    errorReporting
+        .command('save')
+        .description('Replace the saved error reporting settings.')
+        .requiredOption('--enabled <true|false>', 'Whether to send error reports')
+        .option('--dsn <dsn>', 'Public tracker DSN. Omit to clear an unused DSN.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { enabled: string; dsn?: string }>()
+            if (options.enabled !== 'true' && options.enabled !== 'false')
+                throw new Error('--enabled must be true or false.')
+            const body = await result(
+                connection(options).api.settings['error-reporting'].put({
+                    enabled: options.enabled === 'true',
+                    dsn: options.dsn ?? null,
+                })
+            )
+            output(body, 'Error reporting settings saved.', options)
+        })
 
     const email = settings
         .command('email')

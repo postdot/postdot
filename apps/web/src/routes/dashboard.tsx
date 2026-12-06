@@ -1,3 +1,4 @@
+import { afterPageLoad } from '@postdot/browser-errors/recovery'
 import { Button } from '@postdot/ui/components/button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
@@ -37,6 +38,7 @@ import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
+import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
 import * as m from '@/paraglide/messages.js'
 
@@ -166,6 +168,7 @@ export const Route = createFileRoute('/dashboard')({
             canCreateWorkspace,
             categories,
             enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
+            errorReportingDsn: instanceAccess.errorReportingDsn,
             isInstanceAdmin: instanceAccess.isAdmin,
             session,
             projects,
@@ -206,6 +209,32 @@ function DashboardSession() {
         workspaces,
     })
     const selectedWorkspaceId = scope.workspaceId
+    const reportingDsn = initialData.errorReportingDsn
+    useEffect(() => {
+        if (!reportingDsn) return
+
+        let cancelled = false
+        let stop: (() => void) | undefined
+        const cancel = afterPageLoad(() => {
+            void import('@postdot/browser-errors/reporter')
+                .then(({ startBrowserErrorReporter }) => {
+                    if (cancelled) return
+                    stop = startBrowserErrorReporter({
+                        dsn: reportingDsn,
+                        surface: 'studio',
+                        release: studioRelease.revision ?? undefined,
+                        isCurrent: async () =>
+                            (await api.getInstanceAccess()).errorReportingDsn === reportingDsn,
+                    })
+                })
+                .catch(() => {})
+        })
+        return () => {
+            cancelled = true
+            cancel()
+            stop?.()
+        }
+    }, [reportingDsn])
 
     useEffect(() => {
         rememberDashboardScope(initialData.session.user.id, {

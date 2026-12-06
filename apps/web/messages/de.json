@@ -4039,5 +4039,13 @@
     "search_aliases_section_installation_members": "mitglieder administratoren benutzer personen rollen deaktivieren",
     "search_aliases_section_diagnostics_checks": "zustand prüfungen status datenbank speicher test",
     "search_aliases_section_diagnostics_problems": "probleme fehler ausfälle warnungen protokolle",
-    "search_aliases_section_diagnostics_report": "bericht support fehler exportieren herunterladen teilen"
+    "search_aliases_section_diagnostics_report": "bericht support fehler exportieren herunterladen teilen",
+    "error_reporting_title": "Fehlerberichte",
+    "error_reporting_enable": "Fehlerberichte senden",
+    "error_reporting_description": "Senden Sie Browserfehler an den Dienst Ihrer Wahl.",
+    "error_reporting_dsn": "DSN des Dienstes",
+    "error_reporting_invalid": "Geben Sie einen öffentlichen DSN ein. Nutzen Sie HTTPS.",
+    "error_reporting_load_failed": "Fehlerberichte konnten nicht geladen werden.",
+    "error_reporting_reload": "Speichern Sie und laden Sie Studio neu.",
+    "stale_chunk_reload": "Ladefehler. Speichern Sie Ihre Arbeit. Jetzt neu laden?"
 }

@@ -20,9 +20,9 @@ function Privacy() {
     return (
         <LegalPage title="Privacy policy" updated={legal.updated}>
             <p>
-                This policy covers the Postdot website and documentation at postdot.app. It does not
-                cover a Postdot installation that you run yourself: that software sends nothing to
-                the publisher.
+                This policy covers the Postdot website and documentation at postdot.app. A
+                self-hosted installation sends browser error reports only if its administrator
+                enables them and chooses a tracker.
             </p>
 
             <p>
@@ -51,6 +51,20 @@ function Privacy() {
                 you. It respects the Do Not Track setting of your browser. It is used only to know
                 which pages are read.
             </p>
+
+            {import.meta.env.VITE_SENTRY_DSN ? (
+                <>
+                    <h2>Browser error reports</h2>
+                    <p>
+                        The site sends limited browser error reports to a tracker the publisher
+                        operates. It respects Do Not Track. See{' '}
+                        <Link to="/docs/$" params={{ _splat: 'error-reporting' }}>
+                            what an error report contains
+                        </Link>
+                        .
+                    </p>
+                </>
+            ) : null}
 
             <h2>Session replay and heatmaps (only if you allow it)</h2>
             <p>

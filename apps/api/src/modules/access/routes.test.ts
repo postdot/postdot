@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { createAuth } from '@postdot/auth'
 import type { DatabaseHandle } from '@postdot/db'
 import { createTaxonomyStore } from '@postdot/db'
-import { createAccessStore } from '@postdot/db'
+import { createAccessStore, createInstallationErrorReportingStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import type { DevtoFetcher } from '@postdot/devto'
 
@@ -186,6 +186,98 @@ async function bearerJsonRequest(
 }
 
 describe('access HTTP routes', () => {
+    it('saves error reporting for Studio sessions with administrator authorization', async () => {
+        const { access, app, database } = await createFixture({ allowAdditionalSignups: true })
+        const path = '/api/settings/error-reporting'
+        const tracker = new URL('/42', 'https://tracker.example.invalid')
+        tracker.username = 'public-test-key'
+        const dsn = tracker.href
+        const update = (enabled: boolean, value: string | null): RequestInit => ({
+            method: 'PUT',
+            body: JSON.stringify({ enabled, dsn: value }),
+        })
+        try {
+            const admin = await signUp(app, 'admin@postdot.local')
+            const member = await signUp(app, 'member@postdot.local')
+            const memberships = await access.listInstanceMemberships()
+            const memberId = memberships.find(
+                entry => entry.email === 'member@postdot.local'
+            )!.userId
+            expect(
+                (
+                    await jsonRequest(app, `/api/access/members/${memberId}`, admin, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ role: 'member' }),
+                    })
+                ).status
+            ).toBe(200)
+            expect((await app.handle(new Request(`${baseURL}${path}`))).status).toBe(401)
+            expect((await jsonRequest(app, path, member)).status).toBe(403)
+            expect((await jsonRequest(app, path, member, update(true, dsn))).status).toBe(403)
+
+            const key = await jsonRequest(app, '/api/api-keys', admin, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Error reporting admin',
+                    projectIds: null,
+                    actionAccess: ['instance:admin'],
+                }),
+            })
+            expect(key.status).toBe(201)
+            const { token } = (await key.json()) as { token: string }
+
+            expect(await (await jsonRequest(app, path, admin)).json()).toEqual({
+                enabled: false,
+                dsn: null,
+            })
+            expect((await jsonRequest(app, path, admin, update(true, null))).status).toBe(400)
+            expect(
+                (await jsonRequest(app, path, admin, update(true, `${dsn}?secret=1`))).status
+            ).toBe(400)
+            expect((await bearerJsonRequest(app, path, token, update(true, dsn))).status).toBe(200)
+            expect(await (await jsonRequest(app, path, admin)).json()).toEqual({
+                enabled: true,
+                dsn,
+            })
+            expect(await (await jsonRequest(app, '/api/access', member)).json()).toHaveProperty(
+                'errorReportingDsn',
+                dsn
+            )
+            expect(
+                await (await bearerRequest(app, '/api/access', token)).json()
+            ).not.toHaveProperty('errorReportingDsn')
+
+            expect((await jsonRequest(app, path, admin, update(false, null))).status).toBe(200)
+            await createInstallationErrorReportingStore(database).seed(dsn)
+            expect(await (await jsonRequest(app, path, admin)).json()).toEqual({
+                enabled: false,
+                dsn: null,
+            })
+            expect(await (await jsonRequest(app, '/api/access', member)).json()).not.toHaveProperty(
+                'errorReportingDsn'
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps a deployment seed disabled until the administrator turns reporting on', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const tracker = new URL('/42', 'https://tracker.example.invalid')
+            tracker.username = 'public-test-key'
+            await createInstallationErrorReportingStore(database).seed(tracker.href)
+            const admin = await signUp(app, 'admin@postdot.local')
+            const response = await jsonRequest(app, '/api/settings/error-reporting', admin)
+            expect(await response.json()).toEqual({ enabled: false, dsn: tracker.href })
+            expect(await (await jsonRequest(app, '/api/access', admin)).json()).not.toHaveProperty(
+                'errorReportingDsn'
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('creates user-owned API keys with an optional project subset', async () => {
         const { app, database } = await createFixture()
 

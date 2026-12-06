@@ -2105,6 +2105,14 @@ export const api = {
         return unwrap(await client.api.settings.media.put(input))
     },
 
+    async getErrorReportingSettings() {
+        return unwrap(await client.api.settings['error-reporting'].get())
+    },
+
+    async saveErrorReportingSettings(input: { enabled: boolean; dsn: string | null }) {
+        return unwrap(await client.api.settings['error-reporting'].put(input))
+    },
+
     async getLabsSettings() {
         return unwrap(await client.api.settings.labs.get())
     },

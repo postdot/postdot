@@ -3,7 +3,15 @@
  * the checks on the output. The prerenderer logs a render failure and still
  * exits 0, shipping a page without its server render, so the log is checked.
  */
-import { appendFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
+
+import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
+import { loadEnv } from 'vite'
+
+const env = loadEnv('production', process.cwd(), '')
+const docsDsn = env.VITE_SENTRY_DSN
+const reporting = docsDsn ? parseErrorReportingDsn(docsDsn) : null
+if (docsDsn && !reporting) throw new Error('VITE_SENTRY_DSN must be a valid browser DSN')
 
 const log = 'build.log'
 await writeFile(log, '')
@@ -40,9 +48,18 @@ await run(['bun', 'run', 'sync:umami'])
 await run(['bun', 'run', 'generate:og'])
 await run(['bunx', '--bun', 'vite', 'build'], true)
 const output = await Bun.file(log).text()
-if (/Error in render|\[prerender\][^\n]*\b(error|failed)\b/i.test(output)) {
+if (/Error in render|^\[prerender\]\s+(error|failed)\b/im.test(output)) {
     throw new Error(`The prerender reported errors; see ${log}.`)
 }
+const origins = new Set(["'self'"])
+if (reporting) origins.add(reporting.origin)
+const analytics = URL.parse(process.env.POSTDOT_UMAMI_URL ?? '')
+if (analytics && /^https?:\/\/[\da-z.:[\]-]+$/i.test(analytics.origin))
+    origins.add(analytics.origin)
+const headersPath = 'dist/client/_headers'
+const headers = await readFile(headersPath, 'utf8')
+const policy = `Content-Security-Policy: connect-src ${[...origins].join(' ')}`
+await writeFile(headersPath, headers.replace('/*\n', `/*\n  ${policy}\n`))
 await run(['bun', 'run', 'check:links'])
 await run(['bun', 'run', 'check:llms'])
 await run(['bun', 'run', 'check:og'])

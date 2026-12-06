@@ -59,6 +59,8 @@ jobs:
                   POSTDOT_SITE_URL: ${{ vars.POSTDOT_SITE_URL }}
                   POSTDOT_UMAMI_URL: ${{ vars.POSTDOT_UMAMI_URL }}
                   POSTDOT_UMAMI_ID: ${{ vars.POSTDOT_UMAMI_ID }}
+                  VITE_SENTRY_DSN: ${{ secrets.POSTDOT_DOCS_SENTRY_DSN }}
+                  VITE_APP_RELEASE: ${{ github.sha }}
                   # Raises the API rate limit for the build-time GitHub star count.
                   GITHUB_TOKEN: ${{ github.token }}
               run: bun run build

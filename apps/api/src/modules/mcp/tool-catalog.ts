@@ -125,6 +125,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets the budget for original media across all projects (null removes it) and how many days a video marked temporary stays after confirmed delivery. A lower budget refuses new uploads; it never deletes files.',
     },
+    { operationId: 'getErrorReportingSettings' },
+    {
+        operationId: 'saveErrorReportingSettings',
+        confirm: true,
+        openWorld: true,
+        guidance: 'Sets the public tracker DSN and whether Studio sends scrubbed browser errors.',
+    },
     { operationId: 'getLabsSettings' },
     {
         operationId: 'saveLabsSettings',

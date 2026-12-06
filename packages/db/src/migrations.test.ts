@@ -66,6 +66,7 @@ describe('database migrations', () => {
                     'installation_media_settings',
                     'installation_upgrade_steps',
                     'installation_labs_settings',
+                    'installation_error_reporting',
                 ])
             )
             expect(

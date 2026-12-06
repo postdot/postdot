@@ -37,6 +37,7 @@
         "@opentelemetry/sdk-trace": "3.1.2",
         "@postdot/auth": "workspace:*",
         "@postdot/bluesky": "workspace:*",
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/custom-http": "workspace:*",
         "@postdot/db": "workspace:*",

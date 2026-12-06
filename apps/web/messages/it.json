@@ -4039,5 +4039,13 @@
     "search_aliases_section_installation_members": "membri amministratori utenti persone ruoli disattivare",
     "search_aliases_section_diagnostics_checks": "salute controlli stato database archiviazione test",
     "search_aliases_section_diagnostics_problems": "problemi errori guasti avvisi log",
-    "search_aliases_section_diagnostics_report": "rapporto supporto bug esportare scaricare condividere"
+    "search_aliases_section_diagnostics_report": "rapporto supporto bug esportare scaricare condividere",
+    "error_reporting_title": "Segnalazione degli errori",
+    "error_reporting_enable": "Invia segnalazioni di errore",
+    "error_reporting_description": "Invia gli errori del browser al servizio che scegli.",
+    "error_reporting_dsn": "DSN del servizio di monitoraggio",
+    "error_reporting_invalid": "Inserisci un DSN pubblico. Usa HTTPS da remoto.",
+    "error_reporting_load_failed": "Impossibile caricare queste impostazioni.",
+    "error_reporting_reload": "Dopo aver salvato, ricarica Studio per applicare la modifica.",
+    "stale_chunk_reload": "Pagina non caricata. Salva il lavoro. Vuoi ricaricarla?"
 }

@@ -1,0 +1,23 @@
+{
+    "name": "@postdot/browser-errors",
+    "version": "0.0.0",
+    "private": true,
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "exports": {
+        "./dsn": "./src/dsn.ts",
+        "./recovery": "./src/recovery.ts",
+        "./reporter": "./src/reporter.ts"
+    },
+    "scripts": {
+        "lint": "oxlint --deny-warnings .",
+        "format": "oxfmt --check .",
+        "typecheck": "tsc --noEmit",
+        "test": "bun test"
+    },
+    "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2"
+    }
+}

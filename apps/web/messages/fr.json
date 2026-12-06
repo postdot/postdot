@@ -4039,5 +4039,13 @@
     "search_aliases_section_installation_members": "membres administrateurs utilisateurs personnes rôles désactiver",
     "search_aliases_section_diagnostics_checks": "santé vérifications état base de données stockage test",
     "search_aliases_section_diagnostics_problems": "problèmes erreurs échecs avertissements journaux",
-    "search_aliases_section_diagnostics_report": "rapport support bug exporter télécharger partager"
+    "search_aliases_section_diagnostics_report": "rapport support bug exporter télécharger partager",
+    "error_reporting_title": "Rapports d’erreur",
+    "error_reporting_enable": "Envoyer des rapports d’erreur",
+    "error_reporting_description": "Envoyez les erreurs du navigateur au service de votre choix.",
+    "error_reporting_dsn": "DSN du service de suivi",
+    "error_reporting_invalid": "Saisissez un DSN public. Utilisez HTTPS à distance.",
+    "error_reporting_load_failed": "Impossible de charger les paramètres des rapports d’erreur.",
+    "error_reporting_reload": "Enregistrez, puis rechargez Studio.",
+    "stale_chunk_reload": "La page n’a pas chargé. Enregistrez votre travail. Recharger ?"
 }
