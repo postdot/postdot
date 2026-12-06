@@ -20,7 +20,11 @@ import { EmptyState } from '@/components/empty-state'
 import { ProjectPage } from '@/components/project-page'
 import { PublisherConnectionPanel } from '@/components/publisher-connection-panel'
 import type { Channel } from '@/lib/api'
-import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
+import {
+    useDashboardGlobal,
+    useIsLabsFeatureEnabled,
+    useProjectDashboard,
+} from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectChannelActions } from '@/lib/project-channel-actions'
 import { usePublicationComposer } from '@/lib/publication-composer-context'
@@ -32,6 +36,8 @@ import type { PublisherCallbackResult } from '@/lib/publisher-connection-feedbac
 import * as m from '@/paraglide/messages.js'
 import { providerCallbackCopy, type ProviderSelection } from '@/providers/connection-callbacks'
 
+import { useAssistantWorkspace } from './assistant-workspace-context'
+import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
 
 interface ChannelManagementPageProps {
@@ -80,6 +86,10 @@ export function ChannelManagementPage({
         }) ||
             readPublicationRecovery(project.id, session.user.id) !== null)
     const [profileChannel, setProfileChannel] = useState<Channel | null>(null)
+    const { browserEnabled } = useAssistantWorkspace()
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
+    const canUseBrowser = browserEnabled && browserLabsEnabled
+    const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
@@ -170,6 +180,7 @@ export function ChannelManagementPage({
                         onEditProfile={setProfileChannel}
                         onLifecycleAction={(action, channel) => setLifecycle({ action, channel })}
                         onCadence={setCadenceChannel}
+                        onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
@@ -195,6 +206,13 @@ export function ChannelManagementPage({
                     pending={pending}
                     onClose={() => setPlatformChannel(null)}
                     onConvert={onConvertChannel}
+                />
+            ) : null}
+            {canUseBrowser && instructionChannel ? (
+                <ChannelAssistantInstruction
+                    channel={instructionChannel}
+                    projectId={project.id}
+                    onClose={() => setInstructionChannel(null)}
                 />
             ) : null}
             {cadenceChannel ? (

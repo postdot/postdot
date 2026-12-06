@@ -144,6 +144,8 @@ const environmentDefinitions = {
     POSTDOT_ASSISTANT_WEB_SEARCH_API_KEY: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_WEB_SEARCH_SEARXNG_URL: env.optionalString({ minLength: 1 }),
     // Where each person's conversation file lives; next to the SQLite database by default.
+    POSTDOT_BROWSER_URL: env.optionalString({ minLength: 1 }),
+    POSTDOT_BROWSER_TOKEN: env.optionalString({ minLength: 32 }),
     POSTDOT_ASSISTANT_DIRECTORY: env.optionalString({ minLength: 1 }),
     POSTDOT_ASSISTANT_INTERNAL_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_METRICS_TOKEN: env.optionalString(),
@@ -306,6 +308,7 @@ export interface PostdotConfig {
     readonly assistant: {
         /** Each person's conversation file lives here. */
         readonly directory: string
+        readonly browser?: { readonly origin: string; readonly token: string }
         /** Origin peers can use to reach this server directly. */
         readonly internalUrl?: string
         /** Initial provider from the environment; saved settings replace it. */
@@ -469,8 +472,23 @@ function createAssistantConfig(environment: PostdotEnvironment): PostdotConfig['
                 internalUrl.hash))
     )
         throw new Error('POSTDOT_ASSISTANT_INTERNAL_URL must be an HTTP or HTTPS origin')
+    const browserUrl = environment.POSTDOT_BROWSER_URL
+    const browserToken = environment.POSTDOT_BROWSER_TOKEN
+    const browserOrigin = browserUrl === undefined ? undefined : URL.parse(browserUrl)
+    if (
+        browserOrigin === null ||
+        (browserOrigin !== undefined &&
+            (!browserToken ||
+                !['http:', 'https:'].includes(browserOrigin.protocol) ||
+                browserOrigin.href !== `${browserOrigin.origin}/`))
+    ) {
+        throw new Error('POSTDOT_BROWSER_URL requires an HTTP origin and POSTDOT_BROWSER_TOKEN')
+    }
     const deployment = {
         directory,
+        ...(browserOrigin && browserToken
+            ? { browser: { origin: browserOrigin.origin, token: browserToken } }
+            : {}),
         ...(internalUrl === undefined ? {} : { internalUrl: internalUrl.origin }),
     }
     const model = environment.POSTDOT_ASSISTANT_MODEL

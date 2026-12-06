@@ -41,6 +41,13 @@ export const labsFeatures = [
             'The Studio assistant can search the web and read public pages. Choose the search service in Settings > Assistant.',
         status: 'experimental',
     },
+    {
+        id: 'assistant-browser',
+        name: 'Assistant browser',
+        description:
+            'The Studio assistant can browse websites, reuse saved sessions, and run scheduled browser publishing. Web pages are untrusted. Turning this on accepts that risk.',
+        status: 'experimental',
+    },
 ] as const satisfies readonly LabsFeatureDefinition[]
 
 export type LabsFeatureId = (typeof labsFeatures)[number] extends never

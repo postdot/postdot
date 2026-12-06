@@ -14,6 +14,7 @@ import {
 } from '@postdot/custom-http'
 import {
     createAssistantConversationStore,
+    createAssistantDueStore,
     createAssistantSearchStore,
     type AssistantSearchStore,
     createAssistantMemoryStore,
@@ -94,6 +95,8 @@ import {
 } from './modules/access/public-routes'
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
+import type { AssistantBrowser } from './modules/assistant/browser'
+import { createAssistantBrowserRoutes } from './modules/assistant/browser-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
 import {
@@ -198,6 +201,7 @@ export interface PostdotAppOptions {
         }
         readonly people: AssistantPeopleStore
         readonly directory: string
+        readonly browser?: AssistantBrowser
         /** The API's public origin, for in-process tool requests. */
         readonly origin: string
         /** Allows embeddings that expose settings only. */
@@ -807,6 +811,7 @@ export function createApp({
     // Web search (SPEC-019) is a Labs feature: the switch gates both tools and their settings.
     const webSearchEnabled = () =>
         isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-web-search')
+    const browserLabsEnabled = () => isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-browser')
     const webUsage = createWebUsage()
     const webSearchAdministration =
         assistant?.webSearch === undefined
@@ -816,6 +821,9 @@ export function createApp({
                   searcher: assistant.webSearch.searcher,
                   enabled: webSearchEnabled,
               }
+    const assistantSecuritySettings =
+        securitySettings ??
+        createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
     const assistantAccess = access ?? createAccessStore(database)
     const memoryStore = createAssistantMemoryStore(database)
     const guidelines = createProjectGuidelineService({
@@ -847,6 +855,14 @@ export function createApp({
         onEvent: event => console.info(`[postdot-assistant-memory] ${JSON.stringify(event)}`),
     })
 
+    const assistantCredentials =
+        assistant &&
+        createAssistantCredentials({
+            auth,
+            people: assistant.people,
+            capabilities: async () => assistantKeyCapabilities,
+        })
+
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
@@ -854,15 +870,17 @@ export function createApp({
             conversations: createAssistantConversationStore(database),
             search: assistantSearch,
             settings: settings.settings,
-            credentials: createAssistantCredentials({
-                auth,
-                people: settings.people,
-                capabilities: async () => assistantKeyCapabilities,
-            }),
+            credentials: assistantCredentials!,
+            due: createAssistantDueStore(database),
+            canPublishDue: (projectId, userId) =>
+                assistantAccess.canAccessProject(projectId, userId, 'editor'),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
             memory: assistantMemory,
+            ...(settings.browser === undefined
+                ? {}
+                : { browser: settings.browser, browserEnabled: browserLabsEnabled }),
             guidelines,
             ...(settings.webSearch === undefined
                 ? {}
@@ -1023,9 +1041,27 @@ export function createApp({
                 auth,
                 runtime: () => leadership?.current() ?? localAssistant,
                 configured,
+                browserEnabled: async () =>
+                    configured() &&
+                    assistant?.browser !== undefined &&
+                    (await browserLabsEnabled()),
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),
+            })
+        )
+        .use(
+            createAssistantBrowserRoutes({
+                auth,
+                enabled: configured,
+                labsSettings: resolvedLabsSettings,
+                origins: accountOrigins ?? [],
+                requiresTwoFactorSetup: userId =>
+                    assistantSecuritySettings.requiresTwoFactorSetup(userId),
+                initializeAccess: async userId => {
+                    await assistantCredentials?.ensure(userId)
+                },
+                ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
             })
         )
 }

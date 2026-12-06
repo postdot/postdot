@@ -646,3 +646,8 @@ export {
     type InstallationLabsSettingsStore,
     type LabsFeatureToggleInput,
 } from './installation-labs-settings-store'
+export {
+    createAssistantDueStore,
+    type AssistantDueStore,
+    type AssistantDueEvent,
+} from './assistant-due-store'

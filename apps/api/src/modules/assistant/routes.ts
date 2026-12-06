@@ -34,6 +34,7 @@ export interface AssistantRoutesOptions {
     readonly auth: PostdotAuth
     readonly runtime: AssistantRuntime | undefined | (() => AssistantRuntime | undefined)
     readonly configured?: () => boolean
+    readonly browserEnabled?: () => boolean | Promise<boolean>
     readonly heartbeatMs?: number
     /** Dictation settings; the microphone appears only when they name a model. */
     readonly transcription?: { current(): TranscriptionConfig | undefined }
@@ -128,6 +129,7 @@ export function createAssistantRoutes(options: AssistantRoutesOptions) {
                 const transcription = dictation(runtime)
                 return {
                     ...status,
+                    ...((await options.browserEnabled?.()) ? { browserEnabled: true } : {}),
                     hasConversation: await runtime.hasHistory(userId),
                     ...(transcription === undefined
                         ? {}
