@@ -140,7 +140,7 @@ async function buildOrReuseTemplate(
 
 type QueryExecutor = Pick<SQL, 'unsafe'>
 
-async function waitForDatabaseIdle(
+export async function waitForDatabaseIdle(
     executor: QueryExecutor,
     databaseName: string,
     timeoutMs = 500

@@ -15,6 +15,12 @@ import {
 } from '../client'
 import { openQuiescedDatabase } from '../transfer/quiescence'
 import { isUniqueConstraintError } from './dialect'
+import {
+    dropPostgresTestDatabase,
+    getPostgresAdminContext,
+    postgresDatabaseUrl,
+    waitForDatabaseIdle,
+} from './postgres-test-admin'
 import { postgresTestUrl, testEngines, type OpenedTestDatabase } from './test-engines'
 
 /** Behaviour every persistence engine must provide identically (ADR-097). */
@@ -246,98 +252,121 @@ for (const engine of testEngines) {
     })
 }
 
+async function withDisposablePostgresDatabase(
+    run: (target: { readonly url: string; readonly name: string }) => Promise<void>
+): Promise<void> {
+    const context = await getPostgresAdminContext(postgresTestUrl!)
+    const name = `postdot_test_${crypto.randomUUID().replaceAll('-', '')}`
+    await context.admin.unsafe(`create database ${name} strategy ${context.cloneStrategy}`)
+    try {
+        await run({ url: postgresDatabaseUrl(postgresTestUrl!, name), name })
+    } finally {
+        await dropPostgresTestDatabase(context.admin, name)
+    }
+}
+
 describe.skipIf(postgresTestUrl === undefined)('PostgreSQL exclusive sections', () => {
     test('exclude each other across independent connection pools, as across processes', async () => {
-        const first = createPostgresDatabase(postgresTestUrl!, { max: 2 })
-        const second = createPostgresDatabase(postgresTestUrl!, { max: 2 })
-        try {
-            const trace: string[] = []
-            const hold = Promise.withResolvers<void>()
-            const entered = Promise.withResolvers<void>()
-            const a = first.sql.exclusive('cross-process', async () => {
-                trace.push('a:start')
-                entered.resolve()
-                await hold.promise
-                trace.push('a:end')
-            })
-            await entered.promise
-            const b = second.sql.exclusive('cross-process', async () => {
-                trace.push('b:start')
-            })
-            await Bun.sleep(100)
-            expect(trace).toEqual(['a:start'])
-            hold.resolve()
-            await Promise.all([a, b])
-            expect(trace).toEqual(['a:start', 'a:end', 'b:start'])
-        } finally {
-            await closePostgresDatabase(first)
-            await closePostgresDatabase(second)
-        }
+        await withDisposablePostgresDatabase(async ({ url }) => {
+            const first = createPostgresDatabase(url, { max: 2 })
+            const second = createPostgresDatabase(url, { max: 2 })
+            try {
+                const trace: string[] = []
+                const hold = Promise.withResolvers<void>()
+                const entered = Promise.withResolvers<void>()
+                const a = first.sql.exclusive('cross-process', async () => {
+                    trace.push('a:start')
+                    entered.resolve()
+                    await hold.promise
+                    trace.push('a:end')
+                })
+                await entered.promise
+                const b = second.sql.exclusive('cross-process', async () => {
+                    trace.push('b:start')
+                })
+                await Bun.sleep(100)
+                expect(trace).toEqual(['a:start'])
+                hold.resolve()
+                await Promise.all([a, b])
+                expect(trace).toEqual(['a:start', 'a:end', 'b:start'])
+            } finally {
+                await closePostgresDatabase(first)
+                await closePostgresDatabase(second)
+            }
+        })
     })
 })
 
 describe.skipIf(postgresTestUrl === undefined)('PostgreSQL instance lock', () => {
     test('refuses a second server on the same database until the first releases', async () => {
-        const first = await acquirePostgresInstanceLock(postgresTestUrl!)
-        try {
-            await expect(acquirePostgresInstanceLock(postgresTestUrl!)).rejects.toThrow(
-                'Another Postdot server'
-            )
-        } finally {
-            await first.close()
-        }
-        const again = await acquirePostgresInstanceLock(postgresTestUrl!)
-        await again.close()
+        await withDisposablePostgresDatabase(async ({ url }) => {
+            const first = await acquirePostgresInstanceLock(url)
+            try {
+                await expect(acquirePostgresInstanceLock(url)).rejects.toThrow(
+                    'Another Postdot server'
+                )
+            } finally {
+                await first.close()
+            }
+            const again = await acquirePostgresInstanceLock(url)
+            await again.close()
+        })
     })
 
     test('allows shared servers and excludes offline maintenance in both directions', async () => {
-        const profile = { engine: 'postgres', url: postgresTestUrl! } as const
-        const first = await acquirePostgresInstanceLock(profile.url, { shared: true })
-        try {
-            const second = await acquirePostgresInstanceLock(profile.url, { shared: true })
+        await withDisposablePostgresDatabase(async ({ url, name }) => {
+            const profile = { engine: 'postgres', url } as const
+            const first = await acquirePostgresInstanceLock(profile.url, { shared: true })
             try {
-                await expect(openQuiescedDatabase(profile, { mustExist: true })).rejects.toThrow(
-                    'A Postdot server is running'
-                )
+                const second = await acquirePostgresInstanceLock(profile.url, { shared: true })
+                try {
+                    await expect(
+                        openQuiescedDatabase(profile, { mustExist: true })
+                    ).rejects.toThrow('A Postdot server is running')
+                } finally {
+                    await second.close()
+                }
             } finally {
-                await second.close()
+                await first.close()
             }
-        } finally {
-            await first.close()
-        }
-        const maintenance = await openQuiescedDatabase(profile, { mustExist: true })
-        try {
-            await expect(
-                acquirePostgresInstanceLock(profile.url, { shared: true })
-            ).rejects.toThrow('offline maintenance owns this database')
-        } finally {
-            await maintenance.close()
-        }
+            const context = await getPostgresAdminContext(postgresTestUrl!)
+            await waitForDatabaseIdle(context.admin, name)
+            const maintenance = await openQuiescedDatabase(profile, { mustExist: true })
+            try {
+                await expect(
+                    acquirePostgresInstanceLock(profile.url, { shared: true })
+                ).rejects.toThrow('offline maintenance owns this database')
+            } finally {
+                await maintenance.close()
+            }
+        })
     })
 
     test('reports a lock lost with its connection', async () => {
-        let lost = 0
-        const lock = await acquirePostgresInstanceLock(postgresTestUrl!, {
-            heartbeatMs: 50,
-            onLost: () => lost++,
-        })
-        try {
-            const admin = new SQL(postgresTestUrl!, { max: 1 })
+        await withDisposablePostgresDatabase(async ({ url }) => {
+            let lost = 0
+            const lock = await acquirePostgresInstanceLock(url, {
+                heartbeatMs: 50,
+                onLost: () => lost++,
+            })
             try {
-                await admin.unsafe(
-                    `select pg_terminate_backend(pid) from pg_locks
-                     where locktype = 'advisory' and objsubid = 1
-                       and database = (select oid from pg_database where datname = current_database())
-                       and ((classid::bigint << 32) | objid::bigint) = 7310201612`
-                )
+                const admin = new SQL(url, { max: 1 })
+                try {
+                    await admin.unsafe(
+                        `select pg_terminate_backend(pid) from pg_locks
+                         where locktype = 'advisory' and objsubid = 1
+                           and database = (select oid from pg_database where datname = current_database())
+                           and ((classid::bigint << 32) | objid::bigint) = 7310201612`
+                    )
+                } finally {
+                    await admin.close()
+                }
+                const deadline = Date.now() + 5_000
+                while (lost === 0 && Date.now() < deadline) await Bun.sleep(20)
+                expect(lost).toBe(1)
             } finally {
-                await admin.close()
+                await lock.close().catch(() => {})
             }
-            const deadline = Date.now() + 5_000
-            while (lost === 0 && Date.now() < deadline) await Bun.sleep(20)
-            expect(lost).toBe(1)
-        } finally {
-            await lock.close().catch(() => {})
-        }
+        })
     })
 })
