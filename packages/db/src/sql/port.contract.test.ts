@@ -327,6 +327,7 @@ describe.skipIf(postgresTestUrl === undefined)('PostgreSQL instance lock', () =>
                 await admin.unsafe(
                     `select pg_terminate_backend(pid) from pg_locks
                      where locktype = 'advisory' and objsubid = 1
+                       and database = (select oid from pg_database where datname = current_database())
                        and ((classid::bigint << 32) | objid::bigint) = 7310201612`
                 )
             } finally {

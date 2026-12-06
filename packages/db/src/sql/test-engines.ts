@@ -2,8 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { SQL } from 'bun'
-
 import {
     closeDatabase,
     closePostgresDatabase,
@@ -11,6 +9,11 @@ import {
     createPostgresDatabase,
     type DatabaseHandle,
 } from '../client'
+import {
+    dropPostgresTestDatabase,
+    getPostgresAdminContext,
+    postgresDatabaseUrl,
+} from './postgres-test-admin'
 
 /**
  * Test engines for persistence parity (ADR-097, DB-611). SQLite always runs;
@@ -47,18 +50,15 @@ const sqliteEngine: TestEngine = {
 const postgresEngine = (url: string): TestEngine => ({
     name: 'postgres',
     async open() {
+        const context = await getPostgresAdminContext(url)
         const name = `postdot_test_${crypto.randomUUID().replaceAll('-', '')}`
-        const admin = new SQL(url, { max: 1 })
-        await admin.unsafe(`create database ${name}`)
-        const target = new URL(url)
-        target.pathname = `/${name}`
-        const database = createPostgresDatabase(target.toString(), { max: 4 })
+        await context.admin.unsafe(`create database ${name} strategy ${context.cloneStrategy}`)
+        const database = createPostgresDatabase(postgresDatabaseUrl(url, name), { max: 4 })
         return {
             database,
             async close() {
                 await closePostgresDatabase(database)
-                await admin.unsafe(`drop database if exists ${name} with (force)`)
-                await admin.close()
+                await dropPostgresTestDatabase(context.admin, name)
             },
         }
     },
