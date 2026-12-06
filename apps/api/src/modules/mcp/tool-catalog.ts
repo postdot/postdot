@@ -123,6 +123,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets the budget for original media across all projects (null removes it) and how many days a video marked temporary stays after confirmed delivery. A lower budget refuses new uploads; it never deletes files.',
     },
+    { operationId: 'getLabsSettings' },
+    {
+        operationId: 'saveLabsSettings',
+        confirm: true,
+        guidance:
+            'Turns experimental Labs features on or off for this installation at runtime without a redeploy.',
+    },
     { operationId: 'getAssistantSettings' },
     {
         operationId: 'saveAssistantSettings',

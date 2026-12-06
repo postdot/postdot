@@ -106,6 +106,11 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
             keywords: m.search_aliases_section_media_storage,
         },
         {
+            anchor: 'labs-settings',
+            title: m.labs_settings_title,
+            keywords: m.search_aliases_section_labs,
+        },
+        {
             anchor: 'release-title',
             title: m.release_title,
             keywords: m.search_aliases_section_release,

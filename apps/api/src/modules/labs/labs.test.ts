@@ -1,0 +1,268 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createAuth } from '@postdot/auth'
+import type { LabsFeatureDefinition } from '@postdot/core'
+import {
+    createAccessStore,
+    createInstallationLabsSettingsStore,
+    createManualStore,
+    type DatabaseHandle,
+} from '@postdot/db'
+import { openTestDatabase } from '@postdot/db/testing'
+import { Elysia } from 'elysia'
+
+import { createApp } from '../../app'
+import { createPublisherRuntime } from '../publishers/runtime'
+import { isLabsFeatureEnabled, labsFeatureDisabledError, requireLabsFeature } from './gate'
+
+const baseURL = 'http://localhost:3000'
+const secret = 'labs-settings-test-secret-0123456789abcdef'
+
+const fixtureFeatures: readonly LabsFeatureDefinition[] = [
+    {
+        id: 'assistant-web-search',
+        name: 'Assistant web search',
+        description: 'Let the Studio assistant search the public web for current facts.',
+        status: 'experimental',
+    },
+    {
+        id: 'draft-outline',
+        name: 'Draft outline',
+        description: 'Outline a post before expanding channel versions.',
+        status: 'experimental',
+    },
+]
+
+function extractCookie(response: Response): string {
+    const raw = response.headers.get('set-cookie')
+    if (!raw) throw new Error('Expected set-cookie header')
+    return raw.split(';')[0]!
+}
+
+async function signUp(
+    app: { handle(request: Request): Response | Promise<Response> },
+    email: string,
+    name: string
+) {
+    const response = await app.handle(
+        new Request(`${baseURL}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: baseURL },
+            body: JSON.stringify({ email, name, password: 'labs-settings-password-123' }),
+        })
+    )
+    expect(response.status).toBe(200)
+    return extractCookie(response)
+}
+
+async function setupApp(
+    database: DatabaseHandle,
+    options: {
+        readonly features?: readonly LabsFeatureDefinition[]
+        readonly initialEnabledFeatures?: readonly string[]
+    } = {}
+) {
+    const access = createAccessStore(database)
+    const auth = createAuth(database, {
+        baseURL,
+        secret,
+        trustedOrigins: [baseURL],
+        access,
+        allowAdditionalSignups: true,
+    })
+    const publisher = createPublisherRuntime(database, {
+        apiOrigin: baseURL,
+        webOrigin: 'http://localhost:5173',
+        publisherEncryptionKey: new Uint8Array(32).fill(9),
+        publisherEncryptionKeyId: 'test-v1',
+    })
+    const manualStore = createManualStore(database)
+    const labsSettings = createInstallationLabsSettingsStore(database, {
+        features: options.features ?? fixtureFeatures,
+        initialEnabledFeatures: options.initialEnabledFeatures,
+    })
+    const app = createApp({
+        auth,
+        database,
+        access,
+        publisher,
+        labsSettings,
+        allowAdditionalSignups: true,
+    })
+    const adminCookie = await signUp(app, 'admin@postdot.test', 'Labs Admin')
+    const memberCookie = await signUp(app, 'member@postdot.test', 'Labs Member')
+    const memberAccessResponse = await app.handle(
+        new Request(`${baseURL}/api/access`, { headers: { cookie: memberCookie } })
+    )
+    const memberAccess = (await memberAccessResponse.json()) as {
+        membership: { userId: string }
+    }
+    const demote = await app.handle(
+        new Request(`${baseURL}/api/access/members/${memberAccess.membership.userId}`, {
+            method: 'PATCH',
+            headers: {
+                'content-type': 'application/json',
+                cookie: adminCookie,
+                origin: baseURL,
+            },
+            body: JSON.stringify({ role: 'member' }),
+        })
+    )
+    expect(demote.status).toBe(200)
+    return { app, adminCookie, memberCookie, labsSettings, manualStore }
+}
+
+describe('Labs settings API, authorization, and gate helper', () => {
+    test('only installation admins read and toggle Labs switches, and Studio access reflects enabled features', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { app, adminCookie, memberCookie } = await setupApp(opened.database)
+
+            // Unauthenticated requests are rejected.
+            const unauth = await app.handle(new Request(`${baseURL}/api/settings/labs`))
+            expect(unauth.status).toBe(401)
+
+            // Non-admin members cannot read or change Labs settings.
+            const memberGet = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, {
+                    headers: { cookie: memberCookie },
+                })
+            )
+            expect(memberGet.status).toBe(403)
+
+            const memberPut = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, {
+                    method: 'PUT',
+                    headers: {
+                        'content-type': 'application/json',
+                        cookie: memberCookie,
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        features: [{ id: 'assistant-web-search', enabled: true }],
+                    }),
+                })
+            )
+            expect(memberPut.status).toBe(403)
+
+            // Admin reads initial state: all experimental features ship off by default.
+            const initialGet = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, {
+                    headers: { cookie: adminCookie },
+                })
+            )
+            expect(initialGet.status).toBe(200)
+            const initialBody = (await initialGet.json()) as {
+                features: { id: string; enabled: boolean; status: string; scope: string }[]
+            }
+            expect(initialBody.features).toHaveLength(2)
+            expect(initialBody.features.every(feature => feature.enabled === false)).toBe(true)
+            expect(initialBody.features[0]).toMatchObject({
+                id: 'assistant-web-search',
+                status: 'experimental',
+                scope: 'installation',
+            })
+
+            // Non-admin Studio access sees no enabled Labs features yet.
+            const memberAccessBefore = (await (
+                await app.handle(
+                    new Request(`${baseURL}/api/access`, { headers: { cookie: memberCookie } })
+                )
+            ).json()) as { enabledLabsFeatures: string[] }
+            expect(memberAccessBefore.enabledLabsFeatures).toEqual([])
+
+            // Admin enables one feature at runtime.
+            const enableResponse = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, {
+                    method: 'PUT',
+                    headers: {
+                        'content-type': 'application/json',
+                        cookie: adminCookie,
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        features: [{ id: 'assistant-web-search', enabled: true }],
+                    }),
+                })
+            )
+            expect(enableResponse.status).toBe(200)
+            const enabledBody = (await enableResponse.json()) as {
+                features: { id: string; enabled: boolean; updatedAt: number | null }[]
+            }
+            expect(
+                enabledBody.features.find(feature => feature.id === 'assistant-web-search')
+            ).toMatchObject({ enabled: true })
+            expect(
+                enabledBody.features.find(feature => feature.id === 'draft-outline')
+            ).toMatchObject({ enabled: false, updatedAt: null })
+
+            // Non-admin Studio access immediately reflects the enabled feature so UI can show/hide gated surfaces.
+            const memberAccessAfter = (await (
+                await app.handle(
+                    new Request(`${baseURL}/api/access`, { headers: { cookie: memberCookie } })
+                )
+            ).json()) as { enabledLabsFeatures: string[] }
+            expect(memberAccessAfter.enabledLabsFeatures).toEqual(['assistant-web-search'])
+
+            // Unknown feature ids are rejected cleanly.
+            const unknownResponse = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, {
+                    method: 'PUT',
+                    headers: {
+                        'content-type': 'application/json',
+                        cookie: adminCookie,
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        features: [{ id: 'does-not-exist', enabled: true }],
+                    }),
+                })
+            )
+            expect(unknownResponse.status).toBe(422)
+            const unknownBody = (await unknownResponse.json()) as {
+                error: { code: string }
+            }
+            expect(unknownBody.error.code).toBe('unknown_labs_feature')
+        } finally {
+            await opened.close()
+        }
+    })
+
+    test('gate helper blocks a gated API route when off and allows it when toggled on', async () => {
+        const opened = await openTestDatabase()
+        try {
+            const { labsSettings } = await setupApp(opened.database)
+
+            expect(await isLabsFeatureEnabled(labsSettings, 'assistant-web-search')).toBe(false)
+            expect(await requireLabsFeature(labsSettings, 'assistant-web-search')).toEqual(
+                labsFeatureDisabledError('assistant-web-search')
+            )
+
+            const gatedRouteApp = new Elysia().get('/api/labs-demo', async ({ status }) => {
+                const blocked = await requireLabsFeature(labsSettings, 'assistant-web-search')
+                if (blocked !== null) return status(403, blocked)
+                return { ok: true }
+            })
+
+            const offResponse = await gatedRouteApp.handle(new Request(`${baseURL}/api/labs-demo`))
+            expect(offResponse.status).toBe(403)
+            expect(await offResponse.json()).toEqual({
+                error: {
+                    code: 'labs_feature_disabled',
+                    message:
+                        'The experimental feature "assistant-web-search" is turned off. An installation administrator can turn it on in Settings > General > Labs.',
+                    featureId: 'assistant-web-search',
+                },
+            })
+
+            await labsSettings.write([{ id: 'assistant-web-search', enabled: true }])
+            expect(await isLabsFeatureEnabled(labsSettings, 'assistant-web-search')).toBe(true)
+
+            const onResponse = await gatedRouteApp.handle(new Request(`${baseURL}/api/labs-demo`))
+            expect(onResponse.status).toBe(200)
+            expect(await onResponse.json()).toEqual({ ok: true })
+        } finally {
+            await opened.close()
+        }
+    })
+})

@@ -384,3 +384,39 @@ it('prepares Studio before release creation and attaches files with usable check
         await rm(directory, { recursive: true, force: true })
     }
 })
+
+it('publishes edge and immutable edge-<short-sha> on main pushes via the shared build action without latest', async () => {
+    const edgeText = await Bun.file(
+        new URL('../.github/workflows/container-edge.yml', import.meta.url)
+    ).text()
+    const edgeWorkflow = Bun.YAML.parse(edgeText) as {
+        on: { push?: { branches?: string[] } }
+        jobs: {
+            'publish-edge': {
+                steps: { name?: string; uses?: string; with?: { tags?: string } }[]
+            }
+        }
+    }
+    expect(edgeWorkflow.on.push?.branches).toEqual(['main'])
+    const edgeBuild = edgeWorkflow.jobs['publish-edge'].steps.find(
+        step => step.uses === './.github/actions/publish-container-image'
+    )
+    expect(edgeBuild).toBeDefined()
+    expect(edgeBuild?.with?.tags).toContain('ghcr.io/postdot/postdot:edge')
+    expect(edgeBuild?.with?.tags).toContain(
+        'ghcr.io/postdot/postdot:${{ steps.meta.outputs.image_version }}'
+    )
+    expect(edgeText).not.toContain(':latest')
+    expect(edgeText).not.toContain('container-candidate.yml')
+
+    const releaseBuild = workflow.jobs.publish.steps.find(
+        step => (step as { uses?: string }).uses === './.github/actions/publish-container-image'
+    )
+    expect(releaseBuild).toBeDefined()
+
+    const actionText = await Bun.file(
+        new URL('../.github/actions/publish-container-image/action.yml', import.meta.url)
+    ).text()
+    expect(actionText).toContain('linux/amd64,linux/arm64')
+    expect(actionText).not.toContain(':latest')
+})

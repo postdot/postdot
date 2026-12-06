@@ -165,6 +165,7 @@ export const Route = createFileRoute('/dashboard')({
         return {
             canCreateWorkspace,
             categories,
+            enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
             isInstanceAdmin: instanceAccess.isAdmin,
             session,
             projects,
@@ -342,6 +343,7 @@ function DashboardSession() {
     const value: DashboardGlobalContextValue = {
         canCreateWorkspace: initialData.canCreateWorkspace,
         categories,
+        enabledLabsFeatures: initialData.enabledLabsFeatures,
         error,
         isInstanceAdmin: initialData.isInstanceAdmin,
         onCreateProject: event => void handleCreateProject(event),

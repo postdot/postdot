@@ -26,6 +26,7 @@ import {
     createAnalyticsStore,
     createEventJournalStore,
     createIdentityImageStore,
+    createInstallationLabsSettingsStore,
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
     createInstallationTrashSettingsStore,
@@ -37,6 +38,7 @@ import {
     createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
+    type InstallationLabsSettingsStore,
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
     type InstallationTrashSettingsStore,
@@ -229,6 +231,8 @@ export interface PostdotAppOptions {
     readonly securitySettings?: InstallationSecuritySettingsStore
     /** How long deleted posts stay in the trash; seeded from the environment at startup. */
     readonly trashSettings?: InstallationTrashSettingsStore
+    /** Experimental Labs switches; environment variables only seed initial values. */
+    readonly labsSettings?: InstallationLabsSettingsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
     readonly mediaDriver?: 'local' | 's3'
@@ -298,6 +302,7 @@ function createDomainApp({
     access,
     securitySettings,
     trashSettings,
+    labsSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -625,6 +630,11 @@ function createDomainApp({
                     createInstallationTrashSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                labsSettings:
+                    labsSettings ??
+                    createInstallationLabsSettingsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -731,6 +741,7 @@ export function createApp({
     access,
     securitySettings,
     trashSettings,
+    labsSettings,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -899,6 +910,7 @@ export function createApp({
         access,
         securitySettings,
         trashSettings,
+        labsSettings,
         installationProblems,
         mediaStore,
         mediaDriver,

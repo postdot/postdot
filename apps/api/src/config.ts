@@ -119,6 +119,8 @@ const environmentDefinitions = {
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
     // Initial trash retention for deleted posts; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
+    // Optional comma-separated Labs feature ids to seed on first start; saved runtime toggles always win.
+    POSTDOT_LABS_ENABLED: env.optionalString(),
     // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
         'openai-compatible',
@@ -291,6 +293,10 @@ export interface PostdotConfig {
     /** Initial values only: administrators change the retention at runtime (ADR-107). */
     readonly trash: {
         readonly initialPostRetentionDays?: number
+    }
+    /** Initial values only: administrators toggle Labs features at runtime. */
+    readonly labs: {
+        readonly initialEnabledFeatures: readonly string[]
     }
     readonly assistant: {
         /** Each person's conversation file lives here. */
@@ -667,6 +673,9 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             environment.POSTDOT_POST_TRASH_RETENTION_DAYS === undefined
                 ? {}
                 : { initialPostRetentionDays: environment.POSTDOT_POST_TRASH_RETENTION_DAYS },
+        labs: {
+            initialEnabledFeatures: parseLabsEnabledList(environment.POSTDOT_LABS_ENABLED),
+        },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }
@@ -824,6 +833,16 @@ function validateHttpsUrl(value: string, variableName: string): void {
     if (new URL(value).protocol !== 'https:') {
         throw new Error(`${variableName} must use https`)
     }
+}
+
+function parseLabsEnabledList(value: string | undefined): readonly string[] {
+    if (value === undefined) return []
+    const unique = new Set<string>()
+    for (const part of value.split(',')) {
+        const trimmed = part.trim()
+        if (trimmed.length > 0) unique.add(trimmed)
+    }
+    return [...unique]
 }
 
 export function decodeHexKey(value: string): Uint8Array {

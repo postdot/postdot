@@ -24,6 +24,15 @@ agent publishes the exact head once CI and the release preflight are green on it
 separate per-SHA approval; the workflow still requires a repository admin's dispatch or an
 admin's approving review on that SHA.
 
+Amendment (2026-12-06, owner): every push to `main` builds and pushes
+`ghcr.io/postdot/postdot:edge` together with an immutable `edge-<short-sha>` tag for Linux
+AMD64 and ARM64 through `.github/workflows/container-edge.yml`, reusing the shared
+`.github/actions/publish-container-image` action without the full release upgrade acceptance
+suite. `edge` is an explicit opt-in moving tag for testers who want to try unreleased work on
+a test installation; it is not a production channel and carries no upgrade or rollback
+guarantee. Versioned releases remain manual and immutable, and there is still no `latest`
+alias so ordinary installations never pull an unreviewed build by accident.
+
 Publication requires explicit authorization. Public source and a successful
 candidate build alone do not authorize an image push or public package visibility.
 Verify actual package visibility and anonymous access independently of repository

@@ -16,6 +16,7 @@ import type { loadProjectShell } from './project-shell-loader'
 export interface DashboardGlobalContextValue {
     readonly canCreateWorkspace: boolean
     readonly categories: readonly ProjectCategory[]
+    readonly enabledLabsFeatures: readonly string[]
     readonly error: string | null
     readonly isInstanceAdmin: boolean
     readonly onCreateProject: (event: FormEvent<HTMLFormElement>) => void
@@ -76,6 +77,12 @@ export function useDashboardGlobal() {
     if (context === null)
         throw new Error('useDashboardGlobal must be used inside the dashboard route')
     return context
+}
+
+/** Returns true when an experimental Labs feature is enabled for this installation. */
+export function useIsLabsFeatureEnabled(featureId: string): boolean {
+    const context = useContext(DashboardGlobalContext)
+    return context?.enabledLabsFeatures.includes(featureId) ?? false
 }
 
 type ProjectShellData = Awaited<ReturnType<typeof loadProjectShell>>

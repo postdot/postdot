@@ -64,6 +64,7 @@ describe('database migrations', () => {
                     'temporary_video_retention',
                     'installation_media_settings',
                     'installation_upgrade_steps',
+                    'installation_labs_settings',
                 ])
             )
             expect(

@@ -108,6 +108,7 @@ describe('Postdot configuration', () => {
             },
             mcp: { enabled: true },
             trash: {},
+            labs: { initialEnabledFeatures: [] },
             // Next to the SQLite database; `:memory:` has no directory of its own.
             assistant: { directory: 'assistant' },
             web: {

@@ -47,3 +47,4 @@ export {
 export * from './quote-target'
 export type { RemotePinOutcome } from './remote-pin'
 export * from './pin-protocol'
+export * from './labs'

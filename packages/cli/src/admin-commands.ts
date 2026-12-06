@@ -844,7 +844,7 @@ export function registerAdminCommands(program: Command) {
     const settings = program
         .command('settings')
         .description(
-            'Manage instance-level SMTP email, sign-in security, trash retention, media storage, single sign-on, recovery, and OAuth provider apps.'
+            'Manage installation-level SMTP email, sign-in security, trash retention, media storage, Labs features, single sign-on, recovery, and OAuth provider apps.'
         )
 
     const email = settings
@@ -1031,6 +1031,58 @@ export function registerAdminCommands(program: Command) {
                 })
             )
             output(body, describeMediaSettings(body), options)
+        })
+
+    const labsSettings = settings
+        .command('labs')
+        .description('Inspect and toggle experimental Labs features.')
+    const describeLabsFeatures = (
+        features: readonly {
+            readonly id: string
+            readonly name: string
+            readonly enabled: boolean
+        }[]
+    ) =>
+        features.length === 0
+            ? 'No experimental features are available in this build.'
+            : features
+                  .map(
+                      feature =>
+                          `${feature.id}: ${feature.enabled ? 'on' : 'off'} (${feature.name})`
+                  )
+                  .join('\n')
+    labsSettings
+        .command('list')
+        .alias('get')
+        .description('List experimental Labs features and whether each is on or off.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.labs.get())
+            output(body, describeLabsFeatures(body.features), options)
+        })
+    labsSettings
+        .command('enable <featureId>')
+        .description('Turn an experimental Labs feature on for this installation.')
+        .action(async (featureId: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings.labs.put({
+                    features: [{ id: featureId, enabled: true }],
+                })
+            )
+            output(body, `Labs feature ${featureId} is now on.`, options)
+        })
+    labsSettings
+        .command('disable <featureId>')
+        .description('Turn an experimental Labs feature off for this installation.')
+        .action(async (featureId: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.settings.labs.put({
+                    features: [{ id: featureId, enabled: false }],
+                })
+            )
+            output(body, `Labs feature ${featureId} is now off.`, options)
         })
 
     const singleSignOn = settings

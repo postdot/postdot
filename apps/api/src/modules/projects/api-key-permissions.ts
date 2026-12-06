@@ -301,6 +301,11 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (segments[2] === 'labs') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'security') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
