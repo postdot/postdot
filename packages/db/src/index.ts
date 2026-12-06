@@ -646,3 +646,8 @@ export {
     type InstallationLabsSettingsStore,
     type LabsFeatureToggleInput,
 } from './installation-labs-settings-store'
+
+export {
+    createInstallationErrorReportingStore,
+    type InstallationErrorReportingStore,
+} from './installation-error-reporting-store'

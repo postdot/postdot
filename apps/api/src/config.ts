@@ -74,6 +74,7 @@ const environmentDefinitions = {
     POSTDOT_DATABASE_POOL_SIZE: env.integer({ defaultValue: 10, minimum: 1, maximum: 100 }),
     POSTDOT_WEB_ASSETS_DIR: env.string({ defaultValue: defaultWebAssetsDirectory }),
     POSTDOT_WEB_ENABLED: env.boolean({ defaultValue: true }),
+    POSTDOT_STUDIO_ERROR_REPORTING_DSN: env.optionalString(),
     ...mediaEnvironmentDefinitions,
     BETTER_AUTH_URL: env.url({
         defaultValue: values => {
@@ -339,6 +340,7 @@ export interface PostdotConfig {
         readonly enabled: boolean
         readonly origin: string
         readonly assetsDirectory: string
+        readonly initialErrorReportingDsn?: string
     }
     readonly logging: PostdotLoggingConfig
     readonly bootstrap: PostdotBootstrapConfig
@@ -691,6 +693,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             enabled: environment.POSTDOT_WEB_ENABLED,
             origin: environment.POSTDOT_WEB_ORIGIN,
             assetsDirectory: environment.POSTDOT_WEB_ASSETS_DIR,
+            initialErrorReportingDsn: environment.POSTDOT_STUDIO_ERROR_REPORTING_DSN,
         },
         logging: {
             enabled: environment.LOG_LEVEL !== 'silent',

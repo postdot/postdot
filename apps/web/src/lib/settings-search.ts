@@ -113,6 +113,11 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
             keywords: m.search_aliases_section_labs,
         },
         {
+            anchor: 'error-reporting',
+            title: m.error_reporting_title,
+            keywords: m.error_reporting_dsn,
+        },
+        {
             anchor: 'release-title',
             title: m.release_title,
             keywords: m.search_aliases_section_release,

@@ -4039,5 +4039,13 @@
     "search_aliases_section_installation_members": "miembros administradores usuarios personas roles desactivar",
     "search_aliases_section_diagnostics_checks": "salud comprobaciones estado base de datos almacenamiento prueba",
     "search_aliases_section_diagnostics_problems": "problemas errores fallos advertencias registros",
-    "search_aliases_section_diagnostics_report": "informe soporte error exportar descargar compartir"
+    "search_aliases_section_diagnostics_report": "informe soporte error exportar descargar compartir",
+    "error_reporting_title": "Informes de errores",
+    "error_reporting_enable": "Enviar informes de errores",
+    "error_reporting_description": "Envía errores del navegador al servicio que tú elijas.",
+    "error_reporting_dsn": "DSN del servicio de seguimiento",
+    "error_reporting_invalid": "Introduce un DSN público. Usa HTTPS si es remoto.",
+    "error_reporting_load_failed": "No se pudo cargar la configuración de los informes de errores.",
+    "error_reporting_reload": "Después de guardar, vuelve a cargar Studio para aplicar el cambio.",
+    "stale_chunk_reload": "La página no cargó. Guarda tu trabajo. ¿Quieres recargarla?"
 }

@@ -23,6 +23,7 @@
         "check:og": "bun scripts/check-og.ts"
     },
     "dependencies": {
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",
         "@tanstack/react-router": "1.170.46",

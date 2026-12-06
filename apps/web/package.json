@@ -29,6 +29,7 @@
         "@iconify-icons/flag": "2.0.4",
         "@iconify-icons/logos": "2.0.8",
         "@iconify/react": "6.0.5",
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/mastodon": "workspace:*",

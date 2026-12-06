@@ -1,0 +1,59 @@
+---
+title: Browser error reporting
+description: Send limited Studio error reports to a tracker you choose and see what they contain.
+---
+
+Studio error reporting is off by default. An installation administrator can turn
+it on for signed-in Studio users and choose where their browser sends reports.
+
+## Set up Studio error reporting
+
+1. Create a project in a Sentry-compatible tracker such as Rustrak. Copy the
+   project's public DSN.
+2. In Studio, open **Settings → Installation → General → Error reporting**.
+3. Enter the DSN, turn on **Send error reports**, and save. Reload Studio to
+   apply the connection policy for the new destination.
+
+Use HTTPS for remote trackers. The browser must be able to reach the tracker
+from your Studio origin. If you serve Studio separately or set a Content
+Security Policy at a reverse proxy, include the tracker origin in your
+`connect-src` directive while reporting is enabled.
+
+To turn reporting off, switch off **Send error reports** and save. Studio checks
+the current setting before each report. You can leave the DSN saved or remove it.
+
+The [Configuration API](/docs/reference/configuration/getErrorReportingSettings)
+and the MCP tools `get_error_reporting_settings` and
+`save_error_reporting_settings` use the same setting. An installation
+administrator's API key needs `instance:admin`.
+
+With the CLI, read the current setting or replace it:
+
+```sh
+postdot settings error-reporting get
+postdot settings error-reporting save --enabled true --dsn "$TRACKER_DSN"
+postdot settings error-reporting save --enabled false
+```
+
+The last command also clears the DSN. Pass the DSN with `--enabled false` to
+keep it saved. To prefill the DSN at initial startup, set
+`POSTDOT_STUDIO_ERROR_REPORTING_DSN` on the API. The switch stays off until an
+administrator enables it. Later environment changes leave the saved setting alone.
+
+## What a report contains
+
+Each report contains a random event ID, a timestamp, the Studio or docs label,
+and the build's commit ID when available. It includes a fixed error category and
+up to 20 stack frames from the site's own JavaScript bundles. Each frame contains
+only a generated chunk identifier and a line and column number.
+
+Postdot drops exception messages, function names, page addresses, query strings,
+URL fragments, user names, email addresses, post and draft text, request bodies,
+and interaction history. The request carries the tracker's public project key
+and uses ordinary browser network metadata, including the browser's user agent,
+the site's origin for cross-origin requests, and the source IP the tracker sees.
+Postdot sends it without cookies, authorization headers, or the referring page.
+Error reporting includes no recordings, performance traces, or session tracking.
+
+A documentation site build can opt in separately with `VITE_SENTRY_DSN`. It
+uses the same report format and respects the browser's Do Not Track setting.

@@ -21,6 +21,10 @@
       "path": "packages/ui",
     },
     {
+      "name": "browser-errors",
+      "path": "packages/browser-errors"
+    },
+    {
       "name": "integrations",
       "path": "integrations",
     },

@@ -297,6 +297,8 @@ describe('MCP endpoint', () => {
                     '/api/projects/{projectId}/analytics/provider/linkedin/collect',
                     true,
                 ],
+                ['get_error_reporting_settings', 'GET', '/api/settings/error-reporting', false],
+                ['save_error_reporting_settings', 'PUT', '/api/settings/error-reporting', true],
                 ['get_webhook', 'GET', '/api/projects/{projectId}/webhooks/{webhookId}', false],
                 ['update_webhook', 'PATCH', '/api/projects/{projectId}/webhooks/{webhookId}', true],
                 [

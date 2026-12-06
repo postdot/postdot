@@ -26,6 +26,7 @@ import {
     createAnalyticsStore,
     createEventJournalStore,
     createIdentityImageStore,
+    createInstallationErrorReportingStore,
     createInstallationLabsSettingsStore,
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
@@ -38,6 +39,7 @@ import {
     createWebhookStore,
     type DatabaseHandle,
     type IdentityImageStore,
+    type InstallationErrorReportingStore,
     type InstallationLabsSettingsStore,
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
@@ -243,6 +245,7 @@ export interface PostdotAppOptions {
     /** How long deleted posts stay in the trash; seeded from the environment at startup. */
     readonly trashSettings?: InstallationTrashSettingsStore
     /** Experimental Labs switches; environment variables only seed initial values. */
+    readonly errorReporting?: InstallationErrorReportingStore
     readonly labsSettings?: InstallationLabsSettingsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
@@ -314,6 +317,7 @@ function createDomainApp({
     access,
     securitySettings,
     trashSettings,
+    errorReporting,
     labsSettings,
     installationProblems,
     mediaStore,
@@ -644,6 +648,7 @@ function createDomainApp({
                     createInstallationTrashSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                errorReporting: errorReporting ?? createInstallationErrorReportingStore(database),
                 labsSettings:
                     labsSettings ??
                     createInstallationLabsSettingsStore(database, {
@@ -755,6 +760,7 @@ export function createApp({
     access,
     securitySettings,
     trashSettings,
+    errorReporting,
     labsSettings,
     installationProblems,
     mediaStore,
@@ -950,6 +956,7 @@ export function createApp({
         access,
         securitySettings,
         trashSettings,
+        errorReporting,
         labsSettings: resolvedLabsSettings,
         installationProblems,
         mediaStore,

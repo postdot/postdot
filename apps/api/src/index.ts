@@ -1,4 +1,5 @@
 import { createAuth, loopbackTwin } from '@postdot/auth'
+import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import {
     createCustomHttpTransport,
     createNetworkControlledBinaryFetcher,
@@ -16,6 +17,7 @@ import {
     createInstallationWebSearchSettingsStore,
     createInstallationOidcSettingsStore,
     createInstallationProblemsStore,
+    createInstallationErrorReportingStore,
     createInstallationLabsSettingsStore,
     createInstallationTrashSettingsStore,
     createManualStore,
@@ -325,6 +327,12 @@ async function startServerWithRuntimeLock(
         database,
         loadStoredSecretKeys(config.security)
     )
+    const errorReporting = createInstallationErrorReportingStore(database)
+    const seedDsn = config.web.initialErrorReportingDsn
+    const usableSeed = seedDsn !== undefined && parseErrorReportingDsn(seedDsn) !== null
+    if (seedDsn !== undefined && !usableSeed)
+        console.warn('[postdot-error-reporting] Invalid initial Studio DSN ignored')
+    await errorReporting.seed(usableSeed ? seedDsn : null)
     const access = createAccessStore(database)
     const installationProblems = createInstallationProblemsStore(database)
     const problemRecorder = createSafeProblemRecorder(
@@ -785,6 +793,7 @@ async function startServerWithRuntimeLock(
         accountOrigins: [config.web.origin, config.auth.baseURL],
         mcp: { enabled: config.mcp.enabled },
         trashSettings,
+        errorReporting,
         labsSettings,
         assistant: {
             settings: assistantSettings,
@@ -870,7 +879,7 @@ async function startServerWithRuntimeLock(
     })
     const app =
         config.environment === 'production' && config.web.enabled
-            ? baseApp.use(await createWebAssets(config.web.assetsDirectory))
+            ? baseApp.use(await createWebAssets(config.web.assetsDirectory, errorReporting))
             : baseApp
     dependencies.stopServer = () => app.stop()
 

@@ -1,6 +1,14 @@
 {
     "title": "Operations",
     "defaultOpen": true,
-    "pages": ["operations", "diagnostics", "postgresql", "transfer", "metrics", "opentelemetry"],
+    "pages": [
+        "operations",
+        "diagnostics",
+        "postgresql",
+        "transfer",
+        "metrics",
+        "opentelemetry",
+        "error-reporting"
+    ],
     "icon": "server"
 }

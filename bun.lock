@@ -53,6 +53,7 @@
         "@opentelemetry/sdk-trace": "3.1.2",
         "@postdot/auth": "workspace:*",
         "@postdot/bluesky": "workspace:*",
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/custom-http": "workspace:*",
         "@postdot/db": "workspace:*",
@@ -90,6 +91,7 @@
     "apps/docs": {
       "name": "@postdot/docs",
       "dependencies": {
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/ui": "workspace:*",
         "@solar-icons/react": "2.8.0",
         "@tanstack/react-router": "1.170.46",
@@ -140,6 +142,7 @@
         "@iconify-icons/flag": "2.0.4",
         "@iconify-icons/logos": "2.0.8",
         "@iconify/react": "6.0.5",
+        "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/mastodon": "workspace:*",
@@ -222,6 +225,15 @@
         "@atproto/oauth-types": "0.7.7",
         "@postdot/core": "workspace:*",
       },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/browser-errors": {
+      "name": "@postdot/browser-errors",
+      "version": "0.0.0",
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
@@ -1492,6 +1504,8 @@
     "@postdot/auth": ["@postdot/auth@workspace:packages/auth"],
 
     "@postdot/bluesky": ["@postdot/bluesky@workspace:packages/bluesky"],
+
+    "@postdot/browser-errors": ["@postdot/browser-errors@workspace:packages/browser-errors"],
 
     "@postdot/cli-source": ["@postdot/cli-source@workspace:packages/cli"],
 

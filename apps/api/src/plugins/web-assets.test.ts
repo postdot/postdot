@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { createInstallationErrorReportingStore } from '@postdot/db'
+import { openTestDatabase } from '@postdot/db/testing'
 import { Elysia } from 'elysia'
 
 import { createAuthRoutes } from './auth'
@@ -43,6 +45,36 @@ describe('Postdot web assets', () => {
             )
             expect(unknownAssetResponse.status).toBe(404)
         })
+    })
+
+    it('allows only the active tracker on each Studio document response', async () => {
+        const opened = await openTestDatabase()
+        try {
+            await withAssetFixture(async directory => {
+                const settings = createInstallationErrorReportingStore(opened.database)
+                const app = await createWebAssets(directory, settings)
+                const tracker = new URL('/42', 'https://tracker.example.invalid')
+                tracker.username = 'public-test-key'
+                const policy = async (path: string) => {
+                    const response = await app.handle(new Request(`http://localhost${path}`))
+                    expect(response.status).toBe(200)
+                    return response.headers.get('content-security-policy')
+                }
+
+                for (const path of ['/', '/index.html', '/dashboard'])
+                    expect(await policy(path)).toBe("connect-src 'self'")
+
+                await settings.write({ dsn: tracker.href, enabled: true })
+                for (const path of ['/', '/index.html', '/dashboard'])
+                    expect(await policy(path)).toBe(`connect-src 'self' ${tracker.origin}`)
+                expect(await policy('/assets/app.js')).toBeNull()
+
+                await settings.write({ dsn: tracker.href, enabled: false })
+                expect(await policy('/dashboard')).toBe("connect-src 'self'")
+            })
+        } finally {
+            await opened.close()
+        }
     })
 
     it('keeps mounted auth GET and POST routes ahead of the dashboard fallback', async () => {

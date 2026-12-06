@@ -9,6 +9,7 @@ import type {
     EventJournalStore,
     DatabaseHandle,
     IdentityImageStore,
+    InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
     InstallationProblemsStore,
     InstallationSecuritySettingsStore,
@@ -47,6 +48,7 @@ import type { DiagnosticsReportService } from '../diagnostics/report'
 import { registerDiagnosticsRoutes } from '../diagnostics/routes'
 import type { EmailSettingsService } from '../email/settings'
 import { registerEmailSettingsRoutes } from '../email/settings-routes'
+import { registerErrorReportingRoutes } from '../error-reporting/routes'
 import type { IdentityImageResolver } from '../identity-images/resolver'
 import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
@@ -155,6 +157,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
     readonly trashSettings: InstallationTrashSettingsStore
+    readonly errorReporting: InstallationErrorReportingStore
     readonly labsSettings: InstallationLabsSettingsStore
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
@@ -323,14 +326,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.auth,
         options.now,
         options.securitySettings,
-        options.labsSettings
+        options.labsSettings,
+        options.errorReporting
     )
     const labsRoutes = registerLabsRoutes(accessRoutes, {
         access: options.access,
         labsSettings: options.labsSettings,
     })
     const userApiKeyRoutes = registerUserApiKeyRoutes(
-        labsRoutes,
+        registerErrorReportingRoutes(labsRoutes, options.access, options.errorReporting),
         options.auth,
         options.access,
         options.now

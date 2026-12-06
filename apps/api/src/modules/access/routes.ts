@@ -6,6 +6,7 @@ import {
 } from '@postdot/auth'
 import type {
     AccessStore,
+    InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
     InstallationSecuritySettingsStore,
 } from '@postdot/db'
@@ -86,6 +87,7 @@ const accessSummarySchema = Type.Object({
     isAdmin: Type.Boolean(),
     twoFactorRequired: Type.Boolean(),
     twoFactorSetupRequired: Type.Boolean(),
+    errorReportingDsn: Type.Optional(Type.String()),
     enabledLabsFeatures: Type.Array(Type.String({ minLength: 1 })),
 })
 const instanceMembershipsSchema = Type.Object({
@@ -168,7 +170,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
     auth: PostdotAuth,
     now: () => number = Date.now,
     securitySettings?: InstallationSecuritySettingsStore,
-    labsSettings?: Pick<InstallationLabsSettingsStore, 'enabledFeatureIds'>
+    labsSettings?: Pick<InstallationLabsSettingsStore, 'enabledFeatureIds'>,
+    errorReporting?: InstallationErrorReportingStore
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
@@ -188,14 +191,16 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     tags: ['Access'],
                 },
             },
-            async ({ authMethod, user }) => {
-                const [instance, membership, isAdmin, security, enabledLabsFeatures] =
+            async ({ authMethod, user, set }) => {
+                set.headers['cache-control'] = 'no-store'
+                const [instance, membership, isAdmin, security, enabledLabsFeatures, reporting] =
                     await Promise.all([
                         access.getInstanceState(),
                         access.getInstanceMembership(user.id),
                         access.isInstanceAdmin(user.id),
                         securitySettings?.read(),
                         labsSettings?.enabledFeatureIds() ?? Promise.resolve([]),
+                        authMethod === 'session' ? errorReporting?.read() : undefined,
                     ])
                 const twoFactorRequired = security?.requireTwoFactor ?? false
                 return {
@@ -209,6 +214,9 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                         !user.twoFactorEnabled &&
                         (await securitySettings!.requiresTwoFactorSetup(user.id)),
                     enabledLabsFeatures: [...enabledLabsFeatures],
+                    ...(reporting?.enabled && reporting.dsn !== null
+                        ? { errorReportingDsn: reporting.dsn }
+                        : {}),
                 }
             }
         )

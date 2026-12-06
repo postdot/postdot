@@ -4039,5 +4039,13 @@
     "search_aliases_section_installation_members": "members administrators users people roles disable",
     "search_aliases_section_diagnostics_checks": "health checks status database storage test",
     "search_aliases_section_diagnostics_problems": "problems errors failures warnings logs",
-    "search_aliases_section_diagnostics_report": "report support bug export download share"
+    "search_aliases_section_diagnostics_report": "report support bug export download share",
+    "error_reporting_title": "Error reporting",
+    "error_reporting_enable": "Send error reports",
+    "error_reporting_description": "Send limited browser error details to a tracker you choose.",
+    "error_reporting_dsn": "Tracker DSN",
+    "error_reporting_invalid": "Enter a public tracker DSN. Use HTTPS for a remote tracker.",
+    "error_reporting_load_failed": "Couldn’t load error reporting settings.",
+    "error_reporting_reload": "Reload Studio after saving to apply the change.",
+    "stale_chunk_reload": "Studio couldn’t load this page. Save your work first. Reload now?"
 }
