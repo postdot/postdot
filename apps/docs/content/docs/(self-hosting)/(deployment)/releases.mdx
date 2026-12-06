@@ -3,12 +3,132 @@ title: Releases
 description: Every Postdot release with its date, changes, upgrade steps and image to pin.
 ---
 
-{/* cspell:ignore MLKEM mrhx xmqj */}
+{/* cspell:ignore MLKEM mrhx xmqj albanobattistella */}
 
 Find the changes, upgrade steps and exact image to pin for your release. Back up your
 installation before you upgrade. The [stability page](/docs/stability) explains what
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
+
+## 0.3.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.3.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.3.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.3.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+### Breaking change
+
+- The CLI chooses a channel profile preset with `--preset` in `channels create` and
+  `channels upgrade-profile`. These commands used to take `--profile`, which the global
+  option for a saved connection profile already claims, so the preset was read as a
+  connection profile name and the command stopped with `profile_not_found`. Replace
+  `--profile <preset>` with `--preset <preset>` in your scripts. `--profile` keeps its
+  global meaning everywhere. Studio, the API and MCP are unchanged.
+
+### New
+
+- Rotate the key that protects stored publisher credentials, delivery secrets and
+  installation settings with `secret-keys rotate` and check the result with
+  `secret-keys verify`. Run both with every Postdot server and worker stopped. An
+  interrupted rotation resumes where it stopped.
+  [Backups and recovery](/docs/operations#rotate-the-stored-secret-key) lists the steps.
+- Single sign-on keeps less: Postdot discards the identity provider's access and refresh
+  tokens after sign-in. It keeps an encrypted ID token only when the provider advertises a
+  logout endpoint, as the logout hint.
+- Search finds more from the palette. It finds settings pages and sections and opens the
+  exact section, finds people and invitations you can already see on a People page, and
+  searches the full text of your Assistant conversations.
+- Studio speaks Italian, thanks to
+  [@albanobattistella](https://github.com/albanobattistella) in
+  [#184](https://github.com/postdot/postdot/pull/184), their first contribution.
+
+### Labs
+
+Labs are runtime switches for features we are still shaping. They are all off by default.
+An installation administrator turns them on or off in **Settings > General > Labs**,
+through the API, MCP or `postdot settings labs`, without redeploying. Labs features may
+change or disappear before they become normal features. The first two are:
+
+- **Assistant web search.** The Assistant can search the web and read public pages, with
+  TinyFish by default or a SearXNG server you run. Search queries go only to the service
+  you choose, and drafts list the pages they relied on. See
+  [web search](/docs/web-search).
+- **Assistant browser.** The Assistant can work in a browser session to publish to a site
+  without an API, such as your blog. It needs the optional `postdot-browser` Compose
+  service, built from a source checkout. Hosts on Ubuntu 24.04 or later need the shipped
+  AppArmor profile, or the explicit `POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` opt-out, which
+  turns off Chromium's own sandbox. See the
+  [Assistant browser sidecar](/docs/installation#assistant-browser-sidecar-labs).
+
+### Optional browser error reporting
+
+An installation administrator can send Studio error reports to a Sentry-compatible tracker
+they choose, such as Rustrak. It is off by default and lives in **Settings > Installation >
+General > Error reporting**. A report holds a random event ID, a timestamp, the Studio label, the
+build's commit ID, a fixed error category and up to 20 stack frames from Studio's own
+bundles, each reduced to a chunk identifier and a line and column. It carries no error
+message, function name, page address, user name, email address, post text or request body,
+and Postdot sends it without cookies, authorization headers or the referring page. The
+tracker still sees ordinary network metadata such as your IP address and user agent.
+[Browser error reporting](/docs/error-reporting) explains the setting.
+
+### The `edge` image
+
+`ghcr.io/postdot/postdot:edge` and an immutable `edge-<short-sha>` tag now follow every push
+to `main`. They are an opt-in test channel for a test installation, not for production:
+`edge` moves on every push and skips the upgrade and restoration checks that releases go
+through. There is still no `latest` tag. The [stability page](/docs/stability) explains both.
+
+### Other changes
+
+- An idle Postdot server now uses about 122 MiB of memory, down from about 175 MiB.
+- Studio, the API, the CLI and the n8n node say "installation" instead of "instance".
+- A [Grok Bot](/docs/grok-bot) relay and skill wake a Grok Bot routine from signed Postdot
+  webhooks. It is a pilot that has not run against a live Grok Bot account yet.
+- The documentation was rewritten in the project voice.
+- The image runs on Bun 1.4.5 and builds its video poster tool from FFmpeg 9.1, with
+  refreshed dependencies. It still uses hybrid post-quantum key exchange
+  (`X25519MLKEM768`) when a server offers it, and classical key exchange otherwise.
+- This release ships with `@postdot/cli` `0.2.0` and `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized
+  input can exhaust memory. Only an authenticated client or a Bluesky server you connect can
+  send one. The fix waits for the Bluesky libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+
+### Upgrade from 0.2.0
+
+Back up the database and media and preserve deployment secrets before updating, then pull
+the new image. Upgrade every Postdot server before anyone signs in again. This release
+applies migrations 0036 through 0042 on start:
+
+- 0036 clears the OIDC access, refresh and ID tokens stored by earlier releases. It is the
+  only migration that changes existing data. Single sign-on accounts stay linked, and the
+  next sign-in stores the logout hint again.
+- 0037 adds the record of the active stored secret key. On its first start, the server
+  checks every stored secret with the configured keys before saving the key ID, and stops
+  with the table name if one fails.
+- 0038 adds the tables and index behind Assistant conversation search.
+- 0039 adds the Labs switches, 0040 the web search settings, 0041 the error reporting
+  setting and 0042 the Assistant browser instructions and due runs.
+
+Migrations 0037 to 0042 only add tables. Native checks on Linux AMD64 and ARM64 upgraded a
+0.2.0 data set and restored its pre-upgrade backup with the 0.2.0 executable. There is no
+downgrade: to roll back, restore that backup with the 0.2.0 image. The cleared OIDC tokens
+come back only from that backup.
+
+If you pin the CLI, `npm install -g @postdot/cli@0.2.0` replaces `0.1.0`, and scripts that
+pass `--profile` to `channels create` or `channels upgrade-profile` need `--preset`. In n8n,
+update `@postdot/n8n-nodes-postdot` to `0.1.1` from **Settings > Community Nodes**.
 
 ## 0.2.0
 

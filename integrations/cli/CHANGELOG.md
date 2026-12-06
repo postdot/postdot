@@ -1,5 +1,33 @@
 # @postdot/cli
 
+## 0.2.0
+
+### Minor Changes
+
+- e87a376: Configure assistant web search with `postdot settings assistant web-search get`, `set` and
+  `test`: choose TinyFish with `--api-key-file` or a SearXNG server you run with
+  `--searxng-url`, and set daily budgets with `--searches-per-day` and `--page-reads-per-day`.
+  Web search is a Labs feature: turn it on with `postdot settings labs enable assistant-web-search`.
+- 44b26ab: Breaking: choose the channel profile preset with `--preset` in `channels create` and
+  `channels upgrade-profile`. The preset used to share the name of the global `--profile`
+  option that selects a saved connection profile, so the value was read as a profile name
+  and the command stopped with `profile_not_found`.
+  Replace `--profile <preset>` with `--preset <preset>` in scripts that call these commands.
+- List and switch Labs features with `postdot settings labs list`, `enable` and `disable`, search
+  your Assistant conversations with `postdot assistant search`, and read or save the Assistant
+  instruction for a manual channel with `postdot channels assistant-instruction` and
+  `channels set-assistant-instruction` when the Labs feature `assistant-browser` is on.
+  `postdot search --query <text> --kind person` or `--kind content` narrows a search to people
+  or to content.
+- 382c5e4: View or replace Studio error reporting with `postdot settings error-reporting get` and
+  `postdot settings error-reporting save`. An installation administrator can choose
+  a Sentry-compatible tracker and turn browser error reporting on or off.
+
+### Patch Changes
+
+- 9aa6c8a: Say "installation" instead of "instance" in the CLI package description and in the n8n
+  credential's Base URL help text. Commands, options and credential fields are unchanged.
+
 ## 0.1.0
 
 ### Minor Changes

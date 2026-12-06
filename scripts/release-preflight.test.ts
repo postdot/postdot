@@ -168,7 +168,13 @@ describe('migrations', () => {
             content: 'INSERT INTO e_new (id) SELECT id FROM e; -- values are copied',
         }
         const seed = { name: '0006_f.sql', content: "INSERT OR IGNORE INTO f (id) VALUES ('x');" }
-        expect(checkMigrationSeeds([rebuild]).status).toBe('pass')
+        const trigger = {
+            name: '0007_g.sql',
+            content:
+                'CREATE TRIGGER g_insert AFTER INSERT ON g BEGIN\n    INSERT INTO g_fts (rowid, terms) VALUES (new.rowid, new.terms);\nEND;',
+        }
+        expect(checkMigrationSeeds([rebuild, trigger]).status).toBe('pass')
+        expect(checkMigrationSeeds([trigger, seed]).detail).toContain('0006_f.sql')
         expect(checkMigrationSeeds([rebuild, seed]).detail).toContain('0006_f.sql')
         expect(checkMigrationSeeds([]).status).toBe('pass')
     })
@@ -366,7 +372,8 @@ describe('dependency freshness', () => {
         'apps/web/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
         'packages/core/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
         Dockerfile: 'FROM oven/bun:1.4.5 AS build\nFROM oven/bun:1.4.5-slim\n',
-        [contributing]: 'Use Bun 1.4.5 or newer, matching the `engines` requirement.',
+        [contributing]:
+            "You'll need Bun 1.4.5 or newer, as the repository's `engines` field requires.",
     }
     const listFiles = (pattern: string) => {
         if (pattern === 'apps/*/package.json')

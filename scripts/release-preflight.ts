@@ -146,7 +146,20 @@ const previousChangesets = new Set(
         file => basename(file)
     )
 )
-const allAdded = [...new Set([...added, ...untracked])].filter(
+// Outside prerelease mode, versioning deletes consumed changesets, so read them from history.
+const committedChangesets = lines(
+    git(
+        'log',
+        '--no-renames',
+        '--diff-filter=A',
+        '--name-only',
+        '--format=',
+        `${diffBase}..HEAD`,
+        '--',
+        CHANGESET_DIRECTORY
+    ).stdout
+)
+const allAdded = [...new Set([...added, ...untracked, ...committedChangesets])].filter(
     file => !file.startsWith(CHANGESET_DIRECTORY) || !previousChangesets.has(basename(file))
 )
 

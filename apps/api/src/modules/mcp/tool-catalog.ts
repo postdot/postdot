@@ -479,6 +479,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Changes planning limits for every project using the channel.',
     },
+    {
+        operationId: 'getChannelAssistantInstruction',
+        guidance:
+            'Needs the Labs feature assistant-browser. Returns null settings when no instruction is saved.',
+    },
+    {
+        operationId: 'setChannelAssistantInstruction',
+        confirm: true,
+        guidance:
+            'Authorizes the Studio assistant to publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
+    },
 
     // Posts and publications
     { operationId: 'getSourcePost' },

@@ -1,5 +1,12 @@
 # @postdot/n8n-nodes-postdot
 
+## 0.1.1
+
+### Patch Changes
+
+- 9aa6c8a: Say "installation" instead of "instance" in the CLI package description and in the n8n
+  credential's Base URL help text. Commands, options and credential fields are unchanged.
+
 ## 0.1.0
 
 ### Minor Changes

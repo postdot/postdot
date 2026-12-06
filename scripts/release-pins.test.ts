@@ -28,10 +28,17 @@ test('every current release pin matches the latest release in releases.mdx', () 
 })
 
 test('every package pin names the version its manifest publishes', () => {
-    const versions = readPackageVersions(read)
-    expect(findPackagePinMismatches(versions, read, file => resolveRuleFiles(file, ROOT))).toEqual(
-        []
-    )
+    const list = (file: string) => resolveRuleFiles(file, ROOT)
+    const mismatches = findPackagePinMismatches(readPackageVersions(read), read, list)
+    if (mismatches.length === 0) return
+    // A release pull request versions the packages before they publish; until its pins
+    // commit, the guides keep naming the versions the previous release published.
+    const tag = `v${latestPublishedRelease(read(RELEASES_FILE) ?? '').version}`
+    const published = readPackageVersions(file => {
+        const shown = Bun.spawnSync(['git', 'show', `${tag}:${file}`], { cwd: ROOT })
+        return shown.success ? shown.stdout.toString() : undefined
+    })
+    expect(findPackagePinMismatches(published, read, list)).toEqual([])
 })
 
 test('a guide that names another package version is a mismatch', () => {

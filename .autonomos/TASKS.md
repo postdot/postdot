@@ -5,35 +5,17 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [x] **[SEARCH-207]** Search visible people and invitations `Priority: 🔵` `Complexity: M` [GitHub #207](https://github.com/postdot/postdot/issues/207)
-
-- [x] **[UX-957]** Search settings sections from the Studio search (#197) `Priority: 🟠` `Complexity: L`
-  [Worklog](worklogs/2026-12-06-UX-957.md)
-
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [x] **[AI-759]** Search Assistant conversations by content `Priority: 🟠` `Complexity: L` #198
-  [Worklog](worklogs/2026-12-06-AI-759.md)
-
-- [x] **[OPS-169]** Document encrypted backups and hybrid TLS `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-05-OPS-169.md)
-
-- [x] **[I18N-209]** Serialize Paraglide catalog generation `Priority: 🟠` `Complexity: S` #209
-
-- [x] **[API-214]** Use installation wording in Postdot `Priority: 🔵` `Complexity: S`
-- [/] **[OPS-216]** Studio browser error reporting and recovery `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-06-OPS-216.md)
-
-- [x] **[DEPS-995]** Refresh the dependency baseline for 0.3.0 `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-06-DEPS-995.md)
+- [/] **[RELEASE-996]** Publish Postdot 0.3.0 `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-06-RELEASE-996.md)
 
 ## Current direction
 
-The current published image is `0.2.0` (`87a3982b`, RELEASE-994), the first release
-without a prerelease suffix, with native AMD64/ARM64 upgrade and restoration acceptance from
-`0.1.0-alpha.16`. It ships with `@postdot/cli` `0.1.0` and `@postdot/n8n-nodes-postdot`
-`0.1.0`. Manual platform channels, structured threads, X and LinkedIn analytics and platform review
-are covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+The current published image is `0.2.0` (`87a3982b`, RELEASE-994); RELEASE-996 prepares
+`0.3.0` with `@postdot/cli` `0.2.0` and `@postdot/n8n-nodes-postdot` `0.1.1`: secret key
+rotation, wider search, Italian, Labs (Assistant web search and browser), optional browser
+error reporting and the `edge` image. Each release is covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
 Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels

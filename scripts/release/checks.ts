@@ -234,7 +234,10 @@ export function checkMigrationSeeds(files: { name: string; content: string }[]):
     const id = 'migrations.no-seed'
     const seeded = files
         .filter(({ content }) =>
-            /\binsert\s+(?:or\s+\w+\s+)?into\b[^;]*?\bvalues\b/i.test(stripSqlComments(content))
+            /\binsert\s+(?:or\s+\w+\s+)?into\b[^;]*?\bvalues\b/i.test(
+                // A trigger body inserts rows only when the server writes, never at migration time.
+                stripSqlComments(content).replace(/\bcreate\s+trigger\b[\s\S]*?\bend\s*;/gi, '')
+            )
         )
         .map(({ name }) => name)
     if (files.length === 0) return pass(id, 'no new migrations')
