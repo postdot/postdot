@@ -1,24 +1,46 @@
+import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, loadEnv, normalizePath, type Plugin } from 'vite'
 
-import { splitLocales } from '../../scripts/i18n-split-locales'
 import { readStudioBuildIdentity, type ReleaseIdentity } from './src/lib/release-identity'
 
-function splitLocalesPlugin(): Plugin {
+function translationCatalog(): Plugin {
+    const messages = normalizePath(fileURLToPath(new URL('./messages/', import.meta.url)))
+    const project = normalizePath(fileURLToPath(new URL('./project.inlang/', import.meta.url)))
+    const compiler = fileURLToPath(new URL('../../scripts/i18n-compile.ts', import.meta.url))
+
+    function compile() {
+        return new Promise<void>((resolve, reject) => {
+            const child = spawn('bun', [compiler], { stdio: 'inherit' })
+            child.once('error', reject)
+            child.once('close', (code, signal) => {
+                if (code === 0) resolve()
+                else reject(new Error(`Translation catalog compile failed (${signal ?? code})`))
+            })
+        })
+    }
+
     return {
-        name: 'postdot-i18n-split-locales',
-        enforce: 'post',
+        name: 'postdot-i18n-catalog',
+        enforce: 'pre',
         async buildStart() {
-            await splitLocales()
+            this.addWatchFile(messages)
+            this.addWatchFile(project)
+            await compile()
         },
-        async configureServer() {
-            await splitLocales()
+        async watchChange(path) {
+            if (
+                path.startsWith(messages) ||
+                path === project + 'settings.json' ||
+                path.startsWith(project + 'paraglide.config.')
+            ) {
+                await compile()
+            }
         },
     }
 }
@@ -54,13 +76,7 @@ export default defineConfig(({ mode }) => {
                 target: 'react',
                 autoCodeSplitting: true,
             }),
-            paraglideVitePlugin({
-                project: './project.inlang',
-                outdir: './src/paraglide',
-                strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
-                outputStructure: 'message-modules',
-            }),
-            splitLocalesPlugin(),
+            translationCatalog(),
             emojiDataAssets(),
             react(),
             tailwindcss(),
@@ -73,6 +89,7 @@ export default defineConfig(({ mode }) => {
         server: {
             ...(allowedHost === undefined ? {} : { allowedHosts: [allowedHost] }),
             port: 5173,
+            watch: { ignored: ['**/.i18n/**'] },
             proxy: {
                 '/api': apiOrigin,
                 '/oauth': apiOrigin,
