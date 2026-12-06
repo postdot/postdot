@@ -494,12 +494,14 @@ describe('assistant-browser Labs gate', () => {
         const event: AssistantDueEvent = {
             eventId: 'evt-1',
             projectId: 'proj-1',
+            channelId: 'chan-1',
             publicationId: 'pub-1',
             targetRevisionId: 'rev-1',
             userId: 'user-1',
             instruction: 'Publish on blog',
             browserProfile: 'my-blog',
             updatedAt: 100,
+            createdByApiKeyId: null,
         }
         const dueRuntime = createAssistantDueRuntime({
             store: {

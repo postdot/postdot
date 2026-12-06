@@ -600,6 +600,33 @@ const { chromium } = require("playwright-core");
     }
     console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
 
+    // 4b. Verify release triggers an atomic streaming checkpoint save and expired commands return 408.
+    const takeForCheckpoint = await sendCommand(controlIp, 'take', {}, 'studio')
+    if (takeForCheckpoint.status !== 200) {
+        throw new Error(`Expected take to succeed, got: ${JSON.stringify(takeForCheckpoint)}`)
+    }
+    const releaseCheckpoint = await sendCommand(controlIp, 'release', {}, 'studio')
+    if (releaseCheckpoint.status !== 200) {
+        throw new Error(
+            `Expected release checkpoint to succeed, got: ${JSON.stringify(releaseCheckpoint)}`
+        )
+    }
+    const checkpointArchive = execInContainer(
+        `node -e 'const fs = require("node:fs"); const s = fs.statSync("/profiles/${profileId}.aes"); console.log(s.size);'`
+    )
+    if (!(Number(checkpointArchive) > 28)) {
+        throw new Error(`Expected non-empty checkpoint archive, got size: ${checkpointArchive}`)
+    }
+    const expiredCommand = await sendCommand(controlIp, 'screenshot', { timeoutMs: 0 }, 'studio')
+    if (expiredCommand.status !== 408) {
+        throw new Error(
+            `Expected expired command to return 408, got: ${JSON.stringify(expiredCommand)}`
+        )
+    }
+    console.log(
+        `[browser-verify] Release checkpoint (${checkpointArchive} bytes) and expired command drop verified`
+    )
+
     // 5. Verify crash recovery: kill all Chromium processes as UID 65000 with SIGKILL and ensure next command recovers cleanly.
     const initialPids = new Set(chromeProcs.map(p => p.pid))
     runDocker([

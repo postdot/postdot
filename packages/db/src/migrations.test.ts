@@ -69,6 +69,7 @@ describe('database migrations', () => {
                     'installation_error_reporting',
                     'assistant_channel_instructions',
                     'assistant_due_runs',
+                    'assistant_browser_profiles',
                 ])
             )
             expect(

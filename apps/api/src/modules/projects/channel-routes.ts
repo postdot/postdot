@@ -224,6 +224,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                 status,
                 user,
                 authMethod,
+                apiKeyId,
                 apiKeyPermissions,
                 apiKeyProjectIds,
             }) => {
@@ -262,6 +263,8 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                     settings && {
                         ...settings,
                         userId: user.id,
+                        createdByApiKeyId:
+                            authMethod === 'user_api_key' ? (apiKeyId ?? null) : null,
                     }
                 )
                 return { settings }

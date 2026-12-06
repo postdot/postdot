@@ -100,6 +100,7 @@ import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import type { AssistantBrowser } from './modules/assistant/browser'
 import { createAssistantBrowserRoutes } from './modules/assistant/browser-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
+import { createAssistantDueAuthorization } from './modules/assistant/due-authorization'
 import { createAssistantLeadership, type AssistantLeadership } from './modules/assistant/leadership'
 import {
     createAssistantMemoryService,
@@ -872,14 +873,19 @@ export function createApp({
     function startAssistant(
         settings: NonNullable<PostdotAppOptions['assistant']>
     ): AssistantRuntime {
+        const canPublishDue = createAssistantDueAuthorization({
+            auth,
+            database,
+            access: assistantAccess,
+            manualStore: manualStoreOptions,
+        })
         return createAssistantRuntime({
             conversations: createAssistantConversationStore(database),
             search: assistantSearch,
             settings: settings.settings,
             credentials: assistantCredentials!,
-            due: createAssistantDueStore(database),
-            canPublishDue: (projectId, userId) =>
-                assistantAccess.canAccessProject(projectId, userId, 'editor'),
+            due: createAssistantDueStore(database, manualStoreOptions?.now),
+            canPublishDue,
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,

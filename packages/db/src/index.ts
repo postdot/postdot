@@ -652,6 +652,11 @@ export {
     type InstallationErrorReportingStore,
 } from './installation-error-reporting-store'
 export {
+    createAssistantBrowserProfilesStore,
+    type AssistantBrowserProfileKey,
+    type AssistantBrowserProfilesStore,
+} from './assistant-browser-profiles-store'
+export {
     createAssistantDueStore,
     type AssistantDueStore,
     type AssistantDueEvent,
