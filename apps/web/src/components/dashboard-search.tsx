@@ -12,6 +12,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@postdot/ui/componen
 import { Kbd, KbdGroup } from '@postdot/ui/components/kbd'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
+import { cn } from '@postdot/ui/lib/utils'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
@@ -346,16 +347,11 @@ export function DashboardSearch({
                             </div>
                         )}
                         {showProjectSwitch ? (
-                            <label className="me-4 flex shrink-0 cursor-pointer items-center gap-2.5 text-xs whitespace-nowrap text-muted-foreground">
-                                <Switch
-                                    className="bg-surface-selected data-checked:bg-foreground/35 dark:data-checked:bg-foreground/30 [&_[data-slot=switch-thumb]]:bg-white"
-                                    checked={projectScope === 'all'}
-                                    onCheckedChange={checked =>
-                                        setProjectScope(checked ? 'all' : 'current')
-                                    }
-                                />
-                                {m.search_all_projects()}
-                            </label>
+                            <ProjectScopeSwitch
+                                className="me-4 hidden sm:flex"
+                                checked={projectScope === 'all'}
+                                onCheckedChange={setProjectScope}
+                            />
                         ) : null}
                     </div>
                     <CommandList
@@ -679,7 +675,17 @@ export function DashboardSearch({
                             </p>
                         )}
                     </CommandList>
-                    <div className="flex h-11 shrink-0 items-center justify-between gap-4 px-4 text-xs text-muted-foreground">
+                    {/* Phones get no keyboard hints; the project scope moves here to leave the
+                        chips their row. */}
+                    {showProjectSwitch ? (
+                        <div className="flex h-11 shrink-0 items-center px-4 sm:hidden">
+                            <ProjectScopeSwitch
+                                checked={projectScope === 'all'}
+                                onCheckedChange={setProjectScope}
+                            />
+                        </div>
+                    ) : null}
+                    <div className="hidden h-11 shrink-0 items-center justify-between gap-4 px-4 text-xs text-muted-foreground sm:flex">
                         <button
                             type="button"
                             onClick={() => setQuery(query === '?' ? '' : '?')}
@@ -706,5 +712,30 @@ export function DashboardSearch({
                 </Command>
             </CommandDialog>
         </>
+    )
+}
+
+function ProjectScopeSwitch({
+    checked,
+    className,
+    onCheckedChange,
+}: {
+    readonly checked: boolean
+    readonly className?: string
+    readonly onCheckedChange: (scope: 'all' | 'current') => void
+}) {
+    return (
+        <label
+            className={cn(
+                'flex shrink-0 cursor-pointer items-center gap-2.5 text-xs whitespace-nowrap text-muted-foreground',
+                className
+            )}>
+            <Switch
+                className="bg-surface-selected data-checked:bg-foreground/35 dark:data-checked:bg-foreground/30 [&_[data-slot=switch-thumb]]:bg-white"
+                checked={checked}
+                onCheckedChange={value => onCheckedChange(value ? 'all' : 'current')}
+            />
+            {m.search_all_projects()}
+        </label>
     )
 }

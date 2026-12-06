@@ -55,7 +55,7 @@ for (const [locale, copy, theme] of [
         await page
             .getByRole('combobox', { name: copy.search_open, exact: true })
             .fill(copy.lifecycle_archives)
-        await page.getByRole('option', { name: copy.lifecycle_archives, exact: true }).click()
+        await page.getByRole('option', { name: new RegExp(`^${copy.lifecycle_archives}`) }).click()
         await expect(page.getByRole('dialog', { name: copy.search_open, exact: true })).toHaveCount(
             0
         )

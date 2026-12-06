@@ -584,9 +584,16 @@ styles for popup inputs. Emoji loading reserves the final panel dimensions.
 ## Global dashboard search
 
 The header search uses a Command palette, opened by its explicit control or
-Ctrl/Cmd+K. It is navigation only: pages/settings, projects, channels, media and source
-posts have consistent icon/title/context rows. Settings entries respect existing
-administration capabilities. Content search defaults to all currently accessible
+Ctrl/Cmd+K. It is navigation only: pages/settings, projects, workspaces, channels, media and
+source posts have consistent icon/title/context rows. Scope chips under the input (All,
+Settings, Posts, Channels, Media, Projects) narrow by kind; they form one radio group, so
+Tab reaches them and arrows move between them. Pages and settings sections come from a
+static index (`apps/web/src/lib/settings-search.ts`) with localized titles and synonyms, so
+"SMTP" or "dictation" find their section with no API call. The index lists only what the
+viewer can open, using the roles Studio already holds. A section result opens its page at
+the section's heading anchor; the page scrolls it below the header, focuses the heading and
+gives the section a short halo. Assistant conversations stay out of this search. Content
+search defaults to all currently accessible
 projects; the current-project scope is an explicit alternative. Source posts
 appear once regardless of destination count and open their shared-post page;
 channels open their existing row in Channels. Ready, non-archived media are
@@ -604,7 +611,8 @@ The palette keeps its input anchored near the top of the viewport and reserves a
 stable, viewport-bounded result area across loading, populated and empty states.
 Use spacing rather than separator lines; keep the dark palette close to the
 raised workspace surface. A direct All projects switch controls scope when a
-current project exists. Empty results use the shared illustration vocabulary.
+current project exists and the scope includes content; on phones it sits in the footer,
+which drops the keyboard hints. Empty results use the shared illustration vocabulary.
 
 ## Dialog scrolling (owner direction, 2026-10-16)
 

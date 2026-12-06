@@ -5,7 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[UX-957]** Search settings pages and sections from the Studio search (GitHub #197) `Priority: 🟠` `Complexity: L`
+- [x] **[UX-957]** Search settings sections from the Studio search (#197) `Priority: 🟠` `Complexity: L`
+  [Worklog](worklogs/2026-12-06-UX-957.md)
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 

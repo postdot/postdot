@@ -40,7 +40,7 @@ type Icon = ComponentType<SVGProps<SVGSVGElement>>
 type Text = () => string
 
 /** `work` pages are product destinations; the others are settings. */
-type Area = 'work' | 'personal' | 'project' | 'workspace' | 'installation' | 'help'
+type Area = 'work' | 'personal' | 'resources' | 'project' | 'workspace' | 'installation'
 
 interface SectionDefinition {
     readonly anchor: string | ((viewer: SettingsViewer) => string)
@@ -337,7 +337,7 @@ const pages: readonly PageDefinition[] = [
     },
     {
         id: 'archives',
-        area: 'personal',
+        area: 'resources',
         icon: ArchiveIcon,
         title: m.lifecycle_archives,
         keywords: m.search_aliases_archives,
@@ -346,7 +346,7 @@ const pages: readonly PageDefinition[] = [
     },
     {
         id: 'help',
-        area: 'help',
+        area: 'resources',
         icon: BookIcon,
         title: m.help_title,
         keywords: m.search_aliases_help,
@@ -457,7 +457,8 @@ function areaLabel(area: Area): string | null {
             return m.nav_workspace()
         case 'installation':
             return m.nav_installation()
-        case 'help':
+        case 'resources':
+            return m.nav_resources()
         case 'work':
             return null
     }
