@@ -264,6 +264,63 @@ describe('PostgresSqlDatabase conflict retry', () => {
         expect(maxConcurrentDuringAttempt3).toBe(1)
         expect(shortCommits).toBeGreaterThan(0)
     })
+
+    test('refuses to run a nested callback if its savepoint resolves after the outer transaction ended', async () => {
+        const savepointReady = Promise.withResolvers<void>()
+        const savepointStarted = Promise.withResolvers<void>()
+        const clientQueries: string[] = []
+        let nestedBodyRan = false
+        const client = {
+            begin: async <T>(
+                _options: string,
+                callback: (tx: TransactionSQL) => Promise<T>
+            ): Promise<T> => {
+                const tx = {
+                    unsafe: async (sql: string) => {
+                        if (sql.startsWith('savepoint ')) {
+                            savepointStarted.resolve()
+                            await savepointReady.promise
+                        }
+                        return []
+                    },
+                } as unknown as TransactionSQL
+                return await callback(tx)
+            },
+            unsafe: async (sql: string) => {
+                clientQueries.push(sql)
+                return []
+            },
+            close: async () => {},
+        } as unknown as SQL
+        const db = new PostgresSqlDatabase(client, {
+            maxTransactionAttempts: 1,
+            retryDelayMs: () => 0,
+        })
+
+        let first!: Promise<unknown>
+        await expect(
+            db.transaction(async () => {
+                first = db.transaction(async () => {
+                    nestedBodyRan = true
+                    await db.statement('insert into items (v) values (?1)').run('x')
+                })
+                await savepointStarted.promise
+                await Promise.all([
+                    first,
+                    db.transaction(() =>
+                        db.statement('insert into items (v) values (?1)').run('y')
+                    ),
+                ])
+            })
+        ).rejects.toThrow('Concurrent nested transactions are not supported')
+
+        savepointReady.resolve()
+        await expect(first).rejects.toThrow(
+            'Cannot run a database operation after its transaction has ended'
+        )
+        expect(nestedBodyRan).toBe(false)
+        expect(clientQueries).toEqual([])
+    })
 })
 
 describe.skipIf(postgresTestUrl === undefined)('PostgreSQL live serialization retry', () => {

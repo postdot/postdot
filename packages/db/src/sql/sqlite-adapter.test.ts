@@ -98,18 +98,24 @@ describe('SQLite persistence port', () => {
     })
 
     test('refuses concurrent nested transactions in one transaction', async () => {
+        const entered = Promise.withResolvers<void>()
+        const release = Promise.withResolvers<void>()
+        let first!: Promise<unknown>
         await expect(
             database.sql.transaction(async () => {
-                await Promise.all([
-                    database.sql.transaction(async () => {
-                        await Bun.sleep(1)
-                        await insert('x')
-                    }),
-                    database.sql.transaction(() => insert('y')),
-                ])
+                first = database.sql.transaction(async () => {
+                    entered.resolve()
+                    await release.promise
+                    await insert('x')
+                })
+                await entered.promise
+                await Promise.all([first, database.sql.transaction(() => insert('y'))])
             })
         ).rejects.toThrow('Concurrent nested transactions are not supported')
-        await Bun.sleep(5)
+        release.resolve()
+        await expect(first).rejects.toThrow(
+            'Cannot run a database operation after its transaction has ended'
+        )
         expect(await values()).toEqual([])
     })
 
@@ -129,20 +135,30 @@ describe('SQLite persistence port', () => {
         expect(order).toEqual(['begin a', 'end a', 'begin b', 'end b', 'begin c', 'end c'])
     })
 
-    test('drains descendants before rolling back a failed savepoint', async () => {
+    test('refuses late writes from descendants of a failed savepoint', async () => {
+        const entered = Promise.withResolvers<void>()
+        const release = Promise.withResolvers<void>()
+        let descendant!: Promise<unknown>
         await database.sql.transaction(async () => {
             await insert('before')
             await expect(
                 database.sql.transaction(async () => {
+                    descendant = database.sql.transaction(async () => {
+                        entered.resolve()
+                        await release.promise
+                        await insert('late')
+                    })
+                    await entered.promise
                     await Promise.all([
-                        database.sql.transaction(async () => {
-                            await Bun.sleep(1)
-                            await insert('late')
-                        }),
+                        descendant,
                         database.sql.transaction(() => insert('racing')),
                     ])
                 })
             ).rejects.toThrow('Concurrent nested transactions are not supported')
+            release.resolve()
+            await expect(descendant).rejects.toThrow(
+                'Cannot run a database operation after its transaction has ended'
+            )
             expect(await values()).toEqual(['before'])
             await insert('after')
         })
