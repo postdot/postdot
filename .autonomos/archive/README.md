@@ -40,3 +40,5 @@ history. Use the original worklog basename when following an old literal path.
 - [Milestone 0.1.0-alpha.16](alpha-16/README.md): manual platform channels, X and LinkedIn
   analytics, structured threads and pending quotes.
 - `worklogs-format-1/` — 475 files written before artifact format 2, moved on 2026-11-08. Historical evidence only; not a model for new worklogs.
+- [Milestone 0.3.0](0.3.0/README.md): secret key rotation, search, Labs, browser error
+  reporting and the 0.3.0 dependency baseline.

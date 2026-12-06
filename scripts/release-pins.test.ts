@@ -8,6 +8,7 @@ import {
     findPinMismatches,
     formatReleaseDate,
     latestPublishedRelease,
+    PACKAGE_MANIFESTS,
     parseReleaseSections,
     readPackageVersions,
     RELEASES_FILE,
@@ -28,10 +29,18 @@ test('every current release pin matches the latest release in releases.mdx', () 
 })
 
 test('every package pin names the version its manifest publishes', () => {
-    const versions = readPackageVersions(read)
-    expect(findPackagePinMismatches(versions, read, file => resolveRuleFiles(file, ROOT))).toEqual(
-        []
+    const list = (file: string) => resolveRuleFiles(file, ROOT)
+    const mismatches = findPackagePinMismatches(readPackageVersions(read), read, list)
+    if (mismatches.length === 0) return
+    // A release pull request versions the packages before they publish; until its pins
+    // commit, the guides keep naming the previous version, the second changelog entry.
+    const published = Object.fromEntries(
+        PACKAGE_MANIFESTS.map(({ name, manifest }) => {
+            const changelog = read(manifest.replace(/package\.json$/, 'CHANGELOG.md')) ?? ''
+            return [name, [...changelog.matchAll(/^## (\S+)$/gm)][1]?.[1] ?? '']
+        })
     )
+    expect(findPackagePinMismatches(published, read, list)).toEqual([])
 })
 
 test('a guide that names another package version is a mismatch', () => {

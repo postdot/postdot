@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PREVIOUS = "ghcr.io/postdot/postdot@sha256:dc5baf19458e1184674aabed074bb81b8f7ba68d12c7a3913eef0e3b1945fb86"
+PREVIOUS = "ghcr.io/postdot/postdot@sha256:4b5797afbacb8740abe84bfc346ec8dfb9ed760908d78f840657063c4717d4b1"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--image", required=True)
 parser.add_argument("--previous-image", default=PREVIOUS)
@@ -459,6 +459,12 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
         verify_preservation(upgraded=True)
         if request("GET", "/api/recovery/status")["held"]:
             raise RuntimeError("Ordinary upgrade unexpectedly entered recovery hold")
+        # Labs switches and browser error reporting start off on migrated installations.
+        labs = request("GET", "/api/settings/labs")["features"]
+        if not labs or any(feature["enabled"] for feature in labs):
+            raise RuntimeError(f"Migrated Labs switches are not all off: {labs}")
+        if request("GET", "/api/settings/error-reporting") != {"enabled": False, "dsn": None}:
+            raise RuntimeError("Migrated browser error reporting is not off")
         # The agent endpoint serves the migrated data to a scoped key and refuses everything else.
         key = request(
             "POST",

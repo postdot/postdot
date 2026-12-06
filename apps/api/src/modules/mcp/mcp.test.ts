@@ -208,6 +208,18 @@ describe('MCP endpoint', () => {
                     true,
                 ],
                 [
+                    'get_channel_assistant_instruction',
+                    'GET',
+                    '/api/projects/{projectId}/channels/{channelId}/assistant-instruction',
+                    false,
+                ],
+                [
+                    'set_channel_assistant_instruction',
+                    'PUT',
+                    '/api/projects/{projectId}/channels/{channelId}/assistant-instruction',
+                    true,
+                ],
+                [
                     'save_channel_profile_draft',
                     'POST',
                     '/api/projects/{projectId}/channels/{channelId}/profile-drafts',

@@ -25,7 +25,7 @@ verified saved credentials.
 
 ## Verified compatibility
 
-The latest published package is `@postdot/cli@0.1.0`, released with Postdot server `0.2.0`.
+The latest published package is `@postdot/cli@0.2.0`, released with Postdot server `0.3.0`.
 Pair each CLI release with the server from the same release window. Commands that need a
 later server list the required version. On Linux AMD64, our released-container acceptance
 installs that CLI and runs it against the released server image, and a second run keeps CLI
@@ -352,7 +352,10 @@ X grants quote posts on some API plans only, so an administrator turns them on f
 application with `postdot settings provider-applications update --application <id>
 --quote-posts on`.
 
-## Assistant memory and project guidelines
+## Assistant search, memory and project guidelines
+
+`postdot assistant search "<words>"` searches the titles and messages of your own
+Assistant conversations.
 
 `postdot assistant memory` manages the preferences the Assistant remembers for you:
 `list`, `add --topic <topic> --statement <text>`, `edit`, `remove`, `export`,
@@ -369,6 +372,12 @@ Administrators turn memory on for the installation with `postdot settings assist
 counts | erase`, and set guideline limits with `settings assistant guideline-limits set
 --entries <number> --characters <number>`. These commands need a Postdot 0.1.0-alpha.15
 server.
+
+When the Labs feature `assistant-browser` is on, `postdot channels assistant-instruction
+--channel <id>` reads the instruction the Assistant follows when a manual publication on that
+channel is due, and `channels set-assistant-instruction --channel <id> --instruction <text>
+--browser-session <name>` saves it. An empty `--instruction` removes it. Saving an
+instruction with an API key needs `publication:dispatch`.
 
 ## Inspect and schedule
 
@@ -709,6 +718,8 @@ and live roles:
 | `settings assistant connections list \| add \| update \| test \| remove`                                                     | Manage multiple provider connections: `--provider`, `--label`, `--server-url`, `--model` / `--models`, `--default-model`, `--context-window`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` checks a connection without saving (`instance:admin`) |
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                      |
 | `settings assistant web-search get \| set \| test`                                                                           | Configure web search (Labs `assistant-web-search`): `--provider` (`tinyfish` or `searxng`), `--searxng-url`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--searches-per-day`, `--page-reads-per-day`; `test` sends one public query without saving (`instance:admin`)           |
+| `settings labs list \| enable \| disable`                                                                                    | List the Labs features and turn one on or off for the installation, such as `enable assistant-web-search` (`instance:admin`)                                                                                                                                                                   |
+| `settings error-reporting get \| save`                                                                                       | Read or replace Studio error reporting: `--enabled true` or `false` and `--dsn` for a Sentry-compatible tracker; omitting `--dsn` clears it (`instance:admin`)                                                                                                                                 |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,
 `--bootstrap-token-stdin`, `POSTDOT_BOOTSTRAP_TOKEN`, or
@@ -754,7 +765,7 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 | Command group                  | Available actions                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                           |
-| `search`, `categories`, `tags` | Find project content, manage installation categories, and manage project tags.                                                                          |
+| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                        |
 | `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                           |
 | `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                      |
 | `publishers`                   | Connect DEV Community, Discord, Telegram, or a custom HTTP endpoint. Supply credentials through the command's `-file` or `-stdin` options.              |

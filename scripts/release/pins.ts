@@ -197,7 +197,7 @@ export const BUN_PIN_RULES: readonly BunPinRule[] = [
     { file: 'Dockerfile', pattern: /^FROM\s+oven\/bun(?::([^\s@]+?)(?:-slim)?)?(?=[\s@]|$)/gm },
     {
         file: 'apps/docs/content/docs/(developers)/(architecture)/contributing.mdx',
-        pattern: /Use Bun ([0-9][0-9.]*) or newer/,
+        pattern: /need Bun ([0-9][0-9.]*) or newer/,
     },
 ]
 
