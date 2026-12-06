@@ -1,0 +1,14 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "lint": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/containers/postdot-browser/*.mjs"]
+        },
+        "test": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/containers/postdot-browser/*.mjs"]
+        },
+        "typecheck": {
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/containers/postdot-browser/*.mjs"]
+        }
+    }
+}

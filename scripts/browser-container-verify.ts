@@ -15,6 +15,47 @@ const egressNetwork = `postdot-browser-egress-${runId}`
 const token = randomBytes(32).toString('hex')
 const profileId = randomBytes(32).toString('hex')
 const profileKey = randomBytes(32).toString('hex')
+const primaryClientId = `verify-tab-a-${runId}`
+const secondaryClientId = `verify-tab-b-${runId}`
+
+interface ControlSnapshot {
+    state?: string
+    ownedByCaller?: boolean
+    leaseTimeoutMs?: number
+    leaseExpiresAt?: number | null
+    pauseReason?: string | null
+    busy?: boolean
+    busyInOtherConversation?: boolean
+}
+
+function readControl(body: Record<string, unknown>): ControlSnapshot {
+    const control = body.control
+    if (typeof control !== 'object' || control === null) return {}
+    return control as ControlSnapshot
+}
+
+function assertAuthoritativeOrigin(
+    label: string,
+    body: Record<string, unknown>,
+    expected: { origin: string; security: 'https' | 'http' | 'other' }
+): void {
+    if (
+        body.origin !== expected.origin ||
+        body.security !== expected.security ||
+        typeof body.url !== 'string' ||
+        body.url.length === 0
+    ) {
+        throw new Error(
+            `Expected ${label} authoritative origin ${JSON.stringify(expected)}, got: ${JSON.stringify(
+                {
+                    url: body.url,
+                    origin: body.origin,
+                    security: body.security,
+                }
+            )}`
+        )
+    }
+}
 
 interface DockerResult {
     status: number | null
@@ -464,17 +505,161 @@ Promise.all([
     }
     console.log('[browser-verify] In-container proxy port/origin/private denial verified')
 
-    // 3. Launch Chromium via /command, verify sandbox and non-root UID, and test real popups.
-    const takeResult = await sendCommand(controlIp, 'take')
-    if (takeResult.status !== 200) {
+    // 3. Launch Chromium via /command, exercise the exclusive takeover lease protocol, and verify sandbox and non-root UID.
+    const missingClientTake = await sendCommand(controlIp, 'take')
+    if (missingClientTake.status !== 400 || missingClientTake.body.code !== 'INVALID_CLIENT') {
+        throw new Error(
+            `Expected take without clientId to return 400 INVALID_CLIENT, got: ${missingClientTake.status} ${JSON.stringify(missingClientTake.body)}`
+        )
+    }
+
+    const takeResult = await sendCommand(controlIp, 'take', { clientId: primaryClientId })
+    const leaseToken = takeResult.body.leaseToken
+    const takeControl = readControl(takeResult.body)
+    if (
+        takeResult.status !== 200 ||
+        typeof leaseToken !== 'string' ||
+        !/^[a-f0-9]{16,128}$/.test(leaseToken) ||
+        takeResult.body.taken !== true ||
+        takeControl.state !== 'taken' ||
+        takeControl.ownedByCaller !== true ||
+        typeof takeControl.leaseExpiresAt !== 'number'
+    ) {
         throw new Error(`take failed: ${takeResult.status} ${JSON.stringify(takeResult.body)}`)
     }
-    const initialShot = await sendCommand(controlIp, 'screenshot')
-    if (initialShot.status !== 200 || typeof initialShot.body.image !== 'string') {
+    assertAuthoritativeOrigin('take', takeResult.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+
+    const heartbeatResult = await sendCommand(controlIp, 'heartbeat', {
+        clientId: primaryClientId,
+        leaseToken,
+    })
+    const heartbeatControl = readControl(heartbeatResult.body)
+    if (
+        heartbeatResult.status !== 200 ||
+        heartbeatResult.body.taken !== true ||
+        heartbeatControl.state !== 'taken' ||
+        heartbeatControl.ownedByCaller !== true ||
+        typeof heartbeatControl.leaseExpiresAt !== 'number' ||
+        heartbeatControl.leaseExpiresAt < takeControl.leaseExpiresAt
+    ) {
+        throw new Error(
+            `heartbeat failed: ${heartbeatResult.status} ${JSON.stringify(heartbeatResult.body)}`
+        )
+    }
+    assertAuthoritativeOrigin('heartbeat', heartbeatResult.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+
+    // A second Studio tab must not steal, renew, release, resume, or drive a leased profile.
+    for (const [action, extra] of [
+        ['take', {}],
+        ['heartbeat', {}],
+        ['release', {}],
+        ['resume', {}],
+        ['click', { x: 10, y: 10 }],
+    ] as const) {
+        const attempt = await sendCommand(controlIp, action, {
+            clientId: secondaryClientId,
+            ...extra,
+        })
+        if (attempt.status !== 409 || attempt.body.code !== 'LEASE_HELD_BY_OTHER') {
+            throw new Error(
+                `Expected second client ${action} to fail with 409 LEASE_HELD_BY_OTHER, got: ${attempt.status} ${JSON.stringify(attempt.body)}`
+            )
+        }
+    }
+
+    // The second tab can still watch read-only frames and sees it does not hold control.
+    const secondaryShot = await sendCommand(controlIp, 'screenshot', {
+        clientId: secondaryClientId,
+    })
+    const secondaryControl = readControl(secondaryShot.body)
+    if (
+        secondaryShot.status !== 200 ||
+        typeof secondaryShot.body.image !== 'string' ||
+        secondaryShot.body.taken !== false ||
+        secondaryControl.state !== 'taken' ||
+        secondaryControl.ownedByCaller !== false
+    ) {
+        throw new Error(
+            `Expected second client read-only screenshot to succeed without ownership, got: ${secondaryShot.status} ${JSON.stringify(secondaryShot.body)}`
+        )
+    }
+    assertAuthoritativeOrigin('secondary screenshot', secondaryShot.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+
+    // Assistant actions are blocked while a Studio tab holds the lease.
+    const blockedAssistant = await sendCommand(
+        controlIp,
+        'screenshot',
+        { conversationId: `verify-conv-${runId}` },
+        'assistant'
+    )
+    if (blockedAssistant.status !== 409 || blockedAssistant.body.code !== 'BROWSER_TAKEN') {
+        throw new Error(
+            `Expected assistant screenshot while leased to return 409 BROWSER_TAKEN, got: ${blockedAssistant.status} ${JSON.stringify(blockedAssistant.body)}`
+        )
+    }
+
+    // Stale-origin clicks are rejected; matching-origin clicks succeed.
+    const staleClick = await sendCommand(controlIp, 'click', {
+        clientId: primaryClientId,
+        leaseToken,
+        x: 10,
+        y: 10,
+        expectedOrigin: 'https://stale.example',
+    })
+    if (staleClick.status !== 409 || staleClick.body.code !== 'STALE_CLICK') {
+        throw new Error(
+            `Expected stale-origin click to return 409 STALE_CLICK, got: ${staleClick.status} ${JSON.stringify(staleClick.body)}`
+        )
+    }
+    const matchingClick = await sendCommand(controlIp, 'click', {
+        clientId: primaryClientId,
+        leaseToken,
+        x: 10,
+        y: 10,
+        expectedOrigin: 'about:blank',
+    })
+    if (matchingClick.status !== 200) {
+        throw new Error(
+            `Expected matching-origin click to succeed, got: ${matchingClick.status} ${JSON.stringify(matchingClick.body)}`
+        )
+    }
+    assertAuthoritativeOrigin('matching click', matchingClick.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+
+    const initialShot = await sendCommand(controlIp, 'screenshot', {
+        clientId: primaryClientId,
+        leaseToken,
+    })
+    const initialShotControl = readControl(initialShot.body)
+    if (
+        initialShot.status !== 200 ||
+        typeof initialShot.body.image !== 'string' ||
+        initialShot.body.taken !== true ||
+        initialShotControl.state !== 'taken' ||
+        initialShotControl.ownedByCaller !== true
+    ) {
         throw new Error(
             `Initial screenshot failed: ${initialShot.status} ${JSON.stringify(initialShot.body)}`
         )
     }
+    assertAuthoritativeOrigin('initial screenshot', initialShot.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+    console.log(
+        '[browser-verify] Exclusive takeover lease, heartbeat, steal refusal, and authoritative origin verified'
+    )
 
     // Verify Chromium is running sandboxed as UID 65000 without --no-sandbox.
     const chromeAudit = execInContainer(`
@@ -555,8 +740,47 @@ const { chromium } = require("playwright-core");
 })();
 '
 `)
-    // Release control so assistant actor can use selector clicks and read.
-    await sendCommand(controlIp, 'release')
+    // Explicitly release the lease so the assistant actor can use selector clicks and read.
+    const releaseResult = await sendCommand(controlIp, 'release', {
+        clientId: primaryClientId,
+        leaseToken,
+    })
+    const releaseControl = readControl(releaseResult.body)
+    if (
+        releaseResult.status !== 200 ||
+        releaseResult.body.taken !== false ||
+        releaseControl.state !== 'assistant' ||
+        releaseControl.ownedByCaller !== false
+    ) {
+        throw new Error(
+            `Expected explicit release to return control to assistant, got: ${releaseResult.status} ${JSON.stringify(releaseResult.body)}`
+        )
+    }
+    assertAuthoritativeOrigin('release', releaseResult.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+
+    const resumeResult = await sendCommand(controlIp, 'resume', {
+        clientId: primaryClientId,
+    })
+    const resumeControl = readControl(resumeResult.body)
+    if (
+        resumeResult.status !== 200 ||
+        resumeResult.body.taken !== false ||
+        resumeControl.state !== 'assistant' ||
+        resumeControl.pauseReason !== null
+    ) {
+        throw new Error(
+            `Expected resume after release to keep assistant state, got: ${resumeResult.status} ${JSON.stringify(resumeResult.body)}`
+        )
+    }
+    assertAuthoritativeOrigin('resume', resumeResult.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
+    console.log('[browser-verify] Explicit lease release and resume verified')
+
     const beforePopup = await sendCommand(controlIp, 'read', {}, 'assistant')
     if (
         beforePopup.status !== 200 ||
@@ -564,6 +788,10 @@ const { chromium } = require("playwright-core");
     ) {
         throw new Error(`Expected Opener Content, got: ${JSON.stringify(beforePopup)}`)
     }
+    assertAuthoritativeOrigin('read before popup', beforePopup.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
     const clickOpen = await sendCommand(
         controlIp,
         'click',
@@ -580,6 +808,10 @@ const { chromium } = require("playwright-core");
     ) {
         throw new Error(`Expected Popup Content in popup tab, got: ${JSON.stringify(insidePopup)}`)
     }
+    assertAuthoritativeOrigin('read inside popup', insidePopup.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
     const clickClose = await sendCommand(
         controlIp,
         'click',
@@ -598,15 +830,39 @@ const { chromium } = require("playwright-core");
             `Expected focus to return to Opener Content, got: ${JSON.stringify(afterPopup)}`
         )
     }
+    assertAuthoritativeOrigin('read after popup', afterPopup.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
     console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
 
     // 4b. Verify release triggers an atomic streaming checkpoint save and expired commands return 408.
-    const takeForCheckpoint = await sendCommand(controlIp, 'take', {}, 'studio')
-    if (takeForCheckpoint.status !== 200) {
-        throw new Error(`Expected take to succeed, got: ${JSON.stringify(takeForCheckpoint)}`)
+    const takeForCheckpoint = await sendCommand(
+        controlIp,
+        'take',
+        { clientId: primaryClientId },
+        'studio'
+    )
+    const checkpointLeaseToken = takeForCheckpoint.body.leaseToken
+    if (
+        takeForCheckpoint.status !== 200 ||
+        typeof checkpointLeaseToken !== 'string' ||
+        checkpointLeaseToken === leaseToken
+    ) {
+        throw new Error(
+            `Expected take for checkpoint to return a fresh lease token, got: ${JSON.stringify(takeForCheckpoint)}`
+        )
     }
-    const releaseCheckpoint = await sendCommand(controlIp, 'release', {}, 'studio')
-    if (releaseCheckpoint.status !== 200) {
+    const releaseCheckpoint = await sendCommand(
+        controlIp,
+        'release',
+        { clientId: primaryClientId, leaseToken: checkpointLeaseToken },
+        'studio'
+    )
+    if (
+        releaseCheckpoint.status !== 200 ||
+        readControl(releaseCheckpoint.body).state !== 'assistant'
+    ) {
         throw new Error(
             `Expected release checkpoint to succeed, got: ${JSON.stringify(releaseCheckpoint)}`
         )
@@ -617,7 +873,12 @@ const { chromium } = require("playwright-core");
     if (!(Number(checkpointArchive) > 28)) {
         throw new Error(`Expected non-empty checkpoint archive, got size: ${checkpointArchive}`)
     }
-    const expiredCommand = await sendCommand(controlIp, 'screenshot', { timeoutMs: 0 }, 'studio')
+    const expiredCommand = await sendCommand(
+        controlIp,
+        'screenshot',
+        { clientId: primaryClientId, timeoutMs: 0 },
+        'studio'
+    )
     if (expiredCommand.status !== 408) {
         throw new Error(
             `Expected expired command to return 408, got: ${JSON.stringify(expiredCommand)}`
@@ -651,15 +912,19 @@ for (const entry of fs.readdirSync("/proc")) {
 
     // Wait briefly for the SIGKILL exit event to propagate, then request a screenshot.
     await Bun.sleep(300)
-    let recovered = await sendCommand(controlIp, 'screenshot')
+    let recovered = await sendCommand(controlIp, 'screenshot', { clientId: primaryClientId })
     if (recovered.status === 503) {
-        recovered = await sendCommand(controlIp, 'screenshot')
+        recovered = await sendCommand(controlIp, 'screenshot', { clientId: primaryClientId })
     }
     if (recovered.status !== 200 || typeof recovered.body.image !== 'string') {
         throw new Error(
             `Expected crash recovery screenshot to succeed, got: ${recovered.status} ${JSON.stringify(recovered.body)}`
         )
     }
+    assertAuthoritativeOrigin('crash recovery screenshot', recovered.body, {
+        origin: 'about:blank',
+        security: 'other',
+    })
 
     const afterCrashAudit = execInContainer(`
 node -e '

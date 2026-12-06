@@ -927,6 +927,7 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         const firstGate = Promise.withResolvers<void>()
         const firstStarted = Promise.withResolvers<void>()
         const queuedEntered = Promise.withResolvers<void>()
+        const queuedAborted = Promise.withResolvers<void>()
         const executedActions: string[] = []
 
         const workerProfiles = createProfiles({
@@ -960,10 +961,20 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
                 id: string,
                 key: Buffer,
                 action: Parameters<typeof workerProfiles.run>[2],
-                options: Parameters<typeof workerProfiles.run>[3]
+                options?: { signal?: AbortSignal } & Record<string, unknown>
             ) {
                 const promise = workerProfiles.run(id, key, action, options)
-                if (executedActions.length > 0) queuedEntered.resolve()
+                if (executedActions.length > 0) {
+                    queuedEntered.resolve()
+                    const signal = options?.signal
+                    if (signal?.aborted) {
+                        queuedAborted.resolve()
+                    } else {
+                        signal?.addEventListener('abort', () => queuedAborted.resolve(), {
+                            once: true,
+                        })
+                    }
+                }
                 return promise
             },
         }
@@ -1000,6 +1011,7 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         abortController.abort()
         await expect(aborted).rejects.toMatchObject({ status: 504 })
         await expect(aborted).rejects.toBeInstanceOf(AssistantBrowserError)
+        await queuedAborted.promise
 
         firstGate.resolve()
         expect(await first).toMatchObject({ taken: false })

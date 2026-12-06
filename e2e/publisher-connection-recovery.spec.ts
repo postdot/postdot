@@ -61,42 +61,48 @@ test('makes a revoked publisher connection actionable', async ({ page }) => {
         updatedAt: now,
     }
 
-    await page.route(`**/api/projects/${projectId}/publishers`, async route => {
-        if (route.request().method() !== 'GET') {
-            await route.continue()
-            return
+    await page.route(
+        url => url.pathname === `/api/projects/${projectId}/publishers`,
+        async route => {
+            if (route.request().method() !== 'GET') {
+                await route.continue()
+                return
+            }
+
+            await fulfillEditedJson(route, data => ({
+                ...data,
+                connections: [revokedConnection],
+            }))
         }
+    )
 
-        const response = await route.fetch()
-        await response.body()
-        await route.fulfill({
-            status: response.status(),
-            contentType: 'application/json',
-            body: JSON.stringify({ connections: [revokedConnection] }),
-        })
-    })
+    try {
+        await page.reload()
+        const connection = page.locator(`#publisher-connection-${channelId}`)
+        await expect(page.locator('#channels').getByText(channelName, { exact: true })).toHaveCount(
+            1
+        )
+        await expect(connection).toContainText('Access revoked')
+        await expect(connection).toContainText('Reconnect to resume automatic publishing.')
+        const accessibility = await new AxeBuilder({ page }).analyze()
+        expect(accessibility.violations).toEqual([])
+        await connection.getByRole('button', { name: `Manage ${channelName}` }).click()
+        await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible()
+        await page.keyboard.press('Escape')
 
-    await page.reload()
-    const connection = page.locator(`#publisher-connection-${channelId}`)
-    await expect(page.locator('#channels').getByText(channelName, { exact: true })).toHaveCount(1)
-    await expect(connection).toContainText('Access revoked')
-    await expect(connection).toContainText('Reconnect to resume automatic publishing.')
-    const accessibility = await new AxeBuilder({ page }).analyze()
-    expect(accessibility.violations).toEqual([])
-    await connection.getByRole('button', { name: `Manage ${channelName}` }).click()
-    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible()
-    await page.keyboard.press('Escape')
-
-    await connection.getByRole('button', { name: 'Reconnect DEV.to', exact: true }).click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(
-        dialog.getByRole('heading', { name: `Reconnect ${channelName}`, exact: true })
-    ).toBeVisible()
-    await expect(dialog.getByLabel('DEV.to API key', { exact: true })).toBeVisible()
-    await expect(
-        dialog.getByRole('button', { name: 'Reconnect DEV.to', exact: true })
-    ).toBeVisible()
+        await connection.getByRole('button', { name: 'Reconnect DEV.to', exact: true }).click()
+        const dialog = page.getByRole('dialog')
+        await expect(dialog).toBeVisible()
+        await expect(
+            dialog.getByRole('heading', { name: `Reconnect ${channelName}`, exact: true })
+        ).toBeVisible()
+        await expect(dialog.getByLabel('DEV.to API key', { exact: true })).toBeVisible()
+        await expect(
+            dialog.getByRole('button', { name: 'Reconnect DEV.to', exact: true })
+        ).toBeVisible()
+    } finally {
+        await page.unrouteAll({ behavior: 'wait' })
+    }
 })
 
 test('targets connection repair from automatic publication detail without changing content or execution', async ({
@@ -137,131 +143,149 @@ test('targets connection repair from automatic publication detail without changi
         if (request.url().includes(`/api/projects/${projectId}/`) && request.method() !== 'GET')
             mutations.push(request.url())
     })
-    await page.route(`**${editorUrl}`, async route => {
-        await fulfillEditedJson(route, data => {
-            data.editor.publication.deliveryMode = deliveryMode
-            data.editor.publication.state = publicationState
-            data.editor.publication.errorMessage =
-                publicationState === 'failed'
-                    ? 'The destination rejected the previous attempt.'
-                    : null
-        })
-    })
-    await page.route(`**/api/projects/${projectId}/membership`, async route => {
-        await fulfillEditedJson(route, data => {
-            if (viewer) data.membership.role = 'viewer'
-        })
-    })
-    await page.route(`**/api/projects/${projectId}/publishers`, async route => {
-        const response = await route.fetch()
-        const now = Date.now()
-        const connection = {
-            authentication: null,
-            channelId: channel.id,
-            connectedByActorId: 'readiness-fixture',
-            createdAt: now,
-            credentialId: 'readiness-credential',
-            destination: { id: 'sample-account', name: 'Sample account', type: 'account' },
-            endpointUrl: null,
-            externalAccountId: 'sample-account',
-            externalAccountName: 'Sample account',
-            id: 'readiness-connection',
-            kind: 'devto',
-            projectId,
-            providerId: 'devto',
-            publisherId: 'readiness-publisher',
-            scopes: [],
-            state,
-            updatedAt: now,
-        }
-        await route.fulfill({
-            response,
-            json: {
-                ...(await response.json()),
-                connections: state === 'missing' ? [] : [connection],
-            },
-        })
-    })
-    const lifecycle = page.locator('[data-publication-lifecycle]')
-    const repair = page.locator('[data-publication-connection-repair]')
-    for (const connectionState of ['missing', 'revoked', 'reconnect_required'] as const) {
-        state = connectionState
-        publicationState = connectionState === 'missing' ? 'draft' : 'failed'
-        await page.goto(detailUrl)
-        await expect(lifecycle.locator('[data-publication-connection-issue]')).toContainText(
-            connectionState === 'missing'
-                ? 'requires a connection'
-                : connectionState === 'revoked'
-                  ? 'Access revoked'
-                  : 'requires reconnection'
-        )
-        await expect(repair).toHaveText(
-            connectionState === 'missing' ? 'Connect channel' : 'Reconnect channel'
-        )
-        await expect(repair).toHaveAttribute(
-            'href',
-            `/dashboard/projects/${projectId}/channels#publisher-connection-${channel.id}`
-        )
-        for (const theme of ['dark', 'light'] as const) {
-            if (!(await page.locator('html').getAttribute('class'))?.split(' ').includes(theme)) {
-                await switchTheme(page, theme)
-            }
-            for (const width of [1280, 820, 390]) {
-                await page.setViewportSize({ width, height: 900 })
-                await lifecycle.scrollIntoViewIfNeeded()
-                expect(
-                    await page.evaluate(
-                        () => document.documentElement.scrollWidth <= window.innerWidth + 1
-                    )
-                ).toBe(true)
-                expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-                await captureEvidenceScreenshot(
-                    page,
-                    info,
-                    `connection-${connectionState}-${theme}-${width}.png`,
-                    { fullPage: true }
-                )
-            }
-        }
-        await repair.click()
-        await expect(page).toHaveURL(new RegExp(`channels#publisher-connection-${channel.id}$`))
-        const row = page.locator(`#publisher-connection-${channel.id}`)
-        await expect(row).toBeInViewport()
-        await row
-            .getByRole('button', {
-                name: connectionState === 'missing' ? 'Connect DEV.to' : 'Reconnect DEV.to',
-                exact: true,
+    await page.route(
+        url => url.pathname === editorUrl,
+        async route => {
+            await fulfillEditedJson(route, data => {
+                data.editor.publication.deliveryMode = deliveryMode
+                data.editor.publication.state = publicationState
+                data.editor.publication.errorMessage =
+                    publicationState === 'failed'
+                        ? 'The destination rejected the previous attempt.'
+                        : null
             })
-            .click()
+        }
+    )
+    await page.route(
+        url => url.pathname === `/api/projects/${projectId}/membership`,
+        async route => {
+            await fulfillEditedJson(route, data => {
+                if (viewer) data.membership.role = 'viewer'
+            })
+        }
+    )
+    await page.route(
+        url => url.pathname === `/api/projects/${projectId}/publishers`,
+        async route => {
+            if (route.request().method() !== 'GET') {
+                await route.continue()
+                return
+            }
+
+            const now = Date.now()
+            const connection = {
+                authentication: null,
+                channelId: channel.id,
+                connectedByActorId: 'readiness-fixture',
+                createdAt: now,
+                credentialId: 'readiness-credential',
+                destination: { id: 'sample-account', name: 'Sample account', type: 'account' },
+                endpointUrl: null,
+                externalAccountId: 'sample-account',
+                externalAccountName: 'Sample account',
+                id: 'readiness-connection',
+                kind: 'devto',
+                projectId,
+                providerId: 'devto',
+                publisherId: 'readiness-publisher',
+                scopes: [],
+                state,
+                updatedAt: now,
+            }
+            await fulfillEditedJson(route, data => ({
+                ...data,
+                connections: state === 'missing' ? [] : [connection],
+            }))
+        }
+    )
+    try {
+        const lifecycle = page.locator('[data-publication-lifecycle]')
+        const repair = page.locator('[data-publication-connection-repair]')
+        for (const connectionState of ['missing', 'revoked', 'reconnect_required'] as const) {
+            state = connectionState
+            publicationState = connectionState === 'missing' ? 'draft' : 'failed'
+            await page.goto(detailUrl)
+            await expect(lifecycle.locator('[data-publication-connection-issue]')).toContainText(
+                connectionState === 'missing'
+                    ? 'requires a connection'
+                    : connectionState === 'revoked'
+                      ? 'Access revoked'
+                      : 'requires reconnection'
+            )
+            await expect(repair).toHaveText(
+                connectionState === 'missing' ? 'Connect channel' : 'Reconnect channel'
+            )
+            await expect(repair).toHaveAttribute(
+                'href',
+                `/dashboard/projects/${projectId}/channels#publisher-connection-${channel.id}`
+            )
+            for (const theme of ['dark', 'light'] as const) {
+                if (
+                    !(await page.locator('html').getAttribute('class'))?.split(' ').includes(theme)
+                ) {
+                    await switchTheme(page, theme)
+                }
+                for (const width of [1280, 820, 390]) {
+                    await page.setViewportSize({ width, height: 900 })
+                    await lifecycle.scrollIntoViewIfNeeded()
+                    expect(
+                        await page.evaluate(
+                            () => document.documentElement.scrollWidth <= window.innerWidth + 1
+                        )
+                    ).toBe(true)
+                    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+                    await captureEvidenceScreenshot(
+                        page,
+                        info,
+                        `connection-${connectionState}-${theme}-${width}.png`,
+                        { fullPage: true }
+                    )
+                }
+            }
+            await repair.click()
+            await expect(page).toHaveURL(new RegExp(`channels#publisher-connection-${channel.id}$`))
+            const row = page.locator(`#publisher-connection-${channel.id}`)
+            await expect(row).toBeInViewport()
+            await row
+                .getByRole('button', {
+                    name: connectionState === 'missing' ? 'Connect DEV.to' : 'Reconnect DEV.to',
+                    exact: true,
+                })
+                .click()
+            await expect(
+                page.getByRole('dialog').getByLabel('DEV.to API key', { exact: true })
+            ).toBeVisible()
+            await page.keyboard.press('Escape')
+        }
+        state = 'active'
+        await page.goto(detailUrl)
+        await expect(repair).toHaveCount(0)
+        state = 'revoked'
+        deliveryMode = 'manual'
+        await page.reload()
+        await expect(repair).toHaveCount(0)
+        deliveryMode = 'automatic'
+        publicationState = 'published'
+        await page.reload()
+        await expect(repair).toHaveCount(0)
+        publicationState = 'failed'
+        viewer = true
+        await page.reload()
+        await expect(repair).toHaveText('Channels')
+        await repair.click()
+        await expect(page.locator(`#publisher-connection-${channel.id}`)).toBeInViewport()
         await expect(
-            page.getByRole('dialog').getByLabel('DEV.to API key', { exact: true })
-        ).toBeVisible()
-        await page.keyboard.press('Escape')
+            page.getByRole('button', { name: 'Reconnect DEV.to', exact: true })
+        ).toHaveCount(0)
+        expect(mutations).toEqual([])
+        const after = await (await page.request.get(editorUrl)).json()
+        expect(after.editor.post.sourceContent).toEqual(before.editor.post.sourceContent)
+        expect(after.editor.draft).toEqual(before.editor.draft)
+        expect(after.editor.publication).toEqual(before.editor.publication)
+        expect(after.editor.selectedTarget).toEqual(before.editor.selectedTarget)
+    } finally {
+        await page.unrouteAll({ behavior: 'wait' })
     }
-    state = 'active'
-    await page.goto(detailUrl)
-    await expect(repair).toHaveCount(0)
-    state = 'revoked'
-    deliveryMode = 'manual'
-    await page.reload()
-    await expect(repair).toHaveCount(0)
-    deliveryMode = 'automatic'
-    publicationState = 'published'
-    await page.reload()
-    await expect(repair).toHaveCount(0)
-    publicationState = 'failed'
-    viewer = true
-    await page.reload()
-    await expect(repair).toHaveText('Channels')
-    await repair.click()
-    await expect(page.locator(`#publisher-connection-${channel.id}`)).toBeInViewport()
-    await expect(page.getByRole('button', { name: 'Reconnect DEV.to', exact: true })).toHaveCount(0)
-    expect(mutations).toEqual([])
-    const after = await (await page.request.get(editorUrl)).json()
-    expect(after.editor.post.sourceContent).toEqual(before.editor.post.sourceContent)
-    expect(after.editor.draft).toEqual(before.editor.draft)
-    expect(after.editor.publication).toEqual(before.editor.publication)
-    expect(after.editor.selectedTarget).toEqual(before.editor.selectedTarget)
 })
 
 test('uses active execution for custom channel readiness and connection actions', async ({
