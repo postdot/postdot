@@ -29,14 +29,14 @@ export function Analytics() {
     useEffect(() => {
         if (!umamiEnabled || consent === undefined) return
         if (allowed) {
-            load('/p.js', { 'data-performance': 'true' })
+            load('/p.js', { 'data-performance': 'true', 'data-errors': 'true' })
             load('/r.js', {
                 'data-sample-rate': '0.15',
                 'data-mask-level': 'moderate',
                 'data-max-duration': '300000',
             })
         } else {
-            load('/s.js', { 'data-performance': 'true' })
+            load('/s.js', { 'data-performance': 'true', 'data-errors': 'true' })
         }
         // The choice is read once per page load; changing it reloads the page.
     }, [consent === undefined]) // oxlint-disable-line react/exhaustive-deps

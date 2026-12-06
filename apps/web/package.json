@@ -36,6 +36,7 @@
         "@postdot/ui": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",
+        "@sentry/browser": "^11.23.0",
         "@simplewebauthn/browser": "13.3.0",
         "@solar-icons/react": "2.8.0",
         "@tanstack/hotkeys": "0.10.1",
