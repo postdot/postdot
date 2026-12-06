@@ -53,6 +53,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
     expect(completionCandidates(program, ['postdot', 'settings', ''], 2)).toEqual([
         'assistant',
         'email',
+        'error-reporting',
         'help',
         'labs',
         'media',

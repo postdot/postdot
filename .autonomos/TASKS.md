@@ -22,6 +22,7 @@
 
 - [x] **[API-214]** Use installation wording in Postdot `Priority: 🔵` `Complexity: S`
 - [/] **[OPS-216]** Studio browser error reporting and recovery `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-06-OPS-216.md)
 
 ## Current direction
 
