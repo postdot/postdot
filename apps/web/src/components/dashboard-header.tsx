@@ -24,7 +24,13 @@ import { UserAvatar } from '@/components/identity-visuals'
 import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
 import { selectedThemeOption, themeLabel, themeOptions } from '@/components/theme-toggle'
-import type { Project, ProjectCategory, Session, WorkspaceListItem } from '@/lib/api'
+import type {
+    Project,
+    ProjectCategory,
+    ProjectMemberRole,
+    Session,
+    WorkspaceListItem,
+} from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import * as m from '@/paraglide/messages.js'
@@ -45,6 +51,7 @@ interface DashboardHeaderProps {
     readonly pending: boolean
     readonly projectId: string | null
     readonly projectName: string
+    readonly projectRole: ProjectMemberRole | null
     readonly projectTimeZone: string
     readonly projects: readonly Project[]
     readonly session: Session
@@ -68,6 +75,7 @@ export function DashboardHeader({
     pending,
     projectId,
     projectName,
+    projectRole,
     projectTimeZone,
     projects,
     session,
@@ -108,7 +116,11 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                <DashboardSearch projectId={projectId} workspaceId={workspaceId} />
+                <DashboardSearch
+                    projectId={projectId}
+                    projectRole={projectRole}
+                    workspaceId={workspaceId}
+                />
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}

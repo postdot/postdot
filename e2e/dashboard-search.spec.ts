@@ -116,7 +116,7 @@ test('searches across projects, opens source posts and keeps failures inside the
     await page.keyboard.press('Control+k')
     await expect(dialog).toBeVisible()
     await input.fill('api')
-    await dialog.getByRole('option', { name: 'API keys', exact: true }).click()
+    await dialog.getByRole('option', { name: /^API keys/ }).click()
     await expect(page).toHaveURL(/\/preferences\/api-keys/)
     await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
     await page.keyboard.press('Control+k')

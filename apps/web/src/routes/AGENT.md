@@ -17,3 +17,4 @@
 - **Scope navigation (SPEC-010 NAV-01/NAV-02):** a sidebar destination carries the selected project (`projectId ?? 'none'`); never pass `projectId: 'none'` to drop it unless the destination cannot show one. Empty states lead with the first missing prerequisite (a project with no channel leads with `Add channel`).
 
 - **People and settings (ADR-103 §4):** People owns each scope’s invitations and one row per person; object settings end with a separated danger zone. Lifecycle summaries count scheduled publications from `scheduled + ready`, never the impact API’s `pending` total (which includes comment work).
+- **Settings search (GitHub #197):** a new settings page, or a section with a stable heading id, joins the static index in `src/lib/settings-search.ts` with a visibility rule that matches the page's own gate and synonyms in all five catalogs (`search_aliases_section_*`). Section ids are anchors: keep them stable, never `useId`, outside dialogs.

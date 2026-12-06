@@ -170,7 +170,10 @@ export function IdentityImageSection({
         }
     }
     return (
-        <SettingsSection id={`${id}-title`} title={m.identity_image()}>
+        // Settings pages link to the image by a stable anchor; dialogs keep a unique one.
+        <SettingsSection
+            id={embedded ? `${id}-title` : `${target.kind}-image-title`}
+            title={m.identity_image()}>
             <SettingsCard embedded={embedded}>
                 <SettingsRow
                     title={resource.name}
