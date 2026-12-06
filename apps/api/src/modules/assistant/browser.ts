@@ -20,12 +20,14 @@ export interface AssistantBrowserConfig {
 export interface AssistantBrowserCommandOptions {
     readonly signal?: AbortSignal
     readonly timeoutMs?: number
+    readonly conversationId?: string
 }
 
 export class AssistantBrowserError extends Error {
     constructor(
         readonly status: number,
-        message: string
+        message: string,
+        readonly code?: string
     ) {
         super(message)
     }
@@ -75,15 +77,22 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
                     profileKey: keyRecord.profileKey,
                     ownerId: ownerDigest(userId),
                     timeoutMs,
+                    ...(options.conversationId !== undefined
+                        ? { conversationId: options.conversationId }
+                        : {}),
                 }),
                 redirect: 'error',
                 signal,
             })
             if (!response.ok) {
-                const { error } = (await response.json().catch(() => ({}))) as { error?: string }
+                const { error, code } = (await response.json().catch(() => ({}))) as {
+                    error?: string
+                    code?: string
+                }
                 throw new AssistantBrowserError(
                     response.status,
-                    error ?? 'The browser is unavailable'
+                    error ?? 'The browser is unavailable',
+                    code
                 )
             }
             const body = (await response.json()) as Record<string, unknown>

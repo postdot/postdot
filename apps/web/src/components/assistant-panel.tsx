@@ -443,7 +443,9 @@ export function AssistantConversation({
                 </h1>
                 {showBrowser || controls ? (
                     <div className="flex shrink-0 items-center gap-1">
-                        {showBrowser && visible ? <AssistantBrowser /> : null}
+                        {showBrowser && visible ? (
+                            <AssistantBrowser conversationId={active?.id} />
+                        ) : null}
                         {controls}
                     </div>
                 ) : null}
