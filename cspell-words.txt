@@ -192,3 +192,7 @@ resharing
 clinerules
 opencode
 pycache
+cgnat
+fowner
+privs
+seccomp

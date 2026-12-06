@@ -30,6 +30,10 @@ async function command(
     return (await response.json()) as { image?: string; taken?: boolean }
 }
 
+export function browserFrameRefetchInterval(status: 'error' | 'pending' | 'success') {
+    return status === 'error' ? false : 1000
+}
+
 export function AssistantBrowser() {
     const [open, setOpen] = useState(false)
     return (
@@ -92,7 +96,7 @@ function BrowserViewport({ profile }: { profile: string }) {
     const frame = useQuery({
         queryKey: ['assistant-browser-frame', profile],
         queryFn: ({ signal }) => command(profile, 'screenshot', {}, signal),
-        refetchInterval: 1000,
+        refetchInterval: query => browserFrameRefetchInterval(query.state.status),
         gcTime: 0,
         retry: false,
     })
@@ -144,7 +148,20 @@ function BrowserViewport({ profile }: { profile: string }) {
                 </form>
             ) : null}
             {frame.isPending ? <p role="status">{m.common_loading()}</p> : null}
-            {error || frame.isError ? <p role="alert">{m.assistant_browser_error()}</p> : null}
+            {error || frame.isError ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    <p role="alert">{m.assistant_browser_error()}</p>
+                    {frame.isError ? (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            onClick={() => void frame.refetch()}>
+                            {m.common_retry()}
+                        </Button>
+                    ) : null}
+                </div>
+            ) : null}
             {frame.data?.image ? (
                 <button
                     type="button"
