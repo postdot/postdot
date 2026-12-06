@@ -155,6 +155,7 @@
         "relname",
         "relnamespace",
         "repost",
+        "requestfailed",
         "requestfinished",
         "rescan",
         "Reshare",

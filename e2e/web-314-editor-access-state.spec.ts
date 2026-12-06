@@ -353,6 +353,40 @@ test('a technical error retries once and confirms into a concurrent conflict', a
         )
         const member = await waitForProjectMember(page, owner.projectId, editorEmail)
 
+        // Track every real membership read from initial load so flipping
+        // `failMembership` before the downgrade guarantees no earlier in-flight
+        // read can return `role: 'viewer'` and turn the editor read-only.
+        let failMembership = false
+        let allowRealMembership = false
+        const inFlightRealMembership = new Set<Request>()
+        editorPage.on('requestfinished', request => inFlightRealMembership.delete(request))
+        editorPage.on('requestfailed', request => inFlightRealMembership.delete(request))
+        await editorPage.route('**/api/projects/*/membership', async route => {
+            if (!failMembership || allowRealMembership) {
+                inFlightRealMembership.add(route.request())
+                await route.continue()
+                return
+            }
+            await route.fulfill({
+                status: 500,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: { code: 'server_error', message: 'boom' } }),
+            })
+        })
+
+        // Hold autosave writes until after the downgrade so the local draft stays
+        // unsent while access is downgraded and cannot save early before the
+        // owner's concurrent change.
+        let holdDraftWrites = true
+        const heldDraftRoutes: Route[] = []
+        await editorPage.route('**/api/projects/*/posts/*/composition', async route => {
+            if (route.request().method() === 'PUT' && holdDraftWrites) {
+                heldDraftRoutes.push(route)
+                return
+            }
+            await route.continue()
+        })
+
         await editorPage.goto(
             `/dashboard/projects/${owner.projectId}/publications/${publication.id}`
         )
@@ -365,8 +399,51 @@ test('a technical error retries once and confirms into a concurrent conflict', a
             .poll(() => countRecoveryBuffers(editorPage), { timeout: 15_000 })
             .toBeGreaterThan(0)
 
-        // The owner moves the server revision forward while the local draft is
-        // still unsent.
+        // Start failing membership reads and drain any already in-flight real
+        // read BEFORE downgrading the member. Every membership read issued while
+        // access is unverified then fails technically, so the machine shows the
+        // compact retry state instead of claiming a revocation or switching to
+        // read-only viewer mode.
+        failMembership = true
+        await expect.poll(() => inFlightRealMembership.size, { timeout: 15_000 }).toBe(0)
+
+        // A viewer keeps project read access and the SSE subscription. Removing
+        // membership here would legitimately close the stream on its next
+        // authorization check, making the later delivery assertions race the
+        // heartbeat. Actual removal is covered by the other scenarios.
+        const downgradeResponse = await page.request.patch(
+            `/api/projects/${owner.projectId}/members/${member.id}`,
+            { data: { role: 'viewer' } }
+        )
+        expect(downgradeResponse.status()).toBe(200)
+        const viewerMembership = await editorPage.request.get(
+            `/api/projects/${owner.projectId}/membership`
+        )
+        expect(viewerMembership.status()).toBe(200)
+        expect(await viewerMembership.json()).toMatchObject({ membership: { role: 'viewer' } })
+
+        // Release any held draft write and trigger a write after the downgrade:
+        // the server refuses it, which starts verification; the intercepted
+        // membership read then fails technically instead of claiming a revocation.
+        holdDraftWrites = false
+        for (const held of heldDraftRoutes.splice(0)) {
+            await held.continue()
+        }
+        // The live access-changed signal or released write can freeze the editor
+        // (aria-disabled) before this keystroke; a click would then wait forever
+        // for an enabled target. Focusing does not, and both paths start the same
+        // verification.
+        const triggerBody = editorPage.getByRole('textbox', { name: /^(Content|Channel content)$/ })
+        await triggerBody.focus()
+        await editorPage.keyboard.press('ControlOrMeta+End')
+        await editorPage.keyboard.type(' plus a revealing attempt')
+        await expect(editorPage.getByText('Application could not be confirmed.')).toBeVisible({
+            timeout: 90_000,
+        })
+        await expect(editorPage.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+
+        // The owner moves the server revision forward while the editor is
+        // suspended with its unsaved local draft still intact.
         const editorState = await page.request.get(
             `/api/projects/${owner.projectId}/publications/${publication.id}/editor`
         )
@@ -386,51 +463,9 @@ test('a technical error retries once and confirms into a concurrent conflict', a
             }
         )
         expect(ownerSave.status()).toBe(200)
-
-        // Every membership read issued while access is unverified fails
-        // technically, so the machine shows the compact retry state instead of
-        // claiming a revocation. Background refetches cannot steal the failure
-        // from the verification read this way.
-        let downgraded = false
-        let allowRealMembership = false
-        await editorPage.route('**/api/projects/*/membership', async route => {
-            if (!downgraded || allowRealMembership) {
-                await route.continue()
-                return
-            }
-            await route.fulfill({
-                status: 500,
-                contentType: 'application/json',
-                body: JSON.stringify({ error: { code: 'server_error', message: 'boom' } }),
-            })
-        })
-
-        // A viewer keeps project read access and the SSE subscription. Removing
-        // membership here would legitimately close the stream on its next
-        // authorization check, making the later delivery assertions race the
-        // heartbeat. Actual removal is covered by the other scenarios.
-        const downgradeResponse = await page.request.patch(
-            `/api/projects/${owner.projectId}/members/${member.id}`,
-            { data: { role: 'viewer' } }
-        )
-        expect(downgradeResponse.status()).toBe(200)
-        downgraded = true
-        const viewerMembership = await editorPage.request.get(
-            `/api/projects/${owner.projectId}/membership`
-        )
-        expect(viewerMembership.status()).toBe(200)
-        expect(await viewerMembership.json()).toMatchObject({ membership: { role: 'viewer' } })
-
-        // The first write attempted after the downgrade is refused, which
-        // starts verification; the intercepted membership read then fails
-        // technically instead of claiming a revocation.
-        const triggerBody = editorPage.getByRole('textbox', { name: /^(Content|Channel content)$/ })
-        await triggerBody.click()
-        await editorPage.keyboard.type(' plus a revealing attempt')
-        await expect(editorPage.getByText('Application could not be confirmed.')).toBeVisible({
-            timeout: 90_000,
-        })
-        await expect(editorPage.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+        await expect(
+            editorPage.getByRole('alert').filter({ hasText: /Someone changed this post at/ })
+        ).toHaveCount(0)
         // The forbidden action is a self-firing retry. The mechanism that could
         // cause one is an effect re-run after a query invalidation, which a live
         // event triggers, so the event is delivered deliberately: the owner
