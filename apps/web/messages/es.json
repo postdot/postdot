@@ -1322,7 +1322,7 @@
     "api_keys_actions_admin_group": "Administración y claves",
     "api_keys_admin_role_required": "Requiere el rol de administrador de la instalación",
     "api_keys_anti_escalation_notice": "Una clave nunca puede hacer más que tú.",
-    "api_keys_all_projects_required_notice": "La administración del espacio de trabajo y de la instalación requiere el alcance “Todos los proyectos” y queda bloqueada en claves limitadas a proyectos.",
+    "api_keys_all_projects_required_notice": "Estas acciones requieren “Todos los proyectos”.",
     "api_keys_edit_actions": "Editar acciones",
     "api_keys_edit_actions_title": "Acciones de la clave de API",
     "api_keys_save_actions": "Guardar acciones",
@@ -3179,7 +3179,7 @@
     "common_unsaved_changes": "Tienes cambios sin guardar",
     "assistant_new_conversation": "Nueva conversación",
     "assistant_untitled_conversation": "Conversación sin título",
-    "assistant_search_titles": "Buscar en los títulos",
+    "assistant_search_conversations": "Buscar conversaciones",
     "assistant_history_pinned": "Fijadas",
     "assistant_history_today": "Hoy",
     "assistant_history_week": "Esta semana",
@@ -3510,6 +3510,7 @@
     "memory_manage": "Acciones para esta preferencia",
     "memory_edit_title": "Editar preferencia",
     "memory_delete_title": "¿Eliminar esta preferencia?",
+    "memory_search_erasure": "Los mensajes anteriores se eliminan de la búsqueda.",
     "memory_delete_all_title": "¿Eliminar todas tus preferencias?",
     "memory_delete_all_description": [
         {
@@ -3601,6 +3602,7 @@
     "assistant_action_remember": "Guardar una preferencia",
     "assistant_action_forget": "Eliminar preferencias",
     "assistant_action_list_memories": "Leer las preferencias guardadas",
+    "api_keys_action_read_conversations": "Leer tus conversaciones con el Asistente",
     "api_keys_action_read_memory": "Leer tu memoria del Asistente",
     "api_keys_action_write_memory": "Cambiar tu memoria del Asistente",
     "webhook_event_post_deleted": "Post eliminado",

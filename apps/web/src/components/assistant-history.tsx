@@ -46,27 +46,33 @@ export function AssistantHistory() {
         }
     }
 
+    const searching = workspace.historySearch.trim() !== ''
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const week = new Date(today)
     week.setDate(week.getDate() - ((week.getDay() + 6) % 7))
-    const groups = [
-        { title: m.assistant_history_pinned(), rows: workspace.history.filter(row => row.pinned) },
-        {
-            title: m.assistant_history_today(),
-            rows: workspace.history.filter(row => !row.pinned && row.updatedAt >= +today),
-        },
-        {
-            title: m.assistant_history_week(),
-            rows: workspace.history.filter(
-                row => !row.pinned && row.updatedAt < +today && row.updatedAt >= +week
-            ),
-        },
-        {
-            title: m.assistant_history_older(),
-            rows: workspace.history.filter(row => !row.pinned && row.updatedAt < +week),
-        },
-    ]
+    const groups = searching
+        ? []
+        : [
+              {
+                  title: m.assistant_history_pinned(),
+                  rows: workspace.history.filter(row => row.pinned),
+              },
+              {
+                  title: m.assistant_history_today(),
+                  rows: workspace.history.filter(row => !row.pinned && row.updatedAt >= +today),
+              },
+              {
+                  title: m.assistant_history_week(),
+                  rows: workspace.history.filter(
+                      row => !row.pinned && row.updatedAt < +today && row.updatedAt >= +week
+                  ),
+              },
+              {
+                  title: m.assistant_history_older(),
+                  rows: workspace.history.filter(row => !row.pinned && row.updatedAt < +week),
+              },
+          ]
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
@@ -86,8 +92,9 @@ export function AssistantHistory() {
                 </Button>
                 <Input
                     type="search"
-                    aria-label={m.assistant_search_titles()}
-                    placeholder={m.assistant_search_titles()}
+                    maxLength={200}
+                    aria-label={m.assistant_search_conversations()}
+                    placeholder={m.assistant_search_conversations()}
                     value={workspace.historySearch}
                     onChange={event => workspace.setHistorySearch(event.target.value)}
                 />
@@ -97,12 +104,38 @@ export function AssistantHistory() {
                     {m.assistant_history_error()}
                 </p>
             ) : null}
-            {workspace.historySearch &&
-            workspace.history.length === 0 &&
+            {searching &&
+            !workspace.searchPending &&
+            workspace.searchResults.length === 0 &&
             !workspace.historyError ? (
                 <p className="px-2 text-xs text-muted-foreground">
                     {m.assistant_history_no_results()}
                 </p>
+            ) : null}
+            {searching ? (
+                <ul aria-busy={workspace.searchPending} className="grid gap-1">
+                    {workspace.searchResults.map(row => (
+                        <li key={row.id}>
+                            <button
+                                type="button"
+                                className="grid w-full min-w-0 gap-0.5 rounded-md px-2 py-2
+                                    text-left text-sm hover:bg-surface-hover"
+                                onClick={() => {
+                                    workspace.selectConversation(row.id, row.messageId ?? undefined)
+                                    if (isMobile) setOpenMobile(false)
+                                }}>
+                                <span className="truncate">
+                                    {row.title || m.assistant_untitled_conversation()}
+                                </span>
+                                {row.snippet && (
+                                    <span className="line-clamp-2 text-xs text-muted-foreground">
+                                        {row.snippet}
+                                    </span>
+                                )}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
             ) : null}
             {groups.map(group =>
                 group.rows.length ? (

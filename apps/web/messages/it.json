@@ -1322,7 +1322,7 @@
     "api_keys_actions_admin_group": "Amministrazione e chiavi",
     "api_keys_admin_role_required": "Richiede il ruolo di amministratore dell’installazione",
     "api_keys_anti_escalation_notice": "Una chiave non può mai fare più di quanto puoi fare tu.",
-    "api_keys_all_projects_required_notice": "L’amministrazione dello spazio di lavoro e dell’installazione richiede l’ambito “Tutti i progetti” ed è bloccata per le chiavi limitate a specifici progetti.",
+    "api_keys_all_projects_required_notice": "Queste azioni richiedono “Tutti i progetti”.",
     "api_keys_edit_actions": "Modifica azioni",
     "api_keys_edit_actions_title": "Azioni della chiave API",
     "api_keys_save_actions": "Salva azioni",
@@ -3179,7 +3179,7 @@
     "common_unsaved_changes": "Hai modifiche non salvate",
     "assistant_new_conversation": "Nuova conversazione",
     "assistant_untitled_conversation": "Conversazione senza titolo",
-    "assistant_search_titles": "Cerca nei titoli delle conversazioni",
+    "assistant_search_conversations": "Cerca nelle conversazioni",
     "assistant_history_pinned": "Fissate",
     "assistant_history_today": "Oggi",
     "assistant_history_week": "Questa settimana",
@@ -3510,6 +3510,7 @@
     "memory_manage": "Azioni per questa preferenza",
     "memory_edit_title": "Modifica preferenza",
     "memory_delete_title": "Eliminare questa preferenza?",
+    "memory_search_erasure": "I messaggi precedenti vengono rimossi dalla ricerca.",
     "memory_delete_all_title": "Eliminare tutte le tue preferenze?",
     "memory_delete_all_description": [
         {
@@ -3601,6 +3602,7 @@
     "assistant_action_remember": "Salva una preferenza",
     "assistant_action_forget": "Elimina preferenze",
     "assistant_action_list_memories": "Leggi le preferenze salvate",
+    "api_keys_action_read_conversations": "Leggere le conversazioni con l’assistente",
     "api_keys_action_read_memory": "Leggere la memoria del tuo assistente",
     "api_keys_action_write_memory": "Modificare la memoria del tuo assistente",
     "webhook_event_post_deleted": "Post eliminato",

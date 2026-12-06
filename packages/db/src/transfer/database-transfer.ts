@@ -307,7 +307,11 @@ async function userTables(sql: SqlDatabase): Promise<string[]> {
 
 async function tableShapes(database: DatabaseHandle): Promise<TableShape[]> {
     const schema = await describeSchema(database)
+    // The destination rebuilds this projection from the transcript files.
     return Object.entries(schema.tables)
+        .filter(
+            ([name]) => name !== 'assistant_search_messages' && name !== 'assistant_search_progress'
+        )
         .map(([name, table]) => ({
             name,
             columns: Object.entries(table.columns)

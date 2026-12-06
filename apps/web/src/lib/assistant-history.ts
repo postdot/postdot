@@ -29,6 +29,13 @@ export interface AssistantPickerConnection {
     readonly models: readonly AssistantModel[]
 }
 
+export interface AssistantSearchResult {
+    readonly id: string
+    readonly title: string
+    readonly messageId: string | null
+    readonly snippet: string | null
+}
+
 export interface AssistantHistoryRow {
     readonly id: string
     readonly title: string

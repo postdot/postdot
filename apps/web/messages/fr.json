@@ -1322,7 +1322,7 @@
     "api_keys_actions_admin_group": "Administration et clés",
     "api_keys_admin_role_required": "Nécessite le rôle d’administrateur de l’installation",
     "api_keys_anti_escalation_notice": "Une clé ne peut jamais faire plus que vous.",
-    "api_keys_all_projects_required_notice": "L’administration de l’espace de travail et de l’installation nécessite la portée « Tous les projets » et reste bloquée sur une clé limitée à certains projets.",
+    "api_keys_all_projects_required_notice": "Ces actions exigent « Tous les projets ».",
     "api_keys_edit_actions": "Modifier les actions",
     "api_keys_edit_actions_title": "Actions de la clé API",
     "api_keys_save_actions": "Enregistrer",
@@ -3179,7 +3179,7 @@
     "common_unsaved_changes": "Vous avez des modifications non enregistrées",
     "assistant_new_conversation": "Nouvelle conversation",
     "assistant_untitled_conversation": "Conversation sans titre",
-    "assistant_search_titles": "Rechercher dans les titres",
+    "assistant_search_conversations": "Rechercher dans les conversations",
     "assistant_history_pinned": "Épinglées",
     "assistant_history_today": "Aujourd’hui",
     "assistant_history_week": "Cette semaine",
@@ -3510,6 +3510,7 @@
     "memory_manage": "Actions pour cette préférence",
     "memory_edit_title": "Modifier la préférence",
     "memory_delete_title": "Supprimer cette préférence ?",
+    "memory_search_erasure": "Les anciens messages sont retirés de la recherche.",
     "memory_delete_all_title": "Supprimer toutes vos préférences ?",
     "memory_delete_all_description": [
         {
@@ -3601,6 +3602,7 @@
     "assistant_action_remember": "Enregistrer une préférence",
     "assistant_action_forget": "Supprimer des préférences",
     "assistant_action_list_memories": "Lire les préférences enregistrées",
+    "api_keys_action_read_conversations": "Lire vos conversations avec l’Assistant",
     "api_keys_action_read_memory": "Lire votre mémoire de l’Assistant",
     "api_keys_action_write_memory": "Modifier votre mémoire de l’Assistant",
     "webhook_event_post_deleted": "Post supprimé",

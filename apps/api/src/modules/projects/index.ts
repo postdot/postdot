@@ -4,6 +4,7 @@ import type { ResourceLifecycleStore } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import type {
     AnalyticsStore,
+    AssistantSearchStore,
     AccessStore,
     EventJournalStore,
     DatabaseHandle,
@@ -35,6 +36,7 @@ import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentica
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
+import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
@@ -160,6 +162,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly guidelines: ProjectGuidelineService
     readonly assistantMemory?: AssistantMemoryService
+    readonly assistantSearch?: AssistantSearchStore
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -304,8 +307,12 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.assistantMemory,
         options.guidelines
     )
-    const accessRoutes = registerAccessRoutes(
+    const assistantSearchRoutes = registerAssistantSearchRoutes(
         securitySettingsRoutes,
+        options.assistantSearch
+    )
+    const accessRoutes = registerAccessRoutes(
+        assistantSearchRoutes,
         options.access,
         options.auth,
         options.now,

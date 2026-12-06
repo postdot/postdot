@@ -725,7 +725,7 @@ test('manages history and models and inserts references from the keyboard', asyn
         .first()
     const actions = (title: string) =>
         page.getByRole('button', { name: en.assistant_history_actions.replace('{title}', title) })
-    const search = page.getByRole('searchbox', { name: en.assistant_search_titles })
+    const search = page.getByRole('searchbox', { name: en.assistant_search_conversations })
     async function rename(previous: string, next: string) {
         await actions(previous).first().click()
         await page.getByRole('menuitem', { name: en.assistant_rename }).click()
@@ -1937,6 +1937,49 @@ async function fakeChatModel(
         close: () => new Promise<void>(resolve => server.close(() => resolve())),
     }
 }
+
+test('opens the message matched by conversation search', async ({ page }) => {
+    const base = await prepare(page, null)
+    const model = await fakeChatModel({})
+    try {
+        await configureAssistantConnection(page, {
+            baseUrl: model.url,
+            models: [{ id: 'editorial' }],
+            defaultModel: 'editorial',
+        })
+        restoreSettings = () => resetAssistantSettings(page)
+        const created = await page.request.post('/api/assistant/conversations')
+        expect(created.ok()).toBe(true)
+        const { id } = await created.json()
+        const renamed = await page.request.patch(`/api/assistant/conversations/${id}`, {
+            data: { title: 'Editorial notes' },
+        })
+        expect(renamed.ok()).toBe(true)
+        const transcript = 'The lighthouse photo belongs in the spring newsletter.'
+        const sent = await page.request.post(`/api/assistant/messages?conversationId=${id}`, {
+            data: { text: transcript },
+        })
+        expect(sent.ok()).toBe(true)
+        await expect
+            .poll(async () => {
+                const response = await page.request.get('/api/assistant/search?q=lighthouse')
+                return (await response.json()).conversations?.[0]?.id
+            })
+            .toBe(id)
+
+        await page.goto(`${base}/overview`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await page
+            .getByRole('searchbox', { name: en.assistant_search_conversations })
+            .fill('lighthouse')
+        await page.getByRole('button', { name: /Editorial notes.*lighthouse/ }).click()
+        await expect(
+            page.getByRole('log').getByRole('listitem').filter({ hasText: transcript })
+        ).toBeFocused()
+    } finally {
+        await model.close()
+    }
+})
 
 test('confirms, edits and undoes Assistant memory in Studio', async ({ page }) => {
     test.setTimeout(120_000)

@@ -759,7 +759,8 @@ export function InstanceAccessSettingsPage({
                             {m.memory_member_delete_description({
                                 count:
                                     memoryToErase === null ? 0 : memoryCount(memoryToErase.userId),
-                            })}
+                            })}{' '}
+                            {m.memory_search_erasure()}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

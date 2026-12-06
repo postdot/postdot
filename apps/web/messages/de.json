@@ -1322,7 +1322,7 @@
     "api_keys_actions_admin_group": "Administration und Schlüssel",
     "api_keys_admin_role_required": "Erfordert die Rolle als Installationsadministrator",
     "api_keys_anti_escalation_notice": "Ein Schlüssel kann nie mehr als Sie selbst.",
-    "api_keys_all_projects_required_notice": "Arbeitsbereichs- und Installationsverwaltung erfordern den Bereich „Alle Projekte“ und sind bei projektbeschränkten Schlüsseln blockiert.",
+    "api_keys_all_projects_required_notice": "Diese Aktionen erfordern „Alle Projekte“.",
     "api_keys_edit_actions": "Aktionen bearbeiten",
     "api_keys_edit_actions_title": "Aktionen für API-Schlüssel",
     "api_keys_save_actions": "Aktionen speichern",
@@ -3179,7 +3179,7 @@
     "common_unsaved_changes": "Sie haben ungespeicherte Änderungen",
     "assistant_new_conversation": "Neues Gespräch",
     "assistant_untitled_conversation": "Gespräch ohne Titel",
-    "assistant_search_titles": "Gesprächstitel durchsuchen",
+    "assistant_search_conversations": "Gespräche durchsuchen",
     "assistant_history_pinned": "Angeheftet",
     "assistant_history_today": "Heute",
     "assistant_history_week": "Diese Woche",
@@ -3510,6 +3510,7 @@
     "memory_manage": "Aktionen für diese Vorliebe",
     "memory_edit_title": "Vorliebe bearbeiten",
     "memory_delete_title": "Diese Vorliebe löschen?",
+    "memory_search_erasure": "Frühere Nachrichten werden aus der Suche entfernt.",
     "memory_delete_all_title": "Alle Ihre Vorlieben löschen?",
     "memory_delete_all_description": [
         {
@@ -3601,6 +3602,7 @@
     "assistant_action_remember": "Vorliebe speichern",
     "assistant_action_forget": "Vorlieben löschen",
     "assistant_action_list_memories": "Gespeicherte Vorlieben lesen",
+    "api_keys_action_read_conversations": "Ihre Gespräche mit dem Assistenten lesen",
     "api_keys_action_read_memory": "Ihr Gedächtnis des Assistenten lesen",
     "api_keys_action_write_memory": "Ihr Gedächtnis des Assistenten ändern",
     "webhook_event_post_deleted": "Beitrag gelöscht",

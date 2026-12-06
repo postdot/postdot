@@ -51,6 +51,7 @@ export const userApiKeyCapabilitySchema = Type.Union([
     Type.Literal('workspace:manage'),
     Type.Literal('api_key:manage'),
     Type.Literal('instance:admin'),
+    Type.Literal('conversation:read'),
     Type.Literal('memory:read'),
     Type.Literal('memory:write'),
     Type.Literal('guidelines:read'),

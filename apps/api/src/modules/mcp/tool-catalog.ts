@@ -158,6 +158,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Sends one short request to check a provider connection and model without saving. Pass connectionId and omit apiKey to test using that connection’s stored key while provider and origin match.',
     },
     { operationId: 'listAssistantModels' },
+    { operationId: 'searchAssistantConversations', readOnly: true },
     {
         operationId: 'listAssistantMemoryCounts',
         guidance: 'Counts each member’s saved Assistant preferences; their text is never shown.',

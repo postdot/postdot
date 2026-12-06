@@ -23,6 +23,7 @@ export const postdotApiKeyCapabilities = [
     'workspace:manage',
     'api_key:manage',
     'instance:admin',
+    'conversation:read',
     'memory:read',
     'memory:write',
     'guidelines:read',
@@ -63,6 +64,7 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'workspace:manage': ['workspace', 'manage'],
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
+    'conversation:read': ['conversation', 'read'],
     'memory:read': ['memory', 'read'],
     'memory:write': ['memory', 'write'],
     'guidelines:read': ['guidelines', 'read'],
@@ -198,6 +200,8 @@ export function requiredApiKeyCapability(
     }
 
     if (segments[1] === 'assistant') {
+        if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
+            return 'conversation:read'
         // Assistant memory (ADR-106): the key owner's own preferences only.
         if (segments[2] === 'memories') {
             if (segments.length === 3) {
@@ -912,7 +916,12 @@ export function canApiKeyAccessRequest(
     if (required === null) return false
 
     if (projectIds !== null) {
-        if (required === 'instance:admin' || required === 'workspace:manage') return false
+        if (
+            required === 'instance:admin' ||
+            required === 'workspace:manage' ||
+            required === 'conversation:read'
+        )
+            return false
         const segments = requestPath.split('?')[0]?.split('/').filter(Boolean) ?? []
         if (segments[0] === 'api' && segments[1] === 'workspaces' && segments.length >= 3) {
             if (segments.length === 3 || segments[3] === 'lifecycle' || segments[3] === 'teams') {

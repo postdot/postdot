@@ -6,6 +6,8 @@ import { createAuth } from '@postdot/auth'
 import {
     createAccessStore,
     createAssistantConnectionsStore,
+    createAssistantConversationStore,
+    createAssistantSearchStore,
     createNotificationStore,
     createSecretCipher,
     type AssistantPeopleStore,
@@ -109,6 +111,65 @@ const textOf = (result: unknown) =>
     ((result as { content: { text: string }[] }).content[0] as { text: string }).text
 
 describe('MCP endpoint', () => {
+    it('searches only the API key owner’s conversations and requires personal access', async () => {
+        const { app, database, apiKey, project } = await setup()
+        try {
+            const owner = await database.sql
+                .statement<{ id: string }>('select id from "user" where email = ?1')
+                .get('agent@postdot.local')
+            const conversations = createAssistantConversationStore(database)
+            const search = createAssistantSearchStore(database)
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                 values ('other', 'Other', 'other@postdot.local', 1, 100, 100)`
+                )
+                .run()
+            for (const [userId, id, text] of [
+                [owner!.id, 'own', 'Community almanac'],
+                ['other', 'private', 'Private almanac'],
+            ] as const) {
+                await conversations.create(userId, id, 'model', 100)
+                await search.append({ userId, id }, 3, [{ id: 3, timestamp: 100, text }])
+            }
+            const token = await apiKey({
+                name: 'Search conversations',
+                actionAccess: ['conversation:read'],
+            })
+            const { client } = await connect(app, token)
+            try {
+                const result = await client.callTool({
+                    name: 'search_assistant_conversations',
+                    arguments: { q: 'almanac' },
+                })
+                expect(JSON.parse(textOf(result))).toEqual({
+                    conversations: [
+                        { id: 'own', title: '', messageId: '3', snippet: 'Community almanac' },
+                    ],
+                })
+            } finally {
+                await client.close()
+            }
+            const path = `${baseURL}/api/assistant/search?q=almanac`
+            const scoped = await apiKey({
+                name: 'Project key',
+                actionAccess: ['conversation:read'],
+                projectIds: [await project('Editorial')],
+            })
+            const unrelated = await apiKey({ name: 'Memory', actionAccess: ['memory:read'] })
+            for (const deniedToken of [scoped, unrelated]) {
+                const response = await app.handle(
+                    new Request(path, {
+                        headers: { authorization: `Bearer ${deniedToken}` },
+                    })
+                )
+                expect(response.status).toBe(403)
+            }
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('exposes the parity operations with the intended routes and confirmation', async () => {
         const { app, database } = await createFixture()
         try {

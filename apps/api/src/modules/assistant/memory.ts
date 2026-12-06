@@ -88,6 +88,7 @@ export interface AssistantMemoryEvent {
 
 export interface AssistantMemoryServiceOptions {
     readonly store: AssistantMemoryStore
+    readonly eraseConversationSearch?: (userId: string | null, now: number) => Promise<void>
     readonly access: Pick<AccessStore, 'canAccessProject' | 'isInstanceAdmin'>
     /** Whether the project is active; archived projects keep entries but stop injecting them. */
     readonly projectActive?: (projectId: string) => Promise<boolean>
@@ -529,7 +530,10 @@ export function createAssistantMemoryService(options: AssistantMemoryServiceOpti
         remove,
 
         async clear(userId: string, source: AssistantMemorySource): Promise<number> {
-            const count = await store.removeAll(userId)
+            const count = await store.transaction(async () => {
+                await options.eraseConversationSearch?.(userId, now())
+                return store.removeAll(userId)
+            })
             record({ action: 'clear', userId, actorId: userId, source, entryIds: [] })
             return count
         },
@@ -632,8 +636,10 @@ export function createAssistantMemoryService(options: AssistantMemoryServiceOpti
 
         /** An administrator erases one member's memory, or every member's. */
         async erase(actorId: string, userId: string | null): Promise<number> {
-            const count =
-                userId === null ? await store.removeEverything() : await store.removeAll(userId)
+            const count = await store.transaction(async () => {
+                await options.eraseConversationSearch?.(userId, now())
+                return userId === null ? store.removeEverything() : store.removeAll(userId)
+            })
             record({
                 action: 'erase',
                 userId: userId ?? '*',

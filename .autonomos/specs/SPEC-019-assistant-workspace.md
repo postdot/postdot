@@ -60,7 +60,8 @@ channel (inserted as a reference the tools resolve, not as pasted text). Attachm
   the first exchange by the conversation's model, editable), a model, created and updated
   times, and an optional pin.
 - Stored in the person's existing durable store (SPEC-018), with a small index table for listing
-  and search on titles. Search covers titles first; message text search is a later addition.
+  and a derived full-text index of committed message text. Title matches come first.
+  A message result shows an excerpt and opens the transcript at that message.
 - Delete one conversation, or all of them from account settings. The administrator's retention
   (90 days by default) applies per conversation, counted from its last message.
 - A conversation opened in two tabs shows the same messages; only one answer runs at a time per
@@ -113,7 +114,7 @@ is configured, it shows setup guidance in place of the composer.
 ## Not in scope
 
 Documentation tools and installation context (later, without sensitive data), image generation,
-event-started runs (SPEC-018 step 3), sharing conversations between people, message search.
+event-started runs (SPEC-018 step 3), sharing conversations between people.
 
 ## Amendment: Multiple provider connections and reasoning levels (2026-11-29, ISSUE-236)
 
@@ -180,42 +181,42 @@ from the conversation composer without changing installation settings.
 ### API, MCP and CLI surface
 
 - **Admin endpoints** (`instance:admin`):
-  - `GET /api/settings/assistant` (`getAssistantSettings`): returns `enabled`,
-    `defaultConnectionId`, `defaultModel`, `limits`, `connections` (each with `hasApiKey` and
-    `conversationCount`), `source`, plus backward-compatible top-level fields (`provider`,
-    `baseUrl`, `model`, `models`, `contextWindow`, `hasApiKey`) derived from the default
-    connection.
-  - `PUT /api/settings/assistant` (`saveAssistantSettings`): updates `enabled`,
-    `defaultConnectionId`, `defaultModel` and `limits`. For one release, passing the legacy
-    single-provider fields (`provider`, `baseUrl`, `model`, `models`, `contextWindow`, `apiKey`)
-    acts as a thin alias that updates or creates the default connection while preserving other
-    connections.
-  - `POST /api/settings/assistant/test` (`testAssistantSettings`): kept as a thin alias testing
-    the default connection with the same key/origin binding.
-  - `GET /api/settings/assistant/connections` (`listAssistantConnections`): lists connections
-    and the installation default.
-  - `POST /api/settings/assistant/connections` (`createAssistantConnection`): creates a
-    connection and optionally sets its model as the default.
-  - `PUT /api/settings/assistant/connections/:id` (`updateAssistantConnection`): updates a
-    connection with per-connection key/origin binding.
-  - `DELETE /api/settings/assistant/connections/:id` (`deleteAssistantConnection`): deletes a
-    connection, reports `affectedConversations`, and reassigns the default if needed.
-  - `POST /api/settings/assistant/connections/test` (`testAssistantConnection`): tests an
-    unsaved or existing connection (`connectionId` optional) without saving.
-  - `GET /api/settings/assistant/models` (`listAssistantModels`): adds `reasoningLevels` to
-    each catalog model entry when supported.
+    - `GET /api/settings/assistant` (`getAssistantSettings`): returns `enabled`,
+      `defaultConnectionId`, `defaultModel`, `limits`, `connections` (each with `hasApiKey` and
+      `conversationCount`), `source`, plus backward-compatible top-level fields (`provider`,
+      `baseUrl`, `model`, `models`, `contextWindow`, `hasApiKey`) derived from the default
+      connection.
+    - `PUT /api/settings/assistant` (`saveAssistantSettings`): updates `enabled`,
+      `defaultConnectionId`, `defaultModel` and `limits`. For one release, passing the legacy
+      single-provider fields (`provider`, `baseUrl`, `model`, `models`, `contextWindow`, `apiKey`)
+      acts as a thin alias that updates or creates the default connection while preserving other
+      connections.
+    - `POST /api/settings/assistant/test` (`testAssistantSettings`): kept as a thin alias testing
+      the default connection with the same key/origin binding.
+    - `GET /api/settings/assistant/connections` (`listAssistantConnections`): lists connections
+      and the installation default.
+    - `POST /api/settings/assistant/connections` (`createAssistantConnection`): creates a
+      connection and optionally sets its model as the default.
+    - `PUT /api/settings/assistant/connections/:id` (`updateAssistantConnection`): updates a
+      connection with per-connection key/origin binding.
+    - `DELETE /api/settings/assistant/connections/:id` (`deleteAssistantConnection`): deletes a
+      connection, reports `affectedConversations`, and reassigns the default if needed.
+    - `POST /api/settings/assistant/connections/test` (`testAssistantConnection`): tests an
+      unsaved or existing connection (`connectionId` optional) without saving.
+    - `GET /api/settings/assistant/models` (`listAssistantModels`): adds `reasoningLevels` to
+      each catalog model entry when supported.
 - **Session endpoints** (Studio):
-  - `GET /api/assistant`: returns `enabled`, `hasConversation`, `defaultConnectionId`, `model`,
-    `connections` (enabled connections with enabled models, optional friendly `name`, `note`
-    and `reasoningLevels` when supported by provider and model), backward-compatible `models`,
-    and optional `transcription`.
-  - `POST /api/assistant/conversations`: starts a new conversation with the installation default
-    (`defaultConnectionId`, `defaultModel`, `reasoningLevel: null`), or an explicit enabled
-    selection when supplied in the body. This supersedes the earlier "person's last choice"
-    rule so new conversations start predictably on the administrator's default.
-  - `PATCH /api/assistant/conversations/:id`: accepts `connectionId`, `model` and
-    `reasoningLevel` (`null` for model default, or a level supported by that model), in addition
-    to `title` and `pinned`.
+    - `GET /api/assistant`: returns `enabled`, `hasConversation`, `defaultConnectionId`, `model`,
+      `connections` (enabled connections with enabled models, optional friendly `name`, `note`
+      and `reasoningLevels` when supported by provider and model), backward-compatible `models`,
+      and optional `transcription`.
+    - `POST /api/assistant/conversations`: starts a new conversation with the installation default
+      (`defaultConnectionId`, `defaultModel`, `reasoningLevel: null`), or an explicit enabled
+      selection when supplied in the body. This supersedes the earlier "person's last choice"
+      rule so new conversations start predictably on the administrator's default.
+    - `PATCH /api/assistant/conversations/:id`: accepts `connectionId`, `model` and
+      `reasoningLevel` (`null` for model default, or a level supported by that model), in addition
+      to `title` and `pinned`.
 - **MCP**: exposes `list_assistant_connections`, `create_assistant_connection`,
   `update_assistant_connection`, `delete_assistant_connection` and `test_assistant_connection`
   alongside the existing settings tools.
