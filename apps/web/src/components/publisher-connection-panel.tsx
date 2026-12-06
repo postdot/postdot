@@ -27,6 +27,7 @@ interface PublisherConnectionPanelProps {
     readonly pending: boolean
     readonly onEditProfile: (channel: Channel) => void
     readonly onLifecycleAction: (action: ChannelLifecycleAction, channel: Channel) => void
+    readonly onAssistantInstruction?: (channel: Channel) => void
     readonly onCadence?: (channel: Channel) => void
     readonly onShare?: (channel: Channel) => void
     /** GH #146: offered on channels published by hand with generic rules. */
@@ -53,6 +54,7 @@ export function PublisherConnectionPanel({
     onEditProfile,
     onLifecycleAction,
     onCadence,
+    onAssistantInstruction,
     onShare,
     onChoosePlatform,
     onConnectCustomHttpPublisher,
@@ -367,6 +369,11 @@ export function PublisherConnectionPanel({
                                     }
                                     onEditProfile={() => onEditProfile(channel)}
                                     onLifecycleAction={action => onLifecycleAction(action, channel)}
+                                    onAssistantInstruction={
+                                        manual && onAssistantInstruction
+                                            ? () => onAssistantInstruction(channel)
+                                            : undefined
+                                    }
                                     onCadence={onCadence ? () => onCadence(channel) : undefined}
                                     onShare={
                                         onShare && !archived ? () => onShare(channel) : undefined

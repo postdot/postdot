@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
+import { fulfillEditedJson } from './support/route'
 import { createAuthenticatedProject } from './support/session'
 test('an instance admin can create, copy, revoke, and accept invitations', async ({
     page,
@@ -110,32 +111,29 @@ test('a member cannot enter instance administration', async ({ page }) => {
             return
         }
 
-        await route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify({
-                instance: {
-                    id: 'default',
-                    state: 'claimed',
-                    bootstrapBlocked: false,
-                    claimedByUserId: 'member-owner',
-                    claimedAt: Date.now(),
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                },
-                membership: {
-                    id: 'member-membership',
-                    userId: 'member-user',
-                    email: account.email,
-                    name: 'Invited Postdot member',
-                    role: 'member',
-                    state: 'enabled',
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                },
-                isAdmin: false,
-            }),
-        })
+        await fulfillEditedJson(route, body => ({
+            ...(body as object),
+            instance: {
+                id: 'default',
+                state: 'claimed',
+                bootstrapBlocked: false,
+                claimedByUserId: 'member-owner',
+                claimedAt: Date.now(),
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+            },
+            membership: {
+                id: 'member-membership',
+                userId: 'member-user',
+                email: account.email,
+                name: 'Invited Postdot member',
+                role: 'member',
+                state: 'enabled',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+            },
+            isAdmin: false,
+        }))
     })
 
     await page.goto(`/dashboard/settings/access?projectId=${account.projectId}`)

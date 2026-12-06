@@ -10,6 +10,7 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createAssistantConnectionsStore,
+    createAssistantDueStore,
     createAssistantMemoryStore,
     createAssistantPeopleStore,
     createInstallationAssistantSettingsStore,
@@ -56,6 +57,8 @@ import {
     type PostdotConfig,
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
+import { createAssistantBrowser } from './modules/assistant/browser'
+import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
 import type { AssistantLeadership } from './modules/assistant/leadership'
 import { defaultAssistantInternalUrl } from './modules/assistant/relay'
 import type { AssistantRuntime } from './modules/assistant/runtime'
@@ -68,6 +71,7 @@ import { createPostdotAuthEmailDelivery } from './modules/email/delivery'
 import { createEmailSettingsService } from './modules/email/settings'
 import type { InstanceTopology } from './modules/health/routes'
 import { createIdentityImageResolver } from './modules/identity-images/resolver'
+import { isLabsFeatureEnabled } from './modules/labs/gate'
 import { createMediaPublicDelivery } from './modules/media/public-delivery'
 import {
     createConfiguredMediaStore,
@@ -356,6 +360,17 @@ async function startServerWithRuntimeLock(
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
+    const labsSettings = createInstallationLabsSettingsStore(database, {
+        initialEnabledFeatures: config.labs.initialEnabledFeatures,
+    })
+    const assistantDueRuntime = createAssistantDueRuntime({
+        store: createAssistantDueStore(database),
+        current: () => assistantLeadership?.current() ?? assistantRuntime,
+        enabled: async () =>
+            config.assistant.browser !== undefined &&
+            (await isLabsFeatureEnabled(labsSettings, 'assistant-browser')),
+        onError: () => console.error('[postdot-assistant] due publication runtime error'),
+    })
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
         domain: 'postdot.installation-assistant',
@@ -481,6 +496,7 @@ async function startServerWithRuntimeLock(
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
             webhookRuntime?.enqueue(projectIds)
+            assistantDueRuntime.wake()
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
         onError: error => {
@@ -573,9 +589,6 @@ async function startServerWithRuntimeLock(
     if (coordination.mode === 'single') await reconcileAtStart()
     const trashSettings = createInstallationTrashSettingsStore(database, {
         initialPostRetentionDays: config.trash.initialPostRetentionDays,
-    })
-    const labsSettings = createInstallationLabsSettingsStore(database, {
-        initialEnabledFeatures: config.labs.initialEnabledFeatures,
     })
     const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
@@ -766,6 +779,7 @@ async function startServerWithRuntimeLock(
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
+        await assistantDueRuntime.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
@@ -801,6 +815,14 @@ async function startServerWithRuntimeLock(
             webSearch,
             people: assistantPeople,
             directory: config.assistant.directory,
+            ...(config.assistant.browser === undefined
+                ? {}
+                : {
+                      browser: createAssistantBrowser({
+                          ...config.assistant.browser,
+                          encryptionKey: secretKey.key,
+                      }),
+                  }),
             origin: config.auth.baseURL,
             ...(assistantCoordination === undefined
                 ? {}
@@ -886,6 +908,7 @@ async function startServerWithRuntimeLock(
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
         webhookRuntime?.start()
+        assistantDueRuntime.start()
         await Promise.all([
             worker.start(),
             ...postPublishSchedulers.map(check => check.start()),
