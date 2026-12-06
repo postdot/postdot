@@ -24,6 +24,7 @@ import {
 } from '@/components/assistant-activity'
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
+import { AssistantBrowser } from '@/components/assistant-browser'
 import { AssistantContextWidget } from '@/components/assistant-context-widget'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import {
@@ -47,6 +48,7 @@ import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-a
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
+import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -428,6 +430,8 @@ export function AssistantConversation({
         </div>
     )
 
+    const showBrowser = workspace.browserEnabled && useIsLabsFeatureEnabled('assistant-browser')
+
     return (
         <section
             aria-label={m.assistant_title()}
@@ -437,8 +441,11 @@ export function AssistantConversation({
                 <h1 className="min-w-0 truncate text-sm font-semibold">
                     {active?.title || m.assistant_title()}
                 </h1>
-                {controls ? (
-                    <div className="flex shrink-0 items-center gap-1">{controls}</div>
+                {showBrowser || controls ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                        {showBrowser && visible ? <AssistantBrowser /> : null}
+                        {controls}
+                    </div>
                 ) : null}
             </header>
             <div

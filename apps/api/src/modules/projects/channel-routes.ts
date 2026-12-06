@@ -1,8 +1,10 @@
 import { ChannelProfileValidationError } from '@postdot/core'
-import type { AccessStore } from '@postdot/db'
+import type { AccessStore, AssistantDueStore, InstallationLabsSettingsStore } from '@postdot/db'
 import { mapSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { requireLabsFeature } from '../labs/gate'
+import { apiKeyHasCapability } from './api-key-permissions'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { createChannelAccessPolicy } from './channel-access-policy'
 import { describeChannelProfileUpgrade } from './channel-profile-presets'
@@ -89,7 +91,9 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
     app: AuthenticatedElysia<Routes>,
     manualStore: ManualStore,
     access: AccessStore,
-    onWorkScheduled?: () => void
+    onWorkScheduled: (() => void) | undefined,
+    assistantDue: AssistantDueStore,
+    labsSettings: Pick<InstallationLabsSettingsStore, 'isEnabled'>
 ) {
     const sharingContext = (input: {
         readonly apiKeyPermissions: Parameters<
@@ -122,7 +126,147 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
         weeklyMax: Type.Union([Type.Integer(), Type.Null()]),
         minimumIntervalMs: Type.Union([Type.Integer(), Type.Null()]),
     })
+    const instructionSchema = Type.Object({
+        instruction: Type.String({ minLength: 1, maxLength: 4000 }),
+        browserProfile: Type.String({ pattern: '^[a-z0-9][a-z0-9-]{0,39}$' }),
+    })
+    const dueForbidden = Type.Object({
+        error: Type.Object({
+            code: Type.String(),
+            message: Type.String(),
+            featureId: Type.Optional(Type.String()),
+        }),
+    })
+    const dueResponse = {
+        200: Type.Object({ settings: Type.Union([instructionSchema, Type.Null()]) }),
+        401: errorResponse,
+        403: dueForbidden,
+        404: errorResponse,
+    }
+    const duePath = '/api/projects/:projectId/channels/:channelId/assistant-instruction'
+    const dueChannel = async (input: Parameters<typeof sharingContext>[0], id: string) => {
+        const ctx = await sharingContext(input)
+        const channels = ctx
+            ? await manualStore.sharedChannels.listProject(ctx, input.projectId, false)
+            : null
+        return channels?.find(
+            channel =>
+                channel.id === id &&
+                channel.canManage &&
+                channel.executionMode === 'manual' &&
+                channel.management.kind === 'project' &&
+                channel.management.project?.id === input.projectId
+        )
+    }
+    const dueUnavailable = {
+        error: {
+            code: 'not_found',
+            message: 'Manage an active manual channel to set instructions',
+        },
+    }
     return app
+        .get(
+            duePath,
+            {
+                auth: true,
+                params: channelParams,
+                response: dueResponse,
+                detail: {
+                    operationId: 'getChannelAssistantInstruction',
+                    summary: 'Read the Assistant instruction for a manual channel',
+                    description:
+                        'Assistant browser publishing is a Labs feature: this route answers 403 `labs_feature_disabled` until an administrator turns on `assistant-browser`.',
+                    tags: ['Channels'],
+                },
+            },
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
+                const blocked = await requireLabsFeature(labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                const { projectId, channelId } = params
+                const channel = await dueChannel(
+                    {
+                        projectId,
+                        userId: user.id,
+                        authMethod,
+                        apiKeyPermissions,
+                        apiKeyProjectIds,
+                    },
+                    channelId
+                )
+                if (!channel) return status(404, dueUnavailable)
+                const saved = await assistantDue.read(projectId, channelId)
+                return {
+                    settings: saved && {
+                        instruction: saved.instruction,
+                        browserProfile: saved.browserProfile,
+                    },
+                }
+            }
+        )
+        .put(
+            duePath,
+            {
+                auth: true,
+                params: channelParams,
+                body: Type.Object({ settings: Type.Union([instructionSchema, Type.Null()]) }),
+                response: dueResponse,
+                detail: {
+                    operationId: 'setChannelAssistantInstruction',
+                    summary: 'Set the Assistant instruction for future manual publications',
+                    description:
+                        'Assistant browser publishing is a Labs feature: this route answers 403 `labs_feature_disabled` until an administrator turns on `assistant-browser`.',
+                    tags: ['Channels'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (
+                    body.settings !== null &&
+                    authMethod === 'user_api_key' &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:dispatch')
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+                const { projectId, channelId } = params
+                const channel = await dueChannel(
+                    {
+                        projectId,
+                        userId: user.id,
+                        authMethod,
+                        apiKeyPermissions,
+                        apiKeyProjectIds,
+                    },
+                    channelId
+                )
+                if (!channel) return status(404, dueUnavailable)
+                const instruction = body.settings?.instruction.trim()
+                const settings =
+                    instruction && body.settings
+                        ? {
+                              instruction,
+                              browserProfile: body.settings.browserProfile,
+                          }
+                        : null
+                await assistantDue.save(
+                    projectId,
+                    channelId,
+                    settings && {
+                        ...settings,
+                        userId: user.id,
+                    }
+                )
+                return { settings }
+            }
+        )
         .get(
             '/api/projects/:projectId/channels/:channelId/cadence',
             {

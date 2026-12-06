@@ -651,3 +651,8 @@ export {
     createInstallationErrorReportingStore,
     type InstallationErrorReportingStore,
 } from './installation-error-reporting-store'
+export {
+    createAssistantDueStore,
+    type AssistantDueStore,
+    type AssistantDueEvent,
+} from './assistant-due-store'

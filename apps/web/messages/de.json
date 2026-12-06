@@ -4010,6 +4010,8 @@
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Websuche des Assistenten",
     "labs_feature_assistant_web_search_description": "Der Assistent in Studio kann im Web suchen und öffentliche Seiten lesen. Wählen Sie den Suchdienst unter Einstellungen > Assistent.",
+    "labs_feature_assistant_browser_name": "Assistenten-Browser",
+    "labs_feature_assistant_browser_description": "Der Assistent in Studio kann Websites aufrufen, gespeicherte Sitzungen wiederverwenden und geplante Veröffentlichungen im Browser ausführen. Webseiten sind nicht vertrauenswürdig. Wenn Sie diese Funktion aktivieren, akzeptieren Sie dieses Risiko.",
     "labs_settings_description": "Schalten Sie experimentelle Funktionen für diese Installation ohne erneutes Ausrollen ein.",
     "labs_settings_experimental_note": "Experimentell, kann sich ändern oder entfallen.",
     "labs_settings_empty": "In diesem Build stehen keine experimentellen Funktionen bereit.",
@@ -4047,5 +4049,18 @@
     "error_reporting_invalid": "Geben Sie einen öffentlichen DSN ein. Nutzen Sie HTTPS.",
     "error_reporting_load_failed": "Fehlerberichte konnten nicht geladen werden.",
     "error_reporting_reload": "Speichern Sie und laden Sie Studio neu.",
-    "stale_chunk_reload": "Ladefehler. Speichern Sie Ihre Arbeit. Jetzt neu laden?"
+    "stale_chunk_reload": "Ladefehler. Speichern Sie Ihre Arbeit. Jetzt neu laden?",
+    "assistant_browser_title": "Webbrowser",
+    "assistant_browser_description": "Zusehen oder zur Anmeldung die Steuerung übernehmen.",
+    "assistant_browser_session": "Browsersitzung",
+    "assistant_browser_watch": "Anzeigen",
+    "assistant_browser_return": "Steuerung zurückgeben",
+    "assistant_browser_take": "Steuerung übernehmen",
+    "assistant_browser_address": "Webadresse",
+    "assistant_browser_go": "Aufrufen",
+    "assistant_browser_page": "Browserseite",
+    "assistant_browser_error": "Der Browser konnte diese Aktion nicht abschließen.",
+    "assistant_due_description": "Läuft bei Fälligkeit. Leeren für manuelles Publizieren.",
+    "assistant_due_action": "Anweisung für den Assistenten",
+    "assistant_due_example": "Post im Blog veröffentlichen und Adresse speichern."
 }

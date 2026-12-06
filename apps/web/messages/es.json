@@ -4010,6 +4010,8 @@
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Búsqueda web del asistente",
     "labs_feature_assistant_web_search_description": "El asistente de Studio puede buscar en la web y leer páginas públicas. Elige el servicio de búsqueda en Ajustes > Asistente.",
+    "labs_feature_assistant_browser_name": "Navegador del asistente",
+    "labs_feature_assistant_browser_description": "El asistente de Studio puede navegar por sitios web, reutilizar sesiones guardadas y ejecutar publicaciones programadas en el navegador. Las páginas web no son de confianza. Si activas esta función, aceptas ese riesgo.",
     "labs_settings_description": "Activa funciones experimentales en esta instalación sin volver a desplegar.",
     "labs_settings_experimental_note": "Experimental, puede cambiar o desaparecer.",
     "labs_settings_empty": "No hay funciones experimentales disponibles en esta compilación.",
@@ -4047,5 +4049,18 @@
     "error_reporting_invalid": "Introduce un DSN público. Usa HTTPS si es remoto.",
     "error_reporting_load_failed": "No se pudo cargar la configuración de los informes de errores.",
     "error_reporting_reload": "Después de guardar, vuelve a cargar Studio para aplicar el cambio.",
-    "stale_chunk_reload": "La página no cargó. Guarda tu trabajo. ¿Quieres recargarla?"
+    "stale_chunk_reload": "La página no cargó. Guarda tu trabajo. ¿Quieres recargarla?",
+    "assistant_browser_title": "Navegador",
+    "assistant_browser_description": "Mira el navegador o toma el control para iniciar sesión.",
+    "assistant_browser_session": "Sesión del navegador",
+    "assistant_browser_watch": "Ver",
+    "assistant_browser_return": "Devolver el control",
+    "assistant_browser_take": "Tomar el control",
+    "assistant_browser_address": "Dirección web",
+    "assistant_browser_go": "Ir",
+    "assistant_browser_page": "Página del navegador",
+    "assistant_browser_error": "El navegador no pudo completar esta acción.",
+    "assistant_due_description": "Actúa a la hora programada. Borra para publicar a mano.",
+    "assistant_due_action": "Instrucción del asistente",
+    "assistant_due_example": "Publica este post en mi blog y guarda su dirección."
 }

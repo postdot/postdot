@@ -50,7 +50,7 @@ export async function guardRequestBody(context: { request: Request }) {
 }
 
 export async function readBoundedRequestBytes(
-    request: Request,
+    request: Pick<Request, 'headers' | 'body'>,
     maxBytes: number
 ): Promise<
     | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
