@@ -3,8 +3,8 @@ name: postdot-self-host
 description: Deploy and operate a Postdot installation using its published container. Use for first installation, HTTPS, persistence, backup and deployment verification. For publication workflows use postdot; for investigating failures use postdot-troubleshoot.
 metadata:
   version: "0.1.1"
-  application-version: "0.2.0"
-  source-compatibility: "0.2.0"
+  application-version: "0.3.0"
+  source-compatibility: "0.3.0"
 ---
 
 # Self-host Postdot
