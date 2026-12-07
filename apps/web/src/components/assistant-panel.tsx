@@ -160,6 +160,7 @@ export function AssistantConversation({
 }) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const {
         state,
         draft,
@@ -431,7 +432,7 @@ export function AssistantConversation({
         </div>
     )
 
-    const showBrowser = workspace.browserEnabled && useIsLabsFeatureEnabled('assistant-browser')
+    const showBrowser = workspace.browserEnabled && browserLabsEnabled
 
     return (
         <section

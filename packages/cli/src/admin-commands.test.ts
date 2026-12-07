@@ -1315,6 +1315,15 @@ test('settings labs commands list, enable, and disable experimental features', a
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
     const writes: unknown[] = []
+    const browserReadiness = {
+        state: 'unreachable',
+        label: 'Unreachable',
+        lastError: {
+            code: 'token_rejected',
+            message: 'The browser service rejected POSTDOT_BROWSER_TOKEN',
+        },
+        setupUrl: 'https://postdot.app/docs/installation#assistant-browser-sidecar-labs',
+    }
     let enabled = false
     const feature = () => ({
         id: 'assistant-web-search',
@@ -1329,7 +1338,7 @@ test('settings labs commands list, enable, and disable experimental features', a
         await withMockServer(
             async (request, url) => {
                 if (url.pathname === '/api/settings/labs' && request.method === 'GET') {
-                    return jsonResponse({ features: [feature()] })
+                    return jsonResponse({ features: [feature()], browserReadiness })
                 }
                 if (url.pathname === '/api/settings/labs' && request.method === 'PUT') {
                     const body = (await request.json()) as {
@@ -1337,14 +1346,21 @@ test('settings labs commands list, enable, and disable experimental features', a
                     }
                     writes.push(body)
                     enabled = body.features[0]?.enabled ?? enabled
-                    return jsonResponse({ features: [feature()] })
+                    return jsonResponse({ features: [feature()], browserReadiness })
                 }
                 return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
             },
             async origin => {
-                const run = (args: string[]) =>
+                const run = (args: string[], json = true) =>
                     createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
-                        ['--config-dir', dir, '--base-url', origin, '--json', ...args],
+                        [
+                            '--config-dir',
+                            dir,
+                            '--base-url',
+                            origin,
+                            ...(json ? ['--json'] : []),
+                            ...args,
+                        ],
                         { from: 'user' }
                     )
                 const listed = JSON.parse(
@@ -1352,6 +1368,10 @@ test('settings labs commands list, enable, and disable experimental features', a
                 ) as { features: { id: string; enabled: boolean }[] }
                 expect(listed.features).toHaveLength(1)
                 expect(listed.features[0]?.enabled).toBe(false)
+                expect(listed).toMatchObject({ browserReadiness })
+                const readable = await captureStdout(() => run(['settings', 'labs', 'list'], false))
+                expect(readable).toContain(browserReadiness.lastError.message)
+                expect(readable).toContain(browserReadiness.setupUrl)
 
                 await captureStdout(() =>
                     run(['settings', 'labs', 'enable', 'assistant-web-search'])

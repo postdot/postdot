@@ -58,6 +58,7 @@ async function signUp(
 async function setupApp(
     database: DatabaseHandle,
     options: {
+        readonly browserService?: { readonly origin: string; readonly token: string }
         readonly features?: readonly LabsFeatureDefinition[]
         readonly initialEnabledFeatures?: readonly string[]
     } = {}
@@ -87,6 +88,7 @@ async function setupApp(
         access,
         publisher,
         labsSettings,
+        browserService: options.browserService,
         allowAdditionalSignups: true,
     })
     const adminCookie = await signUp(app, 'admin@postdot.test', 'Labs Admin')
@@ -113,6 +115,65 @@ async function setupApp(
 }
 
 describe('Labs settings API, authorization, and gate helper', () => {
+    test.each([
+        { state: 'not_configured', status: 0, lastError: null },
+        { state: 'connected', status: 400, lastError: null },
+        {
+            state: 'unreachable',
+            status: 401,
+            lastError: { code: 'token_rejected' },
+        },
+        {
+            state: 'unreachable',
+            status: 503,
+            lastError: { code: 'http_error', httpStatus: 503 },
+        },
+    ])('reports browser readiness as $state (sidecar status $status)', async fixture => {
+        const opened = await openTestDatabase()
+        const token = 'sidecar-readiness-test-token-0123456789'
+        const sidecar =
+            fixture.status === 0
+                ? undefined
+                : Bun.serve({
+                      hostname: '127.0.0.1',
+                      port: 0,
+                      async fetch(request) {
+                          if (
+                              request.method !== 'POST' ||
+                              new URL(request.url).pathname !== '/command' ||
+                              request.headers.get('authorization') !== `Bearer ${token}`
+                          )
+                              return new Response(null, { status: 404 })
+                          return Response.json(
+                              { error: 'Invalid browser session' },
+                              { status: fixture.status }
+                          )
+                      },
+                  })
+        try {
+            const { app, adminCookie } = await setupApp(opened.database, {
+                browserService: sidecar && { origin: sidecar.url.origin, token },
+            })
+            const response = await app.handle(
+                new Request(`${baseURL}/api/settings/labs`, { headers: { cookie: adminCookie } })
+            )
+            expect(response.status).toBe(200)
+            expect(await response.json()).toMatchObject({
+                browserReadiness: {
+                    state: fixture.state,
+                    lastError:
+                        fixture.lastError === null
+                            ? null
+                            : { ...fixture.lastError, message: expect.any(String) },
+                    setupUrl: expect.stringContaining('#assistant-browser-sidecar-labs'),
+                },
+            })
+        } finally {
+            await sidecar?.stop(true)
+            await opened.close()
+        }
+    })
+
     test('only installation admins read and toggle Labs switches, and Studio access reflects enabled features', async () => {
         const opened = await openTestDatabase()
         try {

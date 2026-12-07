@@ -202,6 +202,8 @@ manual publishing workflows. It is a Labs feature and starts off until an admini
 turns on **Assistant browser** in **Settings > General > Labs** (or seeds
 `POSTDOT_LABS_ENABLED=assistant-browser`).
 
+#### Docker Compose
+
 You need Docker Compose 2.35 or later and a Postdot source checkout. In `.env`, set
 `POSTDOT_BROWSER_URL=http://postdot-browser:8080`, set `POSTDOT_BROWSER_TOKEN` to a
 random value of at least 32 characters (for example from `openssl rand -hex 32`), and
@@ -248,6 +250,219 @@ namespaces, you can explicitly opt out of Chromium's internal sandbox by setting
 `POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` in `.env` and recreating `postdot-browser`. The
 container logs a startup warning and starts Chromium with `--no-sandbox`; non-root UID
 isolation, capability drops, seccomp, and egress proxy filtering stay active.
+
+#### Kubernetes
+
+Build the browser image from the same Postdot source tag as your installation. Push it
+to a registry your cluster can pull from.
+
+```sh
+docker build -t registry.example.com/postdot-browser:0.3.0 containers/postdot-browser
+docker push registry.example.com/postdot-browser:0.3.0
+```
+
+This example uses a dedicated Deployment, an internal Service, and a network plugin that
+enforces NetworkPolicy. Apply them in the namespace that runs Postdot. Label the Postdot
+server pods `app: postdot`, or change the policy to match their existing labels. Create a
+Secret named `postdot-browser` with a `token` key containing a random value of at least
+32 characters. Use your normal Secret provisioning method. The browser container
+starts as root with a limited set of capabilities to configure its firewall, then
+runs the browser and proxy as separate unprivileged users. Use a namespace where
+your admission policy permits this container’s security context.
+
+On every node eligible to run the browser, copy the shipped seccomp file to
+`<kubelet-root>/seccomp/postdot-browser.json`. The kubelet root defaults to
+`/var/lib/kubelet`. On AppArmor-enabled Ubuntu 24.04 or later nodes, load the shipped
+`postdot-browser` profile using the commands above. The example uses these nodes and the
+Kubernetes 1.30 or later `appArmorProfile` field. On hosts without AppArmor, omit that
+field and make sure the kernel permits Chromium's unprivileged user namespaces. Keep the
+seccomp profile in either case. See the Kubernetes
+[security context guide](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
+
+Replace the image and the public Postdot origins in this example. The example assumes
+IPv4 networking and CoreDNS pods labeled `k8s-app: kube-dns`. Adjust the DNS selector
+for your cluster and exclude any additional cluster, node, or private network ranges from
+the web egress rule. Check that other policies selecting this pod allow only the intended
+traffic, since Kubernetes combines their rules. If Postdot's namespace already restricts
+egress, allow its server pods to connect to the browser on TCP 8080.
+
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: postdot-browser
+spec:
+    accessModes: [ReadWriteOnce]
+    resources:
+        requests:
+            storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: postdot-browser
+spec:
+    replicas: 1
+    strategy:
+        type: Recreate
+    selector:
+        matchLabels:
+            app: postdot-browser
+    template:
+        metadata:
+            labels:
+                app: postdot-browser
+        spec:
+            automountServiceAccountToken: false
+            containers:
+                - name: postdot-browser
+                  image: registry.example.com/postdot-browser:0.3.0
+                  ports:
+                      - name: control
+                        containerPort: 8080
+                  env:
+                      - name: POSTDOT_BROWSER_BIND_HOST
+                        valueFrom:
+                            fieldRef:
+                                fieldPath: status.podIP
+                      - name: POSTDOT_BROWSER_TOKEN
+                        valueFrom:
+                            secretKeyRef:
+                                name: postdot-browser
+                                key: token
+                      - name: POSTDOT_BROWSER_BLOCKED_ORIGINS
+                        value: https://postdot.example.com
+                  securityContext:
+                      runAsUser: 0
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                          drop: [ALL]
+                          add: [NET_ADMIN, SETUID, SETGID, SETPCAP, CHOWN, DAC_OVERRIDE, FOWNER]
+                      seccompProfile:
+                          type: Localhost
+                          localhostProfile: postdot-browser.json
+                      appArmorProfile:
+                          type: Localhost
+                          localhostProfile: postdot-browser
+                  resources:
+                      requests:
+                          cpu: 250m
+                          memory: 512Mi
+                      limits:
+                          cpu: '2'
+                          memory: 2Gi
+                  readinessProbe:
+                      tcpSocket:
+                          port: control
+                  volumeMounts:
+                      - name: profiles
+                        mountPath: /profiles
+                      - name: chromium
+                        mountPath: /run/chromium
+                      - name: shm
+                        mountPath: /dev/shm
+            volumes:
+                - name: profiles
+                  persistentVolumeClaim:
+                      claimName: postdot-browser
+                - name: chromium
+                  emptyDir:
+                      medium: Memory
+                      sizeLimit: 512Mi
+                - name: shm
+                  emptyDir:
+                      medium: Memory
+                      sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: postdot-browser
+spec:
+    type: ClusterIP
+    selector:
+        app: postdot-browser
+    ports:
+        - port: 8080
+          targetPort: control
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+    name: postdot-browser
+spec:
+    podSelector:
+        matchLabels:
+            app: postdot-browser
+    policyTypes: [Ingress, Egress]
+    ingress:
+        - from:
+              - podSelector:
+                    matchLabels:
+                        app: postdot
+          ports:
+              - { protocol: TCP, port: 8080 }
+    egress:
+        - to:
+              - namespaceSelector:
+                    matchLabels:
+                        kubernetes.io/metadata.name: kube-system
+                podSelector:
+                    matchLabels:
+                        k8s-app: kube-dns
+          ports:
+              - { protocol: UDP, port: 53 }
+              - { protocol: TCP, port: 53 }
+        - to:
+              - ipBlock:
+                    cidr: 0.0.0.0/0
+                    except:
+                        [
+                            10.0.0.0/8,
+                            100.64.0.0/10,
+                            127.0.0.0/8,
+                            169.254.0.0/16,
+                            172.16.0.0/12,
+                            192.168.0.0/16,
+                        ]
+          ports:
+              - { protocol: TCP, port: 80 }
+              - { protocol: TCP, port: 443 }
+```
+
+The control server binds to the pod IP. Leave `POSTDOT_BROWSER_CONTROL_INTERFACE` unset
+for this single-interface deployment. The entrypoint uses the listed capabilities to set
+up its firewall and start the two unprivileged processes. The NetworkPolicy limits which
+pods can reach the control port, and the proxy filters browser egress. Keep the Service
+internal. The claim uses your cluster's default storage class and preserves encrypted
+browser sessions when the pod is replaced.
+
+Save the example as `postdot-browser.yaml` and apply it with
+`kubectl apply -n YOUR_NAMESPACE -f postdot-browser.yaml`. Set these variables on
+the Postdot server Deployment, then roll it out:
+
+```yaml
+env:
+    - name: POSTDOT_BROWSER_URL
+      value: http://postdot-browser:8080
+    - name: POSTDOT_BROWSER_TOKEN
+      valueFrom:
+          secretKeyRef:
+              name: postdot-browser
+              key: token
+```
+
+#### Check browser readiness
+
+Open **Settings > General > Labs**. The **Assistant browser** entry reports whether
+Postdot can connect to the service with its configured token. If the service is unreachable,
+read the error on the entry and check the browser container logs. The Browser button appears
+in Assistant when you enable the Labs switch, connect an Assistant model, and the browser
+service is connected.
+
+Installation administrators can check the same state through `GET /api/settings/labs`,
+the MCP tool `get_labs_settings`, or `postdot settings labs list`. API keys need
+`instance:admin`.
 
 ### Check and control the container
 

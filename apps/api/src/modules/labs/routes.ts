@@ -5,6 +5,7 @@ import {
 } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { browserReadinessSchema, type BrowserReadiness } from '../assistant/browser-readiness'
 import { errorResponse } from '../projects/models'
 import type { AuthenticatedElysia } from '../projects/types'
 
@@ -24,6 +25,7 @@ export const labsFeatureStateSchema = Type.Object({
 
 export const labsSettingsResponseSchema = Type.Object({
     features: Type.Array(labsFeatureStateSchema),
+    browserReadiness: browserReadinessSchema,
 })
 
 export const saveLabsSettingsBodySchema = Type.Object({
@@ -38,12 +40,13 @@ export const saveLabsSettingsBodySchema = Type.Object({
 
 export interface LabsRoutesOptions {
     readonly access: AccessStore
+    readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
 }
 
 export function registerLabsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
-    { access, labsSettings }: LabsRoutesOptions
+    { access, browserReadiness, labsSettings }: LabsRoutesOptions
 ) {
     return app
         .get(
@@ -60,13 +63,13 @@ export function registerLabsRoutes<const Routes extends Record<string, unknown>>
                     summary: 'List experimental Labs features and their current switches',
                     tags: ['Configuration'],
                     description:
-                        'Lists every registered experimental Labs feature for this installation with its current enabled state. Installation administrators only. API keys need instance:admin.',
+                        'Lists the current Labs switches and the Assistant browser service readiness for this installation. Installation administrators only. API keys need instance:admin.',
                 },
             },
             async ({ user, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 const features = await labsSettings.list()
-                return { features: [...features] }
+                return { features: [...features], browserReadiness: await browserReadiness() }
             }
         )
         .put(
@@ -92,7 +95,7 @@ export function registerLabsRoutes<const Routes extends Record<string, unknown>>
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 try {
                     const features = await labsSettings.write(body.features)
-                    return { features: [...features] }
+                    return { features: [...features], browserReadiness: await browserReadiness() }
                 } catch (error) {
                     if (error instanceof UnknownLabsFeatureError) {
                         return status(422, {

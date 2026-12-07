@@ -132,7 +132,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         openWorld: true,
         guidance: 'Sets the public tracker DSN and whether Studio sends scrubbed browser errors.',
     },
-    { operationId: 'getLabsSettings' },
+    {
+        operationId: 'getLabsSettings',
+        guidance:
+            'Returns the Labs switches and whether the Assistant browser service is connected, not configured, or unreachable, with its last error and setup guide.',
+    },
     {
         operationId: 'saveLabsSettings',
         confirm: true,

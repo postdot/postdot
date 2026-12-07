@@ -830,6 +830,12 @@ describe('MCP endpoint', () => {
             expect(listedAdmin).toContain('create_access_member')
             expect(listedAdmin).toContain('create_user_api_key')
             expect(listedAdmin).toContain('create_workspace')
+            expect(listedAdmin).toContain('get_labs_settings')
+            const labs = await admin.client.callTool({ name: 'get_labs_settings' })
+            expect(labs.isError).toBe(false)
+            expect(JSON.parse(textOf(labs))).toMatchObject({
+                browserReadiness: { state: 'not_configured' },
+            })
             expect(listedAdmin).toContain('create_custom_http_publisher_connection')
 
             const unconfirmedMember = await admin.client.callTool({

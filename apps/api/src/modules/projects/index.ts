@@ -36,6 +36,7 @@ import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { BrowserReadiness } from '../assistant/browser-readiness'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
 import { registerAssistantSearchRoutes } from '../assistant/search-routes'
@@ -158,6 +159,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly securitySettings: InstallationSecuritySettingsStore
     readonly trashSettings: InstallationTrashSettingsStore
     readonly errorReporting: InstallationErrorReportingStore
+    readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
@@ -332,6 +334,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const labsRoutes = registerLabsRoutes(accessRoutes, {
         access: options.access,
         labsSettings: options.labsSettings,
+        browserReadiness: options.browserReadiness,
     })
     const userApiKeyRoutes = registerUserApiKeyRoutes(
         registerErrorReportingRoutes(labsRoutes, options.access, options.errorReporting),

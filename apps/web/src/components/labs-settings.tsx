@@ -11,6 +11,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
+import { StatusText } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -19,7 +20,34 @@ const queryKey = ['installation-labs-settings'] as const
 
 type LabsSettingsData = Awaited<ReturnType<typeof api.getLabsSettings>>
 
-/** Studio copy for known features; the API's English text covers any other. */
+const browserReadinessLabels = {
+    connected: m.labs_browser_connected,
+    not_configured: m.labs_browser_not_configured,
+    unreachable: m.labs_browser_unreachable,
+}
+
+function browserReadinessError(
+    error: NonNullable<NonNullable<LabsSettingsData['browserReadiness']>['lastError']>
+) {
+    switch (error.code) {
+        case 'invalid_response':
+            return m.labs_browser_invalid_response()
+        case 'token_rejected':
+            return m.labs_browser_token_rejected()
+        case 'http_error':
+            return error.httpStatus === undefined
+                ? error.message
+                : m.labs_browser_http_error({ status: error.httpStatus })
+        case 'timeout':
+            return m.labs_browser_timeout()
+        case 'connection_failed':
+            return m.labs_browser_connection_failed()
+        default:
+            return error.message
+    }
+}
+
+/** Studio copy for known features. Other features use the API copy. */
 const featureCopy: Record<
     string,
     { readonly name: () => string; readonly description: () => string }
@@ -40,7 +68,11 @@ const featureCopy: Record<
  */
 export function LabsSettings() {
     useLanguage()
-    const query = useQuery({ queryKey, queryFn: api.getLabsSettings })
+    const query = useQuery({
+        queryKey,
+        queryFn: api.getLabsSettings,
+        refetchInterval: 10_000,
+    })
     return (
         <SettingsSection
             description={m.labs_settings_description()}
@@ -75,6 +107,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         setNotice(null)
         try {
             const saved = await api.saveLabsSettings([{ id: featureId, enabled }])
+            await client.cancelQueries({ queryKey })
             client.setQueryData(queryKey, saved)
             void client.invalidateQueries({ queryKey: ['assistant-status'] })
             setNotice(m.labs_settings_saved())
@@ -104,6 +137,8 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         <div data-labs-settings="true">
             <SettingsCard>
                 {data.features.map(feature => {
+                    const readiness =
+                        feature.id === 'assistant-browser' ? data.browserReadiness : undefined
                     const switchId = `labs-feature-${feature.id}`
                     const copy = featureCopy[feature.id]
                     const name = copy?.name() ?? feature.name
@@ -125,6 +160,34 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                                     <span className="text-muted-foreground/80">
                                         {m.labs_settings_experimental_note()}
                                     </span>
+                                    {readiness ? (
+                                        <span className="mt-2 block space-y-1">
+                                            <span className="block" role="status">
+                                                <StatusText
+                                                    className="whitespace-normal"
+                                                    tone={
+                                                        readiness.state === 'connected'
+                                                            ? 'positive'
+                                                            : 'attention'
+                                                    }>
+                                                    {browserReadinessLabels[readiness.state]?.() ??
+                                                        readiness.label}
+                                                </StatusText>
+                                                {readiness.lastError ? (
+                                                    <span className="block">
+                                                        {browserReadinessError(readiness.lastError)}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                            <a
+                                                className="text-link underline underline-offset-2"
+                                                href={readiness.setupUrl}
+                                                rel="noreferrer"
+                                                target="_blank">
+                                                {m.labs_browser_setup_guide()}
+                                            </a>
+                                        </span>
+                                    ) : null}
                                 </>
                             }
                             htmlFor={switchId}
