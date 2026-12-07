@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import type { LabsFeatureDefinition } from '@postdot/core'
 import {
     createAccessStore,
     createInstallationLabsSettingsStore,
@@ -21,21 +20,6 @@ const secret = 'labs-settings-test-secret-0123456789abcdef'
 
 /** The sidecar credential a readiness answer must never carry back to Studio. */
 const sidecarToken = 'sidecar-readiness-test-token-0123456789'
-
-const fixtureFeatures: readonly LabsFeatureDefinition[] = [
-    {
-        id: 'assistant-web-search',
-        name: 'Assistant web search',
-        description: 'Let the Studio assistant search the public web for current facts.',
-        status: 'experimental',
-    },
-    {
-        id: 'draft-outline',
-        name: 'Draft outline',
-        description: 'Outline a post before expanding channel versions.',
-        status: 'experimental',
-    },
-]
 
 function extractCookie(response: Response): string {
     const raw = response.headers.get('set-cookie')
@@ -70,8 +54,6 @@ async function setupApp(
     database: DatabaseHandle,
     options: {
         readonly browserService?: { readonly origin: string; readonly token: string }
-        readonly features?: readonly LabsFeatureDefinition[]
-        readonly initialEnabledFeatures?: readonly string[]
     } = {}
 ) {
     const access = createAccessStore(database)
@@ -89,10 +71,7 @@ async function setupApp(
         publisherEncryptionKeyId: 'test-v1',
     })
     const manualStore = createManualStore(database)
-    const labsSettings = createInstallationLabsSettingsStore(database, {
-        features: options.features ?? fixtureFeatures,
-        initialEnabledFeatures: options.initialEnabledFeatures,
-    })
+    const labsSettings = createInstallationLabsSettingsStore(database)
     const app = createApp({
         auth,
         database,
@@ -294,7 +273,9 @@ describe('Labs settings API, authorization, and gate helper', () => {
             const initialBody = (await initialGet.json()) as {
                 features: { id: string; enabled: boolean; status: string; scope: string }[]
             }
-            expect(initialBody.features).toHaveLength(2)
+            expect(initialBody.features).toContainEqual(
+                expect.objectContaining({ id: 'shared-assistant-conversations', enabled: false })
+            )
             expect(initialBody.features.every(feature => feature.enabled === false)).toBe(true)
             expect(initialBody.features[0]).toMatchObject({
                 id: 'assistant-web-search',
@@ -332,7 +313,9 @@ describe('Labs settings API, authorization, and gate helper', () => {
                 enabledBody.features.find(feature => feature.id === 'assistant-web-search')
             ).toMatchObject({ enabled: true })
             expect(
-                enabledBody.features.find(feature => feature.id === 'draft-outline')
+                enabledBody.features.find(
+                    feature => feature.id === 'shared-assistant-conversations'
+                )
             ).toMatchObject({ enabled: false, updatedAt: null })
 
             // Non-admin Studio access immediately reflects the enabled feature so UI can show/hide gated surfaces.

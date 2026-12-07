@@ -463,6 +463,29 @@ describe('access HTTP routes', () => {
             )
             expect(deniedSessionOnlyRoute.status).toBe(403)
 
+            const conversationCapabilities = [
+                'conversation:read',
+                'conversation:write',
+                'conversation:manage',
+                'conversation:approve',
+            ]
+            const conversationUpdate = await jsonRequest(
+                app,
+                `/api/api-keys/${created.key.id}`,
+                cookie,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({ actionAccess: conversationCapabilities }),
+                }
+            )
+            expect(conversationUpdate.status).toBe(200)
+            expect(await conversationUpdate.json()).toMatchObject({
+                key: {
+                    actionAccess: conversationCapabilities,
+                    projectAccess: [projectBody.project.id],
+                },
+            })
+
             const unrestrictedUpdate = await jsonRequest(
                 app,
                 `/api/api-keys/${created.key.id}`,

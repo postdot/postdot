@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+    apiKeyHasCapability,
     canApiKeyAccessRequest,
     capabilitiesForPermissions,
     permissionsForCapabilities,
@@ -424,6 +425,9 @@ describe('user API-key capability policy', () => {
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, projectScoped)).toBe(
             false
         )
+        expect(canApiKeyAccessRequest('GET', '/api/assistant/search', null, projectScoped)).toBe(
+            false
+        )
         expect(canApiKeyAccessRequest('POST', '/api/categories', null, projectScoped)).toBe(false)
         expect(
             canApiKeyAccessRequest(
@@ -450,6 +454,7 @@ describe('user API-key capability policy', () => {
         ).toBe(false)
 
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, null)).toBe(true)
+        expect(canApiKeyAccessRequest('GET', '/api/assistant/search', null)).toBe(true)
         expect(canApiKeyAccessRequest('POST', '/api/workspaces', null, null)).toBe(true)
         expect(canApiKeyAccessRequest('GET', '/api/workspaces/ws-1', null, null)).toBe(true)
     })
@@ -467,6 +472,10 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'conversation:read',
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
             'memory:read',
             'memory:write',
         ])
@@ -478,6 +487,7 @@ describe('user API-key capability policy', () => {
             workspace: ['manage'],
             api_key: ['manage'],
             instance: ['admin'],
+            conversation: ['read', 'write', 'manage', 'approve'],
             memory: ['read', 'write'],
         })
         expect(capabilitiesForPermissions(permissions)).toEqual([
@@ -492,11 +502,25 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'conversation:read',
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
             'memory:read',
             'memory:write',
         ])
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])
+
+        const readOnly = permissionsForCapabilities(['conversation:read'])
+        for (const action of [
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
+        ] as const) {
+            expect(apiKeyHasCapability(readOnly, action)).toBe(false)
+            expect(apiKeyHasCapability(null, action)).toBe(true)
+        }
     })
 })
 

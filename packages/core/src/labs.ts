@@ -48,6 +48,13 @@ export const labsFeatures = [
             'The Studio assistant can browse websites, reuse saved sessions, and run scheduled browser publishing. Web pages are untrusted. Turning this on accepts that risk.',
         status: 'experimental',
     },
+    {
+        id: 'shared-assistant-conversations',
+        name: 'Shared Assistant conversations',
+        description:
+            'Shared conversations are in development. This setting does not open them yet.',
+        status: 'experimental',
+    },
 ] as const satisfies readonly LabsFeatureDefinition[]
 
 export type LabsFeatureId = (typeof labsFeatures)[number] extends never

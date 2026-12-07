@@ -24,6 +24,9 @@ export const postdotApiKeyCapabilities = [
     'api_key:manage',
     'instance:admin',
     'conversation:read',
+    'conversation:write',
+    'conversation:manage',
+    'conversation:approve',
     'memory:read',
     'memory:write',
     'guidelines:read',
@@ -65,6 +68,9 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'api_key:manage': ['api_key', 'manage'],
     'instance:admin': ['instance', 'admin'],
     'conversation:read': ['conversation', 'read'],
+    'conversation:write': ['conversation', 'write'],
+    'conversation:manage': ['conversation', 'manage'],
+    'conversation:approve': ['conversation', 'approve'],
     'memory:read': ['memory', 'read'],
     'memory:write': ['memory', 'write'],
     'guidelines:read': ['guidelines', 'read'],
@@ -924,7 +930,7 @@ export function canApiKeyAccessRequest(
         if (
             required === 'instance:admin' ||
             required === 'workspace:manage' ||
-            required === 'conversation:read'
+            capabilityStatements[required][0] === 'conversation'
         )
             return false
         const segments = requestPath.split('?')[0]?.split('/').filter(Boolean) ?? []
