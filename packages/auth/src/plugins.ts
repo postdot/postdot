@@ -1,5 +1,6 @@
 import { apiKey } from '@better-auth/api-key'
 import { passkey } from '@better-auth/passkey'
+import { postdotUserApiKeyConfigId } from '@postdot/core'
 import { admin } from 'better-auth/plugins/admin'
 import { genericOAuth } from 'better-auth/plugins/generic-oauth'
 import { organization, type OrganizationOptions } from 'better-auth/plugins/organization'
@@ -114,9 +115,6 @@ function readPostdotApiKey(request: Request | undefined): string | null {
 
     return request.headers.get('x-api-key')
 }
-
-/** Default configuration used by Postdot's user-owned API keys. */
-export const postdotUserApiKeyConfigId = 'default'
 
 /** Shared plugin configuration for the runtime auth instance and CLI schema generation. */
 export type PostdotAuthPlugins = [

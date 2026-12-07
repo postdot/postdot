@@ -20,6 +20,7 @@ import {
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createResourceLifecycleStore,
+    createSharedAssistantConversationStore,
 } from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
@@ -891,6 +892,8 @@ export function createApp({
         })
         return createAssistantRuntime({
             conversations: createAssistantConversationStore(database),
+            expireSharedConversations:
+                createSharedAssistantConversationStore(database).expireBefore,
             search: assistantSearch,
             settings: settings.settings,
             credentials: assistantCredentials!,

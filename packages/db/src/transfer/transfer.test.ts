@@ -10,12 +10,14 @@ import { createAccessStore } from '../access-store'
 import { createAssistantConversationStore } from '../assistant-conversation-store'
 import type { DatabaseHandle } from '../client'
 import { previewFixturePng } from '../image-preview-fixture'
+import { createInstallationLabsSettingsStore } from '../installation-labs-settings-store'
 import { createManualStore } from '../manual-store'
 import { createMediaAssetStore } from '../media-asset-store'
 import { runMigrations } from '../migrations'
 import { createPublisherCredentialCipher } from '../publisher-credential-crypto'
 import { createPublisherCredentialStore } from '../publisher-credential-store'
 import { createSharedAssistantConversationStore } from '../shared-assistant-conversation-store'
+import { createSharedAssistantTurnStore } from '../shared-assistant-turn-store'
 import { loadPortableMigrations, runPortableMigrations } from '../sql/migrator'
 import { describeSchema } from '../sql/schema-introspection'
 import { testEngines, type OpenedTestDatabase } from '../sql/test-engines'
@@ -185,6 +187,18 @@ for (const [from, to] of pairs) {
             expect(await shared.changeScope(actor, id, 1, { kind: 'project', projectId }, 30)).toBe(
                 true
             )
+            await createInstallationLabsSettingsStore(source).write([
+                { id: 'shared-assistant-conversations', enabled: true },
+            ])
+            const turns = createSharedAssistantTurnStore(source, { now: () => 40 })
+            expect(await turns.admit(actor, id, 'transfer-turn', 'Shared question')).toMatchObject({
+                kind: 'accepted',
+            })
+            const { run } = (await turns.claimNext(id))!
+            const effect = (await turns.beginEffect(run, 'transfer-effect'))!
+            expect(await turns.settleEffect(run, effect, 'receipt')).toBe(true)
+            expect(await turns.complete(run, 'Shared answer')).toBe(true)
+            const history = await turns.history(actor, id)
             const sharedRow = await shared.read(actor, id)
             expect(sharedRow?.scopeHistory).toHaveLength(2)
             const exports = await temporaryDirectory('postdot-transfer-')
@@ -204,6 +218,14 @@ for (const [from, to] of pairs) {
             expect(await createSharedAssistantConversationStore(target).read(actor, id)).toEqual(
                 sharedRow
             )
+
+            const restored = createSharedAssistantTurnStore(target)
+            expect(await restored.history(actor, id)).toEqual(history)
+            const stream = (await restored.subscribe(actor, id, 2))!(new AbortController().signal)
+            expect((await stream.next()).value).toEqual([
+                { sequence: 3, position: 1, status: 'completed' },
+            ])
+            await stream.return(undefined)
 
             // The target re-exports to the same bytes, table by table.
             const again = await exportDatabase(target, join(exports, 'again'))

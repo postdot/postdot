@@ -220,6 +220,9 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             scope: current.scope,
             scopeHistory,
             editableProjects,
+            canStopOthers:
+                hasCapability(actor, 'conversation:write') &&
+                currentProjectIds.some(projectId => audience.roles.get(projectId) === 'owner'),
             permissions: {
                 write: canParticipate && hasCapability(actor, 'conversation:write'),
                 approve: canParticipate && hasCapability(actor, 'conversation:approve'),
@@ -381,6 +384,30 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
                     .run(id, actor.userId, now)
                 return true
             }, 'immediate'),
+
+        /** Transcript and replay rows cascade together. Work holding an effect receipt stays fenced. */
+        async expireBefore(cutoff: number) {
+            const result = await sql.transaction(
+                () =>
+                    sql
+                        .statement(
+                            `delete from assistant_shared_conversations
+                 where last_activity_at < ?
+                   and not exists (
+                       select 1 from assistant_shared_turns t
+                       where t.conversation_id = assistant_shared_conversations.id
+                         and t.status in ('queued', 'running')
+                   )
+                   and not exists (
+                       select 1 from assistant_shared_effects e
+                       where e.conversation_id = assistant_shared_conversations.id and e.state = 'admitted'
+                   )`
+                        )
+                        .run(cutoff),
+                'immediate'
+            )
+            return result.changes
+        },
 
         remove: (
             actor: SharedAssistantActor,

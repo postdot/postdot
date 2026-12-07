@@ -17,12 +17,8 @@ import {
 import { postdotSqlAdapter } from './sql-adapter'
 
 export type { PostdotAuthInvitationOptions, PostdotOrganizationInvitationEmail } from './plugins'
-export {
-    oidcDiscoveryUrl,
-    postdotOidcProviderId,
-    postdotUserApiKeyConfigId,
-    type PostdotOidcProvider,
-} from './plugins'
+export { postdotUserApiKeyConfigId } from '@postdot/core'
+export { oidcDiscoveryUrl, postdotOidcProviderId, type PostdotOidcProvider } from './plugins'
 export { createPostdotAuthServerActions, type PostdotAuthServerActions } from './server-actions'
 
 const bootstrapAuthorizationContext = new AsyncLocalStorage<boolean>()

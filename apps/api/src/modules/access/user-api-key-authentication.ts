@@ -1,6 +1,5 @@
 import { postdotUserApiKeyConfigId, type PostdotAuth } from '@postdot/auth'
-
-import { readUserApiKeyMetadata } from './api-key-routes'
+import { readUserApiKeyMetadata } from '@postdot/core'
 
 /** Keys issued before the Postdot rename keep their original prefix; new keys use the first one. */
 export const userApiKeyPrefixes = ['postdot_pat_', 'postbot_pat_'] as const

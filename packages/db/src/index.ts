@@ -670,3 +670,6 @@ export {
     type SharedAssistantActor,
     type SharedAssistantScope,
 } from './shared-assistant-conversation-store'
+
+export type { SharedAssistantPrincipal } from './shared-assistant-principal'
+export { createSharedAssistantTurnStore } from './shared-assistant-turn-store'
