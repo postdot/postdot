@@ -29,6 +29,7 @@ test('persists shared project guidelines and cascades only with the project', as
             channelIds: ['channel'],
             source: 'studio',
             sourceRef: null,
+            sourceConversationId: null,
             basisMessageId: null,
             basis: null,
             createdBy: 'person',

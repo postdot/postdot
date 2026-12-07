@@ -18,6 +18,8 @@ export interface ProjectGuideline {
     readonly channelIds: string[] | null
     readonly source: AssistantMemorySource
     readonly sourceRef: string | null
+    /** The shared conversation the rule came from, while that conversation exists. */
+    readonly sourceConversationId: string | null
     readonly basisMessageId: string | null
     readonly basis: string | null
     readonly createdBy: string | null

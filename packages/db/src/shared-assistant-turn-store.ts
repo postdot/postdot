@@ -423,6 +423,12 @@ export function createSharedAssistantTurnStore(
                     run: { conversationId: id, position: next.position, token } satisfies Run,
                     message: (await triggeringMessage.get(id, next.position))!,
                     checkpoint: checkpoint?.state === 'settled' ? checkpoint : null,
+                    /** The principal and credential ceiling this turn is bound to. */
+                    author: {
+                        userId: next.authorId,
+                        credentialId: next.credentialId,
+                        admissionCeiling: next.admissionCeiling,
+                    },
                 }
             }, 'immediate')
         },
@@ -578,3 +584,5 @@ export function createSharedAssistantTurnStore(
         },
     }
 }
+
+export type SharedAssistantTurnStore = ReturnType<typeof createSharedAssistantTurnStore>

@@ -1,0 +1,255 @@
+import {
+    assistantMemoryToolNames,
+    sharedScopeChannelId,
+    type SharedConversationScope,
+} from '@postdot/core'
+
+import { assistantAllTools, type AssistantToolSpec } from './assistant-tools'
+
+/**
+ * Author-bound tools of a shared conversation (SPEC-021).
+ *
+ * A shared turn runs as its triggering message's actor, inside a narrower scope than a private
+ * turn: only objects in the conversation's project set, and, for a channel conversation, confined
+ * to the named channel. Reads and writes outside that set are refused in Labs, including an
+ * out-of-set write a person could otherwise approve, because its snapshot or outcome would reach
+ * the whole shared audience.
+ */
+
+/** Tools a shared conversation never offers: personal memory, browser, web and event-started work. */
+export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
+    ...assistantMemoryToolNames,
+    'propose_guideline',
+])
+const excludedPrefixes = ['browser_', 'web_', 'read_due_', 'publish_manual_'] as const
+
+export function sharedToolAvailable(name: string): boolean {
+    if (sharedExcludedToolNames.has(name)) return false
+    return !excludedPrefixes.some(prefix => name.startsWith(prefix))
+}
+
+/** The tool declarations a shared turn may call at all. */
+export function sharedToolSpecs(): readonly AssistantToolSpec<unknown>[] {
+    return assistantAllTools.filter(tool => sharedToolAvailable(tool.name))
+}
+
+export type SharedToolRefusal =
+    | 'not_available'
+    | 'outside_scope'
+    | 'other_channel'
+    | 'shared_source'
+    | 'missing_target'
+
+export interface SharedToolScope {
+    readonly conversationId: string
+    readonly scope: SharedConversationScope
+    /** The projects of the conversation's current scope. */
+    readonly projectIds: readonly string[]
+    /** The named channel of a channel conversation; null otherwise. */
+    readonly channelId: string | null
+    readonly projects: readonly { readonly id: string; readonly name: string }[]
+}
+
+export interface SharedToolAuthorization {
+    readonly ok: true
+    readonly spec: AssistantToolSpec<unknown>
+    readonly projectId: string
+    /** The exact target the card covers, so a different one cannot reuse the approval. */
+    readonly targetKey: string
+    readonly targetRevision: number | null
+}
+
+export type SharedToolDecision =
+    | SharedToolAuthorization
+    | { readonly ok: false; readonly reason: SharedToolRefusal; readonly text: string }
+
+/** Arguments that name the exact object of an effect, in every Postdot tool. */
+const targetArguments = [
+    'post',
+    'postId',
+    'publications',
+    'publication',
+    'publicationId',
+    'media',
+    'mediaIds',
+    'draft',
+    'draftId',
+    'channels',
+    'channel',
+    'references',
+    'reference',
+] as const
+
+function textArgument(value: unknown): string | undefined {
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}
+
+function targetIds(input: Readonly<Record<string, unknown>>): string[] {
+    const ids: string[] = []
+    for (const key of targetArguments) {
+        const value = input[key]
+        if (typeof value === 'string' && value.trim() !== '') ids.push(value.trim())
+        else if (Array.isArray(value))
+            for (const item of value) {
+                if (typeof item === 'string' && item.trim() !== '') ids.push(item.trim())
+                else if (typeof item === 'object' && item !== null) {
+                    const id = (item as { id?: unknown }).id
+                    if (typeof id === 'string' && id.trim() !== '') ids.push(id.trim())
+                }
+            }
+    }
+    return [...new Set(ids)].sort()
+}
+
+/**
+ * The project a call names, by id or by name. `undefined` when it names none, `null` when it names
+ * one the conversation does not cover.
+ */
+export function sharedToolProject(
+    input: Readonly<Record<string, unknown>>,
+    scope: SharedToolScope
+): string | null | undefined {
+    const wanted = textArgument(input.project ?? input.projectId)
+    if (wanted === undefined) return undefined
+    const match = scope.projects.find(
+        project =>
+            project.id === wanted || project.name.toLocaleLowerCase() === wanted.toLocaleLowerCase()
+    )
+    if (match === undefined) return null
+    return scope.projectIds.includes(match.id) ? match.id : null
+}
+
+/**
+ * Decides whether a shared turn may call this tool on this target. `read` calls need nothing but
+ * the project set; a `write` call is confined to the named channel of a channel conversation.
+ */
+export function authorizeSharedTool(
+    name: string,
+    input: Readonly<Record<string, unknown>>,
+    scope: SharedToolScope,
+    revision?: number | null
+): SharedToolDecision {
+    if (!sharedToolAvailable(name))
+        return {
+            ok: false,
+            reason: 'not_available',
+            text: 'Not done: that action is not available in a shared conversation.',
+        }
+    const spec = assistantAllTools.find(tool => tool.name === name)
+    if (spec === undefined)
+        return {
+            ok: false,
+            reason: 'not_available',
+            text: 'Not done: that action is not available in a shared conversation.',
+        }
+
+    const project = sharedToolProject(input, scope)
+    if (project === null)
+        return {
+            ok: false,
+            reason: 'outside_scope',
+            text: 'Not done: that project is not part of this conversation. Start a conversation for it.',
+        }
+    const projectId = project ?? (scope.projectIds.length === 1 ? scope.projectIds[0] : undefined)
+    if (projectId === undefined)
+        return {
+            ok: false,
+            reason: 'missing_target',
+            text: 'Not done: name the project this action belongs to.',
+        }
+
+    const namedChannels = [
+        textArgument(input.channel),
+        ...(Array.isArray(input.channels)
+            ? input.channels.flatMap(value => {
+                  const channel = textArgument(value)
+                  return channel === undefined ? [] : [channel]
+              })
+            : []),
+    ].filter((value): value is string => value !== undefined)
+    const confined = sharedScopeChannelId(scope.scope)
+    if (confined !== null) {
+        const outside = namedChannels.filter(
+            channel => channel !== confined && channel !== scope.channelId
+        )
+        if (outside.length > 0)
+            return {
+                ok: false,
+                reason: 'other_channel',
+                text: 'Not done: this conversation covers one channel. Start a conversation for the other channel.',
+            }
+    } else if (namedChannels.length > 0) {
+        // Only a channel conversation is confined to a channel. A project or cross-project
+        // conversation would reach another channel's audience with the same effect.
+        return {
+            ok: false,
+            reason: 'shared_source',
+            text: 'Not done: a channel-wide change is not available in a shared conversation. Start a conversation for that channel.',
+        }
+    }
+
+    return {
+        ok: true,
+        spec,
+        projectId,
+        targetKey: `${name}|${projectId}|${targetIds(input).join(',')}`,
+        targetRevision: revision ?? null,
+    }
+}
+
+/**
+ * Keeps a mixed tool result inside the audience. Entries that name a project or channel outside
+ * the conversation are dropped before the model sees them, never merely filtered from the text.
+ */
+export function filterSharedToolResult<T>(
+    value: T,
+    scope: SharedToolScope
+): { readonly value: T; readonly dropped: number } {
+    let dropped = 0
+    const projectIds = new Set(scope.projectIds)
+    const channelId = sharedScopeChannelId(scope.scope)
+    function walk(node: unknown): unknown {
+        if (Array.isArray(node)) {
+            const kept: unknown[] = []
+            for (const item of node) {
+                if (isForeign(item)) {
+                    dropped += 1
+                    continue
+                }
+                kept.push(walk(item))
+            }
+            return kept
+        }
+        if (node !== null && typeof node === 'object') {
+            const result: Record<string, unknown> = {}
+            for (const [key, child] of Object.entries(node)) {
+                if (isForeign(child)) {
+                    dropped += 1
+                    continue
+                }
+                result[key] = walk(child)
+            }
+            return result
+        }
+        return node
+    }
+    function isForeign(node: unknown): boolean {
+        if (node === null || typeof node !== 'object' || Array.isArray(node)) return false
+        const record = node as { projectId?: unknown; channelId?: unknown }
+        if (typeof record.projectId === 'string' && !projectIds.has(record.projectId)) return true
+        if (
+            channelId !== null &&
+            typeof record.channelId === 'string' &&
+            record.channelId !== channelId
+        )
+            return true
+        return false
+    }
+    const next = walk(value) as T
+    return { value: next, dropped }
+}
+
+/** One refusal the model can act on, in the established "Not done:" style. */
+export function refusalText(text: string) {
+    return text.startsWith('Not done:') ? text : `Not done: ${text}`
+}
