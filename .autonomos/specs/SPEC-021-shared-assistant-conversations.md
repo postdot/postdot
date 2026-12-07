@@ -317,9 +317,11 @@ push, general activity subscriptions and automated replies.
   updates. Read and write actions accept sessions or appropriately scoped user API keys. Add
   explicit `conversation:write`, `conversation:manage` and `conversation:approve` capabilities
   next to the existing `conversation:read`, so existing restricted keys gain no new authority
-  silently; a key that inherits all actions holds them like the rest. Apply each capability as
-  a ceiling over the live role and the conversation's projects. The approval capability is
-  opt-in, and a key approves only while its live status, project scope and ceilings allow it.
+  silently. A key with an explicit action list holds only what it names, so approval is opt-in:
+  `conversation:write` or `conversation:manage` never implies it. A key that inherits all
+  actions holds `conversation:approve` like the rest. Apply each capability as a ceiling over
+  the live role and the conversation's projects, and a key approves only while its live status,
+  project scope and ceiling allow it.
   Keep operation IDs, OpenAPI, client types, MCP tools and `postdot assistant conversation`
   commands aligned. MCP and CLI can fetch status and incremental history using the same stable
   cursors and perform the same key-authorized actions. Studio uses live updates. Standard
@@ -341,11 +343,11 @@ Offer **Project**, **Channel** and **Cross-project** in a compact scope picker b
 send. The channel choice shows its project. The cross-project choice lists the projects it
 covers, from the ones the person can read. The picker preselects the person's last confirmed
 scope for those projects, and never a broader one. Say who can see the conversation at the
-point of creation, including that new project members can read its history and that narrowing
-the scope later never hides the conversation from someone who could already read it. A private
-conversation says plainly that it cannot become shared and offers a new shared conversation
-instead. A channel deep link can preselect its scope and still shows the audience before
-sending.
+point of creation, including that new project members can read its history and that changing
+the scope later only narrows who can read it, never opening the history to someone outside an
+earlier scope. A private conversation says plainly that it cannot become shared and offers a
+new shared conversation instead. A channel deep link can preselect its scope and still shows
+the audience before sending.
 
 The title and a quiet, labeled scope indicator sit together above the transcript. Keep the
 scope visible in the split view and at phone width. A cross-project indicator shows the project
