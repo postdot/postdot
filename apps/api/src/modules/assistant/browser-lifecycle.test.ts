@@ -203,33 +203,38 @@ describe('revoked API key stops browser grants and standing instructions', () =>
                 })
 
                 // Claim the run; run() reports active: 1 while key is active.
-                expect(await dueStore.claim(dueEvents[0]!, 'conv-1')).toBe(true)
+                const lease = { owner: 'test-leader', until: Number.MAX_SAFE_INTEGER }
+                expect(await dueStore.claim(dueEvents[0]!, 'conv-1', lease)).toBe(true)
                 expect(await dueStore.run(userId, 'conv-1')).toMatchObject({
                     active: 1,
                     channelId: channel.id,
                     createdByApiKeyId: keyId,
                 })
 
-                // Disable key: run() immediately flips to active: 0 and releasing the claim will not re-surface due().
+                // Disable key: run() immediately flips to active: 0, and the deferred
+                // claim keeps the event, so it is never dispatched a second time.
                 await database.sql
                     .statement('update "apikey" set enabled = 0 where id = ?1')
                     .run(keyId)
                 expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(0)
-                await dueStore.unclaim(eventId, 'conv-1')
+                await dueStore.defer('conv-1', lease.owner)
                 expect(await dueStore.due()).toEqual([])
 
-                // Re-enable, then expire key: due() stays empty.
+                // Re-enable, then expire key: the claim is still gated by the key.
                 await database.sql
                     .statement('update "apikey" set enabled = 1, expires_at = ?2 where id = ?1')
                     .run(keyId, nowMs - 1)
+                expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(0)
                 expect(await dueStore.due()).toEqual([])
 
-                // Restore expiry, then delete (revoke) key: due() stays empty.
+                // Restore expiry, then delete (revoke) key: only a live key admits the run.
                 await database.sql
                     .statement('update "apikey" set expires_at = null where id = ?1')
                     .run(keyId)
-                expect(await dueStore.due()).toHaveLength(1)
+                expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(1)
+                expect(await dueStore.due()).toEqual([])
                 await database.sql.statement('delete from "apikey" where id = ?1').run(keyId)
+                expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(0)
                 expect(await dueStore.due()).toEqual([])
             } finally {
                 await close()

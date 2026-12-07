@@ -661,6 +661,11 @@ export {
     type AssistantBrowserUploadAuditInput,
     type AssistantChannelInstruction,
     type AssistantChannelInstructionRecord,
+    type AssistantDueLease,
+    type AssistantDueRecoverableRun,
+    type AssistantDueRunReason,
+    type AssistantDueRunRecord,
+    type AssistantDueRunState,
     type AssistantDueStore,
     type AssistantDueEvent,
 } from './assistant-due-store'

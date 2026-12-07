@@ -18,8 +18,17 @@ import { createLocalMediaStore } from '@postdot/media'
 import { createApp } from '../../app'
 import { permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createAssistantDueRuntime } from './due-runtime'
 import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits } from './settings'
+
+/** The server driving the runs in these tests, so its lease is the one they hold. */
+const dueOwner = 'test-leader'
+
+/** A lease the tests never let expire, so a wake call owns its run. */
+function dueLease() {
+    return { owner: dueOwner, until: Number.MAX_SAFE_INTEGER }
+}
 import type { AssistantFrame } from './view'
 
 async function waitForFrame(
@@ -45,6 +54,37 @@ async function waitForFrame(
         () => {}
     )
     return done.promise
+}
+
+/**
+ * Reads a durable state until it changes. Only a turn that ends settles its run
+ * after the last frame, so this waits out the runtime's own commit; no product
+ * timer is involved, and the bound only tolerates a loaded test machine.
+ */
+async function until<T>(
+    read: () => Promise<T | undefined>,
+    accept: (value: T) => boolean
+): Promise<T> {
+    const deadline = Date.now() + 10_000
+    for (;;) {
+        const value = await read()
+        if (value !== undefined && accept(value)) return value
+        if (Date.now() > deadline) throw new Error('The run did not reach the expected state')
+        await Bun.sleep(5)
+    }
+}
+
+/**
+ * Proves an absence: `read` keeps returning `value` for the whole deadline, so a
+ * test can show that a restarted process started no further work. The deadline
+ * tolerates a loaded machine; nothing here waits on a product timer.
+ */
+async function staysAt<T>(read: () => T, value: T): Promise<void> {
+    const deadline = Date.now() + 2_000
+    while (Date.now() < deadline) {
+        await Bun.sleep(5)
+        if (read() !== value) throw new Error('The restarted process continued the run')
+    }
 }
 
 async function waitForAssistantText(
@@ -309,11 +349,16 @@ async function setupProjectAndDuePublication(options: {
     }
 }
 
+/**
+ * A scripted provider. `beforeResponse` holds every answer, so a test can read
+ * durable state while the turn is still running instead of racing its settle.
+ */
 function createScriptedModelServer(
     steps: readonly {
         readonly call?: { readonly id: string; readonly name: string; readonly args: object }
         readonly text?: string
-    }[]
+    }[],
+    beforeResponse?: Promise<unknown>
 ) {
     const toolResults: string[] = []
     let turn = 0
@@ -321,6 +366,7 @@ function createScriptedModelServer(
         port: 0,
         hostname: '127.0.0.1',
         async fetch(request) {
+            if (beforeResponse !== undefined) await beforeResponse
             const body = (await request.json()) as {
                 messages: { role: string; content: string }[]
             }
@@ -360,7 +406,8 @@ function createScriptedModelServer(
             )
         },
     })
-    return { server, toolResults }
+    /** How many model requests the provider answered. */
+    return { server, toolResults, requests: () => turn }
 }
 
 describe('assistant browser autonomy, URL validation, and scoped uploads', () => {
@@ -493,6 +540,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             },
             conversations: createAssistantConversationStore(fixture.database),
             due: fixture.dueStore,
+            instanceId: dueOwner,
             browser: async (_userId, _profile, _actor, action, input = {}) => {
                 browserCalls.push({ action, input })
                 if (action === 'open') {
@@ -517,7 +565,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         })
 
         try {
-            await runtime.wake(fixture.dueEvent)
+            await runtime.wake(fixture.dueEvent, dueLease())
             const [conversation] = await runtime.list(fixture.userId)
             expect(conversation).toBeDefined()
 
@@ -629,6 +677,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             },
             conversations: createAssistantConversationStore(fixture.database),
             due: fixture.dueStore,
+            instanceId: dueOwner,
             browser: async (_userId, _profile, _actor, action, input = {}) => {
                 browserCalls.push({ action, input })
                 if (action === 'open') {
@@ -653,7 +702,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         })
 
         try {
-            await runtime.wake(fixture.dueEvent)
+            await runtime.wake(fixture.dueEvent, dueLease())
             const [conversation] = await runtime.list(fixture.userId)
             const frames = await waitForAssistantText(
                 runtime,
@@ -759,6 +808,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             },
             conversations: createAssistantConversationStore(fixture.database),
             due: fixture.dueStore,
+            instanceId: dueOwner,
             browser: async (_userId, _profile, _actor, action, input = {}) => {
                 if (action === 'open') {
                     const url = String(input.url)
@@ -773,7 +823,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         })
 
         try {
-            await runtime.wake(fixture.dueEvent)
+            await runtime.wake(fixture.dueEvent, dueLease())
             const [conversation] = await runtime.list(fixture.userId)
             await waitForAssistantText(
                 runtime,
@@ -804,6 +854,13 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             }
             expect(editor.publication.state).toBe('published')
             expect(editor.publication.externalUrl).toBe('https://blog.example.com/posts/live')
+            // Recording the publication retires the run before the tool answers, so
+            // nothing is left to recover by the time the turn's text arrives.
+            expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({
+                state: 'completed',
+                reason: null,
+                active: 0,
+            })
         } finally {
             await runtime.close()
             await scripted.server.stop(true)
@@ -874,6 +931,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             },
             conversations: createAssistantConversationStore(fixture.database),
             due: fixture.dueStore,
+            instanceId: dueOwner,
             browser: async (_userId, _profile, _actor, action, input = {}) => {
                 if (action === 'upload') {
                     uploadRequests.push(input)
@@ -902,7 +960,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         })
 
         try {
-            await runtime.wake(fixture.dueEvent)
+            await runtime.wake(fixture.dueEvent, dueLease())
             const [conversation] = await runtime.list(fixture.userId)
             await waitForAssistantText(
                 runtime,
@@ -954,6 +1012,483 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             expect(metadata.bytes).toBeGreaterThan(0)
         } finally {
             await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+    test('a claim whose conversation was never dispatched resumes into one conversation', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const answer = Promise.withResolvers<void>()
+        const scripted = createScriptedModelServer(
+            [{ text: 'Resumed after the claim.' }],
+            answer.promise
+        )
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: dueOwner,
+            browser: async () => ({}),
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            const conversationId = crypto.randomUUID()
+            // A process claimed the run, then died before dispatching its turn.
+            await fixture.dueStore.claim(fixture.dueEvent, conversationId, {
+                owner: 'stopped-leader',
+                until: Date.now() - 1,
+            })
+            // The conversation row may already exist when the restart happens.
+            await createAssistantConversationStore(fixture.database).create(
+                fixture.userId,
+                conversationId,
+                'fixture',
+                Date.now(),
+                'conn-1',
+                null
+            )
+
+            // The next leader wins the stale claim, then attaches its turn.
+            const [stale] = await fixture.dueStore.recoverable()
+            expect(await fixture.dueStore.takeOver(stale!, dueLease(), 3)).toBe(true)
+            await runtime.resume(fixture.dueEvent, conversationId, dueLease())
+            const conversations = await runtime.list(fixture.userId)
+            expect(conversations.map(conversation => conversation.id)).toEqual([conversationId])
+            // The answer is still held, so the run cannot have settled yet.
+            expect(await fixture.dueStore.run(fixture.userId, conversationId)).toMatchObject({
+                state: 'running',
+                attempts: 2,
+            })
+            answer.resolve()
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversationId,
+                'Resumed after the claim.'
+            )
+
+            // The turn ended without recording a publication: the schema keeps the
+            // publication scheduled and names the run for a person to retry.
+            const settled = await until(
+                () => fixture.dueStore.run(fixture.userId, conversationId),
+                current => current.state === 'failed'
+            )
+            expect(settled).toMatchObject({ state: 'failed', reason: 'not_published' })
+            expect(await runtime.list(fixture.userId)).toHaveLength(1)
+            expect(await fixture.dueStore.due()).toEqual([])
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('a claim whose conversation was never created resumes into exactly one', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const scripted = createScriptedModelServer([{ text: 'Resumed without a conversation.' }])
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: dueOwner,
+            browser: async () => ({}),
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            const conversationId = crypto.randomUUID()
+            // The process died after the claim committed and before any conversation existed.
+            await fixture.dueStore.claim(fixture.dueEvent, conversationId, {
+                owner: 'stopped-leader',
+                until: Date.now() - 1,
+            })
+            expect(await runtime.list(fixture.userId)).toEqual([])
+
+            const [stale] = await fixture.dueStore.recoverable()
+            expect(await fixture.dueStore.takeOver(stale!, dueLease(), 3)).toBe(true)
+            await runtime.resume(fixture.dueEvent, conversationId, dueLease())
+            const conversations = await runtime.list(fixture.userId)
+            expect(conversations.map(conversation => conversation.id)).toEqual([conversationId])
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversationId,
+                'Resumed without a conversation.'
+            )
+            // The run reaches its own outcome, and no second conversation was created.
+            await until(
+                () => fixture.dueStore.run(fixture.userId, conversationId),
+                current => current.state === 'failed'
+            )
+            expect(await runtime.list(fixture.userId)).toHaveLength(1)
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('a run that submitted on the site becomes needs_attention and is never submitted twice', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'autonomous',
+            allowedDomains: ['blog.example.com'],
+        })
+        const browserCalls: string[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-submit',
+                    name: 'browser_submit',
+                    args: {
+                        selector: 'button.publish',
+                        summary: 'Publish the launch post on blog.example.com',
+                    },
+                },
+            },
+            { text: 'Submitted on the site.' },
+        ])
+        const settings = {
+            current: () => ({
+                connections: [
+                    {
+                        id: 'conn-1',
+                        provider: 'openai-compatible' as const,
+                        label: 'Fixture',
+                        baseUrl: `${scripted.server.url.origin}/v1`,
+                        apiKey: 'fixture-key',
+                        models: [{ id: 'fixture' }],
+                        contextWindow: null,
+                    },
+                ],
+                defaultConnectionId: 'conn-1',
+                defaultModel: 'fixture',
+                limits: defaultAssistantLimits,
+            }),
+        }
+        const credentials = {
+            ensure: async () => fixture.token,
+            stored: async () => fixture.token,
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        }
+        const first = createAssistantRuntime({
+            settings,
+            credentials,
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: dueOwner,
+            browser: async (_userId, _profile, _actor, action) => {
+                browserCalls.push(action)
+                if (action === 'open')
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                if (action === 'submit')
+                    return { submitted: true, url: 'https://blog.example.com/posts/1' }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+        const restartedCalls: string[] = []
+        const restarted = createAssistantRuntime({
+            settings,
+            credentials,
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: dueOwner,
+            browser: async (_userId, _profile, _actor, action) => {
+                restartedCalls.push(action)
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'restarted'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await first.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await first.list(fixture.userId)
+            await waitForAssistantText(
+                first,
+                fixture.userId,
+                conversation!.id,
+                'Submitted on the site.'
+            )
+            const afterSubmit = await until(
+                () => fixture.dueStore.run(fixture.userId, conversation!.id),
+                current => current.state === 'needs_attention'
+            )
+            expect(afterSubmit).toMatchObject({
+                reason: 'submit_uncertain',
+                active: 0,
+            })
+            expect(browserCalls.filter(action => action !== 'unlock')).toEqual(['open', 'submit'])
+            expect(
+                (
+                    await fixture.database.sql
+                        .statement<{ state: string }, [string]>(
+                            'select state from publications where id = ?1'
+                        )
+                        .get(fixture.publicationId)
+                )?.state
+            ).toBe('scheduled')
+            await first.close()
+
+            // A crash leaves the run running with a lease nobody renews.
+            await fixture.database.sql
+                .statement(
+                    `update assistant_due_runs
+                     set state = 'running', reason = null, lease_owner = 'stopped-leader',
+                         lease_expires_at = 0
+                     where conversation_id = ?1`
+                )
+                .run(conversation!.id)
+
+            const dueRuntime = createAssistantDueRuntime({
+                store: fixture.dueStore,
+                current: () => restarted,
+                enabled: async () => true,
+                onError: error => {
+                    throw error
+                },
+                instanceId: 'leader-2',
+            })
+            dueRuntime.start()
+            // One pass to completion: the decision is durable when it returns.
+            await dueRuntime.wake()
+            await dueRuntime.stop()
+
+            // The restart records the uncertainty and never touches the site again.
+            expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({
+                state: 'needs_attention',
+                reason: 'submit_uncertain',
+                active: 0,
+            })
+            expect(restartedCalls).toEqual([])
+            expect(await fixture.dueStore.due()).toEqual([])
+            expect(browserCalls.filter(action => action !== 'unlock')).toEqual(['open', 'submit'])
+        } finally {
+            await restarted.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('a restart never replays the publish action its dead owner dispatched', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'autonomous',
+            allowedDomains: ['blog.example.com'],
+        })
+        // The sidecar holds the submit, so the test stops exactly where the durable
+        // record says an action is on its way to the site.
+        const atSidecar = Promise.withResolvers<void>()
+        const neverAnswered = Promise.withResolvers<void>()
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-submit',
+                    name: 'browser_submit',
+                    args: {
+                        selector: 'button.publish',
+                        summary: 'Publish the launch post on blog.example.com',
+                    },
+                },
+            },
+            { text: 'Submitted on the site.' },
+        ])
+        const settings = {
+            current: () => ({
+                connections: [
+                    {
+                        id: 'conn-1',
+                        provider: 'openai-compatible' as const,
+                        label: 'Fixture',
+                        baseUrl: `${scripted.server.url.origin}/v1`,
+                        apiKey: 'fixture-key',
+                        models: [{ id: 'fixture' }],
+                        contextWindow: null,
+                    },
+                ],
+                defaultConnectionId: 'conn-1',
+                defaultModel: 'fixture',
+                limits: defaultAssistantLimits,
+            }),
+        }
+        const credentials = {
+            ensure: async () => fixture.token,
+            stored: async () => fixture.token,
+            invalidate: async () => {},
+            remove: async () => {},
+            inactiveSince: async () => [],
+        }
+        // Both processes open the same durable transcript, as a restart does.
+        const directory = join(fixture.directory, 'runtime')
+        const lease = { owner: 'leader-1', until: Date.now() + 60_000 }
+        const firstCalls: string[] = []
+        const first = createAssistantRuntime({
+            settings,
+            credentials,
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: lease.owner,
+            browser: async (_userId, _profile, _actor, action) => {
+                firstCalls.push(action)
+                if (action === 'open') {
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                if (action === 'submit') {
+                    atSidecar.resolve()
+                    // The process stops here: the turn never settles.
+                    await neverAnswered.promise
+                    return { submitted: true, url: 'https://blog.example.com/posts/launch' }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory,
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+        const restartedCalls: string[] = []
+        const restarted = createAssistantRuntime({
+            settings,
+            credentials,
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            // A different server: it owns nothing, even though the lease is still live.
+            instanceId: 'leader-2',
+            browser: async (_userId, _profile, _actor, action) => {
+                restartedCalls.push(action)
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory,
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            await first.wake(fixture.dueEvent, lease)
+            await atSidecar.promise
+            const [conversation] = await first.list(fixture.userId)
+            expect(conversation).toBeDefined()
+            // The boundary is durable before the sidecar is asked to act.
+            expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({
+                state: 'running',
+                leaseOwner: lease.owner,
+                submitStartedAt: expect.any(Number),
+            })
+            expect(firstCalls).toEqual(['open', 'submit'])
+            const answered = scripted.requests()
+            expect(answered).toBe(2)
+
+            // The restarted server reopens the same transcript while the dead
+            // owner's lease is still valid. Resuming it would run the parked tool and
+            // continue the turn; the run is not this server's to resume.
+            const frames = await waitForFrame(restarted, fixture.userId, conversation!.id, frame =>
+                (frame.entries ?? []).some(entry => entry.role === 'user')
+            )
+            expect(frames.length).toBeGreaterThan(0)
+            expect(restartedCalls).toEqual([])
+            // Resuming would run the parked tool and continue the turn, and the turn
+            // asks the provider for its next step. The reopen keeps its own scheduling
+            // passes, so this waits them out rather than a product timer.
+            await staysAt(() => scripted.requests(), answered)
+            expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({
+                state: 'running',
+                leaseOwner: lease.owner,
+                submitStartedAt: expect.any(Number),
+            })
+            expect(await fixture.dueStore.due()).toEqual([])
+            expect(
+                (
+                    await fixture.database.sql
+                        .statement<{ state: string }, [string]>(
+                            'select state from publications where id = ?1'
+                        )
+                        .get(fixture.publicationId)
+                )?.state
+            ).toBe('scheduled')
+        } finally {
+            await restarted.close().catch(() => {})
             await scripted.server.stop(true)
             await fixture.cleanup()
         }

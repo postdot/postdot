@@ -80,6 +80,15 @@ attached to that publication, disables browser downloads, and writes a metadata-
 control** if the site ends your session. If an answer stops midway through publishing, check your
 blog before trying again.
 
+Postdot keeps a stopped run recoverable. A run that stopped before the Assistant began its turn
+is picked up again by itself, up to three attempts; after that it needs your attention. Once a
+turn has begun, a restart does not retry it, because the site may already have received a click,
+submit or upload, and a turn that stopped midway needs your attention even when it had not
+reached the site. Postdot retitles such a conversation **Scheduled publication needs attention**,
+or **Scheduled publication did not finish** when the turn stopped without reaching the site, and
+keeps a name you chose. The publication stays in your queue in every case: check the site, then
+record the publication as published or reschedule it.
+
 The CLI offers `postdot channels assistant-instruction` and
 `postdot channels set-assistant-instruction` (with `--autonomy-mode confirm|autonomous` and
 repeatable `--allowed-domain`), and MCP the tools `get_channel_assistant_instruction` and

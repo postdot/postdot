@@ -213,6 +213,11 @@ export interface PostdotAppOptions {
         readonly browser?: AssistantBrowser
         /** The API's public origin, for in-process tool requests. */
         readonly origin: string
+        /**
+         * This process's identity in due run leases, shared with the scheduler that
+         * drives them so only the lease holder resumes a scheduled run.
+         */
+        readonly instanceId?: string
         /** Allows embeddings that expose settings only. */
         readonly conversations?: boolean
         readonly cluster?: {
@@ -899,6 +904,7 @@ export function createApp({
             credentials: assistantCredentials!,
             due: createAssistantDueStore(database, manualStoreOptions?.now),
             canPublishDue,
+            ...(settings.instanceId === undefined ? {} : { instanceId: settings.instanceId }),
             directory: settings.directory,
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,

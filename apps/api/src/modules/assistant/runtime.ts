@@ -35,6 +35,8 @@ import type {
     AssistantConversationRow,
     AssistantConversationStore,
     AssistantDueEvent,
+    AssistantDueLease,
+    AssistantDueRecoverableRun,
     AssistantDueStore,
     AssistantSearchStore,
 } from '@postdot/db'
@@ -65,6 +67,7 @@ import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
 import type { AssistantDueAuthorizationInput } from './due-authorization'
+import { decideSettledDueRun, type AssistantDueRecoveryDecision } from './due-recovery'
 import {
     guidelineAuthority,
     guidelineProposalRules,
@@ -179,9 +182,25 @@ export interface AssistantRuntimeOptions {
     readonly browserReadiness?: () => Promise<BrowserReadiness>
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
+    /**
+     * This server's identity in the due run leases, shared with the scheduler that
+     * drives them. Only the lease holder may resume a scheduled run's durable work
+     * or send an action to the destination site.
+     */
+    readonly instanceId?: string
 }
 
 const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
+/**
+ * Browser actions that can change the destination site. A scheduled run records
+ * the first of them durably, so a crash afterwards is never retried blindly.
+ */
+const sideEffectingBrowserActions: ReadonlySet<string> = new Set([
+    'submit',
+    'click',
+    'press',
+    'upload',
+])
 
 export class AssistantBusyError extends Error {}
 export class AssistantNotFoundError extends Error {}
@@ -401,6 +420,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
     const index = options.conversations
     const search = options.search
+    const owner = options.instanceId ?? randomUUID()
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     let storageCloseFailed = false
@@ -821,11 +841,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
         let browserAvailability = await browserState()
         let browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
+        /**
+         * Whether this server may act for the run behind this conversation. A run
+         * belongs to the server holding a live lease: a duplicate conversation
+         * opened by a restarted process reads the same transcript, so ownership is
+         * what decides whether durable work may continue.
+         */
+        async function ownsDueRun(snapshot?: {
+            readonly state: string
+            readonly leaseOwner: string | null
+            readonly leaseExpiresAt: number | null
+        }): Promise<boolean> {
+            if (!due) return true
+            const current = snapshot ?? (await options.due?.run(userId, id))
+            // No run record: an ordinary conversation, which nobody else owns.
+            if (!current) return true
+            if (current.state !== 'claiming' && current.state !== 'running') return false
+            return (
+                current.leaseOwner === owner &&
+                current.leaseExpiresAt !== null &&
+                current.leaseExpiresAt > now()
+            )
+        }
         async function duePublication() {
             if (!due || (await browserState()) !== 'connected') return null
             const current = await options.due?.run(userId, id)
             if (
                 current?.active !== 1 ||
+                !(await ownsDueRun(current)) ||
                 (options.canPublishDue &&
                     !(await options.canPublishDue({
                         projectId: current.projectId,
@@ -930,9 +973,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               result.path + '/publish',
                               { externalUrl: url }
                           )
-                          return published.status === 200
-                              ? { output: [{ type: 'text', text: 'Recorded as published.' }] }
-                              : toolText('Postdot could not record the publication.')
+                          if (published.status !== 200)
+                              return toolText('Postdot could not record the publication.')
+                          // The run reached its outcome; nothing is left to recover.
+                          await options.due?.complete(id, owner).catch(report)
+                          return { output: [{ type: 'text', text: 'Recorded as published.' }] }
                       },
                   }),
               ]
@@ -989,7 +1034,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   dueState = await duePublication()
                                   if (!dueState) {
                                       return toolText(
-                                          'The publication changed or access was removed.'
+                                          'Not done: this scheduled run stopped or the publication changed. Check the site before publishing again.'
                                       )
                                   }
                               } else {
@@ -1086,7 +1131,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                           : {}),
                                   }
                               }
+                              // Everything that waits runs before the boundary, so the
+                              // admission below is the last check before the sidecar.
                               await releaseFinishedBrowserLocks(userId, profileName, id)
+                              // One statement checks that this server still holds the
+                              // run's lease, that the lease is live and that the
+                              // publication still needs this turn, then records that the
+                              // action is about to reach the site. Nothing waits between
+                              // here and the dispatch, so recovery cannot decide the run
+                              // while the action is on its way.
+                              if (due && sideEffectingBrowserActions.has(action)) {
+                                  if (!(await options.due?.admitBrowserAction(id, owner))) {
+                                      return toolText(
+                                          'Not done: this scheduled run stopped, changed, or is driven by another server. Check the site before publishing again.'
+                                      )
+                                  }
+                              }
                               const result = await browser(
                                   userId,
                                   profileName,
@@ -1414,7 +1474,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             if (due) {
                 dueState = await duePublication()
                 if (!dueState) {
-                    return { block: 'Not done: the publication changed or access was removed.' }
+                    return {
+                        block: 'Not done: this scheduled run stopped or the publication changed. Check the site before publishing again.',
+                    }
                 }
                 if (dueState.allowedDomains.length > 0) {
                     const currentHost = extractUrlHostname(page.url ?? page.origin)
@@ -1852,7 +1914,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // An existing conversation follows the current model and limits.
             if (enabled) {
                 await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
-                harness.resume()
+                // Resuming keeps durable work going, including a browser action that
+                // was on its way to the site when the previous process stopped. Only
+                // the run's lease holder may do that; any other server reads the same
+                // transcript and must not send the action again.
+                if (await ownsDueRun()) harness.resume()
             }
             const assistant: OpenConversation = {
                 harness,
@@ -2163,6 +2229,240 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     }, 60_000)
     sweep.unref?.()
 
+    /**
+     * A scheduled run needs a configured assistant and a reachable browser: claiming
+     * it during an outage opens a conversation that can never publish. Anything else
+     * leaves the work for the next pass, so a transient outage retries by itself.
+     * The scheduler asks this before taking a stale run over, because a takeover
+     * spends one of its attempts.
+     */
+    async function dueReady(): Promise<boolean> {
+        if (!options.due || !options.browser) return false
+        if (!(await (options.browserEnabled?.() ?? true))) return false
+        if (
+            options.browserReadiness !== undefined &&
+            (await options.browserReadiness()).state !== 'connected'
+        )
+            return false
+        return options.settings.current() !== undefined
+    }
+
+    function dueRequest(event: AssistantDueEvent, resumed: boolean): string {
+        return [
+            resumed
+                ? 'Scheduled manual publication, resumed after a restart before it started.'
+                : 'Scheduled manual publication.',
+            'Read the assigned publication with read_due_publication before using the browser.',
+            'Use browser_submit for the final publish or submit action.',
+            event.autonomyMode === 'autonomous'
+                ? event.allowedDomains.length > 0
+                    ? `Autonomous mode is enabled for: ${event.allowedDomains.join(', ')}.`
+                    : 'Autonomous mode is enabled for this channel.'
+                : 'Confirm mode is enabled: browser_submit will pause for explicit user approval before publishing.',
+            'Follow the saved instruction below. After confirming the external post is live,',
+            'record its public address with publish_manual_publication.',
+            'If the post may be live and you cannot verify it, report what happened.',
+            '',
+            event.instruction,
+        ].join('\n')
+    }
+
+    const dueAttentionTitle = 'Scheduled publication needs attention'
+    const dueFailedTitle = 'Scheduled publication did not finish'
+    const dueStartFailedTitle = 'Scheduled publication could not start'
+
+    /** Recognizes a stopped run in the history list, without renaming a titled one. */
+    async function titleDueRun(userId: string, id: string, title: string): Promise<void> {
+        await index.retitle(userId, id, title)
+        notifyHistory(userId)
+    }
+
+    /**
+     * The turn settled in this process: record what it means for the publication.
+     * A run whose site action may have fired is never retried, so the person
+     * verifies the destination and records or reschedules the publication. Every
+     * transition is fenced by this server's ownership, so a settlement never
+     * overwrites a decision another leader already took.
+     */
+    async function settleDueRun(
+        userId: string,
+        conversationId: string,
+        status: 'done' | 'unanswered'
+    ): Promise<void> {
+        if (!options.due) return
+        const current = await options.due.run(userId, conversationId)
+        if (!current) return
+        // Another path already retired the run, such as a recorded publication.
+        if (current.state !== 'claiming' && current.state !== 'running') return
+        const decision = decideSettledDueRun({
+            active: current.active === 1,
+            submitStartedAt: current.submitStartedAt,
+            status,
+        })
+        if (decision.kind === 'completed') {
+            await options.due.complete(conversationId, owner)
+            return
+        }
+        if (decision.kind === 'needs_attention') {
+            if (await options.due.needsAttention(conversationId, owner, decision.reason))
+                await titleDueRun(userId, conversationId, dueAttentionTitle)
+            return
+        }
+        if (await options.due.failed(conversationId, owner, decision.reason))
+            await titleDueRun(userId, conversationId, dueFailedTitle)
+    }
+
+    /**
+     * Creates (or reattaches to) the run's conversation and dispatches its turn.
+     * The conversation id comes from the claim, and conversation creation is an
+     * upsert, so a restart between the claim and this call creates no second
+     * conversation and loses no work.
+     */
+    async function dispatchDueRun(
+        event: AssistantDueEvent,
+        conversationId: string,
+        resumed: boolean
+    ): Promise<void> {
+        if (!options.due) return
+        const current = options.settings.current()
+        // The assistant was turned off between the readiness check and here: the
+        // claim stays for a later pass instead of failing the publication.
+        if (!current) return
+        await index.create(
+            event.userId,
+            conversationId,
+            current.defaultModel,
+            now(),
+            current.defaultConnectionId,
+            null
+        )
+        // The row may already be retired by another server; only drive it while
+        // this attempt still owns it.
+        if (!(await options.due.begin(conversationId, owner))) return
+        try {
+            const { submission } = await submitMessage(
+                event.userId,
+                conversationId,
+                dueRequest(event, resumed),
+                event.projectId,
+                undefined,
+                true
+            )
+            const lib = await loadedPi()
+            void submission
+                .wait(lib.chord.BACKGROUND_CONTEXT)
+                .then(settled => settleDueRun(event.userId, conversationId, settled.status))
+                .catch(report)
+        } catch (error) {
+            if (error instanceof AssistantBusyError || error instanceof AssistantStoppingError) {
+                // Nothing reached the site. The claim keeps its conversation id and
+                // spent attempts and becomes recoverable at once, so the next pass
+                // resumes this conversation instead of starting a second one.
+                await options.due.defer(conversationId, owner).catch(report)
+                return
+            }
+            report(error)
+            if (await options.due.failed(conversationId, owner, 'start_failed'))
+                await titleDueRun(event.userId, conversationId, dueStartFailedTitle)
+        }
+    }
+
+    /**
+     * Admits one turn in a conversation and returns its durable submission, so a
+     * scheduled run can observe when the turn settles.
+     */
+    async function submitMessage(
+        userId: string,
+        id: string,
+        text: string,
+        projectId?: string,
+        choiceEntryId?: string,
+        background = false
+    ) {
+        // Images load before the shared queue, in parallel and each with a timeout, so a slow
+        // read never holds up other people's conversations.
+        const images = await loadMessageImages(userId, id, text)
+        return serialize(async () => {
+            const settings = config()
+            const record = await row(userId, id)
+            if (
+                resolveAssistantSelection(settings, record.connectionId, record.model) === undefined
+            )
+                throw new AssistantModelError(
+                    'This model was disabled. Choose an enabled model to continue.'
+                )
+            if (!background) await options.credentials.ensure(userId)
+            const assistant = await open(userId, id)
+            if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
+                throw new AssistantBusyError(
+                    'The assistant is answering other people. Try again in a moment.'
+                )
+            const lib = await loadedPi()
+            const context = lib.chord.BACKGROUND_CONTEXT
+            let reply = text
+            let choicePrefix = ''
+            if (choiceEntryId !== undefined) {
+                const page = await assistant.conversation.entries(
+                    { order: 'descending' },
+                    100,
+                    undefined,
+                    context
+                )
+                const entries = page.items.flatMap(entry => {
+                    const rendered = renderEntry({ ...entry, id: String(entry.id) })
+                    return rendered ? [rendered] : []
+                })
+                const activeChoice = entries.find(
+                    entry => entry.role === 'user' || entry.block?.kind === 'choices'
+                )
+                const block = activeChoice?.block
+                if (
+                    activeChoice?.id !== choiceEntryId ||
+                    block?.kind !== 'choices' ||
+                    !block.options.includes(text)
+                )
+                    throw new AssistantChoiceError('These reply options are no longer available.')
+                choicePrefix = `[Studio choice: ${choiceEntryId}]\n`
+            } else if (text.startsWith('[Studio ')) {
+                // Only Postdot writes choice and note markers.
+                reply = `\n${text}`
+            }
+            // Names this message, so a memory proposal can cite it (ADR-106 §7).
+            const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
+            const line = await contextLine(userId, projectId, messageId)
+            if (await isRunning(assistant, true))
+                throw new AssistantBusyError(
+                    'This conversation is already answering. Wait for it to finish.'
+                )
+            await assistant.refreshMemoryTools()
+            assistant.memoryContext.projectId = projectContextId.exec(line)?.[1] ?? null
+            const content = buildAssistantUserContent({
+                context: `${line}\n`,
+                choicePrefix,
+                reply,
+                images,
+            })
+            try {
+                const submission = await assistant.conversation.submit(
+                    { type: 'input', content, whenBusy: 'reject' },
+                    lib.chord.BACKGROUND_CONTEXT
+                )
+                await index.activity(userId, id, now())
+                if (!record.title) {
+                    await index.provisionalTitle(userId, id, conversationTitle(text))
+                    notifyHistory(userId)
+                }
+                return { submissionId: String(submission.id), submission }
+            } catch (error) {
+                if (error instanceof lib.durable.ConversationBusy)
+                    throw new AssistantBusyError(
+                        'This conversation is already answering. Wait for it to finish.'
+                    )
+                throw error
+            }
+        })
+    }
+
     return {
         /** Whether the assistant is enabled on this installation. */
         enabled(): boolean {
@@ -2404,20 +2704,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(() => remove(userId, id))
         },
 
-        async wake(event: AssistantDueEvent): Promise<void> {
-            if (
-                !options.due ||
-                !options.browser ||
-                !(await (options.browserEnabled?.() ?? true)) ||
-                // A due run needs the same reachable browser as a conversation: claiming
-                // it during an outage opens a conversation that can never publish.
-                (options.browserReadiness !== undefined &&
-                    (await options.browserReadiness()).state !== 'connected') ||
-                !options.settings.current()
-            )
-                return
-            const current = options.settings.current()
-            if (!current) return
+        /** Whether a browser turn can be admitted now; the scheduler asks before takeover. */
+        ready: dueReady,
+
+        async wake(event: AssistantDueEvent, lease: AssistantDueLease): Promise<void> {
+            if (!options.due || !(await dueReady())) return
             if (
                 options.canPublishDue &&
                 !(await options.canPublishDue({
@@ -2429,49 +2720,59 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             )
                 return
             const id = randomUUID()
-            if (!(await options.due.claim(event, id))) return
-            await index.create(
-                event.userId,
-                id,
-                current.defaultModel,
-                now(),
-                current.defaultConnectionId,
-                null
-            )
-            const request = [
-                'Scheduled manual publication.',
-                'Read the assigned publication with read_due_publication before using the browser.',
-                'Use browser_submit for the final publish or submit action.',
-                event.autonomyMode === 'autonomous'
-                    ? event.allowedDomains.length > 0
-                        ? `Autonomous mode is enabled for: ${event.allowedDomains.join(', ')}.`
-                        : 'Autonomous mode is enabled for this channel.'
-                    : 'Confirm mode is enabled: browser_submit will pause for explicit user approval before publishing.',
-                'Follow the saved instruction below. After confirming the external post is live,',
-                'record its public address with publish_manual_publication.',
-                'If the post may be live and you cannot verify it, report what happened.',
-                '',
-                event.instruction,
-            ].join('\n')
-            try {
-                await this.send(event.userId, id, request, event.projectId, undefined, true)
-            } catch (error) {
-                if (
-                    error instanceof AssistantBusyError ||
-                    error instanceof AssistantStoppingError
-                ) {
-                    await options.due.unclaim(event.eventId, id)
-                    await this.remove(event.userId, id)
-                    return
-                }
-                report(error)
-                await index.provisionalTitle(
-                    event.userId,
-                    id,
-                    'Scheduled publication could not start'
-                )
-                notifyHistory(event.userId)
+            if (!(await options.due.claim(event, id, lease))) return
+            await dispatchDueRun(event, id, false)
+        },
+
+        /**
+         * A claimed run whose turn never started. The conversation id comes from the
+         * claim and its creation is an upsert, so this creates at most one
+         * conversation and never a second run.
+         */
+        async resume(
+            event: AssistantDueEvent,
+            conversationId: string,
+            lease: AssistantDueLease
+        ): Promise<void> {
+            if (!options.due) return
+            // The claim won from the takeover is this pass's; hand it straight back
+            // when the browser is no longer reachable instead of holding the lease.
+            if (!(await dueReady())) {
+                await options.due.defer(conversationId, lease.owner).catch(report)
+                return
             }
+            if (
+                options.canPublishDue &&
+                !(await options.canPublishDue({
+                    projectId: event.projectId,
+                    channelId: event.channelId,
+                    userId: event.userId,
+                    createdByApiKeyId: event.createdByApiKeyId,
+                }))
+            ) {
+                // Access was revoked after the takeover renewed the lease, so the
+                // settlement is open to this owner instead of a stale-only recovery.
+                await options.due.complete(conversationId, lease.owner)
+                return
+            }
+            await dispatchDueRun(event, conversationId, true)
+        },
+
+        /**
+         * Applies a recovery decision for a run whose server stopped. A run that may
+         * have reached the site is never dispatched again.
+         */
+        async retire(
+            run: AssistantDueRecoverableRun,
+            decision: AssistantDueRecoveryDecision
+        ): Promise<void> {
+            if (!options.due || decision.kind === 'resume') return
+            if (decision.kind === 'completed') {
+                await options.due.attendStale(run, 'completed', null)
+                return
+            }
+            const applied = await options.due.attendStale(run, 'needs_attention', decision.reason)
+            if (applied) await titleDueRun(run.userId, run.conversationId, dueAttentionTitle)
         },
         async send(
             userId: string,
@@ -2481,91 +2782,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             choiceEntryId?: string,
             background = false
         ) {
-            // Images load before the shared queue, in parallel and each with a timeout, so a slow
-            // read never holds up other people's conversations.
-            const images = await loadMessageImages(userId, id, text)
-            return serialize(async () => {
-                const settings = config()
-                const record = await row(userId, id)
-                if (
-                    resolveAssistantSelection(settings, record.connectionId, record.model) ===
-                    undefined
-                )
-                    throw new AssistantModelError(
-                        'This model was disabled. Choose an enabled model to continue.'
-                    )
-                if (!background) await options.credentials.ensure(userId)
-                const assistant = await open(userId, id)
-                if ((await runningCount(keyFor(userId, id))) >= settings.limits.maxRunning)
-                    throw new AssistantBusyError(
-                        'The assistant is answering other people. Try again in a moment.'
-                    )
-                const lib = await loadedPi()
-                const context = lib.chord.BACKGROUND_CONTEXT
-                let reply = text
-                let choicePrefix = ''
-                if (choiceEntryId !== undefined) {
-                    const page = await assistant.conversation.entries(
-                        { order: 'descending' },
-                        100,
-                        undefined,
-                        context
-                    )
-                    const entries = page.items.flatMap(entry => {
-                        const rendered = renderEntry({ ...entry, id: String(entry.id) })
-                        return rendered ? [rendered] : []
-                    })
-                    const activeChoice = entries.find(
-                        entry => entry.role === 'user' || entry.block?.kind === 'choices'
-                    )
-                    const block = activeChoice?.block
-                    if (
-                        activeChoice?.id !== choiceEntryId ||
-                        block?.kind !== 'choices' ||
-                        !block.options.includes(text)
-                    )
-                        throw new AssistantChoiceError(
-                            'These reply options are no longer available.'
-                        )
-                    choicePrefix = `[Studio choice: ${choiceEntryId}]\n`
-                } else if (text.startsWith('[Studio ')) {
-                    // Only Postdot writes choice and note markers.
-                    reply = `\n${text}`
-                }
-                // Names this message, so a memory proposal can cite it (ADR-106 §7).
-                const messageId = randomUUID().replaceAll('-', '').slice(0, 10)
-                const line = await contextLine(userId, projectId, messageId)
-                if (await isRunning(assistant, true))
-                    throw new AssistantBusyError(
-                        'This conversation is already answering. Wait for it to finish.'
-                    )
-                await assistant.refreshMemoryTools()
-                assistant.memoryContext.projectId = projectContextId.exec(line)?.[1] ?? null
-                const content = buildAssistantUserContent({
-                    context: `${line}\n`,
-                    choicePrefix,
-                    reply,
-                    images,
-                })
-                try {
-                    const submission = await assistant.conversation.submit(
-                        { type: 'input', content, whenBusy: 'reject' },
-                        lib.chord.BACKGROUND_CONTEXT
-                    )
-                    await index.activity(userId, id, now())
-                    if (!record.title) {
-                        await index.provisionalTitle(userId, id, conversationTitle(text))
-                        notifyHistory(userId)
-                    }
-                    return { submissionId: String(submission.id) }
-                } catch (error) {
-                    if (error instanceof lib.durable.ConversationBusy)
-                        throw new AssistantBusyError(
-                            'This conversation is already answering. Wait for it to finish.'
-                        )
-                    throw error
-                }
-            })
+            const { submissionId } = await submitMessage(
+                userId,
+                id,
+                text,
+                projectId,
+                choiceEntryId,
+                background
+            )
+            return { submissionId }
         },
 
         async decide(
