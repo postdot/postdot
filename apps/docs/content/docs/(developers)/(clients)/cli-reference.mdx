@@ -381,6 +381,35 @@ approval before final submit) or `--autonomy-mode autonomous` with optional repe
 `--allowed-domain <hostname>` flags. An empty `--instruction` removes it. Saving an instruction
 with an API key needs `publication:dispatch`.
 
+## Shared Assistant conversations
+
+When an administrator turns on the `shared-assistant-conversations` Labs feature,
+`postdot assistant conversation` works with conversations several people share. Reads
+return only what your live project roles and API key allow, and search ranks and
+counts after that scope is applied:
+
+```sh
+postdot assistant conversation list --project "$PROJECT_ID"
+postdot assistant conversation get --conversation "$CONVERSATION_ID"
+postdot assistant conversation history --conversation "$CONVERSATION_ID" --after 12
+postdot assistant conversation status --conversation "$CONVERSATION_ID"
+postdot assistant conversation search --query "launch plan" --channel "$CHANNEL_ID"
+```
+
+`postdot assistant conversation create --title <title> --connection <id> --model <model>`
+starts one, shared with `--project`, `--channel` or `--project-ids p1,p2`. Sending takes
+`--send-id <id> --message <text>`, so a retry reuses the send id; `update --revision <n>` renames,
+re-models or narrows the scope with `--project`, `--channel` or `--private`; `lifecycle
+--revision <n>` archives and `--restore` restores; `stop --position <n>` stops or cancels a
+turn; `decide --position <n> --call-id <id>` approves a parked effect and `--decline` refuses
+it; `delete --revision <n> --confirm` erases an archived conversation.
+
+`mentions --conversation <id>` lists the people you may mention, `inbox` and `inbox --unread`
+read your notifications, and `read-all --confirm` marks them read. API keys need
+`conversation:read`, `conversation:write`, `conversation:manage` or `conversation:approve`
+for the matching command, and a key limited to some projects uses the project-qualified
+route with `--project`.
+
 ## Inspect and schedule
 
 ```sh

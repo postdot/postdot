@@ -337,6 +337,26 @@ postdot assistant memory export
 
 See the [Assistant guide](https://postdot.app/docs/assistant/) for setup and supported providers.
 
+## Shared Assistant conversations
+
+With the `shared-assistant-conversations` Labs feature on, `postdot assistant conversation`
+works with conversations several people share. Every read is limited to your live project
+roles and your key's capabilities, and search ranks and counts after that limit is applied.
+
+```sh
+postdot assistant conversation list --project PROJECT_ID
+postdot assistant conversation history --conversation CONVERSATION_ID --after 12
+postdot assistant conversation search --query "launch plan"
+postdot assistant conversation send --conversation CONVERSATION_ID --send-id SEND_ID --message "Add the launch date."
+postdot assistant conversation inbox --unread
+```
+
+Commands cover `list`, `get`, `history`, `status`, `search`, `create`, `send`, `update`,
+`lifecycle`, `stop`, `decide`, `mentions`, `inbox`, `read-all` and `delete`. Destructive ones
+need `--confirm`. A key needs `conversation:read`, `conversation:write`,
+`conversation:manage` or `conversation:approve` for the matching command; a key limited to
+some projects uses the project-qualified route with `--project`.
+
 ## Help and license
 
 This package follows Postdot's 0.x [stability](https://postdot.app/docs/stability) rules. See the [CLI reference](https://postdot.app/docs/cli-reference/)

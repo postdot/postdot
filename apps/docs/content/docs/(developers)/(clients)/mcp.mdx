@@ -149,6 +149,39 @@ Project, workspace and channel mutations map to `project:manage`,
 image takes precedence over an automatically resolved website icon. Removing an
 image keeps the website and restores the monogram.
 
+## Work with shared conversations
+
+With the `shared-assistant-conversations` Labs feature on, you can read and drive
+conversations several people share. Scope is applied before ranking, paging, snippets and
+counts, so a tool never reveals a title, a message or a total you may not read. Every tool
+answers `labs_feature_disabled` while the feature is off.
+
+- Read with `list_shared_assistant_conversations`, `get_shared_assistant_conversation`
+  and `get_shared_assistant_conversation_history`. Pass the previous page's cursor to
+  continue. `get_shared_assistant_conversation_status` returns the running turn, the queue,
+  the approval cards waiting for their author and an event cursor for incremental polling.
+- Search with `search_shared_assistant_conversations`. Results carry their scope and a
+  stable message anchor, and opening one rechecks access. A key limited to some projects
+  uses `list_project_shared_assistant_conversations` and
+  `search_project_shared_assistant_conversations`; a conversation that also spans a project
+  the key lacks stays hidden.
+- Resolve people with `list_shared_assistant_mention_candidates`. Only a server reference
+  resolves to a person: a name typed in text carries no identity. `list_shared_assistant_mentions`
+  reads the user's inbox notices and `read_shared_assistant_mentions` marks them read; a
+  notice never becomes email, push or an automated reply.
+- Write with `create_shared_assistant_conversation`, `send_shared_assistant_message`,
+  `join_shared_assistant_conversation` and `leave_shared_assistant_conversation`.
+  `update_shared_assistant_conversation` renames, re-models or narrows the audience, and
+  `set_shared_assistant_conversation_state` archives or restores. The audience is fixed at
+  creation and only shrinks.
+- Decide with `decide_shared_assistant_effect` and stop with `stop_shared_assistant_turn`.
+  `delete_shared_assistant_conversation` erases an archived conversation with its search
+  text and notices.
+
+Keys need `conversation:read`, `conversation:write`, `conversation:manage` or
+`conversation:approve` for the matching tool; write and manage never imply approve. Every
+call rechecks the owner's live project roles.
+
 ## What is not offered
 
 - Publication media files cannot be sent through MCP. Import media from a public

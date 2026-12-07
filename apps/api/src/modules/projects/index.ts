@@ -18,6 +18,11 @@ import type {
     NotificationStore,
     ProviderAnalyticsStore,
     PublicationCommentStore,
+    SharedAssistantApprovalStore,
+    SharedAssistantConversationStore,
+    SharedAssistantMentionStore,
+    SharedAssistantSearchStore,
+    SharedAssistantTurnStore,
     TaxonomyStore,
     WebhookStore,
 } from '@postdot/db'
@@ -43,6 +48,8 @@ import { registerAssistantSearchRoutes } from '../assistant/search-routes'
 import type { AssistantSettingsService } from '../assistant/settings'
 import { registerAssistantSettingsRoutes } from '../assistant/settings-routes'
 import type { WebSearchAdministration } from '../assistant/settings-routes'
+import { registerSharedAssistantDiscoveryRoutes } from '../assistant/shared-discovery-routes'
+import { registerSharedAssistantRoutes } from '../assistant/shared-routes'
 import type { TranscriptionSettingsService } from '../assistant/transcription'
 import type { DiagnosticsChecksService } from '../diagnostics/checks'
 import type { DiagnosticsReportService } from '../diagnostics/report'
@@ -143,6 +150,15 @@ function isProjectAccessPath(projectId: string, requestPath: string): boolean {
     )
 }
 
+/** The stores the shared Assistant conversation contract reads and writes. */
+export interface SharedAssistantStores {
+    readonly conversations: SharedAssistantConversationStore
+    readonly turns: SharedAssistantTurnStore
+    readonly search: SharedAssistantSearchStore
+    readonly mentions: SharedAssistantMentionStore
+    readonly approvals: SharedAssistantApprovalStore
+}
+
 export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly resourceLifecycle: ResourceLifecycleStore
     readonly auth: PostdotAuth
@@ -173,6 +189,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly guidelines: ProjectGuidelineService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
+    readonly sharedAssistant?: SharedAssistantStores
     readonly emailAlerts?: {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
@@ -322,8 +339,19 @@ export function createProjectModule(input: ProjectModuleOptions) {
         securitySettingsRoutes,
         options.assistantSearch
     )
+    const sharedAssistantRoutes = registerSharedAssistantDiscoveryRoutes(
+        registerSharedAssistantRoutes(assistantSearchRoutes, {
+            labsSettings: options.labsSettings,
+            configured: () => options.assistantSettings?.current() !== undefined,
+            ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
+        }),
+        {
+            labsSettings: options.labsSettings,
+            ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
+        }
+    )
     const accessRoutes = registerAccessRoutes(
-        assistantSearchRoutes,
+        sharedAssistantRoutes,
         options.access,
         options.auth,
         options.now,

@@ -287,12 +287,16 @@ test('serves Assistant memory on every server and relays memory Undo to the lead
     })
     const request = (path: string, method = 'GET') =>
         new Request(`http://studio.test${path}`, { method, headers: { cookie } })
-    // Memory lives in the database: no relay, whatever the caller.
+    // Memory and shared conversations live in the database: no relay, whatever the caller.
     for (const path of [
         '/api/assistant/memories',
         '/api/assistant/memories/export',
         '/api/assistant/memories/m1',
         '/api/assistant/memory-settings',
+        '/api/assistant/shared/conversations',
+        '/api/assistant/shared/conversations/c1/messages',
+        '/api/assistant/shared/search',
+        '/api/assistant/shared/inbox',
     ])
         expect(await follower.intercept(request(path))).toBeUndefined()
     expect(relayed).toBe(0)

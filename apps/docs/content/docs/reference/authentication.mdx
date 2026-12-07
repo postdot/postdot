@@ -56,15 +56,23 @@ and operation-specific requirements. For example, media deletion remains subject
 to reference and retention checks, and creating a new project requires a key with
 access to all projects in addition to `project:manage` and workspace management rights.
 
-- **All projects requirement:** `workspace:manage`, `instance:admin` and
-  `conversation:read` require a key granted access to **All projects**.
+- **All projects requirement:** `workspace:manage`, `instance:admin` and the
+  installation-wide `conversation:*` routes require a key granted access to
+  **All projects**. A key limited to some projects reaches shared conversations through
+  the project-qualified route for one of its projects.
 - **Live role intersection:** A key's effective access combines its project
   selection, action limits and the owner's live roles. If the owner loses access
   to a project or loses the `admin` installation role, the key loses it immediately.
   Selecting **All actions** inherits every capability permitted by the owner's
   live roles.
-- **Assistant conversations:** `conversation:read` searches the key owner’s titles
-  and message text. Keys with **All actions** can also use search.
+- **Assistant conversations:** `conversation:read` lists and searches the
+  conversations the key owner can read, with titles and committed message text scoped
+  before ranking. `conversation:write` joins or leaves a conversation and sends, stops
+  or cancels its turns. `conversation:manage` renames, re-scopes, archives, restores and
+  deletes it. `conversation:approve` decides its parked approvals. Keys with
+  **All actions** carry all four. They act only while the `shared-assistant-conversations`
+  Labs feature is on, and every request rechecks the owner's live project roles and the
+  key's ceiling.
 - **Assistant memory:** `memory:read` and `memory:write` reach only the key owner's own
   preferences. Existing keys with selected actions do not receive them; a key that allows
   every action does. A key limited to some projects sees general preferences and those of its

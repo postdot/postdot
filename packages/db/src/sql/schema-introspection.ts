@@ -60,6 +60,13 @@ const sqliteSearchObjects = new Set([
     'assistant_search_fts_config',
     'assistant_search_fts_insert',
     'assistant_search_fts_delete',
+    'assistant_shared_search_fts',
+    'assistant_shared_search_fts_data',
+    'assistant_shared_search_fts_idx',
+    'assistant_shared_search_fts_docsize', // cspell:disable-line
+    'assistant_shared_search_fts_config',
+    'assistant_shared_search_fts_insert',
+    'assistant_shared_search_fts_delete',
 ])
 
 const ignoredTables = new Set(['postdot_migrations', '__drizzle_migrations'])
@@ -236,7 +243,11 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             .all(table.name)
         const indexes: Record<string, IndexDescription> = {}
         for (const index of indexRows) {
-            if (index.name === 'assistant_search_fts_idx') continue
+            if (
+                index.name === 'assistant_search_fts_idx' ||
+                index.name === 'assistant_shared_search_fts_idx'
+            )
+                continue
             const list = firstParenthesized(index.definition)
             indexes[index.name] = {
                 unique: index.unique === 1,

@@ -70,6 +70,35 @@ export function splitAssistantMessageParts(text: string): AssistantMessagePart[]
     return parts
 }
 
+/**
+ * A person mention (SPEC-021) is a server-resolved reference, not an identity or an authority.
+ * It carries a user id the server checked against the conversation's audience, so a name typed
+ * into a message never resolves to an account. A person has no project, so the token shape is
+ * its own: the object form always names the project the object belongs to.
+ */
+const personToken = /@\[((?:(?!@\[)[^\]\n]){1,200})\]\(person:([\w-]{1,100})\)/g
+
+export interface AssistantPersonReference {
+    readonly id: string
+    readonly name: string
+}
+
+/** Brackets and line breaks in a name become spaces, so the token always parses back whole. */
+export function assistantPersonToken(person: AssistantPersonReference): string {
+    const name =
+        person.name
+            .replace(/[[\]\s]+/g, ' ')
+            .trim()
+            .slice(0, 200)
+            .trim() || 'person'
+    return `@[${name}](person:${person.id})`
+}
+
+/** The user ids a message mentions, in first-appearance order, without duplicates. */
+export function assistantPersonMentionIds(text: string): string[] {
+    return [...new Set([...text.matchAll(personToken)].map(match => match[2]!))]
+}
+
 export function displayAssistantReferences(text: string): string {
-    return text.replace(token, '@$1')
+    return text.replace(token, '@$1').replace(personToken, '@$1')
 }

@@ -20,7 +20,11 @@ import {
     createAssistantMemoryStore,
     createProjectGuidelineStore,
     createResourceLifecycleStore,
+    createSharedAssistantApprovalStore,
     createSharedAssistantConversationStore,
+    createSharedAssistantMentionStore,
+    createSharedAssistantSearchStore,
+    createSharedAssistantTurnStore,
 } from '@postdot/db'
 import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
 import {
@@ -496,6 +500,15 @@ function createDomainApp({
             createId: manualStoreOptions?.createId,
         })
     const eventJournal = createEventJournalStore(database)
+    // The shared Assistant conversation contract reads these stores directly: every route is a
+    // database read or write with its own live authorization, never a relay to the leader.
+    const sharedAssistant = {
+        conversations: createSharedAssistantConversationStore(database),
+        turns: createSharedAssistantTurnStore(database),
+        search: createSharedAssistantSearchStore(database),
+        mentions: createSharedAssistantMentionStore(database),
+        approvals: createSharedAssistantApprovalStore(database),
+    }
 
     const app = new Elysia({ name: 'postdot-api' })
         .use(createHttpTracingPlugin(telemetry?.tracing === true))
@@ -646,6 +659,7 @@ function createDomainApp({
                 ...(webSearch === undefined ? {} : { webSearch }),
                 ...(assistantMemory === undefined ? {} : { assistantMemory }),
                 ...(assistantSearch === undefined ? {} : { assistantSearch }),
+                sharedAssistant,
                 recovery,
                 manualStore,
                 publisher,

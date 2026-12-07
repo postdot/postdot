@@ -672,7 +672,9 @@ export {
 
 export {
     createSharedAssistantConversationStore,
+    sharedActorHasCapability,
     type SharedAssistantActor,
+    type SharedAssistantConversationStore,
     type SharedAssistantScope,
 } from './shared-assistant-conversation-store'
 
@@ -688,6 +690,27 @@ export {
     type SharedApprovalState,
     type SharedAssistantApprovalStore,
 } from './shared-assistant-approval-store'
+export {
+    createSharedAssistantSearchStore,
+    type SharedAssistantSearchStore,
+    type SharedSearchFilters,
+    type SharedSearchHit,
+    type SharedSearchMessage,
+    type SharedSearchScope,
+} from './shared-assistant-search-store'
+export {
+    createSharedAssistantMentionStore,
+    sharedMentionLimit,
+    type SharedAssistantMentionStore,
+    type SharedMentionInboxFilters,
+    type SharedMentionNotice,
+    type SharedMentionRecord,
+} from './shared-assistant-mention-store'
+export {
+    sharedAudienceSql,
+    sharedViewerProjectIds,
+    type SharedAudienceSql,
+} from './shared-assistant-audience'
 export {
     createSharedProjectMemoryStore,
     type SharedProjectMemoryStore,
