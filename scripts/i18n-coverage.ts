@@ -44,6 +44,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'auth_board_source_label',
             'media_info_usage_source',
             'search_posts',
+            'shared_participants', // Participant is the same French noun.
             'access_project_invitations_title',
             'channel_bluesky_profile',
             'channel_devto_profile',

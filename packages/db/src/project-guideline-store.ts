@@ -3,7 +3,10 @@ import { defaultProjectGuidelineLimits, type ProjectGuideline } from '@postdot/c
 import type { DatabaseHandle } from './client'
 
 type GuidelineRow = Omit<ProjectGuideline, 'channelIds'> & { channelIds: string | null }
-type GuidelineWrite = Omit<ProjectGuideline, 'updatedByName' | 'sourceConversationId'> & {
+type GuidelineWrite = Omit<
+    ProjectGuideline,
+    'createdByName' | 'updatedByName' | 'sourceConversationId'
+> & {
     readonly sourceConversationId?: string | null
 }
 type Limits = typeof defaultProjectGuidelineLimits
@@ -14,9 +17,11 @@ export function createProjectGuidelineStore({ sql }: DatabaseHandle) {
             g.source, g.source_ref as "sourceRef",
             g.source_conversation_id as "sourceConversationId",
             g.basis_message_id as "basisMessageId", g.basis,
-            g.created_by as "createdBy", g.updated_by as "updatedBy", u.name as "updatedByName",
+            g.created_by as "createdBy", g.updated_by as "updatedBy",
+            c.name as "createdByName", u.name as "updatedByName",
             g.revision, g.created_at as "createdAt", g.updated_at as "updatedAt"
          from project_guidelines g left join "user" u on g.updated_by = u.id
+            left join "user" c on g.created_by = c.id
          where g.project_id = ?1 order by g.created_at, g.id`
     )
     const upsert = sql.statement<

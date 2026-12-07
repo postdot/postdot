@@ -157,6 +157,7 @@ import {
 export interface AssistantRuntimeOptions {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly conversations: AssistantConversationStore
+    readonly stopShared?: () => Promise<void>
     readonly expireSharedConversations?: (cutoff: number) => Promise<number>
     readonly search?: AssistantSearchStore
     readonly credentials: AssistantCredentials
@@ -3052,6 +3053,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         close() {
             clearInterval(sweep)
             closing ??= tail.then(async () => {
+                await options.stopShared?.()
                 for (const watch of workspaceWatches) watch.close()
                 const results = await Promise.allSettled([...openConversations.keys()].map(close))
                 if (storageCloseFailed || results.some(result => result.status === 'rejected'))

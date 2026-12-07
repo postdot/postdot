@@ -171,6 +171,14 @@ export function createInstallationLabsSettingsStore(
                         update.enabled ? 1 : 0,
                         updatedAt
                     )
+                    if (update.id === 'shared-assistant-conversations' && !update.enabled) {
+                        await sql
+                            .statement(
+                                `update assistant_shared_approvals set state = 'expired', decided_at = ?
+                             where state in ('pending', 'allowed')`
+                            )
+                            .run(updatedAt)
+                    }
                 }
             })
         }

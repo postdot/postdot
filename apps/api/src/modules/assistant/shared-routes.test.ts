@@ -294,9 +294,28 @@ it('serves the shared conversation contract to two readers of one project', asyn
             )
         ).toContain(readerUser.user.id)
 
+        const detailPath = `/api/assistant/shared/conversations/${conversation.id}`
+        const participants = async () =>
+            (
+                (await (await call(owner, detailPath)).json()) as {
+                    participants: { id: string; name: string }[]
+                }
+            ).participants
+        expect(await participants()).toMatchObject([
+            { id: ownerUser.user.id, name: 'Owner' },
+            { id: readerUser.user.id, name: 'Reader' },
+        ])
+
+        await toggle(false)
+        expect((await call(owner, detailPath)).status).toBe(403)
+        await toggle(true)
+        const resumed = await (await call(owner, detailPath)).json()
+        expect(resumed).toMatchObject({ status: { queued: [], running: null } })
+
         // Access loss hides the conversation, its history and its notice.
         await access.removeProjectUserAccess(project.project.id, readerUser.user.id)
-        const hidden = await call(reader, `/api/assistant/shared/conversations/${conversation.id}`)
+        expect(await participants()).toMatchObject([{ id: ownerUser.user.id, name: 'Owner' }])
+        const hidden = await call(reader, detailPath)
         expect(hidden.status).toBe(404)
         expect(
             (

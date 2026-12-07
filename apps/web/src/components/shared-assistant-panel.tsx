@@ -1,0 +1,936 @@
+import {
+    assistantPersonToken,
+    displayAssistantReferences,
+    type AssistantPersonReference,
+    type AssistantApprovalSnapshot,
+} from '@postdot/core'
+import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { Input } from '@postdot/ui/components/input'
+import { useSidebar } from '@postdot/ui/components/sidebar'
+import { Textarea } from '@postdot/ui/components/textarea'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { UsersGroupRoundedIcon } from '@solar-icons/react/linear/users-group-rounded'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+
+import { ApprovalCard } from '@/components/assistant-approval-card'
+import { AssistantModelPicker } from '@/components/assistant-model-picker'
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { UserAvatar } from '@/components/identity-visuals'
+import {
+    SharedScopeLabel,
+    SharedScopePicker,
+    scopeReady,
+} from '@/components/shared-assistant-scope'
+import { ApiError, unwrap } from '@/lib/api-transport'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
+import {
+    scopeBody,
+    scopeProjects,
+    sharedAssistant,
+    sharedAssistantKey,
+    sharedConversationRoute,
+    type SharedScope,
+} from '@/lib/shared-assistant'
+import * as m from '@/paraglide/messages.js'
+
+async function readConversation(id: string, signal: AbortSignal) {
+    const route = sharedConversationRoute(id)
+    const getHistory = async () => {
+        const messages = []
+        let after = 0
+        while (true) {
+            const page = unwrap(await route.messages.get({ query: { after }, fetch: { signal } }))
+            messages.push(...page.messages)
+            if (page.cursor <= after || page.messages.length === 0) return messages
+            after = page.cursor
+        }
+    }
+    const [detail, messages] = await Promise.all([
+        route.get({ fetch: { signal } }).then(unwrap),
+        getHistory(),
+    ])
+    return { ...detail, messages }
+}
+
+type SharedDetail = Awaited<ReturnType<typeof readConversation>>
+type SharedAction = 'rename' | 'model' | 'scope' | 'archive' | 'delete'
+type Approval = SharedDetail['status']['approvals'][number]
+
+const actionLabels: Record<string, () => string> = {
+    create_draft: m.assistant_action_create_draft,
+    attach_media: m.assistant_action_attach_media,
+    schedule_publications: m.assistant_action_schedule_publications,
+    cancel_publications: m.assistant_action_cancel_publications,
+    cancel_post: m.assistant_action_cancel_post,
+    duplicate_post: m.assistant_action_duplicate_post,
+    delete_post: m.assistant_action_delete_post,
+    restore_post: m.assistant_action_restore_post,
+    mark_published: m.assistant_action_mark_published,
+    retry_failed: m.assistant_action_retry_failed,
+    delete_draft: m.assistant_action_delete_draft,
+    propose_guideline: m.guideline_action,
+}
+
+type ApprovalDetail = {
+    readonly display?: AssistantApprovalSnapshot
+    readonly arguments: Record<string, unknown>
+}
+
+/** The snapshot is server-pinned JSON; a truncated or hand-edited row must not break the panel. */
+function readApprovalDetail(snapshot: string | null): ApprovalDetail | null {
+    if (snapshot === null) return null
+    try {
+        const parsed = JSON.parse(snapshot) as unknown
+        if (typeof parsed !== 'object' || parsed === null) return null
+        const { display, arguments: values } = parsed as {
+            display?: AssistantApprovalSnapshot
+            arguments?: Record<string, unknown> | null
+        }
+        return { display, arguments: values ?? {} }
+    } catch {
+        return null
+    }
+}
+
+function SharedApproval({
+    approval,
+    author,
+    canApprove,
+    busy,
+    onDecide,
+}: {
+    readonly approval: Approval
+    readonly author: string
+    readonly canApprove: boolean
+    readonly busy: boolean
+    readonly onDecide: (decision: 'approve' | 'decline') => void
+}) {
+    const detail = readApprovalDetail(approval.snapshot)
+    const notice = approval.keyAuthored
+        ? m.shared_key_waiting({ name: author })
+        : m.shared_approval_waiting({ name: author })
+    if (!detail?.display) return <p className="px-3 text-sm text-muted-foreground">{notice}</p>
+    const label = actionLabels[approval.tool]
+    return (
+        <ApprovalCard
+            approval={{
+                callId: approval.callId,
+                name: approval.tool,
+                arguments: detail.arguments,
+                snapshot: detail.display,
+            }}
+            label={label?.() ?? m.assistant_approval_title()}
+            notice={notice}
+            busy={busy}
+            onDecide={
+                canApprove && label ? allow => onDecide(allow ? 'approve' : 'decline') : undefined
+            }
+        />
+    )
+}
+
+export default function SharedAssistantPanel({
+    projectId,
+    controls,
+    visible,
+}: {
+    readonly projectId: string | null
+    readonly controls?: ReactNode
+    readonly visible: boolean
+}) {
+    const workspace = useAssistantWorkspace()
+    const { projects } = useDashboardGlobal()
+    const { isMobile, setOpenMobile } = useSidebar()
+    const queryClient = useQueryClient()
+    const selection = workspace.sharedSelection
+    const id = selection?.id
+    const queryKey = [...sharedAssistantKey, 'conversation', workspace.userId, id]
+    const query = useQuery({
+        queryKey,
+        enabled: visible && workspace.sharedEnabled && id !== undefined,
+        queryFn: ({ signal }) => readConversation(id!, signal),
+        retry: false,
+        refetchInterval: 5_000,
+        refetchIntervalInBackground: true,
+        gcTime: 0,
+    })
+    // A refusal hides the transcript: a revoked or deleted conversation keeps nothing on screen.
+    const refused = query.error instanceof ApiError && [401, 403, 404].includes(query.error.status)
+    const data = workspace.sharedEnabled && !refused ? query.data : undefined
+    const conversation = data?.conversation
+    const scope = conversation?.scope ?? workspace.newScope
+    const superseded = useRef<string | undefined>(id)
+    // A sequence number belongs to one conversation: replaying it into another silently drops
+    // that conversation's live turns, so the cursor resets whenever the selection changes.
+    const cursor = useRef({ id, value: 0 })
+    if (cursor.current.id !== id) cursor.current = { id, value: 0 }
+    if (data !== undefined && data.status.cursor > cursor.current.value)
+        cursor.current.value = data.status.cursor
+    useEffect(() => {
+        if (!workspace.sharedEnabled || !id || !visible) return
+        const url = '/api/assistant/shared/conversations/' + encodeURIComponent(id) + '/events'
+        const activeKey = [...sharedAssistantKey, 'conversation', workspace.userId, id]
+        let source: EventSource | undefined
+        let retry: ReturnType<typeof setTimeout> | undefined
+        let established = false
+        const refresh = () =>
+            void queryClient.invalidateQueries(
+                { queryKey: sharedAssistantKey },
+                { cancelRefetch: false }
+            )
+        function connect() {
+            const stream = new EventSource(url + '?cursor=' + cursor.current.value)
+            source = stream
+            stream.onopen = () => {
+                if (established) refresh()
+                established = true
+            }
+            stream.addEventListener('turn', event => {
+                const state = JSON.parse((event as MessageEvent<string>).data) as {
+                    sequence: number
+                    status: string
+                }
+                if (cursor.current.id === id)
+                    cursor.current.value = Math.max(cursor.current.value, state.sequence)
+                if (state.status === 'running') {
+                    void queryClient.invalidateQueries(
+                        { queryKey: activeKey },
+                        { cancelRefetch: false }
+                    )
+                } else refresh()
+            })
+            stream.onerror = () => {
+                stream.close()
+                // A dropped stream is usually a network blip. Keep the transcript and let the
+                // refetch withdraw it, through its own 401, 403 or 404, only on a real refusal.
+                refresh()
+                retry = setTimeout(connect, 5_000)
+            }
+        }
+        connect()
+        return () => {
+            source?.close()
+            clearTimeout(retry)
+        }
+    }, [id, queryClient, visible, workspace.sharedEnabled, workspace.userId])
+    superseded.current = id
+
+    const composer = useRef<HTMLTextAreaElement>(null)
+    const [drafts, setDrafts] = useState<Record<string, string>>({})
+    const [mentions, setMentions] = useState<Record<string, AssistantPersonReference>>({})
+    const [mentionPicker, setMentionPicker] = useState(false)
+    const draftKey = id ?? ''
+    const draft = drafts[draftKey] ?? workspace.draft
+    const candidates = useQuery({
+        queryKey: [...sharedAssistantKey, 'people', workspace.userId, id],
+        enabled: mentionPicker && !!conversation?.permissions.write && scope.kind !== 'private',
+        queryFn: ({ signal }) =>
+            sharedAssistant['mention-candidates']
+                .get({
+                    query: { conversationId: id! },
+                    fetch: { signal },
+                })
+                .then(unwrap),
+        retry: false,
+        gcTime: 0,
+    })
+    const identity = useRef<{ id: string | undefined; text: string; token: string } | undefined>(
+        undefined
+    )
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState<string>()
+    const [action, setAction] = useState<SharedAction>()
+    const [title, setTitle] = useState('')
+    const [nextScope, setNextScope] = useState<SharedScope>({ kind: 'private' })
+    const [awaitingOwnAnswer, setAwaitingOwnAnswer] = useState<string>()
+    const pending = useRef(false)
+    const messageTarget = selection?.messageId
+    const messagePresent = data?.messages.some(message => message.id === messageTarget) ?? false
+
+    useEffect(() => {
+        if (!visible || !messagePresent || !messageTarget) return
+        document
+            .getElementById('shared-message-' + messageTarget)
+            ?.scrollIntoView({ block: 'center' })
+    }, [messageTarget, messagePresent, visible])
+
+    useEffect(() => {
+        if (
+            !awaitingOwnAnswer ||
+            !visible ||
+            !data?.messages.some(message => message.id === awaitingOwnAnswer)
+        )
+            return
+        document
+            .getElementById('shared-message-' + awaitingOwnAnswer)
+            ?.scrollIntoView({ block: 'nearest' })
+        setAwaitingOwnAnswer(undefined)
+    }, [awaitingOwnAnswer, data, visible])
+
+    function setDraft(value: string) {
+        setDrafts(current => ({ ...current, [draftKey]: value }))
+        if (id === undefined) workspace.setDraft(value)
+    }
+
+    async function change(operation: () => Promise<unknown>, close = false) {
+        if (pending.current) return
+        pending.current = true
+        setBusy(true)
+        setError(undefined)
+        try {
+            await operation()
+            if (close) setAction(undefined)
+            await workspace.refreshSharedHistory()
+        } catch (cause) {
+            setError(
+                cause instanceof ApiError && cause.status === 429
+                    ? m.assistant_busy()
+                    : m.shared_action_failed()
+            )
+            if (cause instanceof ApiError && [403, 404, 409].includes(cause.status))
+                await workspace.refreshSharedHistory()
+        } finally {
+            pending.current = false
+            setBusy(false)
+        }
+    }
+
+    const connection = workspace.connections.find(item => item.id === conversation?.connectionId)
+    const modelAvailable =
+        connection?.models.some(model => model.id === conversation?.model) ?? false
+    const defaultConnection = workspace.connections.find(
+        item => item.id === workspace.defaultConnectionId
+    )
+    const defaultModel = defaultConnection?.models.find(
+        model => model.id === workspace.defaultModel
+    )
+    const maySend =
+        id === undefined
+            ? !!defaultModel && scopeReady(scope)
+            : !!conversation?.permissions.write && modelAvailable
+
+    function send(event: FormEvent) {
+        event.preventDefault()
+        if (!maySend || !draft.trim()) return
+        const labels = Object.keys(mentions).sort((left, right) => right.length - left.length)
+        const pattern = labels.map(label => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+        const content = pattern
+            ? draft
+                  .trim()
+                  .replace(new RegExp(pattern, 'g'), label =>
+                      assistantPersonToken(mentions[label]!)
+                  )
+            : draft.trim()
+        const attempt = identity.current
+        const sendId =
+            attempt && attempt.id === id && attempt.text === content
+                ? attempt.token
+                : crypto.randomUUID()
+        identity.current = { id, text: content, token: sendId }
+        void change(async () => {
+            let conversationId = id
+            if (conversationId === undefined && defaultConnection && defaultModel) {
+                const created = unwrap(
+                    await sharedAssistant.conversations.post({
+                        ...scopeBody(scope),
+                        connectionId: defaultConnection.id,
+                        model: defaultModel.id,
+                        title: displayAssistantReferences(draft.trim()).slice(0, 100),
+                    })
+                )
+                conversationId = created.conversation.id
+                if (superseded.current !== id) return
+                workspace.rememberSharedScope(scope)
+                setDrafts(current => ({ ...current, [conversationId!]: draft, '': '' }))
+                workspace.setDraft('')
+                workspace.selectSharedConversation(conversationId)
+                identity.current = { id: conversationId, text: content, token: sendId }
+            }
+            if (conversationId === undefined) return
+            const sent = unwrap(
+                await sharedConversationRoute(conversationId).messages.post({ sendId, content })
+            )
+            if (superseded.current === id || superseded.current === conversationId) {
+                setAwaitingOwnAnswer(sent.messageId)
+                setDrafts(current => ({ ...current, [conversationId]: '' }))
+                setMentions({})
+                setMentionPicker(false)
+            }
+        })
+    }
+
+    const actions = {
+        rename: m.assistant_rename,
+        model: m.shared_change_model,
+        scope: m.shared_change_scope,
+        archive: conversation?.state === 'archived' ? m.shared_restore : m.shared_archive,
+        delete: m.assistant_delete_conversation,
+    }
+    const route = id ? sharedConversationRoute(id) : undefined
+    const lost = id !== undefined && (!workspace.sharedEnabled || refused)
+    const titleText = conversation?.title || m.assistant_new_conversation()
+    const leftBehind =
+        conversation &&
+        scopeProjects(conversation.scope).filter(
+            project => !scopeProjects(nextScope).includes(project)
+        )
+    const scopedProjects = scopeProjects(nextScope)
+        .map(project => projects.find(candidate => candidate.id === project)?.name)
+        .filter(Boolean)
+        .join(', ')
+    const running = data?.status.running
+    const canManage = conversation?.permissions.manage ?? false
+    const modelLabel =
+        connection?.models.find(model => model.id === conversation?.model)?.name ??
+        conversation?.model
+
+    return (
+        <section aria-label={m.assistant_title()} className="flex h-full min-h-0 min-w-0 flex-col">
+            <header className="flex items-start justify-between gap-2 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-sm font-semibold">
+                        {lost ? m.assistant_title() : titleText}
+                    </h1>
+                    {conversation ? (
+                        <div className="mt-1 text-xs text-muted-foreground">
+                            <SharedScopeLabel scope={scope} />
+                        </div>
+                    ) : null}
+                </div>
+                {data ? (
+                    <details className="relative shrink-0">
+                        <summary className="flex cursor-pointer items-center gap-1 rounded-md p-1.5 text-xs">
+                            <UsersGroupRoundedIcon aria-hidden="true" className="size-4" />
+                            {m.shared_participants()}
+                        </summary>
+                        <div className="absolute right-0 z-20 mt-1 min-w-40 rounded-md bg-surface-raised p-3 shadow-md">
+                            {data.participants.length ? (
+                                <ul className="space-y-2 text-sm">
+                                    {data.participants.map(person => (
+                                        <li key={person.id} className="flex items-center gap-2">
+                                            <UserAvatar
+                                                name={person.name}
+                                                seed={person.id}
+                                                imageUrl={person.image}
+                                            />
+                                            <bdi>{person.name}</bdi>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    {m.shared_no_participants()}
+                                </p>
+                            )}
+                        </div>
+                    </details>
+                ) : null}
+                {conversation && canManage ? (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <IconButton
+                                    label={m.assistant_history_actions({ title: titleText })}
+                                    variant="ghost"
+                                    size="icon-sm">
+                                    <MenuDotsIcon aria-hidden="true" />
+                                </IconButton>
+                            }
+                        />
+                        <DropdownMenuContent align="end">
+                            {(Object.keys(actions) as SharedAction[])
+                                .filter(item =>
+                                    item === 'delete'
+                                        ? conversation.permissions.delete
+                                        : item === 'archive'
+                                          ? conversation.state === 'active' ||
+                                            conversation.permissions.restore
+                                          : item !== 'scope' || scope.kind !== 'private'
+                                )
+                                .map(item => (
+                                    <DropdownMenuItem
+                                        key={item}
+                                        variant={item === 'delete' ? 'destructive' : 'default'}
+                                        onClick={() => {
+                                            setTitle(conversation.title)
+                                            setNextScope(scope)
+                                            setAction(item)
+                                        }}>
+                                        {actions[item]()}
+                                    </DropdownMenuItem>
+                                ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ) : null}
+                {controls}
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none]">
+                <div className="mx-auto max-w-[46rem] space-y-4 px-4 py-5 sm:px-6">
+                    {lost ? <p role="status">{m.shared_access_lost()}</p> : null}
+                    {id && !data && !lost ? (
+                        <p role="status">
+                            {query.isError ? m.shared_action_failed() : m.common_loading()}
+                        </p>
+                    ) : null}
+                    {!id && !lost ? (
+                        <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
+                    ) : null}
+                    {data ? (
+                        <ol className="space-y-5">
+                            {data.messages
+                                .filter(message => message.role === 'user')
+                                .map(message => {
+                                    const reply = data.messages.find(
+                                        answer => answer.replyToMessageId === message.id
+                                    )
+                                    const queue = data.status.queued.find(
+                                        turn => turn.position === message.position
+                                    )
+                                    const active =
+                                        running?.position === message.position ? running : undefined
+                                    const canStop =
+                                        data.canStopOthers ||
+                                        (conversation?.permissions.write &&
+                                            message.author?.userId === workspace.userId)
+                                    const cards = data.status.approvals.filter(
+                                        card => card.position === message.position
+                                    )
+                                    return (
+                                        <li
+                                            key={message.id}
+                                            id={'shared-message-' + message.id}
+                                            className="space-y-3">
+                                            <div className="rounded-md bg-surface-raised p-3">
+                                                <p className="mb-1 text-xs font-medium text-muted-foreground">
+                                                    <bdi>
+                                                        {message.author?.name ??
+                                                            m.shared_former_participant()}
+                                                    </bdi>
+                                                </p>
+                                                <p className="text-sm wrap-anywhere whitespace-pre-wrap">
+                                                    {displayAssistantReferences(message.content)}
+                                                </p>
+                                            </div>
+                                            {reply ? (
+                                                <div
+                                                    id={'shared-message-' + reply.id}
+                                                    className="px-3">
+                                                    <p className="mb-1 text-xs font-medium text-muted-foreground">
+                                                        {m.assistant_title()}
+                                                    </p>
+                                                    <p className="text-sm wrap-anywhere whitespace-pre-wrap">
+                                                        {reply.content}
+                                                    </p>
+                                                    {(reply.incomplete && !active) ||
+                                                    reply.needsReview ? (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {m.shared_incomplete()}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                            {active || queue ? (
+                                                <div className="flex items-center gap-2 px-3 text-sm text-muted-foreground">
+                                                    <span
+                                                        role={
+                                                            message.author?.userId ===
+                                                            workspace.userId
+                                                                ? 'status'
+                                                                : undefined
+                                                        }>
+                                                        {cards.length
+                                                            ? m.shared_pending_approval()
+                                                            : active
+                                                              ? m.assistant_working()
+                                                              : m.shared_waiting()}
+                                                    </span>
+                                                    {route && canStop ? (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            disabled={busy}
+                                                            onClick={() =>
+                                                                void change(() =>
+                                                                    route.stop
+                                                                        .post({
+                                                                            position:
+                                                                                message.position,
+                                                                        })
+                                                                        .then(unwrap)
+                                                                )
+                                                            }>
+                                                            {m.assistant_stop()}
+                                                        </Button>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                            {route &&
+                                                cards.map(card => (
+                                                    <SharedApproval
+                                                        key={card.callId}
+                                                        approval={card}
+                                                        author={
+                                                            active?.authorName ??
+                                                            message.author?.name ??
+                                                            ''
+                                                        }
+                                                        canApprove={
+                                                            !!conversation?.permissions.approve &&
+                                                            active?.authorId === workspace.userId
+                                                        }
+                                                        busy={busy}
+                                                        onDecide={decision =>
+                                                            void change(() =>
+                                                                route
+                                                                    .approvals({
+                                                                        callId: card.callId,
+                                                                    })({ decision })
+                                                                    .post({
+                                                                        position: card.position,
+                                                                    })
+                                                                    .then(unwrap)
+                                                            )
+                                                        }
+                                                    />
+                                                ))}
+                                        </li>
+                                    )
+                                })}
+                        </ol>
+                    ) : null}
+                </div>
+            </div>
+            <div className="mx-auto w-full max-w-[46rem] px-4 pb-4 sm:px-6">
+                {error ? (
+                    <p role="alert" className="my-2 text-sm text-destructive">
+                        {error}
+                    </p>
+                ) : null}
+                {lost || conversation?.state === 'archived' || (conversation && !modelAvailable) ? (
+                    <div className="space-y-2">
+                        {conversation?.state === 'archived' ? (
+                            <p className="text-sm text-muted-foreground">{m.shared_archived()}</p>
+                        ) : null}
+                        {conversation?.state === 'active' && !modelAvailable ? (
+                            <p role="status" className="text-sm text-muted-foreground">
+                                {m.shared_model_unavailable()}
+                            </p>
+                        ) : null}
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                                workspace.returnToConversations()
+                                if (isMobile) setOpenMobile(true)
+                            }}>
+                            {m.shared_back()}
+                        </Button>
+                    </div>
+                ) : conversation && !conversation.permissions.write ? (
+                    <p className="text-sm text-muted-foreground">{m.shared_viewer()}</p>
+                ) : id === undefined || conversation ? (
+                    <form className="space-y-2 rounded-md bg-surface-raised p-3" onSubmit={send}>
+                        {!id ? (
+                            <SharedScopePicker
+                                scope={scope}
+                                onChange={workspace.setNewScope}
+                                projectId={projectId}
+                            />
+                        ) : null}
+                        {conversation?.scope.kind === 'private' ? (
+                            <div className="space-y-1 text-sm text-muted-foreground">
+                                <p>{m.shared_private_stays_private()}</p>
+                                {projectId ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() =>
+                                            workspace.startSharedConversation(projectId)
+                                        }>
+                                        {m.shared_start_shared()}
+                                    </Button>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {conversation && modelLabel ? (
+                            <p className="text-xs text-muted-foreground">
+                                <bdi>{connection?.label || connection?.provider}</bdi> ·{' '}
+                                <bdi>{modelLabel}</bdi>
+                            </p>
+                        ) : null}
+                        <Textarea
+                            ref={composer}
+                            rows={2}
+                            maxLength={100_000}
+                            aria-label={m.shared_message()}
+                            value={draft}
+                            readOnly={busy}
+                            onChange={event => {
+                                setDraft(event.target.value)
+                                if (
+                                    conversation &&
+                                    scope.kind !== 'private' &&
+                                    /(?:^|\s)@[^\s@]*$/u.test(event.target.value)
+                                )
+                                    setMentionPicker(true)
+                            }}
+                            onKeyDown={event => {
+                                if (event.key === 'Escape') setMentionPicker(false)
+                            }}
+                        />
+                        {mentionPicker ? (
+                            <ul
+                                aria-label={m.shared_mention_people()}
+                                className="max-h-32 space-y-1 overflow-auto">
+                                {!candidates.isPending && !candidates.data?.people.length ? (
+                                    <li className="text-sm text-muted-foreground">
+                                        {m.shared_no_people()}
+                                    </li>
+                                ) : null}
+                                {candidates.data?.people.map(person => (
+                                    <li key={person.id}>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                const text = '@' + person.name
+                                                setMentions(current => ({
+                                                    ...current,
+                                                    [text]: person,
+                                                }))
+                                                setDraft(
+                                                    (draft.endsWith(' ') ||
+                                                    /(?:^|\s)@[^\s@]*$/u.test(draft)
+                                                        ? draft.replace(/@[^\s@]*$/u, '')
+                                                        : draft + ' ') +
+                                                        text +
+                                                        ' '
+                                                )
+                                                setMentionPicker(false)
+                                                composer.current?.focus()
+                                            }}>
+                                            <bdi>{person.name}</bdi>
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                        <div className="flex justify-end gap-2">
+                            {conversation && scope.kind !== 'private' ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-expanded={mentionPicker}
+                                    disabled={busy}
+                                    onClick={() => setMentionPicker(!mentionPicker)}>
+                                    {m.shared_mention_people()}
+                                </Button>
+                            ) : null}
+                            <Button
+                                type="submit"
+                                size="sm"
+                                disabled={!maySend || !draft.trim() || busy}>
+                                {busy ? m.shared_sending() : m.assistant_send()}
+                            </Button>
+                        </div>
+                    </form>
+                ) : null}
+            </div>
+            <Dialog
+                open={!!action && !!conversation}
+                onOpenChange={open => {
+                    if (!open && !busy) setAction(undefined)
+                }}>
+                {action && conversation && route ? (
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>{actions[action]()}</DialogTitle>
+                            {action === 'archive' && conversation.state === 'active' ? (
+                                <DialogDescription>
+                                    {m.shared_archive_description()}
+                                </DialogDescription>
+                            ) : null}
+                            {action === 'delete' ? (
+                                <DialogDescription>
+                                    {m.shared_delete_description({ title: conversation.title })}
+                                </DialogDescription>
+                            ) : null}
+                        </DialogHeader>
+                        {action === 'rename' ? (
+                            <Input
+                                aria-label={m.assistant_conversation_title()}
+                                maxLength={200}
+                                value={title}
+                                onChange={event => setTitle(event.target.value)}
+                            />
+                        ) : null}
+                        {action === 'model' ? (
+                            <AssistantModelPicker
+                                connections={workspace.connections}
+                                connectionId={conversation.connectionId}
+                                modelId={conversation.model}
+                                reasoningLevel={null}
+                                disabled={busy}
+                                onSelectModel={model =>
+                                    void change(
+                                        () =>
+                                            route
+                                                .patch({
+                                                    revision: conversation.revision,
+                                                    ...model,
+                                                })
+                                                .then(unwrap),
+                                        true
+                                    )
+                                }
+                                onSelectReasoning={reasoningLevel =>
+                                    void change(
+                                        () =>
+                                            route
+                                                .patch({
+                                                    revision: conversation.revision,
+                                                    connectionId: conversation.connectionId,
+                                                    model: conversation.model,
+                                                    reasoningLevel,
+                                                })
+                                                .then(unwrap),
+                                        true
+                                    )
+                                }
+                            />
+                        ) : null}
+                        {action === 'scope' ? (
+                            <div className="space-y-3">
+                                <SharedScopePicker
+                                    scope={nextScope}
+                                    onChange={setNextScope}
+                                    projectId={projectId}
+                                />
+                                <p className="text-sm">{m.shared_audience_intersection()}</p>
+                                {scopedProjects ? (
+                                    <p className="text-sm">
+                                        {m.shared_selected_projects({ projects: scopedProjects })}
+                                    </p>
+                                ) : null}
+                                {leftBehind?.length ? (
+                                    <p className="text-sm">
+                                        {m.shared_left_behind({
+                                            projects: leftBehind
+                                                .map(
+                                                    project =>
+                                                        projects.find(item => item.id === project)
+                                                            ?.name ?? m.shared_project_unavailable()
+                                                )
+                                                .join(', '),
+                                        })}
+                                    </p>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {error ? (
+                            <p role="alert" className="text-sm text-destructive">
+                                {error}
+                            </p>
+                        ) : null}
+                        <DialogFooter>
+                            <DialogClose
+                                render={
+                                    <Button type="button" variant="ghost" disabled={busy}>
+                                        {m.common_cancel()}
+                                    </Button>
+                                }
+                            />
+                            {action !== 'model' ? (
+                                <Button
+                                    type="button"
+                                    variant={action === 'delete' ? 'destructive' : 'default'}
+                                    disabled={
+                                        busy ||
+                                        (action === 'scope' &&
+                                            (!scopeReady(nextScope) ||
+                                                JSON.stringify(scope) ===
+                                                    JSON.stringify(nextScope))) ||
+                                        (action === 'rename' && !title.trim())
+                                    }
+                                    onClick={() =>
+                                        void change(async () => {
+                                            const revision = conversation.revision
+                                            if (action === 'archive')
+                                                unwrap(
+                                                    await route.lifecycle.post({
+                                                        revision,
+                                                        state:
+                                                            conversation.state === 'active'
+                                                                ? 'archived'
+                                                                : 'active',
+                                                    })
+                                                )
+                                            if (action === 'delete') {
+                                                unwrap(
+                                                    await route.delete(
+                                                        {},
+                                                        {
+                                                            query: {
+                                                                revision,
+                                                                confirm: conversation.id,
+                                                            },
+                                                        }
+                                                    )
+                                                )
+                                                await queryClient.invalidateQueries({
+                                                    queryKey: ['project-guidelines'],
+                                                })
+                                                workspace.returnToConversations()
+                                            }
+                                            if (action === 'rename')
+                                                unwrap(
+                                                    await route.patch({
+                                                        revision,
+                                                        title: title.trim(),
+                                                    })
+                                                )
+                                            if (action === 'scope') {
+                                                unwrap(
+                                                    await route.patch({
+                                                        revision,
+                                                        ...scopeBody(nextScope),
+                                                    })
+                                                )
+                                                workspace.rememberSharedScope(nextScope)
+                                            }
+                                        }, true)
+                                    }>
+                                    {action === 'rename' || action === 'scope'
+                                        ? m.common_save()
+                                        : actions[action]()}
+                                </Button>
+                            ) : null}
+                        </DialogFooter>
+                    </DialogContent>
+                ) : null}
+            </Dialog>
+        </section>
+    )
+}

@@ -8,6 +8,7 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
@@ -154,12 +155,30 @@ function GuidelineForm({
     )
 }
 
+/**
+ * Who added the rule and who last changed it, in one line. An edit keeps the author, so a
+ * manager's edit names both people; an entry without a known author names only the editor.
+ */
+function provenance(entry: Entry, timeZone: string, locale: string) {
+    const date = formatDate(entry.updatedAt, timeZone, locale)
+    const author = entry.createdByName
+    const editor = entry.updatedByName
+    if (author === null) return editor === null ? date : m.guideline_updated({ name: editor, date })
+    if (editor === null || editor === author) return m.guideline_added({ author, date })
+    return m.guideline_added_and_edited({ author, editor, date })
+}
+
 export function ProjectGuidelinesSection() {
+    const workspace = useAssistantWorkspace()
     const { project, activeChannels, access } = useProjectDashboard()
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const queryKey = projectGuidelinesKey(project.id)
-    const query = useQuery({ queryKey, queryFn: () => listGuidelines(project.id) })
+    const query = useQuery({
+        queryKey,
+        queryFn: () => listGuidelines(project.id),
+        refetchOnMount: 'always',
+    })
     const [editing, setEditing] = useState<Entry | 'new' | null>(null)
     const [deleting, setDeleting] = useState<Entry | null>(null)
 
@@ -275,21 +294,27 @@ export function ProjectGuidelinesSection() {
                                                     <bdi>{entry.statement}</bdi>
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {entry.updatedByName === null
-                                                        ? formatDate(
-                                                              entry.updatedAt,
-                                                              project.timeZone,
-                                                              locale
-                                                          )
-                                                        : m.guideline_updated({
-                                                              name: entry.updatedByName,
-                                                              date: formatDate(
-                                                                  entry.updatedAt,
-                                                                  project.timeZone,
-                                                                  locale
-                                                              ),
-                                                          })}
+                                                    {provenance(entry, project.timeZone, locale)}
                                                 </p>
+                                                {workspace.sharedEnabled &&
+                                                entry.conversationSource ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="link"
+                                                        size="sm"
+                                                        className="h-auto p-0"
+                                                        onClick={() => {
+                                                            const source = entry.conversationSource
+                                                            if (!source) return
+                                                            workspace.selectSharedConversation(
+                                                                source.conversationId,
+                                                                source.messageId
+                                                            )
+                                                            void workspace.showAssistant()
+                                                        }}>
+                                                        {m.shared_guideline_source()}
+                                                    </Button>
+                                                ) : null}
                                                 {entry.channelIds ? (
                                                     <p className="text-xs text-muted-foreground">
                                                         {activeChannels

@@ -20,8 +20,10 @@ export const guidelineSchema = Type.Object({
     topic,
     statement,
     channelIds,
+    conversationSource: Type.Optional(Type.Object({ conversationId: id, messageId: id })),
     source: Type.Union([Type.Literal('studio'), Type.Literal('api'), Type.Literal('assistant')]),
     createdBy: nullableText,
+    createdByName: nullableText,
     updatedBy: nullableText,
     updatedByName: nullableText,
     revision,
@@ -51,7 +53,8 @@ const limitsPath = '/api/settings/assistant/guideline-limits'
 export function registerProjectGuidelineRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     service: ProjectGuidelineService,
-    access: AccessStore
+    access: AccessStore,
+    mayReadSource?: (userId: string, conversationId: string) => Promise<boolean>
 ) {
     return app
         .get(
@@ -76,7 +79,25 @@ export function registerProjectGuidelineRoutes<const Routes extends Record<strin
                 try {
                     const entries = await service.list(user.id, params.projectId)
                     return {
-                        guidelines: entries.map(publicGuideline),
+                        guidelines: await Promise.all(
+                            entries.map(async entry => {
+                                const guideline = publicGuideline(entry)
+                                if (
+                                    authMethod !== 'session' ||
+                                    entry.sourceConversationId === null ||
+                                    entry.basisMessageId === null ||
+                                    !(await mayReadSource?.(user.id, entry.sourceConversationId))
+                                )
+                                    return guideline
+                                return {
+                                    ...guideline,
+                                    conversationSource: {
+                                        conversationId: entry.sourceConversationId,
+                                        messageId: entry.basisMessageId,
+                                    },
+                                }
+                            })
+                        ),
                         canManage:
                             (authMethod === 'session' ||
                                 apiKeyHasCapability(

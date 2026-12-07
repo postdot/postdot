@@ -5,6 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[AI-832]** Add the Studio shared Assistant experience (SPEC-021 Step 5) `Priority: 🟠` `Complexity: XL`
+  [Worklog](worklogs/2026-12-07-AI-832.md)
+
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 - [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M`

@@ -607,10 +607,12 @@ export function createSharedAssistantTurnStore(
                             status: Status
                             authorId: string | null
                             authorName: string
+                            credentialId: string | null
                         },
                         [string]
                     >(
-                        `select position, status, author_id as "authorId", author_name as "authorName"
+                        `select position, status, author_id as "authorId", author_name as "authorName",
+                            credential_id as "credentialId"
                          from assistant_shared_turns
                          where conversation_id = ? and status in ('running', 'queued')
                          order by position`
@@ -645,6 +647,7 @@ export function createSharedAssistantTurnStore(
                         tool: card.tool,
                         snapshot: card.snapshot,
                         expiresAt: card.expiresAt,
+                        keyAuthored: running!.credentialId !== null,
                     })),
                     cursor: Number(cursor?.sequence ?? 0),
                 }

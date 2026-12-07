@@ -17,6 +17,7 @@ function guideline(overrides: Partial<ProjectGuideline>): ProjectGuideline {
         basisMessageId: null,
         basis: null,
         createdBy: null,
+        createdByName: null,
         updatedBy: null,
         updatedByName: null,
         revision: 1,

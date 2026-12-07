@@ -112,7 +112,7 @@ export function createSharedAssistantApprovalStore(
          where state = 'pending' and expires_at <= ?1`
     )
     const releaseLease = sql.statement(
-        `update assistant_shared_turns set lease_until = ?, updated_at = ?
+        `update assistant_shared_turns set lease_until = ?, updated_at = ?, answer_revision = answer_revision + 1
          where conversation_id = ? and position = ? and status = 'running' and run_token = ?`
     )
 
@@ -151,9 +151,23 @@ export function createSharedAssistantApprovalStore(
             return sql.transaction(async () => {
                 if (!input.callId.trim() || input.callId.length > 200) return null
                 if (input.snapshot.length > 65_536) return null
+                await lockConversation.run(run.conversationId)
+                if (options.labsEnabled && !(await options.labsEnabled())) return null
                 const turn = await findTurn.get(run.conversationId, run.position)
                 if (turn?.status !== 'running' || turn.authorId === null) return null
                 const time = now()
+                const actor = await resolvePrincipal(
+                    {
+                        userId: turn.authorId,
+                        ...(turn.credentialId === null ? {} : { credentialId: turn.credentialId }),
+                    },
+                    time
+                )
+                if (
+                    !actor ||
+                    !(await conversations.read(actor, run.conversationId))?.permissions.write
+                )
+                    return null
                 const inserted = await sql
                     .statement(
                         `insert into assistant_shared_approvals
@@ -334,6 +348,17 @@ export function createSharedAssistantApprovalStore(
                     decidedCredentialId: row.decidedCredentialId,
                 } as const
             }, 'immediate')
+        },
+
+        async ready(conversationId: string) {
+            return sql
+                .statement<{ position: number; callId: string }, [string]>(
+                    `select a.position, a.call_id as "callId" from assistant_shared_approvals a
+                 join assistant_shared_turns t on t.conversation_id = a.conversation_id and t.position = a.position
+                 where a.conversation_id = ? and t.status = 'running'
+                 and a.state in ('allowed', 'declined', 'expired') order by a.position, a.call_id limit 1`
+                )
+                .get(conversationId)
         },
 
         /** One card in any state, for effect admission and its rechecks. */

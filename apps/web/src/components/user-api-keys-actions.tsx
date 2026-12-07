@@ -24,6 +24,9 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'analytics:refresh',
     'webhook:manage',
     'conversation:read',
+    'conversation:write',
+    'conversation:manage',
+    'conversation:approve',
     'memory:read',
     'memory:write',
     'guidelines:read',
@@ -88,9 +91,11 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
         case 'conversation:read':
             return m.api_keys_action_read_conversations()
         case 'conversation:write':
+            return m.shared_key_write()
         case 'conversation:manage':
+            return m.shared_key_manage()
         case 'conversation:approve':
-            return capability
+            return m.shared_key_approve()
         case 'memory:read':
             return m.api_keys_action_read_memory()
         case 'memory:write':
@@ -120,7 +125,10 @@ export function ApiKeyActionAccessFieldset({
         projectScope === 'selected' &&
         (selectedCapabilities.includes('workspace:manage') ||
             selectedCapabilities.includes('instance:admin') ||
-            selectedCapabilities.includes('conversation:read'))
+            selectedCapabilities.includes('conversation:read') ||
+            selectedCapabilities.includes('conversation:write') ||
+            selectedCapabilities.includes('conversation:manage') ||
+            selectedCapabilities.includes('conversation:approve'))
     const showAntiEscalationNotice =
         scope === 'all' || selectedCapabilities.includes('api_key:manage')
 

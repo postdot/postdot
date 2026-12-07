@@ -56,6 +56,10 @@ const featureCopy: Record<
         name: m.labs_feature_assistant_web_search_name,
         description: m.labs_feature_assistant_web_search_description,
     },
+    'shared-assistant-conversations': {
+        name: m.shared_labs_name,
+        description: m.shared_labs_description,
+    },
     'assistant-browser': {
         name: m.labs_feature_assistant_browser_name,
         description: m.labs_feature_assistant_browser_description,
@@ -110,6 +114,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             await client.cancelQueries({ queryKey })
             client.setQueryData(queryKey, saved)
             void client.invalidateQueries({ queryKey: ['assistant-status'] })
+            void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
             setNotice(m.labs_settings_saved())
             await router.invalidate()
         } catch (cause) {

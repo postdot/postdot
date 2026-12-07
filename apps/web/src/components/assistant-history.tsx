@@ -1,3 +1,4 @@
+import { displayAssistantReferences } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -22,6 +23,7 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useMemo, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { SharedScopeLabel } from '@/components/shared-assistant-scope'
 import type { AssistantHistoryRow } from '@/lib/assistant-history'
 import * as m from '@/paraglide/messages.js'
 
@@ -149,7 +151,8 @@ export function AssistantHistory() {
                     disabled={pending}
                     onClick={() =>
                         void change(async () => {
-                            await workspace.createConversation()
+                            if (workspace.sharedEnabled) workspace.startConversation()
+                            else await workspace.createConversation()
                             if (isMobile) setOpenMobile(false)
                         })
                     }>
@@ -164,13 +167,15 @@ export function AssistantHistory() {
                     onChange={event => workspace.setHistorySearch(event.target.value)}
                 />
             </div>
-            {workspace.historyError || (failed && !action) ? (
+            {workspace.historyError || workspace.sharedHistoryError || (failed && !action) ? (
                 <p role="alert" className="px-2 text-xs text-destructive">
                     {m.assistant_history_error()}
                 </p>
             ) : null}
             {searching &&
             !workspace.searchPending &&
+            !workspace.sharedSearchPending &&
+            workspace.sharedSearchResults.length === 0 &&
             workspace.searchResults.length === 0 &&
             !workspace.historyError ? (
                 <p className="px-2 text-xs text-muted-foreground">
@@ -213,6 +218,50 @@ export function AssistantHistory() {
                         )
                     })}
                 </ul>
+            ) : null}
+            {(searching ? workspace.sharedSearchResults : workspace.sharedHistory).length ? (
+                <SidebarGroup className="px-0 py-1">
+                    {!searching ? (
+                        <SidebarGroupLabel>{m.shared_history()}</SidebarGroupLabel>
+                    ) : null}
+                    <ul className="grid gap-1">
+                        {(searching ? workspace.sharedSearchResults : workspace.sharedHistory).map(
+                            hit => {
+                                const active = workspace.sharedSelection?.id === hit.id
+                                return (
+                                    <li key={hit.id}>
+                                        <button
+                                            type="button"
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`grid w-full min-w-0 gap-0.5 rounded-md px-2 py-2 text-left text-sm hover:bg-surface-hover ${active ? 'bg-sidebar-accent' : ''}`}
+                                            onClick={() => {
+                                                workspace.selectSharedConversation(
+                                                    hit.id,
+                                                    'messageId' in hit
+                                                        ? (hit.messageId ?? undefined)
+                                                        : undefined
+                                                )
+                                                if (isMobile) setOpenMobile(false)
+                                            }}>
+                                            <span className="truncate">{hit.title}</span>
+                                            {'snippet' in hit && hit.snippet ? (
+                                                <span className="line-clamp-2 text-xs text-muted-foreground">
+                                                    {displayAssistantReferences(hit.snippet)}
+                                                </span>
+                                            ) : null}
+                                        </button>
+                                        <div className="px-2 pb-1 text-xs text-muted-foreground">
+                                            <SharedScopeLabel scope={hit.scope} />
+                                            {'state' in hit && hit.state === 'archived' ? (
+                                                <span> · {m.shared_archived_label()}</span>
+                                            ) : null}
+                                        </div>
+                                    </li>
+                                )
+                            }
+                        )}
+                    </ul>
+                </SidebarGroup>
             ) : null}
             {groups.map(group =>
                 group.rows.length ? (

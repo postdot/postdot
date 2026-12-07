@@ -7516,6 +7516,7 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
         const entry = (await made.json()) as { id: string; revision: number }
         expect(entry).toMatchObject({
             statement: 'Avoid emoji in announcements.',
+            createdByName: expect.any(String),
             updatedByName: expect.any(String),
             source: 'studio',
         })
@@ -7615,6 +7616,74 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
             guidelines: expect.arrayContaining([
                 expect.objectContaining({ statement: 'Avoid emoji in announcements.' }),
             ]),
+        })
+    } finally {
+        await closeTestDatabase(database)
+    }
+})
+
+it('keeps the guideline author when a project manager edits the rule', async () => {
+    const { app, access, database } = await createFixture({ allowAdditionalSignups: true })
+    try {
+        const author = await signUp(app, 'guideline-author@postdot.local')
+        const manager = await signUpFixtureAdditionalUser(app, 'guideline-manager@postdot.local')
+        const members = await access.listInstanceMemberships()
+        const authorId = members.find(
+            person => person.email === 'guideline-author@postdot.local'
+        )!.userId
+        const managerId = members.find(
+            person => person.email === 'guideline-manager@postdot.local'
+        )!.userId
+        await database.sql
+            .statement(`update "user" set name = 'Riley Chen' where id = ?1`)
+            .run(authorId)
+        await database.sql
+            .statement(`update "user" set name = 'Avery Morgan' where id = ?1`)
+            .run(managerId)
+        const created = await jsonRequest(app, '/api/projects', author, {
+            method: 'POST',
+            body: JSON.stringify({ name: 'Guideline provenance' }),
+        })
+        const {
+            project: { id },
+        } = (await created.json()) as { project: { id: string } }
+        expect(
+            await access.grantProjectUserAccess({ projectId: id, userId: managerId, role: 'owner' })
+        ).not.toBeNull()
+        const path = `/api/projects/${id}/guidelines`
+        const made = await jsonRequest(app, path, author, {
+            method: 'POST',
+            body: JSON.stringify({ topic: 'tone', statement: 'Keep posts under 200 characters.' }),
+        })
+        expect(made.status).toBe(201)
+        const entry = (await made.json()) as {
+            id: string
+            revision: number
+            createdByName: string
+            updatedByName: string
+        }
+        expect(entry).toMatchObject({ createdByName: 'Riley Chen', updatedByName: 'Riley Chen' })
+        const edited = await jsonRequest(app, `${path}/${entry.id}`, manager, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                statement: 'Keep posts under 240 characters.',
+                revision: entry.revision,
+            }),
+        })
+        expect(edited.status).toBe(200)
+        expect(await edited.json()).toMatchObject({
+            statement: 'Keep posts under 240 characters.',
+            createdByName: 'Riley Chen',
+            updatedByName: 'Avery Morgan',
+        })
+        expect(await (await jsonRequest(app, path, author)).json()).toMatchObject({
+            guidelines: [
+                {
+                    statement: 'Keep posts under 240 characters.',
+                    createdByName: 'Riley Chen',
+                    updatedByName: 'Avery Morgan',
+                },
+            ],
         })
     } finally {
         await closeTestDatabase(database)

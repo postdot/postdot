@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import {
@@ -35,6 +36,7 @@ import {
     type NotificationPreference,
     type Project,
 } from '@/lib/api'
+import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import {
@@ -51,6 +53,7 @@ import {
     type NotificationGroup,
 } from '@/lib/notification-groups'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -65,6 +68,16 @@ type NotificationPanel = 'inbox' | 'preferences'
 
 export function NotificationInbox({ projectId, projects }: NotificationInboxProps) {
     const { locale } = useLanguage()
+    const workspace = useAssistantWorkspace()
+    const mentions = useQuery({
+        queryKey: [...sharedAssistantKey, 'inbox', workspace.userId],
+        enabled: workspace.sharedEnabled,
+        queryFn: ({ signal }) => sharedAssistant.inbox.get({ fetch: { signal } }).then(unwrap),
+        retry: false,
+        refetchInterval: 5_000,
+        refetchIntervalInBackground: true,
+    })
+    const mentionInbox = workspace.sharedEnabled && !mentions.isError ? mentions.data : undefined
     const queryClient = useQueryClient()
     const navigate = useNavigate()
     const [now, setNow] = useState(Date.now)
@@ -238,7 +251,8 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     // global count whose items are intentionally hidden until the user opens
     // the instance-wide inbox without a project selected.
     const unreadCount =
-        projectId === null ? (inbox?.totalUnreadCount ?? 0) : (inbox?.unreadCount ?? 0)
+        (mentionInbox?.unread ?? 0) +
+        (projectId === null ? (inbox?.totalUnreadCount ?? 0) : (inbox?.unreadCount ?? 0))
     const notifications = inbox?.notifications ?? []
     const groups = groupNotifications(notifications)
     const zoneFor = (notification: Notification) =>
@@ -264,6 +278,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
         if (nextOpen) {
             setPanel('inbox')
             void inboxQuery.refetch()
+            if (workspace.sharedEnabled) void mentions.refetch()
         }
     }
 
@@ -369,9 +384,44 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
 
                     {panel === 'inbox' ? (
                         <ScrollArea className="max-h-[min(36rem,calc(100dvh-5rem))] px-3 pb-3">
+                            {mentionInbox?.notices.length ? (
+                                <section aria-label={m.shared_mentions()} className="mb-3">
+                                    <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                                        {m.shared_mentions()}
+                                    </h3>
+                                    <ul className="space-y-1">
+                                        {mentionInbox.notices.map(notice => (
+                                            <li key={notice.messageId}>
+                                                <button
+                                                    type="button"
+                                                    className={`w-full rounded-md p-2 text-left text-sm hover:bg-surface-hover ${notice.readAt === null ? 'font-medium' : ''}`}
+                                                    onClick={() => {
+                                                        setOpen(false)
+                                                        workspace.selectSharedConversation(
+                                                            notice.conversationId,
+                                                            notice.messageId
+                                                        )
+                                                        void workspace.showAssistant()
+                                                        void sharedAssistant.inbox.read
+                                                            .post({
+                                                                conversationId:
+                                                                    notice.conversationId,
+                                                                position: notice.position,
+                                                            })
+                                                            .then(() => mentions.refetch())
+                                                    }}>
+                                                    {m.shared_notice({
+                                                        title: notice.conversationTitle,
+                                                    })}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ) : null}
                             {loading && inbox === undefined ? (
                                 <NotificationLoadingState />
-                            ) : notifications.length === 0 ? (
+                            ) : notifications.length === 0 && !mentionInbox?.notices.length ? (
                                 <EmptyState
                                     className="py-10"
                                     description={null}

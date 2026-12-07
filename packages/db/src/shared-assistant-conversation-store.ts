@@ -315,6 +315,27 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
         read: (actor: SharedAssistantActor, id: string) =>
             sql.transaction(() => resolve(actor, id), 'deferred'),
 
+        participants: (actor: SharedAssistantActor, id: string) =>
+            sql.transaction(async () => {
+                const current = await resolve(actor, id)
+                if (current === null) return null
+                const joined = await sql
+                    .statement<{ id: string; name: string; image: string | null }, [string]>(
+                        `select u.id, u.name, u.image from assistant_shared_participants p
+                         join "user" u on u.id = p.user_id
+                         join instance_memberships m on m.user_id = u.id and m.state = 'enabled'
+                         where p.conversation_id = ? and p.joined_at is not null
+                         and coalesce(u.banned, 0) = 0 order by u.name, u.id`
+                    )
+                    .all(id)
+                const scopes = current.scopeHistory.map(entry => entry.scope)
+                const people = []
+                for (const person of joined) {
+                    if (await resolveAudience({ userId: person.id }, scopes)) people.push(person)
+                }
+                return people
+            }, 'deferred'),
+
         /**
          * Every conversation the viewer may read, in one statement. The audience predicate runs
          * inside it, so a list never reveals a conversation the viewer cannot read and never

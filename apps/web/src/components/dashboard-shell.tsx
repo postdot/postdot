@@ -5,6 +5,7 @@ import { useLocation } from '@tanstack/react-router'
 import {
     lazy,
     Suspense,
+    useEffect,
     useLayoutEffect,
     useRef,
     type CSSProperties,
@@ -44,6 +45,8 @@ const AssistantConversation = lazy(() =>
     import('./assistant-panel').then(module => ({ default: module.AssistantConversation }))
 )
 
+const SharedAssistantPanel = lazy(() => import('./shared-assistant-panel'))
+
 interface DashboardShellProps {
     readonly children: ReactNode
     readonly channels: readonly Channel[]
@@ -77,7 +80,7 @@ export function DashboardShell({
     session,
     onProjectNameChange,
 }: DashboardShellProps) {
-    const { pathname } = useLocation()
+    const { pathname, searchStr } = useLocation()
     useLanguage()
     useSectionArrival()
     const workspace = useAssistantWorkspace()
@@ -143,6 +146,33 @@ export function DashboardShell({
         activeSection === 'settings-diagnostics'
     const global = useDashboardGlobal()
     const selectedProjectId = selectedProject?.id ?? null
+    const assistantLink = useRef<string | undefined>(undefined)
+    useEffect(() => {
+        if (!workspace.sharedEnabled) return
+        const params = new URLSearchParams(searchStr)
+        const channelId = params.get('assistantChannel')
+        const conversationId = params.get('assistantConversation')
+        const link = pathname + searchStr
+        if (
+            (!conversationId && (!channelId || !selectedProjectId)) ||
+            assistantLink.current === link
+        )
+            return
+        assistantLink.current = link
+        if (conversationId) {
+            workspace.selectSharedConversation(
+                conversationId,
+                params.get('assistantMessage') ?? undefined
+            )
+        } else if (channelId && selectedProjectId) {
+            workspace.startConversation({
+                kind: 'channel',
+                projectId: selectedProjectId,
+                channelId,
+            })
+        }
+        void workspace.showAssistant()
+    }, [pathname, searchStr, selectedProjectId, workspace])
     const selectedWorkspaceId = selectedProject?.workspaceId ?? global.selectedWorkspaceId
     const shellProjects =
         selectedProject !== null && !projects.some(project => project.id === selectedProject.id)
@@ -210,6 +240,7 @@ export function DashboardShell({
                 )}
                 <div
                     ref={frame}
+                    role={showPage ? undefined : 'main'}
                     data-dashboard-panes="true"
                     data-launcher-present={showLauncher || undefined}
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
@@ -270,7 +301,7 @@ export function DashboardShell({
                             />
                         </div>
                     )}
-                    {workspace.visited && workspace.enabled && (
+                    {workspace.visited && (workspace.enabled || workspace.sharedSelection) && (
                         <div
                             ref={conversation}
                             id="assistant-conversation-pane"
@@ -293,28 +324,49 @@ export function DashboardShell({
                                         {m.assistant_title()}
                                     </p>
                                 }>
-                                <AssistantConversation
-                                    visible={workspace.showConversation}
-                                    controls={
-                                        <AssistantPaneControls
-                                            onCollapse={() => {
-                                                paneFocus.current = 'collapse'
-                                                workspace.togglePane()
-                                            }}
-                                        />
-                                    }
-                                    projectId={isUserPreferences ? null : selectedProjectId}
-                                />
+                                {workspace.sharedSelection ||
+                                (workspace.sharedEnabled &&
+                                    workspace.newConversation &&
+                                    workspace.newScope.kind !== 'private') ? (
+                                    <SharedAssistantPanel
+                                        visible={workspace.showConversation}
+                                        projectId={isUserPreferences ? null : selectedProjectId}
+                                        controls={
+                                            <AssistantPaneControls
+                                                onCollapse={() => {
+                                                    paneFocus.current = 'collapse'
+                                                    workspace.togglePane()
+                                                }}
+                                            />
+                                        }
+                                    />
+                                ) : (
+                                    <AssistantConversation
+                                        visible={workspace.showConversation}
+                                        controls={
+                                            <AssistantPaneControls
+                                                onCollapse={() => {
+                                                    paneFocus.current = 'collapse'
+                                                    workspace.togglePane()
+                                                }}
+                                            />
+                                        }
+                                        projectId={isUserPreferences ? null : selectedProjectId}
+                                    />
+                                )}
                             </Suspense>
                         </div>
                     )}
-                    {workspace.assistant && !workspace.phonePage && !workspace.enabled && (
-                        <AssistantAvailability
-                            isAdmin={global.isInstanceAdmin}
-                            projectId={selectedProjectId}
-                            workspaceId={selectedWorkspaceId}
-                        />
-                    )}
+                    {workspace.assistant &&
+                        !workspace.phonePage &&
+                        !workspace.enabled &&
+                        !workspace.sharedSelection && (
+                            <AssistantAvailability
+                                isAdmin={global.isInstanceAdmin}
+                                projectId={selectedProjectId}
+                                workspaceId={selectedWorkspaceId}
+                            />
+                        )}
                 </div>
                 {showLauncher && (
                     <AssistantLauncher
