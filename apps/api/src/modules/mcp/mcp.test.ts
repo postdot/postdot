@@ -1357,6 +1357,8 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
         expect(readTools).toContain('list_shared_assistant_conversations')
         expect(readTools).toContain('search_shared_assistant_conversations')
         expect(readTools).toContain('get_shared_assistant_conversation_status')
+        // Marking notices read is a read of the inbox, so the same capability reaches it.
+        expect(readTools).toContain('read_shared_assistant_mentions')
         expect(readTools).not.toContain('create_shared_assistant_conversation')
         expect(readTools).not.toContain('decide_shared_assistant_effect')
 
@@ -1389,6 +1391,11 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
             arguments: {},
         })
         expect(JSON.parse(textOf(listed))).toEqual({ conversations: [] })
+        const marked = await reader.client.callTool({
+            name: 'read_shared_assistant_mentions',
+            arguments: {},
+        })
+        expect(JSON.parse(textOf(marked))).toEqual({ marked: 0 })
     } finally {
         await reader.client.close()
         await manager.client.close()

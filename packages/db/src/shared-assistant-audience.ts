@@ -72,10 +72,14 @@ export function sharedAudienceSql(
                           join channels ch on ch.workspace_id = a.workspace_id and ch.id = a.channel_id
                           where a.project_id = s.project_id and a.channel_id = s.channel_id
                             and a.state = 'active' and ch.state = 'active'))
-                  or (s.scope_kind = 'cross_project' and not exists (
-                      select 1 from assistant_shared_scope_projects p
-                      where p.conversation_id = s.conversation_id and p.position = s.position
-                        and p.project_id not in (select viewer_project.value from ${viewerProjects})))
+                  or (s.scope_kind = 'cross_project'
+                      and exists (
+                          select 1 from assistant_shared_scope_projects p0
+                          where p0.conversation_id = s.conversation_id and p0.position = s.position)
+                      and not exists (
+                          select 1 from assistant_shared_scope_projects p
+                          where p.conversation_id = s.conversation_id and p.position = s.position
+                            and p.project_id not in (select viewer_project.value from ${viewerProjects})))
               )
         )
         and not exists (

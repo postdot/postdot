@@ -172,6 +172,25 @@ export function sharedActorOf(identity: {
     }
 }
 
+/**
+ * The key's project ceiling, checked against the decoded path parameter. The authenticated
+ * request already refuses a project outside the ceiling, so this keeps the project-qualified
+ * routes explicit about their own boundary instead of relying on how the path was read.
+ */
+export function sharedProjectRefusal(
+    projectId: string,
+    apiKeyProjectIds: readonly string[] | null | undefined
+): { error: { code: string; message: string } } | undefined {
+    if (apiKeyProjectIds === null || apiKeyProjectIds === undefined) return undefined
+    if (apiKeyProjectIds.includes(projectId)) return undefined
+    return {
+        error: {
+            code: 'insufficient_api_key_permissions',
+            message: 'This API key is not allowed to perform this action',
+        },
+    }
+}
+
 /** A conversation as the contract prints it: arrays are plain and nothing internal leaks. */
 export function presentConversation<
     T extends {

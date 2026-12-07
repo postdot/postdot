@@ -307,7 +307,7 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             channelFilter: '?4',
         })}
           and (?5 = 1 or c.state = 'active')
-        order by vp.pinned desc, c.last_activity_at desc, c.id
+        order by coalesce(vp.pinned, 0) desc, c.last_activity_at desc, c.id
         limit 100`
     )
 
@@ -437,6 +437,7 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             change:
                 | { readonly title: string }
                 | { readonly selection: Model }
+                | { readonly title: string; readonly selection: Model }
                 | { readonly state: 'active' | 'archived' },
             now: number
         ) =>

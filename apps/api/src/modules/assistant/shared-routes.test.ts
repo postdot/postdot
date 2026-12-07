@@ -15,6 +15,7 @@ import { openTestDatabase } from '@postdot/db/testing'
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createAssistantSettingsService } from './settings'
+import { sharedProjectRefusal } from './shared-models'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-postdot-test-secret'
@@ -77,14 +78,18 @@ it('answers every shared route with the Labs gate while the feature is off', asy
     try {
         const { app } = fixtureApp
         const cookie = await signUp(app, 'owner@postdot.local', 'Owner')
-        for (const [method, path] of [
+        // The Assistant is not configured in this fixture either, so a switched-off Labs
+        // feature still answers 403 before any route reaches its 503.
+        const gated: readonly [string, string, Record<string, unknown>?][] = [
             ['GET', '/api/assistant/shared/conversations'],
             ['GET', '/api/assistant/shared/search?q=anything'],
             ['GET', '/api/assistant/shared/inbox'],
             ['GET', '/api/assistant/shared/mention-candidates?conversationId=c1'],
             ['GET', '/api/assistant/shared/conversations/c1/events'],
             ['POST', '/api/assistant/shared/conversations'],
-        ] as const) {
+            ['POST', '/api/assistant/shared/conversations/c1/stop', { position: 1 }],
+        ]
+        for (const [method, path, sent] of gated) {
             const response = await app.handle(
                 new Request(`${baseURL}${path}`, {
                     method,
@@ -94,12 +99,14 @@ it('answers every shared route with the Labs gate while the feature is off', asy
                     },
                     ...(method === 'POST'
                         ? {
-                              body: JSON.stringify({
-                                  title: 'Launch plan',
-                                  connectionId: 'connection',
-                                  model: 'model',
-                                  projectId: 'project-1',
-                              }),
+                              body: JSON.stringify(
+                                  sent ?? {
+                                      title: 'Launch plan',
+                                      connectionId: 'connection',
+                                      model: 'model',
+                                      projectId: 'project-1',
+                                  }
+                              ),
                           }
                         : {}),
                 })
@@ -452,9 +459,121 @@ it('bounds a user API key by its actions and lets a project key use its own rout
             })
         )
         expect(globalRoute.status).toBe(403)
+
+        // A project the key does not cover is refused on the project-qualified route too: the
+        // key ceiling answers before an empty page can suggest the project simply has none.
+        const elsewhere = await manual.createProject({
+            name: 'Beacon',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: elsewhere.project.id,
+            userId: ownerId,
+        })
+        for (const path of [
+            `/api/projects/${elsewhere.project.id}/assistant/shared/conversations`,
+            `/api/projects/${elsewhere.project.id}/assistant/shared/search?q=checklist`,
+        ])
+            expect(
+                (
+                    await app.handle(
+                        new Request(`${baseURL}${path}`, { headers: bearer(projectKey) })
+                    )
+                ).status
+            ).toBe(404)
     } finally {
         await fixtureApp.close()
     }
+})
+
+it('renames and re-models a shared conversation in one patch without dropping either', async () => {
+    const fixtureApp = await fixture()
+    try {
+        const { app, access, manual, toggle, database } = fixtureApp
+        const owner = await signUp(app, 'owner@postdot.local', 'Owner')
+        const workspace = (await access.getDefaultWorkspace())!
+        const ownerId = (await database.sql
+            .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+            .get('owner@postdot.local'))!.id
+        const project = await manual.createProject({
+            name: 'Almanac',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: project.project.id,
+            userId: ownerId,
+        })
+        await toggle(true)
+        const call = async (path: string, init: RequestInit = {}) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    ...init,
+                    headers: {
+                        cookie: owner,
+                        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                })
+            )
+        const { conversation } = (await (
+            await call('/api/assistant/shared/conversations', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: 'Launch plan',
+                    connectionId: 'connection',
+                    model: 'model',
+                    projectId: project.project.id,
+                }),
+            })
+        ).json()) as { conversation: { id: string } }
+
+        const patched = await call(`/api/assistant/shared/conversations/${conversation.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ revision: 1, title: 'Launch plan v2', model: 'other-model' }),
+        })
+        expect(patched.status).toBe(200)
+        expect(
+            (
+                (await patched.json()) as {
+                    conversation: { title: string; model: string; connectionId: string }
+                }
+            ).conversation
+        ).toMatchObject({
+            title: 'Launch plan v2',
+            model: 'other-model',
+            connectionId: 'connection',
+        })
+
+        // A reasoning level on its own is a change too, and null clears it.
+        const cleared = await call(`/api/assistant/shared/conversations/${conversation.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ revision: 2, reasoningLevel: null }),
+        })
+        expect(cleared.status).toBe(200)
+        expect(
+            ((await cleared.json()) as { conversation: { title: string; model: string } })
+                .conversation
+        ).toMatchObject({ title: 'Launch plan v2', model: 'other-model' })
+    } finally {
+        await fixtureApp.close()
+    }
+})
+
+it('refuses a project outside the key ceiling before a route answers', () => {
+    expect(sharedProjectRefusal('p2', ['p1'])).toEqual({
+        error: {
+            code: 'insufficient_api_key_permissions',
+            message: 'This API key is not allowed to perform this action',
+        },
+    })
+    expect(sharedProjectRefusal('p1', ['p1'])).toBeUndefined()
+    expect(sharedProjectRefusal('p2', [])).toBeDefined()
+    // A session, and a key with no ceiling, are bounded by live access instead.
+    expect(sharedProjectRefusal('p2', null)).toBeUndefined()
+    expect(sharedProjectRefusal('p2', undefined)).toBeUndefined()
 })
 
 it('replays committed turn state from a durable cursor', async () => {

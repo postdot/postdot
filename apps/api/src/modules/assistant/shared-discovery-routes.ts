@@ -19,6 +19,7 @@ import {
     presentConversation,
     presentSearchHit,
     sharedPersonSchema,
+    sharedProjectRefusal,
     sharedSearchHitSchema,
     sharedUnavailable,
 } from './shared-models'
@@ -254,6 +255,8 @@ export function registerSharedAssistantDiscoveryRoutes<
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
+                const refused = sharedProjectRefusal(params.projectId, apiKeyProjectIds)
+                if (refused !== undefined) return status(403, refused)
                 const rows = await conversations.list(
                     sharedActorOf({
                         userId: user.id,
@@ -307,6 +310,8 @@ export function registerSharedAssistantDiscoveryRoutes<
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
+                const refused = sharedProjectRefusal(params.projectId, apiKeyProjectIds)
+                if (refused !== undefined) return status(403, refused)
                 return {
                     results: (
                         await store.search(

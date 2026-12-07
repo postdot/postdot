@@ -243,6 +243,47 @@ it('lists only readable conversations and honours the archive filter', async () 
     ).toEqual([single])
 })
 
+it('hides a cross-project conversation whose project rows are missing', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, b, addUser, conversations, create, grant, sql } = await fixture(opened)
+    await addUser('reader')
+    await grant(a, 'reader', 'viewer')
+    const spanning = (await create({ kind: 'cross_project', projectIds: [a, b] }))!
+
+    // A malformed scope row: it claims a project set the join table never recorded. Nothing
+    // satisfies it, so it must never match on the strength of having no projects at all.
+    await sql
+        .statement('delete from assistant_shared_scope_projects where conversation_id = ?1')
+        .run(spanning)
+
+    expect(await conversations.read(owner, spanning)).toBeNull()
+    expect(await conversations.list(owner)).toEqual([])
+    expect(await conversations.list({ userId: 'reader' })).toEqual([])
+})
+
+it('sorts a pinned conversation above one its viewer never joined, on both engines', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, addUser, advance, conversations, create, grant, search, sql } = await fixture(opened)
+    await addUser('reader')
+    await grant(a, 'reader', 'viewer')
+    const pinned = (await create({ kind: 'project', projectId: a }, owner, 'Pinned plan'))!
+    advance(20)
+    const quiet = (await create({ kind: 'project', projectId: a }, owner, 'Later plan'))!
+
+    // The reader joined the older conversation and pinned it; the newer one has no row of
+    // their own, so its pinned column is null. Both engines order it last, not first.
+    await sql
+        .statement(
+            `insert into assistant_shared_participants (conversation_id, user_id, joined_at, pinned)
+             values (?1, ?2, ?3, 1)`
+        )
+        .run(pinned, 'reader', 10)
+
+    const actor: SharedAssistantActor = { userId: 'reader' }
+    expect((await conversations.list(actor))!.map(row => row.id)).toEqual([pinned, quiet])
+    expect((await search.search(actor, 'plan')).map(hit => hit.id)).toEqual([pinned, quiet])
+})
+
 it('removes the indexable text with the transcript', async () => {
     await using opened = await openFixtureDatabase()
     const { a, addUser, create, grant, search, sql, conversations, turns } = await fixture(opened)

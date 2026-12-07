@@ -397,9 +397,8 @@ postdot assistant conversation search --query "launch plan" --channel "$CHANNEL_
 ```
 
 `postdot assistant conversation create --title <title> --connection <id> --model <model>`
-starts one, shared with `--project`, `--channel` or `--project-ids p1,p2`. `send --send-id
-
-<id> --message <text>` retries safely with the same send id; `update --revision <n>` renames,
+starts one, shared with `--project`, `--channel` or `--project-ids p1,p2`. Sending takes
+`--send-id <id> --message <text>`, so a retry reuses the send id; `update --revision <n>` renames,
 re-models or narrows the scope with `--project`, `--channel` or `--private`; `lifecycle
 --revision <n>` archives and `--restore` restores; `stop --position <n>` stops or cancels a
 turn; `decide --position <n> --call-id <id>` approves a parked effect and `--decline` refuses

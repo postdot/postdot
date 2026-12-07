@@ -415,22 +415,28 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                             : body.projectId !== undefined
                               ? { kind: 'project' as const, projectId: body.projectId }
                               : undefined
+                const selection =
+                    body.connectionId === undefined &&
+                    body.model === undefined &&
+                    body.reasoningLevel === undefined
+                        ? undefined
+                        : {
+                              connectionId: body.connectionId ?? current.connectionId,
+                              model: body.model ?? current.model,
+                              reasoningLevel:
+                                  body.reasoningLevel === undefined
+                                      ? current.reasoningLevel
+                                      : body.reasoningLevel,
+                          }
                 const changed =
                     scope === undefined
                         ? await store.update(
                               actor,
                               params.conversationId,
                               body.revision,
-                              body.connectionId !== undefined || body.model !== undefined
-                                  ? {
-                                        selection: {
-                                            connectionId: body.connectionId ?? current.connectionId,
-                                            model: body.model ?? current.model,
-                                            reasoningLevel:
-                                                body.reasoningLevel ?? current.reasoningLevel,
-                                        },
-                                    }
-                                  : { title: body.title ?? current.title },
+                              selection === undefined
+                                  ? { title: body.title ?? current.title }
+                                  : { title: body.title ?? current.title, selection },
                               Date.now()
                           )
                         : await store.changeScope(
@@ -714,9 +720,9 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 },
             },
             async ({ user, params, body, status, apiKeyId }) => {
-                if (!options.configured()) return status(503, sharedAssistantOff)
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
+                if (!options.configured()) return status(503, sharedAssistantOff)
                 if (missing) return status(503, sharedUnavailable)
                 const stopped = await turns.stop(
                     sharedPrincipalOf({ userId: user.id, apiKeyId }),

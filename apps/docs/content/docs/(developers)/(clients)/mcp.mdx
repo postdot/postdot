@@ -167,7 +167,8 @@ answers `labs_feature_disabled` while the feature is off.
   the key lacks stays hidden.
 - Resolve people with `list_shared_assistant_mention_candidates`. Only a server reference
   resolves to a person: a name typed in text carries no identity. `list_shared_assistant_mentions`
-  reads the user's inbox notices; those never become email, push or an automated reply.
+  reads the user's inbox notices and `read_shared_assistant_mentions` marks them read; a
+  notice never becomes email, push or an automated reply.
 - Write with `create_shared_assistant_conversation`, `send_shared_assistant_message`,
   `join_shared_assistant_conversation` and `leave_shared_assistant_conversation`.
   `update_shared_assistant_conversation` renames, re-models or narrows the audience, and

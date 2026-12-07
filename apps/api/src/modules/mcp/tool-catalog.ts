@@ -225,6 +225,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Reads your in-app mention notices with the unread count. Notices for a revoked or detached conversation never appear.',
     },
     {
+        operationId: 'readSharedAssistantMentions',
+        guidance:
+            'Marks your mention notices read and reports how many. Pass conversationId and position for one notice, or omit both to mark every notice you can read. A notice you cannot read is never counted.',
+    },
+    {
         operationId: 'createSharedAssistantConversation',
         confirm: true,
         guidance:
