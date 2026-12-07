@@ -154,6 +154,7 @@ import {
 export interface AssistantRuntimeOptions {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly conversations: AssistantConversationStore
+    readonly expireSharedConversations?: (cutoff: number) => Promise<number>
     readonly search?: AssistantSearchStore
     readonly credentials: AssistantCredentials
     readonly directory: string
@@ -2148,6 +2149,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         if (retentionDays === undefined) return
         const cutoff = now() - retentionDays * dayMs
         void serialize(async () => {
+            await options.expireSharedConversations?.(cutoff).catch(report)
             for (const userId of await options.credentials.inactiveSince(cutoff))
                 await adopt(userId)
             for (const record of await index.expired(cutoff)) {

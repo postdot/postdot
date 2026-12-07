@@ -4,6 +4,7 @@ import {
     type PostdotApiKeyRecord,
     type PostdotAuth,
 } from '@postdot/auth'
+import { metadataForProjectAccess, readUserApiKeyMetadata } from '@postdot/core'
 import type { AccessStore } from '@postdot/db'
 import { everySequential } from '@postdot/db'
 import { Type } from 'typebox'
@@ -107,56 +108,7 @@ export const createdUserApiKeySchema = Type.Object({
     }),
 })
 
-export interface UserApiKeyMetadata {
-    readonly postdotApiKeyVersion: 2
-    readonly postdotProjectAccess: 'all' | 'selected'
-    readonly postdotProjectIds?: readonly string[]
-}
-
-export function readUserApiKeyMetadata(value: unknown): UserApiKeyMetadata | null {
-    if (typeof value !== 'object' || value === null) return null
-    const metadata = value as {
-        readonly postdotApiKeyVersion?: unknown
-        readonly postdotProjectAccess?: unknown
-        readonly postdotProjectIds?: unknown
-    }
-    if (metadata.postdotApiKeyVersion !== 2) return null
-    if (metadata.postdotProjectAccess === 'all') {
-        return {
-            postdotApiKeyVersion: 2,
-            postdotProjectAccess: 'all',
-        }
-    }
-    if (
-        metadata.postdotProjectAccess !== 'selected' ||
-        !Array.isArray(metadata.postdotProjectIds) ||
-        metadata.postdotProjectIds.length === 0 ||
-        metadata.postdotProjectIds.some(
-            projectId => typeof projectId !== 'string' || projectId.length === 0
-        )
-    ) {
-        return null
-    }
-    return {
-        postdotApiKeyVersion: 2,
-        postdotProjectAccess: 'selected',
-        postdotProjectIds: [...new Set(metadata.postdotProjectIds as string[])],
-    }
-}
-
-export function metadataForProjectAccess(projectIds: readonly string[] | null): UserApiKeyMetadata {
-    if (projectIds === null) {
-        return {
-            postdotApiKeyVersion: 2,
-            postdotProjectAccess: 'all',
-        }
-    }
-    return {
-        postdotApiKeyVersion: 2,
-        postdotProjectAccess: 'selected',
-        postdotProjectIds: [...new Set(projectIds)],
-    }
-}
+export { metadataForProjectAccess, readUserApiKeyMetadata } from '@postdot/core'
 
 function projectAccessFromMetadata(metadata: unknown): 'all' | string[] {
     const parsed = readUserApiKeyMetadata(metadata)
