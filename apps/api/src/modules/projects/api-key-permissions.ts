@@ -930,7 +930,7 @@ export function canApiKeyAccessRequest(
         if (
             required === 'instance:admin' ||
             required === 'workspace:manage' ||
-            required === 'conversation:read'
+            capabilityStatements[required][0] === 'conversation'
         )
             return false
         const segments = requestPath.split('?')[0]?.split('/').filter(Boolean) ?? []

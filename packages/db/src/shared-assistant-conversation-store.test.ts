@@ -80,6 +80,7 @@ it('intersects direct and team grants and reevaluates privileges after revocatio
     expect(await store.read(member, id)).toBeNull()
 
     await grant(b, 'viewer')
+    expect(await create({ kind: 'cross_project', projectIds: [a, b] }, member)).toBeNull()
     expect(await store.read(member, id)).toMatchObject({
         title,
         permissions: { write: false, manage: false },
@@ -94,6 +95,9 @@ it('intersects direct and team grants and reevaluates privileges after revocatio
     await access.grantProjectTeamAccess({ projectId: a, teamId, role: 'editor' })
     expect(await store.join(member, id, 12)).toBe(true)
     expect(await store.update(member, id, 1, { title: 'Revised' }, 13)).toBe(false)
+    expect(await store.changeScope(member, id, 1, { kind: 'project', projectId: a }, 13)).toBe(
+        false
+    )
 
     const createdByMember = (await create({ kind: 'cross_project', projectIds: [a, b] }, member))!
     await grant(b, 'editor')
@@ -168,6 +172,53 @@ it('requires a project grant even from workspace and installation administrators
     const id = (await create({ kind: 'project', projectId: a }))!
     expect(await store.read(member, id)).toBeNull()
     expect(await store.read({ userId: 'installation-admin' }, id)).toBeNull()
+})
+
+it('gives the private owner conversation permissions while historical read access holds', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, b, access, create, grant, store } = await fixture(opened)
+    await grant(a, 'editor')
+    await grant(b, 'editor')
+    const id = (await create({ kind: 'cross_project', projectIds: [a, b] }))!
+    expect(await store.changeScope(member, id, 1, { kind: 'private' }, 11)).toBe(true)
+    await grant(b, 'viewer')
+
+    expect(await store.read(owner, id)).toBeNull()
+    expect(await store.read(member, id)).toMatchObject({
+        scope: { kind: 'private', userId: member.userId },
+        editableProjects: [],
+        permissions: { write: true, approve: true, manage: true, restore: false, delete: true },
+    })
+    const readOnly: SharedAssistantActor = {
+        ...member,
+        key: { projectIds: [a, b], actionAccess: ['conversation:read'] },
+    }
+    expect(await store.read(readOnly, id)).toMatchObject({
+        permissions: { write: false, approve: false, manage: false, delete: false },
+    })
+    expect(await store.join(readOnly, id, 12)).toBe(false)
+    expect(await store.join(member, id, 12)).toBe(true)
+    expect(await store.update(member, id, 2, { title: 'Private release' }, 13)).toBe(true)
+
+    await access.removeProjectUserAccess(b, member.userId)
+    expect(await store.read(member, id)).toBeNull()
+    expect(await store.join(member, id, 14)).toBe(false)
+    expect(await store.update(member, id, 3, { title: 'Revised' }, 14)).toBe(false)
+})
+
+it('deletes a private-narrowed conversation when its private owner is deleted', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, create, grant, sql, store } = await fixture(opened)
+    await grant(a, 'editor')
+    const id = (await create({ kind: 'project', projectId: a }))!
+    const retained = (await create({ kind: 'project', projectId: a }, member))!
+    expect(await store.changeScope(member, id, 1, { kind: 'private' }, 11)).toBe(true)
+    await sql.statement('delete from instance_memberships where user_id = ?').run(member.userId)
+    await sql.statement('delete from "user" where id = ?').run(member.userId)
+    expect(
+        await sql.statement('select id from assistant_shared_conversations where id = ?').get(id)
+    ).toBeNull()
+    expect(await store.read(owner, retained)).toMatchObject({ createdByUserId: null })
 })
 
 it('bounds key actions by explicit capabilities, project scope, and live roles', async () => {
@@ -295,6 +346,22 @@ it('restricts permanent deletion to archived conversations and owners of the cur
     ).toBeNull()
 })
 
+it('deletes a channel conversation when its anchor project is deleted', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, create, manual, sql } = await fixture(opened)
+    const channel = (await manual.createChannel({
+        projectId: a,
+        subjectId: owner.userId,
+        name: 'Updates',
+        profile: createManualChannelProfile(),
+    }))!
+    const id = (await create({ kind: 'channel', projectId: a, channelId: channel.id }))!
+    await sql.statement('delete from projects where id = ?').run(a)
+    expect(
+        await sql.statement('select id from assistant_shared_conversations where id = ?').get(id)
+    ).toBeNull()
+})
+
 async function openFixtureDatabase() {
     const opened = await openTestDatabase()
     return { ...opened, [Symbol.asyncDispose]: () => opened.close() }
@@ -333,5 +400,19 @@ it('enforces the project workspace and channel attachment foreign keys', async (
          values (?, 2, 'channel', ?, ?, ?, 20)`
             )
             .run(id, workspace.id, b, channel.id)
+    ).rejects.toThrow()
+})
+
+it('requires a user on a private scope', async () => {
+    await using opened = await openFixtureDatabase()
+    const { a, create, sql } = await fixture(opened)
+    const id = (await create({ kind: 'project', projectId: a }))!
+    await expect(
+        sql
+            .statement(
+                `insert into assistant_shared_scopes (conversation_id, position, scope_kind, created_at)
+                 values (?, 2, 'private', 20)`
+            )
+            .run(id)
     ).rejects.toThrow()
 })

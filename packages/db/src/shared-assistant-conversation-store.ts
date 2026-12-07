@@ -212,7 +212,9 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
         const canManage =
             manage && (isPrivate || editableProjects.length === currentProjectIds.length)
         const canParticipate =
-            row.state === 'active' && audience.parentsActive && editableProjects.length > 0
+            row.state === 'active' &&
+            audience.parentsActive &&
+            (isPrivate || editableProjects.length > 0)
         return {
             ...row,
             scope: current.scope,

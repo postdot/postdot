@@ -425,6 +425,9 @@ describe('user API-key capability policy', () => {
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, projectScoped)).toBe(
             false
         )
+        expect(canApiKeyAccessRequest('GET', '/api/assistant/search', null, projectScoped)).toBe(
+            false
+        )
         expect(canApiKeyAccessRequest('POST', '/api/categories', null, projectScoped)).toBe(false)
         expect(
             canApiKeyAccessRequest(
@@ -451,6 +454,7 @@ describe('user API-key capability policy', () => {
         ).toBe(false)
 
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, null)).toBe(true)
+        expect(canApiKeyAccessRequest('GET', '/api/assistant/search', null)).toBe(true)
         expect(canApiKeyAccessRequest('POST', '/api/workspaces', null, null)).toBe(true)
         expect(canApiKeyAccessRequest('GET', '/api/workspaces/ws-1', null, null)).toBe(true)
     })

@@ -28,7 +28,7 @@ CREATE TABLE assistant_shared_scopes (
     workspace_id text,
     project_id text REFERENCES projects(id),
     channel_id text,
-    private_user_id text REFERENCES "user"(id) ON DELETE SET NULL,
+    private_user_id text REFERENCES "user"(id),
     changed_by_user_id text REFERENCES "user"(id) ON DELETE SET NULL,
     created_at bigint NOT NULL,
     PRIMARY KEY (conversation_id, position),
@@ -38,13 +38,15 @@ CREATE TABLE assistant_shared_scopes (
         (scope_kind = 'project' AND project_id IS NOT NULL AND channel_id IS NULL AND private_user_id IS NULL)
         OR (scope_kind = 'channel' AND workspace_id IS NOT NULL AND project_id IS NOT NULL AND channel_id IS NOT NULL AND private_user_id IS NULL)
         OR (scope_kind = 'cross_project' AND workspace_id IS NULL AND project_id IS NULL AND channel_id IS NULL AND private_user_id IS NULL)
-        OR (scope_kind = 'private' AND workspace_id IS NULL AND project_id IS NULL AND channel_id IS NULL)
+        OR (scope_kind = 'private' AND workspace_id IS NULL AND project_id IS NULL AND channel_id IS NULL AND private_user_id IS NOT NULL)
     )
 );
 
+-- The composite FK includes scope_kind so set members can reference only cross-project scopes.
 CREATE UNIQUE INDEX assistant_shared_scopes_kind_uidx ON assistant_shared_scopes(conversation_id, position, scope_kind);
 CREATE INDEX assistant_shared_scopes_project_idx ON assistant_shared_scopes(project_id, channel_id);
 CREATE INDEX assistant_shared_scopes_channel_idx ON assistant_shared_scopes(channel_id);
+CREATE INDEX assistant_shared_scopes_private_user_idx ON assistant_shared_scopes(private_user_id);
 
 CREATE TABLE assistant_shared_scope_projects (
     conversation_id text NOT NULL,
@@ -68,9 +70,19 @@ CREATE TABLE assistant_shared_participants (
     PRIMARY KEY (conversation_id, user_id)
 );
 
+CREATE INDEX assistant_shared_participants_user_idx ON assistant_shared_participants(user_id);
+
 -- Parent lifecycle changes and conversation retirement commit together, including changes
 -- made by an older release that still uses the expanded schema.
 -- postdot:sqlite
+-- Remove the whole conversation when its sole reader is deleted to preserve scope history.
+CREATE TRIGGER assistant_shared_private_user_delete BEFORE DELETE ON "user"
+FOR EACH ROW BEGIN
+    DELETE FROM assistant_shared_conversations WHERE id IN (
+        SELECT conversation_id FROM assistant_shared_scopes WHERE private_user_id = OLD.id
+    );
+END;
+
 CREATE TRIGGER assistant_shared_project_delete BEFORE DELETE ON projects
 FOR EACH ROW BEGIN
     DELETE FROM assistant_shared_conversations WHERE id IN (
@@ -99,6 +111,18 @@ FOR EACH ROW WHEN NEW.state = 'detached' AND OLD.state = 'active' BEGIN
 END;
 
 -- postdot:postgres
+CREATE FUNCTION assistant_shared_private_user_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM assistant_shared_conversations WHERE id IN (
+        SELECT conversation_id FROM assistant_shared_scopes WHERE private_user_id = OLD.id
+    );
+    RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER assistant_shared_private_user_delete BEFORE DELETE ON "user"
+FOR EACH ROW EXECUTE FUNCTION assistant_shared_private_user_delete();
+
 CREATE FUNCTION assistant_shared_project_delete() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     DELETE FROM assistant_shared_conversations WHERE id IN (

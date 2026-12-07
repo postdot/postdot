@@ -825,3 +825,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] **[AI-828]** Surface Assistant browser readiness and document Kubernetes setup `Priority: 🟠` `Complexity: M` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-AI-828.md)
 - [x] **[AI-827]** Build the shared Assistant conversation foundation (SPEC-021 Step 1) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-AI-827.md)
+- [x] **[AI-231]** Address shared Assistant conversation review findings (PR #231) `Priority: 🟠` `Complexity: S` `Completed: 2026-12-07`
