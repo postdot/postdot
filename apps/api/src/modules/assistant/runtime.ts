@@ -182,6 +182,12 @@ export interface AssistantRuntimeOptions {
     readonly browserReadiness?: () => Promise<BrowserReadiness>
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
+    /**
+     * This server's identity in the due run leases, shared with the scheduler that
+     * drives them. Only the lease holder may resume a scheduled run's durable work
+     * or send an action to the destination site.
+     */
+    readonly instanceId?: string
 }
 
 const postActionTools = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
@@ -414,6 +420,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     const idleCloseMs = options.idleCloseMs ?? 10 * 60_000
     const index = options.conversations
     const search = options.search
+    const owner = options.instanceId ?? randomUUID()
     let tail: Promise<unknown> = Promise.resolve()
     let closing: Promise<void> | undefined
     let storageCloseFailed = false
@@ -834,14 +841,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         }
         let browserAvailability = await browserState()
         let browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
+        /**
+         * Whether this server may act for the run behind this conversation. A run
+         * belongs to the server holding a live lease: a duplicate conversation
+         * opened by a restarted process reads the same transcript, so ownership is
+         * what decides whether durable work may continue.
+         */
+        async function ownsDueRun(snapshot?: {
+            readonly state: string
+            readonly leaseOwner: string | null
+            readonly leaseExpiresAt: number | null
+        }): Promise<boolean> {
+            if (!due) return true
+            const current = snapshot ?? (await options.due?.run(userId, id))
+            // No run record: an ordinary conversation, which nobody else owns.
+            if (!current) return true
+            if (current.state !== 'claiming' && current.state !== 'running') return false
+            return (
+                current.leaseOwner === owner &&
+                current.leaseExpiresAt !== null &&
+                current.leaseExpiresAt > now()
+            )
+        }
         async function duePublication() {
             if (!due || (await browserState()) !== 'connected') return null
             const current = await options.due?.run(userId, id)
             if (
                 current?.active !== 1 ||
-                // A run whose owner stopped keeps its browser blocked until recovery
-                // decides: a tool task resumed from disk must not reach the site.
-                (current.leaseExpiresAt !== null && current.leaseExpiresAt <= now()) ||
+                !(await ownsDueRun(current)) ||
                 (options.canPublishDue &&
                     !(await options.canPublishDue({
                         projectId: current.projectId,
@@ -949,7 +976,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           if (published.status !== 200)
                               return toolText('Postdot could not record the publication.')
                           // The run reached its outcome; nothing is left to recover.
-                          await options.due?.complete(id).catch(report)
+                          await options.due?.complete(id, owner).catch(report)
                           return { output: [{ type: 'text', text: 'Recorded as published.' }] }
                       },
                   }),
@@ -1104,17 +1131,22 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                           : {}),
                                   }
                               }
-                              // Record that this action can reach the destination site before
-                              // it is sent. A crash from here on becomes needs_attention on
-                              // recovery, so a restart never submits twice.
+                              // Everything that waits runs before the boundary, so the
+                              // admission below is the last check before the sidecar.
+                              await releaseFinishedBrowserLocks(userId, profileName, id)
+                              // One statement checks that this server still holds the
+                              // run's lease, that the lease is live and that the
+                              // publication still needs this turn, then records that the
+                              // action is about to reach the site. Nothing waits between
+                              // here and the dispatch, so recovery cannot decide the run
+                              // while the action is on its way.
                               if (due && sideEffectingBrowserActions.has(action)) {
-                                  if (!(await options.due?.markSubmitStarted(id))) {
+                                  if (!(await options.due?.admitBrowserAction(id, owner))) {
                                       return toolText(
-                                          'Not done: this scheduled run needs attention before it can change the site.'
+                                          'Not done: this scheduled run stopped, changed, or is driven by another server. Check the site before publishing again.'
                                       )
                                   }
                               }
-                              await releaseFinishedBrowserLocks(userId, profileName, id)
                               const result = await browser(
                                   userId,
                                   profileName,
@@ -1882,7 +1914,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // An existing conversation follows the current model and limits.
             if (enabled) {
                 await conversation.configure(agent, lib.chord.BACKGROUND_CONTEXT)
-                harness.resume()
+                // Resuming keeps durable work going, including a browser action that
+                // was on its way to the site when the previous process stopped. Only
+                // the run's lease holder may do that; any other server reads the same
+                // transcript and must not send the action again.
+                if (await ownsDueRun()) harness.resume()
             }
             const assistant: OpenConversation = {
                 harness,
@@ -2197,6 +2233,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
      * A scheduled run needs a configured assistant and a reachable browser: claiming
      * it during an outage opens a conversation that can never publish. Anything else
      * leaves the work for the next pass, so a transient outage retries by itself.
+     * The scheduler asks this before taking a stale run over, because a takeover
+     * spends one of its attempts.
      */
     async function dueReady(): Promise<boolean> {
         if (!options.due || !options.browser) return false
@@ -2242,7 +2280,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     /**
      * The turn settled in this process: record what it means for the publication.
      * A run whose site action may have fired is never retried, so the person
-     * verifies the destination and records or reschedules the publication.
+     * verifies the destination and records or reschedules the publication. Every
+     * transition is fenced by this server's ownership, so a settlement never
+     * overwrites a decision another leader already took.
      */
     async function settleDueRun(
         userId: string,
@@ -2260,16 +2300,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             status,
         })
         if (decision.kind === 'completed') {
-            await options.due.complete(conversationId)
+            await options.due.complete(conversationId, owner)
             return
         }
         if (decision.kind === 'needs_attention') {
-            await options.due.needsAttention(conversationId, decision.reason)
-            await titleDueRun(userId, conversationId, dueAttentionTitle)
+            if (await options.due.needsAttention(conversationId, owner, decision.reason))
+                await titleDueRun(userId, conversationId, dueAttentionTitle)
             return
         }
-        await options.due.failed(conversationId, decision.reason)
-        await titleDueRun(userId, conversationId, dueFailedTitle)
+        if (await options.due.failed(conversationId, owner, decision.reason))
+            await titleDueRun(userId, conversationId, dueFailedTitle)
     }
 
     /**
@@ -2281,7 +2321,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
     async function dispatchDueRun(
         event: AssistantDueEvent,
         conversationId: string,
-        lease: AssistantDueLease,
         resumed: boolean
     ): Promise<void> {
         if (!options.due) return
@@ -2299,7 +2338,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         )
         // The row may already be retired by another server; only drive it while
         // this attempt still owns it.
-        if (!(await options.due.begin(conversationId, lease))) return
+        if (!(await options.due.begin(conversationId, owner))) return
         try {
             const { submission } = await submitMessage(
                 event.userId,
@@ -2316,14 +2355,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 .catch(report)
         } catch (error) {
             if (error instanceof AssistantBusyError || error instanceof AssistantStoppingError) {
-                // Nothing reached the site: release the run so a later pass retries it.
-                await options.due.release(event.eventId, conversationId)
-                await remove(event.userId, conversationId).catch(report)
+                // Nothing reached the site. The claim keeps its conversation id and
+                // spent attempts and becomes recoverable at once, so the next pass
+                // resumes this conversation instead of starting a second one.
+                await options.due.defer(conversationId, owner).catch(report)
                 return
             }
             report(error)
-            await options.due.failed(conversationId, 'start_failed')
-            await titleDueRun(event.userId, conversationId, dueStartFailedTitle)
+            if (await options.due.failed(conversationId, owner, 'start_failed'))
+                await titleDueRun(event.userId, conversationId, dueStartFailedTitle)
         }
     }
 
@@ -2664,6 +2704,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             return serialize(() => remove(userId, id))
         },
 
+        /** Whether a browser turn can be admitted now; the scheduler asks before takeover. */
+        ready: dueReady,
+
         async wake(event: AssistantDueEvent, lease: AssistantDueLease): Promise<void> {
             if (!options.due || !(await dueReady())) return
             if (
@@ -2678,7 +2721,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 return
             const id = randomUUID()
             if (!(await options.due.claim(event, id, lease))) return
-            await dispatchDueRun(event, id, lease, false)
+            await dispatchDueRun(event, id, false)
         },
 
         /**
@@ -2691,7 +2734,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             conversationId: string,
             lease: AssistantDueLease
         ): Promise<void> {
-            if (!options.due || !(await dueReady())) return
+            if (!options.due) return
+            // The claim won from the takeover is this pass's; hand it straight back
+            // when the browser is no longer reachable instead of holding the lease.
+            if (!(await dueReady())) {
+                await options.due.defer(conversationId, lease.owner).catch(report)
+                return
+            }
             if (
                 options.canPublishDue &&
                 !(await options.canPublishDue({
@@ -2701,10 +2750,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     createdByApiKeyId: event.createdByApiKeyId,
                 }))
             ) {
-                await options.due.attendStale(conversationId, 'completed', null)
+                // Access was revoked after the takeover renewed the lease, so the
+                // settlement is open to this owner instead of a stale-only recovery.
+                await options.due.complete(conversationId, lease.owner)
                 return
             }
-            await dispatchDueRun(event, conversationId, lease, true)
+            await dispatchDueRun(event, conversationId, true)
         },
 
         /**
@@ -2717,14 +2768,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         ): Promise<void> {
             if (!options.due || decision.kind === 'resume') return
             if (decision.kind === 'completed') {
-                await options.due.attendStale(run.conversationId, 'completed', null)
+                await options.due.attendStale(run, 'completed', null)
                 return
             }
-            const applied = await options.due.attendStale(
-                run.conversationId,
-                'needs_attention',
-                decision.reason
-            )
+            const applied = await options.due.attendStale(run, 'needs_attention', decision.reason)
             if (applied) await titleDueRun(run.userId, run.conversationId, dueAttentionTitle)
         },
         async send(

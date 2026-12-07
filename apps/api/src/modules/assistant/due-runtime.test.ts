@@ -42,23 +42,18 @@ function recoverableRun(
     }
 }
 
-/** The scheduler seam: every pass renews leases, reads stale runs, then due events. */
+/** The scheduler seam: a pass renews leases, recovers stale runs, then claims due events. */
 function harness(options: {
     readonly runs?: readonly AssistantDueRecoverableRun[]
     readonly events?: readonly AssistantDueEvent[]
     readonly stillDue?: boolean
     readonly takeover?: boolean
+    readonly ready?: boolean
 }) {
-    const reached = {
-        heartbeat: Promise.withResolvers<void>(),
-        resume: Promise.withResolvers<void>(),
-        retire: Promise.withResolvers<void>(),
-        wake: Promise.withResolvers<void>(),
-        due: Promise.withResolvers<void>(),
-    }
     const calls = {
         heartbeat: [] as { owner: string; until: number }[],
         expireLeases: [] as string[],
+        takenOver: [] as AssistantDueRecoverableRun[],
         resumed: [] as {
             event: AssistantDueEvent
             conversationId: string
@@ -73,7 +68,6 @@ function harness(options: {
     const store = {
         async heartbeat(owner: string, until: number) {
             calls.heartbeat.push({ owner, until })
-            reached.heartbeat.resolve()
         },
         async recoverable() {
             return [...(options.runs ?? [])]
@@ -81,11 +75,11 @@ function harness(options: {
         async pendingEvent() {
             return options.stillDue === false ? undefined : dueEvent()
         },
-        async takeOver() {
+        async takeOver(run: AssistantDueRecoverableRun) {
+            calls.takenOver.push(run)
             return options.takeover ?? true
         },
         async due() {
-            reached.due.resolve()
             return [...(options.events ?? [])]
         },
         async expireLeases(owner: string) {
@@ -94,17 +88,15 @@ function harness(options: {
     }
     const runner: AssistantDueRunner = {
         enabled: () => true,
+        ready: async () => options.ready ?? true,
         async wake(event, lease) {
             calls.woken.push({ event, lease })
-            reached.wake.resolve()
         },
         async resume(event, conversationId, lease) {
             calls.resumed.push({ event, conversationId, lease })
-            reached.resume.resolve()
         },
         async retire(run, decision) {
             calls.retired.push({ run, decision })
-            reached.retire.resolve()
         },
     }
     const runtime = createAssistantDueRuntime({
@@ -118,21 +110,24 @@ function harness(options: {
         instanceId: 'leader-1',
         intervalMs: 60_000,
     })
-    return { calls, reached, runtime }
+    return { calls, runtime }
+}
+
+/** Runs exactly one scheduler pass, then stops, so a test never waits on a timer. */
+async function pass(fixture: ReturnType<typeof harness>) {
+    fixture.runtime.start()
+    await fixture.runtime.wake()
+    await fixture.runtime.stop()
 }
 
 describe('scheduled due run scheduler', () => {
     test('resumes a stale claim only after winning its takeover', async () => {
         const lost = harness({ runs: [recoverableRun()], takeover: false })
-        lost.runtime.start()
-        await lost.reached.due.promise
-        await lost.runtime.stop()
+        await pass(lost)
         expect(lost.calls.resumed).toEqual([])
 
         const won = harness({ runs: [recoverableRun()], takeover: true })
-        won.runtime.start()
-        await won.reached.resume.promise
-        await won.runtime.stop()
+        await pass(won)
         expect(won.calls.resumed).toHaveLength(1)
         expect(won.calls.resumed[0]).toMatchObject({
             conversationId: 'conversation-1',
@@ -144,13 +139,20 @@ describe('scheduled due run scheduler', () => {
         expect(won.calls.retired).toEqual([])
     })
 
+    test('leaves a stale claim alone while the browser cannot admit a turn', async () => {
+        const fixture = harness({ runs: [recoverableRun()], ready: false })
+        await pass(fixture)
+        // A takeover spends an attempt, so an outage must not reach it.
+        expect(fixture.calls.takenOver).toEqual([])
+        expect(fixture.calls.resumed).toEqual([])
+        expect(fixture.calls.expireLeases).toEqual(['leader-1'])
+    })
+
     test('retires a run that may have reached the site instead of resuming it', async () => {
         const fixture = harness({
             runs: [recoverableRun({ state: 'running', submitStartedAt: start - 500 })],
         })
-        fixture.runtime.start()
-        await fixture.reached.retire.promise
-        await fixture.runtime.stop()
+        await pass(fixture)
         expect(fixture.calls.resumed).toEqual([])
         expect(fixture.calls.retired[0]!.decision).toEqual({
             kind: 'needs_attention',
@@ -163,17 +165,13 @@ describe('scheduled due run scheduler', () => {
             runs: [recoverableRun({ state: 'running', submitStartedAt: start - 500 })],
             stillDue: false,
         })
-        fixture.runtime.start()
-        await fixture.reached.retire.promise
-        await fixture.runtime.stop()
+        await pass(fixture)
         expect(fixture.calls.retired[0]!.decision).toEqual({ kind: 'completed' })
     })
 
     test('wakes a due event with this leader lease', async () => {
         const fixture = harness({ events: [dueEvent()] })
-        fixture.runtime.start()
-        await fixture.reached.wake.promise
-        await fixture.runtime.stop()
+        await pass(fixture)
         expect(fixture.calls.woken).toHaveLength(1)
         expect(fixture.calls.woken[0]).toMatchObject({
             event: { eventId: 'evt-1' },
@@ -183,9 +181,7 @@ describe('scheduled due run scheduler', () => {
 
     test('renews its leases while running and releases them on a graceful stop', async () => {
         const fixture = harness({})
-        fixture.runtime.start()
-        await fixture.reached.due.promise
-        await fixture.runtime.stop()
+        await pass(fixture)
         expect(fixture.calls.heartbeat).toEqual([{ owner: 'leader-1', until: start + 60_000 }])
         expect(fixture.calls.expireLeases).toEqual(['leader-1'])
     })

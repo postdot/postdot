@@ -7,7 +7,11 @@ import type {
     AssistantDueStore,
 } from '@postdot/db'
 
-import { decideStaleDueRun, type AssistantDueRecoveryDecision } from './due-recovery'
+import {
+    assistantDueMaxAttempts,
+    decideStaleDueRun,
+    type AssistantDueRecoveryDecision,
+} from './due-recovery'
 
 /**
  * The parts of the Assistant runtime the due scheduler drives. A due run is a
@@ -16,6 +20,8 @@ import { decideStaleDueRun, type AssistantDueRecoveryDecision } from './due-reco
  */
 export interface AssistantDueRunner {
     enabled(): boolean
+    /** Whether a scheduled browser turn can be admitted now, without spending an attempt. */
+    ready(): Promise<boolean>
     /** Claims one due event and dispatches its scheduled turn. */
     wake(event: AssistantDueEvent, lease: AssistantDueLease): Promise<void>
     /** Resumes a claimed run that never admitted an assistant turn. */
@@ -62,10 +68,14 @@ export function createAssistantDueRuntime(options: {
                 attempts: run.attempts,
                 submitStartedAt: run.submitStartedAt,
                 stillDue: event !== undefined,
+                maxAttempts: assistantDueMaxAttempts,
             })
             if (decision.kind === 'resume' && event !== undefined) {
+                // A takeover spends an attempt, so readiness comes first: an outage
+                // must leave the claim for a later pass, not exhaust its budget.
+                if (!(await next.ready())) return
                 // Only the server that wins the takeover may create and dispatch.
-                if (!(await options.store.takeOver(run.conversationId, lease()))) continue
+                if (!(await options.store.takeOver(run, lease(), assistantDueMaxAttempts))) continue
                 await next.resume(event, run.conversationId, lease())
                 continue
             }
@@ -77,8 +87,9 @@ export function createAssistantDueRuntime(options: {
         }
     }
 
-    function wake() {
-        if (running || !enabled) return
+    function wake(): Promise<void> {
+        if (running) return running
+        if (!enabled) return Promise.resolve()
         running = (async () => {
             if (!(await options.enabled())) return
             const runtime = options.current()
@@ -89,15 +100,16 @@ export function createAssistantDueRuntime(options: {
             .finally(() => {
                 running = undefined
             })
+        return running
     }
 
     return {
         start() {
             if (timer !== undefined) return
             enabled = true
-            timer = setInterval(wake, intervalMs)
+            timer = setInterval(() => void wake(), intervalMs)
             timer.unref()
-            wake()
+            void wake()
         },
         wake,
         async stop() {

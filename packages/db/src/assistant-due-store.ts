@@ -121,6 +121,59 @@ function parseAllowedDomains(value: string | null | undefined): readonly string[
     }
 }
 
+/**
+ * The publication slice one run is allowed to act on, written once so the read
+ * path and the browser admission check cannot disagree about eligibility.
+ *
+ * `run` addresses the run row (`r`), which the surrounding statement provides:
+ * the read selects it, the admission updates it, and both correlate the slice to
+ * it. `at` is the SQL parameter carrying the current time.
+ */
+function publicationSlice(run: string) {
+    const tables = `
+            join publications p on p.id = ${run}.publication_id
+            join posts post on post.project_id = p.project_id and post.id = p.post_id
+            join channels c on c.id = p.channel_id
+            join project_channel_attachments a on a.project_id = p.project_id
+                and a.channel_id = p.channel_id
+            left join channel_managers m on m.channel_id = c.id
+            left join assistant_channel_instructions i
+                on i.project_id = p.project_id and i.channel_id = p.channel_id
+            left join "apikey" k on k.id = i.created_by_api_key_id`
+    return {
+        /** Appended to a statement that already selected the run row. */
+        joins: `
+            join audit_events e on e.id = ${run}.event_id${tables}`,
+        /** A slice of its own, correlated to the run row in the outer statement. */
+        from: `
+            from audit_events e${tables}`,
+        /** The publication still needs exactly this turn, with access still granted. */
+        eligible: (at: string) => `
+            e.id = ${run}.event_id
+            and p.state = 'scheduled' and p.delivery_mode = 'manual'
+            and p.review_state = 'compatible'
+            and e.correlation_id = cast(p.scheduled_at as text)
+            and p.target_revision_id = ${run}.target_revision_id
+            and i.user_id = ${run}.user_id
+            and i.updated_at = ${run}.instruction_updated_at
+            and c.state = 'active' and c.execution_mode = 'manual'
+            and m.project_id = p.project_id and a.state = 'active'
+            and post.deleted_at is null
+            and not exists (select 1 from resource_lifecycles l
+                where l.kind = 'project' and l.resource_id = p.project_id
+                  and l.state <> 'active')
+            and (
+                i.created_by_api_key_id is null
+                or (
+                    k.id is not null
+                    and k.reference_id = i.user_id
+                    and coalesce(k.enabled, 1) <> 0
+                    and (k.expires_at is null or k.expires_at > ${at})
+                )
+            )`,
+    }
+}
+
 export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now) {
     const read = sql.statement<
         {
@@ -271,8 +324,8 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
         insert into assistant_due_runs
             (event_id, user_id, conversation_id, publication_id,
              target_revision_id, instruction_updated_at,
-             state, attempts, lease_owner, lease_expires_at, updated_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6, 'claiming', 1, ?7, ?8, ?9)
+             state, attempts, lease_owner, lease_expires_at, updated_at, reason)
+        values (?1, ?2, ?3, ?4, ?5, ?6, 'claiming', 1, ?7, ?8, ?9, null)
         on conflict (event_id) do nothing
     `)
     const recoverable = sql.statement<
@@ -300,44 +353,102 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
         order by updated_at, event_id
         limit 20
     `)
-    const takeover = sql.statement<{ changes: number }, [string, string, number, number]>(`
+    /**
+     * Takes over one stale claim and counts the attempt, so a server that cannot
+     * admit the turn leaves it to a later pass instead of losing it. The attempt
+     * cap lives here: no takeover can spend more than `maxAttempts`.
+     */
+    const takeover = sql.statement<
+        { changes: number },
+        [string, string, string, number, number, number]
+    >(`
         update assistant_due_runs
-        set lease_owner = ?2, lease_expires_at = ?3, updated_at = ?4,
+        set lease_owner = ?3, lease_expires_at = ?4, updated_at = ?5,
             attempts = attempts + 1
-        where conversation_id = ?1 and state = 'claiming'
-          and (lease_expires_at is null or lease_expires_at <= ?4)
+        where event_id = ?1 and conversation_id = ?2 and state = 'claiming'
+          and (lease_expires_at is null or lease_expires_at <= ?5)
+          and attempts < ?6
     `)
-    const begin = sql.statement<{ changes: number }, [string, string, number, number]>(`
+    /**
+     * Admits the turn. Fenced by the lease holder, so a server whose ownership was
+     * replaced cannot drive the row it lost.
+     */
+    const begin = sql.statement<{ changes: number }, [string, string, number]>(`
         update assistant_due_runs
-        set state = 'running', lease_owner = ?2, lease_expires_at = ?3, updated_at = ?4
-        where conversation_id = ?1 and state = 'claiming'
+        set state = 'running', updated_at = ?3
+        where conversation_id = ?1 and state = 'claiming' and lease_owner = ?2
+          and lease_expires_at is not null and lease_expires_at > ?3
     `)
     const heartbeat = sql.statement<void, [string, number]>(`
         update assistant_due_runs set lease_expires_at = ?2
         where lease_owner = ?1 and state in ('claiming', 'running')
     `)
-    const submitStarted = sql.statement<{ changes: number }, [string, number]>(`
-        update assistant_due_runs
-        set submit_started_at = coalesce(submit_started_at, ?2), updated_at = ?2
-        where conversation_id = ?1 and state in ('claiming', 'running')
+    const slice = publicationSlice('r')
+    /**
+     * The last check before a side-effecting browser action reaches the site.
+     *
+     * It records the boundary and verifies, in one statement, everything the
+     * dispatch depends on: this server holds the lease, the lease is still live,
+     * and the publication still needs exactly this turn. A run that crossed this
+     * boundary is never resumed or dispatched again.
+     */
+    const admit = sql.statement<{ changes: number }, [string, string, number]>(`
+        update assistant_due_runs as r
+        set submit_started_at = coalesce(submit_started_at, ?3), updated_at = ?3
+        where r.conversation_id = ?1 and r.state in ('claiming', 'running')
+          and r.lease_owner = ?2
+          and r.lease_expires_at is not null and r.lease_expires_at > ?3
+          and exists (select 1 ${slice.from} where ${slice.eligible('?3')})
     `)
-    const settle = sql.statement<{ changes: number }, [string, string, string | null, number]>(`
+    /** Owner-fenced settlement of a run the live process still owns. */
+    const settle = sql.statement<
+        { changes: number },
+        [string, string, string, string | null, number]
+    >(`
         update assistant_due_runs
-        set state = ?2, reason = ?3, lease_owner = null, lease_expires_at = null,
-            updated_at = ?4
-        where conversation_id = ?1 and state in ('claiming', 'running')
-    `)
-    const attend = sql.statement<{ changes: number }, [string, string, string | null, number]>(`
-        update assistant_due_runs
-        set state = ?2, reason = ?3, lease_owner = null, lease_expires_at = null,
-            updated_at = ?4
-        where conversation_id = ?1 and state in ('claiming', 'running')
-          and (lease_expires_at is null or lease_expires_at <= ?4)
-    `)
-    const release = sql.statement<void, [string, string]>(`
-        delete from assistant_due_runs
-        where event_id = ?1 and conversation_id = ?2
+        set state = ?3, reason = ?4, lease_owner = null, lease_expires_at = null,
+            updated_at = ?5
+        where conversation_id = ?1 and lease_owner = ?2
           and state in ('claiming', 'running')
+    `)
+    /**
+     * Defers a claim this server could not admit, keeping its conversation id and
+     * spent attempts so the next pass resumes the same conversation. Deleting the
+     * claim instead would hand the event a fresh conversation and reset attempts.
+     */
+    const defer = sql.statement<{ changes: number }, [string, string, number]>(`
+        update assistant_due_runs
+        set state = 'claiming', lease_expires_at = ?3, updated_at = ?3
+        where conversation_id = ?1 and lease_owner = ?2
+          and state in ('claiming', 'running')
+    `)
+    /**
+     * Applies a recovery decision to what recovery actually read: the same run, in
+     * the state, attempt, owner and at the boundary it observed, with a lease that
+     * has not been renewed. A run that recorded a site action after that read no
+     * longer matches, so it is never settled as interrupted.
+     */
+    const attend = sql.statement<
+        { changes: number },
+        [
+            string,
+            string,
+            string,
+            number,
+            string | null,
+            number | null,
+            string,
+            string | null,
+            number,
+        ]
+    >(`
+        update assistant_due_runs
+        set state = ?7, reason = ?8, lease_owner = null, lease_expires_at = null,
+            updated_at = ?9
+        where event_id = ?1 and conversation_id = ?2 and state = ?3 and attempts = ?4
+          and lease_owner is not distinct from ?5
+          and submit_started_at is not distinct from ?6
+          and (lease_expires_at is null or lease_expires_at <= ?9)
     `)
     const run = sql.statement<
         {
@@ -353,6 +464,7 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             attempts: number
             submitStartedAt: number | null
             reason: string | null
+            leaseOwner: string | null
             leaseExpiresAt: number | null
         },
         [string, string, number]
@@ -365,40 +477,13 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             i.allowed_domains_json as "allowedDomainsJson",
             r.state as state, r.attempts as attempts,
             r.submit_started_at as "submitStartedAt", r.reason as reason,
+            r.lease_owner as "leaseOwner",
             r.lease_expires_at as "leaseExpiresAt",
             case when r.state in ('claiming', 'running')
-                      and p.state = 'scheduled' and p.delivery_mode = 'manual'
-                      and p.review_state = 'compatible'
-                      and e.correlation_id = cast(p.scheduled_at as text)
-                      and p.target_revision_id = r.target_revision_id
-                      and i.user_id = r.user_id and i.updated_at = r.instruction_updated_at
-                      and c.state = 'active' and c.execution_mode = 'manual'
-                      and m.project_id = p.project_id and a.state = 'active'
-                      and post.deleted_at is null
-                      and not exists (select 1 from resource_lifecycles l
-                          where l.kind = 'project' and l.resource_id = p.project_id
-                            and l.state <> 'active')
-                      and (
-                          i.created_by_api_key_id is null
-                          or (
-                              k.id is not null
-                              and k.reference_id = i.user_id
-                              and coalesce(k.enabled, 1) <> 0
-                              and (k.expires_at is null or k.expires_at > ?3)
-                          )
-                      )
+                      and ${slice.eligible('?3')}
                 then 1 else 0 end as active
         from assistant_due_runs r
-        join audit_events e on e.id = r.event_id
-        join publications p on p.id = r.publication_id
-        join posts post on post.project_id = p.project_id and post.id = p.post_id
-        join channels c on c.id = p.channel_id
-        join project_channel_attachments a on a.project_id = p.project_id
-            and a.channel_id = p.channel_id
-        left join channel_managers m on m.channel_id = c.id
-        left join assistant_channel_instructions i
-            on i.project_id = p.project_id and i.channel_id = p.channel_id
-        left join "apikey" k on k.id = i.created_by_api_key_id
+        ${slice.joins}
         where r.user_id = ?1 and r.conversation_id = ?2
     `)
     const findActor = sql.statement<{ readonly id: string }, [string, string]>(`
@@ -488,7 +573,6 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             )
             return result.changes > 0
         },
-        release: (eventId: string, conversationId: string) => release.run(eventId, conversationId),
         /** The event still needs this run: the publication is unchanged and still due. */
         async pendingEvent(
             eventId: string,
@@ -526,42 +610,91 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
                 leaseExpiresAt: row.leaseExpiresAt,
             }))
         },
-        /** Takes over a stale claim, so only one server resumes it. */
-        async takeOver(conversationId: string, lease: AssistantDueLease) {
-            const result = await takeover.run(conversationId, lease.owner, lease.until, now())
+        /**
+         * Takes over one stale claim, so only one server resumes it. The attempt cap
+         * is part of the update: a run that already spent its budget is left for
+         * recovery to retire.
+         */
+        async takeOver(
+            run: AssistantDueRecoverableRun,
+            lease: AssistantDueLease,
+            maxAttempts: number
+        ) {
+            const result = await takeover.run(
+                run.eventId,
+                run.conversationId,
+                lease.owner,
+                lease.until,
+                now(),
+                maxAttempts
+            )
             return result.changes > 0
         },
-        async begin(conversationId: string, lease: AssistantDueLease) {
-            const result = await begin.run(conversationId, lease.owner, lease.until, now())
+        /** Admits the turn for the lease holder that won the claim. */
+        async begin(conversationId: string, owner: string) {
+            const result = await begin.run(conversationId, owner, now())
             return result.changes > 0
         },
         heartbeat: (owner: string, until: number) => heartbeat.run(owner, until),
         /** Graceful stop: let the next leader reconcile without waiting for the lease. */
         expireLeases: (owner: string) => heartbeat.run(owner, now()),
-        /** Records that a side-effecting browser action is about to reach the site. */
-        async markSubmitStarted(conversationId: string): Promise<boolean> {
-            const result = await submitStarted.run(conversationId, now())
+        /**
+         * Records that a side-effecting browser action is about to reach the site and
+         * returns whether this server may send it. Owner, live lease and publication
+         * eligibility are checked in the same statement that records the boundary, so
+         * no action is dispatched on a run that recovery may already have decided.
+         */
+        async admitBrowserAction(conversationId: string, owner: string): Promise<boolean> {
+            const result = await admit.run(conversationId, owner, now())
             return result.changes > 0
         },
-        async complete(conversationId: string) {
-            await settle.run(conversationId, 'completed', null, now())
+        /** Defers a claim this server could not admit, keeping its conversation and attempts. */
+        async defer(conversationId: string, owner: string): Promise<boolean> {
+            const result = await defer.run(conversationId, owner, now())
+            return result.changes > 0
         },
-        async failed(conversationId: string, reason: AssistantDueRunReason) {
-            await settle.run(conversationId, 'failed', reason, now())
+        async complete(conversationId: string, owner: string): Promise<boolean> {
+            const result = await settle.run(conversationId, owner, 'completed', null, now())
+            return result.changes > 0
         },
-        async needsAttention(conversationId: string, reason: AssistantDueRunReason) {
-            await settle.run(conversationId, 'needs_attention', reason, now())
+        async failed(
+            conversationId: string,
+            owner: string,
+            reason: AssistantDueRunReason
+        ): Promise<boolean> {
+            const result = await settle.run(conversationId, owner, 'failed', reason, now())
+            return result.changes > 0
+        },
+        async needsAttention(
+            conversationId: string,
+            owner: string,
+            reason: AssistantDueRunReason
+        ): Promise<boolean> {
+            const result = await settle.run(conversationId, owner, 'needs_attention', reason, now())
+            return result.changes > 0
         },
         /**
-         * Applies a recovery decision to a stale run unless its owner renewed the
-         * lease first, so two leaders never disagree about one run.
+         * Applies a recovery decision to exactly what recovery read. A renewed lease,
+         * a takeover, or a site action recorded after that read leaves the row
+         * untouched, so two leaders never disagree and an in-flight action is never
+         * settled as an interruption.
          */
         async attendStale(
-            conversationId: string,
+            run: AssistantDueRecoverableRun,
             state: Extract<AssistantDueRunState, 'completed' | 'needs_attention'>,
             reason: AssistantDueRunReason | null
         ) {
-            const result = await attend.run(conversationId, state, reason, now())
+            const result = await attend.run(
+                run.eventId,
+                run.conversationId,
+                run.state,
+                run.attempts,
+                run.leaseOwner,
+                run.submitStartedAt,
+                state,
+                reason,
+                now()
+            )
             return result.changes > 0
         },
         async run(userId: string, conversationId: string) {
@@ -580,6 +713,7 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
                 attempts: row.attempts,
                 submitStartedAt: row.submitStartedAt,
                 reason: row.reason,
+                leaseOwner: row.leaseOwner,
                 leaseExpiresAt: row.leaseExpiresAt,
             }
         },

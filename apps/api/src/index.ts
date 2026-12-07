@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { createAuth, loopbackTwin } from '@postdot/auth'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import {
@@ -364,6 +366,8 @@ async function startServerWithRuntimeLock(
     const labsSettings = createInstallationLabsSettingsStore(database, {
         initialEnabledFeatures: config.labs.initialEnabledFeatures,
     })
+    /** One identity per process: the scheduler and the runtime share it in due run leases. */
+    const assistantInstanceId = randomUUID()
     const assistantDueRuntime = createAssistantDueRuntime({
         store: createAssistantDueStore(database),
         current: () => assistantLeadership?.current() ?? assistantRuntime,
@@ -371,6 +375,7 @@ async function startServerWithRuntimeLock(
             config.assistant.browser !== undefined &&
             (await isLabsFeatureEnabled(labsSettings, 'assistant-browser')),
         onError: () => console.error('[postdot-assistant] due publication runtime error'),
+        instanceId: assistantInstanceId,
     })
     let assistantLeadership: AssistantLeadership | undefined
     const assistantCipher = createSecretCipher({
@@ -497,7 +502,7 @@ async function startServerWithRuntimeLock(
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
             webhookRuntime?.enqueue(projectIds)
-            assistantDueRuntime.wake()
+            void assistantDueRuntime.wake()
         },
         resolveUserIdsForProjects: projectIds => notifications.listUserIdsForProjects(projectIds),
         onError: error => {
@@ -817,6 +822,7 @@ async function startServerWithRuntimeLock(
             webSearch,
             people: assistantPeople,
             directory: config.assistant.directory,
+            instanceId: assistantInstanceId,
             ...(config.assistant.browser === undefined
                 ? {}
                 : {
