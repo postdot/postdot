@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { createManualChannelProfile } from '@postdot/core'
 import { createLocalMediaStore, type MediaStore } from '@postdot/media'
 
+import { createAccessStore } from '../access-store'
+import { createAssistantConversationStore } from '../assistant-conversation-store'
 import type { DatabaseHandle } from '../client'
 import { previewFixturePng } from '../image-preview-fixture'
 import { createManualStore } from '../manual-store'
@@ -13,9 +15,11 @@ import { createMediaAssetStore } from '../media-asset-store'
 import { runMigrations } from '../migrations'
 import { createPublisherCredentialCipher } from '../publisher-credential-crypto'
 import { createPublisherCredentialStore } from '../publisher-credential-store'
+import { createSharedAssistantConversationStore } from '../shared-assistant-conversation-store'
+import { loadPortableMigrations, runPortableMigrations } from '../sql/migrator'
 import { describeSchema } from '../sql/schema-introspection'
 import { testEngines, type OpenedTestDatabase } from '../sql/test-engines'
-import { seedTestWorkspace } from '../testing'
+import { seedTestWorkspace, seedWorkspaceMember } from '../testing'
 import { createUserAvatarStore } from '../user-avatar-store'
 import { exportDatabase, importDatabase, type TransferManifest } from './database-transfer'
 import { transferMedia } from './media-transfer'
@@ -129,7 +133,60 @@ for (const [from, to] of pairs) {
         test('reproduces every row, the schema and the journal sequence', async () => {
             const media = localStore('local-default', await temporaryDirectory('postdot-media-'))
             const source = await open(from)
-            await populate(source, media)
+            const beforeShared = loadPortableMigrations().filter(migration => migration.id < 45)
+            await runPortableMigrations(source, beforeShared)
+            const actor = { userId: 'legacy-user' }
+            await source.sql
+                .statement('insert into "user" (id, name, email) values (?, ?, ?)')
+                .run(actor.userId, 'Legacy User', 'legacy@transfer.local')
+            await source.sql
+                .statement(
+                    `insert into instance_memberships (id, user_id, role, state, created_at, updated_at)
+                 values (?1, ?1, 'member', 'enabled', 1, 1)`
+                )
+                .run(actor.userId)
+            const privateStore = createAssistantConversationStore(source)
+            await privateStore.create(actor.userId, 'legacy', 'private-model', 10)
+            await privateStore.patch(actor.userId, 'legacy', {
+                title: 'Private history',
+                pinned: true,
+            })
+            const legacyRow = await privateStore.read(actor.userId, 'legacy')
+            expect(legacyRow).not.toBeNull()
+
+            const { projectId, workspaceId } = await populate(source, media)
+            expect(await privateStore.read(actor.userId, 'legacy')).toEqual(legacyRow)
+            expect(
+                await createSharedAssistantConversationStore(source).read(actor, 'legacy')
+            ).toBeNull()
+
+            const second = await createManualStore(source).createProject({
+                name: 'Shared project',
+                subjectId: actor.userId,
+                displayName: 'Legacy User',
+                workspaceId,
+            })
+            await seedWorkspaceMember(source, workspaceId, actor.userId)
+            const access = createAccessStore(source)
+            await access.ensureProjectOwnerMembership({ ...actor, projectId })
+            await access.ensureProjectOwnerMembership({ ...actor, projectId: second.project.id })
+            const shared = createSharedAssistantConversationStore(source)
+            const id = (await shared.create(
+                actor,
+                {
+                    scope: { kind: 'cross_project', projectIds: [projectId, second.project.id] },
+                    title: 'Shared history',
+                    connectionId: 'connection',
+                    model: 'shared-model',
+                    reasoningLevel: null,
+                },
+                20
+            ))!
+            expect(await shared.changeScope(actor, id, 1, { kind: 'project', projectId }, 30)).toBe(
+                true
+            )
+            const sharedRow = await shared.read(actor, id)
+            expect(sharedRow?.scopeHistory).toHaveLength(2)
             const exports = await temporaryDirectory('postdot-transfer-')
             const manifest = await exportDatabase(source, join(exports, 'export'))
             expect(manifest.sourceEngine).toBe(from.name)
@@ -141,6 +198,12 @@ for (const [from, to] of pairs) {
 
             const target = await open(to)
             await importDatabase(target, join(exports, 'export'))
+            expect(
+                await createAssistantConversationStore(target).read(actor.userId, 'legacy')
+            ).toEqual(legacyRow)
+            expect(await createSharedAssistantConversationStore(target).read(actor, id)).toEqual(
+                sharedRow
+            )
 
             // The target re-exports to the same bytes, table by table.
             const again = await exportDatabase(target, join(exports, 'again'))

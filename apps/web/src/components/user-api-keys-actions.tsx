@@ -87,6 +87,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.guideline_cap_write()
         case 'conversation:read':
             return m.api_keys_action_read_conversations()
+        case 'conversation:write':
+        case 'conversation:manage':
+        case 'conversation:approve':
+            return capability
         case 'memory:read':
             return m.api_keys_action_read_memory()
         case 'memory:write':

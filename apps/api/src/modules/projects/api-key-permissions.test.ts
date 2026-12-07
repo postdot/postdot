@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+    apiKeyHasCapability,
     canApiKeyAccessRequest,
     capabilitiesForPermissions,
     permissionsForCapabilities,
@@ -467,6 +468,10 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'conversation:read',
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
             'memory:read',
             'memory:write',
         ])
@@ -478,6 +483,7 @@ describe('user API-key capability policy', () => {
             workspace: ['manage'],
             api_key: ['manage'],
             instance: ['admin'],
+            conversation: ['read', 'write', 'manage', 'approve'],
             memory: ['read', 'write'],
         })
         expect(capabilitiesForPermissions(permissions)).toEqual([
@@ -492,11 +498,25 @@ describe('user API-key capability policy', () => {
             'workspace:manage',
             'api_key:manage',
             'instance:admin',
+            'conversation:read',
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
             'memory:read',
             'memory:write',
         ])
         expect(capabilitiesForPermissions(null)).toBe('all')
         expect(capabilitiesForPermissions({ unknown: ['admin'] })).toEqual([])
+
+        const readOnly = permissionsForCapabilities(['conversation:read'])
+        for (const action of [
+            'conversation:write',
+            'conversation:manage',
+            'conversation:approve',
+        ] as const) {
+            expect(apiKeyHasCapability(readOnly, action)).toBe(false)
+            expect(apiKeyHasCapability(null, action)).toBe(true)
+        }
     })
 })
 

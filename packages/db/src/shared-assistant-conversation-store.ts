@@ -1,0 +1,402 @@
+import { createAccessStore, type AccessProjectRole } from './access-store'
+import type { DatabaseHandle } from './client'
+import { createResourceLifecycleStore } from './resource-lifecycle-store'
+
+export type SharedAssistantScope =
+    | { readonly kind: 'project'; readonly projectId: string }
+    | { readonly kind: 'channel'; readonly projectId: string; readonly channelId: string }
+    | { readonly kind: 'cross_project'; readonly projectIds: readonly string[] }
+
+export type SharedAssistantActor = {
+    readonly userId: string
+    /** The ceilings from the currently authenticated key. Omit for a human session. */
+    readonly key?: {
+        readonly projectIds: readonly string[] | null
+        readonly actionAccess: 'all' | readonly string[]
+    }
+}
+
+type Scope = SharedAssistantScope | { readonly kind: 'private'; readonly userId: string | null }
+type Capability =
+    | 'conversation:read'
+    | 'conversation:write'
+    | 'conversation:manage'
+    | 'conversation:approve'
+
+type Model = {
+    readonly connectionId: string
+    readonly model: string
+    readonly reasoningLevel: string | null
+}
+
+type ConversationRow = Model & {
+    readonly id: string
+    readonly createdByUserId: string | null
+    readonly createdByName: string
+    readonly title: string
+    readonly revision: number
+    readonly state: 'active' | 'archived'
+    readonly createdAt: number
+    readonly updatedAt: number
+    readonly lastActivityAt: number
+    readonly archivedAt: number | null
+}
+
+type ScopeRow = {
+    readonly position: number
+    readonly kind: Scope['kind']
+    readonly projectId: string | null
+    readonly channelId: string | null
+    readonly privateUserId: string | null
+    readonly createdAt: number
+    readonly changedByUserId: string | null
+}
+
+function scopeProjectIds(scope: Scope): readonly string[] {
+    if (scope.kind === 'private') return []
+    if (scope.kind === 'cross_project') return scope.projectIds
+    return [scope.projectId]
+}
+
+function hasCapability(actor: SharedAssistantActor, capability: Capability): boolean {
+    if (actor.key === undefined) return true
+    const ceiling = actor.key.actionAccess
+    return ceiling === 'all' || ceiling.includes(capability)
+}
+
+export function createSharedAssistantConversationStore(database: DatabaseHandle) {
+    const { sql } = database
+    const access = createAccessStore(database)
+    const lifecycle = createResourceLifecycleStore(database)
+    const conversation = sql.statement<ConversationRow, [string]>(
+        `select id, created_by_user_id as "createdByUserId", created_by_name as "createdByName",
+            title, connection_id as "connectionId", model, reasoning_level as "reasoningLevel",
+            revision, state, created_at as "createdAt", updated_at as "updatedAt",
+            last_activity_at as "lastActivityAt", archived_at as "archivedAt"
+         from assistant_shared_conversations where id = ?`
+    )
+    const historyRows = sql.statement<ScopeRow, [string]>(
+        `select position, scope_kind as kind, project_id as "projectId", channel_id as "channelId",
+            private_user_id as "privateUserId", created_at as "createdAt",
+            changed_by_user_id as "changedByUserId"
+         from assistant_shared_scopes where conversation_id = ? order by position`
+    )
+    const scopeProjects = sql.statement<{ position: number; projectId: string }, [string]>(
+        `select position, project_id as "projectId" from assistant_shared_scope_projects
+         where conversation_id = ? order by position, project_id`
+    )
+    const attachmentState = sql.statement<
+        { attachment: string; channel: string },
+        [string, string]
+    >(
+        `select a.state as attachment, c.state as channel from project_channel_attachments a
+         join channels c on c.workspace_id = a.workspace_id and c.id = a.channel_id
+         where a.project_id = ? and a.channel_id = ?`
+    )
+
+    async function readHistory(id: string) {
+        const rows = await historyRows.all(id)
+        const projectsByPosition = Map.groupBy(await scopeProjects.all(id), row => row.position)
+        return rows.map(({ position, kind, projectId, channelId, privateUserId, ...audit }) => {
+            let scope: Scope
+            switch (kind) {
+                case 'project':
+                    scope = { kind, projectId: projectId! }
+                    break
+                case 'channel':
+                    scope = { kind, projectId: projectId!, channelId: channelId! }
+                    break
+                case 'cross_project':
+                    scope = {
+                        kind,
+                        projectIds: (projectsByPosition.get(position) ?? []).map(
+                            row => row.projectId
+                        ),
+                    }
+                    break
+                case 'private':
+                    scope = { kind, userId: privateUserId }
+                    break
+            }
+            return { position, scope, ...audit }
+        })
+    }
+
+    async function appendScope(
+        id: string,
+        position: number,
+        scope: Scope,
+        userId: string,
+        now: number
+    ) {
+        const anchor = scope.kind === 'project' || scope.kind === 'channel' ? scope.projectId : null
+        const workspaceId = anchor === null ? null : await access.getProjectWorkspaceId(anchor)
+        await sql
+            .statement(
+                `insert into assistant_shared_scopes
+                (conversation_id, position, scope_kind, workspace_id, project_id, channel_id,
+                 private_user_id, changed_by_user_id, created_at)
+             values (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .run(
+                id,
+                position,
+                scope.kind,
+                workspaceId,
+                anchor,
+                scope.kind === 'channel' ? scope.channelId : null,
+                scope.kind === 'private' ? scope.userId : null,
+                userId,
+                now
+            )
+        if (scope.kind === 'cross_project') {
+            for (const projectId of scope.projectIds) {
+                await sql
+                    .statement(
+                        `insert into assistant_shared_scope_projects
+                        (conversation_id, position, workspace_id, project_id)
+                     values (?, ?, ?, ?)`
+                    )
+                    .run(id, position, await access.getProjectWorkspaceId(projectId), projectId)
+            }
+        }
+    }
+
+    async function resolveAudience(actor: SharedAssistantActor, scopes: readonly Scope[]) {
+        if (!hasCapability(actor, 'conversation:read') || scopes.length === 0) return null
+
+        const projectIds = [...new Set(scopes.flatMap(scopeProjectIds))]
+        const keyProjects = actor.key?.projectIds ?? null
+        if (keyProjects !== null && projectIds.some(id => !keyProjects.includes(id))) return null
+        const memberships = await access.listProjectMembershipsForUser(actor.userId)
+        const roles = new Map<string, AccessProjectRole>(
+            memberships.map(membership => [membership.projectId, membership.role])
+        )
+        let parentsActive = true
+        for (const id of projectIds) {
+            if (!roles.has(id)) return null
+            const state = await lifecycle.projectState(id)
+            if (state === 'deleting' || state === 'deleted') return null
+            if (state !== 'active') parentsActive = false
+        }
+        for (const scope of scopes) {
+            if (scope.kind === 'private' && scope.userId !== actor.userId) return null
+            if (scope.kind === 'cross_project' && scope.projectIds.length < 2) return null
+            if (scope.kind === 'channel') {
+                const state = await attachmentState.get(scope.projectId, scope.channelId)
+                if (state?.attachment !== 'active') return null
+                if (state.channel !== 'active') parentsActive = false
+            }
+        }
+        return { roles, projectIds, parentsActive }
+    }
+
+    async function resolve(actor: SharedAssistantActor, id: string) {
+        const row = await conversation.get(id)
+        if (row === null) return null
+        const scopeHistory = await readHistory(id)
+        const current = scopeHistory.at(-1)
+        if (!current) return null
+        const audience = await resolveAudience(
+            actor,
+            scopeHistory.map(entry => entry.scope)
+        )
+        if (audience === null) return null
+
+        const currentProjectIds = scopeProjectIds(current.scope)
+        const editableProjects = currentProjectIds.filter(
+            projectId => audience.roles.get(projectId) !== 'viewer'
+        )
+        const manage = hasCapability(actor, 'conversation:manage')
+        const isPrivate = current.scope.kind === 'private'
+        const canManage =
+            manage && (isPrivate || editableProjects.length === currentProjectIds.length)
+        const canParticipate =
+            row.state === 'active' && audience.parentsActive && editableProjects.length > 0
+        return {
+            ...row,
+            scope: current.scope,
+            scopeHistory,
+            editableProjects,
+            permissions: {
+                write: canParticipate && hasCapability(actor, 'conversation:write'),
+                approve: canParticipate && hasCapability(actor, 'conversation:approve'),
+                manage: canManage,
+                restore: canManage && row.state === 'archived' && audience.parentsActive,
+                delete:
+                    manage &&
+                    (isPrivate ||
+                        (row.state === 'archived' &&
+                            currentProjectIds.every(
+                                projectId => audience.roles.get(projectId) === 'owner'
+                            ))),
+            },
+        }
+    }
+
+    function normalizeScope(scope: SharedAssistantScope): SharedAssistantScope | null {
+        if (scope.kind === 'project' || scope.kind === 'channel') return scope
+        if (scope.kind !== 'cross_project') return null
+        const projectIds = [...new Set(scope.projectIds)].sort()
+        return projectIds.length >= 2 ? { kind: 'cross_project', projectIds } : null
+    }
+
+    return {
+        read: (actor: SharedAssistantActor, id: string) =>
+            sql.transaction(() => resolve(actor, id), 'deferred'),
+
+        create: (
+            actor: SharedAssistantActor,
+            input: Model & { readonly title: string; readonly scope: SharedAssistantScope },
+            now: number
+        ) =>
+            sql.transaction(async () => {
+                const scope = normalizeScope(input.scope)
+                if (scope === null || !hasCapability(actor, 'conversation:write')) return null
+                const audience = await resolveAudience(actor, [scope])
+                if (
+                    !audience?.parentsActive ||
+                    !audience.projectIds.some(
+                        projectId => audience.roles.get(projectId) !== 'viewer'
+                    )
+                )
+                    return null
+                const creator = await sql
+                    .statement<{ name: string }, [string]>('select name from "user" where id = ?')
+                    .get(actor.userId)
+                if (creator === null) return null
+
+                const id = crypto.randomUUID()
+                await sql
+                    .statement(
+                        `insert into assistant_shared_conversations
+                    (id, created_by_user_id, created_by_name, title, connection_id, model,
+                     reasoning_level, created_at, updated_at, last_activity_at)
+                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?8)`
+                    )
+                    .run(
+                        id,
+                        actor.userId,
+                        creator.name,
+                        input.title,
+                        input.connectionId,
+                        input.model,
+                        input.reasoningLevel,
+                        now
+                    )
+                await appendScope(id, 1, scope, actor.userId, now)
+                return id
+            }, 'immediate'),
+
+        changeScope: (
+            actor: SharedAssistantActor,
+            id: string,
+            expectedRevision: number,
+            next: SharedAssistantScope | { readonly kind: 'private' },
+            now: number
+        ) =>
+            sql.transaction(async () => {
+                const current = await resolve(actor, id)
+                if (
+                    !current?.permissions.manage ||
+                    current.revision !== expectedRevision ||
+                    current.scope.kind === 'private'
+                )
+                    return false
+                const scope =
+                    next.kind === 'private'
+                        ? { kind: 'private' as const, userId: actor.userId }
+                        : normalizeScope(next)
+                if (!scope) return false
+                const audience = await resolveAudience(actor, [scope])
+                if (
+                    !audience?.parentsActive ||
+                    audience.projectIds.some(
+                        projectId => audience.roles.get(projectId) === 'viewer'
+                    )
+                )
+                    return false
+
+                await appendScope(id, current.scopeHistory.length + 1, scope, actor.userId, now)
+                await sql
+                    .statement(
+                        'update assistant_shared_conversations set revision = revision + 1, updated_at = ? where id = ?'
+                    )
+                    .run(now, id)
+                return true
+            }, 'immediate'),
+
+        update: (
+            actor: SharedAssistantActor,
+            id: string,
+            expectedRevision: number,
+            change:
+                | { readonly title: string }
+                | { readonly selection: Model }
+                | { readonly state: 'active' | 'archived' },
+            now: number
+        ) =>
+            sql.transaction(async () => {
+                const current = await resolve(actor, id)
+                if (!current?.permissions.manage || current.revision !== expectedRevision)
+                    return false
+                const state = 'state' in change ? change.state : current.state
+                if (
+                    state === 'active' &&
+                    current.state === 'archived' &&
+                    !current.permissions.restore
+                )
+                    return false
+                const selection = 'selection' in change ? change.selection : current
+                await sql
+                    .statement(
+                        `update assistant_shared_conversations
+                 set title = ?, connection_id = ?, model = ?, reasoning_level = ?, state = ?,
+                     archived_at = ?, updated_at = ?, revision = revision + 1 where id = ?`
+                    )
+                    .run(
+                        'title' in change ? change.title : current.title,
+                        selection.connectionId,
+                        selection.model,
+                        selection.reasoningLevel,
+                        state,
+                        state === 'archived' ? (current.archivedAt ?? now) : null,
+                        now,
+                        id
+                    )
+                return true
+            }, 'immediate'),
+
+        join: (actor: SharedAssistantActor, id: string, now: number) =>
+            sql.transaction(async () => {
+                if (!(await resolve(actor, id))?.permissions.write) return false
+                await sql
+                    .statement(
+                        `insert into assistant_shared_participants (conversation_id, user_id, joined_at)
+                 values (?, ?, ?) on conflict (conversation_id, user_id)
+                 do update set joined_at = coalesce(assistant_shared_participants.joined_at, excluded.joined_at)`
+                    )
+                    .run(id, actor.userId, now)
+                return true
+            }, 'immediate'),
+
+        remove: (
+            actor: SharedAssistantActor,
+            id: string,
+            confirmation: { readonly conversationId: string; readonly revision: number }
+        ) =>
+            sql.transaction(async () => {
+                const current = await resolve(actor, id)
+                if (
+                    id !== confirmation.conversationId ||
+                    current?.revision !== confirmation.revision ||
+                    !current.permissions.delete
+                )
+                    return false
+                await sql
+                    .statement('delete from assistant_shared_conversations where id = ?')
+                    .run(id)
+                return true
+            }, 'immediate'),
+    }
+}

@@ -664,3 +664,9 @@ export {
     type AssistantDueStore,
     type AssistantDueEvent,
 } from './assistant-due-store'
+
+export {
+    createSharedAssistantConversationStore,
+    type SharedAssistantActor,
+    type SharedAssistantScope,
+} from './shared-assistant-conversation-store'
