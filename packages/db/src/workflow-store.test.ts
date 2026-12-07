@@ -2104,8 +2104,9 @@ describe('manual publication.due journal sweep', () => {
                 userId,
                 browserProfile: 'my-blog',
             })
-            expect(await dueAssistant.claim(dueEvent!, 'run-1')).toBe(true)
-            expect(await dueAssistant.claim(dueEvent!, 'run-2')).toBe(false)
+            const lease = { owner: 'test-leader', until: Number.MAX_SAFE_INTEGER }
+            expect(await dueAssistant.claim(dueEvent!, 'run-1', lease)).toBe(true)
+            expect(await dueAssistant.claim(dueEvent!, 'run-2', lease)).toBe(false)
             expect(await dueAssistant.due()).toEqual([])
             expect(await dueAssistant.run(userId, 'run-1')).toMatchObject({ active: 1 })
 

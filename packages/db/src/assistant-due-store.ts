@@ -31,6 +31,58 @@ export interface AssistantDueEvent extends AssistantChannelInstructionRecord {
     readonly updatedAt: number
 }
 
+/**
+ * The durable lifecycle of one scheduled browser run.
+ *
+ * A run is claimed before its conversation exists (`claiming`), so a restart can
+ * finish the claim without creating a second conversation. Only a `claiming` run
+ * is retried automatically: no assistant turn ever started, and the conversation
+ * id is fixed. A `running` run that stopped uncleanly becomes `needs_attention`
+ * because the site may already have received a click, submit or upload, and the
+ * durable harness would resume model and browser work against a lost session.
+ * `completed` and `failed` are terminal: the publication stays in Studio for a
+ * person to record, retry or reschedule.
+ */
+export type AssistantDueRunState =
+    | 'claiming'
+    | 'running'
+    | 'completed'
+    | 'needs_attention'
+    | 'failed'
+
+export type AssistantDueRunReason =
+    | 'submit_uncertain'
+    | 'run_interrupted'
+    | 'attempts_exhausted'
+    | 'start_failed'
+    | 'not_published'
+    | 'stopped'
+    | 'upgrade_uncertain'
+
+/** Time-bounded ownership of one run, renewed by the leader that drives it. */
+export interface AssistantDueLease {
+    readonly owner: string
+    readonly until: number
+}
+
+export interface AssistantDueRunRecord {
+    readonly eventId: string
+    readonly userId: string
+    readonly conversationId: string
+    readonly publicationId: string
+    readonly state: AssistantDueRunState
+    readonly attempts: number
+    readonly submitStartedAt: number | null
+    readonly reason: string | null
+    readonly leaseOwner: string | null
+    readonly leaseExpiresAt: number | null
+}
+
+/** A run whose lease expired: its server stopped before it reached a terminal state. */
+export interface AssistantDueRecoverableRun extends AssistantDueRunRecord {
+    readonly state: 'claiming' | 'running'
+}
+
 export interface AssistantBrowserUploadAuditInput {
     readonly projectId: string
     readonly userId: string
@@ -46,6 +98,16 @@ export interface AssistantBrowserUploadAuditInput {
 
 function parseAutonomyMode(value: string | null | undefined): AssistantBrowserAutonomyMode {
     return value === 'autonomous' ? 'autonomous' : 'confirm'
+}
+
+/** An unknown state is never treated as retryable. */
+function parseRunState(value: string | null | undefined): AssistantDueRunState {
+    return value === 'claiming' ||
+        value === 'running' ||
+        value === 'completed' ||
+        value === 'failed'
+        ? value
+        : 'needs_attention'
 }
 
 function parseAllowedDomains(value: string | null | undefined): readonly string[] {
@@ -145,18 +207,137 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
         order by e.sequence
         limit 10
     `)
+    const pending = sql.statement<
+        {
+            readonly eventId: string
+            readonly projectId: string
+            readonly channelId: string
+            readonly publicationId: string
+            readonly targetRevisionId: string
+            readonly userId: string
+            readonly instruction: string
+            readonly browserProfile: string
+            readonly updatedAt: number
+            readonly createdByApiKeyId: string | null
+            readonly autonomyMode: string
+            readonly allowedDomainsJson: string
+        },
+        [string, string, number]
+    >(`
+        select e.id as "eventId", p.project_id as "projectId", i.channel_id as "channelId",
+            p.id as "publicationId", p.target_revision_id as "targetRevisionId",
+            i.user_id as "userId", i.instruction, i.browser_profile as "browserProfile",
+            i.updated_at as "updatedAt", i.created_by_api_key_id as "createdByApiKeyId",
+            i.autonomy_mode as "autonomyMode", i.allowed_domains_json as "allowedDomainsJson"
+        from assistant_due_runs r
+        join audit_events e on e.id = r.event_id
+        join publications p on p.id = r.publication_id
+        join posts post on post.project_id = p.project_id and post.id = p.post_id
+        join assistant_channel_instructions i
+            on i.project_id = p.project_id and i.channel_id = p.channel_id
+        join channels c on c.id = i.channel_id
+        join channel_managers m on m.channel_id = c.id and m.project_id = p.project_id
+        join project_channel_attachments a on a.project_id = p.project_id
+            and a.channel_id = p.channel_id and a.state = 'active'
+        left join "apikey" k on k.id = i.created_by_api_key_id
+        where r.event_id = ?1 and r.conversation_id = ?2
+          and e.action = 'publication.due' and e.entity_type = 'publication'
+          and e.created_at >= i.updated_at
+          and e.correlation_id = cast(p.scheduled_at as text)
+          and c.state = 'active' and c.execution_mode = 'manual'
+          and p.state = 'scheduled' and p.delivery_mode = 'manual'
+          and p.review_state = 'compatible'
+          and p.target_revision_id = r.target_revision_id
+          and i.updated_at = r.instruction_updated_at
+          and m.project_id = p.project_id and a.state = 'active'
+          and post.deleted_at is null
+          and not exists (select 1 from resource_lifecycles l
+              where l.kind = 'project' and l.resource_id = p.project_id
+                and l.state <> 'active')
+          and (
+              i.created_by_api_key_id is null
+              or (
+                  k.id is not null
+                  and k.reference_id = i.user_id
+                  and coalesce(k.enabled, 1) <> 0
+                  and (k.expires_at is null or k.expires_at > ?3)
+              )
+          )
+    `)
     const claim = sql.statement<
         { changes: number },
-        [string, string, string, string, string, number]
+        [string, string, string, string, string, number, string, number, number]
     >(`
         insert into assistant_due_runs
             (event_id, user_id, conversation_id, publication_id,
-             target_revision_id, instruction_updated_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6)
+             target_revision_id, instruction_updated_at,
+             state, attempts, lease_owner, lease_expires_at, updated_at)
+        values (?1, ?2, ?3, ?4, ?5, ?6, 'claiming', 1, ?7, ?8, ?9)
         on conflict (event_id) do nothing
     `)
-    const unclaim = sql.statement<void, [string, string]>(`
-        delete from assistant_due_runs where event_id = ?1 and conversation_id = ?2
+    const recoverable = sql.statement<
+        {
+            readonly eventId: string
+            readonly userId: string
+            readonly conversationId: string
+            readonly publicationId: string
+            readonly state: string
+            readonly attempts: number
+            readonly submitStartedAt: number | null
+            readonly reason: string | null
+            readonly leaseOwner: string | null
+            readonly leaseExpiresAt: number | null
+        },
+        [number]
+    >(`
+        select event_id as "eventId", user_id as "userId",
+            conversation_id as "conversationId", publication_id as "publicationId",
+            state, attempts, submit_started_at as "submitStartedAt", reason,
+            lease_owner as "leaseOwner", lease_expires_at as "leaseExpiresAt"
+        from assistant_due_runs
+        where state in ('claiming', 'running')
+          and (lease_expires_at is null or lease_expires_at <= ?1)
+        order by updated_at, event_id
+        limit 20
+    `)
+    const takeover = sql.statement<{ changes: number }, [string, string, number, number]>(`
+        update assistant_due_runs
+        set lease_owner = ?2, lease_expires_at = ?3, updated_at = ?4,
+            attempts = attempts + 1
+        where conversation_id = ?1 and state = 'claiming'
+          and (lease_expires_at is null or lease_expires_at <= ?4)
+    `)
+    const begin = sql.statement<{ changes: number }, [string, string, number, number]>(`
+        update assistant_due_runs
+        set state = 'running', lease_owner = ?2, lease_expires_at = ?3, updated_at = ?4
+        where conversation_id = ?1 and state = 'claiming'
+    `)
+    const heartbeat = sql.statement<void, [string, number]>(`
+        update assistant_due_runs set lease_expires_at = ?2
+        where lease_owner = ?1 and state in ('claiming', 'running')
+    `)
+    const submitStarted = sql.statement<{ changes: number }, [string, number]>(`
+        update assistant_due_runs
+        set submit_started_at = coalesce(submit_started_at, ?2), updated_at = ?2
+        where conversation_id = ?1 and state in ('claiming', 'running')
+    `)
+    const settle = sql.statement<{ changes: number }, [string, string, string | null, number]>(`
+        update assistant_due_runs
+        set state = ?2, reason = ?3, lease_owner = null, lease_expires_at = null,
+            updated_at = ?4
+        where conversation_id = ?1 and state in ('claiming', 'running')
+    `)
+    const attend = sql.statement<{ changes: number }, [string, string, string | null, number]>(`
+        update assistant_due_runs
+        set state = ?2, reason = ?3, lease_owner = null, lease_expires_at = null,
+            updated_at = ?4
+        where conversation_id = ?1 and state in ('claiming', 'running')
+          and (lease_expires_at is null or lease_expires_at <= ?4)
+    `)
+    const release = sql.statement<void, [string, string]>(`
+        delete from assistant_due_runs
+        where event_id = ?1 and conversation_id = ?2
+          and state in ('claiming', 'running')
     `)
     const run = sql.statement<
         {
@@ -168,6 +349,11 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             autonomyMode: string | null
             allowedDomainsJson: string | null
             active: number
+            state: string
+            attempts: number
+            submitStartedAt: number | null
+            reason: string | null
+            leaseExpiresAt: number | null
         },
         [string, string, number]
     >(`
@@ -177,7 +363,11 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             i.created_by_api_key_id as "createdByApiKeyId",
             i.autonomy_mode as "autonomyMode",
             i.allowed_domains_json as "allowedDomainsJson",
-            case when p.state = 'scheduled' and p.delivery_mode = 'manual'
+            r.state as state, r.attempts as attempts,
+            r.submit_started_at as "submitStartedAt", r.reason as reason,
+            r.lease_expires_at as "leaseExpiresAt",
+            case when r.state in ('claiming', 'running')
+                      and p.state = 'scheduled' and p.delivery_mode = 'manual'
                       and p.review_state = 'compatible'
                       and e.correlation_id = cast(p.scheduled_at as text)
                       and p.target_revision_id = r.target_revision_id
@@ -284,18 +474,96 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
                 allowedDomains: parseAllowedDomains(row.allowedDomainsJson),
             }))
         },
-        async claim(event: AssistantDueEvent, conversationId: string) {
+        async claim(event: AssistantDueEvent, conversationId: string, lease: AssistantDueLease) {
             const result = await claim.run(
                 event.eventId,
                 event.userId,
                 conversationId,
                 event.publicationId,
                 event.targetRevisionId,
-                event.updatedAt
+                event.updatedAt,
+                lease.owner,
+                lease.until,
+                now()
             )
             return result.changes > 0
         },
-        unclaim: (eventId: string, conversationId: string) => unclaim.run(eventId, conversationId),
+        release: (eventId: string, conversationId: string) => release.run(eventId, conversationId),
+        /** The event still needs this run: the publication is unchanged and still due. */
+        async pendingEvent(
+            eventId: string,
+            conversationId: string
+        ): Promise<AssistantDueEvent | undefined> {
+            const row = await pending.get(eventId, conversationId, now())
+            if (!row) return undefined
+            return {
+                eventId: row.eventId,
+                projectId: row.projectId,
+                channelId: row.channelId,
+                publicationId: row.publicationId,
+                targetRevisionId: row.targetRevisionId,
+                userId: row.userId,
+                instruction: row.instruction,
+                browserProfile: row.browserProfile,
+                updatedAt: row.updatedAt,
+                createdByApiKeyId: row.createdByApiKeyId,
+                autonomyMode: parseAutonomyMode(row.autonomyMode),
+                allowedDomains: parseAllowedDomains(row.allowedDomainsJson),
+            }
+        },
+        async recoverable(): Promise<AssistantDueRecoverableRun[]> {
+            const rows = await recoverable.all(now())
+            return rows.map(row => ({
+                eventId: row.eventId,
+                userId: row.userId,
+                conversationId: row.conversationId,
+                publicationId: row.publicationId,
+                state: row.state === 'claiming' ? ('claiming' as const) : ('running' as const),
+                attempts: row.attempts,
+                submitStartedAt: row.submitStartedAt,
+                reason: row.reason,
+                leaseOwner: row.leaseOwner,
+                leaseExpiresAt: row.leaseExpiresAt,
+            }))
+        },
+        /** Takes over a stale claim, so only one server resumes it. */
+        async takeOver(conversationId: string, lease: AssistantDueLease) {
+            const result = await takeover.run(conversationId, lease.owner, lease.until, now())
+            return result.changes > 0
+        },
+        async begin(conversationId: string, lease: AssistantDueLease) {
+            const result = await begin.run(conversationId, lease.owner, lease.until, now())
+            return result.changes > 0
+        },
+        heartbeat: (owner: string, until: number) => heartbeat.run(owner, until),
+        /** Graceful stop: let the next leader reconcile without waiting for the lease. */
+        expireLeases: (owner: string) => heartbeat.run(owner, now()),
+        /** Records that a side-effecting browser action is about to reach the site. */
+        async markSubmitStarted(conversationId: string): Promise<boolean> {
+            const result = await submitStarted.run(conversationId, now())
+            return result.changes > 0
+        },
+        async complete(conversationId: string) {
+            await settle.run(conversationId, 'completed', null, now())
+        },
+        async failed(conversationId: string, reason: AssistantDueRunReason) {
+            await settle.run(conversationId, 'failed', reason, now())
+        },
+        async needsAttention(conversationId: string, reason: AssistantDueRunReason) {
+            await settle.run(conversationId, 'needs_attention', reason, now())
+        },
+        /**
+         * Applies a recovery decision to a stale run unless its owner renewed the
+         * lease first, so two leaders never disagree about one run.
+         */
+        async attendStale(
+            conversationId: string,
+            state: Extract<AssistantDueRunState, 'completed' | 'needs_attention'>,
+            reason: AssistantDueRunReason | null
+        ) {
+            const result = await attend.run(conversationId, state, reason, now())
+            return result.changes > 0
+        },
         async run(userId: string, conversationId: string) {
             const row = await run.get(userId, conversationId, now())
             if (!row) return undefined
@@ -308,6 +576,11 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
                 autonomyMode: parseAutonomyMode(row.autonomyMode),
                 allowedDomains: parseAllowedDomains(row.allowedDomainsJson),
                 active: row.active,
+                state: parseRunState(row.state),
+                attempts: row.attempts,
+                submitStartedAt: row.submitStartedAt,
+                reason: row.reason,
+                leaseExpiresAt: row.leaseExpiresAt,
             }
         },
         async recordBrowserUploadAudit(entry: AssistantBrowserUploadAuditInput): Promise<void> {

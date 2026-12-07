@@ -21,6 +21,11 @@ import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits } from './settings'
 import type { AssistantFrame } from './view'
 
+/** A lease the tests never let expire, so a wake call owns its run. */
+function dueLease() {
+    return { owner: 'test-leader', until: Number.MAX_SAFE_INTEGER }
+}
+
 describe('assistant-browser Labs gate', () => {
     test('hides browser tools when off, offers them when on, and refuses in-flight calls when turned off', async () => {
         const { database } = await openTestDatabase()
@@ -544,6 +549,9 @@ describe('assistant-browser Labs gate', () => {
         const dueRuntime = createAssistantDueRuntime({
             store: {
                 due: async () => [event],
+                heartbeat: async () => {},
+                recoverable: async () => [],
+                expireLeases: async () => {},
             } as never,
             current: () =>
                 ({
@@ -633,11 +641,11 @@ describe('assistant-browser Labs gate', () => {
         try {
             // The gate under test is readiness, not the Labs switch: enable the feature first.
             await labs.write([{ id: 'assistant-browser', enabled: true }])
-            await runtime.wake(event)
+            await runtime.wake(event, dueLease())
             expect(claims).toEqual([])
 
             readiness = 'connected'
-            await runtime.wake(event)
+            await runtime.wake(event, dueLease())
             expect(claims).toEqual([event.eventId])
         } finally {
             await runtime.close()

@@ -203,7 +203,8 @@ describe('revoked API key stops browser grants and standing instructions', () =>
                 })
 
                 // Claim the run; run() reports active: 1 while key is active.
-                expect(await dueStore.claim(dueEvents[0]!, 'conv-1')).toBe(true)
+                const lease = { owner: 'test-leader', until: Number.MAX_SAFE_INTEGER }
+                expect(await dueStore.claim(dueEvents[0]!, 'conv-1', lease)).toBe(true)
                 expect(await dueStore.run(userId, 'conv-1')).toMatchObject({
                     active: 1,
                     channelId: channel.id,
@@ -215,7 +216,7 @@ describe('revoked API key stops browser grants and standing instructions', () =>
                     .statement('update "apikey" set enabled = 0 where id = ?1')
                     .run(keyId)
                 expect((await dueStore.run(userId, 'conv-1'))?.active).toBe(0)
-                await dueStore.unclaim(eventId, 'conv-1')
+                await dueStore.release(eventId, 'conv-1')
                 expect(await dueStore.due()).toEqual([])
 
                 // Re-enable, then expire key: due() stays empty.

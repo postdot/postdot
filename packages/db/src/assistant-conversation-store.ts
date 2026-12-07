@@ -60,6 +60,13 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
     const provisional = sql.statement<void, [string, string, string]>(
         "update assistant_conversations set title = ?3 where user_id = ?1 and id = ?2 and title = ''"
     )
+    /**
+     * Replaces a provisional title without touching one a person chose, so a
+     * run that stops for attention is recognizable in the history list.
+     */
+    const retitle = sql.statement<void, [string, string, string]>(
+        'update assistant_conversations set title = ?3 where user_id = ?1 and id = ?2 and named = 0'
+    )
     const name = sql.statement<void, [string, string, string]>(
         `update assistant_conversations set title = ?3, named = 1
          where user_id = ?1 and id = ?2 and named = 0`
@@ -108,6 +115,7 @@ export function createAssistantConversationStore({ sql }: DatabaseHandle) {
             ),
         provisionalTitle: (userId: string, id: string, title: string) =>
             provisional.run(userId, id, title),
+        retitle: (userId: string, id: string, title: string) => retitle.run(userId, id, title),
         name: (userId: string, id: string, title: string) => name.run(userId, id, title),
         activity: (userId: string, id: string, now: number) => activity.run(userId, id, now),
         approval: (userId: string, id: string, pending: boolean) =>
