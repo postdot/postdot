@@ -1,4 +1,4 @@
-import { readUserApiKeyMetadata } from '@postdot/core'
+import { postdotUserApiKeyConfigId, readUserApiKeyMetadata } from '@postdot/core'
 
 import type { DatabaseHandle } from './client'
 import type { SharedAssistantActor } from './shared-assistant-conversation-store'
@@ -16,10 +16,10 @@ export function createSharedAssistantPrincipalResolver({ sql }: DatabaseHandle) 
     )
     const liveKey = sql.statement<
         { metadata: string | null; permissions: string | null },
-        [string, string, number]
+        [string, string, number, string]
     >(
         `select metadata, permissions from apikey
-         where id = ?1 and reference_id = ?2 and config_id = 'default' and enabled = 1
+         where id = ?1 and reference_id = ?2 and config_id = ?4 and enabled = 1
            and (expires_at is null or expires_at > ?3)`
     )
     return async function resolvePrincipal(
@@ -30,7 +30,12 @@ export function createSharedAssistantPrincipalResolver({ sql }: DatabaseHandle) 
         if (!user) return null
         const identity = { userId: principal.userId, name: user.name }
         if (principal.credentialId === undefined) return identity
-        const key = await liveKey.get(principal.credentialId, principal.userId, now)
+        const key = await liveKey.get(
+            principal.credentialId,
+            principal.userId,
+            now,
+            postdotUserApiKeyConfigId
+        )
         if (!key?.metadata) return null
         try {
             const parsed: unknown = JSON.parse(key.metadata)

@@ -241,6 +241,30 @@ export function createSharedAssistantTurnStore(
             .run(run.conversationId, run.position, crypto.randomUUID(), content, time)
     }
 
+    function writeAnswer(run: Run, content: string, final: boolean) {
+        return withinRun(run, async time => {
+            if (content.length > maxTextLength) {
+                await setStatus.run('failed', time, run.conversationId, run.position)
+                return false
+            }
+            if (final && (await activeEffect.get(run.conversationId))) return null
+
+            await saveAnswer(run, content, time)
+            if (final) {
+                await setStatus.run('completed', time, run.conversationId, run.position)
+            } else {
+                await sql
+                    .statement(
+                        `update assistant_shared_turns set answer_revision = answer_revision + 1, updated_at = ?
+                         where conversation_id = ? and position = ?`
+                    )
+                    .run(time, run.conversationId, run.position)
+            }
+            await updateActivity.run(time, run.conversationId)
+            return true
+        })
+    }
+
     function attribute(messages: readonly Message[]) {
         return messages.map(({ authorId, authorName, needsReview, ...message }) => ({
             ...message,
@@ -433,10 +457,11 @@ export function createSharedAssistantTurnStore(
             })
         },
 
-        /** A dispatched effect can record its receipt after stop, while its answer remains stopped. */
+        /** A late receipt resolves effect uncertainty without restarting the answer. */
         settleEffect(run: Run, effectId: string, checkpoint: string) {
             return sql.transaction(async () => {
                 await lockConversation.run(run.conversationId)
+                if (!(await labs.isEnabled(feature))) return false
                 const turn = await findTurn.get(run.conversationId, run.position)
                 if (turn?.runToken !== run.token) return false
                 const effect = await sql
@@ -456,7 +481,9 @@ export function createSharedAssistantTurnStore(
                 if (effect.state === 'uncertain') {
                     await sql
                         .statement(
-                            `update assistant_shared_turns set answer_revision = answer_revision + 1, updated_at = ?
+                            `update assistant_shared_turns
+                         set status = case when status = 'review' then 'failed' else status end,
+                             answer_revision = answer_revision + 1, updated_at = ?
                          where conversation_id = ? and position = ?`
                         )
                         .run(now(), run.conversationId, run.position)
@@ -466,29 +493,11 @@ export function createSharedAssistantTurnStore(
         },
 
         savePartial(run: Run, content: string) {
-            if (content.length > maxTextLength) return Promise.resolve(null)
-            return withinRun(run, async time => {
-                await saveAnswer(run, content, time)
-                await sql
-                    .statement(
-                        `update assistant_shared_turns set answer_revision = answer_revision + 1, updated_at = ?
-                     where conversation_id = ? and position = ?`
-                    )
-                    .run(time, run.conversationId, run.position)
-                await updateActivity.run(time, run.conversationId)
-                return true
-            })
+            return writeAnswer(run, content, false)
         },
 
         complete(run: Run, content: string) {
-            if (content.length > maxTextLength) return Promise.resolve(null)
-            return withinRun(run, async time => {
-                if (await activeEffect.get(run.conversationId)) return null
-                await saveAnswer(run, content, time)
-                await setStatus.run('completed', time, run.conversationId, run.position)
-                await updateActivity.run(time, run.conversationId)
-                return true
-            })
+            return writeAnswer(run, content, true)
         },
 
         fail(run: Run) {
@@ -507,7 +516,7 @@ export function createSharedAssistantTurnStore(
                 const audience = await readAudience(principal, id, time)
                 if (!audience) return false
                 const turn = await findTurn.get(id, position)
-                if (!turn || (turn.status !== 'queued' && turn.status !== 'running')) return false
+                if (!turn || !['queued', 'running', 'review'].includes(turn.status)) return false
                 if (
                     !audience.canStopOthers &&
                     !(turn.authorId === principal.userId && audience.permissions.write)

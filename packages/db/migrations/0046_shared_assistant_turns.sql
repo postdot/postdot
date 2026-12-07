@@ -1,5 +1,6 @@
 -- postdot:common
-ALTER TABLE assistant_shared_conversations ADD COLUMN event_sequence bigint NOT NULL DEFAULT 0;
+ALTER TABLE assistant_shared_conversations
+    ADD COLUMN event_sequence bigint NOT NULL DEFAULT 0 CHECK(event_sequence >= 0);
 
 CREATE TABLE assistant_shared_turns (
     conversation_id text NOT NULL REFERENCES assistant_shared_conversations(id) ON DELETE CASCADE,
@@ -16,7 +17,8 @@ CREATE TABLE assistant_shared_turns (
     updated_at bigint NOT NULL,
     PRIMARY KEY (conversation_id, position),
     CHECK ((run_token IS NULL) = (lease_until IS NULL)),
-    CHECK (status <> 'running' OR run_token IS NOT NULL)
+    CHECK (status <> 'running' OR run_token IS NOT NULL),
+    CHECK (status <> 'queued' OR run_token IS NULL)
 );
 
 CREATE UNIQUE INDEX assistant_shared_send_uidx ON assistant_shared_turns(conversation_id, author_id, send_id);
@@ -67,7 +69,7 @@ CREATE TABLE assistant_shared_events (
     conversation_id text NOT NULL,
     sequence bigint NOT NULL CHECK(sequence > 0),
     position bigint NOT NULL,
-    status text NOT NULL,
+    status text NOT NULL CHECK(status IN ('queued', 'running', 'completed', 'stopped', 'failed', 'review')),
     PRIMARY KEY (conversation_id, sequence),
     FOREIGN KEY (conversation_id, position)
         REFERENCES assistant_shared_turns(conversation_id, position) ON DELETE CASCADE

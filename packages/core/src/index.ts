@@ -49,4 +49,8 @@ export type { RemotePinOutcome } from './remote-pin'
 export * from './pin-protocol'
 export * from './labs'
 
-export { metadataForProjectAccess, readUserApiKeyMetadata } from './user-api-key-metadata'
+export {
+    metadataForProjectAccess,
+    postdotUserApiKeyConfigId,
+    readUserApiKeyMetadata,
+} from './user-api-key-metadata'

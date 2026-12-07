@@ -684,12 +684,33 @@ it('lets a replacement leader resume a settled checkpoint and fences the old lea
     expect(await successor.pendingConversations()).toEqual([])
 })
 
+for (const write of ['savePartial', 'complete'] as const) {
+    it(`fails an oversized answer from ${write} without reclaiming the turn`, async () => {
+        await using opened = await openFixtureDatabase()
+        const { turns, openTurns, advance, id } = await turnFixture(opened)
+        await turns.admit(member, id, 'send', 'Question')
+        const { run } = (await turns.claimNext(id))!
+        expect(await turns.savePartial(run, 'Partial')).toBe(true)
+
+        const result = await turns[write](run, 'x'.repeat(100_001))
+        expect(await turns.history(member, id)).toMatchObject([
+            { content: 'Question', status: 'failed' },
+            { content: 'Partial', status: 'failed', incomplete: true },
+        ])
+        expect(result).toBe(false)
+        advance(30_001)
+        const successor = openTurns()
+        expect(await successor.pendingConversations()).toEqual([])
+        expect(await successor.claimNext(id)).toBeNull()
+    })
+}
+
 it('surfaces an uncertain effect after restart without rerunning it', async () => {
     await using opened = await openFixtureDatabase()
     const { turns, openTurns, advance, id } = await turnFixture(opened)
     await turns.admit(owner, id, 'first', 'First')
     const { run: first } = (await turns.claimNext(id))!
-    expect(await turns.beginEffect(first, 'uncertain')).not.toBeNull()
+    const effectId = (await turns.beginEffect(first, 'uncertain'))!
     await turns.admit(member, id, 'second', 'Second')
     const successor = openTurns()
     advance(30_001)
@@ -701,6 +722,77 @@ it('surfaces an uncertain effect after restart without rerunning it', async () =
     ])
     expect(await turns.beginEffect(first, 'uncertain')).toBeNull()
     expect(await turns.complete(first, 'Stale')).toBeNull()
+    expect(await turns.settleEffect(first, effectId, 'Late receipt')).toBe(true)
+    expect(await successor.history(owner, id)).toMatchObject([
+        { content: 'First', status: 'failed', needsReview: false },
+        { content: 'Second', status: 'running' },
+    ])
+    expect(await successor.complete(claim.run, 'Second answer')).toBe(true)
+    expect(await successor.claimNext(id)).toBeNull()
+})
+
+for (const stopper of [member, owner]) {
+    it(`lets the ${stopper === member ? 'author' : 'owner'} stop a turn under review`, async () => {
+        await using opened = await openFixtureDatabase()
+        const { turns, id, advance, grant, a } = await turnFixture(opened)
+        await turns.admit(member, id, 'send', 'Question')
+        const { run } = (await turns.claimNext(id))!
+        const effectId = (await turns.beginEffect(run, 'dispatched'))!
+        advance(30_001)
+        expect(await turns.claimNext(id)).toBeNull()
+        expect(await turns.history(owner, id)).toMatchObject([
+            { status: 'review', needsReview: true },
+        ])
+
+        await grant(a, 'viewer')
+        expect(await turns.stop(member, id, run.position)).toBe(false)
+        if (stopper === member) await grant(a, 'editor')
+        expect(await turns.stop(stopper, id, run.position)).toBe(true)
+        expect(await turns.history(owner, id)).toMatchObject([
+            { status: 'stopped', needsReview: true },
+        ])
+        expect(await turns.settleEffect(run, effectId, 'Late receipt')).toBe(true)
+        expect(await turns.history(owner, id)).toMatchObject([
+            { status: 'stopped', needsReview: false },
+        ])
+    })
+}
+
+it('refuses effect checkpoints while shared Assistant Labs is disabled', async () => {
+    await using opened = await openFixtureDatabase()
+    const { turns, id, toggle } = await turnFixture(opened)
+    await turns.admit(member, id, 'send', 'Question')
+    const { run } = (await turns.claimNext(id))!
+    const effectId = (await turns.beginEffect(run, 'dispatched'))!
+
+    await toggle(false)
+    expect(await turns.settleEffect(run, effectId, 'Blocked receipt')).toBe(false)
+    await toggle(true)
+    expect(await turns.settleEffect(run, effectId, 'Receipt after enabling')).toBe(true)
+})
+
+it('rejects invalid turn and event state in the database', async () => {
+    await using opened = await openFixtureDatabase()
+    const { turns, id, sql } = await turnFixture(opened)
+    await turns.admit(member, id, 'send', 'Question')
+
+    await expect(
+        sql
+            .statement('update assistant_shared_conversations set event_sequence = -1 where id = ?')
+            .run(id)
+    ).rejects.toThrow(/check constraint/i)
+    await expect(
+        sql
+            .statement(`update assistant_shared_turns set run_token = 'token', lease_until = 1
+            where conversation_id = ? and position = 1`)
+            .run(id)
+    ).rejects.toThrow(/check constraint/i)
+    await expect(
+        sql
+            .statement(`update assistant_shared_events set status = 'invalid'
+            where conversation_id = ? and sequence = 1`)
+            .run(id)
+    ).rejects.toThrow(/check constraint/i)
 })
 
 it('allows a stopped effect to settle before the next answer begins', async () => {

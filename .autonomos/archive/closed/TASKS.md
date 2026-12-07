@@ -828,3 +828,4 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-231]** Address shared Assistant conversation review findings (PR #231) `Priority: 🟠` `Complexity: S` `Completed: 2026-12-07`
 - [x] **[AI-829]** Persist shared Assistant transcripts and turn control (SPEC-021 Step 2) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07`
   [Worklog](../../worklogs/2026-12-07-AI-829.md)
+- [x] **[DB-233]** Close shared Assistant turn review findings in PR #233 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-DB-233.md)

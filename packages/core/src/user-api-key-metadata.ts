@@ -1,3 +1,6 @@
+/** Default configuration used by Postdot's user-owned API keys. */
+export const postdotUserApiKeyConfigId = 'default'
+
 export interface UserApiKeyMetadata {
     readonly postdotApiKeyVersion: 2
     readonly postdotProjectAccess: 'all' | 'selected'
