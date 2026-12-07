@@ -1341,3 +1341,57 @@ it('exposes comment reading and reply tools through MCP according to API-key cap
         await closeTestDatabase(f.database)
     }
 })
+
+it('offers the shared Assistant conversation tools within a key ceiling and its Labs switch', async () => {
+    const f = await setup()
+    const reader = await connect(
+        f.app,
+        await f.apiKey({ name: 'Conversation reader', actionAccess: ['conversation:read'] })
+    )
+    const manager = await connect(
+        f.app,
+        await f.apiKey({ name: 'Conversation manager', actionAccess: ['conversation:manage'] })
+    )
+    try {
+        const readTools = (await reader.client.listTools()).tools.map(tool => tool.name)
+        expect(readTools).toContain('list_shared_assistant_conversations')
+        expect(readTools).toContain('search_shared_assistant_conversations')
+        expect(readTools).toContain('get_shared_assistant_conversation_status')
+        expect(readTools).not.toContain('create_shared_assistant_conversation')
+        expect(readTools).not.toContain('decide_shared_assistant_effect')
+
+        const manageTools = (await manager.client.listTools()).tools.map(tool => tool.name)
+        expect(manageTools).toContain('update_shared_assistant_conversation')
+        expect(manageTools).toContain('delete_shared_assistant_conversation')
+        // Creating and posting need conversation:write, and approval is opt-in: managing
+        // never implies either of them.
+        expect(manageTools).not.toContain('create_shared_assistant_conversation')
+        expect(manageTools).not.toContain('send_shared_assistant_message')
+        expect(manageTools).not.toContain('decide_shared_assistant_effect')
+
+        // The Labs switch is off, so the tool answers its standard refusal instead of a list.
+        const refused = await reader.client.callTool({
+            name: 'list_shared_assistant_conversations',
+            arguments: {},
+        })
+        expect(textOf(refused)).toContain('labs_feature_disabled')
+
+        await f.database.sql
+            .statement(
+                `insert into installation_labs_settings
+                    (feature_id, scope_type, scope_id, enabled, updated_at)
+                 values ('shared-assistant-conversations', 'installation', 'default', 1, 1)
+                 on conflict (feature_id, scope_type, scope_id) do update set enabled = 1`
+            )
+            .run()
+        const listed = await reader.client.callTool({
+            name: 'list_shared_assistant_conversations',
+            arguments: {},
+        })
+        expect(JSON.parse(textOf(listed))).toEqual({ conversations: [] })
+    } finally {
+        await reader.client.close()
+        await manager.client.close()
+        await closeTestDatabase(f.database)
+    }
+})

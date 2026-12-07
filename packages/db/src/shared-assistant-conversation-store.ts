@@ -1,6 +1,8 @@
 import { createAccessStore, type AccessProjectRole } from './access-store'
 import type { DatabaseHandle } from './client'
 import { createResourceLifecycleStore } from './resource-lifecycle-store'
+import { sharedAudienceSql, sharedViewerProjectIds } from './shared-assistant-audience'
+import { jsonGroupArrayTextSql } from './sql/dialect'
 
 export type SharedAssistantScope =
     | { readonly kind: 'project'; readonly projectId: string }
@@ -42,6 +44,15 @@ type ConversationRow = Model & {
     readonly archivedAt: number | null
 }
 
+type ListRow = ConversationRow & {
+    readonly scopeKind: 'project' | 'channel' | 'cross_project' | 'private'
+    readonly projectId: string | null
+    readonly channelId: string | null
+    readonly crossProjects: string | null
+    readonly pinned: number
+    readonly joined: number
+}
+
 type ScopeRow = {
     readonly position: number
     readonly kind: Scope['kind']
@@ -58,11 +69,34 @@ function scopeProjectIds(scope: Scope): readonly string[] {
     return [scope.projectId]
 }
 
-function hasCapability(actor: SharedAssistantActor, capability: Capability): boolean {
+function listScopeOf(row: {
+    scopeKind: 'project' | 'channel' | 'cross_project' | 'private'
+    projectId: string | null
+    channelId: string | null
+    crossProjects: string | null
+}): SharedAssistantScope | { readonly kind: 'private' } {
+    if (row.scopeKind === 'private') return { kind: 'private' }
+    if (row.scopeKind === 'channel' && row.projectId !== null && row.channelId !== null)
+        return { kind: 'channel', projectId: row.projectId, channelId: row.channelId }
+    if (row.scopeKind === 'cross_project')
+        return {
+            kind: 'cross_project',
+            projectIds: (JSON.parse(row.crossProjects ?? '[]') as string[]).sort(),
+        }
+    return { kind: 'project', projectId: row.projectId ?? '' }
+}
+
+/** Whether the authenticated credential is allowed to perform this shared action. */
+export function sharedActorHasCapability(
+    actor: SharedAssistantActor,
+    capability: Capability
+): boolean {
     if (actor.key === undefined) return true
     const ceiling = actor.key.actionAccess
     return ceiling === 'all' || ceiling.includes(capability)
 }
+
+const hasCapability = sharedActorHasCapability
 
 export function createSharedAssistantConversationStore(database: DatabaseHandle) {
     const { sql } = database
@@ -246,9 +280,74 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
         return projectIds.length >= 2 ? { kind: 'cross_project', projectIds } : null
     }
 
+    const listScope = (column: 'scope_kind' | 'project_id' | 'channel_id') =>
+        `(select s.${column} from assistant_shared_scopes s
+            where s.conversation_id = c.id order by s.position desc limit 1)`
+    const listStatement = sql.statement<ListRow, [string, string, string, string, number]>(
+        `select c.id, c.title, c.created_by_name as "createdByName", c.connection_id as "connectionId",
+            c.model, c.reasoning_level as "reasoningLevel", c.revision, c.state,
+            c.created_at as "createdAt", c.updated_at as "updatedAt",
+            c.last_activity_at as "lastActivityAt", c.archived_at as "archivedAt",
+            ${listScope('scope_kind')} as "scopeKind",
+            ${listScope('project_id')} as "projectId",
+            ${listScope('channel_id')} as "channelId",
+            (select ${jsonGroupArrayTextSql(sql.dialect, 'sp.project_id')}
+                from assistant_shared_scope_projects sp
+                where sp.conversation_id = c.id
+                  and sp.position = (select max(s.position) from assistant_shared_scopes s
+                                     where s.conversation_id = c.id)) as "crossProjects",
+            coalesce(vp.pinned, 0) as pinned, case when vp.user_id is null then 0 else 1 end as joined
+        from assistant_shared_conversations c
+        left join assistant_shared_participants vp
+            on vp.conversation_id = c.id and vp.user_id = ?1
+        where ${sharedAudienceSql(sql.dialect, {
+            viewer: '?1',
+            projects: '?2',
+            projectFilter: '?3',
+            channelFilter: '?4',
+        })}
+          and (?5 = 1 or c.state = 'active')
+        order by vp.pinned desc, c.last_activity_at desc, c.id
+        limit 100`
+    )
+
     return {
         read: (actor: SharedAssistantActor, id: string) =>
             sql.transaction(() => resolve(actor, id), 'deferred'),
+
+        /**
+         * Every conversation the viewer may read, in one statement. The audience predicate runs
+         * inside it, so a list never reveals a conversation the viewer cannot read and never
+         * resolves an audience per row.
+         */
+        async list(
+            actor: SharedAssistantActor,
+            filters: {
+                readonly projectId?: string
+                readonly channelId?: string
+                readonly includeArchived?: boolean
+            } = {}
+        ) {
+            if (!hasCapability(actor, 'conversation:read')) return null
+            const memberships = await access.listProjectMembershipsForUser(actor.userId)
+            const scoped = sharedViewerProjectIds(
+                memberships.map(membership => membership.projectId),
+                actor.key
+            )
+            const rows = await listStatement.all(
+                actor.userId,
+                JSON.stringify(scoped),
+                filters.projectId ?? '',
+                filters.channelId ?? '',
+                filters.includeArchived === true ? 1 : 0
+            )
+            return rows.map(({ crossProjects, scopeKind, projectId, channelId, ...row }) => ({
+                ...row,
+                scope: listScopeOf({ crossProjects, scopeKind, projectId, channelId }),
+                pinned: row.pinned === 1,
+                joined: row.joined === 1,
+            }))
+        },
 
         create: (
             actor: SharedAssistantActor,
@@ -385,6 +484,18 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
                 return true
             }, 'immediate'),
 
+        /** Leaving the roster removes no message and never removes project access. */
+        leave: (actor: SharedAssistantActor, id: string) =>
+            sql.transaction(async () => {
+                if ((await resolve(actor, id)) === null) return false
+                await sql
+                    .statement(
+                        'delete from assistant_shared_participants where conversation_id = ? and user_id = ?'
+                    )
+                    .run(id, actor.userId)
+                return true
+            }, 'immediate'),
+
         /** Transcript and replay rows cascade together. Work holding an effect receipt stays fenced. */
         async expireBefore(cutoff: number) {
             const result = await sql.transaction(
@@ -429,3 +540,7 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             }, 'immediate'),
     }
 }
+
+export type SharedAssistantConversationStore = ReturnType<
+    typeof createSharedAssistantConversationStore
+>

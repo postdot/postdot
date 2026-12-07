@@ -153,6 +153,7 @@
         "RDATE",
         "readback",
         "reconnectable",
+        "recordset",
         "regclass",
         "relkind",
         "relname",

@@ -1,6 +1,9 @@
-import { looksLikeAssistantMemoryCredential } from '@postdot/core'
-// cspell:ignore recordset
-
+import {
+    containsSearchCredential,
+    searchExcerpt,
+    searchableText,
+    searchMatchQuery,
+} from './assistant-search-text'
 import type { DatabaseHandle } from './client'
 
 interface ConversationKey {
@@ -19,47 +22,6 @@ interface SearchRow {
     readonly title: string
     readonly messageId: string | null
     readonly text: string | null
-}
-
-const wordPattern = /[\p{L}\p{N}\p{M}]+/gu
-
-// Credentials never come from settings or tool data. Exclude recognizable credentials
-// pasted into a message, including credentials subsequently repeated by the model.
-const labeledCredential = new RegExp(
-    String.raw`\b(?:api[_ -]?key|password|access[_ -]?token|refresh[_ -]?token|` +
-        String.raw`client[_ -]?secret)[\s"']{0,8}[:=]\s*["']?[^\s"']+`,
-    'i'
-)
-
-function containsCredential(text: string): boolean {
-    return (
-        looksLikeAssistantMemoryCredential(text) ||
-        labeledCredential.test(text) ||
-        /\b(?:Bearer|Basic)\s+[\w.+/~=-]{8,}/i.test(text) ||
-        /https?:\/\/[^\s/@:]+:[^\s/@]+@/i.test(text)
-    )
-}
-
-function fold(text: string): string {
-    return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ß', 'ss')
-}
-
-function searchTerms(text: string): string[] {
-    return fold(text).match(wordPattern) ?? []
-}
-
-function excerpt(text: string, terms: readonly string[]): string {
-    const last = terms.at(-1)
-    let start = 0
-    for (const word of text.matchAll(wordPattern)) {
-        const folded = fold(word[0])
-        if ((last !== undefined && folded.startsWith(last)) || terms.includes(folded)) {
-            start = Math.max(0, word.index - 48)
-            break
-        }
-    }
-    const end = Math.min(text.length, start + 180)
-    return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '')
 }
 
 export function createAssistantSearchStore({ sql }: DatabaseHandle) {
@@ -152,10 +114,8 @@ export function createAssistantSearchStore({ sql }: DatabaseHandle) {
             Number((await progress.get(userId, id))?.cursor ?? 0),
         async append({ userId, id }: ConversationKey, cursor: number, messages: SearchMessage[]) {
             const rows = messages.flatMap(({ id, text, timestamp }) => {
-                if (containsCredential(text)) return []
-                const terms = searchTerms(text).join(' ')
-                const body = text.replaceAll('\0', ' ')
-                return terms ? [{ id, body, terms, timestamp }] : []
+                const searchable = searchableText(text)
+                return searchable === null ? [] : [{ id, ...searchable, timestamp }]
             })
             await sql.transaction(async () => {
                 await lockViewer?.all(userId)
@@ -175,25 +135,21 @@ export function createAssistantSearchStore({ sql }: DatabaseHandle) {
             }, 'immediate')
         },
         async search(userId: string, query: string, limit = 30) {
-            const cleaned = query.trim()
-            if (cleaned === '') return []
-            const title = `%${cleaned.replace(/[!%_]/g, '!$&')}%`
-            const terms = searchTerms(cleaned)
-            const ftsQuery = terms
-                .map((term, index) => {
-                    const prefix = index === terms.length - 1
-                    return postgres
-                        ? `${term}${prefix ? ':*' : ''}`
-                        : `"${term}"${prefix ? '*' : ''}`
-                })
-                .join(postgres ? ' & ' : ' AND ')
-            const rows = ftsQuery
-                ? await search.all(userId, title, ftsQuery, limit)
-                : await titleOnly.all(userId, title, limit)
+            const match = searchMatchQuery(query, postgres)
+            if (query.trim() === '') return []
+            const rows = match.fts
+                ? await search.all(userId, match.like, match.fts, limit)
+                : await titleOnly.all(userId, match.like, limit)
             return rows.flatMap(({ text, ...row }) => {
-                const title = containsCredential(row.title) ? '' : row.title
+                const title = containsSearchCredential(row.title) ? '' : row.title
                 if (title === '' && row.title !== '' && text === null) return []
-                return [{ ...row, title, snippet: text === null ? null : excerpt(text, terms) }]
+                return [
+                    {
+                        ...row,
+                        title,
+                        snippet: text === null ? null : searchExcerpt(text, match.terms),
+                    },
+                ]
             })
         },
     }

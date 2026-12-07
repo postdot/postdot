@@ -208,6 +208,62 @@ export function requiredApiKeyCapability(
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
+        // Shared Assistant conversations (SPEC-021 step 4). Private conversation routes stay
+        // closed to keys: only the shared contract is exposed here.
+        if (segments[2] === 'shared') {
+            const shared = segments.slice(3)
+            if (shared[0] === 'search' && shared.length === 1)
+                return normalizedMethod === 'GET' ? 'conversation:read' : null
+            if (shared[0] === 'mention-candidates' && shared.length === 1)
+                return normalizedMethod === 'GET' ? 'conversation:read' : null
+            if (shared[0] === 'inbox') {
+                if (shared.length === 1)
+                    return normalizedMethod === 'GET' ? 'conversation:read' : null
+                if (shared[1] === 'read' && shared.length === 2)
+                    return normalizedMethod === 'POST' ? 'conversation:read' : null
+                return null
+            }
+            if (shared[0] !== 'conversations') return null
+            const detail = shared.slice(1)
+            if (detail.length === 0) {
+                if (normalizedMethod === 'GET') return 'conversation:read'
+                return normalizedMethod === 'POST' ? 'conversation:write' : null
+            }
+            if (detail.length === 1) {
+                if (normalizedMethod === 'GET') return 'conversation:read'
+                if (normalizedMethod === 'DELETE') return 'conversation:manage'
+                return normalizedMethod === 'PATCH' ? 'conversation:manage' : null
+            }
+            if (detail.length === 2) {
+                if (detail[1] === 'messages')
+                    return normalizedMethod === 'GET'
+                        ? 'conversation:read'
+                        : normalizedMethod === 'POST'
+                          ? 'conversation:write'
+                          : null
+                if (detail[1] === 'status')
+                    return normalizedMethod === 'GET' ? 'conversation:read' : null
+                // A live event stream stays session-only, like every other SSE route: no key can
+                // hold a stream open, so a key grants no capability here.
+                if (detail[1] === 'events') return null
+                if (detail[1] === 'stop')
+                    return normalizedMethod === 'POST' ? 'conversation:write' : null
+                if (detail[1] === 'lifecycle')
+                    return normalizedMethod === 'POST' ? 'conversation:manage' : null
+                // Joining is a write on the conversation: it never grants anything, but only a
+                // participant may enter the roster.
+                if (detail[1] === 'participants')
+                    return normalizedMethod === 'POST' ? 'conversation:write' : null
+                return null
+            }
+            // A participant leaves their own roster entry.
+            if (detail.length === 3 && detail[1] === 'participants' && detail[2] === 'me')
+                return normalizedMethod === 'DELETE' ? 'conversation:write' : null
+            // One approval decision: the pinned call id and the decision follow the resource.
+            if (detail.length === 4 && detail[1] === 'approvals')
+                return normalizedMethod === 'POST' ? 'conversation:approve' : null
+            return null
+        }
         // Assistant memory (ADR-106): the key owner's own preferences only.
         if (segments[2] === 'memories') {
             if (segments.length === 3) {
@@ -443,6 +499,18 @@ export function requiredApiKeyCapability(
 
     if (resource === undefined) {
         return normalizedMethod === 'PATCH' ? 'project:manage' : null
+    }
+
+    if (resource === 'assistant') {
+        // The project-qualified shared route: the one surface a project-restricted key may use
+        // for shared Assistant conversations (SPEC-021 step 4).
+        if (detail.length >= 2 && detail[0] === 'shared') {
+            if (detail[1] === 'conversations' && detail.length === 2)
+                return normalizedMethod === 'GET' ? 'conversation:read' : null
+            if (detail[1] === 'search' && detail.length === 2)
+                return normalizedMethod === 'GET' ? 'conversation:read' : null
+        }
+        return null
     }
 
     if (resource === 'guidelines') {
@@ -927,13 +995,21 @@ export function canApiKeyAccessRequest(
     if (required === null) return false
 
     if (projectIds !== null) {
+        const segments = requestPath.split('?')[0]?.split('/').filter(Boolean) ?? []
+        // A project-restricted key uses the project-qualified conversation route. The path names
+        // the one project the key may read, and the route applies the key's ceiling again.
+        const projectQualifiedConversation =
+            capabilityStatements[required][0] === 'conversation' &&
+            segments[0] === 'api' &&
+            segments[1] === 'projects' &&
+            segments[3] === 'assistant'
         if (
-            required === 'instance:admin' ||
-            required === 'workspace:manage' ||
-            capabilityStatements[required][0] === 'conversation'
+            !projectQualifiedConversation &&
+            (required === 'instance:admin' ||
+                required === 'workspace:manage' ||
+                capabilityStatements[required][0] === 'conversation')
         )
             return false
-        const segments = requestPath.split('?')[0]?.split('/').filter(Boolean) ?? []
         if (segments[0] === 'api' && segments[1] === 'workspaces' && segments.length >= 3) {
             if (segments.length === 3 || segments[3] === 'lifecycle' || segments[3] === 'teams') {
                 return false

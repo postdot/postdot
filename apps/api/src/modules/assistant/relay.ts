@@ -66,7 +66,7 @@ interface AssistantRelayOptions {
     readonly streamIdleTimeoutMs?: number
 }
 
-const sharedAssistantPath = /^\/api\/assistant\/(?:memories|memory-settings|search)(?:\/|$)/
+const sharedAssistantPath = /^\/api\/assistant\/(?:memories|memory-settings|search|shared)(?:\/|$)/
 
 function isAssistantRoot(path: string) {
     return path === '/api/assistant' || path === '/api/assistant/'

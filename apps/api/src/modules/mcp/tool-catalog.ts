@@ -179,6 +179,86 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listAssistantModels' },
     { operationId: 'searchAssistantConversations', readOnly: true },
+    // Shared Assistant conversations (SPEC-021 step 4). Every tool needs the
+    // shared-assistant-conversations Labs feature; an off switch answers labs_feature_disabled.
+    {
+        operationId: 'listSharedAssistantConversations',
+        guidance:
+            'Needs the Labs feature shared-assistant-conversations. Lists the shared conversations you can read whole, with the current scope.',
+    },
+    {
+        operationId: 'getSharedAssistantConversation',
+        guidance: 'Reads one shared conversation with your permissions and live turn status.',
+    },
+    {
+        operationId: 'getSharedAssistantConversationHistory',
+        guidance:
+            'Reads committed messages after a server order position. Pass the cursor from the previous page to continue.',
+    },
+    {
+        operationId: 'getSharedAssistantConversationStatus',
+        guidance:
+            'Returns the running turn, the queue, the approval cards waiting for their author and the event cursor. Pass that cursor to poll incrementally instead of re-reading the transcript.',
+    },
+    {
+        operationId: 'searchSharedAssistantConversations',
+        guidance:
+            'Searches shared titles and committed messages within your live scope. Each result carries its scope and a stable message anchor.',
+    },
+    {
+        operationId: 'listProjectSharedAssistantConversations',
+        guidance:
+            'The project-qualified list a project-restricted key uses. A conversation that also spans another project stays hidden.',
+    },
+    {
+        operationId: 'searchProjectSharedAssistantConversations',
+        guidance: 'The project-qualified search a project-restricted key uses.',
+    },
+    {
+        operationId: 'listSharedAssistantMentionCandidates',
+        guidance:
+            'Lists the people you may mention. Only a server reference resolves to a person; a name in text carries no identity.',
+    },
+    {
+        operationId: 'listSharedAssistantMentions',
+        guidance:
+            'Reads your in-app mention notices with the unread count. Notices for a revoked or detached conversation never appear.',
+    },
+    {
+        operationId: 'createSharedAssistantConversation',
+        confirm: true,
+        guidance:
+            'Starts an empty shared history. The audience is fixed at creation and only shrinks, so name the project set deliberately.',
+    },
+    {
+        operationId: 'sendSharedAssistantMessage',
+        guidance:
+            'Reuse the same sendId for a retry and a different one for new content. A full queue answers retryable.',
+    },
+    {
+        operationId: 'updateSharedAssistantConversation',
+        confirm: true,
+        guidance:
+            'Renames, re-models or re-scopes. A scope change only narrows the audience and requires the current revision.',
+    },
+    { operationId: 'setSharedAssistantConversationState', confirm: true },
+    { operationId: 'joinSharedAssistantConversation' },
+    { operationId: 'leaveSharedAssistantConversation' },
+    { operationId: 'stopSharedAssistantTurn', confirm: true },
+    {
+        operationId: 'decideSharedAssistantEffect',
+        confirm: true,
+        destructive: true,
+        guidance:
+            'Approves or declines a parked effect of your own turn. A key needs conversation:approve; write or manage never implies it.',
+    },
+    {
+        operationId: 'deleteSharedAssistantConversation',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Permanently deletes an archived shared conversation, its search text and its notices.',
+    },
     {
         operationId: 'listAssistantMemoryCounts',
         guidance: 'Counts each member’s saved Assistant preferences; their text is never shown.',

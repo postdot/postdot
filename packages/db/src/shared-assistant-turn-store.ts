@@ -1,5 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 
+import { assistantPersonMentionIds } from '@postdot/core'
+
 import type { DatabaseHandle } from './client'
 import {
     createInstallationLabsSettingsStore,
@@ -11,10 +13,12 @@ import {
 } from './shared-assistant-admission'
 import { createSharedAssistantApprovalStore } from './shared-assistant-approval-store'
 import { createSharedAssistantConversationStore } from './shared-assistant-conversation-store'
+import { createSharedAssistantMentionStore } from './shared-assistant-mention-store'
 import {
     createSharedAssistantPrincipalResolver,
     type SharedAssistantPrincipal,
 } from './shared-assistant-principal'
+import { createSharedAssistantSearchStore } from './shared-assistant-search-store'
 
 type Status = 'queued' | 'running' | 'completed' | 'stopped' | 'failed' | 'review'
 
@@ -82,6 +86,8 @@ export function createSharedAssistantTurnStore(
     const labs = options.labs ?? createInstallationLabsSettingsStore(database)
     const conversations = createSharedAssistantConversationStore(database)
     const resolvePrincipal = createSharedAssistantPrincipalResolver(database)
+    const search = createSharedAssistantSearchStore(database)
+    const mentions = createSharedAssistantMentionStore(database, { now, labs })
     /** Stopping a turn also ends the cards it parked, so no decision outlives its effect. */
     const approvals = createSharedAssistantApprovalStore(database, { now })
 
@@ -237,13 +243,15 @@ export function createSharedAssistantTurnStore(
     }
 
     async function saveAnswer(run: Run, content: string, time: number) {
+        const messageId = crypto.randomUUID()
         await sql
             .statement(
                 `insert into assistant_shared_messages (conversation_id, position, role, id, content, created_at)
              values (?, ?, 'assistant', ?, ?, ?)
              on conflict (conversation_id, position, role) do update set content = excluded.content`
             )
-            .run(run.conversationId, run.position, crypto.randomUUID(), content, time)
+            .run(run.conversationId, run.position, messageId, content, time)
+        return messageId
     }
 
     function writeAnswer(run: Run, content: string, final: boolean) {
@@ -254,9 +262,17 @@ export function createSharedAssistantTurnStore(
             }
             if (final && (await activeEffect.get(run.conversationId))) return null
 
-            await saveAnswer(run, content, time)
+            const messageId = await saveAnswer(run, content, time)
             if (final) {
                 await setStatus.run('completed', time, run.conversationId, run.position)
+                // Only a committed answer is searchable; a partial stream never reaches the index.
+                await search.index({
+                    conversationId: run.conversationId,
+                    position: run.position,
+                    role: 'assistant',
+                    messageId,
+                    text: content,
+                })
             } else {
                 await sql
                     .statement(
@@ -362,6 +378,21 @@ export function createSharedAssistantTurnStore(
                      values (?, ?, 'user', ?, ?, ?)`
                     )
                     .run(id, position, messageId, content, time)
+                await search.index({
+                    conversationId: id,
+                    position,
+                    role: 'user',
+                    messageId,
+                    text: content,
+                })
+                await mentions.record({
+                    conversationId: id,
+                    position,
+                    messageId,
+                    senderUserId: actor.userId,
+                    recipientUserIds: assistantPersonMentionIds(content),
+                    now: time,
+                })
                 await updateActivity.run(time, id)
                 await conversations.join(actor, id, time)
                 return { kind: 'accepted', position, id: messageId, status: 'queued' } as const
@@ -381,13 +412,32 @@ export function createSharedAssistantTurnStore(
             ).map(row => row.id)
         },
 
-        claimNext(id: string) {
+        /**
+         * Claims the next runnable turn. `allowParked` names the one position a caller may claim
+         * while its approval card is pending: only effect admission passes it, because the model
+         * path must never resume a turn that is waiting for a person.
+         */
+        claimNext(id: string, options: { readonly allowParked?: number } = {}) {
             return sql.transaction(async () => {
                 await lockConversation.run(id)
                 const time = now()
                 const enabled = await labs.isEnabled(feature)
+                // A parked turn gave its lease back when its card was created, and it must not be
+                // re-claimed into the model path: the next step is a person's decision, not a new
+                // answer. An expired card stops blocking, so the turn can resume with a fresh call.
+                const parked = new Set(
+                    (
+                        await sql
+                            .statement<{ position: number }, [string, number]>(
+                                `select distinct position from assistant_shared_approvals
+                                 where conversation_id = ?1 and state = 'pending' and expires_at > ?2`
+                            )
+                            .all(id, time)
+                    ).map(row => row.position)
+                )
                 const ready: Turn[] = []
                 for (const turn of await pending.all(id)) {
+                    if (parked.has(turn.position) && turn.position !== options.allowParked) continue
                     if (enabled && (await reauthorize(turn, id, time))) ready.push(turn)
                     else await setStatus.run('stopped', time, id, turn.position)
                 }
@@ -540,6 +590,65 @@ export function createSharedAssistantTurnStore(
                 await approvals.expireTurn(id, position)
                 return true
             }, 'immediate')
+        },
+
+        /**
+         * The live turn status a reader may see: the running turn, the bounded queue, the cards
+         * waiting for their author and the durable event cursor to resume from.
+         */
+        status(principal: SharedAssistantPrincipal, id: string) {
+            return sql.transaction(async () => {
+                if (!(await labs.isEnabled(feature))) return null
+                if ((await readAudience(principal, id, now())) === null) return null
+                const active = await sql
+                    .statement<
+                        {
+                            position: number
+                            status: Status
+                            authorId: string | null
+                            authorName: string
+                        },
+                        [string]
+                    >(
+                        `select position, status, author_id as "authorId", author_name as "authorName"
+                         from assistant_shared_turns
+                         where conversation_id = ? and status in ('running', 'queued')
+                         order by position`
+                    )
+                    .all(id)
+                const running = active.find(turn => turn.status === 'running') ?? null
+                const cards = running === null ? [] : await approvals.pending(id, running.position)
+                const cursor = await sql
+                    .statement<{ sequence: number }, [string]>(
+                        'select event_sequence as sequence from assistant_shared_conversations where id = ?'
+                    )
+                    .get(id)
+                return {
+                    running:
+                        running === null
+                            ? null
+                            : {
+                                  position: running.position,
+                                  authorId: running.authorId,
+                                  authorName: running.authorName,
+                              },
+                    queued: active
+                        .filter(turn => turn.status === 'queued')
+                        .map(turn => ({
+                            position: turn.position,
+                            authorId: turn.authorId,
+                            authorName: turn.authorName,
+                        })),
+                    approvals: cards.map(card => ({
+                        position: running!.position,
+                        callId: card.callId,
+                        tool: card.tool,
+                        snapshot: card.snapshot,
+                        expiresAt: card.expiresAt,
+                    })),
+                    cursor: Number(cursor?.sequence ?? 0),
+                }
+            }, 'deferred')
         },
 
         history(principal: SharedAssistantPrincipal, id: string, afterPosition = 0) {

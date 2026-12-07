@@ -2,6 +2,7 @@ import { Command } from 'commander'
 
 import manifest from '../../../integrations/cli/package.json'
 import { registerAdminCommands } from './admin-commands'
+import { registerAssistantConversationCommands } from './assistant-conversation-commands'
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
@@ -50,6 +51,7 @@ export function createProgram({
     registerConfigurationCommands(program)
     registerAdminCommands(program)
     registerAssistantMemoryCommands(program)
+    registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
     registerProjectOperations(program)
     registerProjectGuidelineCommands(program)

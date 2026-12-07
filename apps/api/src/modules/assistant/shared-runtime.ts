@@ -409,7 +409,11 @@ export function createSharedAssistantRuntime(options: {
             readonly position: number
             readonly callId: string
         }): Promise<SharedEffectOutcome> {
-            const claimed = await options.turns.claimNext(input.conversationId)
+            // The card's own turn is the one claim a pending approval may take: it runs the
+            // pinned effect, never the model.
+            const claimed = await options.turns.claimNext(input.conversationId, {
+                allowParked: input.position,
+            })
             if (claimed === null || claimed.run.position !== input.position) return { kind: 'gone' }
             const { run } = claimed
             const principal = principalOf(claimed.author)

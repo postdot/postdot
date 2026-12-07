@@ -70,6 +70,8 @@ describe('database migrations', () => {
                     'assistant_channel_instructions',
                     'assistant_due_runs',
                     'assistant_browser_profiles',
+                    'assistant_shared_search_messages',
+                    'assistant_shared_mentions',
                 ])
             )
             expect(
