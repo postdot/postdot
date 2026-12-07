@@ -49,8 +49,9 @@ export async function guardRequestBody(context: { request: Request }) {
     )
 }
 
+/** Reads a bounded body from a request or a response, such as a sidecar's answer. */
 export async function readBoundedRequestBytes(
-    request: Pick<Request, 'headers' | 'body'>,
+    request: Request | Response,
     maxBytes: number
 ): Promise<
     | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }

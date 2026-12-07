@@ -12,11 +12,15 @@ import { openTestDatabase } from '@postdot/db/testing'
 import { Elysia } from 'elysia'
 
 import { createApp } from '../../app'
+import type { BrowserReadiness } from '../assistant/browser-readiness'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { isLabsFeatureEnabled, labsFeatureDisabledError, requireLabsFeature } from './gate'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'labs-settings-test-secret-0123456789abcdef'
+
+/** The sidecar credential a readiness answer must never carry back to Studio. */
+const sidecarToken = 'sidecar-readiness-test-token-0123456789'
 
 const fixtureFeatures: readonly LabsFeatureDefinition[] = [
     {
@@ -53,6 +57,13 @@ async function signUp(
     )
     expect(response.status).toBe(200)
     return extractCookie(response)
+}
+
+async function readLabsPayload(response: Response) {
+    expect(response.status).toBe(200)
+    const text = await response.text()
+    expect(text).not.toContain(sidecarToken)
+    return JSON.parse(text) as { browserReadiness: BrowserReadiness }
 }
 
 async function setupApp(
@@ -116,21 +127,29 @@ async function setupApp(
 
 describe('Labs settings API, authorization, and gate helper', () => {
     test.each([
-        { state: 'not_configured', status: 0, lastError: null },
-        { state: 'connected', status: 400, lastError: null },
+        { state: 'not_configured', status: 0, lastError: null, error: null },
+        { state: 'connected', status: 400, lastError: null, error: null },
+        {
+            state: 'unreachable',
+            status: 400,
+            lastError: { code: 'invalid_response' },
+            // A service that echoes the credential must not leak it through the payload.
+            error: `Bearer ${sidecarToken} is not a validation response`,
+        },
         {
             state: 'unreachable',
             status: 401,
             lastError: { code: 'token_rejected' },
+            error: null,
         },
         {
             state: 'unreachable',
             status: 503,
             lastError: { code: 'http_error', httpStatus: 503 },
+            error: null,
         },
     ])('reports browser readiness as $state (sidecar status $status)', async fixture => {
         const opened = await openTestDatabase()
-        const token = 'sidecar-readiness-test-token-0123456789'
         const sidecar =
             fixture.status === 0
                 ? undefined
@@ -141,35 +160,94 @@ describe('Labs settings API, authorization, and gate helper', () => {
                           if (
                               request.method !== 'POST' ||
                               new URL(request.url).pathname !== '/command' ||
-                              request.headers.get('authorization') !== `Bearer ${token}`
+                              request.headers.get('authorization') !== `Bearer ${sidecarToken}`
                           )
                               return new Response(null, { status: 404 })
                           return Response.json(
-                              { error: 'Invalid browser session' },
+                              { error: fixture.error ?? 'Invalid browser session' },
                               { status: fixture.status }
                           )
                       },
                   })
         try {
             const { app, adminCookie } = await setupApp(opened.database, {
-                browserService: sidecar && { origin: sidecar.url.origin, token },
+                browserService: sidecar && { origin: sidecar.url.origin, token: sidecarToken },
             })
-            const response = await app.handle(
-                new Request(`${baseURL}/api/settings/labs`, { headers: { cookie: adminCookie } })
+            const payload = await readLabsPayload(
+                await app.handle(
+                    new Request(`${baseURL}/api/settings/labs`, {
+                        headers: { cookie: adminCookie },
+                    })
+                )
             )
-            expect(response.status).toBe(200)
-            expect(await response.json()).toMatchObject({
-                browserReadiness: {
-                    state: fixture.state,
-                    lastError:
-                        fixture.lastError === null
-                            ? null
-                            : { ...fixture.lastError, message: expect.any(String) },
-                    setupUrl: expect.stringContaining('#assistant-browser-sidecar-labs'),
-                },
+            expect(payload.browserReadiness).toMatchObject({
+                state: fixture.state,
+                lastError:
+                    fixture.lastError === null
+                        ? null
+                        : { ...fixture.lastError, message: expect.any(String) },
+                setupUrl: expect.stringContaining('#assistant-browser-sidecar-labs'),
             })
         } finally {
             await sidecar?.stop(true)
+            await opened.close()
+        }
+    })
+
+    test('reports a browser service that does not answer within the probe timeout', async () => {
+        const opened = await openTestDatabase()
+        // Accepts the request and never answers, so the probe's own two seconds decide.
+        const sidecar = Bun.serve({
+            hostname: '127.0.0.1',
+            port: 0,
+            fetch: () => new Promise<Response>(() => {}),
+        })
+        try {
+            const { app, adminCookie } = await setupApp(opened.database, {
+                browserService: { origin: sidecar.url.origin, token: sidecarToken },
+            })
+            const payload = await readLabsPayload(
+                await app.handle(
+                    new Request(`${baseURL}/api/settings/labs`, {
+                        headers: { cookie: adminCookie },
+                    })
+                )
+            )
+            expect(payload.browserReadiness).toMatchObject({
+                state: 'unreachable',
+                lastError: { code: 'timeout' },
+            })
+        } finally {
+            await sidecar.stop(true)
+            await opened.close()
+        }
+    }, 15_000)
+
+    test('reports a browser service that refuses the connection', async () => {
+        const opened = await openTestDatabase()
+        const sidecar = Bun.serve({
+            hostname: '127.0.0.1',
+            port: 0,
+            fetch: () => new Response(null),
+        })
+        const origin = sidecar.url.origin
+        await sidecar.stop(true)
+        try {
+            const { app, adminCookie } = await setupApp(opened.database, {
+                browserService: { origin, token: sidecarToken },
+            })
+            const payload = await readLabsPayload(
+                await app.handle(
+                    new Request(`${baseURL}/api/settings/labs`, {
+                        headers: { cookie: adminCookie },
+                    })
+                )
+            )
+            expect(payload.browserReadiness).toMatchObject({
+                state: 'unreachable',
+                lastError: { code: 'connection_failed' },
+            })
+        } finally {
             await opened.close()
         }
     })

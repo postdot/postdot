@@ -573,4 +573,76 @@ describe('assistant-browser Labs gate', () => {
             await closeTestDatabase(database)
         }
     })
+
+    test('claims no scheduled browser run while the service is unreachable', async () => {
+        const { database } = await openTestDatabase()
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-due-readiness-'))
+        const labs = createInstallationLabsSettingsStore(database)
+        const claims: string[] = []
+        let readiness: 'unreachable' | 'connected' = 'unreachable'
+        const event: AssistantDueEvent = {
+            eventId: 'evt-readiness',
+            projectId: 'proj-1',
+            channelId: 'chan-1',
+            publicationId: 'pub-1',
+            targetRevisionId: 'rev-1',
+            userId: 'user-1',
+            instruction: 'Publish on blog',
+            browserProfile: 'my-blog',
+            updatedAt: 100,
+            createdByApiKeyId: null,
+            autonomyMode: 'confirm',
+            allowedDomains: [],
+        }
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    defaultConnectionId: 'local',
+                    defaultModel: 'fixture',
+                    connections: [],
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            conversations: createAssistantConversationStore(database),
+            directory,
+            origin: 'http://localhost',
+            credentials: {
+                ensure: async () => 'test-access',
+                stored: async () => 'test-access',
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            browser: async () => ({}),
+            browserEnabled: () => isLabsFeatureEnabled(labs, 'assistant-browser'),
+            browserReadiness: async () => ({
+                state: readiness,
+                label: '',
+                lastError: null,
+                setupUrl: '',
+            }),
+            due: {
+                claim: async (item: AssistantDueEvent) => {
+                    claims.push(item.eventId)
+                    return false
+                },
+            } as never,
+            dispatch: async () => new Response(null, { status: 404 }),
+        })
+
+        try {
+            // The gate under test is readiness, not the Labs switch: enable the feature first.
+            await labs.write([{ id: 'assistant-browser', enabled: true }])
+            await runtime.wake(event)
+            expect(claims).toEqual([])
+
+            readiness = 'connected'
+            await runtime.wake(event)
+            expect(claims).toEqual([event.eventId])
+        } finally {
+            await runtime.close()
+            await rm(directory, { recursive: true, force: true })
+            await closeTestDatabase(database)
+        }
+    })
 })

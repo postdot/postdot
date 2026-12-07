@@ -2407,6 +2407,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 !options.due ||
                 !options.browser ||
                 !(await (options.browserEnabled?.() ?? true)) ||
+                // A due run needs the same reachable browser as a conversation: claiming
+                // it during an outage opens a conversation that can never publish.
+                (options.browserReadiness !== undefined &&
+                    (await options.browserReadiness()).state !== 'connected') ||
                 !options.settings.current()
             )
                 return
