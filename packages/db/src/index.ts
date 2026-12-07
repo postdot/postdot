@@ -677,4 +677,20 @@ export {
 } from './shared-assistant-conversation-store'
 
 export type { SharedAssistantPrincipal } from './shared-assistant-principal'
-export { createSharedAssistantTurnStore } from './shared-assistant-turn-store'
+export {
+    createSharedAssistantTurnStore,
+    type SharedAssistantTurnStore,
+} from './shared-assistant-turn-store'
+export {
+    createSharedAssistantApprovalStore,
+    sharedApprovalLifetimeMs,
+    type SharedApprovalRefusal,
+    type SharedApprovalState,
+    type SharedAssistantApprovalStore,
+} from './shared-assistant-approval-store'
+export {
+    createSharedProjectMemoryStore,
+    type SharedProjectMemoryStore,
+    type SharedRuleExtraction,
+    type SharedRuleSkip,
+} from './shared-assistant-memory-store'

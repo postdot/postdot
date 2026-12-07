@@ -116,16 +116,21 @@ export function looksLikeAssistantMemoryCredential(value: string): boolean {
 
 export type AssistantMemoryStatementProblem = 'empty' | 'too_long' | 'credential'
 
-/** Normalizes a statement and reports why it cannot be stored, if it cannot. */
+/**
+ * Normalizes a statement and reports why it cannot be stored, if it cannot.
+ *
+ * `maxLength` defaults to the personal-memory limit. A project guideline passes its own, larger
+ * one (ADR-106 §11a), so the two lengths stay separate definitions instead of drifting apart.
+ */
 export function checkAssistantMemoryStatement(
-    value: string
+    value: string,
+    maxLength: number = assistantMemoryStatementMaxLength
 ):
     | { readonly ok: true; readonly statement: string }
     | { readonly ok: false; readonly problem: AssistantMemoryStatementProblem } {
     const statement = normalizeAssistantMemoryText(value)
     if (statement.length === 0) return { ok: false, problem: 'empty' }
-    if ([...statement].length > assistantMemoryStatementMaxLength)
-        return { ok: false, problem: 'too_long' }
+    if ([...statement].length > maxLength) return { ok: false, problem: 'too_long' }
     if (looksLikeAssistantMemoryCredential(statement)) return { ok: false, problem: 'credential' }
     return { ok: true, statement }
 }

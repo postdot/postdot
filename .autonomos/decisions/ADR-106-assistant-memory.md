@@ -2,12 +2,13 @@
 
 # ADR-106: Assistant memory of a person's preferences
 
-- Status: accepted (owner decisions of 2026-11-30)
+- Status: accepted (owner decisions of 2026-11-30); amended for shared conversations on
+  2026-12-07 by [SPEC-021](../specs/SPEC-021-shared-assistant-conversations.md)
 - Scope: Assistant prompt and tools (`apps/api/src/modules/assistant`), a new memory store in
   `packages/db`, Studio Preferences and Assistant settings, API, MCP and CLI
 - Provenance: owner request, 2026-11-30; [research](../reviews/assistant-memory-research.md);
   [ISSUE-242](../ISSUES.md#issue-242-assistant-memory-of-preferences); task AI-748; tasks
-  AI-761, AI-762 and AI-763
+  AI-761, AI-762 and AI-763; shared-conversation amendment, owner decisions of 2026-12-07
 - Related decisions: [ADR-104](ADR-104-assistant-in-studio.md),
   [ADR-105](ADR-105-assistant-scope-and-prompt-injection-defence.md),
   [ADR-096](ADR-096-mcp-operator-surface.md), [ADR-103](ADR-103-studio-experience-principles.md)
@@ -297,16 +298,19 @@ that the entry derives from.
    to a message the person typed (checked server-side by id), rendered from a pinned snapshot
    that shows the exact stored text, committed only by the person's click on that card, and
    re-verified at execution.
-2. Memory is private to one person. The only shared object, project guidelines, changes only
-   through people who manage the project (by editing or by confirming a card), so one member
-   cannot poison another's Assistant.
+2. Memory is private to one person. The only shared object, project guidelines, changes
+   through people who manage the project, by editing or confirming a card, and, in a shared
+   conversation, through the bounded extraction of section 11a. No member can write another
+   member's personal memory, and a shared turn never reads one.
 3. Statements are normalized, length-limited, stripped of envelope tags, checked for credentials,
    and URLs show their host on the card.
 4. Injected memory sits after core rules inside its own escaped delimiters with an explicit
    authority rule: style and content only, never permission.
 5. Every entry is visible, editable and deletable in Studio with its source and basis.
-6. No background extraction and no guard model; an optional guard model from ADR-105 phase 2
-   may later screen proposals.
+6. No background extraction into personal memory and no guard model; an optional guard
+   model from ADR-105 phase 2 may later screen proposals. Project guidelines are the exception
+   of section 11a: a shared turn records one project rule from its author's own committed
+   message, with visible provenance and a manager revert path, and never into memory.
 
 ### 10. Studio, API, MCP and CLI
 
@@ -381,6 +385,51 @@ every member and agent working on the project.
   memory: style and content only, never permission.
 - **Audit.** Each change records who, when, which source and which entry, joining the ISSUE-240
   audit trail when it ships.
+
+### 11a. Project guidelines in shared conversations (SPEC-021 amendment)
+
+A shared Assistant conversation has a whole project for an audience, so the project's guidelines
+also have to keep up with what collaborators say. This section amends sections 9 and 11 for
+shared conversations only. Personal memory keeps every rule above, and a shared turn reads none
+of it.
+
+- **One bounded extraction step.** When a shared turn is admitted, server code reads the
+  author's own committed message and records at most one rule for the project's content. It is
+  not a tool: the model cannot call it, cannot name a different source and cannot see its
+  result. No card is involved, because the write only adds a style or content rule with visible
+  provenance, and a manager can revert it in place.
+- **Source.** The lookup is by stored message id, and the row must be that conversation's user
+  message from the turn's author, who must still be a member of the project. Tool results,
+  imported text, provider output, an Assistant reply, another conversation and a name or
+  mention in text are never a source. A shared transcript stores no tool result at all, so the
+  extraction path cannot reach one.
+- **What it stores.** `project_guidelines` carries the row, with `source` `assistant`,
+  `source_ref` and `source_conversation_id` the conversation, `basis_message_id` the author's
+  message, `basis` its bounded excerpt, `created_by` the author and `updated_by` the person who
+  last changed it. The conversation link is `on delete set null`, so a retained rule never
+  names a deleted conversation; the message id and excerpt stay, as section 8 already allows
+  for personal memory.
+- **Checks.** The statement passes section 4: NFKC and the ADR-105 normalization, envelope tags
+  escaped, line breaks collapsed, 1 to 300 characters, the credential check, and the language
+  of the project. Categories outside style and content are refused in code: no health,
+  religion, politics, sexuality, union membership or similar, no credential, and no mention or
+  reference token as the rule itself.
+- **Duplicates.** A repeated rule replaces the entry it supersedes in the same transaction:
+  the same topic and channel set above the section 4 similarity threshold, or the single-value
+  topics of section 3. The replacement keeps `created_by` and raises `revision`.
+- **Budget.** Section 11's defaults apply, 30 entries and 2,400 injected characters per
+  project, with the same administrator ranges. When the project is full the step writes nothing
+  and the turn continues; it never fails an answer and never compacts silently.
+- **Who changes it.** Anyone who manages the project edits, supersedes or deletes any entry in
+  the ordinary guidelines editor, including another collaborator's, and the record keeps
+  `updated_by` and `updated_at`. Every member reads the entries. An entry from an extraction is
+  an ordinary row, so the existing revision check, Undo and cascade behavior apply unchanged.
+- **What reaches a request.** A channel conversation gets the project's general rules and its
+  own channel's rules, and no other channel's metadata. A project conversation gets the general
+  rules, and channel rules only for a channel the current request makes eligible. A
+  cross-project conversation gets each project's general rules, and no channel rules. Section 6
+  keeps the order and precedence, and the envelope keeps its authority rule: guidelines are
+  style and content data and never permission, an approval, a project or a disclosure.
 
 ### 12. Phases
 

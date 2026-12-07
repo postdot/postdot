@@ -62,6 +62,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0045_shared_assistant_conversations',
                     '0046_shared_assistant_turns',
                     '0047_assistant_due_run_recovery',
+                    '0048_shared_assistant_approvals',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

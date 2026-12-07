@@ -42,6 +42,7 @@ type Changes = {
     channelIds?: string[] | null
     source: AssistantMemorySource
     sourceRef?: string | null
+    sourceConversationId?: string | null
     basisMessageId?: string
     basis?: string
 }
@@ -55,6 +56,7 @@ export function publicGuideline({
     basis: _basis,
     basisMessageId: _basisMessageId,
     sourceRef: _sourceRef,
+    sourceConversationId: _sourceConversationId,
     ...entry
 }: ProjectGuideline) {
     return entry
@@ -187,6 +189,7 @@ export function createProjectGuidelineService({
                     channelIds,
                     source: input.source,
                     sourceRef: input.sourceRef ?? null,
+                    sourceConversationId: input.sourceConversationId ?? null,
                     basisMessageId: input.basisMessageId ?? null,
                     basis: input.basis ?? null,
                     createdBy: current?.createdBy ?? (current ? null : userId),

@@ -37,6 +37,8 @@ export * from './assistant-approval'
 export * from './assistant-memory'
 
 export * from './project-guidelines'
+export * from './shared-assistant-context'
+export * from './shared-assistant-instructions'
 export {
     readRemoteEditResponse,
     type RemoteEditContent,

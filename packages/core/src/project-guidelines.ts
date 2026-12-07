@@ -1,9 +1,23 @@
-import { assistantMemoryTopics, type AssistantMemorySource } from './assistant-memory'
+import {
+    assistantMemoryTopics,
+    checkAssistantMemoryStatement,
+    type AssistantMemorySource,
+} from './assistant-memory'
 
 export const projectGuidelineTopics = [...assistantMemoryTopics, 'emoji', 'vocabulary'] as const
 export type ProjectGuidelineTopic = (typeof projectGuidelineTopics)[number]
 
 export const projectGuidelineMaxLength = 300
+
+/**
+ * The ADR-106 §11a statement rules of a project guideline: 1 to 300 characters, no credential.
+ * A guideline is longer than a personal memory, so it carries its own limit rather than reusing
+ * the personal one.
+ */
+export function checkProjectGuidelineStatement(value: string) {
+    return checkAssistantMemoryStatement(value, projectGuidelineMaxLength)
+}
+
 export const defaultProjectGuidelineLimits = { maxEntries: 30, maxCharacters: 2400 }
 export const projectGuidelineLimitRanges = {
     maxEntries: { minimum: 5, maximum: 50 },
@@ -18,6 +32,8 @@ export interface ProjectGuideline {
     readonly channelIds: string[] | null
     readonly source: AssistantMemorySource
     readonly sourceRef: string | null
+    /** The shared conversation the rule came from, while that conversation exists. */
+    readonly sourceConversationId: string | null
     readonly basisMessageId: string | null
     readonly basis: string | null
     readonly createdBy: string | null
