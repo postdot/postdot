@@ -1,5 +1,7 @@
 import { expect, it } from 'bun:test'
 
+import type { SharedAssistantExcludedToolGroup } from '@postdot/core'
+
 import {
     authorizeSharedTool,
     filterSharedToolResult,
@@ -21,6 +23,7 @@ function scope(overrides: Partial<SharedToolScope> = {}): SharedToolScope {
         conversationId: 'conversation-1',
         scope: { kind: 'project', projectId: 'project-a' },
         projectIds: ['project-a'],
+        editableProjects: ['project-a'],
         channelId: null,
         projects,
         ...overrides,
@@ -35,6 +38,15 @@ it('offers no browser, web, event or personal memory tool to a shared turn', () 
     for (const name of sharedExcludedToolNames) expect(sharedToolAvailable(name)).toBe(false)
     expect(sharedToolAvailable('create_draft')).toBe(true)
     expect(sharedToolSpecs().every(spec => !spec.name.startsWith('browser_'))).toBe(true)
+
+    // One probe per group the shared core list excludes: a group added there fails this test
+    // until it is enforced here, so the list cannot drift from what the module actually refuses.
+    const probes: Record<SharedAssistantExcludedToolGroup, string> = {
+        browser: 'browser_open',
+        web: 'web_search',
+        memory: 'remember',
+    }
+    for (const name of Object.values(probes)) expect(sharedToolAvailable(name)).toBe(false)
 })
 
 it('refuses a project outside the conversation set, by id or by name', () => {
@@ -56,6 +68,7 @@ it('requires an explicit project in a cross-project conversation', () => {
     const cross = scope({
         scope: { kind: 'cross_project', projectIds: ['project-a', 'project-b'] },
         projectIds: ['project-a', 'project-b'],
+        editableProjects: ['project-a', 'project-b'],
     })
     expect(authorizeSharedTool('create_draft', { title: 'Post' }, cross)).toMatchObject({
         ok: false,
@@ -125,7 +138,7 @@ it('drops a mixed result that names a project or channel outside the audience', 
         scope: { kind: 'channel', projectId: 'project-a', channelId: 'channel-a' },
         channelId: 'channel-a',
     })
-    const { value, dropped } = filterSharedToolResult(
+    const checked = filterSharedToolResult(
         {
             publications: [
                 { id: 'inside', projectId: 'project-a', channelId: 'channel-a' },
@@ -135,8 +148,65 @@ it('drops a mixed result that names a project or channel outside the audience', 
         },
         channel
     )
-    expect(dropped).toBe(2)
+    expect(checked).toMatchObject({ kind: 'shown', dropped: 2 })
+    if (checked.kind !== 'shown') return
+    const value = checked.value as { publications: { id: string }[] }
     expect(value.publications.map(entry => entry.id)).toEqual(['inside'])
+})
+
+it('withholds a result that is itself foreign or carries no structure to check', () => {
+    // The single object a result may be is tested too: it is the root, and no parent names it.
+    expect(
+        filterSharedToolResult(
+            { id: 'post-9', projectId: 'project-c', channelId: 'channel-c' },
+            scope()
+        )
+    ).toEqual({ kind: 'withheld', reason: 'foreign_root', dropped: 1 })
+
+    // Plain text names no project and no channel, so nothing proves it belongs to this audience.
+    expect(filterSharedToolResult('post-9 belongs to Elsewhere', scope())).toEqual({
+        kind: 'withheld',
+        reason: 'unstructured',
+        dropped: 0,
+    })
+    expect(filterSharedToolResult(undefined, scope())).toEqual({
+        kind: 'withheld',
+        reason: 'unstructured',
+        dropped: 0,
+    })
+
+    // A root array is a structure: its entries are checked one by one.
+    expect(
+        filterSharedToolResult(
+            [
+                { id: 'inside', projectId: 'project-a' },
+                { id: 'other', projectId: 'project-c' },
+            ],
+            scope()
+        )
+    ).toMatchObject({ kind: 'shown', dropped: 1 })
+})
+
+it('refuses an effect in a project its author only reads', () => {
+    const cross = scope({
+        scope: { kind: 'cross_project', projectIds: ['project-a', 'project-b'] },
+        projectIds: ['project-a', 'project-b'],
+        editableProjects: ['project-a'],
+    })
+    // Editing one project of the conversation and reading the other is ordinary, so the effect
+    // follows the author's role in the project it lands in.
+    expect(
+        authorizeSharedTool('cancel_post', { project: 'Launch', post: 'post-1' }, cross)
+    ).toMatchObject({ ok: true, projectId: 'project-a' })
+    expect(
+        authorizeSharedTool('cancel_post', { project: 'Docs', post: 'post-2' }, cross)
+    ).toMatchObject({ ok: false, reason: 'read_only' })
+
+    // Reading the project the author only reads stays available.
+    expect(authorizeSharedTool('list_publications', { project: 'Docs' }, cross)).toMatchObject({
+        ok: true,
+        projectId: 'project-b',
+    })
 })
 
 it('stays outside the tool list but keeps its refusals in the shared voice', () => {

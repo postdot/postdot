@@ -183,6 +183,7 @@ async function openFixture() {
                     model: live.model,
                     scope: live.scope,
                     scopeHistory: live.scopeHistory.map(entry => entry.scope),
+                    editableProjects: live.editableProjects,
                 }
             },
             projects: async ids => {
@@ -197,6 +198,7 @@ async function openFixture() {
                 })
             },
             channels: async () => [],
+            targetRevision: async () => null,
             execute: async call => {
                 executed.push(call)
                 return options.execute === undefined
@@ -424,6 +426,92 @@ it('filters a mixed read result before the model sees it', async () => {
     }
 })
 
+it('withholds a tool result that is itself foreign or carries no structure to check', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'read_publication',
+                            arguments: { project: 'Launch', publication: 'post-9' },
+                        },
+                        { callId: 'call-2', name: 'list_projects', arguments: {} },
+                    ],
+                },
+                { text: 'Neither result belongs here.' },
+            ],
+            execute: async call =>
+                call.name === 'read_publication'
+                    ? {
+                          text: 'post-9 of Elsewhere',
+                          details: { id: 'post-9', projectId: 'project-c', title: 'Elsewhere' },
+                      }
+                    : { text: 'Launch (project-a)' },
+        })
+        await admit(fixture, conversationId, owner, 'What is waiting in the other project?')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        const followUp = fixture.requests[1]!.messages.map(message => message.content).join('\n')
+        // The foreign root object is refused rather than passed through, and the plain-text
+        // result is refused because nothing about it can be checked against the audience.
+        expect(followUp).toContain('outside this conversation')
+        expect(followUp).toContain('not structured data')
+        expect(followUp).not.toContain('post-9')
+        expect(followUp).not.toContain('Elsewhere')
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('refuses an effect in a project its author only reads, and parks nothing', async () => {
+    const fixture = await openFixture()
+    try {
+        // The same person edits project-a and only reads project-b, in one conversation.
+        await fixture.access.grantProjectUserAccess({
+            projectId: 'project-b',
+            userId: editor.userId,
+            role: 'viewer',
+        })
+        const conversationId = await fixture.conversation({
+            kind: 'cross_project',
+            projectIds: ['project-a', 'project-b'],
+        })
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'cancel_post',
+                            arguments: { project: 'Docs', post: 'post-2' },
+                        },
+                    ],
+                },
+                { text: 'I can change the launch project only.' },
+            ],
+        })
+        await admit(fixture, conversationId, editor, 'Cancel the docs post.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        // Nothing is parked, so no card can ever be approved for that project.
+        expect(await fixture.approvals.pending(conversationId, 1)).toEqual([])
+        expect(fixture.executed).toEqual([])
+        const followUp = fixture.requests[1]!.messages.map(message => message.content).join('\n')
+        expect(followUp).toContain('you can read that project but not change it')
+    } finally {
+        await fixture.close()
+    }
+})
+
 it('resumes a parked approval across a restart and admits it once', async () => {
     const fixture = await openFixture()
     try {
@@ -466,6 +554,47 @@ it('resumes a parked approval across a restart and admits it once', async () => 
         ).toMatchObject({ kind: 'admitted', tool: 'cancel_post' })
         expect(
             await successor.executeApproved({ conversationId, position: 1, callId: 'call-1' })
+        ).toEqual({ kind: 'gone' })
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('admits an approved effect at once, without waiting for the turn lease', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'cancel_post',
+                            arguments: { project: 'Launch', post: 'post-1' },
+                        },
+                    ],
+                },
+            ],
+        })
+        await admit(fixture, conversationId, owner, 'Cancel the launch post.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'awaiting_approval' })
+
+        // The clock never moves. Parking gave the lease back, so the author's own decision can
+        // run the effect now instead of waiting out a lease nobody holds.
+        expect(await runtime.decide(owner, conversationId, 1, 'call-1', true)).toMatchObject({
+            kind: 'decided',
+            allow: true,
+        })
+        expect(
+            await runtime.executeApproved({ conversationId, position: 1, callId: 'call-1' })
+        ).toMatchObject({ kind: 'admitted', tool: 'cancel_post' })
+        expect(
+            await runtime.executeApproved({ conversationId, position: 1, callId: 'call-1' })
         ).toEqual({ kind: 'gone' })
     } finally {
         await fixture.close()

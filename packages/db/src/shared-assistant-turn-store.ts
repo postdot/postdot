@@ -6,9 +6,11 @@ import {
     type InstallationLabsSettingsStore,
 } from './installation-labs-settings-store'
 import {
-    createSharedAssistantConversationStore,
-    type SharedAssistantActor,
-} from './shared-assistant-conversation-store'
+    readSharedAdmissionCeiling,
+    type SharedAdmissionCeiling,
+} from './shared-assistant-admission'
+import { createSharedAssistantApprovalStore } from './shared-assistant-approval-store'
+import { createSharedAssistantConversationStore } from './shared-assistant-conversation-store'
 import {
     createSharedAssistantPrincipalResolver,
     type SharedAssistantPrincipal,
@@ -24,11 +26,6 @@ type Turn = {
     status: Status
     runToken: string | null
     leaseUntil: number | null
-}
-
-type AdmissionCeiling = {
-    projectIds: readonly string[]
-    key?: SharedAssistantActor['key']
 }
 
 type Event = {
@@ -85,6 +82,8 @@ export function createSharedAssistantTurnStore(
     const labs = options.labs ?? createInstallationLabsSettingsStore(database)
     const conversations = createSharedAssistantConversationStore(database)
     const resolvePrincipal = createSharedAssistantPrincipalResolver(database)
+    /** Stopping a turn also ends the cards it parked, so no decision outlives its effect. */
+    const approvals = createSharedAssistantApprovalStore(database, { now })
 
     // Take the same write fence as lifecycle changes before deciding queue or run state.
     const lockConversation = sql.statement(
@@ -178,7 +177,13 @@ export function createSharedAssistantTurnStore(
         }
         if (!live.permissions.write) return false
 
-        const ceiling = JSON.parse(turn.admissionCeiling) as AdmissionCeiling
+        const ceiling = readSharedAdmissionCeiling(turn.admissionCeiling)
+        // An unreadable ceiling grants nothing: the turn cannot run under a ceiling nobody can
+        // read, and refusing here is the same answer as losing the access it encoded.
+        if (ceiling === null) return false
+        // A turn of a cross-project conversation may still have work left in one project, so this
+        // check only needs an overlap. The effect's own project is checked where the effect is
+        // admitted, because an editor of one project is a viewer of the other.
         if (
             live.scope.kind !== 'private' &&
             intersect(live.editableProjects, ceiling.projectIds).length === 0
@@ -330,7 +335,7 @@ export function createSharedAssistantTurnStore(
                     .get(id)
                 const position = (last?.position ?? 0) + 1
                 const messageId = crypto.randomUUID()
-                const ceiling: AdmissionCeiling = {
+                const ceiling: SharedAdmissionCeiling = {
                     projectIds: conversation.editableProjects,
                     key: actor.key,
                 }
@@ -530,6 +535,9 @@ export function createSharedAssistantTurnStore(
                     return false
                 }
                 await setStatus.run('stopped', time, id, position)
+                // A stopped turn must not leave a decidable card behind: the effect it pinned has
+                // no turn left to run in, so every pending card of this turn expires with it.
+                await approvals.expireTurn(id, position)
                 return true
             }, 'immediate')
         },

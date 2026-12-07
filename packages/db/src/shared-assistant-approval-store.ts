@@ -1,4 +1,5 @@
 import type { DatabaseHandle } from './client'
+import { readSharedAdmissionCeiling } from './shared-assistant-admission'
 import {
     createSharedAssistantConversationStore,
     type SharedAssistantActor,
@@ -110,6 +111,10 @@ export function createSharedAssistantApprovalStore(
         `update assistant_shared_approvals set state = 'expired', decided_at = ?1
          where state = 'pending' and expires_at <= ?1`
     )
+    const releaseLease = sql.statement(
+        `update assistant_shared_turns set lease_until = ?, updated_at = ?
+         where conversation_id = ? and position = ? and status = 'running' and run_token = ?`
+    )
 
     async function turnAuthor(
         actor: SharedAssistantActor,
@@ -129,7 +134,12 @@ export function createSharedAssistantApprovalStore(
          * existing card instead of creating a second one.
          */
         request(
-            run: { readonly conversationId: string; readonly position: number },
+            run: {
+                readonly conversationId: string
+                readonly position: number
+                /** The run that parks the card; only it can give its lease back. */
+                readonly token: string
+            },
             input: {
                 readonly callId: string
                 readonly tool: string
@@ -167,6 +177,11 @@ export function createSharedAssistantApprovalStore(
                 // A decided, expired or consumed card is never reused: a fresh request needs a
                 // fresh call id, so a stale approval cannot come back to life.
                 if (row === null || row.state !== 'pending') return null
+                // Parking ends the run. The turn gives its lease back rather than holding it for
+                // the rest of its window, so the author's own decision can execute the effect at
+                // once instead of waiting for the lease to lapse. The token keeps that to the run
+                // that parked the card, and still fences everything it writes afterwards.
+                await releaseLease.run(time, time, run.conversationId, run.position, run.token)
                 return {
                     callId: row.callId,
                     state: 'pending' as const,
@@ -241,6 +256,8 @@ export function createSharedAssistantApprovalStore(
                 readonly callId: string
                 readonly targetKey: string
                 readonly targetRevision?: number | null
+                /** The one project the pinned effect belongs to. */
+                readonly projectId: string
             }
         ) {
             return sql.transaction(async () => {
@@ -265,12 +282,16 @@ export function createSharedAssistantApprovalStore(
                 if (live === null) return { kind: 'refused', reason: 'revoked' } as const
                 if (!live.permissions.write || !live.permissions.approve)
                     return { kind: 'refused', reason: 'no_capability' } as const
-                const ceiling = JSON.parse(turn.admissionCeiling) as {
-                    readonly projectIds: readonly string[]
-                }
+                const ceiling = readSharedAdmissionCeiling(turn.admissionCeiling)
+                if (ceiling === null) return { kind: 'refused', reason: 'no_capability' } as const
+                // The effect's own project has to be writable by its author. A cross-project
+                // conversation of two projects where the author edits one and only reads the
+                // other must refuse the effect on the second, so the overlap is checked per
+                // project and never once for the whole conversation.
                 if (
                     live.scope.kind !== 'private' &&
-                    !live.editableProjects.some(projectId => ceiling.projectIds.includes(projectId))
+                    (!live.editableProjects.includes(input.projectId) ||
+                        !ceiling.projectIds.includes(input.projectId))
                 )
                     return { kind: 'refused', reason: 'no_capability' } as const
 
@@ -295,12 +316,16 @@ export function createSharedAssistantApprovalStore(
                 if ((row.targetRevision ?? null) !== (input.targetRevision ?? null))
                     return { kind: 'refused', reason: 'stale' } as const
 
-                await sql
+                const consumed = await sql
                     .statement(
                         `update assistant_shared_approvals set state = 'consumed'
                          where conversation_id = ? and position = ? and call_id = ? and state = 'allowed'`
                     )
                     .run(run.conversationId, run.position, input.callId)
+                // Single use, enforced by the write itself: exactly one row moves from allowed to
+                // consumed. A second admission, or a card that changed under this transaction,
+                // finds nothing to consume and is gone.
+                if (consumed.changes !== 1) return { kind: 'gone' } as const
                 return {
                     kind: 'admitted',
                     snapshot: row.snapshot,

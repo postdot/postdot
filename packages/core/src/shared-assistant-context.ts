@@ -76,6 +76,25 @@ const envelopeTag = /<(?=\s*\/?\s*(?:untrusted|saved_preferences|project_guideli
 const nameSyntax = /[[\](){}<>\r\n\u2028\u2029]/gu
 
 /**
+ * Untrusted content that must reach the model intact, such as a project guideline's statement.
+ *
+ * It applies the same normalization and envelope defense as `escapeSharedDisplayName` without its
+ * display-name length cap, and it keeps the text readable instead of removing syntax: every `<`
+ * and `>` is escaped, so no field can open or close the envelope around it, and a long statement
+ * arrives whole instead of cut mid-sentence.
+ */
+export function escapeSharedContent(content: string): string {
+    return content
+        .normalize('NFKC')
+        .replace(invisibleOrControl, '')
+        .replace(/</gu, '&lt;')
+        .replace(/>/gu, '&gt;')
+        .replace(/\r\n|[\r\n\u2028\u2029]/gu, ' ')
+        .replace(/\s{2,}/gu, ' ')
+        .trim()
+}
+
+/**
  * A display name from a stored participant row is untrusted display data. It never grants identity
  * or authority: only the stored user id does, and the model is told so.
  */

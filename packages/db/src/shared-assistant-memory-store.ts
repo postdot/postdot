@@ -1,6 +1,6 @@
 import {
     assistantMemoryBasis,
-    checkAssistantMemoryStatement,
+    checkProjectGuidelineStatement,
     extractSharedProjectRule,
     supersededSharedRules,
     withinSharedGuidelineBudget,
@@ -17,6 +17,7 @@ export type SharedRuleSkip =
     | 'no_rule'
     | 'invalid_statement'
     | 'guidelines_full'
+    | 'already_extracted'
     | 'not_a_member'
     | 'not_the_author'
     | 'foreign_reference'
@@ -62,6 +63,12 @@ export function createSharedProjectMemoryStore(
          where m.conversation_id = ?1 and m.id = ?2 and m.role = 'user'`
     )
 
+    /** The entry a message already produced, whatever a manager has since made of it. */
+    const extractedFor = sql.statement<{ id: string }, [string, string]>(
+        `select id from project_guidelines
+         where source_conversation_id = ?1 and basis_message_id = ?2`
+    )
+
     /** The live role the author holds in the project, so a former member writes nothing. */
     async function authorRole(projectId: string, userId: string) {
         const memberships = await access.listProjectMembershipsForUser(userId)
@@ -79,7 +86,7 @@ export function createSharedProjectMemoryStore(
 
     /** The ADR-106 §4 statement rules, applied before any write. */
     function checkedRule(rule: SharedProjectRule): SharedProjectRule | 'invalid_statement' {
-        const statement = checkAssistantMemoryStatement(rule.statement)
+        const statement = checkProjectGuidelineStatement(rule.statement)
         if (!statement.ok) return 'invalid_statement'
         return { topic: rule.topic, statement: statement.statement }
     }
@@ -124,6 +131,13 @@ export function createSharedProjectMemoryStore(
                     : [...new Set(input.channelIds)].sort()
             const authorId = message.authorId
             const written = await guidelines.transaction(async () => {
+                // One message produces one entry, ever. A re-claimed turn re-reads the same
+                // message, and a manager may have edited or superseded the entry it produced, so
+                // the supersede check alone no longer recognizes it: the unique index would then
+                // reject a second row. Skip idempotently instead.
+                if ((await extractedFor.get(input.conversationId, input.messageId)) !== null)
+                    return { kind: 'skipped', reason: 'already_extracted' } as const
+
                 const existing = await guidelines.list(input.projectId)
                 const limits = await guidelines.limits()
                 const superseded = supersededSharedRules(existing, candidate, channelIds).at(-1)
@@ -131,7 +145,8 @@ export function createSharedProjectMemoryStore(
                 const total =
                     [...candidate.statement].length +
                     kept.reduce((sum, entry) => sum + [...entry.statement].length, 0)
-                if (kept.length + 1 > limits.maxEntries || total > limits.maxCharacters) return null
+                if (kept.length + 1 > limits.maxEntries || total > limits.maxCharacters)
+                    return { kind: 'skipped', reason: 'guidelines_full' } as const
 
                 const time = now()
                 const id = superseded?.id ?? crypto.randomUUID()
@@ -152,9 +167,9 @@ export function createSharedProjectMemoryStore(
                     createdAt: superseded?.createdAt ?? time,
                     updatedAt: time,
                 })
-                return { id, replaced: superseded?.id ?? null }
+                return { kind: 'stored', id, replaced: superseded?.id ?? null } as const
             })
-            if (written === null) return { kind: 'skipped', reason: 'guidelines_full' }
+            if (written.kind === 'skipped') return written
             const entry = (await guidelines.list(input.projectId)).find(
                 row => row.id === written.id
             )

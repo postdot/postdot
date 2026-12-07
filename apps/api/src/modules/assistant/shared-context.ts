@@ -1,5 +1,6 @@
 import {
     appliesToSharedRequest,
+    escapeSharedContent,
     escapeSharedDisplayName,
     sharedAssistantAudienceRules,
     sharedAssistantCoreInstructions,
@@ -140,7 +141,7 @@ function guidelineSection(input: SharedContextInput): string | undefined {
                 return name === undefined ? [] : [escapeSharedDisplayName(name).slice(0, 60)]
             })
             const scope = channels.length === 0 ? '' : `, channels ${channels.join(', ')}`
-            const line = `${label}[g${entry.id.slice(0, 8)}] ${entry.topic}${scope}: ${escapeSharedDisplayName(entry.statement)}`
+            const line = `${label}[g${entry.id.slice(0, 8)}] ${entry.topic}${scope}: ${escapeSharedContent(entry.statement)}`
             size += line.length + 1
             if (size > 8_000) break
             lines.push(line)

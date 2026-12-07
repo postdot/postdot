@@ -37,6 +37,16 @@ async function openFixture() {
         })
     ).project.id
     await access.ensureProjectOwnerMembership({ projectId: project, ...owner })
+    /** A second project the editor may only read, for the cross-project cases. */
+    const docs = (
+        await manual.createProject({
+            name: 'Docs',
+            subjectId: owner.userId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+    ).project.id
+    await access.ensureProjectOwnerMembership({ projectId: docs, ...owner })
     async function addUser(userId: string) {
         await sql
             .statement('insert into "user" (id, name, email) values (?1, ?1, ?2)')
@@ -54,6 +64,11 @@ async function openFixture() {
         projectId: project,
         userId: editor.userId,
         role: 'editor',
+    })
+    await access.grantProjectUserAccess({
+        projectId: docs,
+        userId: editor.userId,
+        role: 'viewer',
     })
     const labs = createInstallationLabsSettingsStore(database, { now })
     await labs.write([{ id: sharedLabs, enabled: true }])
@@ -74,6 +89,21 @@ async function openFixture() {
                 model: 'model',
                 reasoningLevel: null,
                 scope: { kind: 'project', projectId: project },
+            },
+            now()
+        ))!
+    }
+    /** One conversation covering both projects, where the editor may only read the second. */
+    async function newCrossProjectConversation() {
+        created += 1
+        return (await conversations.create(
+            owner,
+            {
+                title: `Both ${created}`,
+                connectionId: 'connection',
+                model: 'model',
+                reasoningLevel: null,
+                scope: { kind: 'cross_project', projectIds: [project, docs] },
             },
             now()
         ))!
@@ -115,10 +145,12 @@ async function openFixture() {
         sql,
         access,
         projectId: project,
+        docsProjectId: docs,
         conversations,
         turns,
         approvals,
         newConversation,
+        newCrossProjectConversation,
         startTurn,
         createKey,
         advance: (elapsed: number) => {
@@ -129,7 +161,11 @@ async function openFixture() {
 }
 
 type Fixture = Awaited<ReturnType<typeof openFixture>>
-type Run = { readonly conversationId: string; readonly position: number }
+type Run = {
+    readonly conversationId: string
+    readonly position: number
+    readonly token: string
+}
 
 async function park(
     fixture: Fixture,
@@ -169,7 +205,14 @@ it('lets the turn author decide and refuses every other principal', async () => 
         expect(
             await approvals.decide(owner, conversationId, run.position, callId, false)
         ).toMatchObject({ kind: 'decided', allow: false })
-        expect(await approvals.admit(run, { callId, targetKey, targetRevision: 4 })).toEqual({
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toEqual({
             kind: 'refused',
             reason: 'refused_by_author',
         })
@@ -188,10 +231,22 @@ it('admits a session approval once, then needs a fresh request', async () => {
         expect(
             await approvals.decide(owner, conversationId, run.position, callId, true)
         ).toMatchObject({ kind: 'decided', allow: true })
-        const admitted = await approvals.admit(run, { callId, targetKey, targetRevision: 4 })
+        const admitted = await approvals.admit(run, {
+            callId,
+            targetKey,
+            targetRevision: 4,
+            projectId: fixture.projectId,
+        })
         expect(admitted).toMatchObject({ kind: 'admitted', decidedBy: owner.userId })
         expect(admitted).toMatchObject({ decidedCredentialId: null })
-        expect(await approvals.admit(run, { callId, targetKey, targetRevision: 4 })).toEqual({
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toEqual({
             kind: 'gone',
         })
     } finally {
@@ -217,7 +272,14 @@ it('refuses a key without conversation:approve and allows one that holds it', as
         expect(
             await approvals.decide(approver, conversationId, run.position, callId, true)
         ).toMatchObject({ kind: 'decided', credentialId: approver.credentialId })
-        expect(await approvals.admit(run, { callId, targetKey, targetRevision: 4 })).toMatchObject({
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toMatchObject({
             decidedCredentialId: approver.credentialId,
             kind: 'admitted',
         })
@@ -241,16 +303,26 @@ it('refuses a stale target, an expired card and a live role downgrade', async ()
                 callId,
                 targetKey: 'schedule_publications|project|post-2',
                 targetRevision: 4,
+                projectId: fixture.projectId,
             })
         ).toEqual({ kind: 'refused', reason: 'stale' })
-        expect(await approvals.admit(run, { callId, targetKey, targetRevision: 5 })).toEqual({
+        expect(
+            await approvals.admit(run, { callId, targetKey, targetRevision: 5, projectId })
+        ).toEqual({
             kind: 'refused',
             reason: 'stale',
         })
 
         // The bounded wait expires a card nobody executed in time.
         fixture.advance(16 * 60_000)
-        expect(await approvals.admit(run, { callId, targetKey, targetRevision: 4 })).toEqual({
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toEqual({
             kind: 'refused',
             reason: 'expired',
         })
@@ -264,8 +336,77 @@ it('refuses a stale target, an expired card and a live role downgrade', async ()
         ).toMatchObject({ kind: 'decided' })
         await access.grantProjectUserAccess({ projectId, userId: editor.userId, role: 'viewer' })
         expect(
-            await approvals.admit(downgraded.run, { callId, targetKey, targetRevision: 4 })
+            await approvals.admit(downgraded.run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
         ).toEqual({ kind: 'refused', reason: 'no_capability' })
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('expires the cards of a turn that is stopped', async () => {
+    const fixture = await openFixture()
+    try {
+        const { approvals, turns } = fixture
+        const conversationId = await fixture.newConversation()
+        const { run } = await fixture.startTurn(conversationId, owner)
+        await park(fixture, run)
+
+        expect(await turns.stop(owner, conversationId, run.position)).toBe(true)
+        // A stopped turn leaves no decidable card: the effect has no turn left to run in.
+        expect(await approvals.pending(conversationId, run.position)).toEqual([])
+        expect(await approvals.decide(owner, conversationId, run.position, callId, true)).toEqual({
+            kind: 'gone',
+        })
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toEqual({ kind: 'gone' })
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('refuses an effect on the project its author only reads, in the same conversation', async () => {
+    const fixture = await openFixture()
+    try {
+        const { approvals } = fixture
+        const conversationId = await fixture.newCrossProjectConversation()
+        // The author edits the first project of the conversation and only reads the second.
+        const { run } = await fixture.startTurn(conversationId, editor)
+        await park(fixture, run)
+        expect(
+            await approvals.decide(editor, conversationId, run.position, callId, true)
+        ).toMatchObject({ kind: 'decided', allow: true })
+
+        // The conversation still allows the turn and the author still decides their own effect,
+        // but the effect itself lands in a project they may only read.
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.docsProjectId,
+            })
+        ).toEqual({ kind: 'refused', reason: 'no_capability' })
+        // The project the author edits is admitted from the same card, so the refusal is about
+        // the project and not about the conversation or the person.
+        expect(
+            await approvals.admit(run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
+        ).toMatchObject({ kind: 'admitted' })
     } finally {
         await fixture.close()
     }
@@ -284,7 +425,12 @@ it('fails closed when the author key is revoked before the effect is admitted', 
             await approvals.decide(key, first, approved.run.position, callId, true)
         ).toMatchObject({ kind: 'decided' })
         expect(
-            await approvals.admit(approved.run, { callId, targetKey, targetRevision: 4 })
+            await approvals.admit(approved.run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
         ).toMatchObject({ kind: 'admitted' })
 
         const second = await fixture.newConversation()
@@ -296,7 +442,12 @@ it('fails closed when the author key is revoked before the effect is admitted', 
             reason: 'revoked',
         })
         expect(
-            await approvals.admit(revoked.run, { callId, targetKey, targetRevision: 4 })
+            await approvals.admit(revoked.run, {
+                callId,
+                targetKey,
+                targetRevision: 4,
+                projectId: fixture.projectId,
+            })
         ).toEqual({ kind: 'refused', reason: 'revoked' })
     } finally {
         await fixture.close()

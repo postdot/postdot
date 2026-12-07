@@ -21,6 +21,7 @@ import {
     authorizeSharedTool,
     filterSharedToolResult,
     refusalText,
+    sharedToolIsEffect,
     type SharedToolScope,
 } from './shared-tools'
 
@@ -79,6 +80,8 @@ type SharedConversationView = {
     readonly model: string
     readonly scope: SharedConversationScope
     readonly scopeHistory: readonly SharedConversationScope[]
+    /** The projects of the current scope the author may change, not only read. */
+    readonly editableProjects: readonly string[]
 }
 
 type NamedProject = { readonly id: string; readonly name: string }
@@ -108,13 +111,21 @@ export function createSharedAssistantRuntime(options: {
     readonly channels: (
         projectId: string
     ) => Promise<readonly { readonly id: string; readonly name: string }[]>
-    /** Runs a permitted read call as the author. Results are filtered after this returns. */
+    /**
+     * Runs a permitted read call as the author. Results are filtered after this returns, and only
+     * structured `details` can be checked against the audience: a text-only result is withheld
+     * rather than shown to every reader of the conversation.
+     */
     readonly execute: (
         call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
         scope: SharedToolScope
     ) => Promise<{ readonly text: string; readonly details?: unknown }>
-    /** The live revision of the exact target a call names, for approval drift. */
-    readonly targetRevision?: (
+    /**
+     * The live revision of the exact target a call names, for approval drift. Required, so the
+     * drift check cannot be switched off by leaving the port out; `null` means the target has no
+     * revision an effect could move.
+     */
+    readonly targetRevision: (
         call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
         scope: SharedToolScope
     ) => Promise<number | null>
@@ -130,6 +141,7 @@ export function createSharedAssistantRuntime(options: {
             conversationId: conversation.id,
             scope: conversation.scope,
             projectIds: sharedScopeProjectIds(conversation.scope),
+            editableProjects: conversation.editableProjects,
             channelId: conversation.scope.kind === 'channel' ? conversation.scope.channelId : null,
             projects,
         }
@@ -266,15 +278,21 @@ export function createSharedAssistantRuntime(options: {
             // One bounded extraction step over the author's own committed message. It lands for
             // the next turn, so a message never widens its own request.
             if (conversation.scope.kind === 'project' || conversation.scope.kind === 'channel')
-                await options.memory.extract({
-                    conversationId,
-                    messageId: message.id,
-                    projectId: conversation.scope.projectId,
-                    channelIds:
-                        conversation.scope.kind === 'channel'
-                            ? [conversation.scope.channelId]
-                            : null,
-                })
+                try {
+                    await options.memory.extract({
+                        conversationId,
+                        messageId: message.id,
+                        projectId: conversation.scope.projectId,
+                        channelIds:
+                            conversation.scope.kind === 'channel'
+                                ? [conversation.scope.channelId]
+                                : null,
+                    })
+                } catch {
+                    // A project rule is a side benefit of the turn, never a condition of its
+                    // answer (ADR-106 §11a). A store that cannot write it costs the rule and
+                    // must not cost the person their answer.
+                }
 
             const toolResults: { name: string; text: string }[] = []
             const history = await options.turns.historyForRun(run)
@@ -303,16 +321,14 @@ export function createSharedAssistantRuntime(options: {
                 }
                 const scope = scopeOf(conversation, projects)
                 for (const call of calls) {
-                    const revision =
-                        options.targetRevision === undefined
-                            ? null
-                            : await options.targetRevision(call, scope)
+                    const effect = sharedToolIsEffect(call.name)
+                    const revision = effect ? await options.targetRevision(call, scope) : null
                     const decision = authorizeSharedTool(call.name, call.arguments, scope, revision)
                     if (!decision.ok) {
                         toolResults.push({ name: call.name, text: decision.text })
                         continue
                     }
-                    if (decision.spec.approval || decision.spec.write === true) {
+                    if (effect) {
                         const parked = await options.approvals.request(run, {
                             callId: call.callId,
                             tool: call.name,
@@ -343,14 +359,19 @@ export function createSharedAssistantRuntime(options: {
                         { name: call.name, arguments: call.arguments },
                         scope
                     )
-                    const filtered = filterSharedToolResult(result.details ?? result.text, scope)
-                    toolResults.push({
-                        name: call.name,
-                        text:
-                            typeof filtered.value === 'string'
-                                ? filtered.value
-                                : JSON.stringify(filtered.value),
-                    })
+                    const checked = filterSharedToolResult(result.details, scope)
+                    if (checked.kind === 'withheld') {
+                        toolResults.push({
+                            name: call.name,
+                            text: refusalText(
+                                checked.reason === 'foreign_root'
+                                    ? 'that result belongs to a project or channel outside this conversation.'
+                                    : 'that result cannot be shown here, because it is not structured data this conversation can check.'
+                            ),
+                        })
+                        continue
+                    }
+                    toolResults.push({ name: call.name, text: JSON.stringify(checked.value) })
                 }
             }
             const truncated =
@@ -413,13 +434,10 @@ export function createSharedAssistantRuntime(options: {
             }
             const projects = await options.projects(sharedScopeProjectIds(conversation.scope))
             const scope = scopeOf(conversation, projects)
-            const revision =
-                options.targetRevision === undefined
-                    ? null
-                    : await options.targetRevision(
-                          { name: pinned.name, arguments: pinned.arguments },
-                          scope
-                      )
+            const revision = await options.targetRevision(
+                { name: pinned.name, arguments: pinned.arguments },
+                scope
+            )
             const fresh = authorizeSharedTool(pinned.name, pinned.arguments, scope, revision)
             if (!fresh.ok) return { kind: 'refused', reason: fresh.reason, text: fresh.text }
 
@@ -427,6 +445,7 @@ export function createSharedAssistantRuntime(options: {
                 callId: input.callId,
                 targetKey: fresh.targetKey,
                 targetRevision: fresh.targetRevision,
+                projectId: fresh.projectId,
             })
             if (admitted.kind === 'gone') return { kind: 'gone' }
             if (admitted.kind === 'refused')

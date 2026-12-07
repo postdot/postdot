@@ -236,6 +236,56 @@ it('writes nothing for a poisoned or foreign message and keeps guidelines full',
     }
 })
 
+it('writes nothing a second time after a manager has edited the entry a message produced', async () => {
+    const fixture = await openFixture()
+    try {
+        const { conversationId, memory, post, projectId, sql } = fixture
+        const messageId = await post(owner, 'send-1', 'Use the word subscriber instead of client.')
+        const first = await memory.extract({ conversationId, messageId, projectId })
+        expect(first.kind).toBe('stored')
+        if (first.kind !== 'stored') return
+
+        // A manager rewords the stored rule in the ordinary guidelines editor.
+        await sql
+            .statement(
+                `update project_guidelines set statement = ?, revision = revision + 1 where id = ?`
+            )
+            .run('Never publish before a second edit.', first.entry.id)
+
+        // A restart re-claims the same turn and re-reads the same message. The edited entry no
+        // longer resembles the rule, so the supersede check cannot find it, and a second row for
+        // the same message would break the one-entry-per-message index.
+        expect(await memory.extract({ conversationId, messageId, projectId })).toEqual({
+            kind: 'skipped',
+            reason: 'already_extracted',
+        })
+        const kept = await memory.list(projectId)
+        expect(kept).toHaveLength(1)
+        expect(kept[0]?.statement).toBe('Never publish before a second edit.')
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('stores a rule longer than a personal memory, up to the guideline limit', async () => {
+    const fixture = await openFixture()
+    try {
+        const { conversationId, memory, post, projectId } = fixture
+        // 270 characters: too long for a personal memory, well inside a project guideline.
+        const messageId = await post(
+            owner,
+            'send-1',
+            'Always use the word subscriber instead of client, customer or buyer in every launch post, pricing note, changelog entry and onboarding email we publish, and keep that same wording in the documentation site, the release notes and the summaries we send after each release.'
+        )
+        const stored = await memory.extract({ conversationId, messageId, projectId })
+        expect(stored.kind).toBe('stored')
+        if (stored.kind !== 'stored') return
+        expect([...stored.entry.statement].length).toBeGreaterThan(200)
+    } finally {
+        await fixture.close()
+    }
+})
+
 it('links an entry to its conversation while it exists and keeps the rule when it is deleted', async () => {
     const fixture = await openFixture()
     try {

@@ -159,6 +159,14 @@ it('applies the project general rules plus its own channel rules only', () => {
     expect(crossProject.system).toContain('Rule for docs')
 })
 
+it('carries a long guideline whole instead of cutting it at a display-name length', () => {
+    const statement =
+        'Always use the word subscriber instead of client, customer or buyer in every launch post, pricing note, changelog entry and onboarding email we publish, and keep that same wording in the documentation site, the release notes and the summaries we send after each release'
+    const request = base({ guidelines: [guideline({ id: 'long', statement })] })
+    expect(statement.length).toBeGreaterThan(100)
+    expect(request.system).toContain(statement)
+})
+
 it('never renders a tool result outside its untrusted envelope and states the authority rule', () => {
     const request = base({
         toolResults: [

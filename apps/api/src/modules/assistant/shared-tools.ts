@@ -1,6 +1,8 @@
 import {
     assistantMemoryToolNames,
+    sharedAssistantExcludedToolGroups,
     sharedScopeChannelId,
+    type SharedAssistantExcludedToolGroup,
     type SharedConversationScope,
 } from '@postdot/core'
 
@@ -16,12 +18,30 @@ import { assistantAllTools, type AssistantToolSpec } from './assistant-tools'
  * the whole shared audience.
  */
 
-/** Tools a shared conversation never offers: personal memory, browser, web and event-started work. */
-export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
-    ...assistantMemoryToolNames,
-    'propose_guideline',
-])
-const excludedPrefixes = ['browser_', 'web_', 'read_due_', 'publish_manual_'] as const
+/**
+ * What each excluded group covers, keyed by the core list. A group added to
+ * `sharedAssistantExcludedToolGroups` cannot compile until it says here what it excludes.
+ */
+const excludedByGroup: Record<
+    SharedAssistantExcludedToolGroup,
+    { readonly names: readonly string[]; readonly prefixes: readonly string[] }
+> = {
+    browser: { names: [], prefixes: ['browser_'] },
+    web: { names: [], prefixes: ['web_'] },
+    memory: { names: [...assistantMemoryToolNames, 'propose_guideline'], prefixes: [] },
+}
+
+/** Tools a shared conversation never offers: personal memory, browser and web. */
+export const sharedExcludedToolNames: ReadonlySet<string> = new Set(
+    sharedAssistantExcludedToolGroups.flatMap(group => excludedByGroup[group].names)
+)
+
+/** Event-started work a shared conversation never offers: it answers a person's message. */
+const eventStartedPrefixes = ['read_due_', 'publish_manual_'] as const
+const excludedPrefixes = [
+    ...sharedAssistantExcludedToolGroups.flatMap(group => excludedByGroup[group].prefixes),
+    ...eventStartedPrefixes,
+]
 
 export function sharedToolAvailable(name: string): boolean {
     if (sharedExcludedToolNames.has(name)) return false
@@ -33,18 +53,30 @@ export function sharedToolSpecs(): readonly AssistantToolSpec<unknown>[] {
     return assistantAllTools.filter(tool => sharedToolAvailable(tool.name))
 }
 
+/**
+ * Whether a call changes something. An effect parks for the turn's author instead of running at
+ * once, so it needs a project the author may change, not only read.
+ */
+export function sharedToolIsEffect(name: string): boolean {
+    const spec = assistantAllTools.find(tool => tool.name === name)
+    return spec !== undefined && (spec.approval || spec.write === true)
+}
+
 export type SharedToolRefusal =
     | 'not_available'
     | 'outside_scope'
     | 'other_channel'
     | 'shared_source'
     | 'missing_target'
+    | 'read_only'
 
 export interface SharedToolScope {
     readonly conversationId: string
     readonly scope: SharedConversationScope
     /** The projects of the conversation's current scope. */
     readonly projectIds: readonly string[]
+    /** The projects of that scope the author may change, and not only read. */
+    readonly editableProjects: readonly string[]
     /** The named channel of a channel conversation; null otherwise. */
     readonly channelId: string | null
     readonly projects: readonly { readonly id: string; readonly name: string }[]
@@ -158,6 +190,16 @@ export function authorizeSharedTool(
             text: 'Not done: name the project this action belongs to.',
         }
 
+    // A conversation covers several projects, and the author's role is per project. Editing one
+    // and only reading another is ordinary, so an effect is refused before it parks unless the
+    // project it lands in is one this author may change.
+    if (sharedToolIsEffect(name) && !scope.editableProjects.includes(projectId))
+        return {
+            ok: false,
+            reason: 'read_only',
+            text: 'Not done: you can read that project but not change it. Ask someone who edits it.',
+        }
+
     const namedChannels = [
         textArgument(input.channel),
         ...(Array.isArray(input.channels)
@@ -197,14 +239,34 @@ export function authorizeSharedTool(
     }
 }
 
+/** The outcome of checking one tool result against the conversation's audience. */
+export type SharedToolResultCheck =
+    | {
+          /** Structured, and every entry names a project and channel inside the conversation. */
+          readonly kind: 'shown'
+          readonly value: unknown
+          readonly dropped: number
+      }
+    | {
+          /** Nothing may be shown: the result is outside the audience, or carries no structure. */
+          readonly kind: 'withheld'
+          readonly reason: 'foreign_root' | 'unstructured'
+          readonly dropped: number
+      }
+
 /**
  * Keeps a mixed tool result inside the audience. Entries that name a project or channel outside
  * the conversation are dropped before the model sees them, never merely filtered from the text.
+ *
+ * Only structured details can be checked, and the root is checked too: a result that is itself one
+ * object of a foreign project would otherwise pass straight through. A plain-text result carries
+ * no project or channel to check at all, so it is withheld rather than shown to every reader of
+ * the conversation.
  */
-export function filterSharedToolResult<T>(
-    value: T,
+export function filterSharedToolResult(
+    value: unknown,
     scope: SharedToolScope
-): { readonly value: T; readonly dropped: number } {
+): SharedToolResultCheck {
     let dropped = 0
     const projectIds = new Set(scope.projectIds)
     const channelId = sharedScopeChannelId(scope.scope)
@@ -245,8 +307,12 @@ export function filterSharedToolResult<T>(
             return true
         return false
     }
-    const next = walk(value) as T
-    return { value: next, dropped }
+
+    // A value that is not a structure has nothing to check: no project, no channel, no keys.
+    if (value === null || typeof value !== 'object')
+        return { kind: 'withheld', reason: 'unstructured', dropped }
+    if (isForeign(value)) return { kind: 'withheld', reason: 'foreign_root', dropped: 1 }
+    return { kind: 'shown', value: walk(value), dropped }
 }
 
 /** One refusal the model can act on, in the established "Not done:" style. */
