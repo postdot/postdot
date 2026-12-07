@@ -2858,7 +2858,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     browser,
 }) => {
     // This journey includes three runtime setting changes and four full-page axe scans.
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     const base = await prepare(page, null)
     const projectId = base.split('/').at(-1)!
     const participantContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
@@ -3021,6 +3021,23 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const guidelines = page.getByRole('region', { name: en.guideline_title })
     await expect(guidelines.getByText(/keep posts under 200 characters/i)).toBeVisible()
     await expect(guidelines.getByText(/Riley Chen/)).toBeVisible()
+    // A manager rewrites the rule. The entry keeps who first stated it and records the editor.
+    await guidelines.getByRole('button', { name: en.common_edit, exact: true }).click()
+    await guidelines
+        .getByRole('textbox', { name: en.guideline_statement })
+        .fill('Keep posts under 240 characters.')
+    await guidelines.getByRole('button', { name: en.common_save, exact: true }).click()
+    const edited = guidelines.getByText(/keep posts under 240 characters/i)
+    await expect(edited).toBeVisible()
+    const provenance = guidelines.getByRole('listitem').filter({ hasText: /240 characters/i })
+    await expect(
+        provenance.getByText(
+            en.guideline_added_and_edited
+                .replace('{author}', 'Riley Chen')
+                .replace('{editor}', 'Avery Morgan')
+                .split('{date}')[0]!
+        )
+    ).toBeVisible()
     await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
     await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
 
@@ -3044,14 +3061,22 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await result.click()
     await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
 
+    const shared = (await (
+        await page.request.get('/api/assistant/shared/conversations?archived=true')
+    ).json()) as { conversations: { id: string; title: string }[] }
+    const conversationId = shared.conversations.find(item => item.title === title)!.id
     const disabled = observeLabs(participant, false)
     await setLabs(false)
     await disabled
-    await expect(region(participant).getByText(en.shared_access_lost)).toBeVisible()
+    // Turning the Labs feature off closes the shared pane. It reads as lost access otherwise.
     await expect(region(participant).getByText(rule, { exact: true })).toBeHidden()
+    await expect(region(participant).getByText(en.shared_access_lost)).toBeHidden()
     const reenabled = observeLabs(participant, true)
     await setLabs(true)
     await reenabled
+    await participant.goto(
+        base + '/overview?assistantConversation=' + encodeURIComponent(conversationId)
+    )
     await expect(region(participant).getByText(rule, { exact: true })).toBeVisible()
     expect((await page.request.delete(archiveGrant + '/' + userId)).ok()).toBe(true)
     await expect(region(participant).getByText(en.shared_access_lost)).toBeVisible()

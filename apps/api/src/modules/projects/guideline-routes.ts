@@ -23,6 +23,7 @@ export const guidelineSchema = Type.Object({
     conversationSource: Type.Optional(Type.Object({ conversationId: id, messageId: id })),
     source: Type.Union([Type.Literal('studio'), Type.Literal('api'), Type.Literal('assistant')]),
     createdBy: nullableText,
+    createdByName: nullableText,
     updatedBy: nullableText,
     updatedByName: nullableText,
     revision,

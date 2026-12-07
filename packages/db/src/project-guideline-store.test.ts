@@ -39,7 +39,9 @@ test('persists shared project guidelines and cascades only with the project', as
             updatedAt: 100,
         } satisfies Parameters<typeof store.save>[0]
         await store.save(entry)
-        expect(await store.list('project')).toEqual([{ ...entry, updatedByName: 'Ada' }])
+        expect(await store.list('project')).toEqual([
+            { ...entry, createdByName: 'Ada', updatedByName: 'Ada' },
+        ])
         expect(await store.list('other')).toEqual([])
         expect(await store.limits()).toEqual({ maxEntries: 30, maxCharacters: 2400 })
         await store.setLimits({ maxEntries: 10, maxCharacters: 1000 })
@@ -49,6 +51,7 @@ test('persists shared project guidelines and cascades only with the project', as
             {
                 ...entry,
                 createdBy: null,
+                createdByName: null,
                 updatedBy: null,
                 updatedByName: null,
             },

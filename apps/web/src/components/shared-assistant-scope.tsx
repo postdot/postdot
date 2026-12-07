@@ -103,6 +103,7 @@ export function SharedScopePicker({
                     variant="ghost"
                     size="sm"
                     className="w-fit"
+                    aria-label={m.shared_scope_toggle({ scope: m.shared_scope_private() })}
                     aria-expanded={expanded}
                     aria-controls={id}
                     onClick={() => setExpanded(!expanded)}>

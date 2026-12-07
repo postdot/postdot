@@ -88,6 +88,27 @@ const actionLabels: Record<string, () => string> = {
     propose_guideline: m.guideline_action,
 }
 
+type ApprovalDetail = {
+    readonly display?: AssistantApprovalSnapshot
+    readonly arguments: Record<string, unknown>
+}
+
+/** The snapshot is server-pinned JSON; a truncated or hand-edited row must not break the panel. */
+function readApprovalDetail(snapshot: string | null): ApprovalDetail | null {
+    if (snapshot === null) return null
+    try {
+        const parsed = JSON.parse(snapshot) as unknown
+        if (typeof parsed !== 'object' || parsed === null) return null
+        const { display, arguments: values } = parsed as {
+            display?: AssistantApprovalSnapshot
+            arguments?: Record<string, unknown> | null
+        }
+        return { display, arguments: values ?? {} }
+    } catch {
+        return null
+    }
+}
+
 function SharedApproval({
     approval,
     author,
@@ -101,13 +122,7 @@ function SharedApproval({
     readonly busy: boolean
     readonly onDecide: (decision: 'approve' | 'decline') => void
 }) {
-    const detail =
-        approval.snapshot === null
-            ? null
-            : (JSON.parse(approval.snapshot) as {
-                  display?: AssistantApprovalSnapshot
-                  arguments: Record<string, unknown>
-              })
+    const detail = readApprovalDetail(approval.snapshot)
     const notice = approval.keyAuthored
         ? m.shared_key_waiting({ name: author })
         : m.shared_approval_waiting({ name: author })
@@ -156,11 +171,18 @@ export default function SharedAssistantPanel({
         refetchIntervalInBackground: true,
         gcTime: 0,
     })
-    const data = workspace.sharedEnabled && !query.isError ? query.data : undefined
+    // A refusal hides the transcript: a revoked or deleted conversation keeps nothing on screen.
+    const refused = query.error instanceof ApiError && [401, 403, 404].includes(query.error.status)
+    const data = workspace.sharedEnabled && !refused ? query.data : undefined
     const conversation = data?.conversation
     const scope = conversation?.scope ?? workspace.newScope
     const superseded = useRef<string | undefined>(id)
-    const initialCursor = useRef(data?.status.cursor ?? 0)
+    // A sequence number belongs to one conversation: replaying it into another silently drops
+    // that conversation's live turns, so the cursor resets whenever the selection changes.
+    const cursor = useRef({ id, value: 0 })
+    if (cursor.current.id !== id) cursor.current = { id, value: 0 }
+    if (data !== undefined && data.status.cursor > cursor.current.value)
+        cursor.current.value = data.status.cursor
     useEffect(() => {
         if (!workspace.sharedEnabled || !id || !visible) return
         const url = '/api/assistant/shared/conversations/' + encodeURIComponent(id) + '/events'
@@ -174,7 +196,7 @@ export default function SharedAssistantPanel({
                 { cancelRefetch: false }
             )
         function connect() {
-            const stream = new EventSource(url + '?cursor=' + initialCursor.current)
+            const stream = new EventSource(url + '?cursor=' + cursor.current.value)
             source = stream
             stream.onopen = () => {
                 if (established) refresh()
@@ -185,7 +207,8 @@ export default function SharedAssistantPanel({
                     sequence: number
                     status: string
                 }
-                initialCursor.current = Math.max(initialCursor.current, state.sequence)
+                if (cursor.current.id === id)
+                    cursor.current.value = Math.max(cursor.current.value, state.sequence)
                 if (state.status === 'running') {
                     void queryClient.invalidateQueries(
                         { queryKey: activeKey },
@@ -195,8 +218,8 @@ export default function SharedAssistantPanel({
             })
             stream.onerror = () => {
                 stream.close()
-                // A closed stream may be a revocation. Verify before showing history again.
-                queryClient.setQueryData(activeKey, null)
+                // A dropped stream is usually a network blip. Keep the transcript and let the
+                // refetch withdraw it, through its own 401, 403 or 404, only on a real refusal.
                 refresh()
                 retry = setTimeout(connect, 5_000)
             }
@@ -361,12 +384,7 @@ export default function SharedAssistantPanel({
         delete: m.assistant_delete_conversation,
     }
     const route = id ? sharedConversationRoute(id) : undefined
-    const lost =
-        id !== undefined &&
-        (!workspace.sharedEnabled ||
-            (query.isError &&
-                query.error instanceof ApiError &&
-                [401, 403, 404].includes(query.error.status)))
+    const lost = id !== undefined && (!workspace.sharedEnabled || refused)
     const titleText = conversation?.title || m.assistant_new_conversation()
     const leftBehind =
         conversation &&

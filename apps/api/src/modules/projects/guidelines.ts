@@ -189,9 +189,11 @@ export function createProjectGuidelineService({
                     channelIds,
                     source: input.source,
                     sourceRef: input.sourceRef ?? null,
-                    sourceConversationId: input.sourceConversationId ?? null,
-                    basisMessageId: input.basisMessageId ?? null,
-                    basis: input.basis ?? null,
+                    // An edit changes the rule and the editor. It keeps where the rule came from.
+                    sourceConversationId:
+                        input.sourceConversationId ?? current?.sourceConversationId ?? null,
+                    basisMessageId: input.basisMessageId ?? current?.basisMessageId ?? null,
+                    basis: input.basis ?? current?.basis ?? null,
                     createdBy: current?.createdBy ?? (current ? null : userId),
                     updatedBy: userId,
                     revision: (current?.revision ?? 0) + 1,

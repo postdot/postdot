@@ -1161,6 +1161,7 @@ test('projects guidelines and guideline-limits commands call the expected endpoi
         channelIds: ['c1'],
         source: 'api',
         createdBy: 'u1',
+        createdByName: 'Ada',
         updatedBy: 'u1',
         updatedByName: 'Ada',
         revision: 1,

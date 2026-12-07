@@ -37,6 +37,7 @@ export interface ProjectGuideline {
     readonly basisMessageId: string | null
     readonly basis: string | null
     readonly createdBy: string | null
+    readonly createdByName: string | null
     readonly updatedBy: string | null
     readonly updatedByName: string | null
     readonly revision: number

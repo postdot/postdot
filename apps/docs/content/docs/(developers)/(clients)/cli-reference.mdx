@@ -421,8 +421,9 @@ postdot assistant conversation send --conversation "$CONVERSATION_ID" \
   --send-id launch-notes-1 --message "Summarize what the launch team still needs to decide."
 ```
 
-Conversation-wide writes require a key with **All projects** scope and the matching
-conversation action. The key owner's live roles still govern what they can read or change.
+A key needs `conversation:write` and access to every project in the conversation's scope. A key
+limited to selected projects works while the conversation stays inside them. The key owner's
+live roles still govern what they can read or change.
 A scope update keeps the access requirements of every earlier scope. See the
 [Studio scope guide](/docs/assistant#share-an-assistant-conversation) before choosing an audience.
 

@@ -189,6 +189,12 @@ function useWorkspace(userId: string) {
     })
     useEffect(() => {
         if (sharedEnabled) return
+        // Turning shared conversations off mid-session closes the pane and returns to the
+        // conversation list, as the pane's own back button does. Leaving the selection in place
+        // showed a conversation that read as access lost.
+        setSharedSelection(undefined)
+        setNewConversation(false)
+        setHistorySearch('')
         void client.cancelQueries({ queryKey: sharedAssistantKey }).then(() => {
             client.removeQueries({ queryKey: sharedAssistantKey })
         })
