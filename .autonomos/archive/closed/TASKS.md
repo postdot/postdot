@@ -820,3 +820,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[SITE-963]** Ship docs trust batch: dates, stability, help, footer, issue forms `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-SITE-963.md)
 - [x] **[RELEASE-957]** Publish Postdot 0.1.0-alpha.16 (PR #163) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../alpha-16/worklogs/2026-12-04-RELEASE-957.md)
 - [x] **[RELEASE-994]** Publish Postdot 0.2.0 (PR #185) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-05` [Worklog](../0.2.0/worklogs/2026-12-05-RELEASE-994.md)
+
+## Closed 2026-12-07
+
+- [x] **[AI-828]** Surface Assistant browser readiness and document Kubernetes setup `Priority: 🟠` `Complexity: M` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-AI-828.md)

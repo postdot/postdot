@@ -116,6 +116,7 @@ describe('assistant-browser Labs gate', () => {
             },
         })
 
+        let browserReady = false
         const runtime = createAssistantRuntime({
             settings: {
                 current: () => ({
@@ -149,6 +150,12 @@ describe('assistant-browser Labs gate', () => {
                 return { title: 'Allowed blog', url: input.url }
             },
             browserEnabled: () => isLabsFeatureEnabled(labs, 'assistant-browser'),
+            browserReadiness: async () => ({
+                state: browserReady ? 'connected' : 'not_configured',
+                label: '',
+                lastError: null,
+                setupUrl: '',
+            }),
             async dispatch(request) {
                 const path = new URL(request.url).pathname
                 if (`${request.method} ${path}` === 'GET /api/projects') {
@@ -172,7 +179,8 @@ describe('assistant-browser Labs gate', () => {
             const app = createAssistantRoutes({
                 auth,
                 runtime,
-                browserEnabled: () => isLabsFeatureEnabled(labs, 'assistant-browser'),
+                browserEnabled: async () =>
+                    browserReady && isLabsFeatureEnabled(labs, 'assistant-browser'),
             })
             const request = (path: string, body?: object) =>
                 app.handle(
@@ -222,8 +230,26 @@ describe('assistant-browser Labs gate', () => {
                 expect(requests[0]!.tools).not.toContain('browser_open')
                 expect(requests[0]!.system).not.toContain('named browser session')
 
-                // Labs on: status reports browserEnabled, tools are offered, and calls succeed.
+                // Labs on with no service: explain setup to the model without offering tools.
                 await labs.write([{ id: 'assistant-browser', enabled: true }])
+                expect((await send('Can you open my blog?')).status).toBe(200)
+                await settled(2)
+                const unavailableTurn = requests.find(item =>
+                    item.last.content.includes('Can you open my blog?')
+                )!
+                expect(unavailableTurn.tools).not.toContain('browser_open')
+                expect(unavailableTurn.system).toContain(
+                    "browser service isn't set up on this installation"
+                )
+                expect(unavailableTurn.system).toContain(
+                    'administrator needs to deploy postdot-browser'
+                )
+                expect(unavailableTurn.system).toContain(
+                    'https://postdot.app/docs/installation#assistant-browser-sidecar-labs'
+                )
+
+                // The service comes online: status reports browserEnabled and calls succeed.
+                browserReady = true
                 const statusOn = (await (await request('')).json()) as { browserEnabled?: boolean }
                 expect(statusOn.browserEnabled).toBe(true)
 
@@ -237,7 +263,7 @@ describe('assistant-browser Labs gate', () => {
                 )
                 expect(allowedTurn.system).toContain('named browser session')
                 expect(browserCalls.filter(call => call.action !== 'unlock')).toHaveLength(1)
-                await settled(2)
+                await settled(3)
 
                 // Labs turned off while a browser tool call is in flight: execution is refused.
                 expect((await send('Disable mid-flight')).status).toBe(200)
@@ -245,12 +271,12 @@ describe('assistant-browser Labs gate', () => {
                     'Not done: the experimental browser feature is turned off.'
                 )
                 expect(browserCalls.filter(call => call.action !== 'unlock')).toHaveLength(1)
-                await settled(3)
+                await settled(4)
 
                 // Subsequent turn no longer offers browser tools or prompt.
                 const before = requests.length
                 expect((await send('After disable')).status).toBe(200)
-                await settled(4)
+                await settled(5)
                 expect(requests[before]!.tools).not.toContain('browser_open')
                 expect(requests[before]!.system).not.toContain('named browser session')
             } finally {
@@ -544,6 +570,78 @@ describe('assistant-browser Labs gate', () => {
             await dueRuntime.stop()
             expect(woken).toEqual(['evt-1'])
         } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('claims no scheduled browser run while the service is unreachable', async () => {
+        const { database } = await openTestDatabase()
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-assistant-due-readiness-'))
+        const labs = createInstallationLabsSettingsStore(database)
+        const claims: string[] = []
+        let readiness: 'unreachable' | 'connected' = 'unreachable'
+        const event: AssistantDueEvent = {
+            eventId: 'evt-readiness',
+            projectId: 'proj-1',
+            channelId: 'chan-1',
+            publicationId: 'pub-1',
+            targetRevisionId: 'rev-1',
+            userId: 'user-1',
+            instruction: 'Publish on blog',
+            browserProfile: 'my-blog',
+            updatedAt: 100,
+            createdByApiKeyId: null,
+            autonomyMode: 'confirm',
+            allowedDomains: [],
+        }
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    defaultConnectionId: 'local',
+                    defaultModel: 'fixture',
+                    connections: [],
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            conversations: createAssistantConversationStore(database),
+            directory,
+            origin: 'http://localhost',
+            credentials: {
+                ensure: async () => 'test-access',
+                stored: async () => 'test-access',
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            browser: async () => ({}),
+            browserEnabled: () => isLabsFeatureEnabled(labs, 'assistant-browser'),
+            browserReadiness: async () => ({
+                state: readiness,
+                label: '',
+                lastError: null,
+                setupUrl: '',
+            }),
+            due: {
+                claim: async (item: AssistantDueEvent) => {
+                    claims.push(item.eventId)
+                    return false
+                },
+            } as never,
+            dispatch: async () => new Response(null, { status: 404 }),
+        })
+
+        try {
+            // The gate under test is readiness, not the Labs switch: enable the feature first.
+            await labs.write([{ id: 'assistant-browser', enabled: true }])
+            await runtime.wake(event)
+            expect(claims).toEqual([])
+
+            readiness = 'connected'
+            await runtime.wake(event)
+            expect(claims).toEqual([event.eventId])
+        } finally {
+            await runtime.close()
+            await rm(directory, { recursive: true, force: true })
             await closeTestDatabase(database)
         }
     })

@@ -118,14 +118,14 @@ test('hides Assistant browser surfaces until assistant-browser is enabled in Lab
     })
     expect(createdChannel.status()).toBe(201)
 
-    // Simulate a deployment with a configured Assistant + browser sidecar so this test
-    // exercises Studio's Labs visibility gate end-to-end against the real /api/settings/labs API.
+    // Use the real Labs switch with a fixture Assistant whose browser service can come online.
+    let browserReady = true
     await page.route(
         url => url.pathname === '/api/assistant',
         async route => {
             await fulfillEditedJson(route, () => ({
                 enabled: true,
-                browserEnabled: true,
+                browserEnabled: browserReady,
                 hasConversation: false,
                 defaultConnectionId: 'fixture',
                 defaultModel: 'gpt-fixture',
@@ -186,7 +186,7 @@ test('hides Assistant browser surfaces until assistant-browser is enabled in Lab
     await browserSwitch.click()
     await expect(browserSwitch).toBeChecked()
 
-    // While on: both the channel Assistant instruction item and Assistant Browser button appear.
+    // When the Labs switch is on and the browser is ready, the channel action appears.
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await expect(channelActions).toBeVisible()
     await channelActions.click()
@@ -195,14 +195,75 @@ test('hides Assistant browser surfaces until assistant-browser is enabled in Lab
     ).toBeVisible()
     await page.keyboard.press('Escape')
 
+    // Open the panel while the browser service is down, then let it recover in place.
+    browserReady = false
+    await page.clock.install()
+    await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
-    await expect(
-        page.getByRole('button', { name: en.assistant_browser_title, exact: true })
-    ).toBeVisible()
+    const browserButton = page.getByRole('button', {
+        name: en.assistant_browser_title,
+        exact: true,
+    })
+    await expect(browserButton).toBeHidden()
+
+    browserReady = true
+    await page.clock.fastForward(11_000)
+    await expect(browserButton).toBeVisible()
 
     // Turn back off so the shared E2E server returns to default state.
     await page.goto('/dashboard/settings/general#labs-settings')
     await expect(browserSwitch).toBeChecked()
     await browserSwitch.click()
     await expect(browserSwitch).not.toBeChecked()
+})
+
+test('shows browser readiness and the setup guide on the Labs entry', async ({ page }) => {
+    await signUpAdmin(page)
+    const setupUrl = 'https://postdot.app/docs/installation#assistant-browser-sidecar-labs'
+    const states = [
+        { state: 'not_configured', statusText: en.labs_browser_not_configured, lastError: null },
+        {
+            state: 'unreachable',
+            statusText: en.labs_browser_unreachable,
+            lastError: {
+                code: 'token_rejected',
+                message: 'The browser service rejected POSTDOT_BROWSER_TOKEN',
+            },
+        },
+        { state: 'connected', statusText: en.labs_browser_connected, lastError: null },
+    ] as const
+    let readiness: (typeof states)[number] = states[0]
+    await page.route(
+        url => url.pathname === '/api/settings/labs',
+        route =>
+            fulfillEditedJson(route, body => ({
+                ...body,
+                browserReadiness: {
+                    state: readiness.state,
+                    label: 'API fallback label',
+                    lastError: readiness.lastError,
+                    setupUrl,
+                },
+            }))
+    )
+
+    await page.clock.install()
+    await page.goto('/dashboard/settings/general#labs-settings')
+    await expect(
+        page.getByRole('switch', { name: en.labs_feature_assistant_browser_name })
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: en.labs_browser_setup_guide })).toHaveAttribute(
+        'href',
+        setupUrl
+    )
+
+    for (const state of states) {
+        if (state !== readiness) {
+            readiness = state
+            await page.clock.fastForward(11_000)
+        }
+        const status = page.getByRole('status').filter({ hasText: state.statusText })
+        await expect(status).toBeVisible()
+        if (state.lastError) await expect(status).toContainText(en.labs_browser_token_rejected)
+    }
 })

@@ -21,6 +21,7 @@ import {
     savePanePreferences,
     type PanePreferences,
 } from '@/lib/assistant-layout'
+import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 
 type AssistantStatusReason =
     | 'not_configured'
@@ -42,6 +43,9 @@ function useWorkspace(userId: string) {
     const client = useQueryClient()
     const historyKey = ['assistant-history', userId] as const
     const statusKey = ['assistant-status', userId] as const
+    const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
+    const [paneOpen, setPaneOpen] = useState(false)
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const status = useQuery({
         queryKey: statusKey,
         queryFn: async ({ signal }) => {
@@ -54,8 +58,8 @@ function useWorkspace(userId: string) {
                 model?: string
                 connections?: AssistantPickerConnection[]
                 models?: AssistantModel[]
-                /** Present when the administrator enabled dictation. */
                 browserEnabled?: boolean
+                /** Present when the administrator enabled dictation. */
                 transcription?: { maxSeconds: number }
             }
             const reason = data?.reason
@@ -71,6 +75,7 @@ function useWorkspace(userId: string) {
             return { ...data, reason: outage || reason === 'not_configured' ? reason : undefined }
         },
         staleTime: 5_000,
+        refetchInterval: browserLabsEnabled && (mode === 'assistant' || paneOpen) ? 10_000 : false,
         refetchOnWindowFocus: 'always',
         refetchOnReconnect: 'always',
         retry: 1,
@@ -103,7 +108,6 @@ function useWorkspace(userId: string) {
               ? 'no-model'
               : 'ready'
     const enabled = availability === 'ready'
-    const [mode, setMode] = useState<'studio' | 'assistant'>('studio')
     const [mobile, setMobile] = useState(() => window.matchMedia('(width < 768px)').matches)
     useEffect(() => {
         const query = window.matchMedia('(width < 768px)')
@@ -111,7 +115,6 @@ function useWorkspace(userId: string) {
         query.addEventListener('change', update)
         return () => query.removeEventListener('change', update)
     }, [])
-    const [paneOpen, setPaneOpen] = useState(false)
     const [beside, setBeside] = useState(false)
     const [preferences, setPreferences] = useState(() => readPanePreferences(userId))
     const studio = useRef({ href: '', scroll: 0 })

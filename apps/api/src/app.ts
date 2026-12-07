@@ -98,6 +98,10 @@ import {
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import type { AssistantBrowser } from './modules/assistant/browser'
+import {
+    createBrowserReadiness,
+    type BrowserReadiness,
+} from './modules/assistant/browser-readiness'
 import { createAssistantBrowserRoutes } from './modules/assistant/browser-routes'
 import { createAssistantCredentials } from './modules/assistant/credentials'
 import { createAssistantDueAuthorization } from './modules/assistant/due-authorization'
@@ -191,6 +195,7 @@ export interface PostdotAppOptions {
     readonly accountOrigins?: readonly string[]
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
+    readonly browserService?: { readonly origin: string; readonly token: string }
     /** The Studio assistant (ADR-104). */
     readonly assistant?: {
         readonly settings: AssistantSettingsService
@@ -300,6 +305,7 @@ export interface PostdotAppOptions {
 }
 
 function createDomainApp({
+    browserReadiness,
     trustedProxies,
     auth,
     database,
@@ -375,6 +381,7 @@ function createDomainApp({
     assistantSearch,
     guidelines,
 }: PostdotAppOptions & {
+    readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
@@ -659,6 +666,7 @@ function createDomainApp({
                     createInstallationLabsSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                browserReadiness,
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -741,6 +749,7 @@ function createDomainApp({
 export type PostdotApp = ReturnType<typeof createDomainApp>
 
 export function createApp({
+    browserService,
     trustedProxies,
     auth,
     database,
@@ -818,6 +827,7 @@ export function createApp({
     // Web search (SPEC-019) is a Labs feature: the switch gates both tools and their settings.
     const webSearchEnabled = () =>
         isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-web-search')
+    const browserReadiness = createBrowserReadiness(browserService)
     const browserLabsEnabled = () => isLabsFeatureEnabled(resolvedLabsSettings, 'assistant-browser')
     const webUsage = createWebUsage()
     const webSearchAdministration =
@@ -890,9 +900,9 @@ export function createApp({
             sharedDirectory: settings.cluster !== undefined,
             origin: settings.origin,
             memory: assistantMemory,
-            ...(settings.browser === undefined
-                ? {}
-                : { browser: settings.browser, browserEnabled: browserLabsEnabled }),
+            browser: settings.browser,
+            browserEnabled: browserLabsEnabled,
+            browserReadiness,
             guidelines,
             ...(settings.webSearch === undefined
                 ? {}
@@ -982,6 +992,7 @@ export function createApp({
         trashSettings,
         errorReporting,
         labsSettings: resolvedLabsSettings,
+        browserReadiness,
         installationProblems,
         mediaStore,
         mediaDriver,
@@ -1057,7 +1068,8 @@ export function createApp({
                 browserEnabled: async () =>
                     configured() &&
                     assistant?.browser !== undefined &&
-                    (await browserLabsEnabled()),
+                    (await browserLabsEnabled()) &&
+                    (await browserReadiness()).state === 'connected',
                 ...(assistant?.transcription === undefined
                     ? {}
                     : { transcription: assistant.transcription }),

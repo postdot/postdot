@@ -810,6 +810,7 @@ async function startServerWithRuntimeLock(
         trashSettings,
         errorReporting,
         labsSettings,
+        browserService: config.assistant.browser,
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,

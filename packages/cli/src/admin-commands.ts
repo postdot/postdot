@@ -1090,11 +1090,18 @@ export function registerAdminCommands(program: Command) {
     labsSettings
         .command('list')
         .alias('get')
-        .description('List experimental Labs features and whether each is on or off.')
+        .description('List Labs switches and Assistant browser service readiness.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.labs.get())
-            output(body, describeLabsFeatures(body.features), options)
+            const readiness = body.browserReadiness
+            const lines = [describeLabsFeatures(body.features)]
+            if (readiness) {
+                lines.push(`Assistant browser: ${readiness.label}`)
+                if (readiness.lastError) lines.push(readiness.lastError.message)
+                if (readiness.state !== 'connected') lines.push(`Setup: ${readiness.setupUrl}`)
+            }
+            output(body, lines.join('\n'), options)
         })
     labsSettings
         .command('enable <featureId>')

@@ -60,6 +60,7 @@ import {
     prepareBrowserUpload,
     type AssistantBrowser,
 } from './browser'
+import { browserSetupUrl, type BrowserReadiness } from './browser-readiness'
 import { indexAssistantTranscript } from './conversation-search'
 import { conversationTitle } from './conversation-title'
 import type { AssistantCredentials } from './credentials'
@@ -174,6 +175,7 @@ export interface AssistantRuntimeOptions {
     readonly browser?: AssistantBrowser
     /** Labs gate for the Assistant browser: checked before offering tools and on every call. */
     readonly browserEnabled?: () => Promise<boolean>
+    readonly browserReadiness?: () => Promise<BrowserReadiness>
     readonly due?: AssistantDueStore
     readonly canPublishDue?: (grant: AssistantDueAuthorizationInput) => Promise<boolean>
 }
@@ -811,12 +813,15 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 )
             )
         }
-        async function canOfferBrowserTools() {
-            return browser !== undefined && (await (options.browserEnabled?.() ?? true))
+        async function browserState() {
+            if (!(await (options.browserEnabled?.() ?? true))) return 'disabled'
+            if (options.browserReadiness) return (await options.browserReadiness()).state
+            return browser ? 'connected' : 'disabled'
         }
-        let browserToolsEnabled = await canOfferBrowserTools()
+        let browserAvailability = await browserState()
+        let browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
         async function duePublication() {
-            if (!due || !(await canOfferBrowserTools())) return null
+            if (!due || (await browserState()) !== 'connected') return null
             const current = await options.due?.run(userId, id)
             if (
                 current?.active !== 1 ||
@@ -962,10 +967,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           execApi,
                           context
                       ): Promise<ToolExecutionResult> {
-                          if (!(await canOfferBrowserTools())) {
+                          const state = await browserState()
+                          if (state === 'disabled') {
                               return toolText(
                                   'Not done: the experimental browser feature is turned off.'
                               )
+                          }
+                          if (state !== 'connected') {
+                              return toolText('Not done: the browser service is unavailable.')
                           }
                           const token = await options.credentials.stored(userId)
                           if (token === null) return toolText('The assistant has no access.')
@@ -1388,8 +1397,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             api: HookApi,
             context: Pi['chord']['BACKGROUND_CONTEXT']
         ) => {
-            if (!(await canOfferBrowserTools())) {
+            const readiness = await browserState()
+            if (readiness === 'disabled') {
                 return { block: 'Not done: the experimental browser feature is turned off.' }
+            }
+            if (readiness !== 'connected') {
+                return { block: 'Not done: the browser service is unavailable.' }
             }
             const profileName =
                 due?.browserProfile ??
@@ -1666,15 +1679,18 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // 2), then memory with the all-projects preferences, then the project's
             // preferences, then project guidelines (AI-763) last.
             sections: [
-                ...(browser
-                    ? [
-                          lib.durable.section(
-                              'browser',
-                              () => (browserToolsEnabled ? assistantBrowserPrompt : undefined),
-                              { tag: false }
-                          ),
-                      ]
-                    : []),
+                lib.durable.section(
+                    'browser',
+                    () => {
+                        if (browserToolsEnabled) return assistantBrowserPrompt
+                        if (browserAvailability === 'not_configured')
+                            return `The Assistant browser Labs feature is enabled, but the browser service isn't set up on this installation. When asked to use the browser, tell the user that an administrator needs to deploy postdot-browser: ${browserSetupUrl}.`
+                        if (browserAvailability === 'unreachable')
+                            return `The Assistant browser Labs feature is enabled, but the browser service is unreachable. When asked to use the browser, tell the user that an administrator needs to deploy or check postdot-browser and share the setup guide: ${browserSetupUrl}.`
+                        return undefined
+                    },
+                    { tag: false }
+                ),
                 lib.durable.section(
                     'postdot',
                     () =>
@@ -1762,16 +1778,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         async function refreshMemoryTools() {
             const enabled = await canOfferMemoryTools()
             const webEnabled = (await web?.current()) !== undefined
-            const nextBrowserEnabled = await canOfferBrowserTools()
+            const nextBrowserAvailability = await browserState()
             if (
                 enabled === memoryTools &&
                 webEnabled === webTools &&
-                nextBrowserEnabled === browserToolsEnabled
+                nextBrowserAvailability === browserAvailability
             )
                 return
             memoryTools = enabled
             webTools = webEnabled
-            browserToolsEnabled = nextBrowserEnabled
+            browserAvailability = nextBrowserAvailability
+            browserToolsEnabled = browser !== undefined && browserAvailability === 'connected'
             installPostdot()
         }
         installPostdot()
@@ -2390,6 +2407,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 !options.due ||
                 !options.browser ||
                 !(await (options.browserEnabled?.() ?? true)) ||
+                // A due run needs the same reachable browser as a conversation: claiming
+                // it during an outage opens a conversation that can never publish.
+                (options.browserReadiness !== undefined &&
+                    (await options.browserReadiness()).state !== 'connected') ||
                 !options.settings.current()
             )
                 return

@@ -48,14 +48,10 @@ same transcript in every tab.
 The Assistant browser is an experimental Labs feature, off by default. Turn on **Assistant browser**
 in **Settings > General > Labs** (or seed it with `POSTDOT_LABS_ENABLED=assistant-browser`).
 
-Use Docker Compose 2.35 or later and a Postdot source checkout. In `.env`, set
-`POSTDOT_BROWSER_URL=http://postdot-browser:8080` and give `POSTDOT_BROWSER_TOKEN`
-a random value of at least 32 characters.
-Start Postdot with `docker compose --profile browser up -d --build` and connect an
-Assistant model. On Ubuntu 24.04 and later hosts, follow the
-[Assistant browser sidecar](/docs/installation#assistant-browser-sidecar-labs) steps to
-load the shipped AppArmor profile (or set `POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` if
-your host cannot load it).
+Ask your installation administrator to connect an Assistant model and
+[deploy the browser service](/docs/installation#assistant-browser-sidecar-labs) with Docker
+Compose or Kubernetes. That administrator confirms readiness in **Settings > General > Labs**,
+where **Assistant browser** reports **Browser service connected**.
 
 1. In **Assistant**, open **Browser**. Enter a session name such as `my-blog` and
    choose **Watch**. Choose **Take control**, open your blog’s editor and sign in.
