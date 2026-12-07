@@ -86,7 +86,7 @@ export function ChannelManagementPage({
         }) ||
             readPublicationRecovery(project.id, session.user.id) !== null)
     const [profileChannel, setProfileChannel] = useState<Channel | null>(null)
-    const { browserEnabled } = useAssistantWorkspace()
+    const { browserEnabled, sharedEnabled } = useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const canUseBrowser = browserEnabled && browserLabsEnabled
     const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
@@ -180,6 +180,7 @@ export function ChannelManagementPage({
                         onEditProfile={setProfileChannel}
                         onLifecycleAction={(action, channel) => setLifecycle({ action, channel })}
                         onCadence={setCadenceChannel}
+                        assistantProjectId={sharedEnabled ? project.id : undefined}
                         onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}

@@ -73,6 +73,11 @@ access to all projects in addition to `project:manage` and workspace management 
   **All actions** carry all four. They act only while the `shared-assistant-conversations`
   Labs feature is on, and every request rechecks the owner's live project roles and the
   key's ceiling.
+  In Studio's API key settings, choose the permitted conversation actions individually when
+  you grant selected actions. The author of a turn must decide its approval, and the original
+  submitting key must still allow the action when it runs. The shared REST endpoints live under
+  `/api/assistant/shared`. For scope and access examples, see
+  [Share an Assistant conversation](/docs/assistant#share-an-assistant-conversation).
 - **Assistant memory:** `memory:read` and `memory:write` reach only the key owner's own
   preferences. Existing keys with selected actions do not receive them; a key that allows
   every action does. A key limited to some projects sees general preferences and those of its

@@ -98,6 +98,7 @@ export const sharedStatusSchema = () =>
                 callId: Type.String(),
                 tool: Type.String(),
                 expiresAt: Type.Integer(),
+                keyAuthored: Type.Boolean(),
                 /** The pinned card arguments, present only for the author who must decide it. */
                 snapshot: nullableText,
             })

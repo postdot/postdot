@@ -678,7 +678,11 @@ export {
     type SharedAssistantScope,
 } from './shared-assistant-conversation-store'
 
-export type { SharedAssistantPrincipal } from './shared-assistant-principal'
+export { readSharedAdmissionCeiling } from './shared-assistant-admission'
+export {
+    createSharedAssistantPrincipalResolver,
+    type SharedAssistantPrincipal,
+} from './shared-assistant-principal'
 export {
     createSharedAssistantTurnStore,
     type SharedAssistantTurnStore,

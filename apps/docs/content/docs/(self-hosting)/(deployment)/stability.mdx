@@ -71,6 +71,23 @@ release:
   installation where you can afford to reset or restore from a backup. Postdot still publishes
   no `latest` tag, so production installations stay on the version you chose.
 
+### Shared Assistant conversations
+
+To try shared history, configure an Assistant model in your installation, then turn on
+**Shared Assistant conversations** in **Settings > General > Labs**. You can also run
+`postdot settings labs enable shared-assistant-conversations` with an installation
+administrator key. The switch is off by default.
+
+Review project membership before turning it on. People who gain access to all the projects in
+a conversation's scope history can read its retained transcript. Shared turns use the
+installation's model and the conversation's project guidelines. They exclude personal memory
+and browser or web tools.
+
+Turn the switch off to suspend shared history, search, mentions, and new work without deleting
+the retained transcripts. Turning it on again restores access for people who still meet the
+conversation's access requirements. See the [Studio guide](/docs/assistant#share-an-assistant-conversation)
+for the scope choices and project guideline provenance.
+
 ## Something missing or broken?
 
 [Open an issue on GitHub](https://github.com/postdot/postdot/issues/new/choose). We read every

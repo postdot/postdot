@@ -2852,3 +2852,210 @@ test('edits project guidelines in settings and confirms and undoes an Assistant 
     await expect(page.getByText(en.guideline_undone, { exact: true })).toBeVisible()
     expect(await guidelines()).toHaveLength(1)
 })
+
+test('shares an Assistant conversation with two Studio authors and withdraws access live', async ({
+    page,
+    browser,
+}) => {
+    // This journey includes three runtime setting changes and four full-page axe scans.
+    test.setTimeout(60_000)
+    const base = await prepare(page, null)
+    const projectId = base.split('/').at(-1)!
+    const participantContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const participant = await participantContext.newPage()
+    const { userId } = await signUpFreshAccount(participant, { name: 'Riley Chen' })
+    const projectPath = '/api/projects/' + projectId
+    const grantPath = projectPath + '/user-grants'
+    expect(
+        (await page.request.post(grantPath, { data: { userId, role: 'editor' } })).status()
+    ).toBe(201)
+    const secondProject = await page.request.post('/api/projects', {
+        data: { name: 'Field Notes Archive', timeZone: 'UTC' },
+    })
+    expect(secondProject.status()).toBe(201)
+    const { project: archive } = (await secondProject.json()) as {
+        project: { id: string; name: string }
+    }
+    const archiveGrant = `/api/projects/${archive.id}/user-grants`
+    expect(
+        (await page.request.post(archiveGrant, { data: { userId, role: 'viewer' } })).status()
+    ).toBe(201)
+    const { channels } = await (await page.request.get(projectPath + '/channels')).json()
+    const channel = (channels as { id: string; name: string }[]).find(
+        item => item.name === 'Community newsletter'
+    )!
+    const model = await fakeChatModel({
+        'Prepare the anniversary draft': {
+            name: 'create_draft',
+            args: {
+                project: projectId,
+                channels: [channel.id],
+                title: 'Anniversary draft',
+                text: 'Thank you for a year of field notes.',
+            },
+        },
+    })
+    const feature = 'shared-assistant-conversations'
+    const setLabs = async (enabled: boolean) => {
+        const response = await page.request.put('/api/settings/labs', {
+            data: { features: [{ id: feature, enabled }] },
+        })
+        expect(response.ok(), await response.text()).toBe(true)
+    }
+    const observeLabs = (target: Page, enabled: boolean) =>
+        target.waitForResponse(async response => {
+            if (new URL(response.url()).pathname !== '/api/access' || !response.ok()) return false
+            const data = (await response.json()) as { enabledLabsFeatures: string[] }
+            return data.enabledLabsFeatures.includes(feature) === enabled
+        })
+    restoreSettings = async () => {
+        try {
+            await setLabs(false)
+            await resetAssistantSettings(page)
+        } finally {
+            await participantContext.close()
+            await model.close()
+        }
+    }
+    const mode = (target: Page) =>
+        target.getByRole('button', { name: en.assistant_title, exact: true })
+    const region = (target: Page) =>
+        target.getByRole('region', { name: en.assistant_title, exact: true })
+    const send = async (target: Page, text: string) => {
+        await region(target).getByRole('textbox', { name: en.shared_message }).fill(text)
+        await region(target).getByRole('button', { name: en.assistant_send, exact: true }).click()
+        await expect(
+            region(target).getByRole('listitem').getByText(text, { exact: true })
+        ).toBeVisible()
+    }
+    await configureAssistantConnection(page, { baseUrl: model.url, models: [{ id: 'editorial' }] })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(base + '/overview')
+    await mode(page).click()
+    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeHidden()
+
+    const enabled = observeLabs(page, true)
+    await setLabs(true)
+    await enabled
+    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeVisible()
+    await page.goto(base + '/channels?assistantChannel=' + encodeURIComponent(channel.id))
+    await expect(region(page).getByRole('combobox', { name: en.shared_scope_channel })).toHaveValue(
+        channel.id
+    )
+    await expect(region(page).getByText(en.shared_audience_channel)).toBeVisible()
+    await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
+    await region(page).getByRole('button', { name: en.shared_scope_private }).click()
+    await expect(region(page).getByRole('radio', { name: en.shared_scope_private })).toBeChecked()
+    await expect(region(page).getByText(en.shared_audience_private)).toBeVisible()
+    await region(page)
+        .getByRole('radio', { name: en.shared_scope_cross_project, exact: true })
+        .press('Space')
+    await expect(region(page).getByText(en.shared_audience_history)).toBeVisible()
+    await region(page).getByRole('checkbox', { name: archive.name }).check()
+
+    const title = 'Plan the anniversary newsletter'
+    await send(page, title)
+    await expect(region(page).getByText('Done.', { exact: true })).toBeVisible()
+    const actions = page.getByRole('button', {
+        name: en.assistant_history_actions.replace('{title}', title),
+    })
+    await actions.click()
+    await page.getByRole('menuitem', { name: en.shared_change_scope }).click()
+    const scope = page.getByRole('dialog', { name: en.shared_change_scope })
+    await scope.getByRole('radio', { name: en.shared_scope_channel, exact: true }).press('Space')
+    await scope.getByRole('combobox', { name: en.shared_scope_project }).selectOption(projectId)
+    await scope.getByRole('combobox', { name: en.shared_scope_channel }).selectOption(channel.id)
+    await expect(
+        scope.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+    ).toBeVisible()
+    await expect(scope.getByText(en.shared_audience_intersection)).toBeVisible()
+    await scope.getByRole('button', { name: en.common_save }).click()
+    await expect(region(page).getByText(channel.name, { exact: true })).toBeVisible()
+
+    await participant.goto(base + '/overview')
+    await region(page).getByRole('textbox', { name: en.shared_message }).fill('Please review, ')
+    await region(page).getByRole('button', { name: en.shared_mention_people }).click()
+    await region(page).getByRole('button', { name: 'Riley Chen' }).click()
+    await region(page).getByRole('button', { name: en.assistant_send }).click()
+
+    const bell = participant.getByRole('button', { name: /notifications/i }).first()
+    await bell.click()
+    const notice = participant.getByRole('button', {
+        name: en.shared_notice.replace('{title}', title),
+    })
+    await expect(notice).toBeVisible()
+    await notice.click()
+    await expect(
+        region(participant).getByText('Please review, @Riley Chen', { exact: true })
+    ).toBeVisible()
+    await expect(
+        region(participant)
+            .getByRole('listitem')
+            .filter({ hasText: title })
+            .getByText('Avery Morgan', { exact: true })
+    ).toBeVisible()
+
+    const ownerComposer = region(page).getByRole('textbox', { name: en.shared_message })
+    await ownerComposer.fill('My unsent note')
+    await ownerComposer.focus()
+    const rule = 'Always keep posts under 200 characters.'
+    await send(participant, rule)
+    await expect(region(page).getByText(rule, { exact: true })).toBeAttached()
+    await expect(ownerComposer).toBeFocused()
+    await expect(ownerComposer).toHaveValue('My unsent note')
+
+    await region(participant).getByText(en.shared_participants, { exact: true }).press('Enter')
+    await expect(region(participant).getByText('Riley Chen', { exact: true }).last()).toBeVisible()
+    for (const colorScheme of ['light', 'dark'] as const) {
+        for (const target of [page, participant]) {
+            await target.emulateMedia({ colorScheme })
+            await expect(target.locator('html')).toHaveClass(new RegExp(colorScheme))
+            expect(
+                await target.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(target.viewportSize()!.width)
+            expect((await new AxeBuilder({ page: target }).analyze()).violations).toEqual([])
+        }
+    }
+
+    await page.goto(base + '/settings')
+    const guidelines = page.getByRole('region', { name: en.guideline_title })
+    await expect(guidelines.getByText(/keep posts under 200 characters/i)).toBeVisible()
+    await expect(guidelines.getByText(/Riley Chen/)).toBeVisible()
+    await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
+    await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
+
+    await send(page, 'Prepare the anniversary draft')
+    const approval = page.getByRole('region', { name: en.assistant_approval_title })
+    await expect(
+        approval.getByText(en.shared_approval_waiting.replace('{name}', 'Avery Morgan'))
+    ).toBeVisible()
+    await expect(approval.getByText(channel.name, { exact: true })).toBeVisible()
+    await expect(
+        region(participant).getByRole('button', { name: en.assistant_approve })
+    ).toBeHidden()
+    await approval.getByRole('button', { name: en.assistant_approve }).click()
+    await expect(region(page).getByText(/Draft created\./)).toBeVisible()
+
+    await page
+        .getByRole('searchbox', { name: en.assistant_search_conversations })
+        .fill('200 characters')
+    const result = page.getByRole('button', { name: new RegExp(title + '.*200 characters') })
+    await expect(result).toBeVisible()
+    await result.click()
+    await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
+
+    const disabled = observeLabs(participant, false)
+    await setLabs(false)
+    await disabled
+    await expect(region(participant).getByText(en.shared_access_lost)).toBeVisible()
+    await expect(region(participant).getByText(rule, { exact: true })).toBeHidden()
+    const reenabled = observeLabs(participant, true)
+    await setLabs(true)
+    await reenabled
+    await expect(region(participant).getByText(rule, { exact: true })).toBeVisible()
+    expect((await page.request.delete(archiveGrant + '/' + userId)).ok()).toBe(true)
+    await expect(region(participant).getByText(en.shared_access_lost)).toBeVisible()
+    await expect(region(participant).getByText(rule, { exact: true })).toBeHidden()
+    await region(participant).getByRole('button', { name: en.shared_back }).click()
+    await expect(region(participant).getByText(en.shared_access_lost)).toBeHidden()
+})

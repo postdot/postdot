@@ -121,6 +121,7 @@ import { createAssistantRoutes } from './modules/assistant/routes'
 import { createAssistantRuntime, type AssistantRuntime } from './modules/assistant/runtime'
 import type { AssistantSettingsService } from './modules/assistant/settings'
 import type { WebSearchAdministration } from './modules/assistant/settings-routes'
+import { startSharedAssistantWorker } from './modules/assistant/shared-worker'
 import type { TranscriptionSettingsService } from './modules/assistant/transcription'
 import type { WebPageFetcher } from './modules/assistant/web-fetch'
 import type { WebSearcher, WebSearchSettingsService } from './modules/assistant/web-search'
@@ -909,7 +910,17 @@ export function createApp({
             access: assistantAccess,
             manualStore: manualStoreOptions,
         })
+        const stopShared = startSharedAssistantWorker({
+            database,
+            auth,
+            origin: settings.origin,
+            dispatch: (request): Promise<Response> => app.handle(request),
+            settings: settings.settings,
+            labs: resolvedLabsSettings,
+            onError: error => settings.onError?.(error),
+        })
         return createAssistantRuntime({
+            stopShared,
             conversations: createAssistantConversationStore(database),
             expireSharedConversations:
                 createSharedAssistantConversationStore(database).expireBefore,

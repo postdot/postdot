@@ -106,11 +106,15 @@ export function ApprovalCard({
     label,
     onDecide,
     renderOpen,
+    notice,
+    busy,
 }: {
     readonly approval: PanelState['approvals'][number]
     readonly label: string
-    readonly onDecide: (allow: boolean) => void
-    readonly renderOpen: (href: string) => ReactNode
+    readonly onDecide?: ((allow: boolean) => void) | undefined
+    readonly renderOpen?: (href: string) => ReactNode
+    readonly notice?: string
+    readonly busy?: boolean
 }) {
     const data = loadApprovalDetails(approval)
     const snapshot = data?.snapshot
@@ -146,6 +150,7 @@ export function ApprovalCard({
             className="mt-4 rounded-md border border-border bg-surface-raised p-3">
             <h3 className="text-sm font-medium">{m.assistant_approval_title()}</h3>
             <p className="mt-1 text-sm">{label}</p>
+            {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
             {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
                     {m.nav_project()}
@@ -257,18 +262,28 @@ export function ApprovalCard({
             {snapshot?.exceedCadence === true ? (
                 <p className="text-sm text-muted-foreground">{m.assistant_over_limit()}</p>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                    onClick={() => onDecide(true)}
-                    size="sm"
-                    disabled={data?.canApprove !== true}>
-                    {m.assistant_approve()}
-                </Button>
-                <Button onClick={() => onDecide(false)} size="sm" variant="outline">
-                    {m.assistant_decline()}
-                </Button>
-                {href ? <div className="ml-auto">{renderOpen(href)}</div> : null}
-            </div>
+            {onDecide || (href && renderOpen) ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                    {onDecide ? (
+                        <>
+                            <Button
+                                onClick={() => onDecide(true)}
+                                size="sm"
+                                disabled={busy || data?.canApprove !== true}>
+                                {m.assistant_approve()}
+                            </Button>
+                            <Button
+                                onClick={() => onDecide(false)}
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}>
+                                {m.assistant_decline()}
+                            </Button>
+                        </>
+                    ) : null}
+                    {href && renderOpen ? <div className="ml-auto">{renderOpen(href)}</div> : null}
+                </div>
+            ) : null}
         </section>
     )
 }

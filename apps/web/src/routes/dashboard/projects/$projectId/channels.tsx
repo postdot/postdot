@@ -20,6 +20,8 @@ export const Route = createFileRoute('/dashboard/projects/$projectId/channels')(
         scope: search.scope === 'workspace' ? 'workspace' : undefined,
         add: search.add === true || search.add === 'true' ? true : undefined,
         publisher: parsePublisherCallbackResult(search.publisher),
+        assistantChannel:
+            typeof search.assistantChannel === 'string' ? search.assistantChannel : undefined,
         ...parseProviderSelection(search),
         publisher_channel:
             typeof search.publisher_channel === 'string' && search.publisher_channel.length > 0
@@ -34,6 +36,7 @@ export interface ChannelsSearch extends ProviderSelectionSearch {
     add?: true
     publisher?: PublisherCallbackResult
     publisher_channel?: string
+    assistantChannel?: string
 }
 
 function ChannelsRoute() {

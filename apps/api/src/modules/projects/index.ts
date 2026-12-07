@@ -399,7 +399,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.resourceLifecycle
     )
     const searchRoutes = registerSearchRoutes(
-        registerProjectGuidelineRoutes(projectRoutes, options.guidelines, options.access),
+        registerProjectGuidelineRoutes(
+            projectRoutes,
+            options.guidelines,
+            options.access,
+            async (userId, id) =>
+                options.sharedAssistant !== undefined &&
+                (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
+                (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+        ),
         options.manualStore,
         options.access,
         options.auth,

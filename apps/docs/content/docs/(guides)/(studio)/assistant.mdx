@@ -43,6 +43,43 @@ On a phone, **Open** goes to the page and **Back to conversation** takes you bac
 **Stop** ends the current answer. Each conversation runs one answer at a time and shows the
 same transcript in every tab.
 
+## Share an Assistant conversation
+
+An installation administrator can turn on **Shared Assistant conversations** in
+**Settings > General > Labs**. Open **Assistant**, select **New conversation**, and choose who
+can read it before you send the first message.
+
+| Scope         | Who can read the retained history                                  |
+| ------------- | ------------------------------------------------------------------ |
+| Private       | You. New conversations start here.                                 |
+| Project       | People with read access to that project.                           |
+| Channel       | People with read access to the project the channel is attached to. |
+| Cross-project | People with read access to every project you select.               |
+
+New members who meet the access requirements can read earlier messages. A later scope change
+adds another requirement. Readers must still meet all earlier requirements, even after you
+remove a project from the current scope. Private conversations stay private. To work with
+others, start a new conversation with an empty history.
+
+Project viewers can read and search. To send a message, you need edit access in at least one
+project in the conversation. To rename, change model or scope, or archive or restore the
+conversation, you need edit access in every current project. Project owners can permanently
+delete an archived conversation.
+
+Use **Mention a person** to choose someone who can read the conversation. They get an
+in-app notice that opens the message. The Assistant names each author, and each reply appears
+below the message it answers. The turn author reviews any approval that asks to create a
+draft on the channel. The title menu shows the selected model and scope controls.
+
+When you give the Assistant a durable rule for a project or channel, it can record that
+rule in **Project settings > Guidelines**. The entry shows its author and date. **Open
+conversation that added this guideline** opens the message while you can still read it.
+Project managers can edit or remove a rule in the same editor.
+
+See [API key permissions](/docs/reference/authentication#use-an-api-key),
+[CLI commands](/docs/cli-reference#shared-assistant-conversations), and
+[MCP tools](/docs/mcp#work-with-shared-conversations) to participate from a client.
+
 ## Publish to your blog with the browser (Labs)
 
 The Assistant browser is an experimental Labs feature, off by default. Turn on **Assistant browser**

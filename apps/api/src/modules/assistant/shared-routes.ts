@@ -18,6 +18,7 @@ import {
     sharedConversationSchema,
     sharedId,
     sharedListedConversationSchema,
+    nullableText,
     sharedMessageSchema,
     presentConversation,
     sharedNotFound,
@@ -193,6 +194,14 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     200: Type.Object({
                         conversation: sharedConversationSchema,
                         status: sharedStatusSchema(),
+                        canStopOthers: Type.Boolean(),
+                        participants: Type.Array(
+                            Type.Object({
+                                id: sharedId,
+                                name: Type.String(),
+                                image: nullableText,
+                            })
+                        ),
                     }),
                     401: errorResponse,
                     403: sharedForbidden,
@@ -223,8 +232,12 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     sharedPrincipalOf({ userId: user.id, apiKeyId }),
                     params.conversationId
                 )
+                const participants = await store.participants(actor, params.conversationId)
+                if (status_ === null || participants === null) return status(404, sharedNotFound)
                 return {
                     conversation: presentConversation(conversation),
+                    canStopOthers: conversation.canStopOthers,
+                    participants,
                     status: {
                         running: status_?.running ?? null,
                         queued: status_?.queued ?? [],
@@ -895,6 +908,7 @@ function visibleCards(
         readonly tool: string
         readonly snapshot: string
         readonly expiresAt: number
+        readonly keyAuthored: boolean
     }[],
     authorId: string | null,
     viewerId: string
@@ -905,6 +919,7 @@ function visibleCards(
         callId: card.callId,
         tool: card.tool,
         expiresAt: card.expiresAt,
+        keyAuthored: card.keyAuthored,
         snapshot: mine ? card.snapshot : null,
     }))
 }

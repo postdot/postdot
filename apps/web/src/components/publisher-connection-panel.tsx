@@ -27,6 +27,7 @@ interface PublisherConnectionPanelProps {
     readonly pending: boolean
     readonly onEditProfile: (channel: Channel) => void
     readonly onLifecycleAction: (action: ChannelLifecycleAction, channel: Channel) => void
+    readonly assistantProjectId?: string | undefined
     readonly onAssistantInstruction?: (channel: Channel) => void
     readonly onCadence?: (channel: Channel) => void
     readonly onShare?: (channel: Channel) => void
@@ -55,6 +56,7 @@ export function PublisherConnectionPanel({
     onLifecycleAction,
     onCadence,
     onAssistantInstruction,
+    assistantProjectId,
     onShare,
     onChoosePlatform,
     onConnectCustomHttpPublisher,
@@ -369,6 +371,7 @@ export function PublisherConnectionPanel({
                                     }
                                     onEditProfile={() => onEditProfile(channel)}
                                     onLifecycleAction={action => onLifecycleAction(action, channel)}
+                                    {...(assistantProjectId ? { assistantProjectId } : {})}
                                     onAssistantInstruction={
                                         manual && onAssistantInstruction
                                             ? () => onAssistantInstruction(channel)

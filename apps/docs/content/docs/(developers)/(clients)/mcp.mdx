@@ -156,6 +156,12 @@ conversations several people share. Scope is applied before ranking, paging, sni
 counts, so a tool never reveals a title, a message or a total you may not read. Every tool
 answers `labs_feature_disabled` while the feature is off.
 
+Turn the switch on in **Settings > General > Labs**. In Studio's API key settings,
+select the conversation actions the client needs and give it access to the relevant projects.
+The key speaks as its owner, and only the turn author can approve that turn's effect.
+Read the [Studio scope guide](/docs/assistant#share-an-assistant-conversation) before choosing
+projects for a new conversation.
+
 - Read with `list_shared_assistant_conversations`, `get_shared_assistant_conversation`
   and `get_shared_assistant_conversation_history`. Pass the previous page's cursor to
   continue. `get_shared_assistant_conversation_status` returns the running turn, the queue,

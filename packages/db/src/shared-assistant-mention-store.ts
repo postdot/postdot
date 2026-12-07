@@ -212,6 +212,7 @@ export function createSharedAssistantMentionStore(
         async candidates(actor: SharedAssistantActor, conversationId: string) {
             const conversation = await conversations.read(actor, conversationId)
             if (conversation === null) return null
+            if (conversation.scope.kind === 'private') return []
             const projectIds = [
                 ...new Set(
                     conversation.scopeHistory.flatMap(entry =>

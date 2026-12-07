@@ -8,6 +8,7 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
+import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
@@ -155,11 +156,16 @@ function GuidelineForm({
 }
 
 export function ProjectGuidelinesSection() {
+    const workspace = useAssistantWorkspace()
     const { project, activeChannels, access } = useProjectDashboard()
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const queryKey = projectGuidelinesKey(project.id)
-    const query = useQuery({ queryKey, queryFn: () => listGuidelines(project.id) })
+    const query = useQuery({
+        queryKey,
+        queryFn: () => listGuidelines(project.id),
+        refetchOnMount: 'always',
+    })
     const [editing, setEditing] = useState<Entry | 'new' | null>(null)
     const [deleting, setDeleting] = useState<Entry | null>(null)
 
@@ -290,6 +296,25 @@ export function ProjectGuidelinesSection() {
                                                               ),
                                                           })}
                                                 </p>
+                                                {workspace.sharedEnabled &&
+                                                entry.conversationSource ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="link"
+                                                        size="sm"
+                                                        className="h-auto p-0"
+                                                        onClick={() => {
+                                                            const source = entry.conversationSource
+                                                            if (!source) return
+                                                            workspace.selectSharedConversation(
+                                                                source.conversationId,
+                                                                source.messageId
+                                                            )
+                                                            void workspace.showAssistant()
+                                                        }}>
+                                                        {m.shared_guideline_source()}
+                                                    </Button>
+                                                ) : null}
                                                 {entry.channelIds ? (
                                                     <p className="text-xs text-muted-foreground">
                                                         {activeChannels

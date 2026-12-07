@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tan
 import { useRouter } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { api } from '@/lib/api'
 import {
     applyStreamFrame,
     emptyState,
@@ -22,6 +23,14 @@ import {
     type PanePreferences,
 } from '@/lib/assistant-layout'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import {
+    listSharedConversations,
+    searchSharedConversations,
+    scopeProjects,
+    sharedAssistantFeature,
+    sharedAssistantKey,
+    type SharedScope,
+} from '@/lib/shared-assistant'
 
 type AssistantStatusReason =
     | 'not_configured'
@@ -123,6 +132,21 @@ function useWorkspace(userId: string) {
     const readingPosition = useRef(Infinity)
     const [drafts, setDrafts] = useState<Record<string, string>>({})
     const [selected, setSelected] = useState<string>()
+    const [newConversation, setNewConversation] = useState(false)
+    const [newScope, setNewScope] = useState<SharedScope>({ kind: 'private' })
+    const [sharedSelection, setSharedSelection] = useState<{ id: string; messageId?: string }>()
+    const initiallyShared = useIsLabsFeatureEnabled(sharedAssistantFeature)
+    const labsAccess = useQuery({
+        queryKey: ['assistant-labs-access', userId],
+        enabled: mode === 'assistant' || initiallyShared || paneOpen,
+        queryFn: api.getInstanceAccess,
+        refetchInterval: 5_000,
+        refetchIntervalInBackground: true,
+        retry: false,
+    })
+    const sharedEnabled =
+        !labsAccess.isError &&
+        (labsAccess.data?.enabledLabsFeatures.includes(sharedAssistantFeature) ?? initiallyShared)
     const [historySearch, setHistorySearch] = useState('')
     const [searchQuery, setSearchQuery] = useState('')
     const [messageTarget, setMessageTarget] = useState<{ id: string; messageId: string }>()
@@ -146,6 +170,29 @@ function useWorkspace(userId: string) {
                 { signal }
             ),
     })
+    const watchShared = sharedEnabled && (mode === 'assistant' || paneOpen)
+    const sharedHistory = useQuery({
+        queryKey: [...sharedAssistantKey, 'history', userId],
+        enabled: watchShared,
+        queryFn: ({ signal }) => listSharedConversations(signal),
+        refetchInterval: 5_000,
+        refetchIntervalInBackground: true,
+        retry: false,
+    })
+    const sharedResults = useQuery({
+        queryKey: [...sharedAssistantKey, 'search', userId, searchQuery],
+        enabled: watchShared && searching,
+        queryFn: ({ signal }) => searchSharedConversations(searchQuery, signal),
+        refetchInterval: 5_000,
+        refetchIntervalInBackground: true,
+        retry: false,
+    })
+    useEffect(() => {
+        if (sharedEnabled) return
+        void client.cancelQueries({ queryKey: sharedAssistantKey }).then(() => {
+            client.removeQueries({ queryKey: sharedAssistantKey })
+        })
+    }, [client, sharedEnabled])
     // A refetch of a status that never loaded reads as loading again: keep the last decision so
     // the stream is not torn down and reopened by its own invalidations.
     const [watchWorkspace, setWatchWorkspace] = useState(false)
@@ -242,15 +289,21 @@ function useWorkspace(userId: string) {
     }, [client, userId, watchWorkspace])
     const conversations = history.data?.conversations ?? []
     const active =
-        selected === undefined
-            ? conversations[0]
-            : conversations.find(record => record.id === selected)
-    const conversationId = active?.id ?? (history.isFetching ? selected : undefined)
+        newConversation || sharedSelection
+            ? undefined
+            : selected === undefined
+              ? conversations[0]
+              : conversations.find(record => record.id === selected)
+    const conversationId =
+        newConversation || sharedSelection
+            ? undefined
+            : (active?.id ?? (history.isFetching ? selected : undefined))
     useEffect(() => {
+        if (newConversation || sharedSelection) return
         if (selected === undefined && active) setSelected(active.id)
         if (selected !== undefined && !history.isFetching && history.data && !active)
             setSelected(history.data.conversations[0]?.id)
-    }, [active, history.data, history.isFetching, selected])
+    }, [active, history.data, history.isFetching, newConversation, selected, sharedSelection])
     const draftKey = conversationId ?? ''
     const draft = drafts[draftKey] ?? ''
     function setDraft(value: string) {
@@ -261,6 +314,8 @@ function useWorkspace(userId: string) {
         if (searching) await results.refetch()
     }
     function selectConversation(id: string, messageId?: string) {
+        setSharedSelection(undefined)
+        setNewConversation(false)
         setMessageTarget(messageId === undefined ? undefined : { id, messageId })
         readingPosition.current = Infinity
         setPendingSend(current => (current?.id === id ? current : null))
@@ -334,7 +389,11 @@ function useWorkspace(userId: string) {
     const boundedPage = split || (enabled && !assistant && paneOpen && !mobile)
 
     const legacyStream = !status.data?.models && status.data?.hasConversation === true
-    const watchConversation = enabled && (conversationId !== undefined || legacyStream)
+    const watchConversation =
+        enabled &&
+        !newConversation &&
+        !sharedSelection &&
+        (conversationId !== undefined || legacyStream)
     useEffect(() => {
         if (!watchConversation) return
         const suffix = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''
@@ -501,6 +560,73 @@ function useWorkspace(userId: string) {
         },
         refreshStatus: status.refetch,
         invalidateStatus: () => client.invalidateQueries({ queryKey: statusKey, exact: true }),
+        userId,
+        sharedEnabled,
+        sharedSelection,
+        newConversation,
+        newScope,
+        setNewScope,
+        sharedHistory:
+            watchShared && !sharedHistory.isError ? (sharedHistory.data?.conversations ?? []) : [],
+        sharedSearchResults:
+            watchShared && searching && !sharedResults.isError
+                ? (sharedResults.data?.results ?? [])
+                : [],
+        sharedSearchPending: watchShared && searching && sharedResults.isPending,
+        sharedHistoryError:
+            watchShared && (searching ? sharedResults.isError : sharedHistory.isError),
+        async refreshSharedHistory() {
+            await client.invalidateQueries({ queryKey: sharedAssistantKey })
+        },
+        startConversation(scope: SharedScope = { kind: 'private' }) {
+            setSharedSelection(undefined)
+            setNewScope(scope)
+            setNewConversation(true)
+            setHistorySearch('')
+            setMessageTarget(undefined)
+            readingPosition.current = Infinity
+        },
+        rememberSharedScope(scope: SharedScope) {
+            for (const project of scopeProjects(scope)) {
+                if (scope.kind === 'cross_project') continue
+                try {
+                    localStorage.setItem(
+                        `postdot:assistant-scope:${userId}:${project}`,
+                        JSON.stringify(scope)
+                    )
+                } catch {
+                    // Saved preferences are optional.
+                }
+            }
+        },
+        startSharedConversation(projectId: string) {
+            let scope: SharedScope = { kind: 'project', projectId }
+            try {
+                const raw = localStorage.getItem(`postdot:assistant-scope:${userId}:${projectId}`)
+                const previous = raw === null ? null : (JSON.parse(raw) as SharedScope)
+                if (
+                    previous?.kind === 'channel' &&
+                    previous.projectId === projectId &&
+                    previous.channelId
+                )
+                    scope = previous
+            } catch {
+                // Use the explicitly chosen project when the preference is unavailable.
+            }
+            setSharedSelection(undefined)
+            setNewScope(scope)
+            setNewConversation(true)
+            setHistorySearch('')
+        },
+        selectSharedConversation(id: string, messageId?: string) {
+            setNewConversation(false)
+            setSharedSelection(messageId === undefined ? { id } : { id, messageId })
+        },
+        returnToConversations() {
+            setSharedSelection(undefined)
+            setNewConversation(false)
+            setHistorySearch('')
+        },
         history: conversations,
         historyError: trimmedSearch === '' ? history.isError : searching && results.isError,
         searchResults: searching ? (results.data?.conversations ?? []) : [],

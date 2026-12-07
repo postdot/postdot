@@ -7,6 +7,7 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
@@ -16,6 +17,7 @@ import { RoutingIcon } from '@solar-icons/react/linear/routing'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UnlinkIcon } from '@solar-icons/react/linear/unlink'
+import { Link } from '@tanstack/react-router'
 import { Fragment, type ReactNode } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -121,6 +123,7 @@ export function ChannelActionsMenu({
     onDisconnect,
     onCadence,
     onAssistantInstruction,
+    assistantProjectId,
     onShare,
     onChoosePlatform,
     sharingLabel,
@@ -131,6 +134,7 @@ export function ChannelActionsMenu({
     readonly onEditProfile?: () => void
     readonly onDisconnect?: () => void
     readonly onAssistantInstruction?: () => void
+    readonly assistantProjectId?: string
     readonly onCadence?: () => void
     readonly sharingLabel?: string
     readonly onShare?: () => void
@@ -179,6 +183,19 @@ export function ChannelActionsMenu({
                     <DropdownMenuItem onClick={onAssistantInstruction}>
                         <Pen2Icon aria-hidden="true" />
                         {m.assistant_due_action()}
+                    </DropdownMenuItem>
+                ) : null}
+                {canManage && assistantProjectId && !archived ? (
+                    <DropdownMenuItem
+                        render={
+                            <Link
+                                to="/dashboard/projects/$projectId/channels"
+                                params={{ projectId: assistantProjectId }}
+                                search={{ assistantChannel: channel.id }}
+                            />
+                        }>
+                        <ChatRoundIcon aria-hidden="true" />
+                        {m.shared_start_shared()}
                     </DropdownMenuItem>
                 ) : null}
                 {canManage && onCadence && !archived ? (

@@ -2,6 +2,7 @@ import {
     appliesToSharedRequest,
     sharedScopeProjectIds,
     type ProjectGuideline,
+    type AssistantApprovalSnapshot,
     type SharedConversationScope,
 } from '@postdot/core'
 import type {
@@ -11,7 +12,11 @@ import type {
     SharedProjectMemoryStore,
 } from '@postdot/db'
 
-import { resolveAssistantSelection, type AssistantActiveConfig } from './settings'
+import {
+    resolveAssistantSelection,
+    type AssistantActiveConfig,
+    type AssistantProviderConfig,
+} from './settings'
 import {
     buildSharedModelRequest,
     type SharedModelRequest,
@@ -46,7 +51,11 @@ export interface SharedModelReply {
 
 /** The single model boundary of a shared turn, injected so a test can capture the request. */
 export interface SharedModelPort {
-    complete(request: SharedModelRequest): Promise<SharedModelReply>
+    complete(
+        request: SharedModelRequest,
+        selection: AssistantProviderConfig,
+        onPartial: (content: string) => Promise<boolean | null>
+    ): Promise<SharedModelReply>
 }
 
 export type SharedRunOutcome =
@@ -82,6 +91,10 @@ type SharedConversationView = {
     readonly scopeHistory: readonly SharedConversationScope[]
     /** The projects of the current scope the author may change, not only read. */
     readonly editableProjects: readonly string[]
+}
+
+export type SharedEffectAuthor = SharedAssistantPrincipal & {
+    readonly admissionCeiling: string
 }
 
 type NamedProject = { readonly id: string; readonly name: string }
@@ -129,6 +142,26 @@ export function createSharedAssistantRuntime(options: {
         call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
         scope: SharedToolScope
     ) => Promise<number | null>
+    readonly effect?: {
+        capture(
+            call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
+            author: SharedEffectAuthor,
+            scope: SharedToolScope,
+            projectId: string
+        ): Promise<AssistantApprovalSnapshot | null>
+        apply(
+            call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
+            author: SharedEffectAuthor,
+            scope: SharedToolScope,
+            snapshot: AssistantApprovalSnapshot,
+            run: {
+                readonly conversationId: string
+                readonly position: number
+                readonly token: string
+            },
+            admit: () => Promise<boolean>
+        ): Promise<string>
+    }
     readonly now?: () => number
 }) {
     const now = options.now ?? Date.now
@@ -171,7 +204,7 @@ export function createSharedAssistantRuntime(options: {
         operation: () => Promise<T>
     ): Promise<T> {
         const timer = setInterval(() => {
-            void options.turns.renew(run)
+            void options.turns.renew(run).catch(() => undefined)
         }, leaseRenewMs)
         ;(timer as { unref?: () => void }).unref?.()
         try {
@@ -246,6 +279,12 @@ export function createSharedAssistantRuntime(options: {
                 return { kind: 'stopped', conversationId }
             }
 
+            if (claimed.checkpoint?.checkpoint && options.effect) {
+                const text = claimed.checkpoint.checkpoint
+                await options.turns.complete(run, text)
+                return { kind: 'completed', conversationId, text }
+            }
+
             const active = options.settings.current()
             const selection =
                 active === undefined
@@ -309,7 +348,17 @@ export function createSharedAssistantRuntime(options: {
                     transcript,
                     toolResults
                 )
-                const reply = await leased(run, () => options.model.complete(request))
+                let reply: SharedModelReply
+                try {
+                    reply = await leased(run, () =>
+                        options.model.complete(request, selection, text =>
+                            options.turns.savePartial(run, text)
+                        )
+                    )
+                } catch {
+                    await options.turns.fail(run)
+                    return { kind: 'stopped', conversationId }
+                }
                 const calls = reply.toolCalls ?? []
                 if (calls.length === 0) {
                     const text =
@@ -329,6 +378,31 @@ export function createSharedAssistantRuntime(options: {
                         continue
                     }
                     if (effect) {
+                        let display: AssistantApprovalSnapshot | null = null
+                        if (options.effect) {
+                            try {
+                                display = await options.effect.capture(
+                                    call,
+                                    {
+                                        ...principal,
+                                        admissionCeiling: claimed.author.admissionCeiling,
+                                    },
+                                    scope,
+                                    decision.projectId
+                                )
+                            } catch {
+                                // A refused or unreadable target does not get an approval card.
+                            }
+                            if (display === null) {
+                                toolResults.push({
+                                    name: call.name,
+                                    text: refusalText(
+                                        'that action is unavailable in this conversation.'
+                                    ),
+                                })
+                                continue
+                            }
+                        }
                         const parked = await options.approvals.request(run, {
                             callId: call.callId,
                             tool: call.name,
@@ -337,6 +411,7 @@ export function createSharedAssistantRuntime(options: {
                                 arguments: call.arguments,
                                 projectId: decision.projectId,
                                 targetKey: decision.targetKey,
+                                ...(display === null ? {} : { display }),
                             }),
                             targetKey: decision.targetKey,
                             targetRevision: decision.targetRevision,
@@ -435,6 +510,7 @@ export function createSharedAssistantRuntime(options: {
             const pinned = JSON.parse(parked.snapshot) as {
                 readonly name: string
                 readonly arguments: Readonly<Record<string, unknown>>
+                readonly display?: AssistantApprovalSnapshot
             }
             const projects = await options.projects(sharedScopeProjectIds(conversation.scope))
             const scope = scopeOf(conversation, projects)
@@ -443,7 +519,50 @@ export function createSharedAssistantRuntime(options: {
                 scope
             )
             const fresh = authorizeSharedTool(pinned.name, pinned.arguments, scope, revision)
-            if (!fresh.ok) return { kind: 'refused', reason: fresh.reason, text: fresh.text }
+            if (!fresh.ok) {
+                if (options.effect) await options.turns.fail(run)
+                return { kind: 'refused', reason: fresh.reason, text: fresh.text }
+            }
+
+            if (options.effect) {
+                if (parked.state !== 'allowed' || pinned.display === undefined) {
+                    const text = refusalText('this action was not approved.')
+                    await options.turns.complete(run, text)
+                    return { kind: 'refused', reason: parked.state, text }
+                }
+                try {
+                    const text = await options.effect.apply(
+                        pinned,
+                        { ...principal, admissionCeiling: claimed.author.admissionCeiling },
+                        scope,
+                        pinned.display,
+                        run,
+                        async () => {
+                            const decision = await options.approvals.admit(run, {
+                                callId: input.callId,
+                                targetKey: fresh.targetKey,
+                                targetRevision: fresh.targetRevision,
+                                projectId: fresh.projectId,
+                            })
+                            return decision.kind === 'admitted'
+                        }
+                    )
+                    await options.turns.complete(run, text)
+                    return {
+                        kind: 'admitted',
+                        tool: parked.tool,
+                        snapshot: parked.snapshot,
+                        decidedBy: parked.decidedByUserId ?? principal.userId,
+                        decidedCredentialId: parked.decidedCredentialId,
+                    }
+                } catch {
+                    const text = refusalText(
+                        'the approved action could not be completed. Review the project before asking again.'
+                    )
+                    await options.turns.complete(run, text)
+                    return { kind: 'refused', reason: 'failed', text }
+                }
+            }
 
             const admitted = await options.approvals.admit(run, {
                 callId: input.callId,

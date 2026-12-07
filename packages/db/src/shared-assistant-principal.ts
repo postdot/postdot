@@ -54,16 +54,13 @@ export function createSharedAssistantPrincipalResolver({ sql }: DatabaseHandle) 
                 ) {
                     return null
                 }
-                const actions = (permissions as Record<string, unknown>).conversation
-                if (
-                    actions !== undefined &&
-                    (!Array.isArray(actions) || actions.some(action => typeof action !== 'string'))
-                ) {
-                    return null
+                const actions: string[] = []
+                for (const [resource, values] of Object.entries(permissions)) {
+                    if (!Array.isArray(values) || values.some(action => typeof action !== 'string'))
+                        return null
+                    for (const action of values) actions.push(`${resource}:${action}`)
                 }
-                actionAccess = Array.isArray(actions)
-                    ? actions.map(action => `conversation:${action}`)
-                    : []
+                actionAccess = actions
             }
             return {
                 ...identity,
