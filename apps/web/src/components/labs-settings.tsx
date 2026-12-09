@@ -128,11 +128,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         return (
             <div data-labs-settings="true">
                 <SettingsCard>
-                    <SettingsRow
-                        description={m.labs_settings_empty()}
-                        icon={<FlaskIcon />}
-                        title={m.labs_settings_title()}
-                    />
+                    <SettingsRow icon={<FlaskIcon />} title={m.labs_settings_empty()} />
                 </SettingsCard>
             </div>
         )

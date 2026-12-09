@@ -130,7 +130,7 @@ function BrowserDialog({
                 </DialogHeader>
                 {sessionOpen ? (
                     <form
-                        className="flex flex-wrap items-end gap-2 rounded-md bg-muted/60 p-3"
+                        className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-surface-raised p-3"
                         onSubmit={event => {
                             event.preventDefault()
                             const next = draftProfile.trim()
@@ -407,7 +407,7 @@ function BrowserViewport({
     return (
         <div className="grid min-w-0 gap-3">
             {/* Control status strip: surface-led, no structural border */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/60 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface-raised px-3 py-2.5">
                 <div className="flex min-w-0 items-start gap-2.5" role="status" aria-live="polite">
                     <span className="mt-0.5 text-muted-foreground">{statusIcon}</span>
                     <div className="min-w-0">
@@ -463,7 +463,7 @@ function BrowserViewport({
             {/* Authoritative origin bar: always populated from sidecar page.url(), never page content */}
             <div
                 aria-label={m.assistant_browser_origin_label()}
-                className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs">
+                className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-surface-raised px-3 py-2 text-xs">
                 <div className="flex min-w-0 items-center gap-2">
                     {originInfo.security === 'https' ? (
                         <LockIcon
@@ -594,7 +594,14 @@ function BrowserViewport({
                     </button>
                     {ownedByCaller ? (
                         <p className="text-xs text-muted-foreground">
-                            {m.assistant_browser_keyboard_hint()}
+                            {m.assistant_browser_keyboard_hint()}{' '}
+                            <a
+                                className="text-link underline underline-offset-2"
+                                href="https://postdot.app/docs/assistant#publish-to-your-blog-with-the-browser-labs"
+                                rel="noreferrer"
+                                target="_blank">
+                                {m.assistant_browser_keyboard_hint_link()}
+                            </a>
                         </p>
                     ) : null}
                 </div>

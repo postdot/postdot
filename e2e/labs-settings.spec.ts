@@ -227,7 +227,7 @@ test('shows browser readiness and the setup guide on the Labs entry', async ({ p
             statusText: en.labs_browser_unreachable,
             lastError: {
                 code: 'token_rejected',
-                message: 'The browser service rejected POSTDOT_BROWSER_TOKEN',
+                message: 'The browser service rejected its access token',
             },
         },
         { state: 'connected', statusText: en.labs_browser_connected, lastError: null },
