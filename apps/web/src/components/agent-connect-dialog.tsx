@@ -320,7 +320,9 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                     {m.agent_connect_creating_key()}
                                 </p>
                             ) : (
-                                <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-field px-3 py-3 text-xs leading-5 text-foreground shadow-field">
+                                <pre
+                                    tabIndex={0}
+                                    className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-field px-3 py-3 text-xs leading-5 text-foreground shadow-field">
                                     {visiblePrompt}
                                 </pre>
                             )}
