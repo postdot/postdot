@@ -110,7 +110,14 @@ export function formatProjectDate(
     return getDisplayFormatter(timeZone, locale, sameYear, true).format(new Date(timestamp))
 }
 
-export function dateTimeLocalErrorMessage(error: DateTimeLocalError): string {
+export function dateTimeLocalErrorMessage(
+    error: DateTimeLocalError,
+    context?: {
+        readonly now?: number
+        readonly timeZone?: string
+        readonly locale?: string
+    }
+): string {
     if (error === 'nonexistent') {
         return m.editor_schedule_nonexistent()
     }
@@ -118,7 +125,11 @@ export function dateTimeLocalErrorMessage(error: DateTimeLocalError): string {
         return m.editor_schedule_ambiguous()
     }
     if (error === 'past') {
-        return m.editor_schedule_past()
+        const timeZone = context?.timeZone ?? 'UTC'
+        return m.editor_schedule_past({
+            now: formatProjectDateTime(context?.now ?? Date.now(), timeZone, context?.locale),
+            timezone: timeZone,
+        })
     }
     return m.editor_schedule_invalid()
 }

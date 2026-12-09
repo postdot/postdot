@@ -61,16 +61,18 @@ describe('Postdot web assets', () => {
                     return response.headers.get('content-security-policy')
                 }
 
+                const basePolicy =
+                    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; connect-src 'self'"
                 for (const path of ['/', '/index.html', '/dashboard'])
-                    expect(await policy(path)).toBe("connect-src 'self'")
+                    expect(await policy(path)).toBe(basePolicy)
 
                 await settings.write({ dsn: tracker.href, enabled: true })
                 for (const path of ['/', '/index.html', '/dashboard'])
-                    expect(await policy(path)).toBe(`connect-src 'self' ${tracker.origin}`)
+                    expect(await policy(path)).toBe(`${basePolicy} ${tracker.origin}`)
                 expect(await policy('/assets/app.js')).toBeNull()
 
                 await settings.write({ dsn: tracker.href, enabled: false })
-                expect(await policy('/dashboard')).toBe("connect-src 'self'")
+                expect(await policy('/dashboard')).toBe(basePolicy)
             })
         } finally {
             await opened.close()
@@ -132,7 +134,60 @@ describe('Postdot web assets', () => {
             const dashboard = await app.handle(new Request('http://localhost/dashboard'))
             expect(dashboard.status).toBe(200)
             expect(await dashboard.text()).toContain('<title>Postdot fixture</title>')
+
+            for (const path of ['/', '/dashboard', '/assets/app.js', '/studio-build.json']) {
+                const response = await app.handle(new Request(`http://localhost${path}`))
+                expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+                expect(response.headers.get('x-frame-options')).toBe('DENY')
+                expect(response.headers.get('referrer-policy')).toBe(
+                    'strict-origin-when-cross-origin'
+                )
+                expect(response.headers.get('permissions-policy')).toContain('microphone=(self)')
+                expect(response.headers.get('permissions-policy')).toContain('camera=(self)')
+            }
+            const asset = await app.handle(new Request('http://localhost/assets/app.js'))
+            expect(asset.headers.get('cache-control')).toBe('immutable, max-age=31536000')
         })
+    })
+
+    it('caches hashed assets for a year and revalidates files outside assets', async () => {
+        await withAssetFixture(async directory => {
+            const app = await createWebAssets(directory)
+
+            const document = await app.handle(new Request('http://localhost/'))
+            expect(document.headers.get('cache-control')).toBe('no-store')
+            expect(document.headers.get('content-security-policy')).toContain(
+                "frame-ancestors 'none'"
+            )
+
+            const asset = await app.handle(new Request('http://localhost/assets/app.js'))
+            expect(asset.headers.get('cache-control')).toBe('immutable, max-age=31536000')
+
+            const buildInfo = await app.handle(new Request('http://localhost/studio-build.json'))
+            expect(buildInfo.status).toBe(200)
+            expect(buildInfo.headers.get('cache-control')).toBe('public')
+        })
+    })
+
+    it('serves a build without an assets directory', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-web-assets-'))
+        try {
+            await writeFile(
+                join(directory, 'index.html'),
+                '<!doctype html><html><head><title>Postdot fixture</title></head></html>'
+            )
+            await writeFile(join(directory, 'studio-build.json'), '{"version":"fixture"}')
+            const app = await createWebAssets(directory)
+
+            const document = await app.handle(new Request('http://localhost/'))
+            expect(document.status).toBe(200)
+            expect(await document.text()).toContain('<title>Postdot fixture</title>')
+
+            const buildInfo = await app.handle(new Request('http://localhost/studio-build.json'))
+            expect(buildInfo.status).toBe(200)
+        } finally {
+            await rm(directory, { force: true, recursive: true })
+        }
     })
 
     it('fails fast when the web build is missing', async () => {
@@ -156,6 +211,7 @@ async function withAssetFixture(run: (directory: string) => Promise<void>) {
             '<!doctype html><html><head><title>Postdot fixture</title></head></html>'
         )
         await writeFile(join(directory, 'assets/app.js'), 'console.log("fixture")')
+        await writeFile(join(directory, 'studio-build.json'), '{"version":"fixture"}')
         await run(directory)
     } finally {
         await rm(directory, { force: true, recursive: true })

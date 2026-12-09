@@ -293,23 +293,11 @@ export function PublicationDraftPreview({
             ) : null}
 
             {!preview.hasText && media.length === 0 ? (
-                <div
+                <p
                     data-publication-preview-empty="true"
-                    aria-hidden="true"
-                    className="space-y-2 py-4">
-                    <div
-                        className={cn(
-                            'h-2 w-4/5 rounded',
-                            professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
-                        )}
-                    />
-                    <div
-                        className={cn(
-                            'h-2 w-3/5 rounded',
-                            professional ? 'bg-[#e5e9ec]' : 'bg-surface-inset'
-                        )}
-                    />
-                </div>
+                    className="py-4 text-sm text-muted-foreground">
+                    {m.publication_new_preview_empty()}
+                </p>
             ) : null}
         </>
     )

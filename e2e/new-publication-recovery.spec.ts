@@ -229,3 +229,70 @@ for (const [locale, copy] of [
         expect((await (await page.request.get(draftPath)).json()).draft).toBeNull()
     })
 }
+
+test('moves a recovered draft slot that has passed and says so', async ({ page }) => {
+    const account = await authenticateAsAdmin(page)
+    const created = await page.request.post('/api/projects', {
+        data: { name: 'Past slot desk' },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = await created.json()
+    const channelResponse = await page.request.post(`/api/projects/${project.id}/channels`, {
+        data: { name: 'Manual destination' },
+    })
+    expect(channelResponse.status()).toBe(201)
+    const { channel } = await channelResponse.json()
+    const draftPath = `/api/projects/${project.id}/publication-composer-draft`
+    const pastSlot = '2020-01-01T09:00'
+    const targetId = randomUUID()
+    const saved = await page.request.put(draftPath, {
+        data: {
+            expectedRevision: 0,
+            expectedDraftId: undefined,
+            expectedUserId: account.userId,
+            content: {
+                postTitle: '',
+                postContent: 'Recovered announcement',
+                sourceMedia: [],
+                publicationTargets: [
+                    {
+                        id: targetId,
+                        channelId: channel.id,
+                        content: '',
+                        deliveryMode: 'manual',
+                        scheduledAt: pastSlot,
+                    },
+                ],
+                publicationTagIds: [],
+                defaultDeliveryMode: 'manual',
+                defaultScheduledAt: pastSlot,
+                customizedTargetIds: [],
+                customizedContentTargetIds: [],
+                activePublicationTabId: targetId,
+                activeContentScopeId: 'shared',
+            },
+        },
+    })
+    expect(saved.status()).toBe(200)
+
+    await page.goto(`/dashboard/projects/${project.id}/publications/new`)
+    const moved = page.locator('[data-new-publication-schedule-moved="true"]')
+    await expect(moved).toBeVisible()
+    await expect(moved).toContainText(en.publication_new_schedule_moved)
+    await expect(
+        page.getByRole('textbox', { name: en.publication_new_source_content, exact: true })
+    ).toHaveText('Recovered announcement')
+
+    await expect
+        .poll(
+            async () => {
+                const { draft } = await (await page.request.get(draftPath)).json()
+                return draft?.content?.defaultScheduledAt
+            },
+            { timeout: 15_000 }
+        )
+        .not.toBe(pastSlot)
+
+    await page.locator('button[name="publication-action"][value="schedule"]').click()
+    await expect(page).toHaveURL(/\/posts\//)
+})

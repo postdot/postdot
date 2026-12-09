@@ -17,7 +17,11 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { ApiError, api, formatApiError, type PublicationComposerDraft } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useProjectTagCatalog } from '@/lib/project-tags'
-import { calendarDateTimeLocal, createPublicationTarget } from '@/lib/publication-authoring'
+import {
+    calendarDateTimeLocal,
+    createPublicationTarget,
+    movePastScheduledSlots,
+} from '@/lib/publication-authoring'
 import {
     type PublicationCreationMode,
     usePublicationComposer,
@@ -112,6 +116,7 @@ export function NewPublicationPage({
     const recoveryPromptOpen = useRef(recovery !== null)
     // ADR-103 §6: work comes back without a question; this is what "Start over" returns to.
     const [restoredNotice, setRestoredNotice] = useState(false)
+    const [scheduleMovedNotice, setScheduleMovedNotice] = useState(false)
     const blankComposerContent = useRef<PublicationComposerDraftContent | null>(null)
     const currentComposerHasContent = useRef(hasCurrentComposerContent)
     const serverDraftRef = useRef<PublicationComposerDraft | null>(null)
@@ -188,9 +193,18 @@ export function NewPublicationPage({
             customizedTargetIds: deliveryIds,
             ...content
         } = recovery
+        // A saved slot can be in the past by the time the draft is restored. Move it to the
+        // next valid slot and say so; never publish at a silently changed time.
+        const slots = movePastScheduledSlots(
+            recovery.publicationTargets,
+            recovery.defaultScheduledAt,
+            project.timeZone
+        )
+        if (slots.moved) setScheduleMovedNotice(true)
         composition.restoreComposition({
             ...content,
-            publicationTargets: recovery.publicationTargets.map(target => ({
+            defaultScheduledAt: slots.defaultScheduledAt,
+            publicationTargets: slots.targets.map(target => ({
                 ...target,
                 customized: contentIds.includes(target.id),
             })),
@@ -254,6 +268,7 @@ export function NewPublicationPage({
                 applyComposerContent(blankComposerContent.current)
             }
             setRestoredNotice(false)
+            setScheduleMovedNotice(false)
         } finally {
             setDiscardingRecovery(false)
         }
@@ -733,35 +748,49 @@ export function NewPublicationPage({
                     />
                 </div>
             ) : null}
-            {restoredNotice ? (
+            {restoredNotice || scheduleMovedNotice ? (
                 <div
                     className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
                     data-new-publication-restored="true"
                     role="status">
-                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                        <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
-                        {m.publication_new_recovery_restored()}
-                    </span>
+                    {restoredNotice ? (
+                        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                            <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
+                            {m.publication_new_recovery_restored()}
+                        </span>
+                    ) : null}
                     <span className="flex items-center gap-1">
-                        <Button
-                            disabled={discardingRecovery}
-                            onClick={() => void startOver()}
-                            size="sm"
-                            type="button"
-                            variant="ghost">
-                            {discardingRecovery
-                                ? m.common_loading()
-                                : m.publication_new_recovery_start_over()}
-                        </Button>
+                        {restoredNotice ? (
+                            <Button
+                                disabled={discardingRecovery}
+                                onClick={() => void startOver()}
+                                size="sm"
+                                type="button"
+                                variant="ghost">
+                                {discardingRecovery
+                                    ? m.common_loading()
+                                    : m.publication_new_recovery_start_over()}
+                            </Button>
+                        ) : null}
                         {/* Text actions only: no lone icon beside a text button (pattern 8). */}
                         <Button
-                            onClick={() => setRestoredNotice(false)}
+                            onClick={() => {
+                                setRestoredNotice(false)
+                                setScheduleMovedNotice(false)
+                            }}
                             size="sm"
                             type="button"
                             variant="ghost">
                             {m.common_dismiss()}
                         </Button>
                     </span>
+                    {scheduleMovedNotice ? (
+                        <span
+                            className="w-full text-muted-foreground"
+                            data-new-publication-schedule-moved="true">
+                            {m.publication_new_schedule_moved()}
+                        </span>
+                    ) : null}
                     {error || autosaveError ? (
                         <p role="alert" className="w-full break-words text-sm text-state-failed">
                             {error ?? autosaveError}

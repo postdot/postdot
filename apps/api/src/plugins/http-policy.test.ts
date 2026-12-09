@@ -64,6 +64,18 @@ describe('instance HTTP policy', () => {
         }
     })
 
+    it('marks every response with the baseline security headers', async () => {
+        for (const path of ['/health', '/ready', '/private', '/missing', '/failure', '/write']) {
+            const response = await app.handle(new Request(`http://localhost${path}`))
+            expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+            expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+            expect(response.headers.get('permissions-policy')).toContain('geolocation=()')
+            expect(response.headers.get('permissions-policy')).toContain('camera=(self)')
+            expect(response.headers.get('permissions-policy')).toContain('microphone=(self)')
+            expect(response.headers.get('x-frame-options')).toBe('DENY')
+        }
+    })
+
     it('disallows crawling and marks successful and error responses', async () => {
         const robots = await app.handle(new Request('http://localhost/robots.txt'))
         expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n')

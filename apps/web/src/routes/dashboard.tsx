@@ -11,7 +11,7 @@ import {
     useMatches,
     useNavigate,
 } from '@tanstack/react-router'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import { AppToaster } from '@/components/app-toaster'
 import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-context'
@@ -511,6 +511,7 @@ function GlobalSettingsShell({
 
 function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContextValue }) {
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
+    const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -533,12 +534,14 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                         <DashboardPageHeader
                             column="management"
                             action={
-                                <Button onClick={() => setCreateProjectOpen(true)} type="button">
+                                <Button
+                                    onClick={() => setCreateProjectOpen(true)}
+                                    ref={createProjectTriggerRef}
+                                    type="button">
                                     <AddIcon aria-hidden="true" />
                                     {m.nav_create_project()}
                                 </Button>
                             }
-                            description={m.dashboard_select_project_description()}
                             title={m.nav_projects()}
                         />
                         <PageColumn variant="management">
@@ -549,6 +552,7 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                             />
                         </PageColumn>
                         <ProjectCreationDialog
+                            finalFocusRef={createProjectTriggerRef}
                             id="empty-state-new-project"
                             name={global.projectName}
                             onNameChange={global.onProjectNameChange}
@@ -711,6 +715,7 @@ function ProjectDirectoryList({
 function ProjectSelectionShell() {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
+    const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
     const projects =
         global.selectedWorkspaceId === null
             ? global.projects
@@ -737,7 +742,10 @@ function ProjectSelectionShell() {
                         <DashboardPageHeader
                             column="management"
                             action={
-                                <Button onClick={() => setCreateProjectOpen(true)} type="button">
+                                <Button
+                                    onClick={() => setCreateProjectOpen(true)}
+                                    ref={createProjectTriggerRef}
+                                    type="button">
                                     <AddIcon aria-hidden="true" />
                                     {m.nav_create_project()}
                                 </Button>
@@ -747,6 +755,7 @@ function ProjectSelectionShell() {
                         />
                         <ProjectDirectoryList projects={projects} />
                         <ProjectCreationDialog
+                            finalFocusRef={createProjectTriggerRef}
                             id="project-selection-new-project"
                             name={global.projectName}
                             onNameChange={global.onProjectNameChange}

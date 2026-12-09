@@ -1100,8 +1100,9 @@ export function useExistingPostComposition({
 
 function scheduleTime(value: string, timeZone: string): number | null {
     const parsed = parseDateTimeLocal(value, timeZone)
-    if (typeof parsed === 'string') throw new Error(dateTimeLocalErrorMessage(parsed))
-    if (parsed !== null && parsed < Date.now()) throw new Error(dateTimeLocalErrorMessage('past'))
+    if (typeof parsed === 'string') throw new Error(dateTimeLocalErrorMessage(parsed, { timeZone }))
+    if (parsed !== null && parsed < Date.now())
+        throw new Error(dateTimeLocalErrorMessage('past', { timeZone }))
     return parsed
 }
 

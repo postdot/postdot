@@ -1,4 +1,4 @@
-import { toDateTimeLocal } from '@/lib/date-time'
+import { parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
 
 export type DeliveryMode = 'manual' | 'automatic'
 
@@ -13,6 +13,22 @@ export interface PublicationTargetDraft {
     readonly scheduledAt: string
 }
 
+/**
+ * A round hour at least one hour ahead: never past, easy to read (ADR-103 §6). Rounding to
+ * an absolute hour can land on the doubled fall-back hour in a DST zone, which the picker
+ * rejects as ambiguous, so advance until the civil time is valid and unambiguous.
+ */
+export function nextScheduleSlot(timeZone = 'UTC', now = Date.now()): string {
+    let candidate = Math.ceil((now + 3_600_000) / 3_600_000) * 3_600_000
+    for (let attempt = 0; attempt < 48; attempt += 1) {
+        const slot = toDateTimeLocal(candidate, timeZone)
+        if (slot !== '' && typeof parseDateTimeLocal(slot, timeZone) === 'number') return slot
+        candidate += 3_600_000
+    }
+
+    return toDateTimeLocal(candidate, timeZone)
+}
+
 export function createPublicationTarget(
     channelId = '',
     timeZone = 'UTC',
@@ -23,11 +39,78 @@ export function createPublicationTarget(
         channelId,
         content: '',
         deliveryMode: 'manual',
-        scheduledAt:
-            calendarDateTimeLocal(calendarDate) ??
-            // A round hour at least one hour ahead: never past, easy to read (ADR-103 §6).
-            toDateTimeLocal(Math.ceil((Date.now() + 3_600_000) / 3_600_000) * 3_600_000, timeZone),
+        scheduledAt: calendarDateTimeLocal(calendarDate) ?? nextScheduleSlot(timeZone),
     }
+}
+
+/**
+ * Recovery restores a saved slot verbatim, so a draft written yesterday can carry a time that
+ * has passed (ADR-103 §6). Move each past slot independently: keep its clock time and step
+ * whole days forward until the result is ahead and unambiguous, so customized per-channel
+ * times stay distinct. Slots still ahead, empty and unparsable values stay untouched.
+ */
+export function movePastScheduledSlots<T extends { readonly scheduledAt: string }>(
+    targets: readonly T[],
+    defaultScheduledAt: string,
+    timeZone: string,
+    now = Date.now()
+): { readonly targets: T[]; readonly defaultScheduledAt: string; readonly moved: boolean } {
+    const move = (value: string): string => {
+        const replacement = nextValidSameClockTime(value, timeZone, now)
+        return replacement ?? nextScheduleSlot(timeZone, now)
+    }
+    const needsMove = (value: string) => {
+        const parsed = parseDateTimeLocal(value, timeZone)
+        return (
+            (typeof parsed === 'number' && parsed < now) ||
+            parsed === 'ambiguous' ||
+            parsed === 'nonexistent'
+        )
+    }
+    let moved = false
+    const nextTargets = targets.map(target => {
+        if (!needsMove(target.scheduledAt)) return target
+        moved = true
+        return { ...target, scheduledAt: move(target.scheduledAt) }
+    })
+    const nextDefaultScheduledAt = needsMove(defaultScheduledAt)
+        ? move(defaultScheduledAt)
+        : defaultScheduledAt
+    if (nextDefaultScheduledAt !== defaultScheduledAt) moved = true
+
+    return {
+        targets: nextTargets,
+        defaultScheduledAt: nextDefaultScheduledAt,
+        moved,
+    }
+}
+
+const civilDateTimePattern = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/
+
+function nextValidSameClockTime(value: string, timeZone: string, now: number): string | undefined {
+    const match = civilDateTimePattern.exec(value)
+    if (match === null) return undefined
+
+    const today = toDateTimeLocal(now, timeZone).slice(0, 10)
+    let date = match[1]! > today ? match[1]! : today
+    for (let attempt = 0; attempt < 370; attempt += 1) {
+        const candidate = `${date}T${match[2]!}`
+        const parsed = parseDateTimeLocal(candidate, timeZone)
+        if (typeof parsed === 'number' && parsed > now) return candidate
+        date = addCalendarDay(date)
+    }
+
+    return undefined
+}
+
+function addCalendarDay(date: string): string {
+    const [year, month, day] = date.split('-').map(Number)
+    const next = new Date(0)
+    next.setUTCFullYear(year!, month! - 1, day!)
+    next.setUTCHours(0, 0, 0, 0)
+    next.setUTCDate(next.getUTCDate() + 1)
+
+    return `${`${next.getUTCFullYear()}`.padStart(4, '0')}-${`${next.getUTCMonth() + 1}`.padStart(2, '0')}-${`${next.getUTCDate()}`.padStart(2, '0')}`
 }
 
 export function parseCalendarDate(value: unknown): string | undefined {
