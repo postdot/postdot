@@ -162,7 +162,6 @@ export function AgentConnectPill() {
                 className="@container group relative flex w-full items-center rounded-full bg-secondary transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none group-data-[collapsible=icon]:hidden">
                 <button
                     type="button"
-                    aria-label={m.agent_connect_title()}
                     onClick={openFromPill}
                     className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
                     <span aria-hidden="true" className="flex shrink-0 items-center">

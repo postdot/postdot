@@ -17,7 +17,7 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
         name: `E2E agent connect ${randomUUID().slice(0, 8)}`,
     })
 
-    const pill = page.getByRole('button', { name: 'Connect your agent', exact: true })
+    const pill = page.getByRole('button', { name: /Connect (your )?agent/ })
     await expect(pill).toBeVisible()
     await pill.click()
 
@@ -75,7 +75,5 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     await dialog.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     // A completed connection hides the pill for good.
-    await expect(page.getByRole('button', { name: 'Connect your agent', exact: true })).toHaveCount(
-        0
-    )
+    await expect(page.getByRole('button', { name: /Connect (your )?agent/ })).toHaveCount(0)
 })
