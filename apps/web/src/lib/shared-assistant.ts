@@ -1,8 +1,9 @@
 import { client, unwrap } from '@/lib/api-transport'
+import { lazyClient } from '@/lib/lazy-client'
 
 type SharedAssistantApi = typeof client.api.assistant.shared
 
-export const sharedAssistant: SharedAssistantApi = client.api.assistant.shared
+export const sharedAssistant: SharedAssistantApi = lazyClient(() => client.api.assistant.shared)
 export const sharedAssistantKey = ['shared-assistant'] as const
 export const sharedAssistantFeature = 'shared-assistant-conversations'
 

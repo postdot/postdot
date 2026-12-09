@@ -13,6 +13,8 @@
 - [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-06-RELEASE-996.md)
 
+- [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` #239
+
 ## Current direction
 
 The current published image is `0.4.0` (`3579ca20`, RELEASE-998), with `@postdot/cli`

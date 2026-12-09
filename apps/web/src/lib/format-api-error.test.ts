@@ -2,21 +2,7 @@ import { expect, test } from 'bun:test'
 
 import * as m from '@/paraglide/messages.js'
 
-// The API module builds its client from the page origin when loaded.
-Object.defineProperty(globalThis, 'window', {
-    value: { location: { origin: 'https://postdot.example' } },
-    configurable: true,
-})
-const memory = new Map<string, string>()
-Object.defineProperty(globalThis, 'localStorage', {
-    value: {
-        getItem: (key: string) => memory.get(key) ?? null,
-        setItem: (key: string, value: string) => void memory.set(key, value),
-        removeItem: (key: string) => void memory.delete(key),
-    },
-    configurable: true,
-})
-const { ApiError, formatApiError } = await import('./api')
+import { ApiError, formatApiError } from './api'
 
 // UX-705 (SPEC-016): say what failed instead of always blaming the connection.
 test('blames the connection only when Postdot could not be reached', () => {

@@ -3,6 +3,7 @@ import { providerApi } from '@/providers/api'
 import { client, unwrap, ApiError, errorFrom } from './api-transport'
 import type { ProfileDefinitionIssue } from './api-transport'
 import { withCadenceConfirmation } from './cadence-confirmation'
+import { lazyClient } from './lazy-client'
 import { readReleaseIdentity } from './release-identity'
 export { ApiError } from './api-transport'
 export type { ProfileDefinitionIssue } from './api-transport'
@@ -54,9 +55,13 @@ import {
     type PublicationComposerDraftContent,
 } from '@/lib/publication-recovery'
 
-const accessInvitationClient = createAccessInvitationClient(window.location.origin)
+const accessInvitationClient = lazyClient(() =>
+    createAccessInvitationClient(window.location.origin)
+)
 // Civil bucket keys are JSON strings; Eden's automatic Date conversion changes their identity.
-const deliveryAnalyticsClient = createPostdotClient(window.location.origin, { parseDate: false })
+const deliveryAnalyticsClient = lazyClient(() =>
+    createPostdotClient(window.location.origin, { parseDate: false })
+)
 
 export interface Session {
     readonly user: {
