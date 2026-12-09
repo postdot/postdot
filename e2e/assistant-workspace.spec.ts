@@ -3034,8 +3034,10 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
 
     await page.goto(base + '/settings')
     const guidelines = page.getByRole('region', { name: en.guideline_title })
-    await expect(guidelines.getByText(/keep posts under 200 characters/i)).toBeVisible()
-    await expect(guidelines.getByText(/Riley Chen/)).toBeVisible()
+    await expect(
+        guidelines.getByText('Always keep posts under 200 characters.', { exact: true })
+    ).toBeVisible()
+    await expect(guidelines.getByText(/Added by Riley Chen/)).toBeVisible()
     // A manager rewrites the rule. The entry keeps who first stated it and records the editor.
     await guidelines.getByRole('button', { name: en.common_edit, exact: true }).click()
     await guidelines

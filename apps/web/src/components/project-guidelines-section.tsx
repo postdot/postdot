@@ -293,6 +293,17 @@ export function ProjectGuidelinesSection() {
                                                 <p className="text-sm break-words">
                                                     <bdi>{entry.statement}</bdi>
                                                 </p>
+                                                {entry.basis ? (
+                                                    <p className="text-xs wrap-anywhere text-muted-foreground">
+                                                        {m.shared_rule_from_basis({
+                                                            author:
+                                                                entry.createdByName ??
+                                                                entry.updatedByName ??
+                                                                '',
+                                                            basis: entry.basis,
+                                                        })}
+                                                    </p>
+                                                ) : null}
                                                 <p className="text-xs text-muted-foreground">
                                                     {provenance(entry, project.timeZone, locale)}
                                                 </p>

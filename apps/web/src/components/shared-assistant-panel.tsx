@@ -254,11 +254,21 @@ export default function SharedAssistantPanel({
     // Rules the Assistant saved from participants' messages, shown as a calm note under the
     // reply they came from. Any project editor can undo one; the guidelines editor edits it.
     const savedProjectIds = conversation ? scopeProjects(conversation.scope) : []
+    // No polling: the filtered fetch runs once on load and once per conversation change
+    // (a turn completing over the existing stream bumps revision and lastActivityAt), which
+    // is exactly when a rule can have been saved or undone by another participant.
     const savedQuery = useQuery({
-        queryKey: [...sharedAssistantKey, 'saved-rules', workspace.userId, id],
+        queryKey: [
+            ...sharedAssistantKey,
+            'saved-rules',
+            workspace.userId,
+            id,
+            conversation?.revision,
+            conversation?.lastActivityAt,
+            data?.messages.length,
+        ],
         enabled:
             visible && workspace.sharedEnabled && id !== undefined && savedProjectIds.length > 0,
-        refetchInterval: 5_000,
         retry: false,
         queryFn: async ({ signal }) =>
             Promise.all(
@@ -266,7 +276,7 @@ export default function SharedAssistantPanel({
                     const body = unwrap(
                         await client.api
                             .projects({ projectId })
-                            .guidelines.get({ fetch: { signal } })
+                            .guidelines.get({ query: { conversationId: id }, fetch: { signal } })
                     )
                     return { projectId, canManage: body.canManage, guidelines: body.guidelines }
                 })
@@ -281,6 +291,8 @@ export default function SharedAssistantPanel({
                 readonly id: string
                 readonly revision: number
                 readonly statement: string
+                readonly basis: string | null
+                readonly createdByName: string | null
             }
         }[]
     >()
@@ -604,27 +616,39 @@ export default function SharedAssistantPanel({
                                             ) : null}
                                             {(savedByMessage.get(message.id) ?? []).map(
                                                 ({ projectId, canManage, entry }) => (
-                                                    <p
-                                                        key={entry.id}
-                                                        className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 text-sm text-muted-foreground">
-                                                        <span className="wrap-anywhere">
-                                                            {m.shared_rule_saved({
-                                                                statement: entry.statement,
-                                                            })}
-                                                        </span>
-                                                        {canManage ? (
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                disabled={busy}
-                                                                onClick={() =>
-                                                                    void undoRule(projectId, entry)
-                                                                }>
-                                                                {m.common_undo()}
-                                                            </Button>
+                                                    <div key={entry.id} className="px-3">
+                                                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                                                            <span className="wrap-anywhere">
+                                                                {m.shared_rule_saved({
+                                                                    statement: entry.statement,
+                                                                })}
+                                                            </span>
+                                                            {canManage ? (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    disabled={busy}
+                                                                    onClick={() =>
+                                                                        void undoRule(
+                                                                            projectId,
+                                                                            entry
+                                                                        )
+                                                                    }>
+                                                                    {m.common_undo()}
+                                                                </Button>
+                                                            ) : null}
+                                                        </p>
+                                                        {entry.basis ? (
+                                                            <p className="text-xs wrap-anywhere text-muted-foreground">
+                                                                {m.shared_rule_from_basis({
+                                                                    author:
+                                                                        entry.createdByName ?? '',
+                                                                    basis: entry.basis,
+                                                                })}
+                                                            </p>
                                                         ) : null}
-                                                    </p>
+                                                    </div>
                                                 )
                                             )}
                                             {active || queue ? (

@@ -11,6 +11,7 @@ import { createAccessStore } from './access-store'
 import { createAssistantMemoryStore } from './assistant-memory-store'
 import type { DatabaseHandle } from './client'
 import { createProjectGuidelineStore } from './project-guideline-store'
+import { createResourceLifecycleStore } from './resource-lifecycle-store'
 
 /** The topics a shared project rule may carry. Personal workflow and scheduling stay personal. */
 export const sharedProjectRuleTopics = [
@@ -66,6 +67,7 @@ export function createSharedProjectMemoryStore(
     const guidelines = createProjectGuidelineStore(database)
     const access = createAccessStore(database)
     const memory = createAssistantMemoryStore(database)
+    const lifecycle = createResourceLifecycleStore(database)
     const now = options.now ?? Date.now
 
     const authorMessage = sql.statement<
@@ -105,6 +107,9 @@ export function createSharedProjectMemoryStore(
      * project rules. Viewers only read them.
      */
     async function canEditProject(userId: string, projectId: string): Promise<boolean> {
+        // The same lifecycle gate as the guidelines service: an inactive project takes no
+        // new rules on either path.
+        if ((await lifecycle.projectState(projectId)) !== 'active') return false
         if (await access.canAccessProject(projectId, userId, 'editor')) return true
         const workspaceId = await access.getProjectWorkspaceId(projectId)
         return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))

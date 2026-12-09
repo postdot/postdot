@@ -4126,8 +4126,18 @@
     "shared_change_model": "Cambiar modelo",
     "shared_change_scope": "Cambiar ámbito",
     "shared_restore": "Restaurar conversación",
-    "shared_project_cap": "{count} de {max} proyectos seleccionados",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proyecto seleccionado de {max}",
+                "countPlural=other": "{count} proyectos seleccionados de {max}"
+            }
+        }
+    ],
     "shared_rule_saved": "Guardado para este proyecto: {statement}",
+    "shared_rule_from_basis": "Del mensaje de {author}: “{basis}”",
     "shared_archive": "Archivar conversación",
     "shared_archive_description": "Al archivar, se detienen las respuestas activas y se cancelan las aprobaciones pendientes. Quienes tengan acceso pueden seguir leyendo el historial.",
     "shared_delete_description": "Elimina definitivamente {title} y su historial para todas las personas con acceso.",

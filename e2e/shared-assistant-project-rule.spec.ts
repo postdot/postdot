@@ -202,6 +202,11 @@ test('saves a French project instruction inline and undoes it', async ({ page })
 
         const note = region.getByText(en.shared_rule_saved.replace('{statement}', statement))
         await expect(note).toBeVisible({ timeout: 30_000 })
+        // The author's own words sit beside the model-written statement, so every
+        // participant can check one against the other.
+        await expect(region.getByText(/From Avery Morgan’s message:/)).toBeVisible({
+            timeout: 30_000,
+        })
         await expect(region.getByText('C’est noté.', { exact: true })).toBeVisible({
             timeout: 30_000,
         })

@@ -311,6 +311,7 @@ export function registerAssistantConversationCommands(program: Command) {
     join.addOption(
         new Option('--conversation <id>', 'Conversation identifier').makeOptionMandatory()
     )
+    requireConfirmation(join)
     runOperation<{ conversation: string }>(join, 'instance', ({ client, options }) =>
         client.api.assistant.shared
             .conversations({ conversationId: options.conversation })

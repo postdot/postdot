@@ -148,7 +148,6 @@ export interface SharedToolAuthorization {
     readonly projectId: string
     /** The exact target the card covers, so a different one cannot reuse the approval. */
     readonly targetKey: string
-    readonly targetRevision: number | null
 }
 
 export type SharedToolDecision =
@@ -218,8 +217,7 @@ export function sharedToolProject(
 export function authorizeSharedTool(
     name: string,
     input: Readonly<Record<string, unknown>>,
-    scope: SharedToolScope,
-    revision?: number | null
+    scope: SharedToolScope
 ): SharedToolDecision {
     if (!sharedToolAvailable(name))
         return {
@@ -280,7 +278,6 @@ export function authorizeSharedTool(
             spec,
             projectId,
             targetKey: `${name}|${projectId}|${basis}`,
-            targetRevision: null,
         }
     }
 
@@ -314,7 +311,6 @@ export function authorizeSharedTool(
         spec,
         projectId,
         targetKey: `${name}|${projectId}|${targetIds(input).join(',')}`,
-        targetRevision: revision ?? null,
     }
 }
 

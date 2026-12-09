@@ -4126,8 +4126,18 @@
     "shared_change_model": "Cambia modello",
     "shared_change_scope": "Cambia ambito",
     "shared_restore": "Ripristina conversazione",
-    "shared_project_cap": "{count} progetti selezionati su {max}",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto selezionato su {max}",
+                "countPlural=other": "{count} progetti selezionati su {max}"
+            }
+        }
+    ],
     "shared_rule_saved": "Salvato per questo progetto: {statement}",
+    "shared_rule_from_basis": "Dal messaggio di {author}: “{basis}”",
     "shared_archive": "Archivia conversazione",
     "shared_archive_description": "L’archiviazione interrompe le risposte in corso e annulla le approvazioni in attesa. Chi ha accesso può ancora leggere la cronologia.",
     "shared_delete_description": "Elimina definitivamente {title} e la sua cronologia per chiunque abbia accesso.",

@@ -1,3 +1,4 @@
+import { sharedAssistantMaxProjects } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { FolderIcon } from '@solar-icons/react/linear/folder'
@@ -231,7 +232,7 @@ export function SharedScopePicker({
                                     type="checkbox"
                                     checked={scope.projectIds.includes(entry.id)}
                                     disabled={
-                                        scope.projectIds.length >= 50 &&
+                                        scope.projectIds.length >= sharedAssistantMaxProjects &&
                                         !scope.projectIds.includes(entry.id)
                                     }
                                     onChange={event =>
@@ -250,7 +251,10 @@ export function SharedScopePicker({
                 ) : null}
                 {scope.kind === 'cross_project' ? (
                     <p className="text-muted-foreground">
-                        {m.shared_project_cap({ count: scope.projectIds.length, max: 50 })}
+                        {m.shared_project_cap({
+                            count: scope.projectIds.length,
+                            max: sharedAssistantMaxProjects,
+                        })}
                     </p>
                 ) : null}
                 <p className="text-muted-foreground">{descriptions[scope.kind]()}</p>

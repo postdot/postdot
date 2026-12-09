@@ -201,22 +201,15 @@ it('authorizes a project rule only inside the editable set, and confines approva
 })
 
 it('pins the exact target so a different object cannot reuse an approval', () => {
-    const first = authorizeSharedTool(
-        'cancel_post',
-        { project: 'Launch', post: 'post-1' },
-        scope(),
-        3
-    )
+    const first = authorizeSharedTool('cancel_post', { project: 'Launch', post: 'post-1' }, scope())
     const second = authorizeSharedTool(
         'cancel_post',
         { project: 'Launch', post: 'post-2' },
-        scope(),
-        3
+        scope()
     )
     expect(first.ok && second.ok).toBe(true)
     if (!first.ok || !second.ok) return
     expect(first.targetKey).not.toBe(second.targetKey)
-    expect(first.targetRevision).toBe(3)
 })
 
 it('drops a mixed result that names a project or channel outside the audience', () => {

@@ -411,7 +411,12 @@ failed every non-English instruction and is replaced by the model-driven capture
 - **Source and grounding.** The tool runs inside the author's turn and cites `basisMessageId`.
   Code accepts the citation only when it names that turn's triggering message, then re-reads
   the stored row by id and copies its bounded excerpt itself; the model cannot supply the
-  excerpt and cannot attribute a rule to another speaker. Tool results, imported text, provider
+  excerpt and cannot attribute a rule to another speaker. The statement text is model-written
+  and is not verified against the message: strict paraphrase checking across languages is not
+  possible, and this section does not claim it. What code guarantees is the source and the
+  timing. A save is accepted only before the turn has ingested any shown tool result, so an
+  instruction planted in content other people wrote (a post, a comment, a fetched page) cannot
+  be restated as the author's rule in the same turn. Tool results, imported text, provider
   output, an Assistant reply, another conversation and a name or mention in text are never a
   source. A target project must belong to the conversation's editable set; the tool accepts no
   other project. One message produces at most one entry.
@@ -427,8 +432,11 @@ failed every non-English instruction and is replaced by the model-driven capture
   rules only, and never personal preferences, permissions, one-off requests, or personal data
   about the author or anyone else, such as health, beliefs, politics, sexuality or union
   membership. No language-specific category list in code can judge that in every language a
-  collaborator writes, so the visible note, the grounding check and the editor Undo carry the
-  residual risk instead.
+  collaborator writes, and no code check can verify that the statement faithfully restates the
+  message. The residual risk is carried by visibility instead: every participant sees the
+  saved note beside the author's own excerpt (`basis`, kept in the API, MCP and CLI payloads
+  and shown in Studio), and any project editor can undo the entry. Quoted content inside the
+  author's own message stays part of that residual risk, visible beside the rule it produced.
 - **Duplicates.** A repeated rule replaces the entry it supersedes in the same transaction:
   the same topic and channel set above the section 4 similarity threshold, or the single-value
   topics of section 3. The replacement keeps `created_by` and raises `revision`.

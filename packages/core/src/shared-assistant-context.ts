@@ -47,6 +47,9 @@ export const sharedAssistantForbiddenSources = [
 ] as const
 export type SharedAssistantForbiddenSource = (typeof sharedAssistantForbiddenSources)[number]
 
+/** The most projects one shared conversation may span. The API, Studio and SPEC-021 share it. */
+export const sharedAssistantMaxProjects = 50
+
 /**
  * Tool groups the first Labs scope excludes from shared conversations. Personal memory tools
  * are excluded by name in the API layer; the shared project-rule tool is not personal memory

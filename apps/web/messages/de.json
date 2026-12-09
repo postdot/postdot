@@ -4126,8 +4126,18 @@
     "shared_change_model": "Modell wechseln",
     "shared_change_scope": "Bereich ändern",
     "shared_restore": "Unterhaltung wiederherstellen",
-    "shared_project_cap": "{count} von {max} Projekten ausgewählt",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 von {max} Projekten ausgewählt",
+                "countPlural=other": "{count} von {max} Projekten ausgewählt"
+            }
+        }
+    ],
     "shared_rule_saved": "Für dieses Projekt gespeichert: {statement}",
+    "shared_rule_from_basis": "Nachricht von {author}: «{basis}»",
     "shared_archive": "Unterhaltung archivieren",
     "shared_archive_description": "Beim Archivieren werden laufende Antworten und offene Genehmigungen abgebrochen. Berechtigte Personen können den Verlauf weiterhin lesen.",
     "shared_delete_description": "Löschen Sie {title} und den zugehörigen Verlauf dauerhaft für alle Personen mit Zugriff.",

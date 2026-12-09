@@ -209,9 +209,16 @@ export function startSharedAssistantWorker(options: {
         async execute(call, scope, author) {
             const tool = assistantAllTools.find(candidate => candidate.name === call.name)
             if (tool === undefined) return { text: '' }
+            // authorizeSharedTool has already settled the target project or refused the call.
+            // Only an omitted project argument (undefined) may default to the one project of
+            // the conversation; a null names a foreign project and must never fall back.
+            const named = sharedToolProject(call.arguments, scope)
             const projectId =
-                sharedToolProject(call.arguments, scope) ??
-                (scope.projects.length === 1 ? scope.projects[0]!.id : undefined)
+                named === undefined
+                    ? scope.projects.length === 1
+                        ? scope.projects[0]!.id
+                        : undefined
+                    : named
             if (projectId === undefined || projectId === null) return { text: '' }
             try {
                 return await withAuthorKey(
@@ -242,7 +249,8 @@ export function startSharedAssistantWorker(options: {
                 }
             }
         },
-        targetRevision: async () => null, // The pinned approval snapshot carries target revisions.
+        // No target revision is pinned on the card: each tool's verifyPinned check enforces
+        // drift against its snapshot at execution time.
         effect: {
             async capture(call, author, scope, projectId) {
                 try {

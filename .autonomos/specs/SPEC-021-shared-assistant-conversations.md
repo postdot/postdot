@@ -50,7 +50,8 @@ invitation that grants access to a conversation.
 | Cross-project | Users with live read access to every project in the conversation's project set. |
 
 A cross-project conversation records its projects as a set when someone creates it, from the
-projects that person can read. The set belongs to the conversation, so a later change to
+projects that person can read, up to `sharedAssistantMaxProjects` (50), the one constant the
+API, Studio and this specification share. The set belongs to the conversation, so a later change to
 workspace access does not change the audience by itself. A conversation is visible as a whole
 or not at all: Postdot never renders part of a transcript to a reader who satisfies only some
 of its scopes, because one message can quote another project.

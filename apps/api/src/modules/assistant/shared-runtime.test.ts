@@ -208,9 +208,9 @@ async function openFixture() {
                     ? [
                           { id: 'channel-a', name: 'Bluesky' },
                           { id: 'channel-b', name: 'Mastodon' },
+                          { id: 'channel-c', name: 'news' },
                       ]
                     : [],
-            targetRevision: async () => null,
             execute: async call => {
                 executed.push(call)
                 return options.execute === undefined
@@ -994,6 +994,8 @@ it('applies eligible-channel guidelines only when the triggering request names t
                         ('g-mastodon', 'project-a', 'format', 'Mastodon length marker.', '["channel-b"]',
                          'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100),
                         ('g-bluesky', 'project-a', 'format', 'Bluesky length marker.', '["channel-a"]',
+                         'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100),
+                        ('g-news', 'project-a', 'format', 'News length marker.', '["channel-c"]',
                          'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100)`
             )
             .run()
@@ -1021,6 +1023,73 @@ it('applies eligible-channel guidelines only when the triggering request names t
         )
         expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
         expect(fixture.requests.at(-1)!.system).toContain('Mastodon length marker.')
+
+        // Exact names only: "breaking-news" never names the "news" channel, by substring or
+        // by hyphenated token. The exact word does.
+        await admit(fixture, conversationId, owner, 'Draft a breaking-news post today.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        expect(fixture.requests.at(-1)!.system).not.toContain('News length marker.')
+
+        await admit(fixture, conversationId, owner, 'Draft a news post today.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        expect(fixture.requests.at(-1)!.system).toContain('News length marker.')
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('refuses a project rule after the turn ingested a tool result', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const admitted = await admit(
+            fixture,
+            conversationId,
+            editor,
+            'pour ce projet on vouvoie toujours'
+        )
+        const runtime = fixture.runtime({
+            execute: async () => ({
+                text: '',
+                details: {
+                    channels: [{ id: 'channel-a', name: 'Bluesky', projectId: 'project-a' }],
+                },
+            }),
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'list_channels',
+                            arguments: { project: 'Launch' },
+                        },
+                        {
+                            callId: 'call-2',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'tone',
+                                statement: 'Pour ce projet, on vouvoie toujours.',
+                                basisMessageId: admitted.id,
+                            },
+                        },
+                    ],
+                },
+                { text: 'Understood.' },
+            ],
+        })
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        const followUp = fixture.requests
+            .at(-1)!
+            .messages.map(m => m.content)
+            .join('\n')
+        expect(followUp).toContain('must come straight from the author')
+        expect(await fixture.memory.list('project-a')).toEqual([])
     } finally {
         await fixture.close()
     }

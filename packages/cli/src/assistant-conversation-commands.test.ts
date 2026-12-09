@@ -24,7 +24,7 @@ const fixtures: readonly [readonly string[], string, Record<string, string>, unk
     ],
     [['assistant', 'conversation', 'list'], 'GET /api/assistant/shared/conversations', {}, null],
     [
-        ['assistant', 'conversation', 'join', '--conversation', 'c1'],
+        ['assistant', 'conversation', 'join', '--confirm', '--conversation', 'c1'],
         'POST /api/assistant/shared/conversations/c1/participants',
         {},
         {},

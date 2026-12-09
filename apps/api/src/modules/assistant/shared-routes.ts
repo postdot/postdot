@@ -1,3 +1,4 @@
+import { sharedAssistantMaxProjects } from '@postdot/core'
 import type {
     InstallationLabsSettingsStore,
     SharedAssistantApprovalStore,
@@ -123,7 +124,9 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     reasoningLevel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
                     projectId: Type.Optional(sharedId),
                     channelId: Type.Optional(sharedId),
-                    projectIds: Type.Optional(Type.Array(sharedId, { minItems: 2, maxItems: 50 })),
+                    projectIds: Type.Optional(
+                        Type.Array(sharedId, { minItems: 2, maxItems: sharedAssistantMaxProjects })
+                    ),
                 }),
                 response: {
                     201: Type.Object({ conversation: sharedConversationSchema }),
@@ -162,6 +165,16 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                         error: {
                             code: 'invalid_scope',
                             message: 'Name projectId, projectId with channelId, or projectIds',
+                        },
+                    })
+                // Connection and model are a pair: naming one side alone could store a pair
+                // that does not exist, and every later turn would fail model_unavailable.
+                if ((body.connectionId === undefined) !== (body.model === undefined))
+                    return status(400, {
+                        error: {
+                            code: 'invalid_selection',
+                            message:
+                                'Name connectionId and model together, or neither to use the installation default.',
                         },
                     })
                 const fallback = options.defaultSelection?.()
@@ -386,7 +399,9 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     reasoningLevel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
                     projectId: Type.Optional(sharedId),
                     channelId: Type.Optional(sharedId),
-                    projectIds: Type.Optional(Type.Array(sharedId, { minItems: 2, maxItems: 50 })),
+                    projectIds: Type.Optional(
+                        Type.Array(sharedId, { minItems: 2, maxItems: sharedAssistantMaxProjects })
+                    ),
                     private: Type.Optional(Type.Boolean()),
                 }),
                 response: {
@@ -418,6 +433,13 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
+                if ((body.connectionId === undefined) !== (body.model === undefined))
+                    return status(400, {
+                        error: {
+                            code: 'invalid_selection',
+                            message: 'Name connectionId and model together.',
+                        },
+                    })
                 const actor = sharedActorOf({
                     userId: user.id,
                     apiKeyId,

@@ -554,7 +554,12 @@ it('renames and re-models a shared conversation in one patch without dropping ei
 
         const patched = await call(`/api/assistant/shared/conversations/${conversation.id}`, {
             method: 'PATCH',
-            body: JSON.stringify({ revision: 1, title: 'Launch plan v2', model: 'other-model' }),
+            body: JSON.stringify({
+                revision: 1,
+                title: 'Launch plan v2',
+                connectionId: 'connection',
+                model: 'other-model',
+            }),
         })
         expect(patched.status).toBe(200)
         expect(
@@ -887,6 +892,19 @@ it('falls back to the installation default connection and model on create', asyn
         const refused = await create({ title: 'No default', projectId: project.project.id })
         expect(refused.status).toBe(503)
 
+        // One side alone is rejected on create: the two are stored as a pair.
+        for (const half of [{ connectionId: 'connection' }, { model: 'model' }]) {
+            const rejected = await create({
+                title: 'Half a pair',
+                projectId: project.project.id,
+                ...half,
+            })
+            expect(rejected.status).toBe(400)
+            expect(await rejected.json()).toMatchObject({
+                error: { code: 'invalid_selection' },
+            })
+        }
+
         const connection = await settings.createConnection({
             provider: 'openai',
             label: 'Fixture',
@@ -899,13 +917,34 @@ it('falls back to the installation default connection and model on create', asyn
         })
         const created = await create({ title: 'With default', projectId: project.project.id })
         expect(created.status).toBe(201)
-        expect(
-            (
-                (await created.json()) as {
-                    conversation: { connectionId: string; model: string }
-                }
-            ).conversation
-        ).toMatchObject({ connectionId: connection.connection.id, model: 'fixture-model' })
+        const createdBody = (await created.json()) as {
+            conversation: { id: string; revision: number; connectionId: string; model: string }
+        }
+        expect(createdBody.conversation).toMatchObject({
+            connectionId: connection.connection.id,
+            model: 'fixture-model',
+        })
+
+        // The same pairing rule holds on update, for either side alone.
+        for (const half of [{ connectionId: 'other-connection' }, { model: 'other-model' }]) {
+            const rejected = await app.handle(
+                new Request(
+                    `${baseURL}/api/assistant/shared/conversations/${createdBody.conversation.id}`,
+                    {
+                        method: 'PATCH',
+                        headers: { cookie: owner, 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            revision: createdBody.conversation.revision,
+                            ...half,
+                        }),
+                    }
+                )
+            )
+            expect(rejected.status).toBe(400)
+            expect(await rejected.json()).toMatchObject({
+                error: { code: 'invalid_selection' },
+            })
+        }
     } finally {
         await fixtureApp.close()
     }
