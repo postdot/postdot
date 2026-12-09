@@ -4226,5 +4226,15 @@
     "checklist_step_project": "Crea un proyecto",
     "checklist_step_channel": "Conecta un canal",
     "checklist_step_draft": "Escribe un borrador",
-    "checklist_step_scheduled": "Prográmala"
+    "checklist_step_scheduled": "Prográmala",
+    "checklist_progress_done": "{done} de {total} completados",
+    "checklist_action_draft": "Escribe una publicación",
+    "checklist_action_schedule": "Programar",
+    "checklist_action_connect": "Conectar",
+    "projects_home_summary_projects": "{count} proyectos",
+    "projects_home_summary_published_week": "{count} publicadas esta semana",
+    "projects_home_summary_attention_clear": "nada necesita atención",
+    "projects_home_summary_attention": "revisión necesaria en {count}",
+    "projects_home_nothing_scheduled": "Nada programado",
+    "projects_home_not_published_yet": "Aún sin publicar"
 }

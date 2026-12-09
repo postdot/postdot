@@ -4226,5 +4226,15 @@
     "checklist_step_project": "Create a project",
     "checklist_step_channel": "Connect a channel",
     "checklist_step_draft": "Write a draft",
-    "checklist_step_scheduled": "Schedule it"
+    "checklist_step_scheduled": "Schedule it",
+    "checklist_progress_done": "{done} of {total} done",
+    "checklist_action_draft": "Write a post",
+    "checklist_action_schedule": "Schedule",
+    "checklist_action_connect": "Connect",
+    "projects_home_summary_projects": "{count} projects",
+    "projects_home_summary_published_week": "{count} published this week",
+    "projects_home_summary_attention_clear": "nothing needs attention",
+    "projects_home_summary_attention": "{count} to look at",
+    "projects_home_nothing_scheduled": "Nothing scheduled",
+    "projects_home_not_published_yet": "Not published yet"
 }

@@ -15,6 +15,7 @@ export interface ProjectOverviewSummary {
     readonly needsReviewCount: number
     readonly pendingApprovalsCount: number
     readonly reconnectChannelCount: number
+    readonly publishedLast7DaysCount: number
     readonly nextScheduled: (ProjectOverviewItem & { readonly scheduledAt: number }) | null
     readonly lastPublished: (ProjectOverviewItem & { readonly publishedAt: number }) | null
 }
@@ -61,6 +62,7 @@ function emptySummary(projectId: string): ProjectOverviewSummary {
         needsReviewCount: 0,
         pendingApprovalsCount: 0,
         reconnectChannelCount: 0,
+        publishedLast7DaysCount: 0,
         nextScheduled: null,
         lastPublished: null,
     }
@@ -69,7 +71,7 @@ function emptySummary(projectId: string): ProjectOverviewSummary {
 /**
  * Aggregates behind the Studio all-projects home: what needs attention in
  * each project, the next scheduled publication, and the last published item.
- * Five grouped queries in total, never one query per project.
+ * Six grouped queries in total, never one query per project.
  */
 export function createProjectOverviewStore(database: DatabaseHandle): ProjectOverviewStore {
     const { sql } = database
@@ -121,6 +123,16 @@ export function createProjectOverviewStore(database: DatabaseHandle): ProjectOve
                      group by a.project_id`
                 )
                 .all(...unique)
+
+            const weekRows = await sql
+                .statement<SingleCountRow, [number, ...string[]]>(
+                    `select project_id as "projectId", count(*) as count
+                     from publications
+                     where state = 'published' and published_at is not null
+                       and published_at >= ?1 and project_id in (${placeholders})
+                     group by project_id`
+                )
+                .all(now - 7 * 86_400_000, ...unique)
 
             const nextRows = await sql
                 .statement<TimelineRow, [number, ...string[]]>(
@@ -196,6 +208,15 @@ export function createProjectOverviewStore(database: DatabaseHandle): ProjectOve
                     byProject.set(row.projectId, {
                         ...summary,
                         reconnectChannelCount: Number(row.count),
+                    })
+                }
+            }
+            for (const row of weekRows) {
+                const summary = byProject.get(row.projectId)
+                if (summary !== undefined) {
+                    byProject.set(row.projectId, {
+                        ...summary,
+                        publishedLast7DaysCount: Number(row.count),
                     })
                 }
             }

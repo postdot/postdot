@@ -268,11 +268,19 @@ function DashboardSession() {
     }, [reportingDsn])
 
     useEffect(() => {
+        // The all-projects landing is not a picker choice: remembering its
+        // null project would turn the next bare landing into the picker.
+        if (initialData.projectSelectionMode === 'home' && scope.projectId === null) return
         rememberDashboardScope(initialData.session.user.id, {
             workspaceId: scope.workspaceId,
             projectId: scope.projectId,
         })
-    }, [initialData.session.user.id, scope.workspaceId, scope.projectId])
+    }, [
+        initialData.projectSelectionMode,
+        initialData.session.user.id,
+        scope.workspaceId,
+        scope.projectId,
+    ])
 
     useEffect(() => {
         setProjects(initialData.projects)

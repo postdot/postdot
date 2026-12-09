@@ -24,6 +24,7 @@ const projectOverviewSchema = Type.Object({
     needsReviewCount: Type.Integer({ minimum: 0 }),
     pendingApprovalsCount: Type.Integer({ minimum: 0 }),
     reconnectChannelCount: Type.Integer({ minimum: 0 }),
+    publishedLast7DaysCount: Type.Integer({ minimum: 0 }),
     nextScheduled: Type.Union([
         Type.Intersect([
             timelineItemSchema,
@@ -96,6 +97,7 @@ export function registerProjectOverviewRoutes<const Routes extends Record<string
                         needsReviewCount: summary?.needsReviewCount ?? 0,
                         pendingApprovalsCount: summary?.pendingApprovalsCount ?? 0,
                         reconnectChannelCount: summary?.reconnectChannelCount ?? 0,
+                        publishedLast7DaysCount: summary?.publishedLast7DaysCount ?? 0,
                         nextScheduled: summary?.nextScheduled ?? null,
                         lastPublished: summary?.lastPublished ?? null,
                     }

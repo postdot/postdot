@@ -51,6 +51,7 @@ export function registerDiscoveryCommands(program: Command) {
                             `${project.needsReviewCount} needs review`,
                             `${project.pendingApprovalsCount} approvals waiting`,
                             `${project.reconnectChannelCount} channels needing reconnection`,
+                            `${project.publishedLast7DaysCount} published this week`,
                             project.nextScheduled
                                 ? `next scheduled ${new Date(project.nextScheduled.scheduledAt).toISOString()} on ${project.nextScheduled.channelName}`
                                 : 'nothing scheduled',

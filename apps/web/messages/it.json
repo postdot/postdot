@@ -4226,5 +4226,15 @@
     "checklist_step_project": "Crea un progetto",
     "checklist_step_channel": "Collega un canale",
     "checklist_step_draft": "Scrivi una bozza",
-    "checklist_step_scheduled": "Pianificala"
+    "checklist_step_scheduled": "Pianificala",
+    "checklist_progress_done": "{done} di {total} completati",
+    "checklist_action_draft": "Scrivi un post",
+    "checklist_action_schedule": "Pianifica",
+    "checklist_action_connect": "Collega",
+    "projects_home_summary_projects": "{count} progetti",
+    "projects_home_summary_published_week": "{count} pubblicate questa settimana",
+    "projects_home_summary_attention_clear": "nulla richiede attenzione",
+    "projects_home_summary_attention": "{count} da controllare",
+    "projects_home_nothing_scheduled": "Niente di pianificato",
+    "projects_home_not_published_yet": "Non ancora pubblicata"
 }

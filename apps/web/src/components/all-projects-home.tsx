@@ -8,13 +8,15 @@ import { PageColumn } from '@/components/page-column'
 import { api, type ProjectListItem, type ProjectOverview } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { notificationTime } from '@/lib/notification-groups'
 import * as m from '@/paraglide/messages.js'
 
 /**
  * The all-projects home (multi-project landing): one calm row per project
- * with what needs attention, the next scheduled publication, and the last
- * published item. Per-project Overview stays the calendar; this surface only
- * routes to it (ADR-057 keeps each route's single job).
+ * with the same aligned facts — next scheduled, last published, and what
+ * needs attention — plus a quiet one-line summary above the list.
+ * Per-project Overview stays the calendar; this surface only routes to it
+ * (ADR-057 keeps each route's single job).
  */
 export function AllProjectsHome({ projects }: { readonly projects: readonly ProjectListItem[] }) {
     const { locale } = useLanguage()
@@ -22,19 +24,23 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
         queryKey: ['project-overviews'],
         queryFn: () => api.getProjectOverviews(),
     })
-    const byId = new Map((query.data?.projects ?? []).map(summary => [summary.projectId, summary]))
+    const summaries = query.data?.projects ?? []
+    const byId = new Map(summaries.map(summary => [summary.projectId, summary]))
+    const summaryLine = query.data === undefined ? null : summaryText(summaries, projects.length)
 
     return (
         <PageColumn variant="management">
+            {summaryLine === null ? null : (
+                <p className="mb-3 text-sm text-muted-foreground">{summaryLine}</p>
+            )}
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised shadow-surface">
                 {projects.map(project => {
                     const summary = byId.get(project.id)
                     const attention = summary === undefined ? [] : attentionPhrases(summary)
-                    const timeline = summary === undefined ? [] : timelinePhrases(summary, locale)
                     return (
                         <li key={project.id}>
                             <Link
-                                className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover page-sm:px-5"
+                                className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] page-sm:px-5"
                                 params={{ projectId: project.id }}
                                 to="/dashboard/projects/$projectId/overview">
                                 <ResourceAvatar
@@ -44,31 +50,30 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                                     seed={project.id}
                                     size="lg"
                                 />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-medium">
-                                        {project.name}
+                                <span className="min-w-0 truncate text-sm font-medium">
+                                    {project.name}
+                                </span>
+                                <span className="col-span-2 col-start-2 grid gap-1 page-sm:col-span-3 page-sm:col-start-3 page-sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)] page-sm:gap-x-4">
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                        {nextText(summary, locale)}
                                     </span>
-                                    {attention.length > 0 ? (
-                                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                                            {attention.map((phrase, index) => (
-                                                <span key={index}>
-                                                    {index > 0 ? ' · ' : null}
-                                                    {phrase}
-                                                </span>
-                                            ))}
-                                        </span>
-                                    ) : null}
-                                    {timeline.map(line => (
-                                        <span
-                                            key={line}
-                                            className="mt-0.5 block truncate text-xs text-muted-foreground">
-                                            {line}
-                                        </span>
-                                    ))}
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                        {lastText(summary, locale)}
+                                    </span>
+                                    <span className="block truncate text-xs text-muted-foreground">
+                                        {attention.length === 0
+                                            ? ' '
+                                            : attention.map((phrase, index) => (
+                                                  <span key={index}>
+                                                      {index > 0 ? ' · ' : null}
+                                                      {phrase}
+                                                  </span>
+                                              ))}
+                                    </span>
                                 </span>
                                 <AltArrowRightIcon
                                     aria-hidden="true"
-                                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                                    className="col-start-3 row-start-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground page-sm:col-start-6"
                                 />
                             </Link>
                         </li>
@@ -103,25 +108,53 @@ function attentionPhrases(summary: ProjectOverview): readonly ReactNode[] {
     return phrases
 }
 
-function timelinePhrases(summary: ProjectOverview, locale: string): readonly string[] {
-    const lines: string[] = []
-    if (summary.nextScheduled !== null) {
-        const item = summary.nextScheduled
-        const parts = [
-            ...(item.title === null ? [] : [item.title]),
-            item.channelName,
-            formatProjectDateTime(item.scheduledAt, summary.timeZone, locale),
-        ]
-        lines.push(`${m.projects_home_next_label()}: ${parts.join(' · ')}`)
+function nextText(summary: ProjectOverview | undefined, locale: string): string {
+    if (summary?.nextScheduled === undefined || summary.nextScheduled === null) {
+        return `${m.projects_home_next_label()}: ${m.projects_home_nothing_scheduled()}`
     }
-    if (summary.lastPublished !== null) {
-        const item = summary.lastPublished
-        const parts = [
-            ...(item.title === null ? [] : [item.title]),
-            item.channelName,
-            formatProjectDateTime(item.publishedAt, summary.timeZone, locale),
-        ]
-        lines.push(`${m.projects_home_last_label()}: ${parts.join(' · ')}`)
+    const item = summary.nextScheduled
+    const parts = [
+        ...(item.title === null ? [] : [item.title]),
+        item.channelName,
+        formatProjectDateTime(item.scheduledAt, summary.timeZone, locale),
+    ]
+    return `${m.projects_home_next_label()}: ${parts.join(' · ')}`
+}
+
+function lastText(summary: ProjectOverview | undefined, locale: string): string {
+    if (summary?.lastPublished === undefined || summary.lastPublished === null) {
+        return `${m.projects_home_last_label()}: ${m.projects_home_not_published_yet()}`
     }
-    return lines
+    const item = summary.lastPublished
+    const when = notificationTime(item.publishedAt, summary.timeZone, locale)
+    return item.title === null
+        ? `${m.projects_home_last_label()}: ${when}`
+        : `${m.projects_home_last_label()}: ${when} · ${item.title}`
+}
+
+function summaryText(summaries: readonly ProjectOverview[], projectCount: number): string {
+    const publishedWeek = summaries.reduce(
+        (total, summary) => total + summary.publishedLast7DaysCount,
+        0
+    )
+    const attention = summaries.reduce(
+        (total, summary) =>
+            total +
+            summary.failedCount +
+            summary.uncertainCount +
+            summary.needsReviewCount +
+            summary.pendingApprovalsCount +
+            summary.reconnectChannelCount,
+        0
+    )
+    const parts = [m.projects_home_summary_projects({ count: projectCount })]
+    if (publishedWeek > 0) {
+        parts.push(m.projects_home_summary_published_week({ count: publishedWeek }))
+    }
+    parts.push(
+        attention === 0
+            ? m.projects_home_summary_attention_clear()
+            : m.projects_home_summary_attention({ count: attention })
+    )
+    return parts.join(' · ')
 }

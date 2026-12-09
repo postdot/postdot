@@ -30,6 +30,7 @@ describe('project overview store', () => {
                     needsReviewCount: 0,
                     pendingApprovalsCount: 0,
                     reconnectChannelCount: 0,
+                    publishedLast7DaysCount: 0,
                     nextScheduled: null,
                     lastPublished: null,
                 },
@@ -245,6 +246,7 @@ describe('project overview store', () => {
                 needsReviewCount: 1,
                 pendingApprovalsCount: 1,
                 reconnectChannelCount: 1,
+                publishedLast7DaysCount: 2,
             })
             expect(firstSummary!.nextScheduled).toEqual({
                 publicationId: soon.id,
@@ -271,6 +273,7 @@ describe('project overview store', () => {
                 needsReviewCount: 0,
                 pendingApprovalsCount: 0,
                 reconnectChannelCount: 0,
+                publishedLast7DaysCount: 0,
                 nextScheduled: null,
                 lastPublished: null,
             })

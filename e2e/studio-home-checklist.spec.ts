@@ -22,7 +22,6 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     // A brand-new user sees the checklist with creating a project as the one action.
     const checklist = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(checklist).toBeVisible()
-    await expect(checklist.getByText(en.checklist_step_project, { exact: true })).toBeVisible()
     await checklist.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
 
     const dialog = page2.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
@@ -39,30 +38,32 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const channelId = await createManualChannel(page2, firstProjectId!, channelName)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toBeVisible()
+    // Done steps collapse into the header progress count; the waiting step
+    // is the draft with its action beside the label.
+    const afterChannel = page2.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(afterChannel.getByText(en.checklist_step_draft, { exact: true })).toBeVisible()
     await expect(
-        page2
-            .getByRole('region', { name: en.checklist_title, exact: true })
-            .getByText(en.checklist_step_channel, { exact: true })
+        afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true })
     ).toBeVisible()
 
     // Writing a draft ticks the draft step; a scheduled post ticks the next one.
     await createDraft(page2, firstProjectId!, channelId, false)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     const afterDraft = page2.getByRole('region', { name: en.checklist_title, exact: true })
-    await expect(afterDraft.getByText(en.checklist_step_draft, { exact: true })).toBeVisible()
+    await expect(afterDraft.getByText(en.checklist_step_scheduled, { exact: true })).toBeVisible()
     await expect(
-        afterDraft.getByRole('link', { name: en.checklist_step_scheduled, exact: true })
+        afterDraft.getByRole('button', { name: en.checklist_action_schedule, exact: true })
     ).toBeVisible()
 
     await createDraft(page2, firstProjectId!, channelId, true)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     const afterSchedule = page2.getByRole('region', { name: en.checklist_title, exact: true })
-    await expect(
-        afterSchedule.getByText(en.checklist_step_scheduled, { exact: true })
-    ).toBeVisible()
+    await expect(afterSchedule.getByText(en.agent_connect_title, { exact: true })).toBeVisible()
 
     // The optional agent step opens the existing connect dialog from the checklist.
-    await afterSchedule.getByRole('button', { name: en.agent_connect_title, exact: true }).click()
+    await afterSchedule
+        .getByRole('button', { name: en.checklist_action_connect, exact: true })
+        .click()
     const agentDialog = page2.getByRole('dialog', { name: en.agent_connect_title, exact: true })
     await expect(agentDialog).toBeVisible()
     await page2.keyboard.press('Escape')

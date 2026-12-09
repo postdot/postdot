@@ -4226,5 +4226,15 @@
     "checklist_step_project": "Projekt erstellen",
     "checklist_step_channel": "Verbinden Sie einen Kanal",
     "checklist_step_draft": "Entwurf schreiben",
-    "checklist_step_scheduled": "Veröffentlichung einplanen"
+    "checklist_step_scheduled": "Veröffentlichung einplanen",
+    "checklist_progress_done": "{done} von {total} erledigt",
+    "checklist_action_draft": "Beitrag schreiben",
+    "checklist_action_schedule": "Einplanen",
+    "checklist_action_connect": "Verbinden",
+    "projects_home_summary_projects": "{count} Projekte",
+    "projects_home_summary_published_week": "{count} diese Woche veröffentlicht",
+    "projects_home_summary_attention_clear": "nichts braucht Aufmerksamkeit",
+    "projects_home_summary_attention": "Prüfung bei {count} nötig",
+    "projects_home_nothing_scheduled": "Nichts geplant",
+    "projects_home_not_published_yet": "Noch nicht veröffentlicht"
 }

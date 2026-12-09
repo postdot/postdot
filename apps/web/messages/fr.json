@@ -4226,5 +4226,15 @@
     "checklist_step_project": "Créez un projet",
     "checklist_step_channel": "Connectez un canal",
     "checklist_step_draft": "Écrivez un brouillon",
-    "checklist_step_scheduled": "Planifiez-la"
+    "checklist_step_scheduled": "Planifiez-la",
+    "checklist_progress_done": "{done} sur {total} terminés",
+    "checklist_action_draft": "Rédiger un article",
+    "checklist_action_schedule": "Planifier",
+    "checklist_action_connect": "Connecter",
+    "projects_home_summary_projects": "{count} projets",
+    "projects_home_summary_published_week": "{count} publiées cette semaine",
+    "projects_home_summary_attention_clear": "rien ne demande votre attention",
+    "projects_home_summary_attention": "vérification requise pour {count}",
+    "projects_home_nothing_scheduled": "Rien de planifié",
+    "projects_home_not_published_yet": "Pas encore publiée"
 }

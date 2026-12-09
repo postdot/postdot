@@ -19,6 +19,7 @@ import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
+import { isChecklistVisible } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -95,6 +96,10 @@ export function PublicationCalendarPage({
         enabled: channels.length > 0,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
+    })
+    const checklistQuery = useQuery({
+        queryKey: ['onboarding-checklist', project.workspaceId],
+        queryFn: () => api.getOnboardingChecklist(project.workspaceId),
     })
     const calendarPublications = calendarPublicationsQuery.data ?? []
     // Another project's time on a shared channel is read beside this project's own work.
@@ -216,6 +221,10 @@ export function PublicationCalendarPage({
     }
     const unscheduledPublications = getUnscheduledPublications(publications)
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
+    const checklistVisible =
+        canEditProject &&
+        checklistQuery.data !== undefined &&
+        isChecklistVisible(checklistQuery.data)
     const noChannels = channels.length === 0
     // Viewers keep every consultation path. The create entry points and the
     // bulk mutation surface are withheld because the API refuses them for this
@@ -272,23 +281,25 @@ export function PublicationCalendarPage({
                     <Suspense fallback={null}>
                         <FirstRunChecklist interactive={canEditProject} />
                     </Suspense>
-                    <PublicationSummaryBar
-                        ariaLabel={m.overview_summary_aria()}
-                        dueCount={due.length}
-                        failedCount={failedCount}
-                        locale={locale}
-                        nextChannel={
-                            channels.find(
-                                channel => channel.id === nextScheduledPublication?.channelId
-                            ) ?? null
-                        }
-                        nextPublication={nextScheduledPublication}
-                        scheduledCount={publicationSummary.scheduled}
-                        unscheduledCount={unscheduledPublications.length}
-                        projectId={project.id}
-                        timeZone={project.timeZone}
-                    />
-                    {publicationSummary.total === 0 ? (
+                    {checklistVisible ? null : (
+                        <PublicationSummaryBar
+                            ariaLabel={m.overview_summary_aria()}
+                            dueCount={due.length}
+                            failedCount={failedCount}
+                            locale={locale}
+                            nextChannel={
+                                channels.find(
+                                    channel => channel.id === nextScheduledPublication?.channelId
+                                ) ?? null
+                            }
+                            nextPublication={nextScheduledPublication}
+                            scheduledCount={publicationSummary.scheduled}
+                            unscheduledCount={unscheduledPublications.length}
+                            projectId={project.id}
+                            timeZone={project.timeZone}
+                        />
+                    )}
+                    {!checklistVisible && publicationSummary.total === 0 ? (
                         <EmptyState
                             action={
                                 canEditProject ? (
