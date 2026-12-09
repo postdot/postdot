@@ -47,6 +47,11 @@ const allCapabilities = [
 
 const capabilitySet = new Set<string>(allCapabilities)
 
+/** Keeps one TSV cell on one line, whatever a stored name or client contains. */
+function sanitizeTsvCell(value: string): string {
+    return value.replace(/[\t\r\n]+/gu, ' ')
+}
+
 function parseCapabilities(value: string): UserApiKeyCapability[] {
     const items = [...new Set(commaSeparatedIds(value))]
     for (const item of items) {
@@ -488,7 +493,7 @@ export function registerAdminCommands(program: Command) {
                 body.keys
                     .map(
                         k =>
-                            `${k.id}\t${k.name}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}`
+                            `${k.id}\t${sanitizeTsvCell(k.name)}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}\t${sanitizeTsvCell(k.lastClient ?? '-')}\t${k.lastUsedAt === null ? 'never' : new Date(k.lastUsedAt).toISOString()}`
                     )
                     .join('\n') || 'No API keys.',
                 options

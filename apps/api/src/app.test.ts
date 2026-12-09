@@ -1534,6 +1534,7 @@ describe('Postdot API', () => {
                 '/api/settings/error-reporting',
                 '/api/api-keys',
                 '/api/api-keys/{keyId}',
+                '/api/agent-onboarding',
                 '/api/workspaces',
                 '/api/workspaces/{workspaceId}',
                 '/api/workspaces/{workspaceId}/members/{memberId}',

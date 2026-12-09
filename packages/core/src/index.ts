@@ -52,7 +52,10 @@ export * from './pin-protocol'
 export * from './labs'
 
 export {
+    apiKeyClientName,
     metadataForProjectAccess,
     postdotUserApiKeyConfigId,
     readUserApiKeyMetadata,
+    type UserApiKeyMetadata,
+    type UserApiKeyOrigin,
 } from './user-api-key-metadata'

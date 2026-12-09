@@ -41,12 +41,14 @@ import {
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
+import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyState } from '@/components/empty-state'
 import {
     SettingsCard,
@@ -79,6 +81,7 @@ const millisecondsPerDay = 24 * 60 * 60 * 1_000
 
 export function UserApiKeysPage() {
     const { locale } = useLanguage()
+    const { openAgentConnect } = useAgentConnect()
     const { projects, isInstanceAdmin } = useDashboardGlobal()
     const [reloadVersion, setReloadVersion] = useState(0)
     const [keys, setKeys] = useState<UserApiKey[] | null>(null)
@@ -219,16 +222,26 @@ export function UserApiKeysPage() {
         <>
             <SettingsPage
                 action={
-                    <Button
-                        size="sm"
-                        type="button"
-                        onClick={() => {
-                            setError(null)
-                            setCreateOpen(true)
-                        }}>
-                        <AddIcon aria-hidden="true" />
-                        {m.api_keys_create()}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="secondary"
+                            onClick={openAgentConnect}>
+                            <BotIcon aria-hidden="true" />
+                            {m.agent_connect_title()}
+                        </Button>
+                        <Button
+                            size="sm"
+                            type="button"
+                            onClick={() => {
+                                setError(null)
+                                setCreateOpen(true)
+                            }}>
+                            <AddIcon aria-hidden="true" />
+                            {m.api_keys_create()}
+                        </Button>
+                    </div>
                 }
                 title={m.api_keys_title()}>
                 {error && !createOpen && keyToEditActions === null && keyToRevoke === null ? (
@@ -321,6 +334,23 @@ export function UserApiKeysPage() {
                                                           locale
                                                       ),
                                                   }),
+                                            ...(key.lastUsedAt === null
+                                                ? [m.api_keys_never_used()]
+                                                : [
+                                                      m.api_keys_last_used({
+                                                          date: formatDateTime(
+                                                              key.lastUsedAt,
+                                                              'UTC',
+                                                              locale
+                                                          ),
+                                                      }),
+                                                      ...(key.lastClient === null
+                                                          ? []
+                                                          : [key.lastClient]),
+                                                  ]),
+                                            ...(key.origin === 'quick-start'
+                                                ? [m.api_keys_origin_quick_start()]
+                                                : []),
                                         ].join(' · ')}
                                         control={
                                             <DropdownMenu>

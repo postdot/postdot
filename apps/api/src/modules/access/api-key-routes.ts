@@ -5,7 +5,7 @@ import {
     type PostdotAuth,
 } from '@postdot/auth'
 import { metadataForProjectAccess, readUserApiKeyMetadata } from '@postdot/core'
-import type { AccessStore } from '@postdot/db'
+import type { AccessStore, ApiKeyUsageRecord, ApiKeyUsageStore } from '@postdot/db'
 import { everySequential } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -18,6 +18,7 @@ import {
     apiKeyHasCapability,
     capabilitiesForPermissions,
     permissionsForCapabilities,
+    postdotApiKeyCapabilities,
     type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
 
@@ -74,6 +75,11 @@ const userApiKeySchema = Type.Object({
     expiresAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
+    lastUsedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    lastClient: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    firstUsedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    origin: Type.Union([Type.Literal('quick-start'), Type.Literal('manual')]),
+    agent: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 })
 const userApiKeysSchema = Type.Object({ keys: Type.Array(userApiKeySchema) })
 export const createUserApiKeyBody = Type.Object({
@@ -85,6 +91,9 @@ export const createUserApiKeyBody = Type.Object({
         Type.Union([Type.Array(userApiKeyCapabilitySchema, { minItems: 1 }), Type.Null()])
     ),
     expiresAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+    // Set only by the Studio quick-start flow, which names the agent the key was minted for.
+    origin: Type.Optional(Type.Literal('quick-start')),
+    agent: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
 })
 const updateUserApiKeyBody = Type.Object(
     {
@@ -115,7 +124,8 @@ function projectAccessFromMetadata(metadata: unknown): 'all' | string[] {
     return parsed?.postdotProjectAccess === 'all' ? 'all' : [...(parsed?.postdotProjectIds ?? [])]
 }
 
-export function toUserApiKey(key: PostdotApiKeyRecord) {
+export function toUserApiKey(key: PostdotApiKeyRecord, usage?: ApiKeyUsageRecord | null) {
+    const metadata = readUserApiKeyMetadata(key.metadata)
     return {
         id: key.id,
         name: key.name ?? 'Unnamed API key',
@@ -125,6 +135,11 @@ export function toUserApiKey(key: PostdotApiKeyRecord) {
         expiresAt: key.expiresAt?.getTime() ?? null,
         createdAt: key.createdAt.getTime(),
         updatedAt: key.updatedAt.getTime(),
+        lastUsedAt: usage?.lastUsedAt ?? null,
+        lastClient: usage?.lastClient ?? null,
+        firstUsedAt: usage?.firstUsedAt ?? null,
+        origin: metadata?.postdotKeyOrigin ?? 'manual',
+        agent: metadata?.postdotAgent ?? null,
     }
 }
 
@@ -256,7 +271,8 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
     app: AuthenticatedElysia<Routes>,
     auth: PostdotAuth,
     access: AccessStore,
-    now: () => number = Date.now
+    now: () => number = Date.now,
+    usage?: ApiKeyUsageStore
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
@@ -281,9 +297,13 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                     userId: user.id,
                     configId: postdotUserApiKeyConfigId,
                 })
+                const usageByKey =
+                    usage === undefined
+                        ? new Map<string, ApiKeyUsageRecord>()
+                        : await usage.readUsage(listed.map(key => key.id))
                 return {
                     keys: listed
-                        .map(toUserApiKey)
+                        .map(key => toUserApiKey(key, usageByKey.get(key.id) ?? null))
                         .filter(key => key.projectAccess === 'all' || key.projectAccess.length > 0),
                 }
             }
@@ -319,6 +339,50 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                 ) {
                     return status(403, apiKeyEscalationDeniedResponse())
                 }
+                // Quick-start keys accumulate when a person reopens the flow or
+                // reloads, and a key's plaintext exists only at creation, so an
+                // unused predecessor for the same agent and permission set is
+                // revoked as the replacement is minted. Used keys stay untouched.
+                if (body.origin === 'quick-start' && usage !== undefined) {
+                    const existing = await serverActions.listUserApiKeys({
+                        userId: user.id,
+                        configId: postdotUserApiKeyConfigId,
+                    })
+                    const existingUsage = await usage.readUsage(existing.map(key => key.id))
+                    const expand = (value: 'all' | readonly PostdotApiKeyCapability[]) =>
+                        value === 'all' ? [...postdotApiKeyCapabilities] : [...value]
+                    const requested = new Set(
+                        expand(
+                            capabilitiesForPermissions(
+                                permissionsForCapabilities(
+                                    body.actionAccess as readonly PostdotApiKeyCapability[]
+                                )
+                            )
+                        )
+                    )
+                    for (const candidate of existing) {
+                        const candidateMetadata = readUserApiKeyMetadata(candidate.metadata)
+                        if (
+                            candidateMetadata?.postdotKeyOrigin !== 'quick-start' ||
+                            candidateMetadata.postdotAgent !== body.agent ||
+                            existingUsage.has(candidate.id)
+                        ) {
+                            continue
+                        }
+                        const granted = expand(capabilitiesForPermissions(candidate.permissions))
+                        if (
+                            granted.length !== requested.size ||
+                            granted.some(capability => !requested.has(capability))
+                        ) {
+                            continue
+                        }
+                        await serverActions.deleteUserApiKey({
+                            keyId: candidate.id,
+                            userId: user.id,
+                            configId: postdotUserApiKeyConfigId,
+                        })
+                    }
+                }
                 const expiresIn = expiresInFrom(body.expiresAt, now())
                 if (expiresIn === -1) {
                     return status(400, {
@@ -333,7 +397,10 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         configId: postdotUserApiKeyConfigId,
                         name: body.name?.trim() || generatedUserApiKeyName(),
                         userId: user.id,
-                        metadata: metadataForProjectAccess(projectIds),
+                        metadata: metadataForProjectAccess(projectIds, {
+                            origin: body.origin,
+                            agent: body.agent,
+                        }),
                         ...(body.actionAccess === undefined || body.actionAccess === null
                             ? {}
                             : {
@@ -426,7 +493,13 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         ...(body.name === undefined ? {} : { name: body.name }),
                         ...(body.projectIds === undefined
                             ? {}
-                            : { metadata: metadataForProjectAccess(projectIds ?? null) }),
+                            : {
+                                  metadata: metadataForProjectAccess(projectIds ?? null, {
+                                      origin: readUserApiKeyMetadata(current.metadata)
+                                          ?.postdotKeyOrigin,
+                                      agent: readUserApiKeyMetadata(current.metadata)?.postdotAgent,
+                                  }),
+                              }),
                         ...(body.actionAccess === undefined
                             ? {}
                             : {
@@ -440,7 +513,11 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         ...(body.expiresAt === undefined ? {} : { expiresIn }),
                     },
                 })
-                return { key: toUserApiKey(updated) }
+                const updatedUsage =
+                    usage === undefined
+                        ? null
+                        : ((await usage.readUsage([updated.id])).get(updated.id) ?? null)
+                return { key: toUserApiKey(updated, updatedUsage) }
             }
         )
         .delete(

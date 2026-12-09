@@ -1392,3 +1392,54 @@ test('settings labs commands list, enable, and disable experimental features', a
         rmSync(dir, { recursive: true, force: true })
     }
 })
+
+test('api-keys list keeps one sanitized TSV row per key', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-api-keys-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/api-keys' && request.method === 'GET') {
+                    return jsonResponse({
+                        keys: [
+                            {
+                                id: 'key-1',
+                                name: 'Claude\tCode (quick start)',
+                                tokenPrefix: 'postdot_pat_',
+                                projectAccess: 'all',
+                                actionAccess: ['project:read'],
+                                expiresAt: null,
+                                createdAt: 1_800_000_000_000,
+                                updatedAt: 1_800_000_000_000,
+                                lastUsedAt: 1_800_000_060_000,
+                                lastClient: 'evil\nclient\t1.0',
+                                firstUsedAt: 1_800_000_060_000,
+                                origin: 'quick-start',
+                                agent: 'claude-code',
+                            },
+                        ],
+                    })
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = () =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        ['--config-dir', dir, '--base-url', origin, 'api-keys', 'list'],
+                        { from: 'user' }
+                    )
+                const readable = await captureStdout(run)
+                const rows = readable.trim().split('\n')
+                expect(rows).toHaveLength(1)
+                expect(rows[0]).toBe(
+                    `key-1\tClaude Code (quick start)\tpostdot_pat_\tall-projects\tevil client 1.0\t${new Date(1_800_000_060_000).toISOString()}`
+                )
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})

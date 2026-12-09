@@ -303,6 +303,7 @@ export type InferredUserApiKeyContracts = [
                 projectIds: readonly string[] | null,
                 expiresAt?: number | null,
                 actionAccess?: readonly UserApiKeyCapability[] | null,
+                quickStart?: { readonly agent: string },
             ]
         >
     >,

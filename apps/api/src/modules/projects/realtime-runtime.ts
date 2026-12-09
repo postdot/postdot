@@ -24,7 +24,19 @@ export interface ProjectRealtimeHub extends RealtimeHub {
     ): () => void
     publishDraftChange?(change: DraftChangeSignal): void
 }
-export interface UserRealtimeHub extends RealtimeHub {}
+/** A key's first authenticated call, carried to the owner's user stream only. */
+export interface ApiKeyUsedSignal {
+    readonly userId: string
+    readonly keyId: string
+    readonly clientName: string
+    readonly firstUsedAt: number
+    readonly lastUsedAt: number
+}
+
+export interface UserRealtimeHub extends RealtimeHub {
+    subscribeApiKeyUsed?(userId: string, listener: (signal: ApiKeyUsedSignal) => void): () => void
+    publishApiKeyUsed?(signal: ApiKeyUsedSignal): void
+}
 
 export interface ProjectRealtimeRuntime {
     readonly hub: ProjectRealtimeHub
@@ -63,6 +75,7 @@ export function createProjectRealtimeRuntime(
     options: ProjectRealtimeRuntimeOptions = {}
 ): ProjectRealtimeRuntime {
     const draftListeners = new Map<string, Set<(change: DraftChangeSignal) => void>>()
+    const apiKeyListeners = new Map<string, Set<(signal: ApiKeyUsedSignal) => void>>()
     const projectWaiters = new Map<string, Set<Waiter>>()
     const userWaiters = new Map<string, Set<Waiter>>()
     const shutdownListeners = new Set<() => void>()
@@ -206,6 +219,7 @@ export function createProjectRealtimeRuntime(
         // again and wait for a change that is never published.
         notifyShutdown()
         draftListeners.clear()
+        apiKeyListeners.clear()
         for (const [projectId, waiters] of projectWaiters) {
             for (const waiter of waiters) waiter.resolve()
             projectWaiters.delete(projectId)
@@ -245,6 +259,26 @@ export function createProjectRealtimeRuntime(
         userHub: {
             waitForChange: (userId, signal) => waitForChange(userWaiters, userId, signal),
             subscribeShutdown,
+            subscribeApiKeyUsed: (userId, listener) => {
+                const listeners = apiKeyListeners.get(userId) ?? new Set()
+                listeners.add(listener)
+                apiKeyListeners.set(userId, listeners)
+                return () => {
+                    listeners.delete(listener)
+                    if (listeners.size === 0) apiKeyListeners.delete(userId)
+                }
+            },
+            publishApiKeyUsed: signal => {
+                if (stopped) return
+                for (const listener of apiKeyListeners.get(signal.userId) ?? []) {
+                    try {
+                        listener(signal)
+                    } catch (error) {
+                        reportError(error)
+                    }
+                }
+                notify(userWaiters, [signal.userId])
+            },
         },
         publish,
         publishUsers,

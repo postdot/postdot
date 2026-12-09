@@ -824,7 +824,8 @@ export const api = {
         name: string | undefined,
         projectIds: readonly string[] | null,
         expiresAt?: number | null,
-        actionAccess?: readonly UserApiKeyCapability[] | null
+        actionAccess?: readonly UserApiKeyCapability[] | null,
+        quickStart?: { readonly agent: string }
     ) {
         return unwrap(
             await client.api['api-keys'].post({
@@ -832,8 +833,19 @@ export const api = {
                 projectIds: projectIds === null ? null : [...projectIds],
                 actionAccess: actionAccess == null ? null : [...actionAccess],
                 ...(expiresAt === undefined ? {} : { expiresAt }),
+                ...(quickStart === undefined
+                    ? {}
+                    : { origin: 'quick-start' as const, agent: quickStart.agent }),
             })
         )
+    },
+
+    async getAgentOnboarding() {
+        return unwrap(await client.api['agent-onboarding'].get())
+    },
+
+    async setAgentOnboardingDismissal(dismissed: boolean) {
+        return unwrap(await client.api['agent-onboarding'].put({ dismissed }))
     },
 
     async updateUserApiKey(keyId: string, input: WebApiRequests['updateUserApiKey']) {

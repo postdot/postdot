@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
+import { AgentConnectProvider } from '@/components/agent-connect'
 import { AppToaster } from '@/components/app-toaster'
 import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-context'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
@@ -410,19 +411,29 @@ function DashboardSession() {
         <DashboardGlobalProvider value={value}>
             <AssistantWorkspaceProvider userId={initialData.session.user.id}>
                 <AppToaster />
-                {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
-                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-                ) : isPreferences ? (
-                    <GlobalSettingsShell global={value} selectedProject={selectedSettingsProject} />
-                ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
-                    projects.length === 0 ? (
-                        <EmptyProjectShell global={value} />
+                {/* Above every shell variant so an in-flight connection and its
+                    minted key survive navigation between dashboard sections. */}
+                <AgentConnectProvider>
+                    {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                        <GlobalSettingsShell
+                            global={value}
+                            selectedProject={selectedSettingsProject}
+                        />
+                    ) : isPreferences ? (
+                        <GlobalSettingsShell
+                            global={value}
+                            selectedProject={selectedSettingsProject}
+                        />
+                    ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
+                        projects.length === 0 ? (
+                            <EmptyProjectShell global={value} />
+                        ) : (
+                            <ProjectSelectionShell />
+                        )
                     ) : (
-                        <ProjectSelectionShell />
-                    )
-                ) : (
-                    <Outlet />
-                )}
+                        <Outlet />
+                    )}
+                </AgentConnectProvider>
             </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
     )

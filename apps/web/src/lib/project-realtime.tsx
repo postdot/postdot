@@ -134,8 +134,18 @@ export interface ProjectRealtimeEventSourceLike {
 
 export type UserRealtimeEvent = ProjectRealtimeEvent
 
+/** A key's first authenticated call, confirmed live while the person waits in Studio. */
+export interface ApiKeyUsedSignal {
+    readonly userId: string
+    readonly keyId: string
+    readonly clientName: string
+    readonly firstUsedAt: number
+    readonly lastUsedAt: number
+}
+
 export type UserRealtimeSignal =
     | { readonly kind: 'update'; readonly event: UserRealtimeEvent }
+    | { readonly kind: 'api-key-used'; readonly use: ApiKeyUsedSignal }
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
 
@@ -369,6 +379,26 @@ class BrowserUserRealtimeEventSource implements UserRealtimeEventSource {
             const parsed = parseProjectRealtimeEvent(event.data, null)
             if (parsed === null) return
             for (const listener of this.listeners) listener({ kind: 'update', event: parsed })
+        })
+        this.eventSource.addEventListener('user.api-key-used', event => {
+            const value = parseJsonObject(event.data)
+            if (
+                typeof value?.keyId !== 'string' ||
+                value.keyId.length === 0 ||
+                typeof value.clientName !== 'string' ||
+                value.clientName.length === 0 ||
+                typeof value.firstUsedAt !== 'number' ||
+                typeof value.lastUsedAt !== 'number'
+            )
+                return
+            const use: ApiKeyUsedSignal = {
+                userId: typeof value.userId === 'string' ? value.userId : '',
+                keyId: value.keyId,
+                clientName: value.clientName,
+                firstUsedAt: value.firstUsedAt,
+                lastUsedAt: value.lastUsedAt,
+            }
+            for (const listener of this.listeners) listener({ kind: 'api-key-used', use })
         })
         this.eventSource.addEventListener('user.resync-required', event => {
             const value = parseJsonObject(event.data)
