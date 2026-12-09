@@ -246,7 +246,7 @@
     "auth_setup_step_close": "El registro público se cierra tan pronto como exista.",
     "auth_setup_step_invite": "Tú invitas al resto de personas desde Postdot.",
     "auth_bootstrap_token": "Token de arranque",
-    "auth_bootstrap_token_hint": "Introduce el token configurado mediante POSTDOT_BOOTSTRAP_TOKEN o guardado en el directorio de datos de la instalación.",
+    "auth_bootstrap_token_hint": "Escribe el token de arranque que tu instalación imprimió al iniciarse. La guía de instalación muestra cómo leerlo de nuevo.",
     "auth_show_bootstrap_token": "Mostrar token de arranque",
     "auth_hide_bootstrap_token": "Ocultar token de arranque",
     "auth_setup_invalid_bootstrap_token": "Este token de arranque falta o no es válido.",

@@ -135,6 +135,13 @@ const REPOSITORY_GUARDS: readonly {
         test: 'scripts/web-import-time-globals.test.ts',
         patterns: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
     },
+    {
+        test: 'scripts/docs-ui-labels.test.ts',
+        patterns: [
+            'apps/docs/content/docs/(guides)/(getting-started)/first-publication.mdx',
+            'apps/web/messages/en.json',
+        ],
+    },
 ]
 
 function isGuidance(path: string) {

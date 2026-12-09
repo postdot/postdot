@@ -233,8 +233,8 @@ Provider setup remains provider-specific:
   ID keep the setting off.
 - DEV.to uses an API key entered when connecting its project channel and does
   not use the Bluesky metadata or callback model.
-- Providers with per-instance or token-based flows may need only the instance
-  origin or token and do not automatically inherit Bluesky's public HTTPS
+- Providers with a per-server or token-based flow may need only that server's
+  origin or the token and do not automatically inherit Bluesky's public HTTPS
   requirement.
 
 When a new provider is added, its adapter must document its own callback,
