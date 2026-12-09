@@ -379,9 +379,13 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
         where conversation_id = ?1 and state = 'claiming' and lease_owner = ?2
           and lease_expires_at is not null and lease_expires_at > ?3
     `)
-    const heartbeat = sql.statement<void, [string, number]>(`
+    // Only a lease that is still live renews. A deferred claim has an expired
+    // lease by design, so the leader heartbeat must not revive it: recovery
+    // picks it up in the same pass instead of leaving it stranded.
+    const heartbeat = sql.statement<void, [string, number, number]>(`
         update assistant_due_runs set lease_expires_at = ?2
         where lease_owner = ?1 and state in ('claiming', 'running')
+          and lease_expires_at is not null and lease_expires_at > ?3
     `)
     const slice = publicationSlice('r')
     /**
@@ -635,9 +639,12 @@ export function createAssistantDueStore({ sql }: DatabaseHandle, now = Date.now)
             const result = await begin.run(conversationId, owner, now())
             return result.changes > 0
         },
-        heartbeat: (owner: string, until: number) => heartbeat.run(owner, until),
-        /** Graceful stop: let the next leader reconcile without waiting for the lease. */
-        expireLeases: (owner: string) => heartbeat.run(owner, now()),
+        heartbeat: (owner: string, until: number) => heartbeat.run(owner, until, now()),
+        /**
+         * Graceful stop: let the next leader reconcile without waiting for the
+         * lease. Live leases expire at once; already expired ones stay expired.
+         */
+        expireLeases: (owner: string) => heartbeat.run(owner, now(), now()),
         /**
          * Records that a side-effecting browser action is about to reach the site and
          * returns whether this server may send it. Owner, live lease and publication

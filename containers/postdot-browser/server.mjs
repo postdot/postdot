@@ -112,6 +112,140 @@ function sanitizeUploadFileName(value) {
     return clean && clean !== '.' && clean !== '..' ? clean : 'media'
 }
 
+/**
+ * Runs inside the page (or the target's frame, via a locator) to classify
+ * whether a click or key press would submit a form. It must stay
+ * self-contained: Playwright serializes this function alone into the page.
+ *
+ * A click counts only for a submit-type control associated with a form: a
+ * button whose effective type is submit, or a submit/image input. Filling a
+ * form never counts: text fields, multi-line fields, selects, checkboxes, radios,
+ * contenteditable areas and plain links all pass. Enter counts in a
+ * single-line form field, on a focused submit control, and (with Ctrl or
+ * Cmd) in a textarea or contenteditable area, the common post shortcut.
+ * Space counts only on a focused submit control.
+ */
+function probeWouldSubmitDetail(target, arg) {
+    const options = arg && typeof arg === 'object' ? arg : target && target.mode ? target : {}
+    const labelOf = el => {
+        const aria = el.getAttribute?.('aria-label')
+        if (aria && aria.trim()) return aria.trim().slice(0, 120)
+        if (el.tagName === 'INPUT') {
+            const value = el.getAttribute('value') || el.getAttribute('placeholder')
+            if (value && value.trim()) return value.trim().slice(0, 120)
+        }
+        const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim()
+        if (text) return text.slice(0, 120)
+        const title = el.getAttribute?.('title')
+        return title && title.trim() ? title.trim().slice(0, 120) : undefined
+    }
+    const submitKindOf = el => {
+        if (!el || el.nodeType !== 1) return null
+        if (el.tagName === 'BUTTON') {
+            const type = (el.getAttribute('type') ?? 'submit').toLowerCase()
+            return type === 'submit' && el.form ? 'submit-button' : null
+        }
+        if (el.tagName === 'INPUT') {
+            const type = (el.getAttribute('type') ?? '').toLowerCase()
+            return (type === 'submit' || type === 'image') && el.form ? 'submit-input' : null
+        }
+        return null
+    }
+    const classifyElement = el => {
+        if (!el || el.nodeType !== 1) return { wouldSubmit: false }
+        const control =
+            typeof el.closest === 'function'
+                ? el.closest(
+                      'button, input, select, textarea, a[href], [role="button"], [contenteditable]'
+                  )
+                : null
+        const node = control ?? el
+        const kind = submitKindOf(node)
+        if (!kind) return { wouldSubmit: false }
+        const targetLabel = labelOf(node)
+        return {
+            wouldSubmit: true,
+            targetKind: kind,
+            ...(targetLabel ? { targetLabel } : {}),
+        }
+    }
+    const deepActiveElement = () => {
+        let el = document.activeElement
+        while (el && el.shadowRoot && el.shadowRoot.activeElement) {
+            el = el.shadowRoot.activeElement
+        }
+        return el
+    }
+    const classifyKey = rawKey => {
+        const parts = String(rawKey ?? '').split('+')
+        const mainRaw = parts[parts.length - 1] ?? ''
+        const main = mainRaw.trim()
+        const modifiers = parts.slice(0, -1).map(part => part.trim().toLowerCase())
+        const hasModifier = (...names) => modifiers.some(modifier => names.includes(modifier))
+        const isEnter = mainRaw === '\r' || main.toLowerCase().endsWith('enter')
+        const isSpace = mainRaw === ' ' || /^space$/i.test(main)
+        if (!isEnter && !isSpace) return { wouldSubmit: false }
+        const el = deepActiveElement()
+        if (!el || el === document.body) return { wouldSubmit: false }
+        const submitKind = submitKindOf(el)
+        if (submitKind) {
+            const targetLabel = labelOf(el)
+            return {
+                wouldSubmit: true,
+                targetKind: submitKind,
+                ...(targetLabel ? { targetLabel } : {}),
+            }
+        }
+        if (isSpace) return { wouldSubmit: false }
+        const editable = el.isContentEditable === true || el.tagName === 'TEXTAREA'
+        if (editable) {
+            if (!hasModifier('control', 'ctrl', 'meta', 'cmd', 'command')) {
+                return { wouldSubmit: false }
+            }
+            const targetLabel = labelOf(el)
+            return {
+                wouldSubmit: true,
+                targetKind: 'post-shortcut',
+                ...(targetLabel ? { targetLabel } : {}),
+            }
+        }
+        if (el.tagName === 'INPUT') {
+            const type = (el.getAttribute('type') ?? 'text').toLowerCase()
+            const singleLine = ![
+                'checkbox',
+                'radio',
+                'file',
+                'hidden',
+                'submit',
+                'image',
+                'button',
+                'reset',
+            ].includes(type)
+            if (!singleLine || !el.form) return { wouldSubmit: false }
+            const targetLabel = labelOf(el)
+            return {
+                wouldSubmit: true,
+                targetKind: 'enter-in-form',
+                ...(targetLabel ? { targetLabel } : {}),
+            }
+        }
+        return { wouldSubmit: false }
+    }
+    if (options.mode === 'click') return classifyElement(target)
+    if (options.mode === 'key') return classifyKey(options.key)
+    if (options.mode === 'point') {
+        let el = document.elementFromPoint(options.x, options.y)
+        while (el && el.shadowRoot) {
+            const inner = el.shadowRoot.elementFromPoint(options.x, options.y)
+            if (!inner) break
+            el = inner
+        }
+        if (el && el.tagName === 'IFRAME') return { wouldSubmit: false, frameHint: 'iframe' }
+        return classifyElement(el)
+    }
+    return { wouldSubmit: false }
+}
+
 const operations = {
     async open(page, input, { remainingMs } = {}) {
         const url = new URL(text(input.url))
@@ -197,6 +331,69 @@ const operations = {
     async press(page, input) {
         await page.keyboard.press(text(input.key, 80))
     },
+    // Read-only check for the confirm-mode approval gate: would this click
+    // or key press submit a form or post? The runtime asks before acting, so
+    // a publishing click or Enter parks for approval like browser_submit.
+    // Selectors resolve through a Playwright locator (text and role
+    // selectors work, shadow roots and frames are entered); coordinates
+    // resolve at the point, descending into shadow roots and child frames.
+    async probeSubmit(page, input) {
+        if (input.selector !== undefined) {
+            const result = await page
+                .locator(text(input.selector, 500))
+                .evaluate(probeWouldSubmitDetail, { mode: 'click' })
+            return { ...result, wouldSubmit: result?.wouldSubmit === true }
+        }
+        if (input.key !== undefined) {
+            const result = await page.evaluate(probeWouldSubmitDetail, {
+                mode: 'key',
+                key: String(input.key),
+            })
+            return { ...result, wouldSubmit: result?.wouldSubmit === true }
+        }
+        if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
+            throw new Error('Invalid coordinates')
+        }
+        const main = await page.evaluate(probeWouldSubmitDetail, {
+            mode: 'point',
+            x: input.x,
+            y: input.y,
+        })
+        if (
+            main?.wouldSubmit ||
+            main?.frameHint !== 'iframe' ||
+            typeof page.frames !== 'function'
+        ) {
+            return { ...main, wouldSubmit: main?.wouldSubmit === true }
+        }
+        for (const frame of page.frames()) {
+            if (frame === page.mainFrame()) continue
+            try {
+                const handle = await frame.frameElement()
+                const box = await handle.boundingBox()
+                if (
+                    !box ||
+                    input.x < box.x ||
+                    input.x > box.x + box.width ||
+                    input.y < box.y ||
+                    input.y > box.y + box.height
+                ) {
+                    continue
+                }
+                const nested = await frame.evaluate(probeWouldSubmitDetail, {
+                    mode: 'point',
+                    x: input.x - box.x,
+                    y: input.y - box.y,
+                })
+                if (nested?.wouldSubmit) {
+                    return { ...nested, wouldSubmit: true }
+                }
+            } catch {
+                // Frame went away or has no box; try the next one.
+            }
+        }
+        return { ...main, wouldSubmit: main?.wouldSubmit === true }
+    },
     async scroll(page, input) {
         if (!Number.isFinite(input.delta) || Math.abs(input.delta) > 2000) {
             throw new Error('Invalid scroll distance')
@@ -235,7 +432,11 @@ async function readInput(request) {
 
 function readUploadMeta(request) {
     const rawHeader = request.headers['x-postdot-browser-meta']
-    if (typeof rawHeader !== 'string' || rawHeader.length === 0 || rawHeader.length > maxUploadMetaBytes) {
+    if (
+        typeof rawHeader !== 'string' ||
+        rawHeader.length === 0 ||
+        rawHeader.length > maxUploadMetaBytes
+    ) {
         throw new RequestError(400, 'Missing upload metadata')
     }
     try {
@@ -307,6 +508,33 @@ export function createBrowserServer({
     }
     const expected = Buffer.from(`Bearer ${secret}`)
 
+    // One outcome per idempotency key per profile: a retried request (lost
+    // response, duplicate delivery) returns the first result instead of
+    // acting twice. Keys come from the caller's stable tool call id, so a
+    // retry of the same call reuses the same outcome.
+    const idempotencyTtlMs = 10 * 60_000
+    const idempotencyMaxEntriesPerProfile = 128
+    const idempotentByProfile = new Map()
+    function runOnce(profileId, cacheKey, execute) {
+        let entries = idempotentByProfile.get(profileId)
+        if (!entries) {
+            entries = new Map()
+            idempotentByProfile.set(profileId, entries)
+        }
+        const cached = entries.get(cacheKey)
+        if (cached && cached.expiresAt > now()) return cached.promise
+        if (cached) entries.delete(cacheKey)
+        const promise = execute()
+        promise.catch(() => {})
+        entries.set(cacheKey, { promise, expiresAt: now() + idempotencyTtlMs })
+        while (entries.size > idempotencyMaxEntriesPerProfile) {
+            const oldest = entries.keys().next().value
+            if (oldest === cacheKey) break
+            entries.delete(oldest)
+        }
+        return promise
+    }
+
     return createServer(async (request, response) => {
         response.setHeader('content-type', 'application/json')
         response.setHeader('cache-control', 'no-store')
@@ -345,6 +573,7 @@ export function createBrowserServer({
                 leaseToken,
                 conversationId,
                 expectedOrigin,
+                idempotencyKey,
                 allowedDomains: rawAllowedDomains,
                 ...input
             } = payload
@@ -385,6 +614,16 @@ export function createBrowserServer({
             ) {
                 throw new RequestError(400, 'Invalid expected origin')
             }
+            if (
+                idempotencyKey !== undefined &&
+                (typeof idempotencyKey !== 'string' || !identifierPattern.test(idempotencyKey))
+            ) {
+                throw new RequestError(400, 'Invalid idempotency key')
+            }
+            const idempotencyCacheKey =
+                idempotencyKey !== undefined && (isUpload || mutatingActions.has(action))
+                    ? idempotencyKey
+                    : undefined
             const allowedDomains = normalizeAllowedDomainsInput(rawAllowedDomains)
             if (allowedDomains !== undefined) {
                 input.allowedDomains = allowedDomains
@@ -415,62 +654,72 @@ export function createBrowserServer({
                 const tempFilePath = join(uploadDir, safeFileName)
                 const bytes = await streamRequestToFile(request, tempFilePath, maxUploadBytes)
 
-                const result = await profiles.run(
-                    id,
-                    Buffer.from(profileKey, 'hex'),
-                    async (profile, context) => {
-                        control.assertAssistantAction(id, { conversationId })
-                        try {
-                            const page = await profile.getPage()
-                            const currentUrl = page?.url?.() ?? ''
-                            if (
-                                allowedDomains?.length > 0 &&
-                                !hostMatchesAllowedDomains(currentUrl, allowedDomains)
-                            ) {
+                const executeUpload = () =>
+                    profiles.run(
+                        id,
+                        Buffer.from(profileKey, 'hex'),
+                        async (profile, context) => {
+                            control.assertAssistantAction(id, { conversationId })
+                            try {
+                                const page = await profile.getPage()
+                                const currentUrl = page?.url?.() ?? ''
+                                if (
+                                    allowedDomains?.length > 0 &&
+                                    !hostMatchesAllowedDomains(currentUrl, allowedDomains)
+                                ) {
+                                    throw new RequestError(
+                                        403,
+                                        'This site is outside the allowed domains for this channel.',
+                                        'DOMAIN_NOT_ALLOWED'
+                                    )
+                                }
+                                await page.locator(selector).setInputFiles(tempFilePath, {
+                                    timeout: boundedTimeout(context.remainingMs, 7500),
+                                })
+                                const pageInfo = describePageOrigin(page?.url?.())
+                                const state = control.describe(id, {
+                                    clientId,
+                                    leaseToken,
+                                    conversationId,
+                                })
+                                return {
+                                    uploaded: true,
+                                    fileName: safeFileName,
+                                    bytes,
+                                    ...pageInfo,
+                                    taken: state.state === 'taken' && state.ownedByCaller,
+                                    control: state,
+                                }
+                            } catch (error) {
+                                if (
+                                    error instanceof RequestError ||
+                                    error instanceof ControlConflictError
+                                ) {
+                                    throw error
+                                }
+                                if (controller.signal.aborted) {
+                                    throw controller.signal.reason instanceof Error
+                                        ? controller.signal.reason
+                                        : new CommandCancelledError()
+                                }
+                                if (!profile.isAlive()) throw error
                                 throw new RequestError(
-                                    403,
-                                    'This site is outside the allowed domains for this channel.',
-                                    'DOMAIN_NOT_ALLOWED'
+                                    422,
+                                    'The browser could not complete this action'
                                 )
                             }
-                            await page.locator(selector).setInputFiles(tempFilePath, {
-                                timeout: boundedTimeout(context.remainingMs, 7500),
-                            })
-                            const pageInfo = describePageOrigin(page?.url?.())
-                            const state = control.describe(id, {
-                                clientId,
-                                leaseToken,
-                                conversationId,
-                            })
-                            return {
-                                uploaded: true,
-                                fileName: safeFileName,
-                                bytes,
-                                ...pageInfo,
-                                taken: state.state === 'taken' && state.ownedByCaller,
-                                control: state,
-                            }
-                        } catch (error) {
-                            if (error instanceof RequestError || error instanceof ControlConflictError) {
-                                throw error
-                            }
-                            if (controller.signal.aborted) {
-                                throw controller.signal.reason instanceof Error
-                                    ? controller.signal.reason
-                                    : new CommandCancelledError()
-                            }
-                            if (!profile.isAlive()) throw error
-                            throw new RequestError(422, 'The browser could not complete this action')
+                        },
+                        {
+                            ownerId,
+                            signal: controller.signal,
+                            deadlineMs,
+                            mutates: true,
+                            checkpoint: false,
                         }
-                    },
-                    {
-                        ownerId,
-                        signal: controller.signal,
-                        deadlineMs,
-                        mutates: true,
-                        checkpoint: false,
-                    }
-                )
+                    )
+                const result = await (idempotencyCacheKey
+                    ? runOnce(id, idempotencyCacheKey, executeUpload)
+                    : executeUpload())
                 if (!response.writableEnded) {
                     response.end(JSON.stringify(result))
                 }
@@ -493,117 +742,135 @@ export function createBrowserServer({
             // Fail fast before consuming a profile queue slot when another owner holds control or the conversation lock.
             if (actor === 'assistant') {
                 control.assertAssistantAction(id, { conversationId })
-            } else if (actor === 'studio' && action !== 'screenshot' && action !== 'take' && action !== 'resume') {
+            } else if (
+                actor === 'studio' &&
+                action !== 'screenshot' &&
+                action !== 'take' &&
+                action !== 'resume'
+            ) {
                 control.assertStudioAction(id, { clientId, leaseToken })
             }
 
-            const result = await profiles.run(
-                id,
-                Buffer.from(profileKey, 'hex'),
-                async (profile, context) => {
-                    if (actor === 'studio' && action === 'take') {
-                        const taken = control.take(id, { clientId, leaseToken })
-                        const page = await profile.getPage()
-                        const pageInfo = describePageOrigin(page?.url?.())
-                        return {
-                            ...pageInfo,
-                            leaseToken: taken.leaseToken,
-                            taken: true,
-                            control: taken.control,
-                        }
-                    }
-                    if (actor === 'studio' && action === 'heartbeat') {
-                        const beat = control.heartbeat(id, { clientId, leaseToken })
-                        const page = await profile.getPage()
-                        const pageInfo = describePageOrigin(page?.url?.())
-                        return {
-                            ...pageInfo,
-                            taken: true,
-                            control: beat.control,
-                        }
-                    }
-                    if (actor === 'studio' && action === 'release') {
-                        const released = control.release(id, { clientId, leaseToken })
-                        const page = await profile.getPage()
-                        const pageInfo = describePageOrigin(page?.url?.())
-                        return {
-                            ...pageInfo,
-                            taken: false,
-                            control: released.control,
-                        }
-                    }
-                    if (actor === 'studio' && action === 'resume') {
-                        const resumed = control.resume(id, { clientId })
-                        const page = await profile.getPage()
-                        const pageInfo = describePageOrigin(page?.url?.())
-                        return {
-                            ...pageInfo,
-                            taken: false,
-                            control: resumed.control,
-                        }
-                    }
-
-                    const operation = Object.hasOwn(operations, action) && operations[action]
-                    if (!operation) throw new RequestError(400, 'Unknown browser action')
-
-                    if (actor === 'assistant') {
-                        control.assertAssistantAction(id, { conversationId })
-                    } else if (actor === 'studio' && action !== 'screenshot') {
-                        control.assertStudioAction(id, { clientId, leaseToken })
-                    }
-
-                    try {
-                        const page = await profile.getPage()
-                        if (
-                            expectedOrigin !== undefined &&
-                            ((actor === 'studio' && action === 'click') ||
-                                (actor === 'assistant' && action === 'submit'))
-                        ) {
-                            const currentOrigin = describePageOrigin(page?.url?.()).origin
-                            if (currentOrigin !== expectedOrigin) {
-                                throw new ControlConflictError(
-                                    409,
-                                    action === 'submit'
-                                        ? 'The page moved to another site after approval.'
-                                        : 'The page changed site before your click landed.',
-                                    action === 'submit' ? 'ORIGIN_CHANGED' : 'STALE_CLICK'
-                                )
+            const executeCommand = () =>
+                profiles.run(
+                    id,
+                    Buffer.from(profileKey, 'hex'),
+                    async (profile, context) => {
+                        if (actor === 'studio' && action === 'take') {
+                            const taken = control.take(id, { clientId, leaseToken })
+                            const page = await profile.getPage()
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            return {
+                                ...pageInfo,
+                                leaseToken: taken.leaseToken,
+                                taken: true,
+                                control: taken.control,
                             }
                         }
-                        const output = await operation(page, input, context)
-                        const pageInfo = describePageOrigin(page?.url?.())
-                        const state = control.describe(id, {
-                            clientId,
-                            leaseToken,
-                            conversationId,
-                        })
-                        return {
-                            ...output,
-                            ...pageInfo,
-                            taken: state.state === 'taken' && state.ownedByCaller,
-                            control: state,
+                        if (actor === 'studio' && action === 'heartbeat') {
+                            const beat = control.heartbeat(id, { clientId, leaseToken })
+                            const page = await profile.getPage()
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            return {
+                                ...pageInfo,
+                                taken: true,
+                                control: beat.control,
+                            }
                         }
-                    } catch (error) {
-                        if (error instanceof RequestError || error instanceof ControlConflictError) {
-                            throw error
+                        if (actor === 'studio' && action === 'release') {
+                            const released = control.release(id, { clientId, leaseToken })
+                            const page = await profile.getPage()
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            return {
+                                ...pageInfo,
+                                taken: false,
+                                control: released.control,
+                            }
                         }
-                        if (controller.signal.aborted) {
-                            throw controller.signal.reason instanceof Error
-                                ? controller.signal.reason
-                                : new CommandCancelledError()
+                        if (actor === 'studio' && action === 'resume') {
+                            const resumed = control.resume(id, { clientId })
+                            const page = await profile.getPage()
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            return {
+                                ...pageInfo,
+                                taken: false,
+                                control: resumed.control,
+                            }
                         }
-                        if (!profile.isAlive()) throw error
-                        throw new RequestError(422, 'The browser could not complete this action')
+
+                        const operation = Object.hasOwn(operations, action) && operations[action]
+                        if (!operation) throw new RequestError(400, 'Unknown browser action')
+
+                        if (actor === 'assistant') {
+                            control.assertAssistantAction(id, { conversationId })
+                        } else if (actor === 'studio' && action !== 'screenshot') {
+                            control.assertStudioAction(id, { clientId, leaseToken })
+                        }
+
+                        try {
+                            const page = await profile.getPage()
+                            if (
+                                expectedOrigin !== undefined &&
+                                ((actor === 'studio' && action === 'click') ||
+                                    (actor === 'assistant' &&
+                                        (action === 'submit' ||
+                                            action === 'click' ||
+                                            action === 'press')))
+                            ) {
+                                const currentOrigin = describePageOrigin(page?.url?.()).origin
+                                if (currentOrigin !== expectedOrigin) {
+                                    throw new ControlConflictError(
+                                        409,
+                                        action === 'submit'
+                                            ? 'The page moved to another site after approval.'
+                                            : 'The page changed site before your click landed.',
+                                        action === 'submit' ? 'ORIGIN_CHANGED' : 'STALE_CLICK'
+                                    )
+                                }
+                            }
+                            const output = await operation(page, input, context)
+                            const pageInfo = describePageOrigin(page?.url?.())
+                            const state = control.describe(id, {
+                                clientId,
+                                leaseToken,
+                                conversationId,
+                            })
+                            return {
+                                ...output,
+                                ...pageInfo,
+                                taken: state.state === 'taken' && state.ownedByCaller,
+                                control: state,
+                            }
+                        } catch (error) {
+                            if (
+                                error instanceof RequestError ||
+                                error instanceof ControlConflictError
+                            ) {
+                                throw error
+                            }
+                            if (controller.signal.aborted) {
+                                throw controller.signal.reason instanceof Error
+                                    ? controller.signal.reason
+                                    : new CommandCancelledError()
+                            }
+                            if (!profile.isAlive()) throw error
+                            throw new RequestError(
+                                422,
+                                'The browser could not complete this action'
+                            )
+                        }
+                    },
+                    {
+                        ownerId,
+                        signal: controller.signal,
+                        deadlineMs,
+                        mutates: mutatingActions.has(action),
+                        checkpoint: actor === 'studio' && action === 'release',
                     }
-                },
-                {
-                    ownerId,
-                    signal: controller.signal,
-                    deadlineMs,
-                    mutates: mutatingActions.has(action),
-                    checkpoint: actor === 'studio' && action === 'release',
-                }
-            )
+                )
+            const result = await (idempotencyCacheKey
+                ? runOnce(id, idempotencyCacheKey, executeCommand)
+                : executeCommand())
             if (!response.writableEnded) {
                 response.end(JSON.stringify(result))
             }

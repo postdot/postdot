@@ -97,7 +97,10 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
         }
-        case 'browser_submit': {
+        case 'browser_submit':
+        case 'browser_click':
+        case 'browser_press':
+        case 'browser_type': {
             const browserSubmit = snapshot.browserSubmit
             url = browserSubmit?.url ?? snapshot.url
             canApprove = browserSubmit !== undefined

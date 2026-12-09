@@ -12,10 +12,11 @@ import { Input } from '@postdot/ui/components/input'
 import { Label } from '@postdot/ui/components/label'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { BotIcon } from '@solar-icons/react/linear/bot'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { api, formatApiError, type Channel } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
@@ -96,12 +97,27 @@ function InstructionForm({
         (settings?.allowedDomains ?? []).join('\n')
     )
     const [domainError, setDomainError] = useState<string>()
+    const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string>()
     const instructionId = useId()
     const browserId = useId()
     const autonomyLabelId = useId()
     const domainsId = useId()
+    const autonomyOptions = [
+        {
+            value: 'confirm' as const,
+            icon: ShieldCheckIcon,
+            title: m.assistant_due_autonomy_confirm(),
+            description: m.assistant_due_autonomy_confirm_description(),
+        },
+        {
+            value: 'autonomous' as const,
+            icon: BotIcon,
+            title: m.assistant_due_autonomy_autonomous(),
+            description: m.assistant_due_autonomy_autonomous_description(),
+        },
+    ] as const
 
     return (
         <form
@@ -171,40 +187,56 @@ function InstructionForm({
                     {m.assistant_due_autonomy_label()}
                 </span>
                 <div role="radiogroup" aria-labelledby={autonomyLabelId} className="grid gap-1.5">
-                    {(
-                        [
-                            {
-                                value: 'confirm' as const,
-                                icon: ShieldCheckIcon,
-                                title: m.assistant_due_autonomy_confirm(),
-                                description: m.assistant_due_autonomy_confirm_description(),
-                            },
-                            {
-                                value: 'autonomous' as const,
-                                icon: BotIcon,
-                                title: m.assistant_due_autonomy_autonomous(),
-                                description: m.assistant_due_autonomy_autonomous_description(),
-                            },
-                        ] as const
-                    ).map(option => {
+                    {autonomyOptions.map((option, index) => {
                         const Icon = option.icon
                         const selected = autonomyMode === option.value
+                        const selectOption = (targetIndex: number) => {
+                            setAutonomyMode(autonomyOptions[targetIndex]!.value)
+                            setDomainError(undefined)
+                            optionRefs.current[targetIndex]?.focus()
+                        }
                         return (
                             <button
                                 key={option.value}
+                                ref={element => {
+                                    optionRefs.current[index] = element
+                                }}
                                 type="button"
                                 role="radio"
                                 aria-checked={selected}
+                                tabIndex={selected ? 0 : -1}
                                 disabled={pending}
                                 onClick={() => {
                                     setAutonomyMode(option.value)
                                     setDomainError(undefined)
                                 }}
+                                onKeyDown={event => {
+                                    if (pending) return
+                                    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                                        event.preventDefault()
+                                        selectOption((index + 1) % autonomyOptions.length)
+                                    } else if (
+                                        event.key === 'ArrowUp' ||
+                                        event.key === 'ArrowLeft'
+                                    ) {
+                                        event.preventDefault()
+                                        selectOption(
+                                            (index - 1 + autonomyOptions.length) %
+                                                autonomyOptions.length
+                                        )
+                                    } else if (event.key === 'Home') {
+                                        event.preventDefault()
+                                        selectOption(0)
+                                    } else if (event.key === 'End') {
+                                        event.preventDefault()
+                                        selectOption(autonomyOptions.length - 1)
+                                    }
+                                }}
                                 className={[
                                     'flex items-start gap-3 rounded-sm px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
                                     selected
-                                        ? 'bg-surface-hover text-foreground'
-                                        : 'bg-surface-recessed/70 text-foreground/85 hover:bg-surface-hover/60',
+                                        ? 'bg-surface-selected text-foreground ring-1 ring-inset ring-border'
+                                        : 'bg-surface-inset/70 text-foreground/85 hover:bg-surface-hover/60',
                                 ].join(' ')}>
                                 <Icon
                                     className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -216,13 +248,19 @@ function InstructionForm({
                                         {option.description}
                                     </span>
                                 </span>
+                                {selected ? (
+                                    <CheckIcon
+                                        className="ml-auto mt-0.5 size-4 shrink-0 text-foreground"
+                                        aria-hidden="true"
+                                    />
+                                ) : null}
                             </button>
                         )
                     })}
                 </div>
             </div>
             {autonomyMode === 'autonomous' ? (
-                <div className="grid gap-2 rounded-sm bg-surface-recessed/60 p-3">
+                <div className="grid gap-2 rounded-sm bg-surface-inset/60 p-3">
                     <div className="flex items-center gap-2">
                         <GlobalIcon
                             className="size-4 shrink-0 text-muted-foreground"

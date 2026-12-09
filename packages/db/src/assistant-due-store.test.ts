@@ -179,19 +179,12 @@ describe('assistant due run store', () => {
             const [observed] = await fixture.store.recoverable()
             expect(observed).toMatchObject({ state: 'running', leaseOwner: 'leader-1' })
 
-            // Renewed, so the observed lease no longer matches.
+            // The lease already expired, so a late heartbeat cannot revive the
+            // run: only a live lease renews. Recovery still owns this read.
             await fixture.store.heartbeat('leader-1', clock.now + 30_000)
+            expect(await fixture.store.recoverable()).toHaveLength(1)
             expect(
                 await fixture.store.attendStale(observed!, 'needs_attention', 'run_interrupted')
-            ).toBe(false)
-            expect((await fixture.store.run(fixture.userId, 'conversation-1'))?.state).toBe(
-                'running'
-            )
-
-            clock.now += 40_000
-            const [expired] = await fixture.store.recoverable()
-            expect(
-                await fixture.store.attendStale(expired!, 'needs_attention', 'run_interrupted')
             ).toBe(true)
             expect(await fixture.store.run(fixture.userId, 'conversation-1')).toMatchObject({
                 state: 'needs_attention',
@@ -199,13 +192,13 @@ describe('assistant due run store', () => {
             })
             // A terminal run is never attended twice.
             expect(
-                await fixture.store.attendStale(expired!, 'needs_attention', 'attempts_exhausted')
+                await fixture.store.attendStale(observed!, 'needs_attention', 'attempts_exhausted')
             ).toBe(false)
         }
     )
 
     testOnEngines(
-        'a site action recorded after recovery read the run blocks its settlement',
+        'a run that crossed the site boundary settles as submit_uncertain after its lease lapses',
         async database => {
             const clock = { now: start }
             const fixture = await createDueFixture(database, clock)
@@ -213,35 +206,58 @@ describe('assistant due run store', () => {
             await fixture.store.claim(fixture.event, 'conversation-1', lease)
             await fixture.store.begin('conversation-1', lease.owner)
 
-            // The sweep reads the run before its owner is heard from again.
-            clock.now += 10_000
-            const [observed] = await fixture.store.recoverable()
-            expect(observed?.submitStartedAt).toBeNull()
-
-            // The owner was alive after all: it renews its lease and the action
-            // reaches the site before the sweep applies its decision.
-            await fixture.store.heartbeat('leader-1', clock.now + 5_000)
+            // While the lease is live the action reaches the site.
             expect(await fixture.store.admitBrowserAction('conversation-1', lease.owner)).toBe(true)
 
-            // The decision no longer describes the row, so it is refused.
-            expect(
-                await fixture.store.attendStale(observed!, 'needs_attention', 'run_interrupted')
-            ).toBe(false)
-            expect(await fixture.store.run(fixture.userId, 'conversation-1')).toMatchObject({
-                state: 'running',
-                reason: null,
-            })
-
-            // A fresh read carries the boundary the run now has.
+            // The lease lapses. A late heartbeat cannot revive the run, and no
+            // further site action is admitted on it.
             clock.now += 10_000
-            const [reread] = await fixture.store.recoverable()
-            expect(reread?.submitStartedAt).not.toBeNull()
+            await fixture.store.heartbeat('leader-1', clock.now + 5_000)
+            expect(await fixture.store.admitBrowserAction('conversation-1', lease.owner)).toBe(
+                false
+            )
+
+            const [observed] = await fixture.store.recoverable()
+            expect(observed?.submitStartedAt).not.toBeNull()
             expect(
-                await fixture.store.attendStale(reread!, 'needs_attention', 'submit_uncertain')
+                await fixture.store.attendStale(observed!, 'needs_attention', 'submit_uncertain')
             ).toBe(true)
             expect(await fixture.store.run(fixture.userId, 'conversation-1')).toMatchObject({
                 state: 'needs_attention',
                 reason: 'submit_uncertain',
+            })
+        }
+    )
+
+    testOnEngines(
+        'a stale recovery read cannot settle a run another leader took over',
+        async database => {
+            const clock = { now: start }
+            const fixture = await createDueFixture(database, clock)
+            const lease = { owner: 'leader-1', until: clock.now + 5_000 }
+            await fixture.store.claim(fixture.event, 'conversation-1', lease)
+
+            // The boundary is crossed, then the lease lapses and recovery
+            // reads the run as it was.
+            expect(await fixture.store.admitBrowserAction('conversation-1', lease.owner)).toBe(true)
+            clock.now += 10_000
+            const [observed] = await fixture.store.recoverable()
+            expect(observed).toMatchObject({ leaseOwner: 'leader-1', attempts: 1 })
+            expect(observed?.submitStartedAt).not.toBeNull()
+
+            // Another leader takes the claim over before the first recovery
+            // decision is applied. The read no longer describes the row
+            // (owner and attempts moved), so settling from it is refused and
+            // the new owner's run is untouched.
+            const nextLease = { owner: 'leader-2', until: clock.now + 60_000 }
+            expect(await fixture.store.takeOver(observed!, nextLease, 3)).toBe(true)
+            expect(
+                await fixture.store.attendStale(observed!, 'needs_attention', 'submit_uncertain')
+            ).toBe(false)
+            expect(await fixture.store.run(fixture.userId, 'conversation-1')).toMatchObject({
+                state: 'claiming',
+                leaseOwner: 'leader-2',
+                attempts: 2,
             })
         }
     )
@@ -260,6 +276,14 @@ describe('assistant due run store', () => {
             expect(await fixture.store.defer('conversation-1', 'leader-2')).toBe(false)
             expect(await fixture.store.defer('conversation-1', 'leader-1')).toBe(true)
             expect(await fixture.store.due()).toEqual([])
+
+            // The leader heartbeat renews only live leases, so it cannot strand
+            // the deferred claim behind a fresh lease only this leader holds.
+            await fixture.store.heartbeat('leader-1', clock.now + 60_000)
+            expect((await fixture.store.recoverable())[0]).toMatchObject({
+                conversationId: 'conversation-1',
+                state: 'claiming',
+            })
             const [deferred] = await fixture.store.recoverable()
             expect(deferred).toMatchObject({
                 conversationId: 'conversation-1',

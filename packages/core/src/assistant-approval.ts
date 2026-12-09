@@ -41,6 +41,13 @@ export interface AssistantApprovalChannel {
 
 export type AssistantBrowserAutonomyMode = 'confirm' | 'autonomous'
 
+/** How a gated browser action would publish, as probed on the page. */
+export type AssistantBrowserTargetKind =
+    | 'submit-button'
+    | 'submit-input'
+    | 'enter-in-form'
+    | 'post-shortcut'
+
 export interface AssistantBrowserSubmitSnapshot {
     readonly profile: string
     readonly url: string | null
@@ -49,6 +56,10 @@ export interface AssistantBrowserSubmitSnapshot {
     readonly selector?: string
     readonly x?: number
     readonly y?: number
+    /** Accessible name or visible text of the control that would publish. */
+    readonly targetLabel?: string
+    /** The kind of publishing control the probe found, when it could tell. */
+    readonly targetKind?: AssistantBrowserTargetKind
 }
 
 export interface AssistantApprovalSnapshot {
@@ -197,4 +208,36 @@ export function hostMatchesAllowedDomains(
         if (host === allowed || host.endsWith(`.${allowed}`)) return true
     }
     return false
+}
+
+const secondLevelSuffixes = new Set([
+    'ac.uk',
+    'co.jp',
+    'co.kr',
+    'co.nz',
+    'co.uk',
+    'com.au',
+    'com.br',
+    'com.cn',
+    'com.tw',
+    'gov.uk',
+    'org.uk',
+])
+
+/**
+ * The registrable domain of a hostname: the last two labels, or three under
+ * a known second-level suffix (`example.co.uk`). This is a heuristic for
+ * comparing one site across its subdomains, not the public suffix list.
+ */
+export function registrableDomain(hostname: string): string {
+    const labels = hostname.trim().toLowerCase().replace(/\.+$/, '').split('.').filter(Boolean)
+    if (labels.length <= 2) return labels.join('.')
+    const lastTwo = labels.slice(-2).join('.')
+    return secondLevelSuffixes.has(lastTwo) ? labels.slice(-3).join('.') : lastTwo
+}
+
+/** Whether two hostnames belong to the same registrable domain. */
+export function hostsShareRegistrableDomain(first: string, second: string): boolean {
+    const firstDomain = registrableDomain(first)
+    return firstDomain !== '' && firstDomain === registrableDomain(second)
 }

@@ -1321,7 +1321,7 @@ test('settings labs commands list, enable, and disable experimental features', a
         label: 'Unreachable',
         lastError: {
             code: 'token_rejected',
-            message: 'The browser service rejected POSTDOT_BROWSER_TOKEN',
+            message: 'The browser service rejected its access token',
         },
         setupUrl: 'https://postdot.app/docs/installation#assistant-browser-sidecar-labs',
     }

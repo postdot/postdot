@@ -165,6 +165,24 @@ describe('SQLite persistence port', () => {
         expect(await values()).toEqual(['before', 'after'])
     })
 
+    test('refuses to keep iterating after its transaction has ended', async () => {
+        await insert('a')
+        await insert('b')
+        let rows!: AsyncIterator<{ v: string }>
+        await database.sql.transaction(async () => {
+            rows = database.sql
+                .statement<{ v: string }>('select v from items order by id')
+                .iterate()
+                [Symbol.asyncIterator]()
+            expect((await rows.next()).value).toEqual({ v: 'a' })
+        })
+        await expect(rows.next()).rejects.toThrow(
+            'Cannot run a database operation after its transaction has ended'
+        )
+        // The connection is usable again for a fresh read.
+        expect(await values()).toEqual(['a', 'b'])
+    })
+
     test('runs after-commit callbacks only after the outermost commit', async () => {
         const events: string[] = []
         await database.sql.transaction(async () => {

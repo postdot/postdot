@@ -32,7 +32,7 @@ export type BrowserReadiness = Static<typeof browserReadinessSchema>
 
 const labels = {
     connected: 'Browser service connected',
-    not_configured: 'Not configured (POSTDOT_BROWSER_URL unset)',
+    not_configured: 'Browser not set up',
     unreachable: 'Unreachable',
 }
 
@@ -84,7 +84,7 @@ export function createBrowserReadiness(config?: { origin: string; token: string 
             if (response.status === 401)
                 return result('unreachable', {
                     code: 'token_rejected',
-                    message: 'The browser service rejected POSTDOT_BROWSER_TOKEN',
+                    message: 'The browser service rejected its access token',
                 })
             return result('unreachable', {
                 code: 'http_error',

@@ -17,6 +17,7 @@ import {
     extractUrlHostname,
     extractUrlOrigin,
     hostMatchesAllowedDomains,
+    hostsShareRegistrableDomain,
     isAssistantMemorySnapshot,
     parseAssistantPublishedUrl,
     parseAssistantReferences,
@@ -26,6 +27,7 @@ import {
     readAssistantBlock,
     type AssistantApprovalSnapshot,
     type AssistantApprovalTarget,
+    type AssistantBrowserTargetKind,
     type AssistantBlock,
     type AssistantMemoryDecision,
     type AssistantMemorySnapshot,
@@ -200,6 +202,7 @@ const sideEffectingBrowserActions: ReadonlySet<string> = new Set([
     'submit',
     'click',
     'press',
+    'type',
     'upload',
 ])
 
@@ -254,6 +257,8 @@ interface OpenConversation {
     readonly browserProfiles: Set<string>
     /** Releases any browser conversation locks held by this conversation. */
     readonly releaseBrowserLocks: () => Promise<void>
+    /** Records a submit the person made in Studio during browser takeover. */
+    readonly noteStudioSubmit: (pageUrl: string | null) => void
 }
 
 /** Reads stored transcript entries, as a harness hook or a conversation can. */
@@ -284,6 +289,9 @@ const approvalToolNames: ReadonlySet<string> = new Set([
     ...assistantApprovalToolNames,
     ...preferenceWriteTools,
     'browser_submit',
+    'browser_click',
+    'browser_press',
+    'browser_type',
 ])
 const projectContextId = /^\[Studio context: [^\]]*\(id ([A-Za-z0-9_-]{1,100})\),/
 const blockedEnvelopeRe =
@@ -304,16 +312,15 @@ function isApprovalSnapshot(value: unknown): value is AssistantApprovalSnapshot 
     )
 }
 
-function readBrowserOriginFromDetails(details: unknown): string | null {
+function readBrowserUrlFromDetails(details: unknown): string | null {
     if (!isRecord(details)) return null
-    if (typeof details.browserOrigin === 'string') {
-        const origin = extractUrlOrigin(details.browserOrigin)
-        if (origin !== null) return origin
-    }
-    if (typeof details.browserUrl === 'string') {
-        return extractUrlOrigin(details.browserUrl)
-    }
-    return null
+    return typeof details.browserUrl === 'string' && details.browserUrl.length > 0
+        ? details.browserUrl
+        : null
+}
+
+function readBrowserSubmittedFromDetails(details: unknown): boolean {
+    return isRecord(details) && details.browserSubmitted === true
 }
 
 function extractPublicationMediaIds(editorBody: unknown): Set<string> {
@@ -782,41 +789,75 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   )
         const browser = options.browser
         const browserProfiles = new Set<string>()
-        const visitedBrowserOrigins = new Set<string>()
         const lastBrowserPageByProfile = new Map<
             string,
             { readonly url: string | null; readonly origin: string | null }
         >()
-        function recordBrowserPage(profileName: string, result: Record<string, unknown>) {
+        // Pages reached at or after a submit in this run anchor a recorded
+        // publication address. Pages merely visited are tracked too, so a
+        // submit the person made during takeover (which the browser routes
+        // report through noteStudioSubmit) can anchor the pages after it.
+        let browserSubmitSeen = false
+        const pagesAfterBrowserSubmit = new Set<string>()
+        const visitedBrowserUrls = new Set<string>()
+        function recordBrowserPage(
+            profileName: string,
+            result: Record<string, unknown>,
+            submitted = false
+        ) {
             const url = typeof result.url === 'string' ? result.url : null
             const origin =
                 (typeof result.origin === 'string' ? extractUrlOrigin(result.origin) : null) ??
                 extractUrlOrigin(url)
-            if (origin !== null) visitedBrowserOrigins.add(origin)
+            if (submitted) browserSubmitSeen = true
+            if (url !== null) visitedBrowserUrls.add(url)
+            if (browserSubmitSeen && url !== null) pagesAfterBrowserSubmit.add(url)
             if (url !== null || origin !== null) {
                 lastBrowserPageByProfile.set(profileName, { url, origin })
             }
             return { url, origin }
         }
-        async function retrievedBrowserOrigins(
-            context: Pi['chord']['BACKGROUND_CONTEXT']
-        ): Promise<Set<string>> {
-            const origins = new Set<string>(visitedBrowserOrigins)
+        function noteStudioSubmit(pageUrl: string | null) {
+            browserSubmitSeen = true
+            if (pageUrl !== null) {
+                pagesAfterBrowserSubmit.add(pageUrl)
+                visitedBrowserUrls.add(pageUrl)
+            }
+        }
+        async function retrievedBrowserUrls(context: Pi['chord']['BACKGROUND_CONTEXT']): Promise<{
+            readonly afterSubmit: Set<string>
+            readonly observed: Set<string>
+        }> {
+            const afterSubmit = new Set<string>(pagesAfterBrowserSubmit)
+            const observed = new Set<string>(visitedBrowserUrls)
             const reader = transcript
-            if (reader === undefined) return origins
+            if (reader === undefined) return { afterSubmit, observed }
+            const results: { readonly submitted: boolean; readonly url: string | null }[] = []
             let cursor: unknown
             for (let pages = 0; pages < 10; pages += 1) {
                 const page = await reader.entries({ order: 'descending' }, 200, cursor, context)
                 for (const entry of page.items)
                     for (const message of entry.model ?? [])
                         if (isRecord(message) && message.role === 'toolResult') {
-                            const origin = readBrowserOriginFromDetails(message.details)
-                            if (origin !== null) origins.add(origin)
+                            results.push({
+                                submitted: readBrowserSubmittedFromDetails(message.details),
+                                url: readBrowserUrlFromDetails(message.details),
+                            })
                         }
                 if (page.next === undefined) break
                 cursor = page.next
             }
-            return origins
+            // Entries arrive newest first; replay them in run order so only
+            // pages reached after the first submit count as after a submit.
+            let submitted = false
+            for (const result of results.reverse()) {
+                if (result.submitted) submitted = true
+                if (result.url !== null) {
+                    observed.add(result.url)
+                    if (submitted) afterSubmit.add(result.url)
+                }
+            }
+            return { afterSubmit, observed }
         }
         async function releaseBrowserLocks() {
             if (!browser || browserProfiles.size === 0) return
@@ -940,34 +981,60 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           const result = await duePublication()
                           if (!result)
                               return toolText('The publication changed or access was removed.')
-                          const urlOrigin = extractUrlOrigin(url)
                           const urlHost = extractUrlHostname(url)
-                          const visited = await retrievedBrowserOrigins(context)
-                          if (!urlOrigin || !visited.has(urlOrigin)) {
+                          const { afterSubmit, observed } = await retrievedBrowserUrls(context)
+                          const channelWebsiteHost = extractChannelWebsiteHost(result.body)
+                          const anchorHosts =
+                              result.allowedDomains.length > 0
+                                  ? result.allowedDomains
+                                  : channelWebsiteHost
+                                    ? [channelWebsiteHost]
+                                    : []
+                          // The address must belong to a page reached after a
+                          // submit during this run (including a submit the
+                          // person made during takeover), or to a visited page
+                          // on the same site as the channel domain. Exact
+                          // string membership is too strict: redirects and
+                          // sibling subdomains of the same site count.
+                          const reachedAfterSubmit =
+                              afterSubmit.has(url) ||
+                              (urlHost !== null &&
+                                  [...afterSubmit].some(candidate => {
+                                      const candidateHost = extractUrlHostname(candidate)
+                                      return (
+                                          candidateHost !== null &&
+                                          hostsShareRegistrableDomain(candidateHost, urlHost)
+                                      )
+                                  }))
+                          const visitedOnChannelSite =
+                              urlHost !== null &&
+                              observed.has(url) &&
+                              anchorHosts.some(host => hostsShareRegistrableDomain(host, urlHost))
+                          if (!reachedAfterSubmit && !visitedOnChannelSite) {
                               return toolText(
-                                  'Not done: the published address does not match any site visited during this run.'
+                                  'Not done: the published address does not match any page reached after submitting during this run.'
                               )
                           }
                           if (result.allowedDomains.length > 0) {
                               if (
                                   !urlHost ||
-                                  !hostMatchesAllowedDomains(urlHost, result.allowedDomains)
+                                  (!hostMatchesAllowedDomains(urlHost, result.allowedDomains) &&
+                                      !result.allowedDomains.some(host =>
+                                          hostsShareRegistrableDomain(host, urlHost)
+                                      ))
                               ) {
                                   return toolText(
                                       'Not done: the published address is outside the allowed domains for this channel.'
                                   )
                               }
-                          } else {
-                              const channelWebsiteHost = extractChannelWebsiteHost(result.body)
-                              if (
-                                  channelWebsiteHost !== null &&
-                                  (!urlHost ||
-                                      !hostMatchesAllowedDomains(urlHost, [channelWebsiteHost]))
-                              ) {
-                                  return toolText(
-                                      'Not done: the published address does not match the channel website domain.'
-                                  )
-                              }
+                          } else if (
+                              channelWebsiteHost !== null &&
+                              urlHost !== null &&
+                              !hostsShareRegistrableDomain(channelWebsiteHost, urlHost)
+                          ) {
+                              return toolText(
+                                  'Not done: the published address does not match the channel website domain.'
+                              )
                           }
                           const published = await result.client.api.call(
                               'POST',
@@ -1098,6 +1165,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   due?.browserProfile ??
                                   (typeof profile === 'string' ? profile : 'default')
                               let request: Record<string, unknown>
+                              let submittedBrowserAction = false
                               if (action === 'upload') {
                                   preparedUpload = await prepareBrowserUpload(
                                       input,
@@ -1112,12 +1180,24 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       stream: preparedUpload.stream,
                                       ...(allowedDomains !== undefined ? { allowedDomains } : {}),
                                   }
-                              } else if (action === 'submit') {
+                              } else if (
+                                  action === 'submit' ||
+                                  action === 'click' ||
+                                  action === 'press' ||
+                                  action === 'type'
+                              ) {
                                   const pinned = await execApi.memo(APPROVAL_SNAPSHOT_MEMO, context)
+                                  const approvedSubmit =
+                                      isApprovalSnapshot(pinned) &&
+                                      pinned.browserSubmit !== undefined
                                   const expectedOrigin =
-                                      isApprovalSnapshot(pinned) && pinned.browserSubmit?.origin
+                                      approvedSubmit && pinned.browserSubmit?.origin
                                           ? pinned.browserSubmit.origin
                                           : undefined
+                                  // A submit always counts as reaching a page after
+                                  // submitting; a click or Enter press counts only
+                                  // when it went through the approval gate.
+                                  submittedBrowserAction = action === 'submit' || approvedSubmit
                                   const { summary: _summary, ...submitInput } = input
                                   request = {
                                       ...submitInput,
@@ -1148,16 +1228,26 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       )
                                   }
                               }
+                              // The tool call id is stable across retries and
+                              // recovery reruns of this call, so the sidecar can
+                              // dedupe a retry instead of acting twice.
+                              const idempotencyKey = `call-${execApi.callId}`
+                                  .replace(/[^A-Za-z0-9_:-]/g, '-')
+                                  .slice(0, 128)
                               const result = await browser(
                                   userId,
                                   profileName,
                                   'assistant',
                                   action,
                                   request,
-                                  { conversationId: id }
+                                  { conversationId: id, idempotencyKey }
                               )
                               browserProfiles.add(profileName)
-                              const page = recordBrowserPage(profileName, result)
+                              const page = recordBrowserPage(
+                                  profileName,
+                                  result,
+                                  submittedBrowserAction
+                              )
                               if (action === 'upload' && preparedUpload) {
                                   const auditedOrigin =
                                       page.origin ??
@@ -1191,6 +1281,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                                 ? { browserOrigin: page.origin }
                                                 : {}),
                                             ...(page.url !== null ? { browserUrl: page.url } : {}),
+                                            ...(submittedBrowserAction
+                                                ? { browserSubmitted: true }
+                                                : {}),
                                         }
                                       : undefined
                               return {
@@ -1454,47 +1547,119 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
         }
 
-        const browserSubmitBeforeTool = async (
-            call: ToolHookCall,
-            api: HookApi,
-            context: Pi['chord']['BACKGROUND_CONTEXT']
-        ) => {
+        type BrowserApprovalContext =
+            | { readonly kind: 'block'; readonly message: string }
+            | { readonly kind: 'pass' }
+            | {
+                  readonly kind: 'proceed'
+                  readonly profileName: string
+                  readonly page: { readonly url: string | null; readonly origin: string | null }
+                  readonly dueState: Awaited<ReturnType<typeof duePublication>>
+              }
+
+        /**
+         * The checks every confirm-mode browser approval shares: feature
+         * readiness, the scheduled run and its domains, and autonomy. In
+         * autonomous mode the action passes straight through.
+         */
+        async function browserApprovalContext(call: ToolHookCall): Promise<BrowserApprovalContext> {
             const readiness = await browserState()
             if (readiness === 'disabled') {
-                return { block: 'Not done: the experimental browser feature is turned off.' }
+                return {
+                    kind: 'block',
+                    message: 'Not done: the experimental browser feature is turned off.',
+                }
             }
             if (readiness !== 'connected') {
-                return { block: 'Not done: the browser service is unavailable.' }
+                return { kind: 'block', message: 'Not done: the browser service is unavailable.' }
             }
             const profileName =
                 due?.browserProfile ??
                 (typeof call.arguments.profile === 'string' ? call.arguments.profile : 'default')
             const page = lastBrowserPageByProfile.get(profileName) ?? { url: null, origin: null }
-
-            let dueState: Awaited<ReturnType<typeof duePublication>> = null
-            if (due) {
-                dueState = await duePublication()
-                if (!dueState) {
-                    return {
-                        block: 'Not done: this scheduled run stopped or the publication changed. Check the site before publishing again.',
-                    }
-                }
-                if (dueState.allowedDomains.length > 0) {
-                    const currentHost = extractUrlHostname(page.url ?? page.origin)
-                    if (
-                        currentHost !== null &&
-                        !hostMatchesAllowedDomains(currentHost, dueState.allowedDomains)
-                    ) {
-                        return {
-                            block: 'Not done: this site is outside the allowed domains for this channel.',
-                        }
-                    }
-                }
-                if (dueState.autonomyMode === 'autonomous') {
-                    return undefined
+            if (!due) return { kind: 'proceed', profileName, page, dueState: null }
+            const dueState = await duePublication()
+            if (!dueState) {
+                return {
+                    kind: 'block',
+                    message:
+                        'Not done: this scheduled run stopped or the publication changed. Check the site before publishing again.',
                 }
             }
+            if (dueState.allowedDomains.length > 0) {
+                const currentHost = extractUrlHostname(page.url ?? page.origin)
+                if (
+                    currentHost !== null &&
+                    !hostMatchesAllowedDomains(currentHost, dueState.allowedDomains)
+                ) {
+                    return {
+                        kind: 'block',
+                        message:
+                            'Not done: this site is outside the allowed domains for this channel.',
+                    }
+                }
+            }
+            if (dueState.autonomyMode === 'autonomous') return { kind: 'pass' }
+            return { kind: 'proceed', profileName, page, dueState }
+        }
 
+        type BrowserApprovalGate =
+            | {
+                  readonly action: 'park'
+                  readonly summary?: string
+                  readonly targetLabel?: string
+                  readonly targetKind?: AssistantBrowserTargetKind
+              }
+            | { readonly action: 'pass' }
+            | { readonly action: 'block'; readonly message: string }
+
+        function readProbeTarget(result: Record<string, unknown>): {
+            readonly targetLabel?: string
+            readonly targetKind?: AssistantBrowserTargetKind
+        } {
+            const kinds: readonly string[] = [
+                'submit-button',
+                'submit-input',
+                'enter-in-form',
+                'post-shortcut',
+            ]
+            return {
+                ...(typeof result.targetLabel === 'string' && result.targetLabel
+                    ? { targetLabel: result.targetLabel.slice(0, 120) }
+                    : {}),
+                ...(typeof result.targetKind === 'string' && kinds.includes(result.targetKind)
+                    ? { targetKind: result.targetKind as AssistantBrowserTargetKind }
+                    : {}),
+            }
+        }
+
+        /**
+         * Parks one browser action for approval, or lets it run when the
+         * optional gate passes it through. The gate runs only after any
+         * earlier approval for this call has been honoured, so a resumed
+         * approved call never probes the page again.
+         */
+        async function parkBrowserApproval(
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT'],
+            fields: {
+                readonly profileName: string
+                readonly page: { readonly url: string | null; readonly origin: string | null }
+                readonly dueState: Awaited<ReturnType<typeof duePublication>>
+                readonly summary: string
+                readonly selector?: string
+                readonly x?: number
+                readonly y?: number
+                readonly targetLabel?: string
+                readonly targetKind?: AssistantBrowserTargetKind
+            },
+            gate?: () => Promise<BrowserApprovalGate>
+        ) {
+            const { profileName, page, dueState, selector, x, y } = fields
+            let summary = fields.summary
+            let targetLabel = fields.targetLabel
+            let targetKind = fields.targetKind
             const state = await api.readSignal(lib.Approval, call.id, context)
             if (state?.kind === 'expired') return { block: 'Not done: nobody approved it.' }
             if (state?.kind === 'value') {
@@ -1511,17 +1676,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             if (isApprovalSnapshot(existing) && existing.browserSubmit !== undefined) {
                 return { sleep: { signals: [lib.Approval.key(call.id)] } }
             }
-
-            const summary =
-                typeof call.arguments.summary === 'string' && call.arguments.summary.trim()
-                    ? call.arguments.summary.trim().slice(0, 400)
-                    : 'Submit in browser'
-            const selector =
-                typeof call.arguments.selector === 'string' && call.arguments.selector.trim()
-                    ? call.arguments.selector.trim().slice(0, 500)
-                    : undefined
-            const x = typeof call.arguments.x === 'number' ? call.arguments.x : undefined
-            const y = typeof call.arguments.y === 'number' ? call.arguments.y : undefined
+            if (gate) {
+                const verdict = await gate()
+                if (verdict.action === 'pass') return undefined
+                if (verdict.action === 'block') return { block: verdict.message }
+                if (verdict.summary !== undefined) summary = verdict.summary
+                if (verdict.targetLabel !== undefined) targetLabel = verdict.targetLabel
+                if (verdict.targetKind !== undefined) targetKind = verdict.targetKind
+            }
 
             let project = { id: 'browser', name: profileName, timeZone: 'UTC' }
             const targets: AssistantApprovalTarget[] = []
@@ -1560,11 +1722,152 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                     ...(selector !== undefined ? { selector } : {}),
                     ...(x !== undefined ? { x } : {}),
                     ...(y !== undefined ? { y } : {}),
+                    ...(targetLabel !== undefined ? { targetLabel } : {}),
+                    ...(targetKind !== undefined ? { targetKind } : {}),
                 },
             }
             await api.memo(APPROVAL_SNAPSHOT_MEMO, snapshot as unknown as JsonValue, context)
             notifyHistory(userId)
             return { sleep: { signals: [lib.Approval.key(call.id)] } }
+        }
+
+        const browserSubmitBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            const gateContext = await browserApprovalContext(call)
+            if (gateContext.kind === 'block') return { block: gateContext.message }
+            if (gateContext.kind === 'pass') return undefined
+            const { profileName, page, dueState } = gateContext
+
+            const summary =
+                typeof call.arguments.summary === 'string' && call.arguments.summary.trim()
+                    ? call.arguments.summary.trim().slice(0, 400)
+                    : 'Submit in browser'
+            const selector =
+                typeof call.arguments.selector === 'string' && call.arguments.selector.trim()
+                    ? call.arguments.selector.trim().slice(0, 500)
+                    : undefined
+            const x = typeof call.arguments.x === 'number' ? call.arguments.x : undefined
+            const y = typeof call.arguments.y === 'number' ? call.arguments.y : undefined
+
+            // Best effort: name the control on the approval card. The submit
+            // parks either way, so a failed probe changes nothing here.
+            let probedTarget: ReturnType<typeof readProbeTarget> = {}
+            if (browser) {
+                try {
+                    const result = await browser(
+                        userId,
+                        profileName,
+                        'assistant',
+                        'probeSubmit',
+                        {
+                            ...(selector !== undefined ? { selector } : {}),
+                            ...(x !== undefined ? { x } : {}),
+                            ...(y !== undefined ? { y } : {}),
+                        },
+                        { conversationId: id }
+                    )
+                    probedTarget = readProbeTarget(result)
+                } catch {
+                    // The card keeps the model's summary without a target name.
+                }
+            }
+
+            return parkBrowserApproval(call, api, context, {
+                profileName,
+                page,
+                dueState,
+                summary,
+                selector,
+                x,
+                y,
+                ...probedTarget,
+            })
+        }
+
+        /**
+         * Clicks, Enter presses and typed newlines can submit a form just as
+         * surely as browser_submit, so in confirm mode they park for the
+         * same approval whenever the sidecar reports the action would
+         * publish. Ordinary form filling never parks. When the probe itself
+         * fails, the action parks with a card that says the page could not
+         * be checked, instead of running unchecked or being refused.
+         */
+        const browserActionBeforeTool = async (
+            call: ToolHookCall,
+            api: HookApi,
+            context: Pi['chord']['BACKGROUND_CONTEXT']
+        ) => {
+            const typedText =
+                call.name === 'browser_type' && typeof call.arguments.text === 'string'
+                    ? call.arguments.text
+                    : undefined
+            // Typing without a newline cannot submit from a single-line
+            // field; the text itself reaches a textarea as a line break.
+            if (call.name === 'browser_type' && !(typedText?.includes('\n') ?? false)) {
+                return undefined
+            }
+            const gateContext = await browserApprovalContext(call)
+            if (gateContext.kind === 'block') return { block: gateContext.message }
+            if (gateContext.kind === 'pass') return undefined
+            const { profileName, page, dueState } = gateContext
+
+            const selector =
+                typeof call.arguments.selector === 'string' && call.arguments.selector.trim()
+                    ? call.arguments.selector.trim().slice(0, 500)
+                    : undefined
+            const x = typeof call.arguments.x === 'number' ? call.arguments.x : undefined
+            const y = typeof call.arguments.y === 'number' ? call.arguments.y : undefined
+            const key =
+                typeof call.arguments.key === 'string' ? call.arguments.key.slice(0, 80) : undefined
+            const summary =
+                call.name === 'browser_press' || call.name === 'browser_type'
+                    ? 'Submit in browser (Enter key)'
+                    : 'Submit in browser'
+
+            return parkBrowserApproval(
+                call,
+                api,
+                context,
+                { profileName, page, dueState, summary, selector, x, y },
+                async (): Promise<BrowserApprovalGate> => {
+                    if (!browser) {
+                        return {
+                            action: 'park',
+                            summary: 'Submit in browser (could not check the page)',
+                        }
+                    }
+                    try {
+                        const probeInput =
+                            call.name === 'browser_press'
+                                ? { key }
+                                : call.name === 'browser_type'
+                                  ? { key: 'Enter' }
+                                  : {
+                                        ...(selector !== undefined ? { selector } : {}),
+                                        ...(x !== undefined ? { x } : {}),
+                                        ...(y !== undefined ? { y } : {}),
+                                    }
+                        const result = await browser(
+                            userId,
+                            profileName,
+                            'assistant',
+                            'probeSubmit',
+                            probeInput,
+                            { conversationId: id }
+                        )
+                        if (result.wouldSubmit !== true) return { action: 'pass' }
+                        return { action: 'park', ...readProbeTarget(result) }
+                    } catch {
+                        return {
+                            action: 'park',
+                            summary: 'Submit in browser (could not check the page)',
+                        }
+                    }
+                }
+            )
         }
 
         const approvals = lib.durable.defineExtension({
@@ -1576,6 +1879,12 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             return memoryBeforeTool(call, api, context)
                         if (call.name === 'browser_submit')
                             return browserSubmitBeforeTool(call, api, context)
+                        if (
+                            call.name === 'browser_click' ||
+                            call.name === 'browser_press' ||
+                            call.name === 'browser_type'
+                        )
+                            return browserActionBeforeTool(call, api, context)
                         const spec = byName.get(call.name)
                         if (spec?.write !== true) return undefined
                         const state = await api.readSignal(lib.Approval, call.id, context)
@@ -1933,6 +2242,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 refreshMemoryTools,
                 browserProfiles,
                 releaseBrowserLocks,
+                noteStudioSubmit,
             }
             const tracker = new AssistantFrameTracker(approvalToolNames)
             const watch = await conversation.watch(lib.chord.BACKGROUND_CONTEXT, {
@@ -2259,7 +2569,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ? event.allowedDomains.length > 0
                     ? `Autonomous mode is enabled for: ${event.allowedDomains.join(', ')}.`
                     : 'Autonomous mode is enabled for this channel.'
-                : 'Confirm mode is enabled: browser_submit will pause for explicit user approval before publishing.',
+                : 'Confirm mode is enabled: browser_submit, and any click or Enter press that would submit the page, will pause for explicit user approval before publishing.',
             'Follow the saved instruction below. After confirming the external post is live,',
             'record its public address with publish_manual_publication.',
             'If the post may be live and you cannot verify it, report what happened.',
@@ -2919,6 +3229,30 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 await assistant.conversation.abort((await loadedPi()).chord.BACKGROUND_CONTEXT)
                 await assistant.releaseBrowserLocks().catch(report)
             })
+        },
+
+        /**
+         * Notes a submit the person made in the Studio live view during
+         * takeover, so pages reached after it can anchor a recorded
+         * publication like an Assistant submit can. Best effort: only
+         * conversations already open for this person and profile hear it.
+         */
+        async recordStudioSubmit(
+            userId: string,
+            profile: string,
+            pageUrl: string | null
+        ): Promise<void> {
+            for (const [key, opened] of openConversations) {
+                if (!key.startsWith(`${userId}/`)) continue
+                try {
+                    const assistant = await opened
+                    if (assistant.browserProfiles.has(profile)) {
+                        assistant.noteStudioSubmit(pageUrl)
+                    }
+                } catch {
+                    // The conversation is closing or failed to open.
+                }
+            }
         },
 
         /** Deletes the person's conversation and their assistant key. */

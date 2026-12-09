@@ -242,15 +242,38 @@ export class SqliteSqlDatabase implements SqlDatabase {
     }
 
     async *#iterate<Row>(open: () => IterableIterator<Row>): AsyncGenerator<Row> {
-        if (this.#activeFrame() !== undefined) {
-            yield* open()
+        const frame = this.#activeFrame()
+        if (frame !== undefined) {
+            yield* this.#iterateRows(open(), frame)
             return
         }
         await this.#gate.acquire()
         try {
-            yield* open()
+            yield* this.#iterateRows(open(), undefined)
         } finally {
             this.#gate.release()
+        }
+    }
+
+    /**
+     * Pulls rows one at a time, rechecking the transaction frame before each
+     * pull. A consumer that keeps iterating after its transaction ended gets
+     * the same closed-transaction error as every other statement path,
+     * instead of reading rows on a connection another flow now owns.
+     */
+    async *#iterateRows<Row>(
+        iterator: IterableIterator<Row>,
+        frame: TransactionFrame | undefined
+    ): AsyncGenerator<Row> {
+        try {
+            for (;;) {
+                if (frame !== undefined && isFrameClosed(frame)) throw closedTransactionError()
+                const next = iterator.next()
+                if (next.done) return
+                yield next.value
+            }
+        } finally {
+            iterator.return?.()
         }
     }
 

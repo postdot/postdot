@@ -434,11 +434,13 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect(secondUrl).toBe('https://session-2.example/')
         expect(openCount).toBe(2)
 
-        // Idle crash: onExit evicts generation 2 before any new command arrives.
+        // Idle crash: generation 2's exit hook (the second open) evicts it
+        // before any new command arrives. The next command queues behind the
+        // eviction on the same profile, so awaiting that command proves the
+        // eviction ran, with no timing guess.
         currentAlive = false
-        exitHooks.at(-1)?.()
-        // Wait a microtask turn for queued eviction.
-        await Promise.resolve()
+        expect(exitHooks).toHaveLength(2)
+        exitHooks[1]?.()
         const thirdUrl = await profiles.run(id, key, async (profile: FakeProfile) =>
             (await profile.getPage()).url()
         )
@@ -1700,6 +1702,185 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         expect(okSubmit.status).toBe(200)
         expect(await okSubmit.json()).toMatchObject({ submitted: true })
         expect(submittedSelectors).toEqual(['button[type=submit]'])
+    })
+
+    test('runs a retried command once per idempotency key', async () => {
+        const secret = 'i'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+        const clicks: string[] = []
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/editor',
+                    locator: (selector: string) => ({
+                        click: async () => {
+                            clicks.push(selector)
+                        },
+                    }),
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const command = (idempotencyKey: string, profileId: string = id) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: profileId,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action: 'click',
+                    conversationId: 'conv-idempotent',
+                    selector: 'button[type=submit]',
+                    idempotencyKey,
+                }),
+            })
+
+        const first = await command('retry-key-1')
+        expect(first.status).toBe(200)
+        // A retry with the same key returns the first outcome, not a second click.
+        const retry = await command('retry-key-1')
+        expect(retry.status).toBe(200)
+        expect(await retry.json()).toEqual(await first.json())
+        expect(clicks).toEqual(['button[type=submit]'])
+
+        // A new key is a new command.
+        const fresh = await command('retry-key-2')
+        expect(fresh.status).toBe(200)
+        expect(clicks).toHaveLength(2)
+
+        // The cache is per profile: the same key on another profile runs.
+        const otherProfile = await command('retry-key-1', 'c'.repeat(64))
+        expect(otherProfile.status).toBe(200)
+        expect(clicks).toHaveLength(3)
+        await profiles.stop()
+    })
+
+    test('reports whether a click or Enter would submit, by control kind', async () => {
+        const secret = 'p'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+
+        // Minimal element fakes: the real probe function runs against them,
+        // the same way Playwright runs it in the page.
+        const fakeElement = (spec: {
+            tagName: string
+            type?: string
+            form?: object | null
+            label?: string
+        }) => {
+            const element = {
+                nodeType: 1,
+                tagName: spec.tagName,
+                form: spec.form === undefined ? {} : spec.form,
+                innerText: spec.label ?? '',
+                textContent: spec.label ?? '',
+                getAttribute: (name: string) =>
+                    name === 'type'
+                        ? (spec.type ?? null)
+                        : name === 'value'
+                          ? (spec.label ?? null)
+                          : null,
+                closest: () => element,
+            }
+            return element
+        }
+        const submitButton = fakeElement({ tagName: 'BUTTON', type: 'submit', label: 'Publish' })
+        const textInput = fakeElement({ tagName: 'INPUT', type: 'text' })
+        const textarea = fakeElement({ tagName: 'TEXTAREA' })
+        const locatedSelectors: string[] = []
+        let activeElement: unknown = textInput
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/editor',
+                    locator: (selector: string) => ({
+                        evaluate: async (
+                            fn: (target: unknown, arg: unknown) => unknown,
+                            arg: unknown
+                        ) => {
+                            locatedSelectors.push(selector)
+                            return fn(
+                                selector === 'button[type=submit]' ? submitButton : textInput,
+                                arg
+                            )
+                        },
+                    }),
+                    evaluate: async (fn: (target: unknown) => unknown, arg: unknown) => {
+                        ;(globalThis as { document?: unknown }).document = {
+                            activeElement,
+                            body: { tagName: 'BODY' },
+                        }
+                        try {
+                            return fn(arg)
+                        } finally {
+                            delete (globalThis as { document?: unknown }).document
+                        }
+                    },
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const probe = async (input: Record<string, unknown>) => {
+            const response = await fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action: 'probeSubmit',
+                    conversationId: 'conv-probe',
+                    ...input,
+                }),
+            })
+            expect(response.status).toBe(200)
+            return (await response.json()) as { wouldSubmit: boolean }
+        }
+
+        // A click on a submit button parks; a click into a text field never does.
+        expect(await probe({ selector: 'button[type=submit]' })).toMatchObject({
+            wouldSubmit: true,
+            targetKind: 'submit-button',
+            targetLabel: 'Publish',
+        })
+        expect(await probe({ selector: '#title' })).toMatchObject({ wouldSubmit: false })
+        // Enter in the focused text field submits; in a textarea only the
+        // Ctrl+Enter post shortcut does.
+        activeElement = textInput
+        expect(await probe({ key: 'Enter' })).toMatchObject({
+            wouldSubmit: true,
+            targetKind: 'enter-in-form',
+        })
+        activeElement = textarea
+        expect(await probe({ key: 'Enter' })).toMatchObject({ wouldSubmit: false })
+        expect(await probe({ key: 'Control+Enter' })).toMatchObject({
+            wouldSubmit: true,
+            targetKind: 'post-shortcut',
+        })
+        expect(locatedSelectors).toEqual(['button[type=submit]', '#title'])
+        await profiles.stop()
     })
 
     test('sets acceptDownloads: false and cancels download events on tracked pages', async () => {

@@ -1120,6 +1120,10 @@ export function createApp({
                 initializeAccess: async userId => {
                     await assistantCredentials?.ensure(userId)
                 },
+                onStudioSubmit: async (userId, profile, pageUrl) => {
+                    const runtime = leadership?.current() ?? localAssistant
+                    await runtime?.recordStudioSubmit(userId, profile, pageUrl)
+                },
                 ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
             })
         )

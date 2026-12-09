@@ -445,8 +445,7 @@ export async function openProfile(
         } catch {
             // Continue if the browser does not expose Browser.setDownloadBehavior.
         }
-        const context =
-            browser.contexts()[0] ?? (await browser.newContext(browserContextOptions))
+        const context = browser.contexts()[0] ?? (await browser.newContext(browserContextOptions))
         context.setDefaultTimeout(7500)
         const tracker = await createPageTracker(context)
 
@@ -683,6 +682,10 @@ export function createProfiles(options = {}) {
             if (ownerId !== undefined) owners.set(id, ownerId)
 
             let slotReleased = false
+            // Set when the caller aborts before the action starts: the queued
+            // task then settles without touching the browser at all.
+            let cancelled = false
+            let started = false
             const releaseQueueSlot = () => {
                 if (slotReleased) return
                 slotReleased = true
@@ -697,6 +700,7 @@ export function createProfiles(options = {}) {
 
             const task = enqueue(id, async () => {
                 try {
+                    if (cancelled) return
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
 
                     let profile = active.get(id)
@@ -739,8 +743,10 @@ export function createProfiles(options = {}) {
                     }
 
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
+                    if (cancelled) return
 
                     try {
+                        started = true
                         const result = await action(profile, { signal, remainingMs })
                         profile.lastUsed = now()
                         if (mutates) profile.dirty = true
@@ -775,7 +781,13 @@ export function createProfiles(options = {}) {
 
             return new Promise((resolve, reject) => {
                 const onAbort = () => {
-                    releaseQueueSlot()
+                    // A queued action is cancelled outright. A running action
+                    // cannot be interrupted safely mid-click, so it finishes
+                    // while the caller is released with the cancellation.
+                    if (!started) {
+                        cancelled = true
+                        releaseQueueSlot()
+                    }
                     reject(
                         signal.reason instanceof Error ? signal.reason : new CommandCancelledError()
                     )
