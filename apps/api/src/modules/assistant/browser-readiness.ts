@@ -32,7 +32,7 @@ export type BrowserReadiness = Static<typeof browserReadinessSchema>
 
 const labels = {
     connected: 'Browser service connected',
-    not_configured: 'Not set up yet',
+    not_configured: 'Browser not set up',
     unreachable: 'Unreachable',
 }
 

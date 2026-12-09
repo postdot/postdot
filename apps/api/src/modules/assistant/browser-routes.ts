@@ -29,6 +29,15 @@ export function createAssistantBrowserRoutes(options: {
     origins: readonly string[]
     requiresTwoFactorSetup: (userId: string) => Promise<boolean>
     initializeAccess: (userId: string) => Promise<void>
+    /**
+     * Called after a live-view action that would submit, so the runtime can
+     * anchor a later recorded publication to the page it reached.
+     */
+    onStudioSubmit?: (
+        userId: string,
+        profile: string,
+        pageUrl: string | null
+    ) => void | Promise<void>
 }) {
     return new Elysia({ name: 'postdot-assistant-browser' }).post(
         '/api/assistant/browser',
@@ -70,7 +79,46 @@ export function createAssistantBrowserRoutes(options: {
             delete args.selector
             try {
                 if (action === 'take') await options.initializeAccess(userId)
+                // Best effort: learn whether this live-view action submits,
+                // so the page it reaches can anchor a recorded publication.
+                // The person is driving, so a failed probe never blocks it.
+                let studioWouldSubmit = false
+                if (action === 'click' || action === 'press' || action === 'type') {
+                    try {
+                        const probeInput =
+                            action === 'press'
+                                ? { key: args.key }
+                                : action === 'type'
+                                  ? typeof args.text === 'string' && args.text.includes('\n')
+                                      ? { key: 'Enter' }
+                                      : undefined
+                                  : { x: args.x, y: args.y }
+                        if (probeInput !== undefined) {
+                            const probe = await options.browser(
+                                userId,
+                                profile,
+                                'studio',
+                                'probeSubmit',
+                                probeInput
+                            )
+                            studioWouldSubmit = probe.wouldSubmit === true
+                        }
+                    } catch {
+                        // The live-view action still runs below.
+                    }
+                }
                 const result = await options.browser(userId, profile, 'studio', action, args)
+                if (studioWouldSubmit) {
+                    try {
+                        await options.onStudioSubmit?.(
+                            userId,
+                            profile,
+                            typeof result.url === 'string' ? result.url : null
+                        )
+                    } catch {
+                        // Anchoring is best effort; the action already happened.
+                    }
+                }
                 return Response.json(result, { headers: { 'cache-control': 'no-store' } })
             } catch (error) {
                 if (!(error instanceof AssistantBrowserError)) throw error

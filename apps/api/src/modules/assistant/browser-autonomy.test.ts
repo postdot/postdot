@@ -648,6 +648,8 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
     test('confirm mode parks a click that would submit, exactly like browser_submit', async () => {
         const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
         const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const clickOptions: ({ conversationId?: string; idempotencyKey?: string } | undefined)[] =
+            []
         const scripted = createScriptedModelServer([
             {
                 call: {
@@ -665,21 +667,31 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             },
             { text: 'Clicked after approval.' },
         ])
-        const runtime = dueRuntime(fixture, scripted, async (_u, _p, _a, action, input) => {
-            browserCalls.push({ action, input: input ?? {} })
-            if (action === 'open')
-                return {
-                    url: 'https://blog.example.com/editor',
-                    origin: 'https://blog.example.com',
-                }
-            if (action === 'probeSubmit') return { wouldSubmit: true }
-            if (action === 'click')
-                return {
-                    url: 'https://blog.example.com/posts/launch',
-                    origin: 'https://blog.example.com',
-                }
-            return {}
-        })
+        const runtime = dueRuntime(
+            fixture,
+            scripted,
+            async (_u, _p, _a, action, input, commandOptions) => {
+                browserCalls.push({ action, input: input ?? {} })
+                if (action === 'click') clickOptions.push(commandOptions)
+                if (action === 'open')
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                if (action === 'probeSubmit')
+                    return {
+                        wouldSubmit: true,
+                        targetKind: 'submit-button',
+                        targetLabel: 'Publish',
+                    }
+                if (action === 'click')
+                    return {
+                        url: 'https://blog.example.com/posts/launch',
+                        origin: 'https://blog.example.com',
+                    }
+                return {}
+            }
+        )
 
         try {
             await runtime.wake(fixture.dueEvent, dueLease())
@@ -692,6 +704,11 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             )
             const approval = parked.at(-1)!.approvals![0]!
             expect(approval.name).toBe('browser_click')
+            const snapshot = approval.snapshot as unknown as {
+                browserSubmit?: { targetKind?: string; targetLabel?: string }
+            }
+            expect(snapshot.browserSubmit?.targetKind).toBe('submit-button')
+            expect(snapshot.browserSubmit?.targetLabel).toBe('Publish')
             expect(browserCalls.some(c => c.action === 'click')).toBe(false)
 
             await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
@@ -705,6 +722,11 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             expect(clickCall).toBeDefined()
             expect(clickCall!.input.selector).toBe('button[type=submit]')
             expect(clickCall!.input.expectedOrigin).toBe('https://blog.example.com')
+            // The idempotency key derives from the tool call id, so a retry
+            // of this same call reuses it instead of clicking twice.
+            expect(clickOptions).toEqual([
+                { conversationId: expect.any(String), idempotencyKey: 'call-call-click' },
+            ])
             // The probe ran before the click, never after approval alone.
             expect(browserCalls.map(c => c.action).filter(a => a !== 'unlock')).toEqual([
                 'open',
@@ -905,6 +927,305 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         }
     })
 
+    test('confirm mode parks with a clear card when the probe itself fails', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-click',
+                    name: 'browser_click',
+                    args: { selector: 'button.weird' },
+                },
+            },
+            { text: 'Clicked after the check failed.' },
+        ])
+        const runtime = dueRuntime(fixture, scripted, async (_u, _p, _a, action, input) => {
+            browserCalls.push({ action, input: input ?? {} })
+            if (action === 'open')
+                return {
+                    url: 'https://blog.example.com/editor',
+                    origin: 'https://blog.example.com',
+                }
+            if (action === 'probeSubmit') throw new Error('element detached')
+            if (action === 'click')
+                return {
+                    url: 'https://blog.example.com/posts/launch',
+                    origin: 'https://blog.example.com',
+                }
+            return {}
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await runtime.list(fixture.userId)
+            const parked = await waitForFrame(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                frame => (frame.approvals?.length ?? 0) > 0
+            )
+            const approval = parked.at(-1)!.approvals![0]!
+            const snapshot = approval.snapshot as unknown as {
+                browserSubmit?: { summary: string }
+            }
+            expect(snapshot.browserSubmit?.summary).toContain('could not check the page')
+            expect(browserCalls.some(c => c.action === 'click')).toBe(false)
+
+            await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Clicked after the check failed.'
+            )
+            expect(browserCalls.some(c => c.action === 'click')).toBe(true)
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('confirm mode parks Ctrl+Enter in a textarea as a post shortcut', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-press',
+                    name: 'browser_press',
+                    args: { key: 'Control+Enter' },
+                },
+            },
+            { text: 'Posted after approval.' },
+        ])
+        const runtime = dueRuntime(fixture, scripted, async (_u, _p, _a, action, input) => {
+            browserCalls.push({ action, input: input ?? {} })
+            if (action === 'open')
+                return {
+                    url: 'https://blog.example.com/editor',
+                    origin: 'https://blog.example.com',
+                }
+            if (action === 'probeSubmit')
+                return {
+                    wouldSubmit: true,
+                    targetKind: 'post-shortcut',
+                    targetLabel: 'Comment',
+                }
+            if (action === 'press')
+                return {
+                    url: 'https://blog.example.com/posts/launch',
+                    origin: 'https://blog.example.com',
+                }
+            return {}
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await runtime.list(fixture.userId)
+            const parked = await waitForFrame(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                frame => (frame.approvals?.length ?? 0) > 0
+            )
+            const approval = parked.at(-1)!.approvals![0]!
+            expect(approval.name).toBe('browser_press')
+            const snapshot = approval.snapshot as unknown as {
+                browserSubmit?: { targetKind?: string; targetLabel?: string }
+            }
+            expect(snapshot.browserSubmit?.targetKind).toBe('post-shortcut')
+            expect(snapshot.browserSubmit?.targetLabel).toBe('Comment')
+            const probe = browserCalls.find(c => c.action === 'probeSubmit')
+            expect(probe?.input.key).toBe('Control+Enter')
+
+            await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Posted after approval.'
+            )
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('confirm mode parks a typed newline in a form field, but never plain typing', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-type-plain',
+                    name: 'browser_type',
+                    args: { text: 'Launch notes' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-type-enter',
+                    name: 'browser_type',
+                    args: { text: 'Launch notes\n' },
+                },
+            },
+            { text: 'Typed after approval.' },
+        ])
+        const runtime = dueRuntime(fixture, scripted, async (_u, _p, _a, action, input) => {
+            browserCalls.push({ action, input: input ?? {} })
+            if (action === 'open')
+                return {
+                    url: 'https://blog.example.com/editor',
+                    origin: 'https://blog.example.com',
+                }
+            if (action === 'probeSubmit')
+                return {
+                    wouldSubmit: true,
+                    targetKind: 'enter-in-form',
+                    targetLabel: 'Title',
+                }
+            if (action === 'type')
+                return {
+                    url: 'https://blog.example.com/posts/launch',
+                    origin: 'https://blog.example.com',
+                }
+            return {}
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await runtime.list(fixture.userId)
+            const parked = await waitForFrame(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                frame => (frame.approvals?.length ?? 0) > 0
+            )
+            const approval = parked.at(-1)!.approvals![0]!
+            expect(approval.name).toBe('browser_type')
+            // The plain type already ran; only the newline type is parked.
+            expect(browserCalls.filter(c => c.action === 'type')).toHaveLength(1)
+            expect(browserCalls.filter(c => c.action === 'probeSubmit')).toHaveLength(1)
+
+            await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Typed after approval.'
+            )
+            expect(browserCalls.filter(c => c.action === 'type')).toHaveLength(2)
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('a submit the person made during takeover anchors the recorded address', async () => {
+        const fixture = await setupProjectAndDuePublication({
+            autonomyMode: 'confirm',
+            channelWebsiteUrl: null,
+        })
+        const publishedUrl = 'https://notes.example.net/post/launch'
+        const browserCalls: { action: string; input: Record<string, unknown> }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-click',
+                    name: 'browser_click',
+                    args: { selector: 'button[type=submit]' },
+                },
+            },
+            {
+                call: {
+                    id: 'call-publish',
+                    name: 'publish_manual_publication',
+                    args: { url: publishedUrl },
+                },
+            },
+            { text: 'Recorded after takeover.' },
+        ])
+        const runtime = dueRuntime(fixture, scripted, async (_u, _p, _a, action, input) => {
+            browserCalls.push({ action, input: input ?? {} })
+            if (action === 'open')
+                return {
+                    url: 'https://blog.example.com/editor',
+                    origin: 'https://blog.example.com',
+                }
+            if (action === 'probeSubmit') return { wouldSubmit: true }
+            if (action === 'click')
+                return {
+                    url: 'https://blog.example.com/editor',
+                    origin: 'https://blog.example.com',
+                }
+            return {}
+        })
+
+        try {
+            await runtime.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await runtime.list(fixture.userId)
+            const parked = await waitForFrame(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                frame => (frame.approvals?.length ?? 0) > 0
+            )
+            const approval = parked.at(-1)!.approvals![0]!
+            // While the click waits for approval, the person submits in the
+            // live view instead. That submit anchors the published address
+            // even though the Assistant never submitted.
+            await runtime.recordStudioSubmit(fixture.userId, 'my-blog', publishedUrl)
+
+            await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Recorded after takeover.'
+            )
+            expect(scripted.toolResults.some(t => t.includes('Recorded as published.'))).toBe(true)
+            expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({
+                state: 'completed',
+            })
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
     test('autonomous mode enforces allowedDomains and submits without approval inside them', async () => {
         const fixture = await setupProjectAndDuePublication({
             autonomyMode: 'autonomous',
@@ -1083,11 +1404,13 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
                 },
             },
             {
-                // Reached after submitting AND matches channel.websiteUrl.
+                // Same registrable domain as the submit landing page and the
+                // channel website (www.example.com beside blog.example.com):
+                // counts without an exact string match.
                 call: {
                     id: 'call-publish-valid',
                     name: 'publish_manual_publication',
-                    args: { url: 'https://blog.example.com/posts/live' },
+                    args: { url: 'https://www.example.com/posts/live' },
                 },
             },
             {
@@ -1181,7 +1504,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
                 editor: { publication: { state: string; externalUrl: string | null } }
             }
             expect(editor.publication.state).toBe('published')
-            expect(editor.publication.externalUrl).toBe('https://blog.example.com/posts/live')
+            expect(editor.publication.externalUrl).toBe('https://www.example.com/posts/live')
             // Recording the publication retires the run before the tool answers, so
             // nothing is left to recover by the time the turn's text arrives.
             expect(await fixture.dueStore.run(fixture.userId, conversation!.id)).toMatchObject({

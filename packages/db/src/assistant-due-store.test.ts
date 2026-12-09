@@ -230,6 +230,39 @@ describe('assistant due run store', () => {
     )
 
     testOnEngines(
+        'a stale recovery read cannot settle a run another leader took over',
+        async database => {
+            const clock = { now: start }
+            const fixture = await createDueFixture(database, clock)
+            const lease = { owner: 'leader-1', until: clock.now + 5_000 }
+            await fixture.store.claim(fixture.event, 'conversation-1', lease)
+
+            // The boundary is crossed, then the lease lapses and recovery
+            // reads the run as it was.
+            expect(await fixture.store.admitBrowserAction('conversation-1', lease.owner)).toBe(true)
+            clock.now += 10_000
+            const [observed] = await fixture.store.recoverable()
+            expect(observed).toMatchObject({ leaseOwner: 'leader-1', attempts: 1 })
+            expect(observed?.submitStartedAt).not.toBeNull()
+
+            // Another leader takes the claim over before the first recovery
+            // decision is applied. The read no longer describes the row
+            // (owner and attempts moved), so settling from it is refused and
+            // the new owner's run is untouched.
+            const nextLease = { owner: 'leader-2', until: clock.now + 60_000 }
+            expect(await fixture.store.takeOver(observed!, nextLease, 3)).toBe(true)
+            expect(
+                await fixture.store.attendStale(observed!, 'needs_attention', 'submit_uncertain')
+            ).toBe(false)
+            expect(await fixture.store.run(fixture.userId, 'conversation-1')).toMatchObject({
+                state: 'claiming',
+                leaseOwner: 'leader-2',
+                attempts: 2,
+            })
+        }
+    )
+
+    testOnEngines(
         'a claim keeps its conversation and attempts when admission is deferred',
         async database => {
             const clock = { now: start }
