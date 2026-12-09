@@ -1,7 +1,13 @@
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 
-import { AuthDispatchStage } from '@/components/auth-dispatch-stage'
+// Decorative, wide screens only: keep its icon set and example strings out of the
+// anonymous entry closure that the footprint budget guards.
+const AuthDispatchStage = lazy(() =>
+    import('@/components/auth-dispatch-stage').then(module => ({
+        default: module.AuthDispatchStage,
+    }))
+)
 
 interface AuthShellProps {
     readonly children: ReactNode
@@ -17,7 +23,9 @@ export function AuthShell({ children }: AuthShellProps) {
                 </div>
             </main>
 
-            <AuthDispatchStage />
+            <Suspense fallback={null}>
+                <AuthDispatchStage />
+            </Suspense>
         </div>
     )
 }
