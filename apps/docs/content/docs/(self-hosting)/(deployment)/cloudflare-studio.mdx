@@ -87,7 +87,8 @@ bun run build:studio:cloudflare
 ```
 
 The output is `scripts/studio-cloudflare/dist`, including distribution notices,
-robots exclusion and static response headers. It contains no API or server secrets.
+robots exclusion and static response headers (framing, sniffing, referrer and
+permission policies). It contains no API or server secrets.
 
 If your release includes a [Studio archive](/docs/studio-hosting#use-a-release-archive),
 download, verify and extract it first. With the matching source checkout for the

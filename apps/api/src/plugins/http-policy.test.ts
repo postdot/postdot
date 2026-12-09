@@ -71,6 +71,8 @@ describe('instance HTTP policy', () => {
             expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
             expect(response.headers.get('permissions-policy')).toContain('geolocation=()')
             expect(response.headers.get('permissions-policy')).toContain('camera=(self)')
+            expect(response.headers.get('permissions-policy')).toContain('microphone=(self)')
+            expect(response.headers.get('x-frame-options')).toBe('DENY')
         }
     })
 
