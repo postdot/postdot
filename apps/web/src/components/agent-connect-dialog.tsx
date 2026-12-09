@@ -184,13 +184,20 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
 
     useEffect(() => {
         if (step !== 3 || minted === null) return
-        void checkConnected()
         const source = createUserRealtimeClient()
-        const unsubscribe = source.subscribe(signal => {
-            if (signal.kind === 'api-key-used' && signal.use.keyId === minted.id) {
-                markConnected(signal.use.clientName)
+        const unsubscribe = source.subscribe(
+            signal => {
+                if (signal.kind === 'api-key-used' && signal.use.keyId === minted.id) {
+                    markConnected(signal.use.clientName)
+                }
+            },
+            // A proof call can land before this stream is subscribed on the
+            // server. Rechecking on (re)connect closes that gap without polling.
+            status => {
+                if (status === 'connected') void checkConnected()
             }
-        })
+        )
+        void checkConnected()
         return () => {
             unsubscribe()
             source.close()

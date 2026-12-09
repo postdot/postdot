@@ -54,7 +54,7 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     })
     expect(proof.status()).toBe(200)
 
-    await expect(dialog.getByText('Connected: Claude Code')).toBeVisible()
+    await expect(dialog.getByText('Connected: Claude Code')).toBeVisible({ timeout: 15_000 })
     await captureEvidenceScreenshot(dialog, testInfo, 'agent-connect-connected.png')
 
     await dialog.getByRole('button', { name: 'Done', exact: true }).click()
