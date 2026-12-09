@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { staticPlugin } from '@elysia/static'
@@ -17,14 +18,19 @@ export async function createWebAssets(
     }
 
     // Build output under assets/ is content hashed, so a year of caching is safe there.
-    // Files outside it (studio-build.json, the favicon) keep plain revalidation.
-    const hashedAssets = await staticPlugin({
-        alwaysStatic: true,
-        assets: join(directory, 'assets'),
-        indexHTML: false,
-        maxAge: 31_536_000,
-        prefix: '/assets',
-    })
+    // Files outside it (studio-build.json, the favicon) keep plain revalidation. The static
+    // plugin scans its directory when created, so mount it only when the directory exists.
+    const hashedAssetsDirectory = join(directory, 'assets')
+    const hashedAssets =
+        (await stat(hashedAssetsDirectory).catch(() => undefined))?.isDirectory() === true
+            ? await staticPlugin({
+                  alwaysStatic: true,
+                  assets: hashedAssetsDirectory,
+                  indexHTML: false,
+                  maxAge: 31_536_000,
+                  prefix: '/assets',
+              })
+            : undefined
     const assets = await staticPlugin({
         alwaysStatic: true,
         assets: directory,
@@ -56,8 +62,9 @@ export async function createWebAssets(
         })
     }
 
-    return hashedAssets
-        .use(assets)
+    const app = hashedAssets === undefined ? assets : hashedAssets.use(assets)
+
+    return app
         .get('/', serveIndex)
         .get('/index.html', serveIndex)
         .get('/*', ({ path }) => {
