@@ -1,7 +1,8 @@
 import { createPostdotClient, type PostdotClient } from '@postdot/client'
 
 import type { CadenceWarning } from './cadence-confirmation'
-export const client: PostdotClient = createPostdotClient(window.location.origin)
+import { lazyClient } from './lazy-client'
+export const client: PostdotClient = lazyClient(() => createPostdotClient(window.location.origin))
 export interface ProfileDefinitionIssue {
     readonly code: string
     readonly path: string

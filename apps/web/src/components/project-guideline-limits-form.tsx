@@ -11,10 +11,11 @@ import {
     SettingsSection,
 } from '@/components/settings-layout'
 import { client, unwrap } from '@/lib/api-transport'
+import { lazyClient } from '@/lib/lazy-client'
 import * as m from '@/paraglide/messages.js'
 
 const queryKey = ['project-guideline-limits']
-const route = client.api.settings.assistant['guideline-limits']
+const route = lazyClient(() => client.api.settings.assistant['guideline-limits'])
 type Limits = { maxEntries: number; maxCharacters: number }
 
 function LimitsFields({ limits }: { readonly limits: Limits }) {

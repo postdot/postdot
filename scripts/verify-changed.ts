@@ -131,6 +131,10 @@ const REPOSITORY_GUARDS: readonly {
         test: 'scripts/browser-sidecar.test.ts',
         patterns: ['containers/postdot-browser/**', 'compose.yaml'],
     },
+    {
+        test: 'scripts/web-import-time-globals.test.ts',
+        patterns: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
+    },
 ]
 
 function isGuidance(path: string) {
