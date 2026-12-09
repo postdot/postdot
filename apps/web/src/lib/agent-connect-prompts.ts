@@ -63,7 +63,7 @@ function proofAndLimits(allowPublishing: boolean): string {
         'Store the key in your secure configuration or environment. Never repeat it back to me, print it in chat, or save it in a shared file.',
         'Then make one harmless proof call: list my Postdot projects and tell me the project names you can see. Stop there and wait for my next instruction.',
         limit,
-    ].join('\n')
+    ].join('\n\n')
 }
 
 function connectionBlock(input: AgentPromptInput): string {

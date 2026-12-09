@@ -1,8 +1,8 @@
+import { useSidebar } from '@postdot/ui/components/sidebar'
 import { toast } from '@postdot/ui/components/toast'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { CodeIcon } from '@solar-icons/react/linear/code'
 import {
     createContext,
     lazy,
@@ -129,22 +129,30 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
 export function AgentConnectPill() {
     useLanguage()
     const { dismissPill, dialogOpen, openAgentConnect, pillDismissed } = useAgentConnect()
+    const { setOpenMobile } = useSidebar()
     if (pillDismissed !== false || dialogOpen) return null
+    const openFromPill = () => {
+        // On mobile the pill sits in the drawer; close it so two modal
+        // layers never stack.
+        setOpenMobile(false)
+        openAgentConnect()
+    }
     return (
         <div
             data-agent-connect-pill="true"
-            className="flex w-full items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 group-data-[collapsible=icon]:hidden">
+            className="flex w-full items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-2.5 group-data-[collapsible=icon]:hidden">
             <button
                 type="button"
-                onClick={openAgentConnect}
-                className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full pr-1 text-sm font-medium transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transform-none motion-reduce:transition-none">
+                onClick={openFromPill}
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full pr-1 text-sm font-medium transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transform-none motion-reduce:transition-none">
                 <BotIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="truncate">{m.agent_connect_title()}</span>
+                <span className="min-w-0 flex-1 text-left leading-tight">
+                    {m.agent_connect_title()}
+                </span>
                 <span
                     aria-hidden="true"
-                    className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
+                    className="flex shrink-0 items-center text-muted-foreground">
                     <ChatRoundIcon className="size-3.5" />
-                    <CodeIcon className="size-3.5" />
                 </span>
             </button>
             <button

@@ -27,6 +27,7 @@ describe('agent setup prompts', () => {
             const prompt = buildAgentPrompt({ agent, baseUrl, token, allowPublishing: false })
             expect(prompt).toContain(token)
             expect(prompt).toContain('list my Postdot projects')
+            expect(prompt).toContain('shared file.\n\nThen make one harmless proof call')
             expect(prompt).toContain('Never repeat it back')
             expect(prompt).toContain('secure configuration or environment')
             expect(prompt).toContain('cannot publish or schedule')
