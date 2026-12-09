@@ -456,6 +456,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 
     { operationId: 'listProjects' },
     {
+        operationId: 'listProjectOverviews',
+        guidance:
+            'One summary per accessible project: attention counts, the next scheduled publication, and the last published item. Use this to answer what needs attention across projects without listing every publication.',
+    },
+    {
         operationId: 'createProject',
         guidance:
             'Creates a project in the specified workspace or the key owner default workspace. Requires an API key with access to all projects.',

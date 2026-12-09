@@ -3,6 +3,8 @@ import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/c
 import {
     createAgentOnboardingStore,
     createAssistantDueStore,
+    createOnboardingChecklistStore,
+    createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
@@ -22,6 +24,8 @@ import type {
     InstallationTrashSettingsStore,
     MediaAssetStore,
     NotificationStore,
+    OnboardingChecklistStore,
+    ProjectOverviewStore,
     ProviderAnalyticsStore,
     PublicationCommentStore,
     SharedAssistantApprovalStore,
@@ -89,9 +93,11 @@ import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
+import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
+import { registerProjectOverviewRoutes } from './project-overview-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
 import type { PublicationFirstCommentService } from './publication-first-comment-service'
@@ -228,6 +234,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly apiKeyUsage?: ApiKeyUsageStore
     /** Persists the agent onboarding pill dismissal per user. */
     readonly agentOnboarding?: AgentOnboardingStore
+    /** Aggregates the all-projects home summaries; created from the database when absent. */
+    readonly projectOverviews?: ProjectOverviewStore
+    /** Persists the first-run checklist dismissal and derives its steps. */
+    readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
 }
@@ -438,9 +448,24 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.access,
         options.resourceLifecycle
     )
+    const onboardingChecklistRoutes = registerOnboardingChecklistRoutes(
+        registerProjectOverviewRoutes(
+            projectRoutes,
+            options.manualStore,
+            options.access,
+            options.resourceLifecycle,
+            options.projectOverviews ?? createProjectOverviewStore(options.database),
+            options.now
+        ),
+        options.manualStore,
+        options.access,
+        options.resourceLifecycle,
+        options.onboardingChecklist ?? createOnboardingChecklistStore(options.database),
+        options.now
+    )
     const searchRoutes = registerSearchRoutes(
         registerProjectGuidelineRoutes(
-            projectRoutes,
+            onboardingChecklistRoutes,
             options.guidelines,
             options.access,
             async (userId, id) =>

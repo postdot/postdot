@@ -34,6 +34,36 @@ export function registerDiscoveryCommands(program: Command) {
             )
         })
     projects
+        .command('overview')
+        .description(
+            'Summarize every accessible project: attention counts, next scheduled, last published.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api['project-overviews'].get())
+            const human =
+                body.projects
+                    .map(project => {
+                        const parts = [
+                            `${project.name} (${project.projectId})`,
+                            `${project.failedCount} failed`,
+                            `${project.uncertainCount} uncertain`,
+                            `${project.needsReviewCount} needs review`,
+                            `${project.pendingApprovalsCount} approvals waiting`,
+                            `${project.reconnectChannelCount} channels needing reconnection`,
+                            project.nextScheduled
+                                ? `next scheduled ${new Date(project.nextScheduled.scheduledAt).toISOString()} on ${project.nextScheduled.channelName}`
+                                : 'nothing scheduled',
+                            project.lastPublished
+                                ? `last published ${new Date(project.lastPublished.publishedAt).toISOString()} on ${project.lastPublished.channelName}`
+                                : 'nothing published yet',
+                        ]
+                        return parts.join('; ')
+                    })
+                    .join('\n') || 'No projects.'
+            output(body, human, options)
+        })
+    projects
         .command('set-website')
         .description(
             'Set or clear the project website URL and resolve its favicon when no custom image is set.'
