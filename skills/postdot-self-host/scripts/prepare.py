@@ -8,7 +8,7 @@ import secrets
 import sys
 from urllib.parse import urlsplit
 
-IMAGE = "ghcr.io/postdot/postdot@sha256:4b5797afbacb8740abe84bfc346ec8dfb9ed760908d78f840657063c4717d4b1"
+IMAGE = "ghcr.io/postdot/postdot@sha256:c5dfc983b627b10f2149b58e7ae1cbaf557d9c8b01ef89a2bff209d6c9996f79"
 
 
 def main():
