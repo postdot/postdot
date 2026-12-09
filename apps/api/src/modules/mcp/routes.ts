@@ -70,7 +70,12 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             const key =
                 token === null
                     ? null
-                    : await authenticate(token, { userAgent: request.headers.get('user-agent') })
+                    : await authenticate(token, {
+                          userAgent: request.headers.get('user-agent'),
+                          // The dispatched REST call authenticates again and records
+                          // the use there, once, with the forwarded client name.
+                          recordUsage: false,
+                      })
             if (token === null || key === null)
                 return problem(401, 'A valid Postdot API key is required', {
                     'www-authenticate': 'Bearer realm="Postdot MCP"',

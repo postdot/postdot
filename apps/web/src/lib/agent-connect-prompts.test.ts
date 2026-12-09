@@ -30,7 +30,7 @@ describe('agent setup prompts', () => {
             expect(prompt).toContain('shared file.\n\nThen make one harmless proof call')
             expect(prompt).toContain('Never repeat it back')
             expect(prompt).toContain('secure configuration or environment')
-            expect(prompt).toContain('cannot publish or schedule')
+            expect(prompt).toContain('cannot publish, schedule, move scheduled work, or delete')
         }
         expect(
             buildAgentPrompt({ agent: 'claude-code', baseUrl, token, allowPublishing: false })
@@ -54,7 +54,7 @@ describe('agent setup prompts', () => {
             allowPublishing: true,
         })
         expect(prompt).toContain('can also publish and schedule when I ask')
-        expect(prompt).not.toContain('cannot publish or schedule')
+        expect(prompt).not.toContain('cannot publish, schedule, move scheduled work, or delete')
     })
 
     it('names quick-start keys after their agent', () => {

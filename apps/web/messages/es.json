@@ -1352,7 +1352,7 @@
     "agent_connect_description": "Dale acceso a Postdot a tu asistente en aproximadamente un minuto. Creas una clave hecha para él, pegas instrucciones listas y ves el momento en que se conecta.",
     "agent_connect_pick_agent": "Elige tu agente",
     "agent_connect_allow_publishing": "Avanzado: permitir que publique por ti",
-    "agent_connect_allow_publishing_description": "Desactivado de forma predeterminada. Esta clave puede leer tus proyectos y preparar borradores, pero no puede publicar ni programar nada hasta que lo actives.",
+    "agent_connect_allow_publishing_description": "Desactivado de forma predeterminada. Esta clave puede leer tus proyectos y preparar y editar borradores, pero no puede publicar, programar ni mover trabajo programado hasta que lo actives.",
     "agent_connect_prompt_label": "Pega esto en tu agente",
     "agent_connect_show_full_prompt": "Mostrar texto completo",
     "agent_connect_hide_full_prompt": "Ocultar la clave",

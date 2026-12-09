@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test } from '@playwright/test'
+import { expect, request as playwrightRequest, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
@@ -54,11 +54,20 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     await expect(dialog.getByText('Waiting for Claude Code to connect…')).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Not connecting?' })).toBeVisible()
 
-    // Simulate the agent's first call with the copied key.
-    const proof = await page.request.get('/api/projects', {
-        headers: { authorization: `Bearer ${token}`, 'user-agent': 'claude-code/2.0' },
-    })
-    expect(proof.status()).toBe(200)
+    // Simulate the agent's first call with only the copied key: a fresh
+    // request context carries no session cookie, and the key alone must work.
+    const origin = new URL(page.url()).origin
+    const agentApi = await playwrightRequest.newContext()
+    try {
+        const unauthenticated = await agentApi.get(`${origin}/api/projects`)
+        expect(unauthenticated.status()).toBe(401)
+        const proof = await agentApi.get(`${origin}/api/projects`, {
+            headers: { authorization: `Bearer ${token}`, 'user-agent': 'claude-code/2.0' },
+        })
+        expect(proof.status()).toBe(200)
+    } finally {
+        await agentApi.dispose()
+    }
 
     await expect(dialog.getByText('Connected: Claude Code')).toBeVisible({ timeout: 15_000 })
     await captureEvidenceScreenshot(dialog, testInfo, 'agent-connect-connected.png')

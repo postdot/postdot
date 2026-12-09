@@ -37,18 +37,50 @@ describe('api key usage store', () => {
                 firstClient: 'Claude Code',
             })
 
+            // Inside the write window the call records nothing new.
             const second = await store.recordUse('key-1', 'Postdot CLI', now + 5_000)
             expect(second.firstUse).toBe(false)
-            expect(second.usage).toEqual({
-                lastUsedAt: now + 5_000,
-                lastClient: 'Postdot CLI',
+            expect(second.usage).toBeNull()
+            expect((await store.readUsage(['key-1'])).get('key-1')).toEqual({
+                lastUsedAt: now,
+                lastClient: 'Claude Code',
                 firstUsedAt: now,
                 firstClient: 'Claude Code',
             })
 
+            // Past the window the next call lands.
+            await store.recordUse('key-1', 'Postdot CLI', now + 61_000)
             const usage = await store.readUsage(['key-1', 'key-2', 'key-1'])
             expect(usage.size).toBe(1)
-            expect(usage.get('key-1')?.lastUsedAt).toBe(now + 5_000)
+            expect(usage.get('key-1')).toEqual({
+                lastUsedAt: now + 61_000,
+                lastClient: 'Postdot CLI',
+                firstUsedAt: now,
+                firstClient: 'Claude Code',
+            })
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
+
+    it('writes once for a hundred calls inside one minute', async () => {
+        const opened = await createFixture()
+        try {
+            const store = createApiKeyUsageStore(opened.database)
+            let firstUses = 0
+            for (let index = 0; index < 100; index += 1) {
+                const recorded = await store.recordUse('key-1', 'Claude Code', now + index * 500)
+                if (recorded.firstUse) firstUses += 1
+            }
+            expect(firstUses).toBe(1)
+            // Every call after the first landed inside the window, so the stored
+            // row still shows the first call: one write for the whole burst.
+            expect((await store.readUsage(['key-1'])).get('key-1')).toEqual({
+                lastUsedAt: now,
+                lastClient: 'Claude Code',
+                firstUsedAt: now,
+                firstClient: 'Claude Code',
+            })
         } finally {
             await closeTestDatabase(opened.database)
         }

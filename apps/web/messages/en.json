@@ -1352,7 +1352,7 @@
     "agent_connect_description": "Give your assistant access to Postdot in about a minute. You create a key made for it, paste ready instructions into it, and see the moment it connects.",
     "agent_connect_pick_agent": "Pick your agent",
     "agent_connect_allow_publishing": "Advanced: let it publish for you",
-    "agent_connect_allow_publishing_description": "Off by default. This key can read your projects and prepare drafts, but it cannot publish or schedule until you turn this on.",
+    "agent_connect_allow_publishing_description": "Off by default. This key can read your projects and prepare and edit drafts, but it cannot publish, schedule, or move scheduled work until you turn this on.",
     "agent_connect_prompt_label": "Paste this into your agent",
     "agent_connect_show_full_prompt": "Show full prompt",
     "agent_connect_hide_full_prompt": "Hide the key",

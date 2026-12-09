@@ -18,6 +18,7 @@ import {
     apiKeyHasCapability,
     capabilitiesForPermissions,
     permissionsForCapabilities,
+    postdotApiKeyCapabilities,
     type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
 
@@ -337,6 +338,50 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                     })
                 ) {
                     return status(403, apiKeyEscalationDeniedResponse())
+                }
+                // Quick-start keys accumulate when a person reopens the flow or
+                // reloads, and a key's plaintext exists only at creation, so an
+                // unused predecessor for the same agent and permission set is
+                // revoked as the replacement is minted. Used keys stay untouched.
+                if (body.origin === 'quick-start' && usage !== undefined) {
+                    const existing = await serverActions.listUserApiKeys({
+                        userId: user.id,
+                        configId: postdotUserApiKeyConfigId,
+                    })
+                    const existingUsage = await usage.readUsage(existing.map(key => key.id))
+                    const expand = (value: 'all' | readonly PostdotApiKeyCapability[]) =>
+                        value === 'all' ? [...postdotApiKeyCapabilities] : [...value]
+                    const requested = new Set(
+                        expand(
+                            capabilitiesForPermissions(
+                                permissionsForCapabilities(
+                                    body.actionAccess as readonly PostdotApiKeyCapability[]
+                                )
+                            )
+                        )
+                    )
+                    for (const candidate of existing) {
+                        const candidateMetadata = readUserApiKeyMetadata(candidate.metadata)
+                        if (
+                            candidateMetadata?.postdotKeyOrigin !== 'quick-start' ||
+                            candidateMetadata.postdotAgent !== body.agent ||
+                            existingUsage.has(candidate.id)
+                        ) {
+                            continue
+                        }
+                        const granted = expand(capabilitiesForPermissions(candidate.permissions))
+                        if (
+                            granted.length !== requested.size ||
+                            granted.some(capability => !requested.has(capability))
+                        ) {
+                            continue
+                        }
+                        await serverActions.deleteUserApiKey({
+                            keyId: candidate.id,
+                            userId: user.id,
+                            configId: postdotUserApiKeyConfigId,
+                        })
+                    }
                 }
                 const expiresIn = expiresInFrom(body.expiresAt, now())
                 if (expiresIn === -1) {

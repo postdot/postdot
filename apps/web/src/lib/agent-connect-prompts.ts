@@ -58,7 +58,7 @@ export interface AgentPromptInput {
 function proofAndLimits(allowPublishing: boolean): string {
     const limit = allowPublishing
         ? 'This key can also publish and schedule when I ask you to. Always confirm with me before you publish anything.'
-        : 'This key can read your projects and prepare drafts for my review. It cannot publish or schedule anything. Do not try to publish, schedule, or delete anything.'
+        : 'This key can read your projects and prepare and edit drafts, including their tags, for my review. It cannot publish, schedule, move scheduled work, or delete anything. Do not try to publish, schedule, move, or delete anything.'
     return [
         'Store the key in your secure configuration or environment. Never repeat it back to me, print it in chat, or save it in a shared file.',
         'Then make one harmless proof call: list my Postdot projects and tell me the project names you can see. Stop there and wait for my next instruction.',

@@ -1352,7 +1352,7 @@
     "agent_connect_description": "Geben Sie Ihrem Assistenten in etwa einer Minute Zugang zu Postdot. Sie erstellen einen dafür gemachten Schlüssel, fügen fertige Anweisungen ein und sehen den Moment, in dem er sich verbindet.",
     "agent_connect_pick_agent": "Wählen Sie Ihren Agenten",
     "agent_connect_allow_publishing": "Erweitert: Er darf für Sie veröffentlichen",
-    "agent_connect_allow_publishing_description": "Standardmäßig aus. Dieser Schlüssel kann Ihre Projekte lesen und Entwürfe vorbereiten, aber er kann nichts veröffentlichen oder planen, bis Sie dies einschalten.",
+    "agent_connect_allow_publishing_description": "Standardmäßig aus. Dieser Schlüssel kann Ihre Projekte lesen und Entwürfe vorbereiten und bearbeiten, aber er kann nichts veröffentlichen, zeitlich planen oder geplante Einträge verschieben, bis Sie dies einschalten.",
     "agent_connect_prompt_label": "Fügen Sie dies in Ihren Agenten ein",
     "agent_connect_show_full_prompt": "Vollständigen Text anzeigen",
     "agent_connect_hide_full_prompt": "Schlüssel ausblenden",

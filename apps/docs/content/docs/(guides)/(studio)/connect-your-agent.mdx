@@ -24,9 +24,9 @@ another tool.
 
 Studio creates a key made for this agent and writes a short setup prompt
 around it. By default the key can read your projects and prepare drafts for
-your review. It cannot publish or schedule anything. Turn on **Let it publish
-for you** only when you want the agent to publish and schedule at your
-request.
+your review. It cannot publish, schedule, move scheduled work, or delete
+anything. Turn on **Advanced: let it publish for you** only when you want
+the agent to publish and schedule at your request.
 
 Copy the prompt and paste it into your agent. The agent stores the key in its
 own secure configuration or environment, makes one harmless proof call that
@@ -48,10 +48,13 @@ again later from your account menu.
 
 The key appears in **Settings > API keys** with its name (for example,
 "Claude Code (quick start)"), a **Quick start key** label, and the time and
-client of its most recent call. It acts only within your own rights. It
-expires after 180 days. Revoke it in one click from the same list, and the
-agent loses access at its next call. The API, MCP and CLI show the same last
-used time and client as Studio.
+client of its most recent call. It acts only within your own rights. It can
+read your projects and create and edit drafts and their tags. An unused
+quick-start key expires after 7 days. Once your agent connects, the key lasts
+180 days from creation. Minting a new quick-start key for the same agent
+revokes the previous one while it is still unused. Revoke a key in one click
+from the same list, and the agent loses access at its next call. The API, MCP
+and CLI show the same last used time and client as Studio.
 
 The prompt also carries the key itself, because the point is that you never
 have to copy a key by hand. Studio keeps that trade-off visible:

@@ -7,13 +7,21 @@ export interface ApiKeyUsageRecord {
     readonly firstClient: string
 }
 
+/** Calls inside this window after a recorded use do not rewrite the row. */
+export const apiKeyUsageWriteWindowMs = 60_000
+
 export interface ApiKeyUsageStore {
-    /** Records one authenticated call and reports whether it was the key's first. */
+    /**
+     * Records one authenticated call and reports whether it was the key's first.
+     * At most one write lands per window: the insert decides first use, and the
+     * update only fires when the stored time is older than the window, so
+     * `usage` is present only for a first use (where it is exact) and null otherwise.
+     */
     recordUse(
         apiKeyId: string,
         clientName: string,
         now: number
-    ): Promise<{ readonly usage: ApiKeyUsageRecord; readonly firstUse: boolean }>
+    ): Promise<{ readonly usage: ApiKeyUsageRecord | null; readonly firstUse: boolean }>
     /** Reads the recorded use of the given keys; keys without a row are omitted. */
     readUsage(apiKeyIds: readonly string[]): Promise<ReadonlyMap<string, ApiKeyUsageRecord>>
 }
@@ -40,7 +48,8 @@ function toRecord(row: UsageRow): ApiKeyUsageRecord {
 
 /**
  * Per-key use of user API keys: the last call's time and client, and the first call's.
- * Written by the authentication path on every verified request, read by the API key
+ * Written by the authentication path, throttled to one write per minute per key so
+ * the hottest path in the product never pays for telemetry, and read by the API key
  * routes so Studio, MCP and the CLI show the same facts.
  */
 export function createApiKeyUsageStore(database: DatabaseHandle): ApiKeyUsageStore {
@@ -53,29 +62,26 @@ export function createApiKeyUsageStore(database: DatabaseHandle): ApiKeyUsageSto
          values (?1, ?2, ?3, ?2, ?3) on conflict do nothing`
     )
     const touch = sql.statement(
-        `update api_key_usage set last_used_at = ?2, last_client = ?3 where api_key_id = ?1`
+        `update api_key_usage set last_used_at = ?2, last_client = ?3
+         where api_key_id = ?1 and last_used_at < ?4`
     )
 
     return {
         async recordUse(apiKeyId, clientName, now) {
-            return sql.transaction(async () => {
-                const inserted = await insert.run(apiKeyId, now, clientName)
-                if (inserted.changes === 1) {
-                    return {
-                        usage: {
-                            lastUsedAt: now,
-                            lastClient: clientName,
-                            firstUsedAt: now,
-                            firstClient: clientName,
-                        },
-                        firstUse: true,
-                    }
+            const inserted = await insert.run(apiKeyId, now, clientName)
+            if (inserted.changes === 1) {
+                return {
+                    usage: {
+                        lastUsedAt: now,
+                        lastClient: clientName,
+                        firstUsedAt: now,
+                        firstClient: clientName,
+                    },
+                    firstUse: true,
                 }
-                await touch.run(apiKeyId, now, clientName)
-                const row = await readOne.get(apiKeyId)
-                // The row was just touched in this transaction, so it exists.
-                return { usage: toRecord(row!), firstUse: false }
-            })
+            }
+            await touch.run(apiKeyId, now, clientName, now - apiKeyUsageWriteWindowMs)
+            return { usage: null, firstUse: false }
         },
         async readUsage(apiKeyIds) {
             const unique = [...new Set(apiKeyIds)]

@@ -95,6 +95,29 @@ interface ListedKey {
     lastUsedAt: number | null
     lastClient: string | null
     firstUsedAt: number | null
+    expiresAt: number | null
+    createdAt: number
+}
+
+async function mintQuickStart(app: ReturnType<typeof createApp>, cookie: string, agent: string) {
+    const response = await jsonRequest(app, '/api/api-keys', cookie, {
+        method: 'POST',
+        body: JSON.stringify({
+            name: `${agent} (quick start)`,
+            projectIds: null,
+            actionAccess: ['project:read', 'publication:manage'],
+            expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+            origin: 'quick-start',
+            agent,
+        }),
+    })
+    expect(response.status).toBe(201)
+    return (await response.json()) as { key: ListedKey; token: string }
+}
+
+async function listKeys(app: ReturnType<typeof createApp>, cookie: string) {
+    const response = await jsonRequest(app, '/api/api-keys', cookie)
+    return ((await response.json()) as { keys: ListedKey[] }).keys
 }
 
 describe('API key use and agent onboarding dismissal', () => {
@@ -143,13 +166,102 @@ describe('API key use and agent onboarding dismissal', () => {
                 keys: ListedKey[]
             }
             const key = listed.keys.find(candidate => candidate.id === created.key.id)
+            // The second call landed inside the one-minute write window, so the
+            // stored client is still the first call's.
             expect(key).toMatchObject({
                 origin: 'quick-start',
                 agent: 'claude-code',
                 lastUsedAt: now,
-                lastClient: 'Postdot CLI',
+                lastClient: 'Claude Code',
                 firstUsedAt: now,
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('revokes an unused quick-start predecessor and extends a used key', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const cookie = await signUp(app, 'accumulate@postdot.local')
+            await mintQuickStart(app, cookie, 'codex')
+            const second = await mintQuickStart(app, cookie, 'codex')
+            let keys = await listKeys(app, cookie)
+            expect(keys.map(key => key.id)).toEqual([second.key.id])
+
+            // The fresh key carries only the short unused expiry.
+            const sevenDays = 7 * 24 * 60 * 60 * 1000
+            expect(second.key.expiresAt).not.toBeNull()
+            expect(
+                Math.abs(second.key.expiresAt! - (second.key.createdAt + sevenDays))
+            ).toBeLessThan(120_000)
+
+            expect(
+                (await bearerRequest(app, '/api/projects', second.token, 'codex/1.0')).status
+            ).toBe(200)
+            const third = await mintQuickStart(app, cookie, 'codex')
+            keys = await listKeys(app, cookie)
+            // The used predecessor stays; only the unused one was revoked.
+            expect(keys.map(key => key.id).sort()).toEqual([second.key.id, third.key.id].sort())
+
+            const used = keys.find(key => key.id === second.key.id)
+            const normalLifetime = 180 * 24 * 60 * 60 * 1000
+            expect(used?.expiresAt).not.toBeNull()
+            // The first call extended the short expiry well past seven days,
+            // toward the normal lifetime counted from creation. The plugin
+            // counts from its own clock while the fixture clock is fixed, so
+            // pin the extended window rather than an exact instant.
+            expect(used!.expiresAt!).toBeGreaterThan(used!.createdAt + 90 * 24 * 60 * 60 * 1000)
+            expect(used!.expiresAt!).toBeLessThanOrEqual(used!.createdAt + normalLifetime + 120_000)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    // Moving scheduled work is refused by the publication handler's own
+    // dispatch check and covered in publication-move-routes.test.ts; the
+    // route-level capability gate is what publish and schedule hit here.
+    it('refuses publish and schedule for a drafts-only key', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const cookie = await signUp(app, 'drafts@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Drafts project' }),
+            })
+            expect(projectResponse.status).toBe(201)
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const minted = await mintQuickStart(app, cookie, 'claude-code')
+            const base = `/api/projects/${project.id}/publications`
+            const attempts: Array<{ path: string; init: RequestInit }> = [
+                {
+                    path: `${base}/publication-1/publish`,
+                    init: { method: 'POST', body: JSON.stringify({}) },
+                },
+                {
+                    path: `${base}/schedule`,
+                    init: {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                            publicationIds: ['publication-1'],
+                            scheduledAt: now + 86_400_000,
+                        }),
+                    },
+                },
+            ]
+            for (const attempt of attempts) {
+                const response = await app.handle(
+                    new Request(`${baseURL}${attempt.path}`, {
+                        method: attempt.init.method,
+                        headers: {
+                            authorization: `Bearer ${minted.token}`,
+                            'content-type': 'application/json',
+                        },
+                        body: attempt.init.body as string,
+                    })
+                )
+                expect(response.status).toBe(403)
+            }
         } finally {
             await closeTestDatabase(database)
         }

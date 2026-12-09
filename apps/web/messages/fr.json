@@ -1352,7 +1352,7 @@
     "agent_connect_description": "Donnez accès à Postdot à votre assistant en une minute environ. Vous créez une clé faite pour lui, vous collez des instructions prêtes à l’emploi, et vous voyez le moment où il se connecte.",
     "agent_connect_pick_agent": "Choisissez votre assistant",
     "agent_connect_allow_publishing": "Avancé : laissez-le publier pour vous",
-    "agent_connect_allow_publishing_description": "Désactivé par défaut. Cette clé peut lire vos projets et préparer des brouillons, mais elle ne peut rien publier ni programmer tant que vous ne l’activez pas.",
+    "agent_connect_allow_publishing_description": "Désactivé par défaut. Cette clé peut lire vos projets et préparer et modifier des brouillons, mais elle ne peut rien publier, programmer ni déplacer du travail programmé tant que vous ne l’activez pas.",
     "agent_connect_prompt_label": "Collez ceci dans votre assistant",
     "agent_connect_show_full_prompt": "Afficher le texte complet",
     "agent_connect_hide_full_prompt": "Masquer la clé",

@@ -132,6 +132,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
     const [copied, setCopied] = useState(false)
     const [showFixes, setShowFixes] = useState(false)
     const mintingRef = useRef(false)
+    const allowPublishingRef = useRef(false)
     const connectedRef = useRef(false)
     const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const stepHeadingRef = useRef<HTMLHeadingElement | null>(null)
@@ -142,14 +143,23 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
         setMinting(true)
         setMintError(null)
         try {
+            // An unused quick-start key gets only seven days. Its first real
+            // call extends it server-side to the normal key lifetime.
             const response = await api.createUserApiKey(
                 quickStartKeyName(selected),
                 null,
-                undefined,
+                Date.now() + 7 * 24 * 60 * 60 * 1000,
                 draftCapabilities,
                 { agent: selected }
             )
             setMinted({ id: response.key.id, token: response.token })
+            // A publish choice made before the key existed applies now, so the
+            // prompt text and the key scope never disagree.
+            if (allowPublishingRef.current) {
+                await api.updateUserApiKey(response.key.id, {
+                    actionAccess: [...draftCapabilities, 'publication:dispatch'],
+                })
+            }
         } catch (caughtError) {
             setMintError(formatApiError(caughtError))
         } finally {
@@ -178,6 +188,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
 
     async function handlePublishToggle(next: boolean) {
         setAllowPublishing(next)
+        allowPublishingRef.current = next
         if (minted === null) return
         setTogglePending(true)
         setMintError(null)
@@ -189,6 +200,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
             })
         } catch (caughtError) {
             setAllowPublishing(!next)
+            allowPublishingRef.current = !next
             setMintError(formatApiError(caughtError))
         } finally {
             setTogglePending(false)

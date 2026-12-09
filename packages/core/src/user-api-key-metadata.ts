@@ -97,9 +97,17 @@ export function metadataForProjectAccess(
     }
 }
 
-/** The calling client shown next to a key's last use, derived from its User-Agent. */
+/**
+ * The calling client shown next to a key's last use, derived from its User-Agent.
+ * Control characters and repeated whitespace collapse first, so a crafted
+ * User-Agent can never break line-based listings such as the CLI table.
+ */
 export function apiKeyClientName(userAgent: string | null | undefined): string {
-    const agent = (userAgent ?? '').trim()
+    const agent = (userAgent ?? '')
+        // oxlint-disable-next-line no-control-regex -- collapsing crafted controls is the point
+        .replace(/[\u0000-\u001f\u007f]+/gu, ' ')
+        .replace(/\s+/gu, ' ')
+        .trim()
     if (agent.length === 0) return 'API client'
     const lowered = agent.toLowerCase()
     if (lowered.includes('claude-code') || lowered.includes('claude_code')) return 'Claude Code'

@@ -65,5 +65,8 @@ describe('apiKeyClientName', () => {
         expect(apiKeyClientName(undefined)).toBe('API client')
         expect(apiKeyClientName('  ')).toBe('API client')
         expect(apiKeyClientName('custom-agent/1.2')).toBe('custom-agent/1.2')
+        // Tabs and newlines collapse, so a crafted agent string stays one line.
+        expect(apiKeyClientName('evil\tagent\n1.0  x')).toBe('evil agent 1.0 x')
+        expect(apiKeyClientName('claude-code\t/2.0')).toBe('Claude Code')
     })
 })
