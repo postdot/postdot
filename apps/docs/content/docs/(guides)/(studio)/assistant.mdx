@@ -100,7 +100,9 @@ where **Assistant browser** reports **Browser service connected**.
 3. Schedule a publication for that channel. The run appears in the Assistant
    history of the person who saved the instruction. In **Confirm before publishing** mode (the
    default), the Assistant opens the site, fills the form, attaches the publication’s media, and
-   pauses on an approval card before clicking the final submit button. In **Publish autonomously**
+   pauses on an approval card before the final submit. The pause also covers a click on a submit
+   button, an Enter press that would send a form, and the usual post shortcuts, such as Ctrl+Enter
+   in a comment box. Filling in fields never pauses. In **Publish autonomously**
    mode, it submits without pausing and optionally restricts navigation, uploads, and submission
    to the hostnames you list under **Allowed domains**. Open the publication to check its recorded
    address. Clear the instruction to publish by hand again.
@@ -108,14 +110,19 @@ where **Assistant browser** reports **Browser service connected**.
 A saved instruction authorizes the Assistant to use that browser session when the
 publication is due. Web pages are untrusted: content on a page can try to steer a model toward
 the wrong button, site, or file. **Confirm before publishing** keeps you in the loop before the
-final submit, while **Publish autonomously** trades that pause for unattended publishing. When
-you opt into autonomous publishing, list **Allowed domains** so the run stays on sites you
-control. Postdot validates the recorded publication address against the origins visited during
-that run and the channel’s allowed or website domain, restricts scheduled uploads to media
-attached to that publication, disables browser downloads, and writes a metadata-only audit entry
-(file name, origin, and time, never file content) for every upload. Sign in through **Take
-control** if the site ends your session. If an answer stops midway through publishing, check your
-blog before trying again.
+final submit, while **Publish autonomously** trades that pause for unattended publishing. Confirm
+mode catches form submits and standard post shortcuts. It cannot catch every page: a site that
+publishes from a script on an ordinary element can still act without a form submit ever showing.
+Use autonomous mode only on sites you trust, and confirm mode where you want to review.
+When you opt into autonomous publishing, list **Allowed domains** so the run stays on sites you
+control. Postdot checks the recorded publication address against the pages the run reached after
+submitting, including a submit you made while in control of the live view, or against a visited
+page on the same site as the channel’s domain. It also checks the address against the channel’s
+allowed domains or website domain, allowing sibling subdomains of the same site. Postdot restricts
+scheduled uploads to media attached to that publication, disables browser downloads, and writes a
+metadata-only audit entry (file name, origin, and time, never file content) for every upload. Sign
+in through **Take control** if the site ends your session. If an answer stops midway through
+publishing, check your blog before trying again.
 
 Postdot keeps a stopped run recoverable. If a run stopped before the Assistant began its turn,
 Postdot picks it up again, up to three attempts; after that it needs your attention. Once a
