@@ -1,23 +1,18 @@
 import type { OpenAPIPageProps_Preloaded } from 'fumadocs-openapi/ui'
 import { Step, Steps } from 'fumadocs-ui/components/steps'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
-import {
-    DocsPage,
-    type FooterProps,
-    MarkdownCopyButton,
-    PageFooter,
-    ViewOptionsPopover,
-} from 'fumadocs-ui/layouts/notebook/page'
+import { DocsPage, type FooterProps, PageFooter } from 'fumadocs-ui/layouts/notebook/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/page'
 import { type ComponentProps, use, useMemo } from 'react'
 
-import { getPageMarkdownUrl } from '@/lib/markdown'
+import { getPageMarkdownAbsoluteUrl, getPageMarkdownUrl } from '@/lib/markdown'
 import type { source } from '@/lib/source'
 
 import { OpenAPIPage } from './api-page'
 import { DocsFeedback } from './docs-feedback'
 import { DocsFooter } from './docs-footer'
+import { DocsPageActions } from './docs-page-actions'
 import { ThemedProductImage } from './product-image'
 
 type Page = NonNullable<ReturnType<typeof source.getPage>>
@@ -46,10 +41,10 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
         <DocsPage toc={toc} full={page.data.full === true} slots={{ footer: PageEnd }}>
             <DocsTitle>{page.data.title}</DocsTitle>
             <DocsDescription>{page.data.description}</DocsDescription>
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-                <MarkdownCopyButton markdownUrl={markdownUrl} />
-                <ViewOptionsPopover markdownUrl={markdownUrl} />
-            </div>
+            <DocsPageActions
+                markdownUrl={markdownUrl}
+                absoluteMarkdownUrl={getPageMarkdownAbsoluteUrl(page)}
+            />
             <DocsBody>
                 <Content components={components} />
             </DocsBody>

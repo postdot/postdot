@@ -23,6 +23,93 @@ Each profile keeps its credentials and default project tied to its server origin
 Set `POSTDOT_API_KEY` for unattended use or on Windows, where we haven't yet
 verified saved credentials.
 
+## Install the CLI with your agent
+
+Claude Code, Codex and Grok run these commands in their own shell. ChatGPT, the Claude
+apps and n8n don't run a CLI on your server, so each entry names the route that works
+there.
+
+<Tabs items={['Claude Code', 'Codex', 'Grok', 'ChatGPT', 'Claude', 'n8n']} className="agent-tabs">
+    <Tab value="Claude Code">
+        ```sh
+        npm install --global @postdot/cli
+        postdot config add work --url https://postdot.example.com --project PROJECT_ID
+        postdot auth login
+        ```
+
+        Paste this to Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        ```sh
+        npm install --global @postdot/cli
+        postdot config add work --url https://postdot.example.com --project PROJECT_ID
+        postdot auth login
+        ```
+
+        Paste this to Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        ```sh
+        npm install --global @postdot/cli
+        postdot config add work --url https://postdot.example.com --project PROJECT_ID
+        postdot auth login
+        ```
+
+        Paste this to Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT doesn't run shell commands on your server. Connect it to `/mcp` instead: the
+        desktop app reads the Codex configuration in
+        [Connect an agent with MCP](/docs/mcp#connect).
+
+        Paste this to the desktop app:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        The Claude apps don't run shell commands on your server. Connect Claude to `/mcp`
+        with an API key credential in [Connect an agent with MCP](/docs/mcp#connect), or use
+        the CLI in Claude Code.
+
+        Paste this to Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n runs workflows, not shell commands. Install the Postdot node in n8n instead,
+        then read [n8n](/docs/n8n) for the workflow.
+
+        ```sh
+        mkdir -p ~/.n8n/nodes
+        cd ~/.n8n/nodes
+        npm install --omit=dev @postdot/n8n-nodes-postdot
+        ```
+
+        Paste this into the system message of the AI Agent that uses the node:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/n8n/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
 ## Verified compatibility
 
 The latest published package is `@postdot/cli@0.1.0`, released with Postdot server `0.2.0`.
