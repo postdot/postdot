@@ -488,7 +488,7 @@ export function registerAdminCommands(program: Command) {
                 body.keys
                     .map(
                         k =>
-                            `${k.id}\t${k.name}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}`
+                            `${k.id}\t${k.name}\t${k.tokenPrefix}\t${k.projectAccess === 'all' ? 'all-projects' : k.projectAccess.join(',')}\t${k.lastClient ?? '-'}\t${k.lastUsedAt === null ? 'never' : new Date(k.lastUsedAt).toISOString()}`
                     )
                     .join('\n') || 'No API keys.',
                 options

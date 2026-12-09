@@ -1,0 +1,76 @@
+---
+title: Connect your agent
+description: Give your AI assistant access to Postdot with a ready-made key and prompt.
+---
+
+Your AI assistant can read your projects and prepare drafts for you once it
+connects to Postdot. Studio walks you through that connection in under a
+minute. You do not need to create or handle an API key yourself.
+
+<Steps>
+<Step>
+
+## Pick your agent
+
+Open **Connect your agent** in Studio. You'll find it as a prompt at the edge
+of the screen, in your account menu, and under **Settings > API keys**. Pick
+the assistant you use: Claude Code, Codex, ChatGPT, Claude, Grok, n8n, or
+another tool.
+
+</Step>
+<Step>
+
+## Copy the setup prompt
+
+Studio creates a key made for this agent and writes a short setup prompt
+around it. By default the key can read your projects and prepare drafts for
+your review. It cannot publish or schedule anything. Turn on **Let it publish
+for you** only when you want the agent to publish and schedule at your
+request.
+
+Copy the prompt and paste it into your agent. The agent stores the key in its
+own secure configuration or environment, makes one harmless proof call that
+lists your projects, and reports back.
+
+</Step>
+<Step>
+
+## See the connection
+
+Keep the last step open. It waits for your agent's first call and confirms the
+connection as soon as that call arrives. You can also close it and check
+again later from your account menu.
+
+</Step>
+</Steps>
+
+## How the quick-start key works
+
+The key appears in **Settings > API keys** with its name (for example,
+"Claude Code (quick start)"), a **Quick start key** label, and the time and
+client of its most recent call. It acts only within your own rights. It
+expires after 180 days. Revoke it in one click from the same list, and the
+agent loses access at its next call. The API, MCP and CLI show the same last
+used time and client as Studio.
+
+The prompt also carries the key itself, because the point is that you never
+have to copy a key by hand. Studio keeps that trade-off visible:
+
+- The prompt starts out collapsed with the key masked, showing only its
+  prefix and last four characters. **Show full prompt** reveals it, and
+  **Copy** sends the real text.
+- The prompt tells the agent to keep the key in its secure configuration or
+  environment, and never to repeat it back or print it in chat.
+- Anyone who reads the full prompt can use the key until you revoke it, just
+  like any API key. Treat a pasted prompt as a credential: use it in your own
+  agent, not in shared chats, and revoke the key if a copy escapes.
+
+If you'd rather create a key yourself and configure the agent by hand, the
+[API authentication reference](/docs/reference/authentication) covers every
+action a key can hold. The [MCP guide](/docs/mcp), [CLI reference](/docs/cli-reference),
+[n8n guide](/docs/n8n) and [Grok Bot guide](/docs/grok-bot) describe each
+connection method in detail.
+
+Hiding the prompt only hides it in Studio. It stays available from your
+account menu and from **Settings > API keys**, and the choice is remembered
+for your account on every device.

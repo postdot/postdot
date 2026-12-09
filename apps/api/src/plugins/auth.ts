@@ -34,7 +34,8 @@ export interface AuthenticatedElysiaOptions {
         path: string
     ) => Promise<boolean>
     readonly authenticateBetterAuthProjectApiKey?: (
-        token: string
+        token: string,
+        context?: { readonly userAgent?: string | null }
     ) => Promise<UserApiKeyAuthentication | null>
     readonly authorizeUserApiKeyRequest?: (
         method: string,
@@ -183,7 +184,9 @@ export function createAuthenticatedElysia(
                             : parseBearerToken(authorization)
                     if (token !== null) {
                         const authentication =
-                            (await options.authenticateBetterAuthProjectApiKey?.(token)) ?? null
+                            (await options.authenticateBetterAuthProjectApiKey?.(token, {
+                                userAgent: headers.get('user-agent'),
+                            })) ?? null
                         if (authentication === null) {
                             return status(401, {
                                 error: {

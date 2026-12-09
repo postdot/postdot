@@ -16,6 +16,7 @@ import { sessionSecurity } from '../../plugins/auth'
 import { keepResponseAliveBeyondIdleTimeout } from '../../serving'
 import { errorResponse, projectParams } from './models'
 import type {
+    ApiKeyUsedSignal,
     DraftChangeSignal,
     ProjectRealtimeHub,
     RealtimeHub,
@@ -640,6 +641,20 @@ export function createUserEventStream({
     let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
     let unsubscribeShutdown: (() => void) | undefined
 
+    // A key's first call is not a journal fact: it reaches this stream as an
+    // in-memory signal, like a draft change on the project stream, and the
+    // durable usage row stays the source of truth behind it.
+    const pendingApiKeyUses = new Map<string, ApiKeyUsedSignal>()
+    const unsubscribeApiKeyUses = userChanges?.subscribeApiKeyUsed?.(userId, signal => {
+        pendingApiKeyUses.set(signal.keyId, signal)
+    })
+    const cleanupApiKeyUses = () => {
+        unsubscribeApiKeyUses?.()
+        pendingApiKeyUses.clear()
+        request.signal.removeEventListener('abort', cleanupApiKeyUses)
+    }
+    request.signal.addEventListener('abort', cleanupApiKeyUses, { once: true })
+
     function cleanupShutdownSubscription(): void {
         unsubscribeShutdown?.()
         unsubscribeShutdown = undefined
@@ -648,6 +663,7 @@ export function createUserEventStream({
     function close(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
+        cleanupApiKeyUses()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -664,6 +680,7 @@ export function createUserEventStream({
     ) {
         if (closed) return
         closed = true
+        cleanupApiKeyUses()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -682,6 +699,7 @@ export function createUserEventStream({
     function closeWithAccessRevoked(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
+        cleanupApiKeyUses()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -711,6 +729,7 @@ export function createUserEventStream({
                 controller.enqueue(encoder.encode(streamConnectedComment))
             } catch {
                 closed = true
+                cleanupApiKeyUses()
                 cleanupShutdownSubscription()
             }
         },
@@ -745,7 +764,10 @@ export function createUserEventStream({
                     return
                 }
                 if (closed) return
-                const frames: string[] = []
+                const frames: string[] = [...pendingApiKeyUses.values()].map(
+                    signal => `event: user.api-key-used\ndata: ${JSON.stringify(signal)}\n\n`
+                )
+                pendingApiKeyUses.clear()
                 for (const entry of entries) {
                     let sequence: number
                     try {
@@ -777,6 +799,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(frames.join('')))
                     } catch {
                         closed = true
+                        cleanupApiKeyUses()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -792,6 +815,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(': heartbeat\n\n'))
                     } catch {
                         closed = true
+                        cleanupApiKeyUses()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -820,6 +844,7 @@ export function createUserEventStream({
         },
         cancel() {
             closed = true
+            cleanupApiKeyUses()
             cleanupShutdownSubscription()
             releaseWait?.()
             releaseWait = undefined

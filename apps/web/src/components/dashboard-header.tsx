@@ -10,6 +10,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { SidebarTrigger, useSidebar } from '@postdot/ui/components/sidebar'
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { Logout2Icon } from '@solar-icons/react/linear/logout-2'
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
@@ -18,6 +19,7 @@ import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
+import { useAgentConnect } from '@/components/agent-connect'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -84,6 +86,7 @@ export function DashboardHeader({
     workspaces,
 }: DashboardHeaderProps) {
     const { locale, setLocale } = useLanguage()
+    const { openAgentConnect } = useAgentConnect()
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
@@ -161,6 +164,10 @@ export function DashboardHeader({
                             }>
                             <SettingsIcon aria-hidden="true" />
                             {m.nav_preferences()}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={openAgentConnect}>
+                            <BotIcon aria-hidden="true" />
+                            {m.agent_connect_title()}
                         </DropdownMenuItem>
                         <DropdownMenuSub>
                             <DropdownMenuSubTrigger data-slot="account-menu-theme">

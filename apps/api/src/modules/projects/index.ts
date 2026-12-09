@@ -1,9 +1,15 @@
 import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
-import { createAssistantDueStore, type ResourceLifecycleStore } from '@postdot/db'
+import {
+    createAgentOnboardingStore,
+    createAssistantDueStore,
+    type ResourceLifecycleStore,
+} from '@postdot/db'
 import type { NotificationEmailStore } from '@postdot/db'
 import type {
+    AgentOnboardingStore,
     AnalyticsStore,
+    ApiKeyUsageStore,
     AssistantSearchStore,
     AccessStore,
     EventJournalStore,
@@ -36,10 +42,14 @@ import {
 } from '../../providers/project-routes'
 import { createQuoteValidation } from '../../providers/quote-validation'
 import type { RecoveryService } from '../../recovery'
+import { registerAgentOnboardingRoutes } from '../access/agent-onboarding-routes'
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
-import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
+import {
+    createUserApiKeyAuthenticator,
+    type ApiKeyFirstUse,
+} from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
 import type { AssistantMemoryService } from '../assistant/memory'
@@ -214,6 +224,12 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly eventJournal: EventJournalStore
     readonly projectChanges?: ProjectRealtimeHub
     readonly userChanges?: UserRealtimeHub
+    /** Records API key use for last-used reporting; absent in minimal test apps. */
+    readonly apiKeyUsage?: ApiKeyUsageStore
+    /** Persists the agent onboarding pill dismissal per user. */
+    readonly agentOnboarding?: AgentOnboardingStore
+    /** Runs at a key's first authenticated call, for live connection confirmation. */
+    readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
 }
 
 /**
@@ -247,7 +263,11 @@ export function createProjectModule(input: ProjectModuleOptions) {
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
-        authenticateBetterAuthProjectApiKey: createUserApiKeyAuthenticator(options.auth),
+        authenticateBetterAuthProjectApiKey: createUserApiKeyAuthenticator(options.auth, {
+            usage: options.apiKeyUsage,
+            now: options.now,
+            onFirstUse: options.onApiKeyFirstUse,
+        }),
         authorizeUserApiKeyRequest: canApiKeyAccessRequest,
         isInTrash: (projectId, requestPath, method) =>
             isTrashedPostRequest(options.manualStore, projectId, requestPath, method),
@@ -370,7 +390,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.now,
         options.securitySettings,
         options.labsSettings,
-        options.errorReporting
+        options.errorReporting,
+        options.apiKeyUsage
     )
     const labsRoutes = registerLabsRoutes(accessRoutes, {
         access: options.access,
@@ -381,10 +402,16 @@ export function createProjectModule(input: ProjectModuleOptions) {
         registerErrorReportingRoutes(labsRoutes, options.access, options.errorReporting),
         options.auth,
         options.access,
+        options.now,
+        options.apiKeyUsage
+    )
+    const agentOnboardingRoutes = registerAgentOnboardingRoutes(
+        userApiKeyRoutes,
+        options.agentOnboarding ?? createAgentOnboardingStore(options.database),
         options.now
     )
     const workspaceRoutes = registerWorkspaceRoutes(
-        userApiKeyRoutes,
+        agentOnboardingRoutes,
         options.auth,
         options.access,
         options.resourceLifecycle,

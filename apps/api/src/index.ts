@@ -39,6 +39,8 @@ import {
     createDatabase,
     createPostgresDatabase,
     createAccessStore,
+    createAgentOnboardingStore,
+    createApiKeyUsageStore,
     createIdentityImageStore,
     createMediaAssetStore,
     createUserAvatarStore,
@@ -902,6 +904,19 @@ async function startServerWithRuntimeLock(
                 }),
         },
         userChanges: realtime.userHub,
+        apiKeyUsage: createApiKeyUsageStore(database),
+        agentOnboarding: createAgentOnboardingStore(database),
+        // A key's first call confirms a quick-start connection in Studio at once.
+        // The signal is process-local like draft changes; the durable usage row
+        // behind it stays readable from every instance through the API.
+        onApiKeyFirstUse: use =>
+            realtime.userHub.publishApiKeyUsed?.({
+                userId: use.ownerUserId,
+                keyId: use.keyId,
+                clientName: use.clientName,
+                firstUsedAt: use.firstUsedAt,
+                lastUsedAt: use.lastUsedAt,
+            }),
         runtime: {
             recovery,
             topology: () => ({

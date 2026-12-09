@@ -6,6 +6,7 @@ import {
 } from '@postdot/auth'
 import type {
     AccessStore,
+    ApiKeyUsageStore,
     InstallationErrorReportingStore,
     InstallationLabsSettingsStore,
     InstallationSecuritySettingsStore,
@@ -171,7 +172,8 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
     now: () => number = Date.now,
     securitySettings?: InstallationSecuritySettingsStore,
     labsSettings?: Pick<InstallationLabsSettingsStore, 'enabledFeatureIds'>,
-    errorReporting?: InstallationErrorReportingStore
+    errorReporting?: InstallationErrorReportingStore,
+    apiKeyUsage?: ApiKeyUsageStore
 ) {
     const serverActions = createPostdotAuthServerActions(auth)
 
@@ -573,9 +575,13 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     userId: params.userId,
                     configId: postdotUserApiKeyConfigId,
                 })
+                const usageByKey =
+                    apiKeyUsage === undefined
+                        ? new Map()
+                        : await apiKeyUsage.readUsage(listed.map(key => key.id))
                 return {
                     keys: listed
-                        .map(toUserApiKey)
+                        .map(key => toUserApiKey(key, usageByKey.get(key.id) ?? null))
                         .filter(key => key.projectAccess === 'all' || key.projectAccess.length > 0),
                 }
             }

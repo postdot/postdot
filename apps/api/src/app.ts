@@ -41,8 +41,12 @@ import {
     createProviderAnalyticsStore,
     createPublicationCommentStore,
     createAccessStore,
+    createAgentOnboardingStore,
+    createApiKeyUsageStore,
     createTaxonomyStore,
     createWebhookStore,
+    type AgentOnboardingStore,
+    type ApiKeyUsageStore,
     type DatabaseHandle,
     type IdentityImageStore,
     type InstallationErrorReportingStore,
@@ -100,6 +104,7 @@ import {
     createPublicInstanceRoutes,
     type PostdotBootstrapController,
 } from './modules/access/public-routes'
+import type { ApiKeyFirstUse } from './modules/access/user-api-key-authentication'
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import type { AssistantBrowser } from './modules/assistant/browser'
@@ -313,6 +318,12 @@ export interface PostdotAppOptions {
     readonly blueskyAnalyticsNow?: () => number
     readonly projectChanges?: ProjectRealtimeHub
     readonly userChanges?: UserRealtimeHub
+    /** Records API key use for last-used reporting; created from the database when absent. */
+    readonly apiKeyUsage?: ApiKeyUsageStore
+    /** Persists the agent onboarding pill dismissal per user. */
+    readonly agentOnboarding?: AgentOnboardingStore
+    /** Runs at a key's first authenticated call, for live connection confirmation. */
+    readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
 }
 
 function createDomainApp({
@@ -385,6 +396,9 @@ function createDomainApp({
     blueskyAnalyticsNow,
     projectChanges,
     userChanges,
+    apiKeyUsage,
+    agentOnboarding,
+    onApiKeyFirstUse,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
@@ -413,6 +427,8 @@ function createDomainApp({
         },
     })
     const accessStore = access ?? createAccessStore(database)
+    const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
+    const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const securitySettingsStore =
         securitySettings ??
         createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
@@ -756,6 +772,9 @@ function createDomainApp({
                 eventJournal,
                 projectChanges,
                 userChanges,
+                apiKeyUsage: resolvedApiKeyUsage,
+                agentOnboarding: resolvedAgentOnboarding,
+                onApiKeyFirstUse,
             })
         )
         .use(publicMediaRoutes)
@@ -836,6 +855,9 @@ export function createApp({
     blueskyAnalyticsNow,
     projectChanges,
     userChanges,
+    apiKeyUsage,
+    agentOnboarding,
+    onApiKeyFirstUse,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
@@ -1076,6 +1098,9 @@ export function createApp({
         blueskyAnalyticsNow,
         projectChanges,
         userChanges,
+        apiKeyUsage,
+        agentOnboarding,
+        onApiKeyFirstUse,
         discordFetcher,
         telegramFetcher,
         devtoFetcher,
@@ -1093,6 +1118,8 @@ export function createApp({
                 dispatch: request => app.handle(request),
                 labsEnabled: featureId => isLabsFeatureEnabled(resolvedLabsSettings, featureId),
                 allowedOrigins: accountOrigins ?? [],
+                usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+                onFirstUse: onApiKeyFirstUse,
             })
         )
         .use(

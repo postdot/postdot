@@ -13,6 +13,7 @@ import {
     type ReactNode,
 } from 'react'
 
+import { AgentConnectProvider } from '@/components/agent-connect'
 import { AssistantAvailability } from '@/components/assistant-availability'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
@@ -180,208 +181,216 @@ export function DashboardShell({
             : projects
 
     return (
-        <SidebarProvider
-            className="bg-surface-canvas"
-            style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
-            {workspace.enabled && <AssistantWorkspaceStatus />}
-            <CadenceConfirmationDialog channels={channels} />
-            <DashboardSidebar
-                activeSection={activeSection}
-                channels={channels}
-                isInstanceAdmin={global.isInstanceAdmin}
-                isInstanceSettings={isInstanceSettings}
-                isWorkspaceSettings={isWorkspaceSettings}
-                isUserPreferences={isUserPreferences}
-                isPublicationRoute={isPublicationRoute}
-                onProjectCategoryChange={global.onProjectCategoryChange}
-                pending={pending}
-                projects={shellProjects}
-                categories={global.categories}
-                publisherConnections={publisherConnections}
-                projectRole={projectRole}
-                selectedProjectId={selectedProjectId}
-                selectedWorkspaceId={selectedWorkspaceId}
-                workspaces={global.workspaces}
-            />
-
-            <SidebarInset className="min-w-0 overflow-visible bg-surface-canvas">
-                <DashboardHeader
-                    canCreateWorkspace={global.canCreateWorkspace}
-                    categories={global.categories}
+        <AgentConnectProvider>
+            <SidebarProvider
+                className="bg-surface-canvas"
+                style={{ '--sidebar-width-icon': '3rem' } as CSSProperties}>
+                {workspace.enabled && <AssistantWorkspaceStatus />}
+                <CadenceConfirmationDialog channels={channels} />
+                <DashboardSidebar
+                    activeSection={activeSection}
+                    channels={channels}
+                    isInstanceAdmin={global.isInstanceAdmin}
+                    isInstanceSettings={isInstanceSettings}
+                    isWorkspaceSettings={isWorkspaceSettings}
                     isUserPreferences={isUserPreferences}
-                    onCreateProject={onCreateProject}
-                    onCreateWorkspace={global.onCreateWorkspace}
-                    onProjectChange={onProjectChange}
-                    onProjectNameChange={onProjectNameChange}
-                    onProjectTimeZoneChange={global.onProjectTimeZoneChange}
-                    onWorkspaceChange={global.onWorkspaceChange}
-                    onWorkspaceNameChange={global.onWorkspaceNameChange}
-                    onSignOut={onSignOut}
+                    isPublicationRoute={isPublicationRoute}
+                    onProjectCategoryChange={global.onProjectCategoryChange}
                     pending={pending}
-                    projectId={selectedProjectId}
-                    projectName={projectName}
-                    projectRole={projectRole}
-                    projectTimeZone={global.projectTimeZone}
                     projects={shellProjects}
-                    session={session}
-                    workspaceId={selectedWorkspaceId}
-                    workspaceName={global.workspaceName}
+                    categories={global.categories}
+                    publisherConnections={publisherConnections}
+                    projectRole={projectRole}
+                    selectedProjectId={selectedProjectId}
+                    selectedWorkspaceId={selectedWorkspaceId}
                     workspaces={global.workspaces}
                 />
-                <div className="px-3 pb-2 md:hidden">
-                    <AssistantModeSwitch />
-                </div>
-                {workspace.phonePage && (
-                    <div className="bg-surface-background px-3 pt-2">
-                        <Button variant="ghost" size="sm" onClick={workspace.closeBeside}>
-                            {m.assistant_back_to_conversation()}
-                        </Button>
-                    </div>
-                )}
-                <div
-                    ref={frame}
-                    role={showPage ? undefined : 'main'}
-                    data-dashboard-panes="true"
-                    data-launcher-present={showLauncher || undefined}
-                    data-pane-side={workspace.split ? workspace.preferences.side : undefined}
-                    className={
-                        'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
-                        (workspace.boundedPage && !workspace.assistant
-                            ? 'bg-surface-canvas '
-                            : 'bg-surface-background ') +
-                        (workspace.showConversation
-                            ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
-                            : 'flex-1')
-                    }>
-                    <div
-                        key={pathname}
-                        ref={column}
-                        id="assistant-studio-page"
-                        tabIndex={-1}
-                        data-dashboard-scroll="true"
-                        hidden={!showPage}
-                        className={
-                            'min-w-0 bg-surface-background outline-none ' +
-                            (!showPage ? 'hidden ' : '') +
-                            (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
-                            (workspace.split
-                                ? 'shrink-0 ' +
-                                  (workspace.preferences.side === 'left' ? 'order-0' : 'order-2')
-                                : 'flex-1')
-                        }
-                        style={workspace.split && available > 0 ? { width: pageWidth } : undefined}>
-                        {error ? (
-                            <div className="px-4 pt-4 sm:px-6 lg:px-8">
-                                <Alert
-                                    variant="destructive"
-                                    className="rounded-md border-state-failed/35 bg-state-failed/10">
-                                    <AlertTitle>{m.workspace_action_failed()}</AlertTitle>
-                                    <AlertDescription>{error}</AlertDescription>
-                                </Alert>
-                            </div>
-                        ) : null}
-                        <RecoveryNotice />
-                        {children}
-                    </div>
-                    {workspace.split && (
-                        <div ref={separator} className="order-1 flex">
-                            <AssistantSeparator
-                                frame={frame}
-                                available={available}
-                                width={pageWidth}
-                            />
-                        </div>
-                    )}
-                    {paneBeside && (
-                        <div ref={separator} className="flex">
-                            <AssistantPaneSeparator
-                                frame={frame}
-                                available={available}
-                                width={paneWidth}
-                            />
-                        </div>
-                    )}
-                    {workspace.visited && (workspace.enabled || workspace.sharedSelection) && (
-                        <div
-                            ref={conversation}
-                            id="assistant-conversation-pane"
-                            tabIndex={-1}
-                            hidden={!workspace.showConversation}
-                            className={
-                                'min-w-0 overflow-hidden outline-none ' +
-                                (!workspace.showConversation ? 'hidden ' : '') +
-                                (workspace.assistant
-                                    ? 'flex-1 ' +
-                                      (workspace.preferences.side === 'left'
-                                          ? 'order-2'
-                                          : 'order-0')
-                                    : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
-                            }
-                            style={paneBeside && available > 0 ? { width: paneWidth } : undefined}>
-                            <Suspense
-                                fallback={
-                                    <p className="p-4 text-sm" role="status">
-                                        {m.assistant_title()}
-                                    </p>
-                                }>
-                                {workspace.sharedSelection ||
-                                (workspace.sharedEnabled &&
-                                    workspace.newConversation &&
-                                    workspace.newScope.kind !== 'private') ? (
-                                    <SharedAssistantPanel
-                                        visible={workspace.showConversation}
-                                        projectId={isUserPreferences ? null : selectedProjectId}
-                                        controls={
-                                            <AssistantPaneControls
-                                                onCollapse={() => {
-                                                    paneFocus.current = 'collapse'
-                                                    workspace.togglePane()
-                                                }}
-                                            />
-                                        }
-                                    />
-                                ) : (
-                                    <AssistantConversation
-                                        visible={workspace.showConversation}
-                                        controls={
-                                            <AssistantPaneControls
-                                                onCollapse={() => {
-                                                    paneFocus.current = 'collapse'
-                                                    workspace.togglePane()
-                                                }}
-                                            />
-                                        }
-                                        projectId={isUserPreferences ? null : selectedProjectId}
-                                    />
-                                )}
-                            </Suspense>
-                        </div>
-                    )}
-                    {workspace.assistant &&
-                        !workspace.phonePage &&
-                        !workspace.enabled &&
-                        !workspace.sharedSelection && (
-                            <AssistantAvailability
-                                isAdmin={global.isInstanceAdmin}
-                                projectId={selectedProjectId}
-                                workspaceId={selectedWorkspaceId}
-                            />
-                        )}
-                </div>
-                {showLauncher && (
-                    <AssistantLauncher
-                        ref={launcher}
-                        onOpen={() => {
-                            if (workspace.mobile) {
-                                void workspace.showAssistant()
-                            } else {
-                                paneFocus.current = 'open'
-                                workspace.togglePane()
-                            }
-                        }}
+
+                <SidebarInset className="min-w-0 overflow-visible bg-surface-canvas">
+                    <DashboardHeader
+                        canCreateWorkspace={global.canCreateWorkspace}
+                        categories={global.categories}
+                        isUserPreferences={isUserPreferences}
+                        onCreateProject={onCreateProject}
+                        onCreateWorkspace={global.onCreateWorkspace}
+                        onProjectChange={onProjectChange}
+                        onProjectNameChange={onProjectNameChange}
+                        onProjectTimeZoneChange={global.onProjectTimeZoneChange}
+                        onWorkspaceChange={global.onWorkspaceChange}
+                        onWorkspaceNameChange={global.onWorkspaceNameChange}
+                        onSignOut={onSignOut}
+                        pending={pending}
+                        projectId={selectedProjectId}
+                        projectName={projectName}
+                        projectRole={projectRole}
+                        projectTimeZone={global.projectTimeZone}
+                        projects={shellProjects}
+                        session={session}
+                        workspaceId={selectedWorkspaceId}
+                        workspaceName={global.workspaceName}
+                        workspaces={global.workspaces}
                     />
-                )}
-            </SidebarInset>
-        </SidebarProvider>
+                    <div className="px-3 pb-2 md:hidden">
+                        <AssistantModeSwitch />
+                    </div>
+                    {workspace.phonePage && (
+                        <div className="bg-surface-background px-3 pt-2">
+                            <Button variant="ghost" size="sm" onClick={workspace.closeBeside}>
+                                {m.assistant_back_to_conversation()}
+                            </Button>
+                        </div>
+                    )}
+                    <div
+                        ref={frame}
+                        role={showPage ? undefined : 'main'}
+                        data-dashboard-panes="true"
+                        data-launcher-present={showLauncher || undefined}
+                        data-pane-side={workspace.split ? workspace.preferences.side : undefined}
+                        className={
+                            'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
+                            (workspace.boundedPage && !workspace.assistant
+                                ? 'bg-surface-canvas '
+                                : 'bg-surface-background ') +
+                            (workspace.showConversation
+                                ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
+                                : 'flex-1')
+                        }>
+                        <div
+                            key={pathname}
+                            ref={column}
+                            id="assistant-studio-page"
+                            tabIndex={-1}
+                            data-dashboard-scroll="true"
+                            hidden={!showPage}
+                            className={
+                                'min-w-0 bg-surface-background outline-none ' +
+                                (!showPage ? 'hidden ' : '') +
+                                (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
+                                (workspace.split
+                                    ? 'shrink-0 ' +
+                                      (workspace.preferences.side === 'left'
+                                          ? 'order-0'
+                                          : 'order-2')
+                                    : 'flex-1')
+                            }
+                            style={
+                                workspace.split && available > 0 ? { width: pageWidth } : undefined
+                            }>
+                            {error ? (
+                                <div className="px-4 pt-4 sm:px-6 lg:px-8">
+                                    <Alert
+                                        variant="destructive"
+                                        className="rounded-md border-state-failed/35 bg-state-failed/10">
+                                        <AlertTitle>{m.workspace_action_failed()}</AlertTitle>
+                                        <AlertDescription>{error}</AlertDescription>
+                                    </Alert>
+                                </div>
+                            ) : null}
+                            <RecoveryNotice />
+                            {children}
+                        </div>
+                        {workspace.split && (
+                            <div ref={separator} className="order-1 flex">
+                                <AssistantSeparator
+                                    frame={frame}
+                                    available={available}
+                                    width={pageWidth}
+                                />
+                            </div>
+                        )}
+                        {paneBeside && (
+                            <div ref={separator} className="flex">
+                                <AssistantPaneSeparator
+                                    frame={frame}
+                                    available={available}
+                                    width={paneWidth}
+                                />
+                            </div>
+                        )}
+                        {workspace.visited && (workspace.enabled || workspace.sharedSelection) && (
+                            <div
+                                ref={conversation}
+                                id="assistant-conversation-pane"
+                                tabIndex={-1}
+                                hidden={!workspace.showConversation}
+                                className={
+                                    'min-w-0 overflow-hidden outline-none ' +
+                                    (!workspace.showConversation ? 'hidden ' : '') +
+                                    (workspace.assistant
+                                        ? 'flex-1 ' +
+                                          (workspace.preferences.side === 'left'
+                                              ? 'order-2'
+                                              : 'order-0')
+                                        : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
+                                }
+                                style={
+                                    paneBeside && available > 0 ? { width: paneWidth } : undefined
+                                }>
+                                <Suspense
+                                    fallback={
+                                        <p className="p-4 text-sm" role="status">
+                                            {m.assistant_title()}
+                                        </p>
+                                    }>
+                                    {workspace.sharedSelection ||
+                                    (workspace.sharedEnabled &&
+                                        workspace.newConversation &&
+                                        workspace.newScope.kind !== 'private') ? (
+                                        <SharedAssistantPanel
+                                            visible={workspace.showConversation}
+                                            projectId={isUserPreferences ? null : selectedProjectId}
+                                            controls={
+                                                <AssistantPaneControls
+                                                    onCollapse={() => {
+                                                        paneFocus.current = 'collapse'
+                                                        workspace.togglePane()
+                                                    }}
+                                                />
+                                            }
+                                        />
+                                    ) : (
+                                        <AssistantConversation
+                                            visible={workspace.showConversation}
+                                            controls={
+                                                <AssistantPaneControls
+                                                    onCollapse={() => {
+                                                        paneFocus.current = 'collapse'
+                                                        workspace.togglePane()
+                                                    }}
+                                                />
+                                            }
+                                            projectId={isUserPreferences ? null : selectedProjectId}
+                                        />
+                                    )}
+                                </Suspense>
+                            </div>
+                        )}
+                        {workspace.assistant &&
+                            !workspace.phonePage &&
+                            !workspace.enabled &&
+                            !workspace.sharedSelection && (
+                                <AssistantAvailability
+                                    isAdmin={global.isInstanceAdmin}
+                                    projectId={selectedProjectId}
+                                    workspaceId={selectedWorkspaceId}
+                                />
+                            )}
+                    </div>
+                    {showLauncher && (
+                        <AssistantLauncher
+                            ref={launcher}
+                            onOpen={() => {
+                                if (workspace.mobile) {
+                                    void workspace.showAssistant()
+                                } else {
+                                    paneFocus.current = 'open'
+                                    workspace.togglePane()
+                                }
+                            }}
+                        />
+                    )}
+                </SidebarInset>
+            </SidebarProvider>
+        </AgentConnectProvider>
     )
 }

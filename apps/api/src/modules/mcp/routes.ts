@@ -1,8 +1,12 @@
 import type { PostdotAuth } from '@postdot/auth'
 import type { LabsFeatureId } from '@postdot/core'
+import type { ApiKeyUsageStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
-import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
+import {
+    createUserApiKeyAuthenticator,
+    type ApiKeyFirstUse,
+} from '../access/user-api-key-authentication'
 import {
     apiKeyHasCapability,
     canApiKeyAccessRequest,
@@ -23,6 +27,10 @@ export interface McpRoutesOptions {
     readonly labsEnabled?: (featureId: LabsFeatureId) => Promise<boolean>
     readonly allowedOrigins?: readonly string[]
     readonly serverVersion?: string
+    /** Records API key use for last-used reporting, as the REST path does. */
+    readonly usage?: ApiKeyUsageStore
+    /** Runs at a key's first authenticated call, for live connection confirmation. */
+    readonly onFirstUse?: (use: ApiKeyFirstUse) => void
 }
 
 /** The protocol endpoint is documented in the MCP guide, not as an API operation. */
@@ -38,7 +46,10 @@ function bearerToken(request: Request): string | null {
 
 /** Stateless Streamable HTTP MCP endpoint (ADR-096). Disabled deployments simply do not mount it. */
 export function createMcpRoutes(options: McpRoutesOptions) {
-    const authenticate = createUserApiKeyAuthenticator(options.auth)
+    const authenticate = createUserApiKeyAuthenticator(options.auth, {
+        usage: options.usage,
+        onFirstUse: options.onFirstUse,
+    })
     let tools: Promise<readonly McpTool[]> | undefined
     const loadTools = (origin: string) =>
         (tools ??= (async () => {
@@ -56,7 +67,10 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             if (origin !== null && !(options.allowedOrigins ?? []).includes(origin))
                 return problem(403, 'Origin not allowed')
             const token = bearerToken(request)
-            const key = token === null ? null : await authenticate(token)
+            const key =
+                token === null
+                    ? null
+                    : await authenticate(token, { userAgent: request.headers.get('user-agent') })
             if (token === null || key === null)
                 return problem(401, 'A valid Postdot API key is required', {
                     'www-authenticate': 'Bearer realm="Postdot MCP"',
@@ -119,6 +133,9 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                             method: tool.method,
                             headers: {
                                 authorization: `Bearer ${token}`,
+                                // The dispatched call authenticates again; carry the caller's
+                                // client so its recorded use names the same client.
+                                'user-agent': request.headers.get('user-agent') ?? 'API client',
                                 accept: 'application/json',
                                 ...(body === undefined
                                     ? {}
