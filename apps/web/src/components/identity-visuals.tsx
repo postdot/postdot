@@ -1,16 +1,13 @@
-import { Avatar as DiceBearAvatar, Style } from '@dicebear/core'
-import lorelei from '@dicebear/styles/lorelei.json' with { type: 'json' }
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
 import { PenNewSquareIcon } from '@solar-icons/react/linear/pen-new-square'
-import { useMemo, type HTMLAttributes } from 'react'
+import { useEffect, useState, type HTMLAttributes } from 'react'
 
+import { createDiceBearImage } from '@/components/dicebear-avatar'
 import type { Channel } from '@/lib/api'
 import { useChannelVariant, useChannelImage } from '@/lib/channel-identity-context'
 import { channelIcons } from '@/providers/identity-logos'
-
-const userStyle = new Style(lorelei)
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>
 type ChannelAvatarSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -116,14 +113,35 @@ export function UserAvatar({
     readonly seed?: string
     readonly size?: 'sm' | 'default' | 'lg'
 }) {
-    const generatedImage = useMemo(() => createDiceBearImage(userStyle, seed), [seed])
+    const [generatedImage, setGeneratedImage] = useState<string | undefined>(undefined)
+    const needsGenerated = !imageUrl?.trim()
+    useEffect(() => {
+        if (!needsGenerated) return
+        let live = true
+        void createDiceBearImage(seed).then(image => {
+            if (live) setGeneratedImage(image)
+        })
+
+        return () => {
+            live = false
+        }
+    }, [needsGenerated, seed])
     const initial = name.trim().charAt(0).toUpperCase() || 'H'
+    const shownImage = imageUrl?.trim() || generatedImage
 
     return (
         <Avatar size={size}>
-            <AvatarImage alt="" src={imageUrl?.trim() || generatedImage} />
+            {shownImage ? <AvatarImage alt="" src={shownImage} /> : null}
             <AvatarFallback>
-                <img alt="" className="size-full object-cover" src={generatedImage} />
+                {generatedImage ? (
+                    <img alt="" className="size-full object-cover" src={generatedImage} />
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className="flex size-full items-center justify-center font-semibold">
+                        {initial}
+                    </span>
+                )}
                 <span className="sr-only">{initial}</span>
             </AvatarFallback>
         </Avatar>
@@ -196,15 +214,6 @@ function getChannelIcon(profileId: string) {
     return Object.hasOwn(channelIcons, profileId)
         ? channelIcons[profileId as keyof typeof channelIcons]
         : undefined
-}
-
-function createDiceBearImage(style: Style, seed: string) {
-    return new DiceBearAvatar(style, {
-        backgroundColor: ['b6e3f4', 'c0aede', 'ffd5dc', 'ffdfbf', 'd1f4dc'],
-        borderRadius: 22,
-        seed,
-        size: 128,
-    }).toDataUri()
 }
 
 const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
