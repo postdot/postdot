@@ -1349,6 +1349,7 @@
     "api_keys_last_used": "Ultimo utilizzo il {date}",
     "api_keys_origin_quick_start": "Chiave di avvio rapido",
     "agent_connect_title": "Collega il tuo agente",
+    "agent_connect_title_short": "Collega un agente",
     "agent_connect_description": "Dai al tuo assistente accesso a Postdot in circa un minuto. Crei una chiave fatta per lui, incolli istruzioni pronte e vedi il momento in cui si collega.",
     "agent_connect_pick_agent": "Scegli il tuo agente",
     "agent_connect_allow_publishing": "Avanzate: consenti la pubblicazione per te",

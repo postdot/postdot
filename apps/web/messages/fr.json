@@ -1349,6 +1349,7 @@
     "api_keys_last_used": "Dernière utilisation le {date}",
     "api_keys_origin_quick_start": "Clé de démarrage rapide",
     "agent_connect_title": "Connectez votre assistant",
+    "agent_connect_title_short": "Connecter l’assistant",
     "agent_connect_description": "Donnez accès à Postdot à votre assistant en une minute environ. Vous créez une clé faite pour lui, vous collez des instructions prêtes à l’emploi, et vous voyez le moment où il se connecte.",
     "agent_connect_pick_agent": "Choisissez votre assistant",
     "agent_connect_allow_publishing": "Avancé : laissez-le publier pour vous",

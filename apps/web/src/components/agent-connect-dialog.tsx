@@ -11,19 +11,15 @@ import {
 import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
-import { BotIcon } from '@solar-icons/react/linear/bot'
-import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
-import { CodeIcon } from '@solar-icons/react/linear/code'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
-import { LinkIcon } from '@solar-icons/react/linear/link'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { AgentMark } from '@/components/agent-marks'
 import {
     agentDisplayName,
     agentIds,
@@ -39,19 +35,6 @@ import * as m from '@/paraglide/messages.js'
 
 const guideUrl = 'https://postdot.app/docs/connect-your-agent'
 const draftCapabilities: UserApiKeyCapability[] = ['project:read', 'publication:manage']
-
-const agentIcons: Record<
-    AgentId,
-    ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
-> = {
-    'claude-code': CodeIcon,
-    codex: CodeIcon,
-    chatgpt: ChatRoundIcon,
-    claude: ChatRoundIcon,
-    grok: BotIcon,
-    n8n: LinkIcon,
-    other: Widget2Icon,
-}
 
 function StepIndicator({ connected, step }: { readonly connected: boolean; readonly step: Step }) {
     useLanguage()
@@ -326,7 +309,6 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                             role="radiogroup"
                             aria-label={m.agent_connect_pick_agent()}>
                             {agentIds.map(candidate => {
-                                const Icon = agentIcons[candidate]
                                 const selected = agent === candidate
                                 return (
                                     <button
@@ -340,7 +322,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                                 ? 'bg-secondary font-medium'
                                                 : 'bg-surface-control hover:bg-muted'
                                         }`}>
-                                        <Icon aria-hidden="true" className="size-4 shrink-0" />
+                                        <AgentMark agent={candidate} className="size-5" />
                                         <span className="min-w-0 truncate">
                                             {agentDisplayName(candidate)}
                                         </span>
@@ -367,15 +349,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                     ref={stepHeadingRef}
                                     tabIndex={-1}
                                     className="flex min-w-0 items-center gap-2 text-sm font-medium outline-none">
-                                    {(() => {
-                                        const AgentIcon = agentIcons[agent]
-                                        return (
-                                            <AgentIcon
-                                                aria-hidden="true"
-                                                className="size-5 shrink-0"
-                                            />
-                                        )
-                                    })()}
+                                    <AgentMark agent={agent} className="size-6" />
                                     <span className="truncate">{agentDisplayName(agent)}</span>
                                 </h3>
                                 <Button

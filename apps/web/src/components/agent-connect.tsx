@@ -1,7 +1,7 @@
 import { useSidebar } from '@postdot/ui/components/sidebar'
 import { toast } from '@postdot/ui/components/toast'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { BotIcon } from '@solar-icons/react/linear/bot'
-import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import {
     createContext,
@@ -14,6 +14,7 @@ import {
     type ReactNode,
 } from 'react'
 
+import { AgentMark } from '@/components/agent-marks'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -121,13 +122,20 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
     )
 }
 
+const pillAgents = ['claude-code', 'codex', 'grok', 'n8n'] as const
+
 /**
  * The entry pill in the sidebar footer. It lives in the layout flow rather
- * than floating over content, so it never covers a navigation target. In the
- * icon-collapsed sidebar it hides; the account menu and Settings stay open.
+ * than floating over content, so it never covers a navigation target. One
+ * calm line: overlapping agent marks, then the label. The dismiss control
+ * rests invisible over the pill's end and appears on hover or keyboard
+ * focus; it stays in the tab order either way. When the sidebar is too
+ * narrow for the full label, a short one stands in instead of wrapping.
+ * In the icon-collapsed sidebar a single icon button with a tooltip
+ * stands in, so the entry point never disappears.
  */
 export function AgentConnectPill() {
-    useLanguage()
+    const { locale } = useLanguage()
     const { dismissPill, dialogOpen, openAgentConnect, pillDismissed } = useAgentConnect()
     const { setOpenMobile } = useSidebar()
     if (pillDismissed !== false || dialogOpen) return null
@@ -137,31 +145,66 @@ export function AgentConnectPill() {
         setOpenMobile(false)
         openAgentConnect()
     }
+    // Long titles never fit the 15rem sidebar, so they use the short label
+    // until the mobile drawer (18rem) gives the full one room.
+    const longTitle = locale === 'de' || locale === 'fr'
+    // The full label fits the mobile drawer (18rem) but not the 15rem
+    // sidebar beside the marks and the dismiss slot, so the short label
+    // stands in there rather than truncating.
+    const fullLabelClass = longTitle ? 'hidden @min-[17rem]:inline' : 'hidden @min-[15.5rem]:inline'
+    const shortLabelClass = longTitle
+        ? 'inline @min-[17rem]:hidden'
+        : 'inline @min-[15.5rem]:hidden'
     return (
-        <div
-            data-agent-connect-pill="true"
-            className="flex w-full items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-2.5 group-data-[collapsible=icon]:hidden">
-            <button
-                type="button"
-                onClick={openFromPill}
-                className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full pr-1 text-sm font-medium transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transform-none motion-reduce:transition-none">
-                <BotIcon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1 text-left leading-tight">
-                    {m.agent_connect_title()}
-                </span>
-                <span
-                    aria-hidden="true"
-                    className="flex shrink-0 items-center text-muted-foreground">
-                    <ChatRoundIcon className="size-3.5" />
-                </span>
-            </button>
-            <button
-                type="button"
-                aria-label={m.agent_connect_dismiss()}
-                onClick={dismissPill}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-                <CloseIcon aria-hidden="true" className="size-4" />
-            </button>
-        </div>
+        <>
+            <div
+                data-agent-connect-pill="true"
+                className="@container group relative flex w-full items-center rounded-full bg-secondary transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none group-data-[collapsible=icon]:hidden">
+                <button
+                    type="button"
+                    aria-label={m.agent_connect_title()}
+                    onClick={openFromPill}
+                    className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <span aria-hidden="true" className="flex shrink-0 items-center">
+                        {pillAgents.map((agent, index) => (
+                            <AgentMark
+                                key={agent}
+                                agent={agent}
+                                className={`size-[18px] rounded-full ring-1 ring-secondary ${
+                                    index > 0 ? '-ms-1.5' : ''
+                                }`}
+                            />
+                        ))}
+                    </span>
+                    <span className={`min-w-0 truncate text-left leading-none ${fullLabelClass}`}>
+                        {m.agent_connect_title()}
+                    </span>
+                    <span className={`min-w-0 truncate text-left leading-none ${shortLabelClass}`}>
+                        {m.agent_connect_title_short()}
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    aria-label={m.agent_connect_dismiss()}
+                    onClick={dismissPill}
+                    className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 group-hover:opacity-100">
+                    <CloseIcon aria-hidden="true" className="size-3.5" />
+                </button>
+            </div>
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <button
+                            type="button"
+                            aria-label={m.agent_connect_title()}
+                            onClick={openFromPill}
+                            className="mx-auto hidden size-9 items-center justify-center rounded-full bg-secondary text-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 group-data-[collapsible=icon]:flex motion-reduce:transform-none motion-reduce:transition-none">
+                            <BotIcon aria-hidden="true" className="size-5" />
+                        </button>
+                    }
+                />
+                <TooltipContent side="right">{m.agent_connect_title()}</TooltipContent>
+            </Tooltip>
+        </>
     )
 }
