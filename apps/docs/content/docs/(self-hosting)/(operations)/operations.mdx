@@ -351,6 +351,9 @@ this does not repair unsupported media or reclaim a runtime lock automatically.
 Read the target release's migration and upgrade evidence in
 [release records](/docs/releases), take a fresh backup and retain the previous
 image/configuration. Image rollback alone does not reverse schema migrations.
+After migration 0045, starting an older binary against the upgraded database
+is not supported: the migration's triggers stay in place. To go back, restore
+the backup you took before the upgrade and start the older image with it.
 No built-in periodic backup, off-machine replication or point-in-time recovery
 service is implied by these maintenance commands.
 
