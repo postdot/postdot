@@ -10,6 +10,157 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.4.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.4.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.4.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.4.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+### Upgrade from 0.3.0
+
+Back up the database and media and preserve your deployment secrets before you
+upgrade. This release applies migrations 0043 through 0049 on start:
+
+- 0043 adds the Assistant browser profile lifecycle table.
+- 0044 adds the browser autonomy mode and allowed domains to channel
+  instructions.
+- 0045 adds the shared Assistant conversation tables and installs database
+  triggers that keep shared conversations consistent when people, projects
+  and channels are deleted or detached.
+- 0046 adds shared conversation turns, messages and effect receipts.
+- 0047 adds durable lifecycle states to scheduled browser runs. On SQLite it
+  rebuilds the due-runs table with its data and indexes. Runs written by
+  0.3.0 become uncertain: they wait for a person instead of publishing again.
+- 0048 adds shared conversation approvals and links project guidelines to
+  the conversation that produced them.
+- 0049 adds shared conversation search rows, mentions and inbox notices.
+
+Migrations 0043, 0044, 0045, 0046, 0048 and 0049 only add tables, columns,
+indexes and triggers. Migration 0047 copies the due-runs table into its new
+shape on SQLite and adds columns on PostgreSQL.
+
+Take a backup first, and do not roll back to an older binary after you
+upgrade: migration 0045 installs triggers, so an older binary must not run
+against the upgraded database. To go back, restore your pre-upgrade backup
+with the 0.3.0 image. After upgrading, check any scheduled browser runs that
+wait for attention, and review the site before you try them again.
+
+Native checks on Linux AMD64 and ARM64 upgrade a 0.3.0 data set and restore
+its pre-upgrade backup with the 0.3.0 executable.
+
+The API, MCP and CLI only gain operations and options in this release. The
+channel Assistant instruction gains `--autonomy-mode` and `--allowed-domain`
+in the CLI and the matching MCP tool arguments. API keys gain the
+`conversation:write`, `conversation:manage` and `conversation:approve`
+capabilities. If you pin the CLI, `npm install -g @postdot/cli@0.3.0` replaces
+`0.2.0`. In n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release
+changes no n8n nodes.
+
+### Labs
+
+Labs are runtime switches for features we are still shaping. They are all off
+by default. An installation administrator turns them on or off in
+**Settings > General > Labs**, through the API, MCP or `postdot settings
+labs`, without redeploying. This release completes two Labs features.
+
+#### Assistant browser
+
+The Assistant can publish to a site without an API, such as your blog, in a
+browser session you sign in to yourself. It needs the optional
+`postdot-browser` Compose service, or the Kubernetes deployment example in
+the [installation guide](/docs/installation). Hosts on Ubuntu 24.04 or later
+need the shipped AppArmor profile, or the explicit
+`POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` opt-out, which turns off Chromium's
+own sandbox.
+
+- **Take control with a live view.** One person holds the browser at a time.
+  Others watch, and the holder returns control when the editor is ready.
+- **Choose how much the run may do alone.** **Confirm before publishing**
+  (the default) pauses for approval before the final submit. It also pauses
+  on a submit-button click, an Enter press that would send a form, and the
+  usual post shortcuts, such as Ctrl+Enter in a comment box. Filling in
+  fields never pauses. Confirm mode cannot catch every page: a site that
+  publishes from a script on an ordinary element can act without a form
+  submit ever showing. **Publish autonomously** submits without pausing and
+  can restrict navigation, uploads and submission to the hostnames you list
+  as allowed domains. Use it only on sites you trust.
+- **Verified publication addresses.** Postdot checks the recorded address
+  against the pages the run reached, the channel's allowed domains and its
+  website domain, so a run cannot quietly record the wrong page.
+- **Safe recovery after a crash.** A scheduled run that stopped before its
+  turn began is picked up again, up to three attempts. Once a turn has
+  begun, a restart never retries it, because the site may already have
+  received the submit. Such a run waits for a person in the queue instead of
+  publishing twice.
+- **Profiles and keys.** Browser profiles have a managed lifecycle, and the
+  sidecar control key can be rotated.
+- **Readiness in Labs.** **Settings > General > Labs** reports whether the
+  browser service is connected, so an administrator can confirm setup without
+  opening a session.
+
+#### Shared Assistant conversations
+
+People in your projects can share one Assistant conversation instead of
+keeping separate private ones. An administrator turns on **Shared Assistant
+conversations** in Labs.
+
+- **Scopes you choose, and can change.** A conversation starts private, for
+  one project, for one channel or across several projects. You can change
+  the scope later: a change only adds requirements, and readers must still
+  meet every earlier one.
+- **Messages name their author.** Each answer appears below the message it
+  answers, and approvals wait for the turn's author.
+- **Project memory with provenance.** When any collaborator gives the
+  Assistant a durable rule, in any language, the Assistant can record it in
+  the project's guidelines. The entry shows who added it, who changed it
+  last and the conversation it came from, and a project manager can undo it
+  there.
+- **Search, mentions and inbox.** Shared conversations have their own
+  search, people mentions open the exact message, and mentioned people get
+  an in-app notice.
+- **The same in every client.** Studio, the API, MCP and the CLI (`postdot
+assistant conversation`) drive one contract behind the same Labs switch,
+  scope and capability checks. API keys can use it with the new
+  `conversation:*` capabilities.
+
+Assistant web search from 0.3.0 is unchanged.
+
+### Fixes
+
+- The database layer refuses late operations bound to a transaction that has
+  already ended, on SQLite and PostgreSQL, instead of silently writing them
+  outside the transaction (#227).
+- The `edge` image builds again with immutable `edge-<sha>` build identities,
+  and release qualification accepts a CLI version that npm does not serve yet
+  by qualifying the local tarball against the published image (#223).
+- Confirm mode no longer misses browser publishes that bypass a form submit
+  on the sites the Assistant visited, and gated browser runs name their
+  targets in the approval card (#237).
+- Browser profile lifecycle, key rotation, cancellation and upload bounds
+  were hardened before the browser opened to scheduled runs (#224, #228).
+
+### Other changes
+
+- The image keeps Bun 1.4.5 and FFmpeg 9.1, with refreshed dependencies. It
+  still uses hybrid post-quantum key exchange (`X25519MLKEM768`) when a server
+  offers it, and classical key exchange otherwise.
+- This release ships with `@postdot/cli` `0.3.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized
+  input can exhaust memory. Only an authenticated client or a Bluesky server you connect can
+  send one. The fix waits for the Bluesky libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+
 ## 0.3.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.3.0)

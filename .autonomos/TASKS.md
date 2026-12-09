@@ -5,16 +5,13 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[AI-832]** Add the Studio shared Assistant experience (SPEC-021 Step 5) `Priority: 🟠` `Complexity: XL`
-  [Worklog](worklogs/2026-12-07-AI-832.md)
+- [/] **[RELEASE-998]** Publish Postdot 0.4.0 `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-09-RELEASE-998.md)
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
 - [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-06-RELEASE-996.md)
-
-- [x] **[DEPS-997]** Refresh the dependency baseline for 0.4.0 `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-09-DEPS-997.md)
 
 ## Current direction
 
