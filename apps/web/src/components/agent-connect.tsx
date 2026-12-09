@@ -24,23 +24,35 @@ const AgentConnectDialog = lazy(() =>
 
 interface AgentConnectContextValue {
     readonly openAgentConnect: () => void
+    readonly dismissPill: () => void
+    /** Null while the server answer is still in flight. */
+    readonly pillDismissed: boolean | null
+    readonly dialogOpen: boolean
 }
 
 const AgentConnectContext = createContext<AgentConnectContextValue | null>(null)
 
 /**
  * Opens the agent connection dialog from the pill, the account menu and
- * Settings. Outside the provider (isolated renders) opening is a no-op.
+ * Settings. Outside the provider (isolated renders) opening is a no-op and
+ * the pill stays hidden.
  */
 export function useAgentConnect(): AgentConnectContextValue {
-    return useContext(AgentConnectContext) ?? { openAgentConnect: () => {} }
+    return (
+        useContext(AgentConnectContext) ?? {
+            openAgentConnect: () => {},
+            dismissPill: () => {},
+            pillDismissed: true,
+            dialogOpen: false,
+        }
+    )
 }
 
 /**
- * Hosts the "Connect your agent" pill and its lazy dialog. The dismissal is
- * remembered per user on the server, so hiding the pill on one device hides
- * it on every device. The dialog chunk loads only on first open, which keeps
- * the anonymous script budget untouched.
+ * Hosts the lazy dialog and the dismissal state the sidebar pill reads. The
+ * dismissal is remembered per user on the server, so hiding the pill on one
+ * device hides it on every device. The dialog chunk loads only on first
+ * open, which keeps the anonymous script budget untouched.
  */
 export function AgentConnectProvider({ children }: { readonly children: ReactNode }) {
     useLanguage()
@@ -88,34 +100,14 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
     }, [])
 
     return (
-        <AgentConnectContext.Provider value={{ openAgentConnect }}>
+        <AgentConnectContext.Provider
+            value={{
+                openAgentConnect,
+                dismissPill: dismiss,
+                pillDismissed: dismissed,
+                dialogOpen: open,
+            }}>
             {children}
-            {dismissed === false && !open ? (
-                <div
-                    data-agent-connect-pill="true"
-                    className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-30 flex items-center gap-1 rounded-full bg-surface-raised py-1 pr-1 pl-3 shadow-overlay">
-                    <button
-                        type="button"
-                        onClick={openAgentConnect}
-                        className="flex min-h-9 items-center gap-2 rounded-full pr-1 text-sm font-medium transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transform-none motion-reduce:transition-none">
-                        <BotIcon aria-hidden="true" className="size-4 shrink-0" />
-                        {m.agent_connect_title()}
-                        <span
-                            aria-hidden="true"
-                            className="flex items-center gap-0.5 text-muted-foreground">
-                            <ChatRoundIcon className="size-3.5" />
-                            <CodeIcon className="size-3.5" />
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label={m.agent_connect_dismiss()}
-                        onClick={dismiss}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-                        <CloseIcon aria-hidden="true" className="size-4" />
-                    </button>
-                </div>
-            ) : null}
             {hasOpened ? (
                 <Suspense fallback={null}>
                     <AgentConnectDialog
@@ -126,5 +118,42 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
                 </Suspense>
             ) : null}
         </AgentConnectContext.Provider>
+    )
+}
+
+/**
+ * The entry pill in the sidebar footer. It lives in the layout flow rather
+ * than floating over content, so it never covers a navigation target. In the
+ * icon-collapsed sidebar it hides; the account menu and Settings stay open.
+ */
+export function AgentConnectPill() {
+    useLanguage()
+    const { dismissPill, dialogOpen, openAgentConnect, pillDismissed } = useAgentConnect()
+    if (pillDismissed !== false || dialogOpen) return null
+    return (
+        <div
+            data-agent-connect-pill="true"
+            className="flex w-full items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 group-data-[collapsible=icon]:hidden">
+            <button
+                type="button"
+                onClick={openAgentConnect}
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-full pr-1 text-sm font-medium transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transform-none motion-reduce:transition-none">
+                <BotIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="truncate">{m.agent_connect_title()}</span>
+                <span
+                    aria-hidden="true"
+                    className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
+                    <ChatRoundIcon className="size-3.5" />
+                    <CodeIcon className="size-3.5" />
+                </span>
+            </button>
+            <button
+                type="button"
+                aria-label={m.agent_connect_dismiss()}
+                onClick={dismissPill}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                <CloseIcon aria-hidden="true" className="size-4" />
+            </button>
+        </div>
     )
 }

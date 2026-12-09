@@ -33,6 +33,7 @@ import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { AgentConnectPill } from '@/components/agent-connect'
 import { AssistantHistory } from '@/components/assistant-history'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import {
@@ -529,6 +530,7 @@ export function DashboardSidebar({
                 <SidebarFooter
                     hidden={assistant && !phonePage}
                     className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
+                    <AgentConnectPill />
                     <SidebarMenu>
                         <WorkspaceMenuItem
                             destination="preferences"
