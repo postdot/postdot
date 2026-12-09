@@ -748,58 +748,54 @@ export function NewPublicationPage({
                     />
                 </div>
             ) : null}
-            {restoredNotice ? (
+            {restoredNotice || scheduleMovedNotice ? (
                 <div
                     className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
                     data-new-publication-restored="true"
                     role="status">
-                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                        <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
-                        {m.publication_new_recovery_restored()}
-                    </span>
+                    {restoredNotice ? (
+                        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                            <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
+                            {m.publication_new_recovery_restored()}
+                        </span>
+                    ) : null}
                     <span className="flex items-center gap-1">
-                        <Button
-                            disabled={discardingRecovery}
-                            onClick={() => void startOver()}
-                            size="sm"
-                            type="button"
-                            variant="ghost">
-                            {discardingRecovery
-                                ? m.common_loading()
-                                : m.publication_new_recovery_start_over()}
-                        </Button>
+                        {restoredNotice ? (
+                            <Button
+                                disabled={discardingRecovery}
+                                onClick={() => void startOver()}
+                                size="sm"
+                                type="button"
+                                variant="ghost">
+                                {discardingRecovery
+                                    ? m.common_loading()
+                                    : m.publication_new_recovery_start_over()}
+                            </Button>
+                        ) : null}
                         {/* Text actions only: no lone icon beside a text button (pattern 8). */}
                         <Button
-                            onClick={() => setRestoredNotice(false)}
+                            onClick={() => {
+                                setRestoredNotice(false)
+                                setScheduleMovedNotice(false)
+                            }}
                             size="sm"
                             type="button"
                             variant="ghost">
                             {m.common_dismiss()}
                         </Button>
                     </span>
+                    {scheduleMovedNotice ? (
+                        <span
+                            className="w-full text-muted-foreground"
+                            data-new-publication-schedule-moved="true">
+                            {m.publication_new_schedule_moved()}
+                        </span>
+                    ) : null}
                     {error || autosaveError ? (
                         <p role="alert" className="w-full break-words text-sm text-state-failed">
                             {error ?? autosaveError}
                         </p>
                     ) : null}
-                </div>
-            ) : null}
-            {scheduleMovedNotice ? (
-                <div
-                    className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-raised px-3 py-2 text-sm"
-                    data-new-publication-schedule-moved="true"
-                    role="status">
-                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                        <FileTextIcon aria-hidden="true" className="size-4 shrink-0" />
-                        {m.publication_new_schedule_moved()}
-                    </span>
-                    <Button
-                        onClick={() => setScheduleMovedNotice(false)}
-                        size="sm"
-                        type="button"
-                        variant="ghost">
-                        {m.common_dismiss()}
-                    </Button>
                 </div>
             ) : null}
             {autosaveState === 'account' || autosaveState === 'session' ? (

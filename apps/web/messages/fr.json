@@ -2682,7 +2682,7 @@
     "auth_invalid_credentials": "E-mail ou mot de passe incorrect.",
     "channel_new_ellipsis": "Nouveau canal…",
     "publication_new_recovery_restored": "Votre brouillon a été restauré.",
-    "publication_new_schedule_moved": "Nous avons déplacé l’heure au prochain créneau libre, car l’heure enregistrée est déjà passée.",
+    "publication_new_schedule_moved": "Nous avons déplacé l’heure à la prochaine heure disponible, car l’heure enregistrée est déjà passée.",
     "publication_new_recovery_start_over": "Recommencer",
     "channel_platform_setup_missing": "Cette plateforme n’est pas encore configurée sur cette installation. Le canal ne pourra pas se connecter avant.",
     "common_undo": "Annuler",
