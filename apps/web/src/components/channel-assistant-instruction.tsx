@@ -236,7 +236,7 @@ function InstructionForm({
                                     'flex items-start gap-3 rounded-sm px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
                                     selected
                                         ? 'bg-surface-selected text-foreground ring-1 ring-inset ring-border'
-                                        : 'bg-surface-recessed/70 text-foreground/85 hover:bg-surface-hover/60',
+                                        : 'bg-surface-inset/70 text-foreground/85 hover:bg-surface-hover/60',
                                 ].join(' ')}>
                                 <Icon
                                     className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -260,7 +260,7 @@ function InstructionForm({
                 </div>
             </div>
             {autonomyMode === 'autonomous' ? (
-                <div className="grid gap-2 rounded-sm bg-surface-recessed/60 p-3">
+                <div className="grid gap-2 rounded-sm bg-surface-inset/60 p-3">
                     <div className="flex items-center gap-2">
                         <GlobalIcon
                             className="size-4 shrink-0 text-muted-foreground"

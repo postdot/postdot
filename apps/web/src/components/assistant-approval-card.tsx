@@ -163,11 +163,37 @@ export function ApprovalCard({
                     <p>
                         <bdi>{snapshot.browserSubmit.summary}</bdi>
                     </p>
+                    {snapshot.browserSubmit.targetKind || snapshot.browserSubmit.targetLabel ? (
+                        <p className="text-muted-foreground">
+                            {snapshot.browserSubmit.targetKind === 'submit-button'
+                                ? m.assistant_browser_target_submit_button()
+                                : snapshot.browserSubmit.targetKind === 'submit-input'
+                                  ? m.assistant_browser_target_submit_input()
+                                  : snapshot.browserSubmit.targetKind === 'enter-in-form'
+                                    ? m.assistant_browser_target_enter_form()
+                                    : snapshot.browserSubmit.targetKind === 'post-shortcut'
+                                      ? m.assistant_browser_target_post_shortcut()
+                                      : ''}{' '}
+                            {snapshot.browserSubmit.targetKind && snapshot.browserSubmit.targetLabel
+                                ? '· '
+                                : ''}
+                            {snapshot.browserSubmit.targetLabel ? (
+                                <bdi>{snapshot.browserSubmit.targetLabel}</bdi>
+                            ) : null}
+                        </p>
+                    ) : null}
                     <p className="text-muted-foreground">
                         {m.assistant_approval_browser_session()}
                         {' · '}
                         <bdi>{snapshot.browserSubmit.profile}</bdi>
                     </p>
+                    {(snapshot.browserSubmit.origin ?? snapshot.url) ? (
+                        <p className="text-muted-foreground">
+                            {m.assistant_approval_browser_origin()}
+                            {' · '}
+                            <bdi>{snapshot.browserSubmit.origin ?? snapshot.url}</bdi>
+                        </p>
+                    ) : null}
                 </div>
             ) : null}
             {snapshot?.crossProject ? (

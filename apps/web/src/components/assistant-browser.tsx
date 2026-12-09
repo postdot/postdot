@@ -406,7 +406,7 @@ function BrowserViewport({
 
     return (
         <div className="grid min-w-0 gap-3">
-            {/* Control status strip: surface-led, no structural border */}
+            {/* Control status strip: raised surface with a 1px border */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface-raised px-3 py-2.5">
                 <div className="flex min-w-0 items-start gap-2.5" role="status" aria-live="polite">
                     <span className="mt-0.5 text-muted-foreground">{statusIcon}</span>
