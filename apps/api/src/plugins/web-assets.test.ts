@@ -156,6 +156,27 @@ describe('Postdot web assets', () => {
         })
     })
 
+    it('serves a build without an assets directory', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-web-assets-'))
+        try {
+            await writeFile(
+                join(directory, 'index.html'),
+                '<!doctype html><html><head><title>Postdot fixture</title></head></html>'
+            )
+            await writeFile(join(directory, 'studio-build.json'), '{"version":"fixture"}')
+            const app = await createWebAssets(directory)
+
+            const document = await app.handle(new Request('http://localhost/'))
+            expect(document.status).toBe(200)
+            expect(await document.text()).toContain('<title>Postdot fixture</title>')
+
+            const buildInfo = await app.handle(new Request('http://localhost/studio-build.json'))
+            expect(buildInfo.status).toBe(200)
+        } finally {
+            await rm(directory, { force: true, recursive: true })
+        }
+    })
+
     it('fails fast when the web build is missing', async () => {
         const directory = await mkdtemp(join(tmpdir(), 'postdot-web-assets-'))
 
