@@ -32,6 +32,6 @@ if (release) await cp(`${release}/studio-release.json`, `${output}/studio-releas
 await writeFile(`${output}/robots.txt`, 'User-agent: *\nDisallow: /\n')
 await writeFile(
     `${output}/_headers`,
-    '/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
+    "/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()\n  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'\n"
 )
 console.info(`Packaged the matching Studio and distribution notices at ${output}`)

@@ -134,6 +134,19 @@ describe('Postdot web assets', () => {
             const dashboard = await app.handle(new Request('http://localhost/dashboard'))
             expect(dashboard.status).toBe(200)
             expect(await dashboard.text()).toContain('<title>Postdot fixture</title>')
+
+            for (const path of ['/', '/dashboard', '/assets/app.js', '/studio-build.json']) {
+                const response = await app.handle(new Request(`http://localhost${path}`))
+                expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+                expect(response.headers.get('x-frame-options')).toBe('DENY')
+                expect(response.headers.get('referrer-policy')).toBe(
+                    'strict-origin-when-cross-origin'
+                )
+                expect(response.headers.get('permissions-policy')).toContain('microphone=(self)')
+                expect(response.headers.get('permissions-policy')).toContain('camera=(self)')
+            }
+            const asset = await app.handle(new Request('http://localhost/assets/app.js'))
+            expect(asset.headers.get('cache-control')).toBe('immutable, max-age=31536000')
         })
     })
 
@@ -148,7 +161,7 @@ describe('Postdot web assets', () => {
             )
 
             const asset = await app.handle(new Request('http://localhost/assets/app.js'))
-            expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000')
+            expect(asset.headers.get('cache-control')).toBe('immutable, max-age=31536000')
 
             const buildInfo = await app.handle(new Request('http://localhost/studio-build.json'))
             expect(buildInfo.status).toBe(200)
