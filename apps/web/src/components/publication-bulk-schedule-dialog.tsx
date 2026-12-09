@@ -48,11 +48,11 @@ export function PublicationBulkScheduleDialog({
             return
         }
         if (typeof parsed !== 'number') {
-            setScheduleError(dateTimeLocalErrorMessage(parsed))
+            setScheduleError(dateTimeLocalErrorMessage(parsed, { timeZone }))
             return
         }
         if (parsed < Date.now()) {
-            setScheduleError(dateTimeLocalErrorMessage('past'))
+            setScheduleError(dateTimeLocalErrorMessage('past', { timeZone }))
             return
         }
 

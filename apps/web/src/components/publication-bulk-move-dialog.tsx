@@ -155,7 +155,7 @@ export function PublicationBulkMoveDialog({
                     </div>
                     {typeof error === 'string' ? (
                         <p role="alert" className="text-sm text-destructive">
-                            {dateTimeLocalErrorMessage(error)}
+                            {dateTimeLocalErrorMessage(error, { timeZone })}
                         </p>
                     ) : null}
                     {valid ? (

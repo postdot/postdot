@@ -1,4 +1,4 @@
-import { toDateTimeLocal } from '@/lib/date-time'
+import { parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
 
 export type DeliveryMode = 'manual' | 'automatic'
 
@@ -13,6 +13,11 @@ export interface PublicationTargetDraft {
     readonly scheduledAt: string
 }
 
+/** A round hour at least one hour ahead: never past, easy to read (ADR-103 §6). */
+export function nextScheduleSlot(timeZone = 'UTC', now = Date.now()): string {
+    return toDateTimeLocal(Math.ceil((now + 3_600_000) / 3_600_000) * 3_600_000, timeZone)
+}
+
 export function createPublicationTarget(
     channelId = '',
     timeZone = 'UTC',
@@ -23,10 +28,38 @@ export function createPublicationTarget(
         channelId,
         content: '',
         deliveryMode: 'manual',
-        scheduledAt:
-            calendarDateTimeLocal(calendarDate) ??
-            // A round hour at least one hour ahead: never past, easy to read (ADR-103 §6).
-            toDateTimeLocal(Math.ceil((Date.now() + 3_600_000) / 3_600_000) * 3_600_000, timeZone),
+        scheduledAt: calendarDateTimeLocal(calendarDate) ?? nextScheduleSlot(timeZone),
+    }
+}
+
+/**
+ * Recovery restores a saved slot verbatim, so a draft written yesterday can carry a time that
+ * has passed (ADR-103 §6). Move each past slot to the next valid one and say so; slots that
+ * are still ahead, empty and unparsable values stay untouched.
+ */
+export function movePastScheduledSlots<T extends { readonly scheduledAt: string }>(
+    targets: readonly T[],
+    defaultScheduledAt: string,
+    timeZone: string,
+    now = Date.now()
+): { readonly targets: T[]; readonly defaultScheduledAt: string; readonly moved: boolean } {
+    const slot = nextScheduleSlot(timeZone, now)
+    const isPast = (value: string) => {
+        const parsed = parseDateTimeLocal(value, timeZone)
+        return typeof parsed === 'number' && parsed < now
+    }
+    let moved = false
+    const nextTargets = targets.map(target => {
+        if (!isPast(target.scheduledAt)) return target
+        moved = true
+        return { ...target, scheduledAt: slot }
+    })
+    if (isPast(defaultScheduledAt)) moved = true
+
+    return {
+        targets: nextTargets,
+        defaultScheduledAt: isPast(defaultScheduledAt) ? slot : defaultScheduledAt,
+        moved,
     }
 }
 

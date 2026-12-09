@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import {
     calendarDateTimeLocal,
     createPublicationTarget,
+    movePastScheduledSlots,
+    nextScheduleSlot,
     parseCalendarDate,
     parseCalendarTime,
 } from './publication-authoring'
@@ -26,6 +28,36 @@ describe('publication authoring date context', () => {
         expect(
             createPublicationTarget('channel-1', 'America/New_York', '2026-09-05').scheduledAt
         ).toBe('2026-09-05T09:00')
+    })
+
+    test('moves a recovered slot that has passed to the next valid slot', () => {
+        const now = Date.UTC(2026, 11, 9, 22, 40)
+        const targets = [
+            { id: 'past', scheduledAt: '2026-12-09T16:00' },
+            { id: 'future', scheduledAt: '2026-12-10T09:00' },
+            { id: 'empty', scheduledAt: '' },
+        ]
+
+        const moved = movePastScheduledSlots(targets, '2026-12-09T16:00', 'UTC', now)
+
+        expect(moved.moved).toBe(true)
+        expect(moved.targets[0]!.scheduledAt).toBe(nextScheduleSlot('UTC', now))
+        expect(moved.targets[0]!.scheduledAt).toBe('2026-12-10T00:00')
+        expect(moved.targets[1]).toBe(targets[1])
+        expect(moved.targets[2]).toBe(targets[2])
+        expect(moved.defaultScheduledAt).toBe('2026-12-10T00:00')
+    })
+
+    test('keeps recovered slots that are still ahead', () => {
+        const now = Date.UTC(2026, 11, 9, 10, 15)
+        const targets = [{ id: 'soon', scheduledAt: '2026-12-09T16:00' }]
+
+        const moved = movePastScheduledSlots(targets, '2026-12-09T16:00', 'UTC', now)
+
+        expect(moved.moved).toBe(false)
+        expect(moved.targets[0]).toBe(targets[0])
+        expect(moved.defaultScheduledAt).toBe('2026-12-09T16:00')
+        expect(nextScheduleSlot('UTC', now)).toBe('2026-12-09T12:00')
     })
 
     test('accepts only canonical hour and minute values from calendar links', () => {

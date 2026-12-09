@@ -147,7 +147,7 @@ function useComposerSession() {
             setError(
                 scheduleError === null
                     ? m.publication_new_invalid_destination()
-                    : dateTimeLocalErrorMessage(scheduleError)
+                    : dateTimeLocalErrorMessage(scheduleError, { timeZone: project.timeZone })
             )
             return null
         }

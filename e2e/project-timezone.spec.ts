@@ -112,3 +112,29 @@ test('sets project scheduling timezone on creation and updates it in project acc
     await expect(settingsTimeZoneTrigger).toContainText('Europe/Paris')
     await expect(saveButton).toHaveCount(0)
 })
+
+test('returns focus to Create project when the dialog closes with Escape', async ({ page }) => {
+    const suffix = randomUUID().slice(0, 8)
+    await page.goto('/')
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        headers: { origin: new URL(page.url()).origin },
+        data: {
+            name: 'Focus operator',
+            email: `focus-${suffix}@postdot.local`,
+            password: 'focus-test-password',
+        },
+    })
+    expect(signup.ok()).toBe(true)
+
+    await page.goto('/dashboard?projectId=none')
+    const trigger = page.getByRole('button', { name: en.nav_create_project, exact: true }).first()
+    await expect(trigger).toBeVisible()
+
+    await trigger.focus()
+    await expect(trigger).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+})

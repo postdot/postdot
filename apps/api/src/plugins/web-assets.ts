@@ -16,11 +16,26 @@ export async function createWebAssets(
         throw new Error(`Web assets are missing an index.html file: ${index.name}`)
     }
 
+    // Build output under assets/ is content hashed, so a year of caching is safe there.
+    // Files outside it (studio-build.json, the favicon) keep plain revalidation.
+    const hashedAssets = await staticPlugin({
+        alwaysStatic: true,
+        assets: join(directory, 'assets'),
+        indexHTML: false,
+        maxAge: 31_536_000,
+        prefix: '/assets',
+    })
     const assets = await staticPlugin({
         alwaysStatic: true,
         assets: directory,
         indexHTML: false,
-        ignorePatterns: ['.DS_Store', '.git', '.env', /^[/\\]index\.html$/],
+        ignorePatterns: [
+            '.DS_Store',
+            '.git',
+            '.env',
+            /^[/\\]index\.html$/,
+            /^[/\\]assets([/\\]|$)/,
+        ],
         maxAge: 0,
         prefix: '',
     })
@@ -32,12 +47,17 @@ export async function createWebAssets(
         return new Response(index, {
             headers: {
                 'cache-control': 'no-store',
-                'content-security-policy': `connect-src 'self'${target ? ` ${target.origin}` : ''}`,
+                // Studio never frames itself and never submits a form off this origin. The
+                // error-reporting origin joins connect-src only while reporting is on (#216).
+                'content-security-policy':
+                    `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; ` +
+                    `connect-src 'self'${target ? ` ${target.origin}` : ''}`,
             },
         })
     }
 
-    return assets
+    return hashedAssets
+        .use(assets)
         .get('/', serveIndex)
         .get('/index.html', serveIndex)
         .get('/*', ({ path }) => {

@@ -361,6 +361,7 @@ const AgendaRow = memo(function AgendaRow({
                     publications={item.publications}
                     timeZone={timeZone}
                     withName={view === 'queue'}
+                    withNameWide={view === 'posts'}
                 />
             </div>
             {work ? (
@@ -420,6 +421,7 @@ function ChannelMarks({
     publications,
     timeZone,
     withName,
+    withNameWide = false,
 }: {
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly duePublicationIds: ReadonlySet<string>
@@ -427,6 +429,8 @@ function ChannelMarks({
     readonly publications: readonly PublicationSummary[]
     readonly timeZone: string
     readonly withName: boolean
+    /** ADR-103 §3: a By-post row names its channels where space permits, so above the narrow layout. */
+    readonly withNameWide?: boolean
 }) {
     const shown = publications.slice(0, 6)
     return (
@@ -485,8 +489,12 @@ function ChannelMarks({
                                                 )}
                                             />
                                         </span>
-                                        {withName ? (
-                                            <span className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40">
+                                        {withName || withNameWide ? (
+                                            <span
+                                                className={cn(
+                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                                    !withName && 'hidden page-sm:block'
+                                                )}>
                                                 {publication.channelName}
                                             </span>
                                         ) : null}
