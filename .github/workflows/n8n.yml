@@ -72,7 +72,7 @@ jobs:
               working-directory: .
               run: |
                   bun run scripts/qualify-public-cli.ts --released --package @postdot/cli@0.1.0-alpha.5 --image ghcr.io/postdot/postdot@sha256:fd22a9929a0417ea9c31441b47b697cb71aaa265df95c70b705ecd2b3ac07626
-                  bun run scripts/qualify-public-cli.ts --released --image ghcr.io/postdot/postdot@sha256:4b5797afbacb8740abe84bfc346ec8dfb9ed760908d78f840657063c4717d4b1
+                  bun run scripts/qualify-public-cli.ts --released --image ghcr.io/postdot/postdot@sha256:c5dfc983b627b10f2149b58e7ae1cbaf557d9c8b01ef89a2bff209d6c9996f79
             - run: npm run typecheck
             - run: npm run lint
             - run: npm run build

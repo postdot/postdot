@@ -42,3 +42,5 @@ history. Use the original worklog basename when following an old literal path.
 - `worklogs-format-1/` — 475 files written before artifact format 2, moved on 2026-11-08. Historical evidence only; not a model for new worklogs.
 - [Milestone 0.3.0](0.3.0/README.md): secret key rotation, search, Labs, browser error
   reporting and the 0.3.0 dependency baseline.
+- [Milestone 0.4.0](0.4.0/README.md): completed Assistant browser, shared Assistant
+  conversations and the 0.4.0 dependency baseline.

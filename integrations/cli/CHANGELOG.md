@@ -1,5 +1,15 @@
 # @postdot/cli
 
+## 0.3.0
+
+### Minor Changes
+
+- f2072cd: Add `postdot assistant conversation` for shared Assistant conversations: `list`, `get`, `history`, `status`, `search`, `create`, `send`, `update`, `lifecycle`, `stop`, `decide`, `mentions`, `inbox`, `read-all` and `delete`. Every command drives the shared HTTP contract, so results honour the same scope, capability and Labs gates as Studio, and destructive commands require `--confirm`. The API key capability list now also accepts `conversation:write`, `conversation:manage` and `conversation:approve`.
+
+### Patch Changes
+
+- 6a55fd0: Show Assistant browser service readiness and the setup guide in `postdot settings labs list`.
+
 ## 0.2.0
 
 ### Minor Changes

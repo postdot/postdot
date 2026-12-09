@@ -1,4 +1,4 @@
-# API access for Postdot 0.3.0
+# API access for Postdot 0.4.0
 
 Set `POSTDOT_URL` to the chosen installation origin and `POSTDOT_API_KEY` through the
 agent's private secret mechanism or operator-controlled environment. Do not ask

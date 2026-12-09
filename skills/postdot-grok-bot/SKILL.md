@@ -3,8 +3,8 @@ name: postdot-grok-bot
 description: Handle Postdot publication events in Grok Bot using Postdot MCP. Read publications by ID from a verified webhook relay, summarize or act within your project scope, and record completed manual publications with their external URL.
 metadata:
   version: "0.1.0"
-  application-version: "0.3.0"
-  source-compatibility: "0.3.0"
+  application-version: "0.4.0"
+  source-compatibility: "0.4.0"
 ---
 
 # Postdot for Grok Bot
