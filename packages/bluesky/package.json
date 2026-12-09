@@ -21,7 +21,7 @@
     },
     "dependencies": {
         "@atproto/api": "0.22.0",
-        "@atproto/common-web": "0.5.21",
+        "@atproto/common-web": "0.5.22",
         "@atproto/jwk-jose": "0.2.5",
         "@atproto/jwk-webcrypto": "0.3.5",
         "@atproto/oauth-client": "0.8.8",

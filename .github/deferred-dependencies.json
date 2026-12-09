@@ -1,17 +1,17 @@
 {
-    "reviewed": "2026-12-06",
+    "reviewed": "2026-12-09",
     "issue": 78,
     "deferred": [
         {
             "name": "@atproto/api",
             "from": "0.22.0",
-            "to": "0.33.1",
+            "to": "0.33.3",
             "reason": "The Bluesky client still ships Zod 3, so the bump does not clear the accepted Zod advisory. The 0.22 to 0.33 range also changes the session and repository code in packages/bluesky."
         },
         {
             "name": "@atproto/oauth-client",
             "from": "0.8.8",
-            "to": "0.10.1",
+            "to": "0.10.2",
             "reason": "Moves with @atproto/api: the 0.8 to 0.10 range changes the OAuth session storage types used by packages/bluesky."
         },
         {
@@ -19,6 +19,18 @@
             "from": "0.7.7",
             "to": "0.9.0",
             "reason": "Types for the same Bluesky OAuth session; bump it with @atproto/oauth-client."
+        },
+        {
+            "name": "fumadocs-mdx",
+            "from": "15.6.6",
+            "to": "16.0.1",
+            "reason": "The MDX major rewrites the config pipeline; the docs build needs its own review beyond the fumadocs-core minor."
+        },
+        {
+            "name": "@autonomos/cli",
+            "from": "0.9.0",
+            "to": "0.10.1",
+            "reason": "The protocol CLI minor needs an artifact-format and migration review before the release window; development tooling only."
         },
         {
             "name": "@dicebear/core",
@@ -47,55 +59,55 @@
         {
             "name": "marked",
             "from": "17.0.6",
-            "to": "18.4.0",
+            "to": "18.4.1",
             "reason": "v18 trims trailing blank lines from block tokens, which changes the editor block structure; review it in the editor lab."
         },
         {
             "name": "motion",
             "from": "13.4.6",
-            "to": "15.0.1",
+            "to": "15.0.2",
             "reason": "Two majors with a renamed entry module across the docs components; the docs build alone does not prove the animations."
         },
         {
             "name": "@simplewebauthn/browser",
             "from": "13.3.0",
-            "to": "14.0.0",
+            "to": "14.2.0",
             "reason": "Must stay compatible with the Better Auth passkey plugin, which constrains the browser client it expects."
         },
         {
             "name": "@storybook/addon-docs",
             "from": "10.6.9",
-            "to": "11.0.2",
+            "to": "11.0.3",
             "reason": "Storybook 11 rewrites addon configuration; Storybook is not on the product path, so it moves in its own change."
         },
         {
             "name": "@storybook/addon-themes",
             "from": "10.6.9",
-            "to": "11.0.2",
+            "to": "11.0.3",
             "reason": "Same Storybook 11 configuration rewrite as the other addons."
         },
         {
             "name": "@storybook/react-vite",
             "from": "10.6.9",
-            "to": "11.0.2",
+            "to": "11.0.3",
             "reason": "The Storybook 11 builder needs the new addon wiring together with the other packages."
         },
         {
             "name": "storybook",
             "from": "10.6.9",
-            "to": "11.0.2",
+            "to": "11.0.3",
             "reason": "The Storybook 11 CLI moves with its addons and builder."
         },
         {
             "name": "@tanstack/hotkeys",
             "from": "0.10.1",
-            "to": "0.45.0",
+            "to": "0.47.0",
             "reason": "Pre-1.0 API churn; the shortcut registry needs a keyboard pass in the Studio, not only a type check."
         },
         {
             "name": "@tanstack/react-hotkeys",
             "from": "0.12.1",
-            "to": "0.33.0",
+            "to": "0.35.0",
             "reason": "Follows @tanstack/hotkeys; the React bindings change with the same keyboard review."
         },
         {
