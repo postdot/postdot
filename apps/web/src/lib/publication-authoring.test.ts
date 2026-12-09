@@ -30,7 +30,7 @@ describe('publication authoring date context', () => {
         ).toBe('2026-09-05T09:00')
     })
 
-    test('moves a recovered slot that has passed to the next valid slot', () => {
+    test('moves a recovered slot that has passed, keeping its clock time', () => {
         const now = Date.UTC(2026, 11, 9, 22, 40)
         const targets = [
             { id: 'past', scheduledAt: '2026-12-09T16:00' },
@@ -41,11 +41,59 @@ describe('publication authoring date context', () => {
         const moved = movePastScheduledSlots(targets, '2026-12-09T16:00', 'UTC', now)
 
         expect(moved.moved).toBe(true)
-        expect(moved.targets[0]!.scheduledAt).toBe(nextScheduleSlot('UTC', now))
-        expect(moved.targets[0]!.scheduledAt).toBe('2026-12-10T00:00')
+        expect(moved.targets[0]!.scheduledAt).toBe('2026-12-10T16:00')
         expect(moved.targets[1]).toBe(targets[1])
         expect(moved.targets[2]).toBe(targets[2])
-        expect(moved.defaultScheduledAt).toBe('2026-12-10T00:00')
+        expect(moved.defaultScheduledAt).toBe('2026-12-10T16:00')
+    })
+
+    test('moves each past channel time independently', () => {
+        const now = Date.UTC(2026, 11, 9, 22, 40)
+        const targets = [
+            { id: 'morning', scheduledAt: '2026-12-09T09:00' },
+            { id: 'midday', scheduledAt: '2026-12-09T12:00' },
+            { id: 'evening', scheduledAt: '2026-12-09T18:00' },
+        ]
+
+        const moved = movePastScheduledSlots(targets, '2026-12-09T09:00', 'UTC', now)
+
+        expect(moved.targets.map(target => target.scheduledAt)).toEqual([
+            '2026-12-10T09:00',
+            '2026-12-10T12:00',
+            '2026-12-10T18:00',
+        ])
+    })
+
+    test('skips the doubled fall-back hour and skipped spring hour', () => {
+        expect(nextScheduleSlot('Europe/Paris', Date.parse('2026-10-24T23:30:00Z'))).toBe(
+            '2026-10-25T03:00'
+        )
+        expect(nextScheduleSlot('Europe/Paris', Date.parse('2026-03-28T23:30:00Z'))).toBe(
+            '2026-03-29T03:00'
+        )
+        expect(nextScheduleSlot('Europe/Paris', Date.parse('2026-03-29T00:30:00Z'))).toBe(
+            '2026-03-29T04:00'
+        )
+        expect(nextScheduleSlot('America/New_York', Date.parse('2026-11-01T04:30:00Z'))).toBe(
+            '2026-11-01T02:00'
+        )
+        expect(nextScheduleSlot('Australia/Adelaide', Date.parse('2026-04-04T14:45:00Z'))).toBe(
+            '2026-04-05T03:30'
+        )
+    })
+
+    test('moves an ambiguous recovered slot to the next valid day', () => {
+        const now = Date.parse('2026-10-24T23:30:00Z')
+        const moved = movePastScheduledSlots(
+            [{ id: 'doubled', scheduledAt: '2026-10-25T02:00' }],
+            '2026-10-24T09:00',
+            'Europe/Paris',
+            now
+        )
+
+        expect(moved.moved).toBe(true)
+        expect(moved.targets[0]!.scheduledAt).toBe('2026-10-26T02:00')
+        expect(moved.defaultScheduledAt).toBe('2026-10-25T09:00')
     })
 
     test('keeps recovered slots that are still ahead', () => {

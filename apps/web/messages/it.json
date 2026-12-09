@@ -2682,7 +2682,7 @@
     "auth_invalid_credentials": "Email o password non corretta.",
     "channel_new_ellipsis": "Nuovo canale…",
     "publication_new_recovery_restored": "La tua bozza è stata ripristinata.",
-    "publication_new_schedule_moved": "Abbiamo spostato l’ora al prossimo spazio libero, perché quella salvata è già passata.",
+    "publication_new_schedule_moved": "Abbiamo spostato l’ora alla prossima ora disponibile, perché quella salvata è già passata.",
     "publication_new_recovery_start_over": "Ricomincia",
     "channel_platform_setup_missing": "Questa piattaforma non è ancora configurata su questa installazione, quindi il canale non può collegarsi finché non lo sarà.",
     "common_undo": "Annulla azione",
