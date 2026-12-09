@@ -33,12 +33,17 @@ test('every package pin names the version its manifest publishes', () => {
     const mismatches = findPackagePinMismatches(readPackageVersions(read), read, list)
     if (mismatches.length === 0) return
     // A release pull request versions the packages before they publish; until its pins
-    // commit, the guides keep naming the previous version, the second changelog entry.
+    // commit, the guides keep naming the versions the previous release shipped. A package
+    // this release does not re-version keeps its published version, so the changelog's
+    // second entry is not the fallback. The previous release section names both.
+    const section = parseReleaseSections(read(RELEASES_FILE) ?? '').find(
+        candidate => candidate.digest !== null
+    )
     const published = Object.fromEntries(
-        PACKAGE_MANIFESTS.map(({ name, manifest }) => {
-            const changelog = read(manifest.replace(/package\.json$/, 'CHANGELOG.md')) ?? ''
-            return [name, [...changelog.matchAll(/^## (\S+)$/gm)][1]?.[1] ?? '']
-        })
+        PACKAGE_MANIFESTS.map(({ name }) => [
+            name,
+            new RegExp(`\`${name}\`\\s+\`([^\`]+)\``).exec(section?.body ?? '')?.[1] ?? '',
+        ])
     )
     expect(findPackagePinMismatches(published, read, list)).toEqual([])
 })
