@@ -110,6 +110,11 @@ html:not(.dark) .text-yellow-600.font-mono {
     --shiki-dark: #8b949e !important;
 }
 
+/* Agent setup tabs keep the native component and Postdot's three-pixel corners. */
+.agent-tabs {
+    border-radius: 3px;
+}
+
 /* Documentation screenshots in the reader's theme (`ThemedProductImage`). */
 .themed-product-image {
     display: block;

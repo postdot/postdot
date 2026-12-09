@@ -1,0 +1,43 @@
+/* Quiet page actions: text and spacing carry the group, not a container or a rule. */
+.docs-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    margin: 2px 0 26px -8px;
+    color: var(--color-fd-muted-foreground);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.docs-page-actions .docs-page-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+.docs-page-actions .docs-page-action:hover {
+    background: var(--color-fd-secondary);
+    color: var(--color-fd-foreground);
+}
+.docs-page-actions .docs-page-action:focus-visible {
+    outline: 2px solid var(--color-fd-primary);
+    outline-offset: 2px;
+}
+.docs-page-actions svg {
+    flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .docs-page-actions .docs-page-action {
+        transition: none;
+    }
+}

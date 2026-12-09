@@ -305,6 +305,62 @@
     color: var(--home-ink);
     font-weight: 500;
 }
+.home-path {
+    display: grid;
+    gap: 10px;
+    width: min(600px, 100%);
+    margin: 36px auto 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+.home-path li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 0 10px;
+    align-items: baseline;
+}
+.home-path-step {
+    color: var(--home-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.home-path-text {
+    color: var(--home-muted);
+    font-size: 15px;
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.home-path-text strong {
+    color: var(--home-ink);
+    font-weight: 500;
+}
+.home-intro .home-agent {
+    width: min(600px, 100%);
+    margin: 22px auto 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--home-muted);
+    text-wrap: pretty;
+}
+.home-agent strong {
+    color: var(--home-ink);
+    font-weight: 500;
+}
+.home-agent a {
+    color: var(--home-blue);
+    text-underline-offset: 4px;
+}
+@media (max-width: 540px) {
+    .home-path {
+        margin-top: 28px;
+        gap: 8px;
+    }
+    .home-path-text,
+    .home-intro .home-agent {
+        font-size: 14px;
+    }
+}
 .home-product-scene {
     position: relative;
     margin: 0;

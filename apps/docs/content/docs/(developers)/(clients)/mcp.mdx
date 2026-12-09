@@ -19,13 +19,114 @@ schedule or publish. See [authentication](/docs/reference/authentication) for ev
 action.
 
 Add the server to your assistant over HTTP and pass the key in a Bearer header.
+Each entry below gives the values for one client. Replace `https://postdot.example.com`
+with your address, and keep the key out of shared configuration files. Revoke it in
+Studio when the agent no longer needs it. Postdot rejects the next call made with it.
 
-```bash
-claude mcp add --transport http postdot https://postdot.example.com/mcp \
-  --header "Authorization: Bearer $POSTDOT_API_KEY"
-```
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        Claude Code keeps the header with the server entry:
 
-Assistants configured with a JSON file use the same two values:
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        `claude mcp list` prints a health status next to every configured server.
+
+        Paste this to Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        Codex, the ChatGPT desktop app and the IDE extension read one file. Add the server
+        to `~/.codex/config.toml`:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex sends the named environment variable as the `Authorization` header, so the
+        key stays in your shell. `codex mcp list` lists the configured servers.
+
+        Paste this to Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT on the web adds custom MCP servers under
+        [Plugins](https://chatgpt.com/plugins), and its authentication choices are OAuth or
+        no sign-in. It cannot send a Postdot API key yet. Use the ChatGPT desktop app
+        instead, which reads the Codex configuration in the Codex tab.
+
+        Paste this to the desktop app:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude reaches remote MCP servers from Anthropic's network, so the endpoint needs a
+        public HTTPS address on port 443. A private network needs an allowlist for
+        Anthropic's addresses. In the Claude app:
+
+        1. Open **Customize**, then **Connectors**, and choose **Add custom connector**.
+           Owners add it under **Organization settings**, then **Connectors**.
+        2. Enter `https://postdot.example.com/mcp`.
+        3. Under **Sign-in method**, choose **API key**, paste the key, and set **Send as**
+           to **Authorization: Bearer**.
+        4. Choose **Add**, then connect the connector in a conversation from **+**, then
+           **Connectors**.
+
+        Paste this to Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok keeps the header with the server entry, and `${POSTDOT_API_KEY}` reads the
+        value from your environment:
+
+        ```bash
+        grok mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer ${POSTDOT_API_KEY}"
+        ```
+
+        `grok mcp list` shows the configured servers, and `grok mcp doctor` diagnoses a
+        connection that fails.
+
+        Paste this to Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n reaches MCP servers with the MCP Client Tool node. Add a Bearer credential
+        with your Postdot key, then set the endpoint to `https://postdot.example.com/mcp`.
+
+        For workflows that only prepare drafts, the [Postdot node](/docs/n8n) covers the
+        same actions without an MCP client.
+
+        Paste this into the system message of the AI Agent that uses the node:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+A client that reads a JSON configuration uses the same two values:
 
 ```json
 {
@@ -37,9 +138,6 @@ Assistants configured with a JSON file use the same two values:
     }
 }
 ```
-
-Keep the key out of shared configuration files. Revoke it in Studio when the agent
-no longer needs it. Postdot rejects the next call made with it.
 
 ## What the agent can do
 

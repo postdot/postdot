@@ -61,6 +61,16 @@ An unnumbered heading at the same level ends the sequence. Preserve existing
 major heading anchors and compare command blocks when editing operational prose.
 The processed Markdown export retains readable numbered headings.
 
+### Per-agent setup tabs
+
+The MCP and CLI pages name the same server values for each agent in native `Tabs` with
+`className="agent-tabs"`, which only sets Postdot's three-pixel corner radius. Every
+snippet and menu path comes from that client's current documentation, and the tab states
+when a surface cannot use the route at all. Each tab ends with the short prompt a reader
+pastes into that agent, pointing at the page's Markdown resource. Verify a client's
+commands against its documentation before changing a tab; do not extend a tab from a
+guess.
+
 ## Layout and theme evaluation
 
 The installed version includes Docs, Notebook, Flux, Glass and Spacious layouts.
@@ -159,10 +169,18 @@ can describe a different version.
 
 Every documentation page has a build-time Markdown resource at
 `/llms.mdx/docs/<page-slugs>/content.md`; the Guides root uses
-`/llms.mdx/docs/content.md`. The page exposes an alternate Markdown link and native
-Notebook copy/open actions. No private GitHub source link is offered. Opening an
-external chat is an explicit reader action; its service must be able to reach the
-site URL, which is not possible for a local preview from a remote service.
+`/llms.mdx/docs/content.md`. The page exposes an alternate Markdown link and the
+`DocsPageActions` group under its title: Copy Markdown, View Markdown, Open in Claude
+and Open in ChatGPT. No private GitHub source link is offered. Copy and View read the
+exported resource. The two chats receive its absolute URL in a short prompt, so the
+group needs `POSTDOT_SITE_URL` at build time to name a real host. Both assistants
+accept a prefilled prompt through `?q=`; Anthropic documents the parameter for the
+desktop `claude://` scheme only, so the prompt stays short and carries the page URL,
+never a key or a private detail. Opening an external chat is an explicit reader
+action; its service must be able to reach the site URL, which is not possible for a
+local preview from a remote service.
+
+Code blocks keep the native Fumadocs copy button; do not add a second one.
 
 `/llms.txt` follows the native page tree and links directly to these resources.
 `/llms-full.txt` includes all documentation. Both are prerendered server routes with an explicit output path; there
