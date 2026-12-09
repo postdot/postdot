@@ -7,6 +7,7 @@ export const securityHeaders = {
     'referrer-policy': 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
 } as const
 
 /** Instance-wide transport behavior, including mounted handlers and static assets. */

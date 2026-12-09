@@ -26,6 +26,7 @@ export async function createWebAssets(
             ? await staticPlugin({
                   alwaysStatic: true,
                   assets: hashedAssetsDirectory,
+                  directive: 'immutable',
                   indexHTML: false,
                   maxAge: 31_536_000,
                   prefix: '/assets',
@@ -53,6 +54,7 @@ export async function createWebAssets(
         return new Response(index, {
             headers: {
                 'cache-control': 'no-store',
+                'x-frame-options': 'DENY',
                 // Studio never frames itself and never submits a form off this origin. The
                 // error-reporting origin joins connect-src only while reporting is on (#216).
                 'content-security-policy':
