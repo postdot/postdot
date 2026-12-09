@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { parseAssistantReferences } from '@postdot/core'
 import type { AssistantBrowserProfilesStore } from '@postdot/db'
@@ -19,7 +19,21 @@ export interface AssistantBrowserCommandOptions {
     readonly signal?: AbortSignal
     readonly timeoutMs?: number
     readonly conversationId?: string
+    /** Stable key for retries of one logical command; generated when omitted. */
+    readonly idempotencyKey?: string
 }
+
+/** Actions that change the destination site or the saved session. */
+const sideEffectingBrowserCommands: ReadonlySet<string> = new Set([
+    'open',
+    'click',
+    'submit',
+    'type',
+    'press',
+    'upload',
+    'take',
+    'release',
+])
 
 export interface PreparedBrowserUpload {
     readonly mediaId: string
@@ -94,6 +108,11 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
             return { deleted: false }
         }
         const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
+        // Every side-effecting command carries an idempotency key, so a
+        // retried request cannot click, type or submit twice.
+        const idempotencyKey =
+            options.idempotencyKey ??
+            (sideEffectingBrowserCommands.has(action) ? randomUUID() : undefined)
         const timeoutSignal = AbortSignal.timeout(timeoutMs)
         const signal = options.signal
             ? AbortSignal.any([timeoutSignal, options.signal])
@@ -109,6 +128,7 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
                     profileKey: keyRecord.profileKey,
                     ownerId: ownerDigest(userId),
                     timeoutMs,
+                    ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
                     ...(options.conversationId !== undefined
                         ? { conversationId: options.conversationId }
                         : {}),
@@ -143,6 +163,7 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
                         profileKey: keyRecord.profileKey,
                         ownerId: ownerDigest(userId),
                         timeoutMs,
+                        ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
                         ...(options.conversationId !== undefined
                             ? { conversationId: options.conversationId }
                             : {}),

@@ -434,10 +434,13 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect(secondUrl).toBe('https://session-2.example/')
         expect(openCount).toBe(2)
 
-        // Idle crash: onExit evicts generation 2 before any new command arrives.
+        // Idle crash: generation 2's exit hook (the second open) evicts it
+        // before any new command arrives. The next command queues behind the
+        // eviction on the same profile, so awaiting that command proves the
+        // eviction ran, with no timing guess.
         currentAlive = false
-        exitHooks.at(-1)?.()
-        // Wait a microtask turn for queued eviction.
+        expect(exitHooks).toHaveLength(2)
+        exitHooks[1]?.()
         await Promise.resolve()
         const thirdUrl = await profiles.run(id, key, async (profile: FakeProfile) =>
             (await profile.getPage()).url()
@@ -1700,6 +1703,116 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         expect(okSubmit.status).toBe(200)
         expect(await okSubmit.json()).toMatchObject({ submitted: true })
         expect(submittedSelectors).toEqual(['button[type=submit]'])
+    })
+
+    test('runs a retried command once per idempotency key', async () => {
+        const secret = 'i'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+        const clicks: string[] = []
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/editor',
+                    locator: (selector: string) => ({
+                        click: async () => {
+                            clicks.push(selector)
+                        },
+                    }),
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const command = (idempotencyKey: string) =>
+            fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action: 'click',
+                    conversationId: 'conv-idempotent',
+                    selector: 'button[type=submit]',
+                    idempotencyKey,
+                }),
+            })
+
+        const first = await command('retry-key-1')
+        expect(first.status).toBe(200)
+        // A retry with the same key returns the first outcome, not a second click.
+        const retry = await command('retry-key-1')
+        expect(retry.status).toBe(200)
+        expect(await retry.json()).toEqual(await first.json())
+        expect(clicks).toEqual(['button[type=submit]'])
+
+        // A new key is a new command.
+        const fresh = await command('retry-key-2')
+        expect(fresh.status).toBe(200)
+        expect(clicks).toHaveLength(2)
+        await profiles.stop()
+    })
+
+    test('reports whether a click or Enter would submit the surrounding form', async () => {
+        const secret = 'p'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+        const evaluated: Record<string, unknown>[] = []
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/editor',
+                    evaluate: async (_fn: unknown, args: Record<string, unknown>) => {
+                        evaluated.push(args)
+                        return args.selector === 'button[type=submit]'
+                    },
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const probe = async (input: Record<string, unknown>) => {
+            const response = await fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action: 'probeSubmit',
+                    conversationId: 'conv-probe',
+                    ...input,
+                }),
+            })
+            expect(response.status).toBe(200)
+            return (await response.json()) as { wouldSubmit: boolean }
+        }
+
+        expect(await probe({ selector: 'button[type=submit]' })).toMatchObject({
+            wouldSubmit: true,
+        })
+        expect(await probe({ selector: 'a.next' })).toMatchObject({ wouldSubmit: false })
+        expect(evaluated).toEqual([{ selector: 'button[type=submit]' }, { selector: 'a.next' }])
+        await profiles.stop()
     })
 
     test('sets acceptDownloads: false and cancels download events on tracked pages', async () => {
