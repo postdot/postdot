@@ -5,7 +5,7 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [/] **[RELEASE-998]** Publish Postdot 0.4.0 `Priority: 🟠` `Complexity: M`
+- [x] **[RELEASE-998]** Publish Postdot 0.4.0 (PR #242) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-09-RELEASE-998.md)
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
@@ -15,10 +15,10 @@
 
 ## Current direction
 
-The current published image is `0.3.0` (`a635f508`, RELEASE-996), with `@postdot/cli`
-`0.2.0` and `@postdot/n8n-nodes-postdot` `0.1.1`: secret key rotation, wider search,
-Italian, Labs (Assistant web search and browser), optional browser error reporting and the
-`edge` image. Each release is covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
+The current published image is `0.4.0` (`3579ca20`, RELEASE-998), with `@postdot/cli`
+`0.3.0` and `@postdot/n8n-nodes-postdot` `0.1.1`: the completed Assistant browser in Labs,
+shared Assistant conversations with project memory, and migrations 0043 to 0049. Each
+release is covered in the [release record](<../apps/docs/content/docs/(self-hosting)/(deployment)/releases.mdx>).
 Release policy follows ADR-093 and `RELEASING.md`. Follow-up: GitHub issue #78.
 
 Delivered feature specs now on `main`: workspace-owned shared channels
