@@ -279,7 +279,11 @@ export function PublicationCalendarPage({
             ) : (
                 <>
                     <Suspense fallback={null}>
-                        <FirstRunChecklist interactive={canEditProject} />
+                        <FirstRunChecklist
+                            interactive={canEditProject}
+                            state={checklistQuery.data}
+                            workspaceId={project.workspaceId}
+                        />
                     </Suspense>
                     {checklistVisible ? null : (
                         <PublicationSummaryBar

@@ -6,7 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
-import { api, formatApiError } from '@/lib/api'
+import { api, formatApiError, type OnboardingChecklist } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import {
     firstRunChecklistStepIds,
@@ -33,9 +33,14 @@ function checklistQueryKey(workspaceId: string | null) {
 export function FirstRunChecklist({
     interactive = true,
     onCreateProject,
+    state: stateProp,
+    workspaceId: workspaceIdProp,
 }: {
     readonly interactive?: boolean
     readonly onCreateProject?: () => void
+    /** Shared state from the host page query, so guidance and bars flip together. */
+    readonly state?: OnboardingChecklist
+    readonly workspaceId?: string | null
 }) {
     useLanguage()
     const queryClient = useQueryClient()
@@ -44,19 +49,22 @@ export function FirstRunChecklist({
     const targetProjectId = projects[0]?.id ?? null
     const autoDismissed = useRef(false)
 
+    const effectiveWorkspaceId =
+        workspaceIdProp !== undefined ? workspaceIdProp : selectedWorkspaceId
     const query = useQuery({
-        queryKey: checklistQueryKey(selectedWorkspaceId),
-        queryFn: () => api.getOnboardingChecklist(selectedWorkspaceId),
+        queryKey: checklistQueryKey(effectiveWorkspaceId),
+        queryFn: () => api.getOnboardingChecklist(effectiveWorkspaceId),
+        enabled: stateProp === undefined,
     })
     const dismissal = useMutation({
         mutationFn: (dismissed: boolean) =>
-            api.setOnboardingChecklistDismissal(dismissed, selectedWorkspaceId),
+            api.setOnboardingChecklistDismissal(dismissed, effectiveWorkspaceId),
         onSuccess: state => {
-            queryClient.setQueryData(checklistQueryKey(selectedWorkspaceId), state)
+            queryClient.setQueryData(checklistQueryKey(effectiveWorkspaceId), state)
         },
     })
 
-    const state = query.data
+    const state = stateProp ?? query.data
     // Finishing the last step dismisses the checklist for good, on every device.
     useEffect(() => {
         if (state?.complete === true && !state.dismissed && !autoDismissed.current) {

@@ -69,6 +69,13 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await page2.keyboard.press('Escape')
     await expect(agentDialog).toBeHidden()
 
+    // Dismissing the checklist brings the overview status guidance back.
+    await afterSchedule.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(
+        0
+    )
+    await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
+
     // A second project turns the bare dashboard into the all-projects home.
     const secondCreated = await page2.request.post('/api/projects', {
         data: { name: secondProjectName, workspaceId },
