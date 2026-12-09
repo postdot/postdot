@@ -30,8 +30,10 @@ prepare drafts for your review.
 3. **Write and schedule.** Write a post, adapt the text, media and time for each channel,
    then follow the calendar and the queue as they go live.
    [Publish your first post](https://postdot.app/docs/first-publication)
-4. **Let your agent help.** Create a project-scoped key so an MCP client can read your
-   projects and prepare drafts. Scheduling and publishing stay with you.
+4. **Let your agent help.** Connect your AI assistant in Studio so it can read your
+   projects and prepare drafts for your review. Agents draft by default; you choose
+   when one may schedule or publish.
+   [Connect your agent](https://postdot.app/docs/connect-your-agent)
 
 **Connect your agent:** point your MCP client at `https://your-postdot.example.com/mcp`
 with a key limited to drafting ([setup guide](https://postdot.app/docs/mcp)).
