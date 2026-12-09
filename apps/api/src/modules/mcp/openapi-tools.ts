@@ -15,6 +15,7 @@ export interface McpToolAnnotations {
 }
 
 export interface McpTool {
+    readonly operationId: string
     readonly name: string
     readonly description: string
     readonly inputSchema: Json
@@ -144,6 +145,7 @@ export function buildMcpTools(
         const summary = typeof found.operation.summary === 'string' ? found.operation.summary : name
         const effect = confirmation === undefined ? '' : ' Requires confirm:true.'
         return {
+            operationId: entry.operationId,
             name,
             description: [summary + '.', entry.guidance, effect.trim()].filter(Boolean).join(' '),
             inputSchema: {

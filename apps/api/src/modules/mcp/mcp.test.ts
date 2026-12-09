@@ -1353,6 +1353,26 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
         await f.apiKey({ name: 'Conversation manager', actionAccess: ['conversation:manage'] })
     )
     try {
+        // The Labs switch is off: discovery hides every shared tool, and a direct call is
+        // unknown, so an agent never sees a surface that cannot answer.
+        const hiddenTools = (await reader.client.listTools()).tools.map(tool => tool.name)
+        expect(hiddenTools.some(name => name.includes('shared'))).toBe(false)
+        await expect(
+            reader.client.callTool({
+                name: 'list_shared_assistant_conversations',
+                arguments: {},
+            })
+        ).rejects.toThrow('Unknown tool')
+
+        await f.database.sql
+            .statement(
+                `insert into installation_labs_settings
+                    (feature_id, scope_type, scope_id, enabled, updated_at)
+                 values ('shared-assistant-conversations', 'installation', 'default', 1, 1)
+                 on conflict (feature_id, scope_type, scope_id) do update set enabled = 1`
+            )
+            .run()
+
         const readTools = (await reader.client.listTools()).tools.map(tool => tool.name)
         expect(readTools).toContain('list_shared_assistant_conversations')
         expect(readTools).toContain('search_shared_assistant_conversations')
@@ -1371,21 +1391,6 @@ it('offers the shared Assistant conversation tools within a key ceiling and its 
         expect(manageTools).not.toContain('send_shared_assistant_message')
         expect(manageTools).not.toContain('decide_shared_assistant_effect')
 
-        // The Labs switch is off, so the tool answers its standard refusal instead of a list.
-        const refused = await reader.client.callTool({
-            name: 'list_shared_assistant_conversations',
-            arguments: {},
-        })
-        expect(textOf(refused)).toContain('labs_feature_disabled')
-
-        await f.database.sql
-            .statement(
-                `insert into installation_labs_settings
-                    (feature_id, scope_type, scope_id, enabled, updated_at)
-                 values ('shared-assistant-conversations', 'installation', 'default', 1, 1)
-                 on conflict (feature_id, scope_type, scope_id) do update set enabled = 1`
-            )
-            .run()
         const listed = await reader.client.callTool({
             name: 'list_shared_assistant_conversations',
             arguments: {},

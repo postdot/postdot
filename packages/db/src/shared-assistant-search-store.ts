@@ -127,7 +127,7 @@ export function createSharedAssistantSearchStore(database: DatabaseHandle) {
             on hit.conversation_id = c.id and hit.sequence = h.sequence
         where lower(c.title) like lower(?5) escape '!' or h.sequence is not null
         order by case when lower(c.title) like lower(?5) escape '!' then 0 else 1 end,
-            coalesce(vp.pinned, 0) desc, c.last_activity_at desc, c.id
+            c.last_activity_at desc, c.id
         limit ?7`
     )
 
@@ -142,7 +142,7 @@ export function createSharedAssistantSearchStore(database: DatabaseHandle) {
             on vp.conversation_id = c.id and vp.user_id = ?1
         where ${audience('?3', '?4')}
           and lower(c.title) like lower(?5) escape '!'
-        order by coalesce(vp.pinned, 0) desc, c.last_activity_at desc, c.id
+        order by c.last_activity_at desc, c.id
         limit ?6`
     )
 

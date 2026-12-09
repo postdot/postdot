@@ -61,7 +61,6 @@ export const sharedListedConversationSchema = Type.Object({
     updatedAt: Type.Integer(),
     lastActivityAt: Type.Integer(),
     archivedAt: Type.Union([Type.Integer(), Type.Null()]),
-    pinned: Type.Boolean(),
     joined: Type.Boolean(),
 })
 

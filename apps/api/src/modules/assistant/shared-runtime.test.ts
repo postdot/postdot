@@ -82,6 +82,12 @@ async function openFixture() {
         userId: editor.userId,
         role: 'editor',
     })
+    await addUser('viewer')
+    await access.grantProjectUserAccess({
+        projectId: 'project-a',
+        userId: 'viewer',
+        role: 'viewer',
+    })
     const labs = createInstallationLabsSettingsStore(database, { now })
     await labs.write([{ id: sharedLabs, enabled: true }])
     const conversations = createSharedAssistantConversationStore(database)
@@ -197,7 +203,13 @@ async function openFixture() {
                     return name === undefined ? [] : [{ id, name }]
                 })
             },
-            channels: async () => [],
+            channels: async projectId =>
+                projectId === 'project-a'
+                    ? [
+                          { id: 'channel-a', name: 'Bluesky' },
+                          { id: 'channel-b', name: 'Mastodon' },
+                      ]
+                    : [],
             targetRevision: async () => null,
             execute: async call => {
                 executed.push(call)
@@ -343,7 +355,7 @@ it('fails cleanly without a provider request when the configured model is disabl
     }
 })
 
-it('refuses a tool call for a project or channel outside the conversation', async () => {
+it('refuses a tool call for a project outside the conversation', async () => {
     const fixture = await openFixture()
     try {
         const conversationId = await fixture.conversation({
@@ -360,11 +372,6 @@ it('refuses a tool call for a project or channel outside the conversation', asyn
                             name: 'create_draft',
                             arguments: { project: 'Elsewhere', title: 'Post' },
                         },
-                        {
-                            callId: 'call-2',
-                            name: 'schedule_publications',
-                            arguments: { project: 'Launch', channels: ['channel-b'] },
-                        },
                     ],
                 },
                 { text: 'I could not do that here.' },
@@ -376,8 +383,74 @@ it('refuses a tool call for a project or channel outside the conversation', asyn
         const followUp = fixture.requests[1]!
         const refusal = followUp.messages.map(message => message.content).join('\n')
         expect(refusal).toContain('not part of this conversation')
-        expect(refusal).toContain('channel-wide change is not available')
         expect(await fixture.approvals.pending(conversationId, 1)).toEqual([])
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('parks a draft in any editable project of the set, in project and cross-project scope', async () => {
+    const fixture = await openFixture()
+    try {
+        const projectConversation = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const scopeRuntime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'create_draft',
+                            arguments: {
+                                project: 'Launch',
+                                title: 'Spring',
+                                text: 'Hello spring.',
+                                channels: ['channel-b'],
+                            },
+                        },
+                    ],
+                },
+            ],
+        })
+        await admit(fixture, projectConversation, owner, 'Draft the spring post for Mastodon.')
+        expect(await scopeRuntime.run(projectConversation)).toMatchObject({
+            kind: 'awaiting_approval',
+            callId: 'call-1',
+        })
+        expect((await fixture.approvals.pending(projectConversation, 1)).length).toBe(1)
+
+        const crossConversation = await fixture.conversation({
+            kind: 'cross_project',
+            projectIds: ['project-a', 'project-b'],
+        })
+        const crossRuntime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-9',
+                            name: 'create_draft',
+                            arguments: {
+                                project: 'Docs',
+                                title: 'Docs spring',
+                                text: 'Hello docs.',
+                                channels: ['channel-b'],
+                            },
+                        },
+                    ],
+                },
+            ],
+        })
+        await admit(fixture, crossConversation, owner, 'Draft the docs post.')
+        expect(await crossRuntime.run(crossConversation)).toMatchObject({
+            kind: 'awaiting_approval',
+            callId: 'call-9',
+        })
+        expect((await fixture.approvals.pending(crossConversation, 1)).length).toBe(1)
     } finally {
         await fixture.close()
     }
@@ -601,49 +674,353 @@ it('admits an approved effect at once, without waiting for the turn lease', asyn
     }
 })
 
-it('extends project guidelines from a collaborator message and lets a manager revert the entry', async () => {
+it('records a French project rule from the model tool call, then lets an editor undo and edit it', async () => {
     const fixture = await openFixture()
     try {
         const conversationId = await fixture.conversation({
             kind: 'project',
             projectId: 'project-a',
         })
-        const runtime = fixture.runtime()
-        await admit(fixture, conversationId, editor, 'Always keep posts under 200 characters.')
+        const admitted = await admit(
+            fixture,
+            conversationId,
+            editor,
+            'pour ce projet on vouvoie, c’est du travail académique, vérifie toujours les faits avant de publier'
+        )
+        const statement =
+            'Pour ce projet, on vouvoie ; toujours vérifier les faits avant de publier.'
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'tone',
+                                statement,
+                                basisMessageId: admitted.id,
+                            },
+                        },
+                    ],
+                },
+                { text: 'C’est noté pour ce projet.' },
+            ],
+        })
         expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        // The request named the triggering message the model had to cite.
+        expect(fixture.requests[0]!.system).toContain(`current_message="${admitted.id}"`)
+        // The saved note reached the model as its tool result.
+        expect(fixture.requests[1]!.messages.map(m => m.content).join('\n')).toContain(
+            `Saved for this project: ${statement}`
+        )
 
         const stored = await fixture.memory.list('project-a')
         expect(stored).toHaveLength(1)
         expect(stored[0]).toMatchObject({
             createdBy: editor.userId,
             sourceConversationId: conversationId,
-            topic: 'length',
+            topic: 'tone',
+            statement,
+            basisMessageId: admitted.id,
         })
 
         // A message never widens its own request; the rule lands for the next turn.
-        expect(fixture.requests[0]!.system).not.toContain('Always keep posts under 200 characters')
+        expect(fixture.requests[0]!.system).not.toContain(statement)
         await admit(fixture, conversationId, owner, 'Apply our project rules to this draft.')
         expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
-        expect(fixture.requests.at(-1)!.system).toContain('Always keep posts under 200 characters')
+        expect(fixture.requests.at(-1)!.system).toContain(statement)
 
-        // Only a project manager edits or deletes any entry, including another person's.
         const entry = stored[0]!
+        // Rights parity: the editor who wrote the rule can edit and undo it in Studio
+        // (the guidelines service), and a viewer can do neither.
         await expect(
-            fixture.guidelines.remove(editor.userId, 'project-a', entry.id, 'studio')
+            fixture.guidelines.remove('viewer', 'project-a', entry.id, 'studio')
+        ).rejects.toBeInstanceOf(GuidelineError)
+        await expect(
+            fixture.guidelines.save(
+                'viewer',
+                'project-a',
+                { statement: 'Vouvoie jamais.', source: 'studio' },
+                { id: entry.id, revision: entry.revision }
+            )
         ).rejects.toBeInstanceOf(GuidelineError)
 
-        const reverted = await fixture.guidelines.save(
-            owner.userId,
+        const edited = await fixture.guidelines.save(
+            editor.userId,
             'project-a',
-            { statement: 'Keep posts under 400 characters.', source: 'studio' },
+            { statement: 'Pour ce projet, on vouvoie toujours.', source: 'studio' },
             { id: entry.id, revision: entry.revision }
         )
-        expect(reverted.entry.statement).toBe('Keep posts under 400 characters.')
-        expect(reverted.entry.updatedBy).toBe(owner.userId)
-        expect(reverted.entry.createdBy).toBe(editor.userId)
+        expect(edited.entry.statement).toBe('Pour ce projet, on vouvoie toujours.')
+        expect(edited.entry.updatedBy).toBe(editor.userId)
+        expect(edited.entry.createdBy).toBe(editor.userId)
 
-        await fixture.guidelines.remove(owner.userId, 'project-a', entry.id, 'studio')
+        // Undo: the writing editor deletes the entry, and it is gone.
+        await fixture.guidelines.remove(
+            editor.userId,
+            'project-a',
+            entry.id,
+            'studio',
+            edited.entry.revision
+        )
         expect(await fixture.memory.list('project-a')).toEqual([])
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('records an English project rule and supersedes a repeat of the same rule', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        async function turn(turnNumber: number) {
+            const result = await fixture.turns.admit(
+                owner,
+                conversationId,
+                `length-turn-${turnNumber}`,
+                'Always keep launch posts under 200 characters.'
+            )
+            if (result.kind !== 'accepted') throw new Error(`admit ${result.kind}`)
+            const admitted = result
+            const runtime = fixture.runtime({
+                replies: [
+                    {
+                        text: '',
+                        toolCalls: [
+                            {
+                                callId: `call-${turnNumber}`,
+                                name: 'remember_project_rule',
+                                arguments: {
+                                    topic: 'length',
+                                    statement: 'Keep launch posts under 200 characters.',
+                                    basisMessageId: admitted.id,
+                                },
+                            },
+                        ],
+                    },
+                    { text: 'Saved.' },
+                ],
+            })
+            expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        }
+        await turn(1)
+        await turn(2)
+        const stored = await fixture.memory.list('project-a')
+        expect(stored).toHaveLength(1)
+        expect(stored[0]?.topic).toBe('length')
+        expect(stored[0]?.revision).toBe(2)
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('refuses a project rule grounded in another message, another speaker or no message', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        const ownersMessage = await admit(
+            fixture,
+            conversationId,
+            owner,
+            'Draft the launch post please.'
+        )
+        const plain = fixture.runtime()
+        expect(await plain.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        // The editor's turn cites the owner's earlier message: not the triggering message.
+        const editorsMessage = await admit(
+            fixture,
+            conversationId,
+            editor,
+            'vérifie toujours les faits avant de publier'
+        )
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'format',
+                                statement: 'Toujours vérifier les faits avant de publier.',
+                                basisMessageId: ownersMessage.id,
+                            },
+                        },
+                        {
+                            callId: 'call-2',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'format',
+                                statement: 'Toujours vérifier les faits avant de publier.',
+                                basisMessageId: 'a-message-that-does-not-exist',
+                            },
+                        },
+                        {
+                            callId: 'call-3',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'format',
+                                statement: 'Toujours vérifier les faits avant de publier.',
+                                basisMessageId: editorsMessage.id,
+                            },
+                        },
+                    ],
+                },
+                { text: 'Done.' },
+            ],
+        })
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        const followUp = fixture.requests
+            .at(-1)!
+            .messages.map(m => m.content)
+            .join('\n')
+        expect(followUp.match(/needs something the author said/g)?.length).toBe(2)
+        expect(followUp).toContain('Saved for this project: Toujours vérifier les faits')
+        const stored = await fixture.memory.list('project-a')
+        expect(stored).toHaveLength(1)
+        expect(stored[0]?.createdBy).toBe(editor.userId)
+        expect(stored[0]?.basisMessageId).toBe(editorsMessage.id)
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('checks a cross-project rule target against the editable set', async () => {
+    const fixture = await openFixture()
+    try {
+        // The editor edits project-a and only reads project-b.
+        await fixture.access.grantProjectUserAccess({
+            projectId: 'project-b',
+            userId: editor.userId,
+            role: 'viewer',
+        })
+        const conversationId = await fixture.conversation({
+            kind: 'cross_project',
+            projectIds: ['project-a', 'project-b'],
+        })
+        const admitted = await admit(
+            fixture,
+            conversationId,
+            editor,
+            'Pour le lancement, on vouvoie toujours.'
+        )
+        const runtime = fixture.runtime({
+            replies: [
+                {
+                    text: '',
+                    toolCalls: [
+                        {
+                            callId: 'call-1',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Docs',
+                                topic: 'tone',
+                                statement: 'Pour le lancement, on vouvoie toujours.',
+                                basisMessageId: admitted.id,
+                            },
+                        },
+                        {
+                            callId: 'call-2',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Elsewhere',
+                                topic: 'tone',
+                                statement: 'Pour le lancement, on vouvoie toujours.',
+                                basisMessageId: admitted.id,
+                            },
+                        },
+                        {
+                            callId: 'call-3',
+                            name: 'remember_project_rule',
+                            arguments: {
+                                project: 'Launch',
+                                topic: 'tone',
+                                statement: 'Pour le lancement, on vouvoie toujours.',
+                                basisMessageId: admitted.id,
+                            },
+                        },
+                    ],
+                },
+                { text: 'Done.' },
+            ],
+        })
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+
+        const followUp = fixture.requests
+            .at(-1)!
+            .messages.map(m => m.content)
+            .join('\n')
+        expect(followUp).toContain('not change its rules')
+        expect(followUp).toContain('not part of this conversation')
+        expect(followUp).toContain('Saved for this project: Pour le lancement, on vouvoie')
+        expect(await fixture.memory.list('project-b')).toEqual([])
+        expect((await fixture.memory.list('project-a')).length).toBe(1)
+    } finally {
+        await fixture.close()
+    }
+})
+
+it('applies eligible-channel guidelines only when the triggering request names the channel', async () => {
+    const fixture = await openFixture()
+    try {
+        const conversationId = await fixture.conversation({
+            kind: 'project',
+            projectId: 'project-a',
+        })
+        await fixture.sql
+            .statement(
+                `insert into project_guidelines
+                 (id, project_id, topic, statement, channel_ids, source, source_ref,
+                  source_conversation_id, basis_message_id, basis, created_by, updated_by,
+                  revision, created_at, updated_at)
+                 values ('g-general', 'project-a', 'tone', 'General voice marker.', null,
+                         'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100),
+                        ('g-mastodon', 'project-a', 'format', 'Mastodon length marker.', '["channel-b"]',
+                         'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100),
+                        ('g-bluesky', 'project-a', 'format', 'Bluesky length marker.', '["channel-a"]',
+                         'studio', null, null, null, null, 'owner', 'owner', 1, 100, 100)`
+            )
+            .run()
+        const runtime = fixture.runtime()
+
+        await admit(fixture, conversationId, owner, 'Draft a Mastodon post about spring.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        const named = fixture.requests.at(-1)!.system
+        expect(named).toContain('General voice marker.')
+        expect(named).toContain('Mastodon length marker.')
+        expect(named).not.toContain('Bluesky length marker.')
+
+        await admit(fixture, conversationId, owner, 'Draft a post about spring.')
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        const unnamed = fixture.requests.at(-1)!.system
+        expect(unnamed).toContain('General voice marker.')
+        expect(unnamed).not.toContain('Mastodon length marker.')
+        expect(unnamed).not.toContain('Bluesky length marker.')
+
+        await admit(
+            fixture,
+            conversationId,
+            owner,
+            'Draft this one: @[Mastodon](channel:project-a:channel-b)'
+        )
+        expect(await runtime.run(conversationId)).toMatchObject({ kind: 'completed' })
+        expect(fixture.requests.at(-1)!.system).toContain('Mastodon length marker.')
     } finally {
         await fixture.close()
     }

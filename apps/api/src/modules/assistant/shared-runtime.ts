@@ -1,5 +1,6 @@
 import {
     appliesToSharedRequest,
+    parseAssistantReferences,
     sharedScopeProjectIds,
     type ProjectGuideline,
     type AssistantApprovalSnapshot,
@@ -26,6 +27,7 @@ import {
     authorizeSharedTool,
     filterSharedToolResult,
     refusalText,
+    rememberProjectRuleToolName,
     sharedToolIsEffect,
     type SharedToolScope,
 } from './shared-tools'
@@ -101,9 +103,9 @@ type NamedProject = { readonly id: string; readonly name: string }
 
 /**
  * The shared execution path (SPEC-021 step 3). One leader claims a turn, builds an isolated
- * request from the allowlist in `shared-context.ts`, records at most one extracted project rule
- * from the author's own message, runs author-bound tools, and parks an effect for the turn's
- * author before it can change anything.
+ * request from the allowlist in `shared-context.ts`, runs author-bound tools (recording a
+ * project rule through `remember_project_rule` when the model grounds one in the author's own
+ * message), and parks an effect for the turn's author before it can change anything.
  *
  * It never reads personal memory, personal settings, the Studio page, a foreign summary or a
  * private provider session: every loader below is part of the allowlist, and the conversation is
@@ -131,7 +133,8 @@ export function createSharedAssistantRuntime(options: {
      */
     readonly execute: (
         call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
-        scope: SharedToolScope
+        scope: SharedToolScope,
+        author: SharedEffectAuthor
     ) => Promise<{ readonly text: string; readonly details?: unknown }>
     /**
      * The live revision of the exact target a call names, for approval drift. Required, so the
@@ -231,7 +234,9 @@ export function createSharedAssistantRuntime(options: {
         projects: readonly NamedProject[],
         guidelines: readonly ProjectGuideline[],
         transcript: readonly SharedTranscriptEntry[],
-        toolResults: readonly { readonly name: string; readonly text: string }[]
+        toolResults: readonly { readonly name: string; readonly text: string }[],
+        eligibleChannelIds: readonly string[],
+        currentMessageId: string
     ): Promise<SharedModelRequest> {
         const channelId =
             conversation.scope.kind === 'channel' ? conversation.scope.channelId : null
@@ -253,9 +258,129 @@ export function createSharedAssistantRuntime(options: {
             guidelineLimits: await options.memory.limits(),
             transcript,
             toolResults,
+            eligibleChannelIds,
+            currentMessageId,
             channelNames,
             now: now(),
         })
+    }
+
+    /**
+     * Channels whose rules apply to a project-scope turn (SPEC-021): the channels the
+     * triggering request itself makes eligible, by a server-resolved channel reference or by
+     * naming the channel. Derived here from the author's message, never from model output.
+     * A cross-project turn reads general rules only.
+     */
+    async function eligibleChannelsFor(
+        conversation: SharedConversationView,
+        projects: readonly NamedProject[],
+        messageText: string
+    ): Promise<readonly string[]> {
+        if (conversation.scope.kind === 'channel') return [conversation.scope.channelId]
+        if (conversation.scope.kind !== 'project' || projects[0] === undefined) return []
+        const project = projects[0]
+        const eligible = new Set(
+            parseAssistantReferences(messageText)
+                .filter(
+                    reference => reference.kind === 'channel' && reference.projectId === project.id
+                )
+                .map(reference => reference.id)
+        )
+        const lowered = messageText.toLocaleLowerCase()
+        for (const channel of await options.channels(project.id))
+            if (lowered.includes(channel.name.toLocaleLowerCase())) eligible.add(channel.id)
+        return [...eligible]
+    }
+
+    /**
+     * Runs one `remember_project_rule` call. The save is grounded in the turn's triggering
+     * message and nothing else: the cited message must be that message, the store re-reads it
+     * by id and copies its excerpt itself, and the statement passes the length and credential
+     * checks. Style-only judgment (no personal data) is the model's, per ADR-106 §11a.
+     */
+    async function recordProjectRule(
+        call: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> },
+        projectId: string,
+        scope: SharedToolScope,
+        author: SharedEffectAuthor,
+        message: { readonly id: string }
+    ): Promise<string> {
+        const grounding = refusalText(
+            'a project rule needs something the author said in this message.'
+        )
+        // A cited message must be this turn's triggering message. An omitted citation binds to
+        // that same message, because the tool only ever runs inside its author's turn.
+        if (
+            call.arguments.basisMessageId !== undefined &&
+            call.arguments.basisMessageId !== message.id
+        )
+            return grounding
+        const topic = call.arguments.topic
+        const statement = call.arguments.statement
+        if (typeof topic !== 'string' || topic === '' || typeof statement !== 'string')
+            return refusalText('name a topic and write the rule in one short statement.')
+        const wanted = Array.isArray(call.arguments.channels)
+            ? call.arguments.channels.filter(
+                  (value): value is string => typeof value === 'string' && value.trim() !== ''
+              )
+            : []
+        if (call.arguments.channels !== undefined && !Array.isArray(call.arguments.channels))
+            return refusalText('name channels of that project, or none.')
+        const available = await options.channels(projectId)
+        const channelIds: string[] = []
+        for (const entry of wanted) {
+            const match =
+                available.find(channel => channel.id === entry) ??
+                available.find(
+                    channel => channel.name.toLocaleLowerCase() === entry.trim().toLocaleLowerCase()
+                )
+            if (match === undefined)
+                return refusalText(
+                    `no channel ${entry} in that project. Name channels of the project.`
+                )
+            channelIds.push(match.id)
+        }
+        const confined = scope.channelId
+        if (confined !== null && channelIds.some(id => id !== confined))
+            return refusalText(
+                'this conversation covers one channel. Start a conversation for the other channel.'
+            )
+        const recorded = await options.memory.recordRule({
+            conversationId: scope.conversationId,
+            messageId: message.id,
+            authorId: author.userId,
+            projectId,
+            topic,
+            statement,
+            channelIds: confined !== null ? [confined] : channelIds,
+        })
+        if (recorded.kind === 'refused') {
+            if (recorded.reason === 'not_the_author') return grounding
+            if (recorded.reason === 'outside_scope')
+                return refusalText('that project is not part of this conversation.')
+            if (recorded.reason === 'not_an_editor')
+                return refusalText(
+                    'you can read that project but not change its rules. Ask someone who edits it.'
+                )
+            if (recorded.reason === 'invalid_statement')
+                return refusalText(
+                    'keep the rule under 300 characters and without passwords, keys or tokens.'
+                )
+            if (recorded.reason === 'invalid_topic')
+                return refusalText('choose a topic for the rule.')
+            if (recorded.reason === 'invalid_channels')
+                return refusalText('name up to 10 channels of that project.')
+            return refusalText(
+                'the project guidelines are full. An editor can merge or remove one.'
+            )
+        }
+        const saved =
+            recorded.duplicate === true
+                ? `That rule is already saved for this project: ${recorded.entry.statement}`
+                : `Saved for this project: ${recorded.entry.statement}`
+        return recorded.replaced === null
+            ? saved
+            : `${saved} It replaces an earlier rule on the same topic.`
     }
 
     return {
@@ -303,6 +428,11 @@ export function createSharedAssistantRuntime(options: {
             const projects = await options.projects(sharedScopeProjectIds(conversation.scope))
             const channelId =
                 conversation.scope.kind === 'channel' ? conversation.scope.channelId : null
+            const eligibleChannelIds = await eligibleChannelsFor(
+                conversation,
+                projects,
+                message.content
+            )
             const guidelines = (
                 await Promise.all(projects.map(project => options.memory.effective(project.id)))
             )
@@ -310,28 +440,9 @@ export function createSharedAssistantRuntime(options: {
                 .filter(entry =>
                     appliesToSharedRequest(entry, {
                         channelId,
-                        eligibleChannelIds: channelId === null ? [] : [channelId],
+                        eligibleChannelIds,
                     })
                 )
-
-            // One bounded extraction step over the author's own committed message. It lands for
-            // the next turn, so a message never widens its own request.
-            if (conversation.scope.kind === 'project' || conversation.scope.kind === 'channel')
-                try {
-                    await options.memory.extract({
-                        conversationId,
-                        messageId: message.id,
-                        projectId: conversation.scope.projectId,
-                        channelIds:
-                            conversation.scope.kind === 'channel'
-                                ? [conversation.scope.channelId]
-                                : null,
-                    })
-                } catch {
-                    // A project rule is a side benefit of the turn, never a condition of its
-                    // answer (ADR-106 §11a). A store that cannot write it costs the rule and
-                    // must not cost the person their answer.
-                }
 
             const toolResults: { name: string; text: string }[] = []
             const history = await options.turns.historyForRun(run)
@@ -346,7 +457,9 @@ export function createSharedAssistantRuntime(options: {
                     projects,
                     guidelines,
                     transcript,
-                    toolResults
+                    toolResults,
+                    eligibleChannelIds,
+                    message.id
                 )
                 let reply: SharedModelReply
                 try {
@@ -375,6 +488,32 @@ export function createSharedAssistantRuntime(options: {
                     const decision = authorizeSharedTool(call.name, call.arguments, scope, revision)
                     if (!decision.ok) {
                         toolResults.push({ name: call.name, text: decision.text })
+                        continue
+                    }
+                    if (call.name === rememberProjectRuleToolName) {
+                        // Project memory saves at once, with no approval card: Studio shows a
+                        // saved note with Undo, and any project editor can undo, edit or
+                        // delete the entry later.
+                        try {
+                            toolResults.push({
+                                name: call.name,
+                                text: await recordProjectRule(
+                                    call,
+                                    decision.projectId,
+                                    scope,
+                                    {
+                                        ...principal,
+                                        admissionCeiling: claimed.author.admissionCeiling,
+                                    },
+                                    message
+                                ),
+                            })
+                        } catch {
+                            toolResults.push({
+                                name: call.name,
+                                text: refusalText('that rule could not be saved just now.'),
+                            })
+                        }
                         continue
                     }
                     if (effect) {
@@ -432,7 +571,8 @@ export function createSharedAssistantRuntime(options: {
                     }
                     const result = await options.execute(
                         { name: call.name, arguments: call.arguments },
-                        scope
+                        scope,
+                        { ...principal, admissionCeiling: claimed.author.admissionCeiling }
                     )
                     const checked = filterSharedToolResult(result.details, scope)
                     if (checked.kind === 'withheld') {

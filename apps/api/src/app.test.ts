@@ -7565,10 +7565,11 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
         expect(
             await access.grantProjectUserAccess({ projectId: id, userId: memberId, role: 'editor' })
         ).not.toBeNull()
+        // The project-editor rule: an editor manages guidelines, like an owner does.
         expect(await (await jsonRequest(app, path, member)).json()).toMatchObject({
-            canManage: false,
+            canManage: true,
         })
-        expect((await write(member, path, 'POST', statement)).status).toBe(403)
+        expect([200, 201]).toContain((await write(member, path, 'POST', statement)).status)
         await database.sql
             .statement("update member set role = 'admin' where user_id = ?1")
             .run(memberId)

@@ -717,7 +717,9 @@ export {
 } from './shared-assistant-audience'
 export {
     createSharedProjectMemoryStore,
+    sharedProjectRuleTopics,
     type SharedProjectMemoryStore,
-    type SharedRuleExtraction,
-    type SharedRuleSkip,
+    type SharedProjectRuleTopic,
+    type SharedRuleRecord,
+    type SharedRuleRefusal,
 } from './shared-assistant-memory-store'

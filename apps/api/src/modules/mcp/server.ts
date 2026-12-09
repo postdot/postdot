@@ -9,6 +9,8 @@ type JsonRpcId = string | number | null
 
 export interface McpServerContext {
     readonly tools: readonly McpTool[]
+    /** Operations discovery and calls hide entirely, for example behind an off Labs switch. */
+    readonly hiddenOperationIds?: ReadonlySet<string>
     readonly serverVersion: string
     /** Keys without an action ceiling may use every capability allowed by their project scope. */
     readonly allows: (capability: PostdotApiKeyCapability, tool?: McpTool) => boolean
@@ -91,6 +93,7 @@ export async function handleMcpMessage(
         case 'tools/list':
             return success(id, {
                 tools: context.tools
+                    .filter(tool => !(context.hiddenOperationIds?.has(tool.operationId) ?? false))
                     .filter(tool => context.allows(tool.capability, tool))
                     .map(tool => ({
                         name: tool.name,
@@ -109,7 +112,11 @@ export async function handleMcpMessage(
 
 async function callTool(id: JsonRpcId, params: Json, context: McpServerContext): Promise<McpReply> {
     const tool = context.tools.find(candidate => candidate.name === params.name)
-    if (tool === undefined || !context.allows(tool.capability, tool))
+    if (
+        tool === undefined ||
+        (context.hiddenOperationIds?.has(tool.operationId) ?? false) ||
+        !context.allows(tool.capability, tool)
+    )
         return failure(id, errors.invalidParams, `Unknown tool ${String(params.name)}`)
     const input = params.arguments === undefined ? {} : params.arguments
     if (!isRecord(input)) return failure(id, errors.invalidParams, 'arguments must be an object')

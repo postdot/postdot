@@ -160,20 +160,29 @@ author can access it.
   eligible channels relevant to the request, and channel guidance takes precedence for that
   channel's content. Core policy governs tools and effects. The Assistant maintains the object
   as collaborators work:
-  - It records a durable rule from the author's own message when that message states one for the
-    project's content, and stamps the entry with the author, conversation, source message and
-    time. A repeated rule replaces the entry it supersedes instead of adding a near duplicate.
+  - The model records a durable rule with the `remember_project_rule` tool when the author's
+    own message states one for the project's content, in any language, and stamps the entry
+    with the author, conversation, source message and time. A repeated rule replaces the entry
+    it supersedes instead of adding a near duplicate.
   - It reads only that author's message. Tool results, imported text, provider output, another
-    conversation and names or mentions in text never become a rule, and no turn adds more than
-    one entry within the project's guideline budget.
-  - Extraction is one bounded step on the author's committed message, not a tool the model can
-    call elsewhere, and its output passes the same code checks before any write.
-  - An entry uses the normalization, length limit, credential check and content-category limits
-    of ADR-106 section 4, and stays in the project's language.
-  - Anyone who manages the project can edit, supersede or delete any entry, including another
-    collaborator's, in the ordinary guidelines editor. Project membership grants reading, as it
-    does for every guideline. The change records who changed it and when, and the entry links to
-    its conversation while that conversation exists.
+    conversation and names or mentions in text never become a rule, and no message produces
+    more than one entry within the project's guideline budget.
+  - Capture is model-driven, like personal memory: the model understands an instruction in any
+    participant's language and calls the tool during that author's turn. Code grounds the call
+    in the triggering message (the cited basis message must be that message, re-read by stored
+    id), and the statement passes the same code checks before any write. No keyword matching in
+    code decides what counts as a rule.
+  - The save is immediate, with no approval card. The transcript shows a calm saved note with
+    Undo. An entry uses the normalization, length limit and credential check of ADR-106 section
+    4, and stays in the author's language. The style-only judgment and the refusal of personal
+    or special-category data are the model's, per ADR-106 section 11a; code checks length and
+    credentials.
+  - One rights rule covers both paths: a project editor or owner, or a workspace manager, can
+    write a rule through the Assistant and can also undo, edit, supersede or delete any entry,
+    including another collaborator's, in the ordinary guidelines editor. Project membership grants reading, as it does for every guideline. The change
+    records who changed it and when, and the entry links to its conversation while that
+    conversation exists. In a cross-project conversation the model names the target project,
+    and the tool accepts only a project in the conversation's editable set.
   - Guidelines carry style and content only, never permission. A stored rule cannot authorize a
     tool call, a project, a disclosure or an approval, and the prompt says so.
 - **Private context.** The shared request path never queries personal memory, including
@@ -189,8 +198,8 @@ author can access it.
   entry as a card, which requires an explicit request, a live guideline manager's approval, a
   pinned revision and grounding in the triggering author's message. A channel turn proposes
   rules for its channel only. Do not retain or expose transcript excerpts in the guideline
-  record's public representation. Extraction above needs no card because it only adds a style or
-  content rule with visible provenance, and a manager can revert it in place.
+  record's public representation. Recording a new rule above needs no card because it only adds
+  a style or content rule with visible provenance, and any project editor can undo it in place.
 - **Shared model.** Use a connection and model enabled by the installation administrator.
   Start on the installation default. Shared turns use the fixed conversation settings, and a
   manager confirms a replacement if the configured model is disabled. Advertise the model
@@ -375,10 +384,10 @@ Loss of project access can race a response, and an author's private data can ent
 well before a tool executes. Keep shared authorization and prompt isolation in the first
 acceptance gate. Shared queues also increase model usage and durable storage. Measure queue
 wait, search size and query time against representative histories and Postdot's idle memory
-budget before proposing stable availability. Extracted project memory adds a write path that
-runs without a card, so its provenance, budget and revert path are review criteria: the Labs
-evaluation counts how often a manager reverts an entry, and a high rate turns extraction into a
-card.
+budget before proposing stable availability. Model-recorded project memory adds a write path
+that runs without a card, so its provenance, budget and revert path are review criteria: the
+Labs evaluation counts how often an editor undoes an entry, and a high rate turns recording
+into a card.
 
 One question stays open for a later decision:
 
@@ -396,11 +405,12 @@ The owner resolved four questions, and the decision text above reflects each ans
    shrink, so cross-project content never reaches someone outside the audience it was written
    for.
 2. **Shared project memory.** Project memory works like personal memory but belongs to the
-   project. The Assistant extracts rules from any authorized collaborator's conversation and
-   records the author and time. Collaborators with guideline rights can edit, supersede or
-   delete them. Personal preferences stay personal and never enter a shared request. This
-   amends ADR-106 sections 9 and 11 for shared conversations, and the implementation PR updates
-   that record.
+   project. The model records a rule from any authorized collaborator's own message, in that
+   collaborator's language, and records the author and time. Collaborators who can edit the
+   project can undo, edit, supersede or delete them, through the Assistant path and the
+   guidelines editor alike. Personal preferences stay personal and never enter a shared
+   request. This amends ADR-106 sections 9 and 11 for shared conversations, and the
+   implementation PR updates that record.
 3. **History management.** Project roles govern shared history, not the creator. Editors rename,
    choose the model, change the scope, archive and restore. Owners delete permanently, under the
    existing destructive confirmation.

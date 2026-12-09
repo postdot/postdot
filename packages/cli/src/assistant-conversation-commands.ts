@@ -24,13 +24,27 @@ export function registerAssistantConversationCommands(program: Command) {
         list,
         'instance',
         ({ client, options }) =>
-            client.api.assistant.shared.conversations.get({
-                query: {
-                    ...(options.project === undefined ? {} : { project: options.project }),
-                    ...(options.channel === undefined ? {} : { channel: options.channel }),
-                    ...(options.archived === undefined ? {} : { archived: options.archived }),
-                },
-            })
+            // A project-restricted key lists through its project-qualified route; the
+            // unqualified list is refused for it. Without --project the plain list applies.
+            options.project === undefined
+                ? client.api.assistant.shared.conversations.get({
+                      query: {
+                          ...(options.channel === undefined ? {} : { channel: options.channel }),
+                          ...(options.archived === undefined ? {} : { archived: options.archived }),
+                      },
+                  })
+                : client.api
+                      .projects({ projectId: options.project })
+                      .assistant.shared.conversations.get({
+                          query: {
+                              ...(options.channel === undefined
+                                  ? {}
+                                  : { channel: options.channel }),
+                              ...(options.archived === undefined
+                                  ? {}
+                                  : { archived: options.archived }),
+                          },
+                      })
     )
 
     const get = commandAt(program, 'assistant conversation get', 'Read one shared conversation.')
@@ -91,13 +105,19 @@ export function registerAssistantConversationCommands(program: Command) {
         search,
         'instance',
         ({ client, options }) =>
-            client.api.assistant.shared.search.get({
-                query: {
-                    q: options.query,
-                    ...(options.project === undefined ? {} : { project: options.project }),
-                    ...(options.channel === undefined ? {} : { channel: options.channel }),
-                },
-            })
+            options.project === undefined
+                ? client.api.assistant.shared.search.get({
+                      query: {
+                          q: options.query,
+                          ...(options.channel === undefined ? {} : { channel: options.channel }),
+                      },
+                  })
+                : client.api.projects({ projectId: options.project }).assistant.shared.search.get({
+                      query: {
+                          q: options.query,
+                          ...(options.channel === undefined ? {} : { channel: options.channel }),
+                      },
+                  })
     )
 
     const create = commandAt(
@@ -108,25 +128,30 @@ export function registerAssistantConversationCommands(program: Command) {
     create
         .addOption(new Option('--title <title>', 'Conversation title').makeOptionMandatory())
         .addOption(
-            new Option('--connection <id>', 'Assistant connection identifier').makeOptionMandatory()
+            new Option(
+                '--connection <id>',
+                'Assistant connection identifier (default: installation default)'
+            )
         )
-        .addOption(new Option('--model <model>', 'Model identifier').makeOptionMandatory())
+        .addOption(
+            new Option('--model <model>', 'Model identifier (default: installation default)')
+        )
         .addOption(new Option('--project <id>', 'One project to share with'))
         .addOption(new Option('--channel <id>', 'Channel of --project to share with'))
         .addOption(new Option('--project-ids <ids>', 'Comma-separated projects to share with'))
     requireConfirmation(create)
     runOperation<{
         title: string
-        connection: string
-        model: string
+        connection?: string
+        model?: string
         project?: string
         channel?: string
         projectIds?: string
     }>(create, 'instance', ({ client, options }) =>
         client.api.assistant.shared.conversations.post({
             title: options.title,
-            connectionId: options.connection,
-            model: options.model,
+            ...(options.connection === undefined ? {} : { connectionId: options.connection }),
+            ...(options.model === undefined ? {} : { model: options.model }),
             ...(options.project === undefined ? {} : { projectId: options.project }),
             ...(options.channel === undefined ? {} : { channelId: options.channel }),
             ...(options.projectIds === undefined
@@ -173,6 +198,9 @@ export function registerAssistantConversationCommands(program: Command) {
         .addOption(new Option('--model <model>', 'Model identifier'))
         .addOption(new Option('--project <id>', 'Narrow the scope to one project'))
         .addOption(new Option('--channel <id>', 'Narrow the scope to a channel of --project'))
+        .addOption(
+            new Option('--project-ids <ids>', 'Comma-separated projects to narrow the scope to')
+        )
         .addOption(new Option('--private', 'Narrow the audience to you alone'))
     requireConfirmation(update)
     runOperation<{
@@ -183,6 +211,7 @@ export function registerAssistantConversationCommands(program: Command) {
         model?: string
         project?: string
         channel?: string
+        projectIds?: string
         private?: boolean
     }>(update, 'instance', ({ client, options }) =>
         client.api.assistant.shared.conversations({ conversationId: options.conversation }).patch({
@@ -192,6 +221,9 @@ export function registerAssistantConversationCommands(program: Command) {
             ...(options.model === undefined ? {} : { model: options.model }),
             ...(options.project === undefined ? {} : { projectId: options.project }),
             ...(options.channel === undefined ? {} : { channelId: options.channel }),
+            ...(options.projectIds === undefined
+                ? {}
+                : { projectIds: String(options.projectIds).split(',').filter(Boolean) }),
             ...(options.private === undefined ? {} : { private: options.private }),
         })
     )
@@ -269,6 +301,35 @@ export function registerAssistantConversationCommands(program: Command) {
                 decision: options.decline === true ? 'decline' : 'approve',
             })
             .post({ position: options.position })
+    )
+
+    const join = commandAt(
+        program,
+        'assistant conversation join',
+        'Join the participant roster of a shared conversation.'
+    )
+    join.addOption(
+        new Option('--conversation <id>', 'Conversation identifier').makeOptionMandatory()
+    )
+    runOperation<{ conversation: string }>(join, 'instance', ({ client, options }) =>
+        client.api.assistant.shared
+            .conversations({ conversationId: options.conversation })
+            .participants.post({})
+    )
+
+    const leave = commandAt(
+        program,
+        'assistant conversation leave',
+        'Leave the participant roster of a shared conversation.'
+    )
+    leave.addOption(
+        new Option('--conversation <id>', 'Conversation identifier').makeOptionMandatory()
+    )
+    requireConfirmation(leave)
+    runOperation<{ conversation: string }>(leave, 'instance', ({ client, options }) =>
+        client.api.assistant.shared
+            .conversations({ conversationId: options.conversation })
+            .participants.me.delete()
     )
 
     const mentions = commandAt(

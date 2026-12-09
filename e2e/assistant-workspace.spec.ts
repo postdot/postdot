@@ -1880,6 +1880,7 @@ async function fakeChatModel(
     script: Record<string, { name: string; args: object | ((text: string) => object) }>
 ) {
     let calls = 0
+    const fired = new Set<string>()
     const server = createServer((request, response) => {
         let raw = ''
         request.on('data', (chunk: Buffer) => (raw += chunk.toString()))
@@ -1892,8 +1893,9 @@ async function fakeChatModel(
                 typeof last?.content === 'string' ? last.content : JSON.stringify(last?.content)
             const key =
                 last?.role === 'user'
-                    ? Object.keys(script).find(name => text.includes(name))
+                    ? Object.keys(script).find(name => !fired.has(name) && text.includes(name))
                     : undefined
+            if (key !== undefined) fired.add(key)
             const call = key === undefined ? undefined : script[key]
             const chunk = (delta: object, reason: string | null) =>
                 `data: ${JSON.stringify({
@@ -2894,6 +2896,15 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
                 text: 'Thank you for a year of field notes.',
             },
         },
+        // The model records the rule the participant states, grounded in their own message.
+        'Always keep posts under 200 characters.': {
+            name: 'remember_project_rule',
+            args: {
+                project: projectId,
+                topic: 'length',
+                statement: 'Always keep posts under 200 characters.',
+            },
+        },
     })
     const feature = 'shared-assistant-conversations'
     const setLabs = async (enabled: boolean) => {
@@ -2944,7 +2955,11 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     )
     await expect(region(page).getByText(en.shared_audience_channel)).toBeVisible()
     await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
-    await region(page).getByRole('button', { name: en.shared_scope_private }).click()
+    await region(page)
+        .getByRole('button', {
+            name: en.shared_scope_toggle.replace('{scope}', en.shared_scope_private),
+        })
+        .click()
     await expect(region(page).getByRole('radio', { name: en.shared_scope_private })).toBeChecked()
     await expect(region(page).getByText(en.shared_audience_private)).toBeVisible()
     await region(page)

@@ -29,13 +29,13 @@ export type SharedApprovalRequest = {
 /**
  * Why an approval could not be used. Every value is a refusal: a fresh request is needed.
  *
- * - `not_author` — only the turn's author decides their own effect.
- * - `no_capability` — the credential lacks `conversation:approve` or the author lost write access.
- * - `expired` — the bounded wait passed, the conversation stopped, or the labs switch closed.
- * - `stale` — the exact target moved since the snapshot was pinned.
- * - `gone` — the card is unknown, already used or the turn is no longer running.
- * - `refused_by_author` — the author declined, or the card sat past its bounded wait.
- * - `revoked` — the author's credential or access disappeared before execution.
+ * - `not_author`: only the turn's author decides their own effect.
+ * - `no_capability`: the credential lacks `conversation:approve` or the author lost write access.
+ * - `expired`: the bounded wait passed, the conversation stopped, or the labs switch closed.
+ * - `stale`: the exact target moved since the snapshot was pinned.
+ * - `gone`: the card is unknown, already used or the turn is no longer running.
+ * - `refused_by_author`: the author declined, or the card sat past its bounded wait.
+ * - `revoked`: the author's credential or access disappeared before execution.
  */
 export type SharedApprovalRefusal =
     | 'not_author'

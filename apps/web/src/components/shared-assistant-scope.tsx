@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { FolderIcon } from '@solar-icons/react/linear/folder'
 import { HashtagIcon } from '@solar-icons/react/linear/hashtag'
 import { LayersIcon } from '@solar-icons/react/linear/layers'
@@ -54,14 +55,24 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
     )
     if (scope.kind !== 'cross_project') return text
     return (
-        <details className="relative min-w-0">
-            <summary className="cursor-pointer rounded-sm">{text}</summary>
-            <ul className="absolute z-20 mt-1 min-w-36 space-y-1 rounded-md bg-surface-raised p-3 shadow-md">
-                {named.map((name, index) => (
-                    <li key={scope.projectIds[index]}>{name ?? m.shared_project_unavailable()}</li>
-                ))}
-            </ul>
-        </details>
+        <Popover>
+            <PopoverTrigger
+                render={
+                    <button type="button" className="min-w-0 cursor-pointer rounded-sm text-left">
+                        {text}
+                    </button>
+                }
+            />
+            <PopoverContent align="start" className="max-h-64 w-56 overflow-y-auto p-3">
+                <ul className="space-y-1 text-sm">
+                    {named.map((name, index) => (
+                        <li key={scope.projectIds[index]}>
+                            {name ?? m.shared_project_unavailable()}
+                        </li>
+                    ))}
+                </ul>
+            </PopoverContent>
+        </Popover>
     )
 }
 
@@ -95,6 +106,11 @@ export function SharedScopePicker({
         cross_project: m.shared_audience_cross,
     }
 
+    const currentLabel =
+        scope.kind === 'cross_project'
+            ? m.shared_scope_count({ count: scope.projectIds.length })
+            : scopes[scope.kind].label()
+    const CurrentIcon = scopes[scope.kind].Icon
     return (
         <div className="grid gap-2 text-sm">
             {compact ? (
@@ -103,16 +119,16 @@ export function SharedScopePicker({
                     variant="ghost"
                     size="sm"
                     className="w-fit"
-                    aria-label={m.shared_scope_toggle({ scope: m.shared_scope_private() })}
+                    aria-label={m.shared_scope_toggle({ scope: currentLabel })}
                     aria-expanded={expanded}
                     aria-controls={id}
                     onClick={() => setExpanded(!expanded)}>
-                    <LockIcon aria-hidden="true" />
-                    {m.shared_scope_private()}
+                    <CurrentIcon aria-hidden="true" />
+                    {currentLabel}
                 </Button>
             ) : null}
             {compact && !expanded ? (
-                <p className="text-muted-foreground">{m.shared_audience_private()}</p>
+                <p className="text-muted-foreground">{descriptions[scope.kind]()}</p>
             ) : null}
             <div id={id} hidden={!expanded} className="space-y-2">
                 <fieldset className="flex flex-wrap gap-1">
@@ -122,7 +138,7 @@ export function SharedScopePicker({
                         return (
                             <label
                                 key={kind}
-                                className="flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-inset px-2 py-1.5 has-checked:bg-accent has-focus-visible:outline-2">
+                                className="flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-inset px-2 py-1.5 has-checked:bg-accent has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2">
                                 <input
                                     type="radio"
                                     name={id}
@@ -208,7 +224,9 @@ export function SharedScopePicker({
                     <fieldset className="flex max-h-36 flex-wrap gap-x-3 gap-y-2 overflow-auto">
                         <legend className="sr-only">{m.shared_scope_cross_project()}</legend>
                         {projects.map(entry => (
-                            <label key={entry.id} className="flex min-w-0 items-center gap-1.5">
+                            <label
+                                key={entry.id}
+                                className="flex min-w-0 items-center gap-1.5 has-disabled:cursor-not-allowed has-disabled:opacity-50">
                                 <input
                                     type="checkbox"
                                     checked={scope.projectIds.includes(entry.id)}
@@ -229,6 +247,11 @@ export function SharedScopePicker({
                             </label>
                         ))}
                     </fieldset>
+                ) : null}
+                {scope.kind === 'cross_project' ? (
+                    <p className="text-muted-foreground">
+                        {m.shared_project_cap({ count: scope.projectIds.length, max: 50 })}
+                    </p>
                 ) : null}
                 <p className="text-muted-foreground">{descriptions[scope.kind]()}</p>
                 {scope.kind !== 'private' ? (

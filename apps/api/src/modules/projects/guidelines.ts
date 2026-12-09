@@ -85,9 +85,15 @@ export function createProjectGuidelineService({
         at: number
     }) => void
 }) {
+    /**
+     * The project-editor rule for guidelines, shared with the shared-conversation memory
+     * store: a project editor or owner, or a workspace manager, may create, edit and delete
+     * entries. Whoever can write a rule through the Assistant can also change it here, and
+     * viewers only read. Installation administrators read guidelines; they do not write them.
+     */
     async function canManage(userId: string, projectId: string) {
         if (!(await active(projectId))) return false
-        if (await access.canAccessProject(projectId, userId, 'owner')) return true
+        if (await access.canAccessProject(projectId, userId, 'editor')) return true
         const workspaceId = await access.getProjectWorkspaceId(projectId)
         return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))
     }
@@ -106,7 +112,7 @@ export function createProjectGuidelineService({
             throw new GuidelineError(
                 403,
                 'forbidden',
-                'Ask a project owner to update the guidelines.'
+                'Ask a project editor to update the guidelines.'
             )
     }
 

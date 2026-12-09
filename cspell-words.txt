@@ -200,3 +200,17 @@ seccomp
 setpcap
 unsandboxed
 userns
+académique
+avant
+chatcmpl
+lancement
+noté
+projet
+Projet
+publier
+toujours
+vérifier
+vérifie
+vouvoie
+jamais
+privated
