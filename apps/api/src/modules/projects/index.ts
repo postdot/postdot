@@ -343,6 +343,19 @@ export function createProjectModule(input: ProjectModuleOptions) {
         registerSharedAssistantRoutes(assistantSearchRoutes, {
             labsSettings: options.labsSettings,
             configured: () => options.assistantSettings?.current() !== undefined,
+            defaultSelection: () => {
+                const active = options.assistantSettings?.current()
+                if (
+                    active === undefined ||
+                    active.defaultConnectionId === '' ||
+                    active.defaultModel === ''
+                )
+                    return undefined
+                return {
+                    connectionId: active.defaultConnectionId,
+                    model: active.defaultModel,
+                }
+            },
             ...(options.sharedAssistant === undefined ? {} : options.sharedAssistant),
         }),
         {

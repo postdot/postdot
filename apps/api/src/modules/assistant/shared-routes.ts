@@ -1,3 +1,4 @@
+import { sharedAssistantMaxProjects } from '@postdot/core'
 import type {
     InstallationLabsSettingsStore,
     SharedAssistantApprovalStore,
@@ -44,6 +45,13 @@ export type SharedRouteOptions = {
     readonly labsSettings: Pick<InstallationLabsSettingsStore, 'isEnabled'>
     /** Whether the Assistant itself is configured; history stays readable while it is off. */
     readonly configured: () => boolean
+    /**
+     * The installation's default connection and model. Create falls back to it when the caller
+     * names neither, exactly as a private conversation does.
+     */
+    readonly defaultSelection?: () =>
+        | { readonly connectionId: string; readonly model: string }
+        | undefined
     readonly conversations?: SharedAssistantConversationStore
     readonly turns?: SharedAssistantTurnStore
     readonly approvals?: SharedAssistantApprovalStore
@@ -111,12 +119,14 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 auth: true,
                 body: Type.Object({
                     title: Type.String({ minLength: 1, maxLength: 200 }),
-                    connectionId: sharedId,
-                    model: Type.String({ minLength: 1, maxLength: 200 }),
+                    connectionId: Type.Optional(sharedId),
+                    model: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
                     reasoningLevel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
                     projectId: Type.Optional(sharedId),
                     channelId: Type.Optional(sharedId),
-                    projectIds: Type.Optional(Type.Array(sharedId, { minItems: 2, maxItems: 50 })),
+                    projectIds: Type.Optional(
+                        Type.Array(sharedId, { minItems: 2, maxItems: sharedAssistantMaxProjects })
+                    ),
                 }),
                 response: {
                     201: Type.Object({ conversation: sharedConversationSchema }),
@@ -130,7 +140,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     operationId: 'createSharedAssistantConversation',
                     summary: 'Start a shared Assistant conversation',
                     description:
-                        'Creates an empty history in one project, on one channel of a project, or across every project named. The audience is fixed at creation and only shrinks afterwards. Requires conversation:write on a project you can edit.',
+                        'Creates an empty history in one project, on one channel of a project, or across every project named. Omit connectionId and model to use the installation default. The audience is fixed at creation and only shrinks afterwards. Requires conversation:write on a project you can edit.',
                     tags: ['Assistant conversations'],
                 },
             },
@@ -157,6 +167,21 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                             message: 'Name projectId, projectId with channelId, or projectIds',
                         },
                     })
+                // Connection and model are a pair: naming one side alone could store a pair
+                // that does not exist, and every later turn would fail model_unavailable.
+                if ((body.connectionId === undefined) !== (body.model === undefined))
+                    return status(400, {
+                        error: {
+                            code: 'invalid_selection',
+                            message:
+                                'Name connectionId and model together, or neither to use the installation default.',
+                        },
+                    })
+                const fallback = options.defaultSelection?.()
+                const connectionId = body.connectionId ?? fallback?.connectionId
+                const model = body.model ?? fallback?.model
+                if (connectionId === undefined || model === undefined)
+                    return status(503, sharedAssistantOff)
                 const actor = sharedActorOf({
                     userId: user.id,
                     apiKeyId,
@@ -167,8 +192,8 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     actor,
                     {
                         title: body.title,
-                        connectionId: body.connectionId,
-                        model: body.model,
+                        connectionId,
+                        model,
                         reasoningLevel: body.reasoningLevel ?? null,
                         scope,
                     },
@@ -374,7 +399,9 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     reasoningLevel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
                     projectId: Type.Optional(sharedId),
                     channelId: Type.Optional(sharedId),
-                    projectIds: Type.Optional(Type.Array(sharedId, { minItems: 2, maxItems: 50 })),
+                    projectIds: Type.Optional(
+                        Type.Array(sharedId, { minItems: 2, maxItems: sharedAssistantMaxProjects })
+                    ),
                     private: Type.Optional(Type.Boolean()),
                 }),
                 response: {
@@ -406,6 +433,13 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                 const disabled = await gate()
                 if (disabled !== null) return status(403, disabled)
                 if (missing) return status(503, sharedUnavailable)
+                if ((body.connectionId === undefined) !== (body.model === undefined))
+                    return status(400, {
+                        error: {
+                            code: 'invalid_selection',
+                            message: 'Name connectionId and model together.',
+                        },
+                    })
                 const actor = sharedActorOf({
                     userId: user.id,
                     apiKeyId,

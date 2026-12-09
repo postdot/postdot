@@ -74,7 +74,7 @@ export async function captureGuidelineSnapshot(
         throw new AssistantToolError('Open or @-reference the project first.')
     if (!(await guidelines.canManage(userId, id)))
         throw new AssistantToolError(
-            'Ask a project owner to update the guidelines. You can offer to save this as a personal project preference.'
+            'Ask a project editor to update the guidelines. You can offer to save this as a personal project preference.'
         )
 
     const topic = projectGuidelineTopics.find(topic => topic === input.topic)

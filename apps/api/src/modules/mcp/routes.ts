@@ -1,4 +1,5 @@
 import type { PostdotAuth } from '@postdot/auth'
+import type { LabsFeatureId } from '@postdot/core'
 import { Elysia } from 'elysia'
 
 import { createUserApiKeyAuthenticator } from '../access/user-api-key-authentication'
@@ -9,12 +10,17 @@ import {
 } from '../projects/api-key-permissions'
 import { buildMcpTools, type McpTool } from './openapi-tools'
 import { handleMcpMessage, type McpServerContext } from './server'
+import { sharedAssistantMcpOperationIds } from './tool-catalog'
+
+const sharedConversationsFeature = 'shared-assistant-conversations'
 
 export interface McpRoutesOptions {
     readonly auth: PostdotAuth
     readonly enabled: boolean
     /** Dispatches a request through the complete API, exactly as an external caller would. */
     readonly dispatch: (request: Request) => Promise<Response>
+    /** Reads a Labs switch; shared-conversation tools hide from discovery while it is off. */
+    readonly labsEnabled?: (featureId: LabsFeatureId) => Promise<boolean>
     readonly allowedOrigins?: readonly string[]
     readonly serverVersion?: string
 }
@@ -72,8 +78,13 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             }
 
             const requestOrigin = new URL(request.url).origin
+            const sharedVisible =
+                options.labsEnabled === undefined
+                    ? true
+                    : await options.labsEnabled(sharedConversationsFeature)
             const context: McpServerContext = {
                 tools: await loadTools(requestOrigin),
+                ...(sharedVisible ? {} : { hiddenOperationIds: sharedAssistantMcpOperationIds }),
                 serverVersion: options.serverVersion ?? '0.1.0',
                 allows: (capability: PostdotApiKeyCapability, tool?: McpTool) =>
                     tool === undefined

@@ -261,27 +261,29 @@ it('hides a cross-project conversation whose project rows are missing', async ()
     expect(await conversations.list({ userId: 'reader' })).toEqual([])
 })
 
-it('sorts a pinned conversation above one its viewer never joined, on both engines', async () => {
+it('orders conversations and search hits by last activity, with no pinned state', async () => {
     await using opened = await openFixtureDatabase()
     const { a, addUser, advance, conversations, create, grant, search, sql } = await fixture(opened)
     await addUser('reader')
     await grant(a, 'reader', 'viewer')
-    const pinned = (await create({ kind: 'project', projectId: a }, owner, 'Pinned plan'))!
+    const older = (await create({ kind: 'project', projectId: a }, owner, 'Older plan'))!
     advance(20)
-    const quiet = (await create({ kind: 'project', projectId: a }, owner, 'Later plan'))!
+    const newer = (await create({ kind: 'project', projectId: a }, owner, 'Later plan'))!
 
-    // The reader joined the older conversation and pinned it; the newer one has no row of
-    // their own, so its pinned column is null. Both engines order it last, not first.
+    // A leftover pinned flag in the participants table changes nothing: the field was
+    // removed from the contract because no surface ever set it.
     await sql
         .statement(
             `insert into assistant_shared_participants (conversation_id, user_id, joined_at, pinned)
              values (?1, ?2, ?3, 1)`
         )
-        .run(pinned, 'reader', 10)
+        .run(older, 'reader', 10)
 
     const actor: SharedAssistantActor = { userId: 'reader' }
-    expect((await conversations.list(actor))!.map(row => row.id)).toEqual([pinned, quiet])
-    expect((await search.search(actor, 'plan')).map(hit => hit.id)).toEqual([pinned, quiet])
+    const listed = (await conversations.list(actor))!
+    expect(listed.map(row => row.id)).toEqual([newer, older])
+    expect(listed[0]).not.toHaveProperty('pinned')
+    expect((await search.search(actor, 'plan')).map(hit => hit.id)).toEqual([newer, older])
 })
 
 it('removes the indexable text with the transcript', async () => {

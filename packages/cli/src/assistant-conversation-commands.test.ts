@@ -16,10 +16,41 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }))
 
 const fixtures: readonly [readonly string[], string, Record<string, string>, unknown][] = [
     [
-        ['assistant', 'conversation', 'list', '--project', 'proj-1'],
-        'GET /api/assistant/shared/conversations',
-        { project: 'proj-1' },
+        // With --project, list uses the project-qualified route a restricted key may call.
+        ['assistant', 'conversation', 'list', '--project', 'proj-1', '--channel', 'ch-1'],
+        'GET /api/projects/proj-1/assistant/shared/conversations',
+        { channel: 'ch-1' },
         null,
+    ],
+    [['assistant', 'conversation', 'list'], 'GET /api/assistant/shared/conversations', {}, null],
+    [
+        ['assistant', 'conversation', 'join', '--confirm', '--conversation', 'c1'],
+        'POST /api/assistant/shared/conversations/c1/participants',
+        {},
+        {},
+    ],
+    [
+        ['assistant', 'conversation', 'leave', '--confirm', '--conversation', 'c1'],
+        'DELETE /api/assistant/shared/conversations/c1/participants/me',
+        {},
+        null,
+    ],
+    [
+        [
+            'assistant',
+            'conversation',
+            'update',
+            '--confirm',
+            '--conversation',
+            'c1',
+            '--revision',
+            '3',
+            '--project-ids',
+            'p1,p2',
+        ],
+        'PATCH /api/assistant/shared/conversations/c1',
+        {},
+        { revision: 3, projectIds: ['p1', 'p2'] },
     ],
     [
         ['assistant', 'conversation', 'search', '--query', 'almanac', '--channel', 'ch-1'],

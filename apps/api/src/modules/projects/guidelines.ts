@@ -1,7 +1,5 @@
 import {
-    looksLikeAssistantMemoryCredential,
-    normalizeAssistantMemoryText,
-    projectGuidelineMaxLength,
+    checkProjectGuidelineStatement,
     sameAssistantMemoryChannels,
     type AssistantMemorySource,
     type ProjectGuideline,
@@ -20,20 +18,15 @@ export class GuidelineError extends Error {
 }
 
 export function checkedGuidelineStatement(value: string) {
-    const statement = normalizeAssistantMemoryText(value)
-    if (!statement || [...statement].length > projectGuidelineMaxLength)
-        throw new GuidelineError(
-            400,
-            'guideline_invalid',
-            'Write a guideline of 1 to 300 characters.'
-        )
-    if (looksLikeAssistantMemoryCredential(statement))
-        throw new GuidelineError(
-            400,
-            'guideline_invalid',
-            'A guideline cannot hold a password, key or token.'
-        )
-    return statement
+    const checked = checkProjectGuidelineStatement(value)
+    if (checked.ok) return checked.statement
+    throw new GuidelineError(
+        400,
+        'guideline_invalid',
+        checked.problem === 'credential'
+            ? 'A guideline cannot hold a password, key or token.'
+            : 'Write a guideline of 1 to 300 characters.'
+    )
 }
 
 type Changes = {
@@ -52,8 +45,12 @@ function changed() {
     return new GuidelineError(409, 'guideline_changed', 'The guideline has changed. Read it again.')
 }
 
+/**
+ * The public row. `basis` stays: it is the author's own message excerpt the rule was grounded
+ * in, and showing it is what lets every participant check a model-written statement against
+ * what was actually said. Source ids stay internal routing data.
+ */
 export function publicGuideline({
-    basis: _basis,
     basisMessageId: _basisMessageId,
     sourceRef: _sourceRef,
     sourceConversationId: _sourceConversationId,
@@ -85,9 +82,15 @@ export function createProjectGuidelineService({
         at: number
     }) => void
 }) {
+    /**
+     * The project-editor rule for guidelines, shared with the shared-conversation memory
+     * store: a project editor or owner, or a workspace manager, may create, edit and delete
+     * entries. Whoever can write a rule through the Assistant can also change it here, and
+     * viewers only read. Installation administrators read guidelines; they do not write them.
+     */
     async function canManage(userId: string, projectId: string) {
         if (!(await active(projectId))) return false
-        if (await access.canAccessProject(projectId, userId, 'owner')) return true
+        if (await access.canAccessProject(projectId, userId, 'editor')) return true
         const workspaceId = await access.getProjectWorkspaceId(projectId)
         return workspaceId !== null && (await access.canManageWorkspace(workspaceId, userId))
     }
@@ -106,7 +109,7 @@ export function createProjectGuidelineService({
             throw new GuidelineError(
                 403,
                 'forbidden',
-                'Ask a project owner to update the guidelines.'
+                'Ask a project editor to update the guidelines.'
             )
     }
 
@@ -116,10 +119,17 @@ export function createProjectGuidelineService({
         channels: context.projectChannels,
         limits: store.limits,
         setLimits: store.setLimits,
-        async list(userId: string, projectId: string) {
+        async list(
+            userId: string,
+            projectId: string,
+            filter?: { readonly conversationId?: string }
+        ) {
             if (!(await canRead(userId, projectId)))
                 throw new GuidelineError(404, 'not_found', 'Project not found.')
-            return store.list(projectId)
+            const entries = await store.list(projectId)
+            return filter?.conversationId === undefined
+                ? entries
+                : entries.filter(entry => entry.sourceConversationId === filter.conversationId)
         },
         async effective(userId: string, projectId: string) {
             if (!(await active(projectId)) || !(await canRead(userId, projectId))) return []
@@ -222,14 +232,25 @@ export function createProjectGuidelineService({
             source: AssistantMemorySource,
             revision?: number
         ) {
-            await store.transaction(async () => {
+            // Undo is idempotent: removing an entry that is already gone succeeds as a no-op,
+            // so a double submit or a retry after a lost response is not an error.
+            const removed = await store.transaction(async () => {
                 await requireManager(userId, projectId)
                 const current = (await store.list(projectId)).find(entry => entry.id === id)
-                if (!current) throw new GuidelineError(404, 'not_found', 'Guideline not found.')
+                if (!current) return false
                 if (revision !== undefined && current.revision !== revision) throw changed()
                 await store.remove(projectId, id)
+                return true
             })
-            onChange?.({ userId, projectId, entryId: id, source, action: 'delete', at: Date.now() })
+            if (removed)
+                onChange?.({
+                    userId,
+                    projectId,
+                    entryId: id,
+                    source,
+                    action: 'delete',
+                    at: Date.now(),
+                })
         },
         async undo(
             userId: string,
@@ -237,12 +258,14 @@ export function createProjectGuidelineService({
             revision: Revision,
             previous: ProjectGuideline | null
         ) {
-            await store.transaction(async () => {
+            const undone = await store.transaction(async () => {
                 await requireManager(userId, projectId)
                 const current = (await store.list(projectId)).find(
                     entry => entry.id === revision.id
                 )
-                if (current?.revision !== revision.revision) throw changed()
+                // A second Undo is a no-op: the entry it would remove is already gone.
+                if (current === undefined) return false
+                if (current.revision !== revision.revision) throw changed()
                 if (previous === null) await store.remove(projectId, revision.id)
                 else
                     await store.save({
@@ -251,15 +274,17 @@ export function createProjectGuidelineService({
                         updatedAt: Date.now(),
                         revision: current.revision + 1,
                     })
+                return true
             })
-            onChange?.({
-                userId,
-                projectId,
-                entryId: revision.id,
-                source: 'assistant',
-                action: 'undo',
-                at: Date.now(),
-            })
+            if (undone)
+                onChange?.({
+                    userId,
+                    projectId,
+                    entryId: revision.id,
+                    source: 'assistant',
+                    action: 'undo',
+                    at: Date.now(),
+                })
         },
     }
 }

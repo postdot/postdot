@@ -241,7 +241,8 @@ beforeAll(async () => {
         active: async projectId => projectId === 'p1' || projectId === 'p2',
         access: {
             canAccessProject: async (projectId, _userId, role) =>
-                (projectId === 'p1' || projectId === 'p2') && (role !== 'owner' || projectOwner),
+                (projectId === 'p1' || projectId === 'p2') &&
+                (role === undefined || role === 'viewer' || projectOwner),
             isInstanceAdmin: async () => access.admin,
             getProjectWorkspaceId: async () => workspace,
             canManageWorkspace: async () => false,
@@ -534,14 +535,17 @@ test('guidelines park grounded proposals and follow personal preferences in the 
         expect(await resultFor('call-GUIDELINE_UNGROUNDED').promise).toContain(
             'needs something the person said'
         )
+        // Neither project editor nor instance administrator: the proposal is refused.
         projectOwner = false
+        access.admin = false
         expect((await chat.send('Our project voice should be warm GUIDELINE_EDITOR')).status).toBe(
             200
         )
-        expect(await resultFor('call-GUIDELINE_EDITOR').promise).toContain('Ask a project owner')
+        expect(await resultFor('call-GUIDELINE_EDITOR').promise).toContain('Ask a project editor')
         expect(await guidelines.list('ada', 'p1')).toEqual([])
 
         projectOwner = true
+        access.admin = true
         expect(
             (await chat.send('The project should use emoji sparingly GUIDELINE_FIRST')).status
         ).toBe(200)

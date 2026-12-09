@@ -4119,8 +4119,8 @@
     "shared_scope_private": "Privata",
     "shared_scope_project": "Progetto",
     "shared_scope_channel": "Canale",
-    "shared_scope_cross_project": "Tra progetti",
-    "shared_scope_count": "Tra progetti · {count} progetti",
+    "shared_scope_cross_project": "Diversi progetti",
+    "shared_scope_count": "Diversi progetti · {count}",
     "shared_project_unavailable": "Progetto non disponibile",
     "shared_pick_channel": "Scegli un canale",
     "shared_audience_private": "Solo tu puoi leggere questa conversazione.",
@@ -4135,6 +4135,18 @@
     "shared_change_model": "Cambia modello",
     "shared_change_scope": "Cambia ambito",
     "shared_restore": "Ripristina conversazione",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto selezionato su {max}",
+                "countPlural=other": "{count} progetti selezionati su {max}"
+            }
+        }
+    ],
+    "shared_rule_saved": "Salvato per questo progetto: {statement}",
+    "shared_rule_from_basis": "Dal messaggio di {author}: “{basis}”",
     "shared_archive": "Archivia conversazione",
     "shared_archive_description": "L’archiviazione interrompe le risposte in corso e annulla le approvazioni in attesa. Chi ha accesso può ancora leggere la cronologia.",
     "shared_delete_description": "Elimina definitivamente {title} e la sua cronologia per chiunque abbia accesso.",

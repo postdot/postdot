@@ -52,7 +52,7 @@ export const labsFeatures = [
         id: 'shared-assistant-conversations',
         name: 'Shared Assistant conversations',
         description:
-            'Shared conversations are in development. This setting does not open them yet.',
+            'Project members share one Assistant conversation, its history and its project memory. New members who can read the project can read its retained history.',
         status: 'experimental',
     },
 ] as const satisfies readonly LabsFeatureDefinition[]

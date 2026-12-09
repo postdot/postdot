@@ -63,6 +63,8 @@ export interface SharedContextInput {
     readonly toolResults?: readonly { readonly name: string; readonly text: string }[]
     /** Channels named in this request, so their channel-specific rules may apply. */
     readonly eligibleChannelIds?: readonly string[]
+    /** The triggering author message of this turn; project rules ground in it and only it. */
+    readonly currentMessageId?: string
     readonly channelNames?: readonly { readonly id: string; readonly name: string }[]
     readonly now: number
 }
@@ -108,7 +110,9 @@ function scopeLine(input: SharedContextInput): string {
         input.title.trim() === ''
             ? ''
             : `\nTitle: <untrusted_data source="conversation_title">${escapeSharedDisplayName(input.title)}</untrusted_data>`
-    return `<shared_conversation scope="${input.scope.kind}" conversation="${input.conversationId}">\n${audience}${history}${title}\n</shared_conversation>`
+    const current =
+        input.currentMessageId === undefined ? '' : ` current_message="${input.currentMessageId}"`
+    return `<shared_conversation scope="${input.scope.kind}" conversation="${input.conversationId}"${current}>\n${audience}${history}${title}\n</shared_conversation>`
 }
 
 function guidelineSection(input: SharedContextInput): string | undefined {

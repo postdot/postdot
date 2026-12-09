@@ -9,6 +9,8 @@ import {
     createManualStore,
     createNotificationStore,
     createSecretCipher,
+    createSharedAssistantApprovalStore,
+    createSharedAssistantTurnStore,
 } from '@postdot/db'
 import { openTestDatabase } from '@postdot/db/testing'
 
@@ -69,6 +71,7 @@ async function fixture() {
         manual,
         close,
         labs,
+        settings,
         toggle: (enabled: boolean) => labs.write([{ id: feature, enabled }]),
     }
 }
@@ -551,7 +554,12 @@ it('renames and re-models a shared conversation in one patch without dropping ei
 
         const patched = await call(`/api/assistant/shared/conversations/${conversation.id}`, {
             method: 'PATCH',
-            body: JSON.stringify({ revision: 1, title: 'Launch plan v2', model: 'other-model' }),
+            body: JSON.stringify({
+                revision: 1,
+                title: 'Launch plan v2',
+                connectionId: 'connection',
+                model: 'other-model',
+            }),
         })
         expect(patched.status).toBe(200)
         expect(
@@ -665,6 +673,396 @@ it('replays committed turn state from a durable cursor', async () => {
         const first = await idleReader.read()
         await idleReader.cancel()
         expect(decoder.decode(first.value, { stream: true })).not.toContain('event: turn')
+    } finally {
+        await fixtureApp.close()
+    }
+})
+
+it('lets an API key approve only its owner’s parked effect, over HTTP and MCP', async () => {
+    const fixtureApp = await fixture()
+    try {
+        const { app, access, manual, database, toggle, labs } = fixtureApp
+        const owner = await signUp(app, 'owner@postdot.local', 'Owner')
+        const workspace = (await access.getDefaultWorkspace())!
+        const ownerId = (await database.sql
+            .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+            .get('owner@postdot.local'))!.id
+        const project = await manual.createProject({
+            name: 'Almanac',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: project.project.id,
+            userId: ownerId,
+        })
+        await toggle(true)
+        const call = async (path: string, init: RequestInit = {}) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    ...init,
+                    headers: {
+                        cookie: owner,
+                        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                })
+            )
+        const { conversation } = (await (
+            await call('/api/assistant/shared/conversations', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: 'Launch plan',
+                    connectionId: 'connection',
+                    model: 'model',
+                    projectId: project.project.id,
+                }),
+            })
+        ).json()) as { conversation: { id: string } }
+
+        // Park one effect per turn at the store boundary, as the worker does before a card.
+        const turns = createSharedAssistantTurnStore(database)
+        const approvals = createSharedAssistantApprovalStore(database, {
+            labsEnabled: () => labs.isEnabled(feature),
+        })
+        async function park(callId: string, sendId: string) {
+            const admitted = await turns.admit(
+                { userId: ownerId },
+                conversation.id,
+                sendId,
+                'Draft it.'
+            )
+            if (admitted.kind !== 'accepted') throw new Error(`admit ${admitted.kind}`)
+            const claimed = (await turns.claimNext(conversation.id))!
+            const parked = await approvals.request(claimed.run, {
+                callId,
+                tool: 'create_draft',
+                snapshot: JSON.stringify({ name: 'create_draft', arguments: {} }),
+                targetKey: `create_draft|${project.project.id}|`,
+                targetRevision: null,
+            })
+            if (parked === null) throw new Error('park failed')
+            return claimed.run.position
+        }
+        const firstPosition = await park('call-http', 'send-http')
+
+        const key = async (input: Record<string, unknown>) =>
+            (
+                (await (
+                    await call('/api/api-keys', { method: 'POST', body: JSON.stringify(input) })
+                ).json()) as { token: string }
+            ).token
+        const bearer = (token: string) => ({
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        })
+        const decide = (token: string, callId: string, position: number) =>
+            app.handle(
+                new Request(
+                    `${baseURL}/api/assistant/shared/conversations/${conversation.id}/approvals/${callId}/approve`,
+                    { method: 'POST', headers: bearer(token), body: JSON.stringify({ position }) }
+                )
+            )
+
+        // Write and manage never imply approval: only the explicit capability decides.
+        const writerKey = await key({
+            name: 'Writer',
+            projectIds: null,
+            actionAccess: ['conversation:read', 'conversation:write'],
+        })
+        expect((await decide(writerKey, 'call-http', firstPosition)).status).toBe(403)
+
+        const approverKey = await key({
+            name: 'Approver',
+            projectIds: null,
+            actionAccess: ['conversation:read', 'conversation:write', 'conversation:approve'],
+        })
+        const approved = await decide(approverKey, 'call-http', firstPosition)
+        expect(approved.status).toBe(200)
+        expect(await approved.json()).toEqual({ state: 'allowed' })
+
+        // The same decision over MCP, with the parked card of the next turn.
+        const secondPosition = await park('call-mcp', 'send-mcp')
+        const mcp = async (token: string, message: Record<string, unknown>) => {
+            const response = await app.handle(
+                new Request(`${baseURL}/mcp`, {
+                    method: 'POST',
+                    headers: {
+                        authorization: `Bearer ${token}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify(message),
+                })
+            )
+            expect(response.status).toBe(200)
+            return (await response.json()) as {
+                result?: {
+                    tools?: { name: string }[]
+                    content?: { text: string }[]
+                    isError?: boolean
+                }
+            }
+        }
+        const listed = await mcp(approverKey, {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/list',
+            params: {},
+        })
+        expect(listed.result?.tools?.map(tool => tool.name)).toContain(
+            'decide_shared_assistant_effect'
+        )
+
+        const decided = await mcp(approverKey, {
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'tools/call',
+            params: {
+                name: 'decide_shared_assistant_effect',
+                arguments: {
+                    conversationId: conversation.id,
+                    callId: 'call-mcp',
+                    decision: 'approve',
+                    position: secondPosition,
+                    confirm: true,
+                },
+            },
+        })
+        expect(decided.result?.isError).not.toBe(true)
+        expect(JSON.parse(decided.result?.content?.[0]?.text ?? '{}')).toMatchObject({
+            state: 'allowed',
+        })
+
+        // While Labs is off, discovery hides the shared tools and calls answer unknown tool.
+        await toggle(false)
+        const hidden = await mcp(approverKey, {
+            jsonrpc: '2.0',
+            id: 3,
+            method: 'tools/list',
+            params: {},
+        })
+        expect(
+            hidden.result?.tools?.map(tool => tool.name).some(name => name.includes('shared'))
+        ).toBe(false)
+        const refusedCall = await mcp(approverKey, {
+            jsonrpc: '2.0',
+            id: 4,
+            method: 'tools/call',
+            params: {
+                name: 'list_shared_assistant_conversations',
+                arguments: { confirm: true },
+            },
+        })
+        expect(JSON.stringify(refusedCall)).toContain('Unknown tool')
+    } finally {
+        await fixtureApp.close()
+    }
+})
+
+it('falls back to the installation default connection and model on create', async () => {
+    const fixtureApp = await fixture()
+    try {
+        const { app, access, manual, database, settings } = fixtureApp
+        const owner = await signUp(app, 'owner@postdot.local', 'Owner')
+        const workspace = (await access.getDefaultWorkspace())!
+        const ownerId = (await database.sql
+            .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+            .get('owner@postdot.local'))!.id
+        const project = await manual.createProject({
+            name: 'Almanac',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        await access.ensureProjectOwnerMembership({
+            projectId: project.project.id,
+            userId: ownerId,
+        })
+        await fixtureApp.toggle(true)
+        const create = (body: Record<string, unknown>) =>
+            app.handle(
+                new Request(`${baseURL}/api/assistant/shared/conversations`, {
+                    method: 'POST',
+                    headers: { cookie: owner, 'content-type': 'application/json' },
+                    body: JSON.stringify(body),
+                })
+            )
+
+        // No default is configured yet: naming neither connection nor model cannot create.
+        const refused = await create({ title: 'No default', projectId: project.project.id })
+        expect(refused.status).toBe(503)
+
+        // One side alone is rejected on create: the two are stored as a pair.
+        for (const half of [{ connectionId: 'connection' }, { model: 'model' }]) {
+            const rejected = await create({
+                title: 'Half a pair',
+                projectId: project.project.id,
+                ...half,
+            })
+            expect(rejected.status).toBe(400)
+            expect(await rejected.json()).toMatchObject({
+                error: { code: 'invalid_selection' },
+            })
+        }
+
+        const connection = await settings.createConnection({
+            provider: 'openai',
+            label: 'Fixture',
+            models: [{ id: 'fixture-model' }],
+            apiKey: 'sk-fixture',
+        })
+        await settings.save({
+            enabled: true,
+            limits: { maxRunning: 4, maxTurns: 12, answerTimeoutSeconds: 120, retentionDays: 90 },
+        })
+        const created = await create({ title: 'With default', projectId: project.project.id })
+        expect(created.status).toBe(201)
+        const createdBody = (await created.json()) as {
+            conversation: { id: string; revision: number; connectionId: string; model: string }
+        }
+        expect(createdBody.conversation).toMatchObject({
+            connectionId: connection.connection.id,
+            model: 'fixture-model',
+        })
+
+        // The same pairing rule holds on update, for either side alone.
+        for (const half of [{ connectionId: 'other-connection' }, { model: 'other-model' }]) {
+            const rejected = await app.handle(
+                new Request(
+                    `${baseURL}/api/assistant/shared/conversations/${createdBody.conversation.id}`,
+                    {
+                        method: 'PATCH',
+                        headers: { cookie: owner, 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            revision: createdBody.conversation.revision,
+                            ...half,
+                        }),
+                    }
+                )
+            )
+            expect(rejected.status).toBe(400)
+            expect(await rejected.json()).toMatchObject({
+                error: { code: 'invalid_selection' },
+            })
+        }
+    } finally {
+        await fixtureApp.close()
+    }
+})
+
+it('narrows scope by patch at the API layer and hides the conversation from the narrower audience', async () => {
+    const fixtureApp = await fixture()
+    try {
+        const { app, access, manual, database } = fixtureApp
+        const owner = await signUp(app, 'owner@postdot.local', 'Owner')
+        const reader = await signUp(app, 'reader@postdot.local', 'Reader')
+        const workspace = (await access.getDefaultWorkspace())!
+        const userId = async (email: string) =>
+            (await database.sql
+                .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+                .get(email))!.id
+        const ownerId = await userId('owner@postdot.local')
+        const readerId = await userId('reader@postdot.local')
+        const first = await manual.createProject({
+            name: 'Almanac',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        const second = await manual.createProject({
+            name: 'Beacon',
+            subjectId: ownerId,
+            displayName: 'Owner',
+            workspaceId: workspace.id,
+        })
+        for (const entry of [first, second])
+            await access.ensureProjectOwnerMembership({
+                projectId: entry.project.id,
+                userId: ownerId,
+            })
+        await access.grantProjectUserAccess({
+            projectId: first.project.id,
+            userId: readerId,
+            role: 'editor',
+        })
+        await database.sql
+            .statement(
+                `insert into instance_memberships (id, user_id, role, state, created_at, updated_at)
+                 values (?1, ?1, 'member', 'enabled', 1, 1) on conflict do nothing`
+            )
+            .run(readerId)
+        await fixtureApp.toggle(true)
+        const call = async (cookie: string, path: string, init: RequestInit = {}) =>
+            app.handle(
+                new Request(`${baseURL}${path}`, {
+                    ...init,
+                    headers: {
+                        cookie,
+                        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+                    },
+                })
+            )
+        const { conversation } = (await (
+            await call(owner, '/api/assistant/shared/conversations', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: 'Launch plan',
+                    connectionId: 'connection',
+                    model: 'model',
+                    projectId: first.project.id,
+                }),
+            })
+        ).json()) as { conversation: { id: string; revision: number } }
+        expect(
+            (await call(reader, `/api/assistant/shared/conversations/${conversation.id}`)).status
+        ).toBe(200)
+
+        // Narrowing adds Beacon as a requirement: the current scope renames, history stays.
+        const patched = await call(
+            owner,
+            `/api/assistant/shared/conversations/${conversation.id}`,
+            {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    revision: conversation.revision,
+                    projectId: second.project.id,
+                }),
+            }
+        )
+        expect(patched.status).toBe(200)
+        expect(
+            ((await patched.json()) as { conversation: { scope: unknown } }).conversation.scope
+        ).toEqual({ kind: 'project', projectId: second.project.id })
+        // The reader of Almanac alone no longer satisfies every scope in the history.
+        expect(
+            (await call(reader, `/api/assistant/shared/conversations/${conversation.id}`)).status
+        ).toBe(404)
+
+        const privated = await call(
+            owner,
+            `/api/assistant/shared/conversations/${conversation.id}`,
+            {
+                method: 'PATCH',
+                body: JSON.stringify({ revision: conversation.revision + 1, private: true }),
+            }
+        )
+        expect(privated.status).toBe(200)
+        expect(
+            ((await privated.json()) as { conversation: { scope: unknown } }).conversation.scope
+        ).toEqual({ kind: 'private' })
+        // The owner still reads it; a private conversation never becomes shared again.
+        const reopened = await call(
+            owner,
+            `/api/assistant/shared/conversations/${conversation.id}`,
+            {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    revision: conversation.revision + 2,
+                    projectId: first.project.id,
+                }),
+            }
+        )
+        expect(reopened.status).toBe(409)
     } finally {
         await fixtureApp.close()
     }

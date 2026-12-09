@@ -38,7 +38,7 @@ import {
     SharedScopePicker,
     scopeReady,
 } from '@/components/shared-assistant-scope'
-import { ApiError, unwrap } from '@/lib/api-transport'
+import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import {
     scopeBody,
@@ -251,6 +251,59 @@ export default function SharedAssistantPanel({
         retry: false,
         gcTime: 0,
     })
+    // Rules the Assistant saved from participants' messages, shown as a calm note under the
+    // reply they came from. Any project editor can undo one; the guidelines editor edits it.
+    const savedProjectIds = conversation ? scopeProjects(conversation.scope) : []
+    // No polling: the filtered fetch runs once on load and once per conversation change
+    // (a turn completing over the existing stream bumps revision and lastActivityAt), which
+    // is exactly when a rule can have been saved or undone by another participant.
+    const savedQuery = useQuery({
+        queryKey: [
+            ...sharedAssistantKey,
+            'saved-rules',
+            workspace.userId,
+            id,
+            conversation?.revision,
+            conversation?.lastActivityAt,
+            data?.messages.length,
+        ],
+        enabled:
+            visible && workspace.sharedEnabled && id !== undefined && savedProjectIds.length > 0,
+        retry: false,
+        queryFn: async ({ signal }) =>
+            Promise.all(
+                savedProjectIds.map(async projectId => {
+                    const body = unwrap(
+                        await client.api
+                            .projects({ projectId })
+                            .guidelines.get({ query: { conversationId: id }, fetch: { signal } })
+                    )
+                    return { projectId, canManage: body.canManage, guidelines: body.guidelines }
+                })
+            ),
+    })
+    const savedByMessage = new Map<
+        string,
+        {
+            readonly projectId: string
+            readonly canManage: boolean
+            readonly entry: {
+                readonly id: string
+                readonly revision: number
+                readonly statement: string
+                readonly basis: string | null
+                readonly createdByName: string | null
+            }
+        }[]
+    >()
+    for (const perProject of savedQuery.data ?? [])
+        for (const entry of perProject.guidelines) {
+            const source = entry.conversationSource
+            if (source === undefined || source.conversationId !== id) continue
+            const list = savedByMessage.get(source.messageId) ?? []
+            list.push({ projectId: perProject.projectId, canManage: perProject.canManage, entry })
+            savedByMessage.set(source.messageId, list)
+        }
     const identity = useRef<{ id: string | undefined; text: string; token: string } | undefined>(
         undefined
     )
@@ -310,6 +363,21 @@ export default function SharedAssistantPanel({
             pending.current = false
             setBusy(false)
         }
+    }
+
+    async function undoRule(
+        projectId: string,
+        entry: { readonly id: string; readonly revision: number }
+    ) {
+        await change(async () => {
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .guidelines({ guidelineId: entry.id })
+                    .delete(undefined, { query: { revision: entry.revision } })
+            )
+            await savedQuery.refetch()
+        })
     }
 
     const connection = workspace.connections.find(item => item.id === conversation?.connectionId)
@@ -546,6 +614,43 @@ export default function SharedAssistantPanel({
                                                     ) : null}
                                                 </div>
                                             ) : null}
+                                            {(savedByMessage.get(message.id) ?? []).map(
+                                                ({ projectId, canManage, entry }) => (
+                                                    <div key={entry.id} className="px-3">
+                                                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                                                            <span className="wrap-anywhere">
+                                                                {m.shared_rule_saved({
+                                                                    statement: entry.statement,
+                                                                })}
+                                                            </span>
+                                                            {canManage ? (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    disabled={busy}
+                                                                    onClick={() =>
+                                                                        void undoRule(
+                                                                            projectId,
+                                                                            entry
+                                                                        )
+                                                                    }>
+                                                                    {m.common_undo()}
+                                                                </Button>
+                                                            ) : null}
+                                                        </p>
+                                                        {entry.basis ? (
+                                                            <p className="text-xs wrap-anywhere text-muted-foreground">
+                                                                {m.shared_rule_from_basis({
+                                                                    author:
+                                                                        entry.createdByName ?? '',
+                                                                    basis: entry.basis,
+                                                                })}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                )
+                                            )}
                                             {active || queue ? (
                                                 <div className="flex items-center gap-2 px-3 text-sm text-muted-foreground">
                                                     <span

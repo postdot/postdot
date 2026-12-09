@@ -4119,8 +4119,8 @@
     "shared_scope_private": "Private",
     "shared_scope_project": "Project",
     "shared_scope_channel": "Channel",
-    "shared_scope_cross_project": "Cross-project",
-    "shared_scope_count": "Cross-project · {count} projects",
+    "shared_scope_cross_project": "Several projects",
+    "shared_scope_count": "Several projects · {count}",
     "shared_project_unavailable": "Unavailable project",
     "shared_pick_channel": "Choose a channel",
     "shared_audience_private": "Only you can read this conversation.",
@@ -4135,6 +4135,18 @@
     "shared_change_model": "Change model",
     "shared_change_scope": "Change scope",
     "shared_restore": "Restore conversation",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 of {max} project selected",
+                "countPlural=other": "{count} of {max} projects selected"
+            }
+        }
+    ],
+    "shared_rule_saved": "Saved for this project: {statement}",
+    "shared_rule_from_basis": "From {author}’s message: «{basis}»",
     "shared_archive": "Archive conversation",
     "shared_archive_description": "Archiving stops active answers and cancels pending approvals. People with access can still read the history.",
     "shared_delete_description": "Permanently delete {title} and its history for everyone with access.",

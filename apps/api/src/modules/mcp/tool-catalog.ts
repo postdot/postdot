@@ -180,7 +180,8 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listAssistantModels' },
     { operationId: 'searchAssistantConversations', readOnly: true },
     // Shared Assistant conversations (SPEC-021 step 4). Every tool needs the
-    // shared-assistant-conversations Labs feature; an off switch answers labs_feature_disabled.
+    // shared-assistant-conversations Labs feature: discovery hides them while it is off, and
+    // a direct call answers labs_feature_disabled.
     {
         operationId: 'listSharedAssistantConversations',
         guidance:
@@ -848,3 +849,29 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
 ]
 
 export type { PostdotApiKeyCapability }
+
+/**
+ * Operations behind the `shared-assistant-conversations` Labs switch. MCP discovery hides
+ * these tools while the switch is off, so an agent never sees a surface that cannot answer.
+ */
+export const sharedAssistantMcpOperationIds: ReadonlySet<string> = new Set([
+    'listSharedAssistantConversations',
+    'getSharedAssistantConversation',
+    'getSharedAssistantConversationHistory',
+    'getSharedAssistantConversationStatus',
+    'searchSharedAssistantConversations',
+    'listProjectSharedAssistantConversations',
+    'searchProjectSharedAssistantConversations',
+    'listSharedAssistantMentionCandidates',
+    'listSharedAssistantMentions',
+    'readSharedAssistantMentions',
+    'createSharedAssistantConversation',
+    'sendSharedAssistantMessage',
+    'updateSharedAssistantConversation',
+    'setSharedAssistantConversationState',
+    'joinSharedAssistantConversation',
+    'leaveSharedAssistantConversation',
+    'stopSharedAssistantTurn',
+    'decideSharedAssistantEffect',
+    'deleteSharedAssistantConversation',
+])

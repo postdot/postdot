@@ -49,7 +49,6 @@ type ListRow = ConversationRow & {
     readonly projectId: string | null
     readonly channelId: string | null
     readonly crossProjects: string | null
-    readonly pinned: number
     readonly joined: number
 }
 
@@ -296,7 +295,7 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
                 where sp.conversation_id = c.id
                   and sp.position = (select max(s.position) from assistant_shared_scopes s
                                      where s.conversation_id = c.id)) as "crossProjects",
-            coalesce(vp.pinned, 0) as pinned, case when vp.user_id is null then 0 else 1 end as joined
+            case when vp.user_id is null then 0 else 1 end as joined
         from assistant_shared_conversations c
         left join assistant_shared_participants vp
             on vp.conversation_id = c.id and vp.user_id = ?1
@@ -307,7 +306,7 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             channelFilter: '?4',
         })}
           and (?5 = 1 or c.state = 'active')
-        order by coalesce(vp.pinned, 0) desc, c.last_activity_at desc, c.id
+        order by c.last_activity_at desc, c.id
         limit 100`
     )
 
@@ -365,7 +364,6 @@ export function createSharedAssistantConversationStore(database: DatabaseHandle)
             return rows.map(({ crossProjects, scopeKind, projectId, channelId, ...row }) => ({
                 ...row,
                 scope: listScopeOf({ crossProjects, scopeKind, projectId, channelId }),
-                pinned: row.pinned === 1,
                 joined: row.joined === 1,
             }))
         },

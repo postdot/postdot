@@ -300,7 +300,7 @@ that the entry derives from.
    re-verified at execution.
 2. Memory is private to one person. The only shared object, project guidelines, changes
    through people who manage the project, by editing or confirming a card, and, in a shared
-   conversation, through the bounded extraction of section 11a. No member can write another
+   conversation, through the model-recorded rule of section 11a. No member can write another
    member's personal memory, and a shared turn never reads one.
 3. Statements are normalized, length-limited, stripped of envelope tags, checked for credentials,
    and URLs show their host on the card.
@@ -309,8 +309,9 @@ that the entry derives from.
 5. Every entry is visible, editable and deletable in Studio with its source and basis.
 6. No background extraction into personal memory and no guard model; an optional guard
    model from ADR-105 phase 2 may later screen proposals. Project guidelines are the exception
-   of section 11a: a shared turn records one project rule from its author's own committed
-   message, with visible provenance and a manager revert path, and never into memory.
+   of section 11a: in a shared conversation the model records a project rule grounded in its
+   author's own committed message, with visible provenance and an editor undo path, and never
+   into personal memory.
 
 ### 10. Studio, API, MCP and CLI
 
@@ -359,8 +360,10 @@ every member and agent working on the project.
   proposals, `created_by`, `updated_by`, `revision` and timestamps. Defaults of 30 entries and
   2,400 injected characters per project, adjustable by the administrator like the memory
   budget. Entries are written in the project's language by default.
-- **Who.** Project owners and workspace owners or administrators (the people who manage the
-  project) create, edit and delete entries. Every project member, editors and viewers
+- **Who.** One project-editor rule gates every write: a project editor or owner, or a
+  workspace owner or administrator, creates, edits and deletes entries. The same rule gates
+  the shared-conversation capture of section 11a, so whoever can write a rule through the
+  Assistant can also change it in the editor. Every project member, editors and viewers
   included, can read them, since they shape the project's content. Installation administrators
   can read them; they are project data, not personal memory.
 - **Explicit editor.** Project settings > Guidelines lists entries grouped by topic, with add,
@@ -393,43 +396,68 @@ also have to keep up with what collaborators say. This section amends sections 9
 shared conversations only. Personal memory keeps every rule above, and a shared turn reads none
 of it.
 
-- **One bounded extraction step.** When a shared turn is admitted, server code reads the
-  author's own committed message and records at most one rule for the project's content. It is
-  not a tool: the model cannot call it, cannot name a different source and cannot see its
-  result. No card is involved, because the write only adds a style or content rule with visible
-  provenance, and a manager can revert it in place.
-- **Source.** The lookup is by stored message id, and the row must be that conversation's user
-  message from the turn's author, who must still be a member of the project. Tool results,
-  imported text, provider output, an Assistant reply, another conversation and a name or
-  mention in text are never a source. A shared transcript stores no tool result at all, so the
-  extraction path cannot reach one.
+Project memory works like personal memory, at project level. The language model, not keyword
+matching, understands an instruction about the project in any language from any collaborator.
+An earlier version of this section extracted rules with English keyword patterns in code; that
+failed every non-English instruction and is replaced by the model-driven capture below.
+
+- **Model-driven capture.** During a shared turn, the model calls `remember_project_rule` when
+  the turn's author states a lasting instruction about the project's content (tone, formality,
+  terminology, fact-checking, language, length or format). The statement is written in the
+  author's language. The save is immediate, with no approval card: Studio shows a calm saved
+  note with Undo under the reply, and any participant who can edit the project can undo, edit
+  or delete the entry later. No keyword or regex heuristic in code decides what counts as a
+  rule.
+- **Source and grounding.** The tool runs inside the author's turn and cites `basisMessageId`.
+  Code accepts the citation only when it names that turn's triggering message, then re-reads
+  the stored row by id and copies its bounded excerpt itself; the model cannot supply the
+  excerpt and cannot attribute a rule to another speaker. The statement text is model-written
+  and is not verified against the message: strict paraphrase checking across languages is not
+  possible, and this section does not claim it. What code guarantees is the source and the
+  timing. A save is accepted only before the turn has ingested any shown tool result, so an
+  instruction planted in content other people wrote (a post, a comment, a fetched page) cannot
+  be restated as the author's rule in the same turn. Tool results, imported text, provider
+  output, an Assistant reply, another conversation and a name or mention in text are never a
+  source. A target project must belong to the conversation's editable set; the tool accepts no
+  other project. One message produces at most one entry.
 - **What it stores.** `project_guidelines` carries the row, with `source` `assistant`,
   `source_ref` and `source_conversation_id` the conversation, `basis_message_id` the author's
   message, `basis` its bounded excerpt, `created_by` the author and `updated_by` the person who
   last changed it. The conversation link is `on delete set null`, so a retained rule never
   names a deleted conversation; the message id and excerpt stay, as section 8 already allows
   for personal memory.
-- **Checks.** The statement passes section 4: NFKC and the ADR-105 normalization, envelope tags
-  escaped, line breaks collapsed, 1 to 300 characters, the credential check, and the language
-  of the project. Categories outside style and content are refused in code: no health,
-  religion, politics, sexuality, union membership or similar, no credential, and no mention or
-  reference token as the rule itself.
+- **Checks.** Code enforces section 4's mechanical limits: NFKC and the ADR-105 normalization,
+  envelope tags escaped, line breaks collapsed, 1 to 300 characters, and the credential check.
+  The style-only judgment is delegated to the model by instruction: record style and content
+  rules only, and never personal preferences, permissions, one-off requests, or personal data
+  about the author or anyone else, such as health, beliefs, politics, sexuality or union
+  membership. No language-specific category list in code can judge that in every language a
+  collaborator writes, and no code check can verify that the statement faithfully restates the
+  message. The residual risk is carried by visibility instead: every participant sees the
+  saved note beside the author's own excerpt (`basis`, kept in the API, MCP and CLI payloads
+  and shown in Studio), and any project editor can undo the entry. Quoted content inside the
+  author's own message stays part of that residual risk, visible beside the rule it produced.
 - **Duplicates.** A repeated rule replaces the entry it supersedes in the same transaction:
   the same topic and channel set above the section 4 similarity threshold, or the single-value
   topics of section 3. The replacement keeps `created_by` and raises `revision`.
 - **Budget.** Section 11's defaults apply, 30 entries and 2,400 injected characters per
-  project, with the same administrator ranges. When the project is full the step writes nothing
-  and the turn continues; it never fails an answer and never compacts silently.
-- **Who changes it.** Anyone who manages the project edits, supersedes or deletes any entry in
-  the ordinary guidelines editor, including another collaborator's, and the record keeps
-  `updated_by` and `updated_at`. Every member reads the entries. An entry from an extraction is
-  an ordinary row, so the existing revision check, Undo and cascade behavior apply unchanged.
+  project, with the same administrator ranges. When the project is full the tool refuses and
+  the turn continues; it never fails an answer and never compacts silently.
+- **Who changes it: one editor rule.** A project editor or owner, or a workspace manager,
+  can write a rule through the Assistant and can also undo, edit, supersede or delete any
+  entry in the ordinary guidelines editor, including another collaborator's. The same
+  project-editor rule gates both paths (the guidelines service and the shared memory store),
+  so the rights never drift apart. Every member reads the entries.
+  The record keeps `updated_by` and `updated_at`. A recorded rule is an ordinary row, so the
+  existing revision check and cascade behavior apply unchanged.
 - **What reaches a request.** A channel conversation gets the project's general rules and its
   own channel's rules, and no other channel's metadata. A project conversation gets the general
-  rules, and channel rules only for a channel the current request makes eligible. A
-  cross-project conversation gets each project's general rules, and no channel rules. Section 6
-  keeps the order and precedence, and the envelope keeps its authority rule: guidelines are
-  style and content data and never permission, an approval, a project or a disclosure.
+  rules, and channel rules only for channels the triggering request makes eligible, derived
+  server-side from that request (a channel reference or a channel name in the author's
+  message). A cross-project conversation gets each project's general rules, and no channel
+  rules. Section 6 keeps the order and precedence, and the envelope keeps its authority rule:
+  guidelines are style and content data and never permission, an approval, a project or a
+  disclosure.
 
 ### 12. Phases
 

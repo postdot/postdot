@@ -7516,6 +7516,7 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
         const entry = (await made.json()) as { id: string; revision: number }
         expect(entry).toMatchObject({
             statement: 'Avoid emoji in announcements.',
+            basis: null,
             createdByName: expect.any(String),
             updatedByName: expect.any(String),
             source: 'studio',
@@ -7565,10 +7566,11 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
         expect(
             await access.grantProjectUserAccess({ projectId: id, userId: memberId, role: 'editor' })
         ).not.toBeNull()
+        // The project-editor rule: an editor manages guidelines, like an owner does.
         expect(await (await jsonRequest(app, path, member)).json()).toMatchObject({
-            canManage: false,
+            canManage: true,
         })
-        expect((await write(member, path, 'POST', statement)).status).toBe(403)
+        expect([200, 201]).toContain((await write(member, path, 'POST', statement)).status)
         await database.sql
             .statement("update member set role = 'admin' where user_id = ?1")
             .run(memberId)
@@ -7597,6 +7599,8 @@ it('scopes guideline reads and writes to live roles and API key capabilities', a
         expect((await call(projectRead, 'POST', path, statement)).status).toBe(403)
         const writer = await key(['guidelines:write'])
         expect((await call(writer, 'POST', path, statement)).status).toBe(201)
+        expect((await call(writer, 'DELETE', entryPath)).status).toBe(200)
+        // Undo is idempotent: deleting the same gone entry again succeeds as a no-op.
         expect((await call(writer, 'DELETE', entryPath)).status).toBe(200)
 
         const limits = '/api/settings/assistant/guideline-limits'

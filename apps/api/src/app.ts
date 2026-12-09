@@ -1091,6 +1091,7 @@ export function createApp({
                 auth,
                 enabled: mcp?.enabled ?? true,
                 dispatch: request => app.handle(request),
+                labsEnabled: featureId => isLabsFeatureEnabled(resolvedLabsSettings, featureId),
                 allowedOrigins: accountOrigins ?? [],
             })
         )

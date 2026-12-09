@@ -1,6 +1,7 @@
 /**
- * Shared Assistant conversations (SPEC-021): the vocabulary of the isolated model context, the
- * audience-bound guideline filter and the bounded project-rule extraction.
+ * Shared Assistant conversations (SPEC-021): the vocabulary of the isolated model context and
+ * the audience-bound guideline filter. Project rules are recorded by the model through the
+ * `remember_project_rule` tool (see ADR-106 §11a), never by keyword matching in code.
  *
  * Everything here is pure so the API runtime and its tests share one definition of the boundary.
  * The model request for a shared conversation is built from an allowlist; nothing in this module
@@ -12,13 +13,10 @@ import {
     assistantMemoryDuplicateThreshold,
     assistantMemorySingleValueTopics,
     assistantMemorySimilarity,
-    type assistantMemoryTopics,
-    looksLikeAssistantMemoryCredential,
-    normalizeAssistantMemoryText,
     sameAssistantMemoryChannels,
     type AssistantMemorySource,
 } from './assistant-memory'
-import { projectGuidelineMaxLength, type ProjectGuideline } from './project-guidelines'
+import { type ProjectGuideline } from './project-guidelines'
 
 /** The audience a shared conversation was created for, as its scope history records it. */
 export type SharedConversationScope =
@@ -49,8 +47,15 @@ export const sharedAssistantForbiddenSources = [
 ] as const
 export type SharedAssistantForbiddenSource = (typeof sharedAssistantForbiddenSources)[number]
 
-/** Tool groups the first Labs scope excludes from shared conversations. */
-export const sharedAssistantExcludedToolGroups = ['browser', 'web', 'memory'] as const
+/** The most projects one shared conversation may span. The API, Studio and SPEC-021 share it. */
+export const sharedAssistantMaxProjects = 50
+
+/**
+ * Tool groups the first Labs scope excludes from shared conversations. Personal memory tools
+ * are excluded by name in the API layer; the shared project-rule tool is not personal memory
+ * and stays available.
+ */
+export const sharedAssistantExcludedToolGroups = ['browser', 'web'] as const
 export type SharedAssistantExcludedToolGroup = (typeof sharedAssistantExcludedToolGroups)[number]
 
 export function sharedScopeProjectIds(scope: SharedConversationScope): readonly string[] {
@@ -158,119 +163,14 @@ export function withinSharedGuidelineBudget(
 }
 
 /**
- * A rule for the project's content, as recognized in the author's own committed message.
- * `statement` still has to pass the ADR-106 §4 checks before any write.
+ * A rule for the project's content, as the model records it from the author's own committed
+ * message through the `remember_project_rule` tool. The model understands the instruction in
+ * any language; code only checks the statement (ADR-106 §4 length and credentials) and grounds
+ * it in that message. No keyword heuristic decides what counts as a rule.
  */
 export interface SharedProjectRule {
-    readonly topic: (typeof assistantMemoryTopics)[number] | 'emoji' | 'vocabulary'
+    readonly topic: ProjectGuideline['topic']
     readonly statement: string
-}
-
-const ruleStarts = new RegExp(
-    [
-        '^(?:we|our team|the team|everyone on the team)?\\s*(?:should |must )?',
-        '(?:always|never|avoid|prefer|use|keep|write|say|call|spell|format|include|omit|',
-        'capitalize|translate|draft|post|tag|label|sign|end|start|open|close)',
-        '\\b',
-    ].join(''),
-    'iu'
-)
-
-const ruleNever = /\b(?:never|do not|don't|avoid)\b/iu
-const ruleQuantity =
-    /\b(?:always|must|should always|keep\b[^.]{0,60}\b(?:under|below|at most|fewer than|no more than)\b|\bunder \d+\b)/iu
-const ruleLanguage = /\b(?:in|into)\s+(?:french|spanish|german|italian|portuguese|english)\b/iu
-const ruleVocabulary = /\b(?:instead of|use the word|use the term|call (?:it|them))\b/iu
-
-/** Whether the sentence states a lasting rule rather than a one-off instruction. */
-function statesRule(sentence: string): boolean {
-    return (
-        ruleNever.test(sentence) ||
-        ruleQuantity.test(sentence) ||
-        ruleLanguage.test(sentence) ||
-        ruleVocabulary.test(sentence)
-    )
-}
-
-/** Topics a shared rule may carry. Personal workflow and scheduling stay personal. */
-const sharedRuleTopics = [
-    'language',
-    'tone',
-    'length',
-    'format',
-    'audience',
-    'channels',
-    'emoji',
-    'vocabulary',
-    'other',
-] as const
-
-/** Categories a stored shared rule may never hold (ADR-106 §4). */
-const forbiddenCategories =
-    /\b(?:health|illness|diagnosis|diagnoses|diagnosed|diagnostic|religion|religious|faith|church|politics|political|election|party vote|sex|sexual|sexuality|orientation|union|strike action|ethnicity|ethnic|race|racial|disability|disabilities|disabled)\b/iu
-
-function sentenceCase(value: string): string {
-    const trimmed = value.trim().replace(/^[-*•\d.)\s]+/u, '')
-    if (trimmed === '') return trimmed
-    return trimmed.charAt(0).toLocaleUpperCase() + trimmed.slice(1)
-}
-
-function classifyRuleTopic(statement: string): SharedProjectRule['topic'] {
-    const text = statement.toLocaleLowerCase()
-    if (/\bemoji\b|\bemojis\b/u.test(text)) return 'emoji'
-    if (/\b(french|spanish|german|italian|portuguese|english|language|translate)\b/u.test(text))
-        return 'language'
-    if (
-        /\b(spell|spelling|capitalize|words?|vocabulary|term|wording|say|call it|instead of)\b/u.test(
-            text
-        )
-    )
-        return 'vocabulary'
-    if (
-        /\b(short|shorter|long|longer|characters?|sentences?|paragraphs?|concise|length|at most)\b/u.test(
-            text
-        )
-    )
-        return 'length'
-    if (/\b(tone|friendly|formal|informal|warm|plain|playful|serious|enthusiastic)\b/u.test(text))
-        return 'tone'
-    if (/\b(bullet|list|format|formatting|heading|structure|layout)\b/u.test(text)) return 'format'
-    if (/\b(audience|developers|customers|readers|beginners)\b/u.test(text)) return 'audience'
-    if (/\b(channel|channels|bluesky|x|linkedin|mastodon|threads|instagram|facebook)\b/u.test(text))
-        return 'channels'
-    return 'other'
-}
-
-/**
- * One bounded extraction step over the author's own committed message (SPEC-021, project memory).
- *
- * It reads only that message, returns at most one rule, and every pattern is style or content.
- * It can never return a permission, a project, a link or an approval: tool results, other
- * conversations and provider output never reach it.
- */
-export function extractSharedProjectRule(message: string): SharedProjectRule | null {
-    const text = normalizeAssistantMemoryText(message)
-    if (text.length === 0 || [...text].length > 1_200) return null
-    if (forbiddenCategories.test(text)) return null
-    if (looksLikeAssistantMemoryCredential(text)) return null
-    // A mention or a reference is data, not a rule the author stated.
-    if (/@\[|\]\(|^\[Studio |^\[Shared /u.test(text)) return null
-    if (!ruleStarts.test(text)) return null
-    if (!statesRule(text)) return null
-
-    const sentence = text
-        .split(/(?<=[.!?])\s+/u)
-        .map(part => part.trim())
-        .find(part => ruleStarts.test(part) && statesRule(part))
-    if (sentence === undefined) return null
-    const statement = [...sentenceCase(sentence)]
-        .slice(0, projectGuidelineMaxLength)
-        .join('')
-        .replace(/[.,;:\s]+$/u, '')
-    if (statement === '') return null
-    const topic = classifyRuleTopic(statement)
-    if (!(sharedRuleTopics as readonly string[]).includes(topic)) return null
-    return { topic, statement }
 }
 
 /** Entries of one project a new rule supersedes, so a repeat replaces instead of duplicating. */

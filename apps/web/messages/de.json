@@ -4119,8 +4119,8 @@
     "shared_scope_private": "Privat",
     "shared_scope_project": "Projekt",
     "shared_scope_channel": "Kanal",
-    "shared_scope_cross_project": "Projektübergreifend",
-    "shared_scope_count": "Projektübergreifend · {count} Projekte",
+    "shared_scope_cross_project": "Mehrere Projekte",
+    "shared_scope_count": "Mehrere Projekte · {count}",
     "shared_project_unavailable": "Projekt nicht verfügbar",
     "shared_pick_channel": "Kanal auswählen",
     "shared_audience_private": "Nur Sie können diese Unterhaltung lesen.",
@@ -4135,6 +4135,18 @@
     "shared_change_model": "Modell wechseln",
     "shared_change_scope": "Bereich ändern",
     "shared_restore": "Unterhaltung wiederherstellen",
+    "shared_project_cap": [
+        {
+            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 von {max} Projekten ausgewählt",
+                "countPlural=other": "{count} von {max} Projekten ausgewählt"
+            }
+        }
+    ],
+    "shared_rule_saved": "Für dieses Projekt gespeichert: {statement}",
+    "shared_rule_from_basis": "Nachricht von {author}: «{basis}»",
     "shared_archive": "Unterhaltung archivieren",
     "shared_archive_description": "Beim Archivieren werden laufende Antworten und offene Genehmigungen abgebrochen. Berechtigte Personen können den Verlauf weiterhin lesen.",
     "shared_delete_description": "Löschen Sie {title} und den zugehörigen Verlauf dauerhaft für alle Personen mit Zugriff.",

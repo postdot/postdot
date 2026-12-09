@@ -19,6 +19,7 @@ export const guidelineSchema = Type.Object({
     projectId: id,
     topic,
     statement,
+    basis: nullableText,
     channelIds,
     conversationSource: Type.Optional(Type.Object({ conversationId: id, messageId: id })),
     source: Type.Union([Type.Literal('studio'), Type.Literal('api'), Type.Literal('assistant')]),
@@ -62,6 +63,9 @@ export function registerProjectGuidelineRoutes<const Routes extends Record<strin
             {
                 auth: true,
                 params: Type.Object({ projectId: id }),
+                query: Type.Object({
+                    conversationId: Type.Optional(id),
+                }),
                 response: {
                     200: Type.Object({
                         guidelines: Type.Array(guidelineSchema),
@@ -72,12 +76,20 @@ export function registerProjectGuidelineRoutes<const Routes extends Record<strin
                 detail: {
                     operationId: 'getProjectGuidelines',
                     summary: 'Read the project’s shared guidance for writing content',
+                    description:
+                        'Each entry carries basis, the bounded excerpt of the author message the rule was grounded in, when the rule has one. Pass conversationId to read only the rules that conversation recorded.',
                     tags: ['Projects'],
                 },
             },
-            async ({ user, params, status, authMethod, apiKeyPermissions }) => {
+            async ({ user, params, query, status, authMethod, apiKeyPermissions }) => {
                 try {
-                    const entries = await service.list(user.id, params.projectId)
+                    const entries = await service.list(
+                        user.id,
+                        params.projectId,
+                        query.conversationId === undefined
+                            ? undefined
+                            : { conversationId: query.conversationId }
+                    )
                     return {
                         guidelines: await Promise.all(
                             entries.map(async entry => {

@@ -5,6 +5,8 @@ import type { SharedAssistantExcludedToolGroup } from '@postdot/core'
 import {
     authorizeSharedTool,
     filterSharedToolResult,
+    rememberProjectRuleToolName,
+    sharedEffectConfined,
     sharedExcludedToolNames,
     sharedToolAvailable,
     sharedToolSpecs,
@@ -44,9 +46,22 @@ it('offers no browser, web, event or personal memory tool to a shared turn', () 
     const probes: Record<SharedAssistantExcludedToolGroup, string> = {
         browser: 'browser_open',
         web: 'web_search',
-        memory: 'remember',
     }
     for (const name of Object.values(probes)) expect(sharedToolAvailable(name)).toBe(false)
+
+    // Personal memory stays personal; project memory at project level is offered.
+    expect(sharedToolAvailable('remember')).toBe(false)
+    expect(sharedToolAvailable('list_memories')).toBe(false)
+    expect(sharedToolAvailable('propose_guideline')).toBe(false)
+    expect(sharedToolAvailable(rememberProjectRuleToolName)).toBe(true)
+    const offered = sharedToolSpecs().map(spec => spec.name)
+    expect(offered).toContain(rememberProjectRuleToolName)
+    expect(offered).toContain('list_publications')
+    expect(offered).toContain('schedule_publications')
+    expect(offered).toContain('attach_media')
+    expect(offered.some(name => name.startsWith('browser_'))).toBe(false)
+    expect(offered.some(name => name.startsWith('web_'))).toBe(false)
+    expect(offered.some(name => name.startsWith('read_due_'))).toBe(false)
 })
 
 it('refuses a project outside the conversation set, by id or by name', () => {
@@ -84,7 +99,7 @@ it('requires an explicit project in a cross-project conversation', () => {
     })
 })
 
-it('confines a channel conversation to its own channel and refuses a channel-wide change elsewhere', () => {
+it('confines a channel conversation to its own channel and equips project conversations', () => {
     const channel = scope({
         scope: { kind: 'channel', projectId: 'project-a', channelId: 'channel-a' },
         channelId: 'channel-a',
@@ -104,33 +119,97 @@ it('confines a channel conversation to its own channel and refuses a channel-wid
         )
     ).toMatchObject({ ok: false, reason: 'other_channel' })
 
-    // A project conversation is not confined to a channel, so a channel-wide write is refused.
+    // A project conversation may name any channel of its project: every reader already reads
+    // the project whole, so a confined draft discloses nothing new.
     expect(
         authorizeSharedTool(
-            'schedule_publications',
-            { project: 'Launch', channels: ['channel-a'] },
+            'create_draft',
+            { project: 'Launch', channels: ['channel-a', 'channel-b'] },
             scope()
         )
-    ).toMatchObject({ ok: false, reason: 'shared_source' })
+    ).toMatchObject({ ok: true, projectId: 'project-a' })
+
+    // A cross-project conversation may draft in any editable project of its set.
+    const cross = scope({
+        scope: { kind: 'cross_project', projectIds: ['project-a', 'project-b'] },
+        projectIds: ['project-a', 'project-b'],
+        editableProjects: ['project-a', 'project-b'],
+    })
+    expect(
+        authorizeSharedTool('create_draft', { project: 'Docs', channels: ['channel-b'] }, cross)
+    ).toMatchObject({ ok: true, projectId: 'project-b' })
+    expect(
+        authorizeSharedTool(
+            'create_draft',
+            { project: 'Elsewhere', channels: ['channel-b'] },
+            cross
+        )
+    ).toMatchObject({ ok: false, reason: 'outside_scope' })
+})
+
+it('authorizes a project rule only inside the editable set, and confines approval snapshots', () => {
+    const cross = scope({
+        scope: { kind: 'cross_project', projectIds: ['project-a', 'project-b'] },
+        projectIds: ['project-a', 'project-b'],
+        editableProjects: ['project-a'],
+    })
+    expect(
+        authorizeSharedTool(
+            rememberProjectRuleToolName,
+            { project: 'Launch', topic: 'tone', statement: 'Be formal.', basisMessageId: 'm1' },
+            cross
+        )
+    ).toMatchObject({ ok: true, projectId: 'project-a' })
+    // A project the author only reads is refused before the rule is even grounded.
+    expect(
+        authorizeSharedTool(
+            rememberProjectRuleToolName,
+            { project: 'Docs', topic: 'tone', statement: 'Be formal.', basisMessageId: 'm1' },
+            cross
+        )
+    ).toMatchObject({ ok: false, reason: 'read_only' })
+    expect(
+        authorizeSharedTool(
+            rememberProjectRuleToolName,
+            { project: 'Elsewhere', topic: 'tone', statement: 'Be formal.', basisMessageId: 'm1' },
+            cross
+        )
+    ).toMatchObject({ ok: false, reason: 'outside_scope' })
+
+    const target = (channelId: string) => ({
+        id: 'pub-1',
+        title: 'Post',
+        channelId,
+        channelName: 'Channel',
+        state: 'draft',
+        scheduledAt: null,
+    })
+    const channel = scope({
+        scope: { kind: 'channel', projectId: 'project-a', channelId: 'channel-a' },
+        channelId: 'channel-a',
+    })
+    expect(sharedEffectConfined({ targets: [target('channel-a')] }, channel)).toBe(true)
+    expect(sharedEffectConfined({ targets: [target('channel-b')] }, channel)).toBe(false)
+    expect(
+        sharedEffectConfined(
+            { targets: [], channels: [{ id: 'channel-b', name: 'Other' }] },
+            channel
+        )
+    ).toBe(false)
+    // Project scope is not confined to a channel.
+    expect(sharedEffectConfined({ targets: [target('channel-b')] }, scope())).toBe(true)
 })
 
 it('pins the exact target so a different object cannot reuse an approval', () => {
-    const first = authorizeSharedTool(
-        'cancel_post',
-        { project: 'Launch', post: 'post-1' },
-        scope(),
-        3
-    )
+    const first = authorizeSharedTool('cancel_post', { project: 'Launch', post: 'post-1' }, scope())
     const second = authorizeSharedTool(
         'cancel_post',
         { project: 'Launch', post: 'post-2' },
-        scope(),
-        3
+        scope()
     )
     expect(first.ok && second.ok).toBe(true)
     if (!first.ok || !second.ok) return
     expect(first.targetKey).not.toBe(second.targetKey)
-    expect(first.targetRevision).toBe(3)
 })
 
 it('drops a mixed result that names a project or channel outside the audience', () => {

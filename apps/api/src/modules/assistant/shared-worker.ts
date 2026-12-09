@@ -19,19 +19,45 @@ import {
 import {
     apiKeyHasCapability,
     permissionsForCapabilities,
+    type PostdotApiKeyCapability,
     type PostdotApiKeyPermissions,
 } from '../projects/api-key-permissions'
-import { structuredTextHeader } from '../projects/structure-warnings'
-import { assistantAllTools, captureApprovalSnapshot, type AssistantApi } from './assistant-tools'
+import {
+    structuredTextHeader,
+    structureAcknowledgementHeader,
+} from '../projects/structure-warnings'
+import {
+    assistantAllTools,
+    assistantKeyCapabilities,
+    captureApprovalSnapshot,
+    type AssistantApi,
+} from './assistant-tools'
 import { createModelAccess } from './provider'
 import type { AssistantActiveConfig } from './settings'
 import { createSharedAssistantRuntime, type SharedEffectAuthor } from './shared-runtime'
+import { sharedEffectConfined, sharedToolProject, sharedToolSpecs } from './shared-tools'
 
 const feature = 'shared-assistant-conversations'
-const draftTool = assistantAllTools.find(tool => tool.name === 'create_draft')!
-const sharedTools = assistantAllTools
-    .filter(tool => tool === draftTool || tool.name === 'list_channels')
-    .map(({ name, description, parameters }) => ({ name, description, parameters }))
+/** The whole shared allowlist: Postdot tools inside the conversation set, plus project memory. */
+const sharedTools = sharedToolSpecs().map(({ name, description, parameters }) => ({
+    name,
+    description,
+    parameters,
+}))
+/** Capabilities a read tool needs from the author's original credential, when it is a key. */
+const readCapabilities = ['project:read'] as const
+/** Capabilities an effect needs: the author may change the project and approve their own effect. */
+const effectCapabilities = [
+    'project:read',
+    'publication:manage',
+    'publication:dispatch',
+    'publication:delete',
+    'conversation:approve',
+] as const
+/** What the short-lived author key holds: the assistant's tool capabilities, never memory. */
+const toolKeyCapabilities = assistantKeyCapabilities.filter(
+    capability => capability !== 'memory:read' && capability !== 'memory:write'
+)
 
 /** Runs on the same elected host as the private Assistant, with separate context and credentials. */
 export function startSharedAssistantWorker(options: {
@@ -60,10 +86,14 @@ export function startSharedAssistantWorker(options: {
         `select permissions from apikey where id = ?1 and reference_id = ?2 and config_id = ?3
          and enabled = 1 and (expires_at is null or expires_at > ?4)`
     )
-    async function mayDraft(author: SharedEffectAuthor) {
+    /**
+     * Whether the author's original credential may carry this call. A session carries itself;
+     * a key must still hold every needed capability, at admission and live, inside its project
+     * ceiling. The short-lived key below never exceeds what this check allows.
+     */
+    async function mayAct(author: SharedEffectAuthor, needed: readonly string[]) {
         if (author.credentialId === undefined) return true
         const original = readSharedAdmissionCeiling(author.admissionCeiling)?.key?.actionAccess
-        const needed = ['project:read', 'publication:manage', 'conversation:approve'] as const
         if (
             !original ||
             (original !== 'all' && !needed.every(capability => original.includes(capability)))
@@ -80,57 +110,72 @@ export function startSharedAssistantWorker(options: {
             current.permissions === null
                 ? null
                 : (JSON.parse(current.permissions) as PostdotApiKeyPermissions)
-        return needed.every(capability => apiKeyHasCapability(permissions, capability))
+        return needed.every(capability =>
+            apiKeyHasCapability(permissions, capability as PostdotApiKeyCapability)
+        )
     }
 
-    async function withProjectKey<T>(
+    /**
+     * Runs one tool call as its author through a short-lived key scoped to the one target
+     * project. The key holds the assistant's tool capabilities (never memory), the author's
+     * live project role still gates every route, and the original credential's ceiling was
+     * checked first. The last structured response body is captured for audience filtering.
+     */
+    async function withAuthorKey<T>(
         author: SharedEffectAuthor,
         projectId: string,
-        operation: (api: AssistantApi) => Promise<T>
-    ) {
-        if (!(await mayDraft(author)))
-            throw new Error('The original credential cannot create a draft')
+        needed: readonly string[],
+        operation: (api: AssistantApi, captured: () => unknown) => Promise<T>
+    ): Promise<T> {
+        if (!(await mayAct(author, needed)))
+            throw new Error('The original credential cannot run this action')
         const key = await auth.api.createApiKey({
             body: {
                 configId: postdotUserApiKeyConfigId,
                 name: 'Shared Assistant',
                 userId: author.userId,
                 metadata: metadataForProjectAccess([projectId]),
-                permissions: permissionsForCapabilities(['project:read', 'publication:manage']),
+                permissions: permissionsForCapabilities([...toolKeyCapabilities]),
                 // Better Auth enforces a one-day minimum. The token stays in memory and is deleted below.
                 expiresIn: 86_400,
             },
         })
+        let capturedBody: unknown
         try {
-            return await operation({
-                now: Date.now,
-                async call(method, path, body) {
-                    const base = `/api/projects/${encodeURIComponent(projectId)}`
-                    const pathOnly = path.split('?')[0]
-                    const view =
-                        method === 'GET' &&
-                        [base, base + '/channels', '/api/projects'].includes(pathOnly ?? '')
-                    const create = method === 'POST' && pathOnly === base + '/posts'
-                    if (!view && !create) return { status: 403, body: null }
-                    const response = await options.dispatch(
-                        new Request(new URL(path, options.origin).href, {
-                            method,
-                            headers: {
-                                authorization: `Bearer ${key.key}`,
-                                [structuredTextHeader]: 'require',
-                                ...(body === undefined
-                                    ? {}
-                                    : { 'content-type': 'application/json' }),
-                            },
-                            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-                        })
-                    )
-                    return {
-                        status: response.status,
-                        body: (await response.json().catch(() => null)) as unknown,
-                    }
+            return await operation(
+                {
+                    now: Date.now,
+                    async call(method, path, body, structureAcknowledgement) {
+                        const pathOnly = path.split('?')[0] ?? ''
+                        if (pathOnly !== '/api/projects' && !pathOnly.startsWith('/api/projects/'))
+                            return { status: 403, body: null }
+                        const response = await options.dispatch(
+                            new Request(new URL(path, options.origin).href, {
+                                method,
+                                headers: {
+                                    authorization: `Bearer ${key.key}`,
+                                    accept: 'application/json',
+                                    [structuredTextHeader]: 'require',
+                                    ...(structureAcknowledgement === undefined
+                                        ? {}
+                                        : {
+                                              [structureAcknowledgementHeader]:
+                                                  structureAcknowledgement,
+                                          }),
+                                    ...(body === undefined
+                                        ? {}
+                                        : { 'content-type': 'application/json' }),
+                                },
+                                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+                            })
+                        )
+                        const parsed = (await response.json().catch(() => null)) as unknown
+                        capturedBody = parsed
+                        return { status: response.status, body: parsed }
+                    },
                 },
-            })
+                () => capturedBody
+            )
         } finally {
             await keys
                 .deleteUserApiKey({
@@ -161,77 +206,90 @@ export function startSharedAssistantWorker(options: {
             return projects.flatMap(({ id, name }) => (name === null ? [] : [{ id, name }]))
         },
         channels: memory.projectChannels,
-        async execute(call, scope) {
-            if (call.name !== 'list_channels') return { text: '' }
-            const project =
-                scope.projects.find(
-                    project =>
-                        project.id === call.arguments.project ||
-                        project.name === call.arguments.project
-                ) ?? (scope.projects.length === 1 ? scope.projects[0] : undefined)
-            if (!project) return { text: '' }
-            const channels = await memory.projectChannels(project.id)
-            return {
-                text: '',
-                details: channels
-                    .filter(channel => scope.channelId === null || scope.channelId === channel.id)
-                    .map(channel => ({
-                        channelId: channel.id,
-                        name: channel.name,
-                        projectId: project.id,
-                    })),
+        async execute(call, scope, author) {
+            const tool = assistantAllTools.find(candidate => candidate.name === call.name)
+            if (tool === undefined) return { text: '' }
+            // authorizeSharedTool has already settled the target project or refused the call.
+            // Only an omitted project argument (undefined) may default to the one project of
+            // the conversation; a null names a foreign project and must never fall back.
+            const named = sharedToolProject(call.arguments, scope)
+            const projectId =
+                named === undefined
+                    ? scope.projects.length === 1
+                        ? scope.projects[0]!.id
+                        : undefined
+                    : named
+            if (projectId === undefined || projectId === null) return { text: '' }
+            try {
+                return await withAuthorKey(
+                    author,
+                    projectId,
+                    readCapabilities,
+                    async (api, captured) => {
+                        const result = await tool.run({ ...call.arguments }, api)
+                        const text =
+                            typeof result === 'string'
+                                ? result
+                                : typeof (result as { text?: unknown })?.text === 'string'
+                                  ? (result as { text: string }).text
+                                  : ''
+                        const body = captured()
+                        const details =
+                            body !== null && typeof body === 'object'
+                                ? body
+                                : { tool: call.name, projectId, text }
+                        return { text, details }
+                    }
+                )
+            } catch (error) {
+                const message = error instanceof Error ? error.message : 'that action failed.'
+                return {
+                    text: '',
+                    details: { tool: call.name, projectId, error: message },
+                }
             }
         },
-        targetRevision: async () => null, // A new draft has no existing post or publication to pin.
+        // No target revision is pinned on the card: each tool's verifyPinned check enforces
+        // drift against its snapshot at execution time.
         effect: {
             async capture(call, author, scope, projectId) {
-                if (
-                    call.name !== draftTool.name ||
-                    scope.channelId === null ||
-                    typeof call.arguments.text !== 'string' ||
-                    call.arguments.text.length === 0 ||
-                    call.arguments.text.length > 20_000 ||
-                    Object.keys(call.arguments).some(
-                        key => !['project', 'text', 'title', 'channels'].includes(key)
-                    ) ||
-                    !Array.isArray(call.arguments.channels) ||
-                    call.arguments.channels.length !== 1 ||
-                    call.arguments.channels[0] !== scope.channelId
-                )
+                try {
+                    return await withAuthorKey(author, projectId, effectCapabilities, async api => {
+                        const snapshot = await captureApprovalSnapshot(
+                            call.name,
+                            { ...call.arguments, project: projectId },
+                            api
+                        )
+                        return sharedEffectConfined(snapshot, scope) ? snapshot : null
+                    })
+                } catch {
                     return null
-                return withProjectKey(author, projectId, api =>
-                    captureApprovalSnapshot(
-                        call.name,
-                        { ...call.arguments, project: projectId },
-                        api
-                    )
-                )
+                }
             },
             async apply(call, author, scope, snapshot: AssistantApprovalSnapshot, run, admit) {
-                if (
-                    call.name !== draftTool.name ||
-                    scope.channelId === null ||
-                    snapshot.channels?.length !== 1 ||
-                    snapshot.channels[0]?.id !== scope.channelId
-                )
-                    throw new Error('The approved draft is outside its original channel')
-                return withProjectKey(author, snapshot.project.id, api =>
+                if (!sharedEffectConfined(snapshot, scope))
+                    throw new Error('The approved action is outside its original scope')
+                const tool = assistantAllTools.find(candidate => candidate.name === call.name)
+                if (tool === undefined) throw new Error('That action is not available here')
+                return withAuthorKey(author, snapshot.project.id, effectCapabilities, api =>
                     database.sql.transaction(async () => {
-                        if (!(await mayDraft(author)) || !(await admit()))
-                            throw new Error('The draft approval expired')
-                        const effectId = await turns.beginEffect(run, 'draft')
-                        if (!effectId) throw new Error('The draft was already admitted')
-                        const result = await draftTool.run(
+                        if (!(await admit())) throw new Error('The approval expired')
+                        const effectId = await turns.beginEffect(run, call.name)
+                        if (!effectId) throw new Error('The action was already admitted')
+                        const result = await tool.run(
                             { ...call.arguments, project: snapshot.project.id },
                             api,
                             snapshot
                         )
-                        if (
-                            typeof result !== 'string' ||
-                            !(await turns.settleEffect(run, effectId, result))
-                        )
-                            throw new Error('The draft receipt could not be saved')
-                        return result
+                        const text =
+                            typeof result === 'string'
+                                ? result
+                                : typeof (result as { text?: unknown })?.text === 'string'
+                                  ? (result as { text: string }).text
+                                  : null
+                        if (text === null || !(await turns.settleEffect(run, effectId, text)))
+                            throw new Error('The action receipt could not be saved')
+                        return text
                     }, 'immediate')
                 )
             },
