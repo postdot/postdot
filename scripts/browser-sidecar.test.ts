@@ -441,7 +441,6 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         currentAlive = false
         expect(exitHooks).toHaveLength(2)
         exitHooks[1]?.()
-        await Promise.resolve()
         const thirdUrl = await profiles.run(id, key, async (profile: FakeProfile) =>
             (await profile.getPage()).url()
         )
@@ -1730,7 +1729,7 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         const server = createBrowserServer({ secret, profiles })
         const port = await listen(server)
 
-        const command = (idempotencyKey: string) =>
+        const command = (idempotencyKey: string, profileId: string = id) =>
             fetch(`http://127.0.0.1:${port}/command`, {
                 method: 'POST',
                 headers: {
@@ -1738,7 +1737,7 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                     'content-type': 'application/json',
                 },
                 body: JSON.stringify({
-                    id,
+                    id: profileId,
                     profileKey: key,
                     actor: 'assistant',
                     action: 'click',
@@ -1760,14 +1759,48 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         const fresh = await command('retry-key-2')
         expect(fresh.status).toBe(200)
         expect(clicks).toHaveLength(2)
+
+        // The cache is per profile: the same key on another profile runs.
+        const otherProfile = await command('retry-key-1', 'c'.repeat(64))
+        expect(otherProfile.status).toBe(200)
+        expect(clicks).toHaveLength(3)
         await profiles.stop()
     })
 
-    test('reports whether a click or Enter would submit the surrounding form', async () => {
+    test('reports whether a click or Enter would submit, by control kind', async () => {
         const secret = 'p'.repeat(40)
         const id = 'a'.repeat(64)
         const key = 'b'.repeat(64)
-        const evaluated: Record<string, unknown>[] = []
+
+        // Minimal element fakes: the real probe function runs against them,
+        // the same way Playwright runs it in the page.
+        const fakeElement = (spec: {
+            tagName: string
+            type?: string
+            form?: object | null
+            label?: string
+        }) => {
+            const element = {
+                nodeType: 1,
+                tagName: spec.tagName,
+                form: spec.form === undefined ? {} : spec.form,
+                innerText: spec.label ?? '',
+                textContent: spec.label ?? '',
+                getAttribute: (name: string) =>
+                    name === 'type'
+                        ? (spec.type ?? null)
+                        : name === 'value'
+                          ? (spec.label ?? null)
+                          : null,
+                closest: () => element,
+            }
+            return element
+        }
+        const submitButton = fakeElement({ tagName: 'BUTTON', type: 'submit', label: 'Publish' })
+        const textInput = fakeElement({ tagName: 'INPUT', type: 'text' })
+        const textarea = fakeElement({ tagName: 'TEXTAREA' })
+        const locatedSelectors: string[] = []
+        let activeElement: unknown = textInput
 
         const profiles = createProfiles({
             openProfile: async (_id: string, _key: Buffer, slot: number) => ({
@@ -1776,9 +1809,28 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 isAlive: () => true,
                 getPage: async () => ({
                     url: () => 'https://blog.example.com/editor',
-                    evaluate: async (_fn: unknown, args: Record<string, unknown>) => {
-                        evaluated.push(args)
-                        return args.selector === 'button[type=submit]'
+                    locator: (selector: string) => ({
+                        evaluate: async (
+                            fn: (target: unknown, arg: unknown) => unknown,
+                            arg: unknown
+                        ) => {
+                            locatedSelectors.push(selector)
+                            return fn(
+                                selector === 'button[type=submit]' ? submitButton : textInput,
+                                arg
+                            )
+                        },
+                    }),
+                    evaluate: async (fn: (target: unknown) => unknown, arg: unknown) => {
+                        ;(globalThis as { document?: unknown }).document = {
+                            activeElement,
+                            body: { tagName: 'BODY' },
+                        }
+                        try {
+                            return fn(arg)
+                        } finally {
+                            delete (globalThis as { document?: unknown }).document
+                        }
                     },
                 }),
                 close: async () => {},
@@ -1807,11 +1859,27 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
             return (await response.json()) as { wouldSubmit: boolean }
         }
 
+        // A click on a submit button parks; a click into a text field never does.
         expect(await probe({ selector: 'button[type=submit]' })).toMatchObject({
             wouldSubmit: true,
+            targetKind: 'submit-button',
+            targetLabel: 'Publish',
         })
-        expect(await probe({ selector: 'a.next' })).toMatchObject({ wouldSubmit: false })
-        expect(evaluated).toEqual([{ selector: 'button[type=submit]' }, { selector: 'a.next' }])
+        expect(await probe({ selector: '#title' })).toMatchObject({ wouldSubmit: false })
+        // Enter in the focused text field submits; in a textarea only the
+        // Ctrl+Enter post shortcut does.
+        activeElement = textInput
+        expect(await probe({ key: 'Enter' })).toMatchObject({
+            wouldSubmit: true,
+            targetKind: 'enter-in-form',
+        })
+        activeElement = textarea
+        expect(await probe({ key: 'Enter' })).toMatchObject({ wouldSubmit: false })
+        expect(await probe({ key: 'Control+Enter' })).toMatchObject({
+            wouldSubmit: true,
+            targetKind: 'post-shortcut',
+        })
+        expect(locatedSelectors).toEqual(['button[type=submit]', '#title'])
         await profiles.stop()
     })
 

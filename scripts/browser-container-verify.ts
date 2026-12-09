@@ -836,6 +836,177 @@ const { chromium } = require("playwright-core");
     })
     console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
 
+    // Confirm-mode probe against a real form page, shadow root and iframe:
+    // submitting targets park, ordinary form filling never does.
+    const probePage = execInContainer(`
+node -e '
+const { chromium } = require("playwright-core");
+(async () => {
+    const fs = require("fs");
+    const path = require("path");
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const context = browser.contexts()[0];
+    const page = context.pages().find(p => !p.isClosed());
+    await page.setContent(\`
+        <form id="f">
+            <input id="title" type="text" placeholder="Title">
+            <textarea id="body" placeholder="Comment"></textarea>
+            <label><input id="agree" type="checkbox"> Agree</label>
+            <select id="cat"><option>News</option></select>
+            <a id="help" href="https://example.com/help">Help</a>
+            <button id="go" type="submit"><span id="go-label">Publish now</span></button>
+        </form>
+        <div id="host"></div>
+        <iframe id="fr"></iframe>
+        <script>
+            const shadow = document.querySelector("#host").attachShadow({ mode: "open" });
+            shadow.innerHTML = "<form><button id=\\"shadow-go\\" type=\\"submit\\">Shadow publish</button></form>";
+        <\\/script>\`);
+    await page.frameLocator("#fr").locator("body").evaluate(body => {
+        body.innerHTML = "<form><input id=\\"inner-title\\" type=\\"text\\"><button id=\\"inner-go\\" type=\\"submit\\">Inner publish</button></form>";
+    });
+    await page.frameLocator("#fr").locator("#inner-title").waitFor();
+    const center = async locator => {
+        const box = await locator.boundingBox();
+        return box ? [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)] : null;
+    };
+    const shadowCenter = await page.evaluate(() => {
+        const host = document.querySelector("#host");
+        if (!host.shadowRoot) host.attachShadow({ mode: "open" });
+        if (!host.shadowRoot.querySelector("#shadow-go")) {
+            host.shadowRoot.innerHTML = "<form><button id=\\"shadow-go\\" type=\\"submit\\">Shadow publish</button></form>";
+        }
+        const box = host.shadowRoot.querySelector("#shadow-go").getBoundingClientRect();
+        return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    });
+    console.log(JSON.stringify({
+        go: await center(page.locator("#go")),
+        title: await center(page.locator("#title")),
+        innerGo: await center(page.frameLocator("#fr").locator("#inner-go")),
+        shadowGo: shadowCenter,
+    }));
+    await browser.close().catch(() => {});
+})().catch(error => { console.error(error); process.exit(1); });
+'
+`)
+    const probeCenters = JSON.parse(probePage.trim().split('\n').at(-1) ?? '{}') as {
+        go: [number, number] | null
+        title: [number, number] | null
+        innerGo: [number, number] | null
+        shadowGo: [number, number] | null
+    }
+    if (
+        !probeCenters.go ||
+        !probeCenters.title ||
+        !probeCenters.innerGo ||
+        !probeCenters.shadowGo
+    ) {
+        throw new Error(`Probe page centers missing: ${probePage}`)
+    }
+    const focusViaCdp = async (selector: string) => {
+        execInContainer(`
+node -e '
+const { chromium } = require("playwright-core");
+(async () => {
+    const fs = require("fs");
+    const path = require("path");
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const context = browser.contexts()[0];
+    const page = context.pages().find(p => !p.isClosed());
+    await page.locator(${JSON.stringify(selector)}).focus();
+    await browser.close().catch(() => {});
+})().catch(error => { console.error(error); process.exit(1); });
+'
+`)
+    }
+    const probeSubmit = async (input: Record<string, unknown>, what: string) => {
+        const result = await sendCommand(controlIp, 'probeSubmit', input, 'assistant')
+        if (result.status !== 200) {
+            throw new Error(`probeSubmit ${what} failed: ${JSON.stringify(result)}`)
+        }
+        return result.body
+    }
+    const expectProbe = async (
+        input: Record<string, unknown>,
+        what: string,
+        expected: Record<string, unknown>
+    ) => {
+        const body = await probeSubmit(input, what)
+        for (const [field, value] of Object.entries(expected)) {
+            if (body[field] !== value) {
+                throw new Error(
+                    `probeSubmit ${what}: expected ${field}=${JSON.stringify(value)}, got ${JSON.stringify(body)}`
+                )
+            }
+        }
+    }
+    await expectProbe({ selector: '#go span' }, 'span in submit button', {
+        wouldSubmit: true,
+        targetKind: 'submit-button',
+        targetLabel: 'Publish now',
+    })
+    await expectProbe(
+        { x: probeCenters.shadowGo[0], y: probeCenters.shadowGo[1] },
+        'coordinate click on shadow submit button',
+        { wouldSubmit: true, targetKind: 'submit-button', targetLabel: 'Shadow publish' }
+    )
+    await expectProbe({ selector: '#title' }, 'text input click', { wouldSubmit: false })
+    await expectProbe({ selector: '#agree' }, 'checkbox click', { wouldSubmit: false })
+    await expectProbe({ selector: '#cat' }, 'select click', { wouldSubmit: false })
+    await expectProbe({ selector: '#help' }, 'plain link click', { wouldSubmit: false })
+    await expectProbe({ selector: '#body' }, 'textarea click', { wouldSubmit: false })
+    await expectProbe(
+        { x: probeCenters.go[0], y: probeCenters.go[1] },
+        'coordinate click on submit button',
+        { wouldSubmit: true, targetKind: 'submit-button' }
+    )
+    await expectProbe(
+        { x: probeCenters.title[0], y: probeCenters.title[1] },
+        'coordinate click on text input',
+        { wouldSubmit: false }
+    )
+    await expectProbe(
+        { x: probeCenters.innerGo[0], y: probeCenters.innerGo[1] },
+        'coordinate click inside iframe submit button',
+        { wouldSubmit: true, targetKind: 'submit-button', targetLabel: 'Inner publish' }
+    )
+    const focusTitle = await sendCommand(controlIp, 'click', { selector: '#title' }, 'assistant')
+    if (focusTitle.status !== 200) {
+        throw new Error(`Failed clicking #title to focus: ${JSON.stringify(focusTitle)}`)
+    }
+    await expectProbe({ key: 'Enter' }, 'Enter in focused text field', {
+        wouldSubmit: true,
+        targetKind: 'enter-in-form',
+    })
+    await expectProbe({ key: 'NumpadEnter' }, 'NumpadEnter in focused text field', {
+        wouldSubmit: true,
+        targetKind: 'enter-in-form',
+    })
+    const focusBody = await sendCommand(controlIp, 'click', { selector: '#body' }, 'assistant')
+    if (focusBody.status !== 200) {
+        throw new Error(`Failed clicking #body to focus: ${JSON.stringify(focusBody)}`)
+    }
+    await expectProbe({ key: 'Enter' }, 'plain Enter in textarea', { wouldSubmit: false })
+    await expectProbe({ key: 'Control+Enter' }, 'Ctrl+Enter in textarea', {
+        wouldSubmit: true,
+        targetKind: 'post-shortcut',
+    })
+    await expectProbe({ key: 'NumpadEnter' }, 'NumpadEnter in textarea', { wouldSubmit: false })
+    await focusViaCdp('#go')
+    await expectProbe({ key: ' ' }, 'Space on focused submit button', {
+        wouldSubmit: true,
+        targetKind: 'submit-button',
+    })
+    await expectProbe({ key: 'Enter' }, 'Enter on focused submit button', {
+        wouldSubmit: true,
+        targetKind: 'submit-button',
+    })
+    console.log('[browser-verify] Confirm-mode probe classification verified')
+
     // 4b. Verify release triggers an atomic streaming checkpoint save and expired commands return 408.
     const takeForCheckpoint = await sendCommand(
         controlIp,
