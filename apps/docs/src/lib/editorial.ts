@@ -3,7 +3,10 @@ import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineCollections } from 'fumadocs-mdx/macro'
 
 const editorialSchema = pageSchema.extend({
-    date: pageSchema.shape.title.regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    date: pageSchema.shape.title
+        .unwrap()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
     author: pageSchema.shape.title.optional(),
 })
 
