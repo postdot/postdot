@@ -274,8 +274,6 @@ export function DashboardProjectContext({
         selectedWorkspaceId === null
             ? projects
             : projects.filter(project => project.workspaceId === selectedWorkspaceId)
-    // With several projects, the empty selection is the all-projects home.
-    const noProjectLabel = workspaceProjects.length >= 2 ? m.nav_all_projects() : noProject
     const selectedProject =
         workspaceProjects.find(project => project.id === selectedProjectId) ?? null
     const selectedWorkspace =
@@ -314,7 +312,7 @@ export function DashboardProjectContext({
         icon: <EmptyContextIcon />,
         id: '__none__',
         kind: 'none',
-        label: noProjectLabel,
+        label: noProject,
     }
 
     function handleProjectChange(projectId: string | null) {
@@ -415,7 +413,7 @@ export function DashboardProjectContext({
                 items={[noProjectOption, ...projectOptions]}
                 onCreate={() => setCreateProjectOpen(true)}
                 onValueChange={value => handleProjectChange(value)}
-                placeholder={noProjectLabel}
+                placeholder={noProject}
                 searchPlaceholder={m.nav_search_project()}
                 value={selectedProjectId}
             />

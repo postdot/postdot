@@ -185,12 +185,22 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
+        // The explicit no-project context keeps the project picker; only the
+        // bare landing becomes the all-projects home.
+        const projectSelectionMode: 'picker' | 'home' =
+            deps.projectId === 'none' ||
+            (deps.projectId === undefined &&
+                remembered?.workspaceId === scope.workspaceId &&
+                remembered?.projectId === null)
+                ? 'picker'
+                : 'home'
         return {
             canCreateWorkspace,
             categories,
             enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
             errorReportingDsn: instanceAccess.errorReportingDsn,
             isInstanceAdmin: instanceAccess.isAdmin,
+            projectSelectionMode,
             session,
             projects,
             workspaces,
@@ -448,7 +458,7 @@ function DashboardSession() {
                         projects.length === 0 ? (
                             <EmptyProjectShell global={value} />
                         ) : (
-                            <ProjectSelectionShell />
+                            <ProjectSelectionShell mode={initialData.projectSelectionMode} />
                         )
                     ) : (
                         <Outlet />
@@ -746,7 +756,7 @@ function ProjectDirectoryList({
     )
 }
 
-function ProjectSelectionShell() {
+function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
@@ -754,7 +764,7 @@ function ProjectSelectionShell() {
         global.selectedWorkspaceId === null
             ? global.projects
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
-    const allProjectsHome = projects.length >= 2
+    const allProjectsHome = mode === 'home' && projects.length >= 2
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -793,7 +803,7 @@ function ProjectSelectionShell() {
                             title={allProjectsHome ? m.nav_all_projects() : m.nav_projects()}
                         />
                         <Suspense fallback={null}>
-                            <FirstRunChecklist />
+                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
                         </Suspense>
                         {allProjectsHome ? (
                             <Suspense fallback={null}>

@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -24,11 +23,18 @@ function checklistQueryKey(workspaceId: string | null) {
 
 /**
  * The non-modal first-run checklist. Steps tick themselves off from real
- * server data (the query refetches on mount and on focus), the one waiting
- * step carries its action, and the list disappears for good once the user
- * dismisses it or finishes it. Dismissal is stored per user on the server.
+ * server data (the query refetches on mount and on focus), the waiting
+ * step's own label carries its action, and the list disappears for good
+ * once the user dismisses it or finishes it. Dismissal is stored per user
+ * on the server. Viewers get no guide: they cannot act on any step.
  */
-export function FirstRunChecklist({ onCreateProject }: { readonly onCreateProject?: () => void }) {
+export function FirstRunChecklist({
+    interactive = true,
+    onCreateProject,
+}: {
+    readonly interactive?: boolean
+    readonly onCreateProject?: () => void
+}) {
     useLanguage()
     const queryClient = useQueryClient()
     const { projects, selectedWorkspaceId } = useDashboardGlobal()
@@ -59,7 +65,7 @@ export function FirstRunChecklist({ onCreateProject }: { readonly onCreateProjec
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state?.complete, state?.dismissed])
 
-    if (state === undefined || !isChecklistVisible(state)) return null
+    if (!interactive || state === undefined || !isChecklistVisible(state)) return null
 
     const next = nextChecklistStep(state.steps)
     const labels: Record<FirstRunChecklistStepId, string> = {
@@ -69,69 +75,66 @@ export function FirstRunChecklist({ onCreateProject }: { readonly onCreateProjec
         scheduled: m.checklist_step_scheduled(),
         agent: m.agent_connect_title(),
     }
+    const actionClassName =
+        'text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:underline'
 
-    function stepAction(id: FirstRunChecklistStepId) {
-        if (id !== next) return null
+    const steps = state.steps
+    function stepLabel(id: FirstRunChecklistStepId) {
+        const label = labels[id]
+        if (id !== next) {
+            return (
+                <span className={steps[id] ? 'text-sm text-muted-foreground' : 'text-sm'}>
+                    {label}
+                </span>
+            )
+        }
         if (id === 'agent') {
             return (
-                <Button size="sm" type="button" onClick={openAgentConnect}>
-                    {m.checklist_action_connect()}
-                </Button>
+                <button className={actionClassName} onClick={openAgentConnect} type="button">
+                    {label}
+                </button>
             )
         }
         if (id === 'project') {
-            return onCreateProject === undefined ? null : (
-                <Button size="sm" type="button" onClick={onCreateProject}>
-                    {m.nav_create_project()}
-                </Button>
+            return onCreateProject === undefined ? (
+                <span className="text-sm font-medium">{label}</span>
+            ) : (
+                <button className={actionClassName} onClick={onCreateProject} type="button">
+                    {label}
+                </button>
             )
         }
-        if (targetProjectId === null) return null
+        if (targetProjectId === null) return <span className="text-sm font-medium">{label}</span>
         if (id === 'channel') {
             return (
-                <Button
-                    nativeButton={false}
-                    render={
-                        <Link
-                            params={{ projectId: targetProjectId }}
-                            search={{ add: true }}
-                            to="/dashboard/projects/$projectId/channels"
-                        />
-                    }
-                    size="sm">
-                    {m.channel_add()}
-                </Button>
+                <Link
+                    className={actionClassName}
+                    params={{ projectId: targetProjectId }}
+                    search={{ add: true }}
+                    to="/dashboard/projects/$projectId/channels">
+                    {label}
+                </Link>
             )
         }
         if (id === 'draft') {
             return (
-                <Button
-                    nativeButton={false}
-                    render={
-                        <Link
-                            params={{ projectId: targetProjectId }}
-                            search={{ date: undefined }}
-                            to="/dashboard/projects/$projectId/publications/new"
-                        />
-                    }
-                    size="sm">
-                    {m.overview_new_publication()}
-                </Button>
+                <Link
+                    className={actionClassName}
+                    params={{ projectId: targetProjectId }}
+                    search={{ date: undefined }}
+                    to="/dashboard/projects/$projectId/publications/new">
+                    {label}
+                </Link>
             )
         }
         return (
-            <Button
-                nativeButton={false}
-                render={
-                    <Link
-                        params={{ projectId: targetProjectId }}
-                        search={{ filter: 'draft', sort: undefined, tagIds: undefined }}
-                        to="/dashboard/projects/$projectId/queue"
-                    />
-                }
-                size="sm">
-                {m.checklist_action_schedule()}
-            </Button>
+            <Link
+                className={actionClassName}
+                params={{ projectId: targetProjectId }}
+                search={{ filter: 'draft', sort: undefined, tagIds: undefined }}
+                to="/dashboard/projects/$projectId/queue">
+                {label}
+            </Link>
         )
     }
 
@@ -165,13 +168,7 @@ export function FirstRunChecklist({ onCreateProject }: { readonly onCreateProjec
                                     className="size-4 shrink-0 rounded-full border border-border"
                                 />
                             )}
-                            <span
-                                className={
-                                    done ? 'text-sm text-muted-foreground' : 'text-sm font-medium'
-                                }>
-                                {labels[id]}
-                            </span>
-                            <span className="ml-auto shrink-0">{stepAction(id)}</span>
+                            {stepLabel(id)}
                         </li>
                     )
                 })}

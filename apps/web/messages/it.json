@@ -4226,7 +4226,5 @@
     "checklist_step_project": "Crea un progetto",
     "checklist_step_channel": "Collega un canale",
     "checklist_step_draft": "Scrivi una bozza",
-    "checklist_step_scheduled": "Pianificala",
-    "checklist_action_schedule": "Pianifica",
-    "checklist_action_connect": "Collega"
+    "checklist_step_scheduled": "Pianificala"
 }

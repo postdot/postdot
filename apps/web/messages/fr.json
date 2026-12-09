@@ -4226,7 +4226,5 @@
     "checklist_step_project": "Créez un projet",
     "checklist_step_channel": "Connectez un canal",
     "checklist_step_draft": "Écrivez un brouillon",
-    "checklist_step_scheduled": "Planifiez-la",
-    "checklist_action_schedule": "Planifier",
-    "checklist_action_connect": "Connecter"
+    "checklist_step_scheduled": "Planifiez-la"
 }

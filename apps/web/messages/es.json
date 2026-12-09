@@ -4226,7 +4226,5 @@
     "checklist_step_project": "Crea un proyecto",
     "checklist_step_channel": "Conecta un canal",
     "checklist_step_draft": "Escribe un borrador",
-    "checklist_step_scheduled": "Prográmala",
-    "checklist_action_schedule": "Programar",
-    "checklist_action_connect": "Conectar"
+    "checklist_step_scheduled": "Prográmala"
 }

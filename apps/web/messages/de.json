@@ -4226,7 +4226,5 @@
     "checklist_step_project": "Projekt erstellen",
     "checklist_step_channel": "Verbinden Sie einen Kanal",
     "checklist_step_draft": "Entwurf schreiben",
-    "checklist_step_scheduled": "Veröffentlichung einplanen",
-    "checklist_action_schedule": "Einplanen",
-    "checklist_action_connect": "Verbinden"
+    "checklist_step_scheduled": "Veröffentlichung einplanen"
 }

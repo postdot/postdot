@@ -23,7 +23,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const checklist = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(checklist).toBeVisible()
     await expect(checklist.getByText(en.checklist_step_project, { exact: true })).toBeVisible()
-    await checklist.getByRole('button', { name: en.nav_create_project, exact: true }).click()
+    await checklist.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
 
     const dialog = page2.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(dialog).toBeVisible()
@@ -51,7 +51,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const afterDraft = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(afterDraft.getByText(en.checklist_step_draft, { exact: true })).toBeVisible()
     await expect(
-        afterDraft.getByRole('button', { name: en.checklist_action_schedule, exact: true })
+        afterDraft.getByRole('link', { name: en.checklist_step_scheduled, exact: true })
     ).toBeVisible()
 
     await createDraft(page2, firstProjectId!, channelId, true)
@@ -62,9 +62,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     ).toBeVisible()
 
     // The optional agent step opens the existing connect dialog from the checklist.
-    await afterSchedule
-        .getByRole('button', { name: en.checklist_action_connect, exact: true })
-        .click()
+    await afterSchedule.getByRole('button', { name: en.agent_connect_title, exact: true }).click()
     const agentDialog = page2.getByRole('dialog', { name: en.agent_connect_title, exact: true })
     await expect(agentDialog).toBeVisible()
     await page2.keyboard.press('Escape')

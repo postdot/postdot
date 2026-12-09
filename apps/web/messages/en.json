@@ -4226,7 +4226,5 @@
     "checklist_step_project": "Create a project",
     "checklist_step_channel": "Connect a channel",
     "checklist_step_draft": "Write a draft",
-    "checklist_step_scheduled": "Schedule it",
-    "checklist_action_schedule": "Schedule",
-    "checklist_action_connect": "Connect"
+    "checklist_step_scheduled": "Schedule it"
 }

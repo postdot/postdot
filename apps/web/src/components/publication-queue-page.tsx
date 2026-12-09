@@ -710,21 +710,12 @@ export function PublicationQueuePage({
                                     {m.filter_clear_all()}
                                 </Button>
                             ) : filter === 'all' ? (
-                                !canEditProject ? null : needsFirstChannel ? (
+                                // The header already offers Add channel while no channel
+                                // exists; this action fills only the desktop gap where
+                                // the header New post button stays hidden.
+                                !canEditProject || needsFirstChannel ? null : (
                                     <Button
-                                        nativeButton={false}
-                                        render={
-                                            <Link
-                                                params={{ projectId: project.id }}
-                                                search={{ add: true }}
-                                                to="/dashboard/projects/$projectId/channels"
-                                            />
-                                        }>
-                                        <AddIcon aria-hidden="true" />
-                                        {m.channel_add()}
-                                    </Button>
-                                ) : (
-                                    <Button
+                                        className="max-md:hidden"
                                         nativeButton={false}
                                         render={
                                             <Link
@@ -908,7 +899,7 @@ export function PublicationQueuePage({
 
 function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'attention') return m.queue_no_attention_description()
-    if (filter === 'draft') return m.queue_no_drafts_description()
+    if (filter === 'draft') return null
     if (filter === 'scheduled') return m.queue_no_scheduled_description()
     if (filter === 'published') return m.queue_no_published_description()
     if (filter === 'cancelled') return m.queue_no_cancelled_description()

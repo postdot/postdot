@@ -270,7 +270,7 @@ export function PublicationCalendarPage({
             ) : (
                 <>
                     <Suspense fallback={null}>
-                        <FirstRunChecklist />
+                        <FirstRunChecklist interactive={canEditProject} />
                     </Suspense>
                     <PublicationSummaryBar
                         ariaLabel={m.overview_summary_aria()}
@@ -293,6 +293,7 @@ export function PublicationCalendarPage({
                             action={
                                 canEditProject ? (
                                     <Button
+                                        className="max-md:hidden"
                                         nativeButton={false}
                                         render={
                                             <Link
