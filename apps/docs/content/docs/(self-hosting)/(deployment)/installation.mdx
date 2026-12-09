@@ -612,11 +612,12 @@ existing installation between SQLite and PostgreSQL, see
 ## Resource use
 
 With SQLite and local media storage, Postdot needs no database server, cache, queue or
-object store. Started and left idle with no account configured, the `0.1.0-alpha.7` image
-held about 83 MiB of memory in three runs (83 to 84 MiB). After a small create, schedule
-and publish workflow, one reading was 102 MiB. These figures are working-set memory from
-`docker stats`, taken in November 2026 on one Linux host. Usage under load, with many
-channels or with large media was not measured.
+object store. Started and left idle with no account configured, the `0.4.0` build held
+about 126 MiB of memory (median of five runs, 126 to 127 MiB). We measured this in
+December 2026 with the footprint script in the Postdot source (`bun run
+measure:footprint`), which starts the built API against an empty SQLite database on one
+Linux x64 host and reads its resident memory. Usage under load, with many channels or
+with large media was not measured.
 
 PostgreSQL and S3-compatible storage are optional. When you use them, they run beside
 Postdot and use their own resources.
