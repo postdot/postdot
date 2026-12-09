@@ -4212,5 +4212,21 @@
     "shared_no_people": "No readers available to mention",
     "shared_mentions": "Assistant mentions",
     "shared_notice": "You were mentioned in {title}",
-    "shared_guideline_source": "Open conversation that added this guideline"
+    "shared_guideline_source": "Open conversation that added this guideline",
+    "nav_all_projects": "All projects",
+    "projects_home_failed_count": "{count} failed",
+    "projects_home_uncertain_count": "{count} could not be confirmed",
+    "projects_home_review_count": "{count} to review",
+    "projects_home_approvals_count": "{count} waiting for your approval",
+    "projects_home_reconnect_count": "{count} to reconnect",
+    "projects_home_next_label": "Next scheduled",
+    "projects_home_last_label": "Last published",
+    "checklist_title": "Get started",
+    "checklist_dismiss": "Hide this checklist",
+    "checklist_step_project": "Create a project",
+    "checklist_step_channel": "Connect a channel",
+    "checklist_step_draft": "Write a draft",
+    "checklist_step_scheduled": "Schedule it",
+    "checklist_action_schedule": "Schedule",
+    "checklist_action_connect": "Connect"
 }

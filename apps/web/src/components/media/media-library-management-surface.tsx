@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/aler
 import { Button } from '@postdot/ui/components/button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import type { RefObject } from 'react'
 
@@ -278,8 +279,8 @@ export function MediaLibraryManagementSurface({
                     <EmptyState
                         className="mt-4"
                         description={null}
-                        illustration="result"
-                        illustrationClassName="w-32"
+                        icon={<MagnifierIcon aria-hidden="true" />}
+                        layout="compact"
                         title={m.media_no_results()}
                     />
                 ) : (
@@ -292,6 +293,7 @@ export function MediaLibraryManagementSurface({
                             ) : undefined
                         }
                         illustration={view === 'library' ? 'image' : undefined}
+                        layout={view === 'trash' ? 'compact' : undefined}
                         title={
                             view === 'trash' ? m.media_trash_empty_title() : m.media_empty_title()
                         }

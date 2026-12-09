@@ -1,7 +1,9 @@
+import { Button } from '@postdot/ui/components/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
+import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useRef, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
@@ -40,7 +42,7 @@ export function DeliveryAnalyticsDashboard({
     readonly channelId?: string
     readonly neverPublished: boolean
 }) {
-    const { project, channels } = useProjectDashboard()
+    const { project, channels, projectRole } = useProjectDashboard()
     const { locale } = useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -182,6 +184,22 @@ export function DeliveryAnalyticsDashboard({
             ) : null}
             {report && counters && isReportEmpty ? (
                 <EmptyState
+                    action={
+                        neverPublished && (projectRole === 'owner' || projectRole === 'editor') ? (
+                            <Button
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ date: undefined }}
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                    />
+                                }>
+                                <AddIcon aria-hidden="true" />
+                                {m.overview_new_publication()}
+                            </Button>
+                        ) : undefined
+                    }
                     className="mt-2"
                     description={
                         // Nothing exists yet: say when results come, not what the log lacks (pattern 4).

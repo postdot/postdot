@@ -4,7 +4,7 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
@@ -36,6 +36,12 @@ import {
 } from '@/lib/publication-calendar-events'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
+
+const FirstRunChecklist = lazy(() =>
+    import('@/components/first-run-checklist').then(module => ({
+        default: module.FirstRunChecklist,
+    }))
+)
 
 export function PublicationCalendarPage({
     initialCalendarDateKey,
@@ -263,6 +269,9 @@ export function PublicationCalendarPage({
                 />
             ) : (
                 <>
+                    <Suspense fallback={null}>
+                        <FirstRunChecklist />
+                    </Suspense>
                     <PublicationSummaryBar
                         ariaLabel={m.overview_summary_aria()}
                         dueCount={due.length}
@@ -279,6 +288,30 @@ export function PublicationCalendarPage({
                         projectId={project.id}
                         timeZone={project.timeZone}
                     />
+                    {publicationSummary.total === 0 ? (
+                        <EmptyState
+                            action={
+                                canEditProject ? (
+                                    <Button
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ date: todayDate }}
+                                                to="/dashboard/projects/$projectId/publications/new"
+                                            />
+                                        }>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.overview_new_publication()}
+                                    </Button>
+                                ) : undefined
+                            }
+                            className="mt-4"
+                            icon={<CalendarAddIcon aria-hidden="true" />}
+                            layout="compact"
+                            title={m.overview_no_publications()}
+                        />
+                    ) : null}
 
                     {/* C10: the selection bar floats above the calendar instead of pushing it down. */}
                     {!readOnly && selectedCount > 0 ? (

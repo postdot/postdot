@@ -4212,5 +4212,21 @@
     "shared_no_people": "Keine leseberechtigten Personen verfügbar",
     "shared_mentions": "Erwähnungen im Assistenten",
     "shared_notice": "Sie wurden in {title} erwähnt",
-    "shared_guideline_source": "Unterhaltung zu dieser Richtlinie öffnen"
+    "shared_guideline_source": "Unterhaltung zu dieser Richtlinie öffnen",
+    "nav_all_projects": "Alle Projekte",
+    "projects_home_failed_count": "{count} fehlgeschlagen",
+    "projects_home_uncertain_count": "{count} nicht bestätigt",
+    "projects_home_review_count": "{count} zu prüfen",
+    "projects_home_approvals_count": "{count} warten auf Ihre Freigabe",
+    "projects_home_reconnect_count": "{count} erneut zu verbinden",
+    "projects_home_next_label": "Als Nächstes geplant",
+    "projects_home_last_label": "Zuletzt veröffentlicht",
+    "checklist_title": "Erste Schritte",
+    "checklist_dismiss": "Diese Checkliste ausblenden",
+    "checklist_step_project": "Projekt erstellen",
+    "checklist_step_channel": "Verbinden Sie einen Kanal",
+    "checklist_step_draft": "Entwurf schreiben",
+    "checklist_step_scheduled": "Veröffentlichung einplanen",
+    "checklist_action_schedule": "Einplanen",
+    "checklist_action_connect": "Verbinden"
 }

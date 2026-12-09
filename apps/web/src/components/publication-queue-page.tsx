@@ -709,7 +709,35 @@ export function PublicationQueuePage({
                                     variant="ghost">
                                     {m.filter_clear_all()}
                                 </Button>
-                            ) : filter === 'all' ? null : (
+                            ) : filter === 'all' ? (
+                                !canEditProject ? null : needsFirstChannel ? (
+                                    <Button
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ add: true }}
+                                                to="/dashboard/projects/$projectId/channels"
+                                            />
+                                        }>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.channel_add()}
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ date: undefined }}
+                                                to="/dashboard/projects/$projectId/publications/new"
+                                            />
+                                        }>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.overview_new_publication()}
+                                    </Button>
+                                )
+                            ) : (
                                 <Button
                                     onClick={() => {
                                         setFilter('all')
@@ -880,7 +908,7 @@ export function PublicationQueuePage({
 
 function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'attention') return m.queue_no_attention_description()
-    if (filter === 'draft') return null
+    if (filter === 'draft') return m.queue_no_drafts_description()
     if (filter === 'scheduled') return m.queue_no_scheduled_description()
     if (filter === 'published') return m.queue_no_published_description()
     if (filter === 'cancelled') return m.queue_no_cancelled_description()

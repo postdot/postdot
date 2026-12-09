@@ -848,6 +848,29 @@ export const api = {
         return unwrap(await client.api['agent-onboarding'].put({ dismissed }))
     },
 
+    async getProjectOverviews() {
+        return unwrap(await client.api['project-overviews'].get())
+    },
+
+    async getOnboardingChecklist(workspaceId?: string | null) {
+        return unwrap(
+            workspaceId
+                ? await client.api['onboarding-checklist'].get({ query: { workspaceId } })
+                : await client.api['onboarding-checklist'].get()
+        )
+    },
+
+    async setOnboardingChecklistDismissal(dismissed: boolean, workspaceId?: string | null) {
+        return unwrap(
+            workspaceId
+                ? await client.api['onboarding-checklist'].put(
+                      { dismissed },
+                      { query: { workspaceId } }
+                  )
+                : await client.api['onboarding-checklist'].put({ dismissed })
+        )
+    },
+
     async updateUserApiKey(keyId: string, input: WebApiRequests['updateUserApiKey']) {
         const { projectIds, actionAccess, ...rest } = input
         return unwrap(
@@ -2324,6 +2347,9 @@ export type {
     WorkspaceChannelsResponse,
     WorkspaceChannel,
     WorkspaceChannelConnectionState,
+    ProjectOverview,
+    OnboardingChecklist,
+    OnboardingChecklistSteps,
 } from '@postdot/client'
 
 export function formatApiError(error: unknown): string {

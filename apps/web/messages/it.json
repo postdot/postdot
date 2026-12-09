@@ -4212,5 +4212,21 @@
     "shared_no_people": "Nessun lettore da menzionare",
     "shared_mentions": "Menzioni nell’assistente",
     "shared_notice": "Ti hanno menzionato in {title}",
-    "shared_guideline_source": "Apri la conversazione da cui proviene questa linea guida"
+    "shared_guideline_source": "Apri la conversazione da cui proviene questa linea guida",
+    "nav_all_projects": "Tutti i progetti",
+    "projects_home_failed_count": "{count} non riuscite",
+    "projects_home_uncertain_count": "{count} senza conferma",
+    "projects_home_review_count": "{count} da revisionare",
+    "projects_home_approvals_count": "{count} in attesa della tua approvazione",
+    "projects_home_reconnect_count": "{count} da riconnettere",
+    "projects_home_next_label": "Prossima pianificata",
+    "projects_home_last_label": "Ultima pubblicata",
+    "checklist_title": "Per iniziare",
+    "checklist_dismiss": "Nascondi questo elenco",
+    "checklist_step_project": "Crea un progetto",
+    "checklist_step_channel": "Collega un canale",
+    "checklist_step_draft": "Scrivi una bozza",
+    "checklist_step_scheduled": "Pianificala",
+    "checklist_action_schedule": "Pianifica",
+    "checklist_action_connect": "Collega"
 }
