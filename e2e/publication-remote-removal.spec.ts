@@ -328,39 +328,31 @@ for (const provider of ['devto', 'instagram'] as const) {
             }
         )
         await page.route(`**/api/projects/${project.id}/publishers`, async route => {
-            const response = await route.fetch()
-            const body = await response.json()
             const account = 'announcements'
-            await route.fulfill({
-                response,
-                json: {
-                    ...body,
-                    connections: [
-                        {
-                            id: 'synthetic-connection',
-                            projectId: project.id,
-                            channelId: channel.id,
-                            providerId: provider,
-                            kind: provider,
-                            credentialId: 'synthetic-credential',
-                            connectedByActorId: 'operator',
-                            externalAccountId: '5678',
-                            externalAccountName: account,
-                            destination: { type: 'account', id: '5678', name: account },
-                            state: 'active',
-                            scopes:
-                                provider === 'instagram'
-                                    ? [
-                                          'instagram_business_basic',
-                                          'instagram_business_content_publish',
-                                      ]
-                                    : [],
-                            createdAt: Date.now(),
-                            updatedAt: Date.now(),
-                        },
-                    ],
-                },
-            })
+            await fulfillEditedJson(route, body => ({
+                ...body,
+                connections: [
+                    {
+                        id: 'synthetic-connection',
+                        projectId: project.id,
+                        channelId: channel.id,
+                        providerId: provider,
+                        kind: provider,
+                        credentialId: 'synthetic-credential',
+                        connectedByActorId: 'operator',
+                        externalAccountId: '5678',
+                        externalAccountName: account,
+                        destination: { type: 'account', id: '5678', name: account },
+                        state: 'active',
+                        scopes:
+                            provider === 'instagram'
+                                ? ['instagram_business_basic', 'instagram_business_content_publish']
+                                : [],
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                    },
+                ],
+            }))
         })
 
         await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
