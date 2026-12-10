@@ -64,7 +64,7 @@ export function registerBrowserCommands(program: Command) {
             )
         })
 
-    const open = sessionFlags(browser.command('open <url>'))
+    sessionFlags(browser.command('open <url>'))
         .description(
             'Open an http or https address in the project browser and print where it landed.'
         )
@@ -83,7 +83,7 @@ export function registerBrowserCommands(program: Command) {
             output(body, `Opened ${body.url} in the ${body.name} browser session.`, options)
         })
 
-    const navigate = sessionFlags(browser.command('navigate <url>'))
+    sessionFlags(browser.command('navigate <url>'))
         .description('Alias of open: go to an address in the project browser.')
         .requiredOption('--project <id>', 'Project identifier')
         .action(async (url: string, _options, command: Command) => {
