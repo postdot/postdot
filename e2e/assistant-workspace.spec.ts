@@ -2870,8 +2870,10 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     expect(
         (await page.request.post(grantPath, { data: { userId, role: 'editor' } })).status()
     ).toBe(201)
+    // Unique per run: repeated executions against one runtime accumulate projects in
+    // the shared workspace listing, and the scope dialog selects by this name.
     const secondProject = await page.request.post('/api/projects', {
-        data: { name: 'Field Notes Archive', timeZone: 'UTC' },
+        data: { name: `Field Notes Archive ${randomUUID().slice(0, 8)}`, timeZone: 'UTC' },
     })
     expect(secondProject.status()).toBe(201)
     const { project: archive } = (await secondProject.json()) as {
@@ -3018,7 +3020,14 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
 
     const title = 'Plan the anniversary newsletter'
     await send(page, title)
-    await expect(region(page).getByText('Done.', { exact: true })).toBeVisible()
+    // Turn outcomes below get the same explicit bound as the other turn assertions in
+    // this file: the pipeline (worker poll, model call, SSE poll, and the client's 5s
+    // polling fallback) can legitimately exceed the 5s default expect timeout on a
+    // loaded CI runner (run 48490072607 attempt 1 reached the assistant reply at about
+    // 5.1s, just past the default bound).
+    await expect(region(page).getByText('Done.', { exact: true })).toBeVisible({
+        timeout: 15_000,
+    })
     const severalProjects = region(page).getByRole('button', { name: /2 projects/ })
     await expect(severalProjects).toBeVisible()
     await severalProjects.click()
@@ -3068,7 +3077,9 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await ownerComposer.focus()
     const rule = 'Always keep posts under 200 characters.'
     await send(participant, rule)
-    await expect(region(page).getByText(rule, { exact: true })).toBeAttached()
+    await expect(region(page).getByText(rule, { exact: true })).toBeAttached({
+        timeout: 15_000,
+    })
     await expect(ownerComposer).toBeFocused()
     await expect(ownerComposer).toHaveValue('My unsent note')
 
@@ -3089,8 +3100,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const guidelines = page.getByRole('region', { name: en.guideline_title })
     await expect(
         guidelines.getByText('Always keep posts under 200 characters.', { exact: true })
-    ).toBeVisible()
-    await expect(guidelines.getByText(/Added by Riley Chen/)).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(guidelines.getByText(/Added by Riley Chen/)).toBeVisible({ timeout: 15_000 })
     // A manager rewrites the rule. The entry keeps who first stated it and records the editor.
     await guidelines.getByRole('button', { name: en.common_edit, exact: true }).click()
     await guidelines
@@ -3115,19 +3126,21 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const approval = page.getByRole('region', { name: en.assistant_approval_title })
     await expect(
         approval.getByText(en.shared_approval_waiting.replace('{name}', 'Avery Morgan'))
-    ).toBeVisible()
-    await expect(approval.getByText(channel.name, { exact: true })).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(approval.getByText(channel.name, { exact: true })).toBeVisible({
+        timeout: 15_000,
+    })
     await expect(
         region(participant).getByRole('button', { name: en.assistant_approve })
     ).toBeHidden()
     await approval.getByRole('button', { name: en.assistant_approve }).click()
-    await expect(region(page).getByText(/Draft created\./)).toBeVisible()
+    await expect(region(page).getByText(/Draft created\./)).toBeVisible({ timeout: 15_000 })
 
     await page
         .getByRole('searchbox', { name: en.assistant_search_conversations })
         .fill('200 characters')
     const result = page.getByRole('button', { name: new RegExp(title + '.*200 characters') })
-    await expect(result).toBeVisible()
+    await expect(result).toBeVisible({ timeout: 15_000 })
     await result.click()
     await expect(region(page).getByText(rule, { exact: true })).toBeInViewport()
 
