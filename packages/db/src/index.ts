@@ -693,6 +693,21 @@ export {
     type ProjectBrowserSessionsStore,
 } from './project-browser-sessions-store'
 export {
+    browserTabSetLimit,
+    browserTabUrlLimit,
+    browserTabWriteDebounceMs,
+    BrowserTabProjectMismatchError,
+    createBrowserTabRecorder,
+    createBrowserTabStore,
+    type BrowserTabRecorder,
+    type BrowserTabRecord,
+    type BrowserTabScope,
+    type BrowserTabSet,
+    type BrowserTabStore,
+    type BrowserTabVisit,
+    type BrowserTabWriteScheduler,
+} from './browser-tabs-store'
+export {
     createAssistantDueStore,
     type AssistantBrowserUploadAuditInput,
     type AssistantChannelInstruction,
