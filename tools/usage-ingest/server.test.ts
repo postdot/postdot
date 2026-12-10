@@ -1,7 +1,12 @@
 import { Database } from 'bun:sqlite'
 import { describe, expect, it } from 'bun:test'
 
-import { createIngestHandler, maxPulseBodyBytes } from './server.ts'
+import {
+    createIngestHandler,
+    isPulseWeekInWindow,
+    maxPulseBodyBytes,
+    startIngestServer,
+} from './server.ts'
 import { createIngestStore, rawRetentionMs } from './store.ts'
 
 const now = Date.parse('2026-12-10T12:00:00.000Z')
@@ -13,16 +18,15 @@ function pulseBody(overrides: Record<string, unknown> = {}) {
         nonce: '123e4567-e89b-12d3-a456-426614174000',
         versionFamily: '0.5',
         os: 'linux',
-        arch: 'arm64',
         databaseKind: 'sqlite',
         deploymentKind: 'docker',
-        features: { email: true, oidc: false, assistant: true },
-        labs: { 'assistant-browser': true },
+        features: { email: true, sso: false, assistant: true },
+        labsEnabled: '1-5',
         counts: {
             projects: '1-5',
             members: '6-20',
             publicationsPerWeek: '0',
-            channelsByPlatform: { manual: '1-5' },
+            platformKinds: '1-5',
         },
         ...overrides,
     }
@@ -134,16 +138,15 @@ describe('usage ingest handler', () => {
                 nonce: '123e4567-e89b-12d3-a456-426614174000',
                 versionFamily: '0.5',
                 os: 'linux',
-                arch: 'arm64',
                 databaseKind: 'sqlite',
                 deploymentKind: 'docker',
-                features: { email: false, oidc: false, assistant: false },
-                labs: {},
+                features: { email: false, sso: false, assistant: false },
+                labsEnabled: '0',
                 counts: {
                     projects: '0',
                     members: '0',
                     publicationsPerWeek: '0',
-                    channelsByPlatform: {},
+                    platformKinds: '0',
                 },
             },
             now - rawRetentionMs - 1
@@ -154,6 +157,61 @@ describe('usage ingest handler', () => {
         const totals = store.report('2026-W48') as { groups: unknown[] }
         expect(totals.groups).toHaveLength(1)
         database.close()
+    })
+
+    it('accepts only pulses near the current week', async () => {
+        expect(isPulseWeekInWindow('2026-W50', now)).toBe(true)
+        expect(isPulseWeekInWindow('2026-W48', now)).toBe(true)
+        expect(isPulseWeekInWindow('2026-W51', now)).toBe(true)
+        expect(isPulseWeekInWindow('2026-W47', now)).toBe(false)
+        expect(isPulseWeekInWindow('2026-W52', now)).toBe(false)
+
+        const { database, handler } = createHarness()
+        const stale = await post(handler, pulseBody({ week: '2026-W40' }))
+        expect(stale.status).toBe(400)
+        expect(await stale.clone().json()).toEqual({ error: 'stale_week' })
+        const future = await post(handler, pulseBody({ week: '2027-W10' }))
+        expect(future.status).toBe(400)
+        expect(storedPulseCount(database)).toBe(0)
+        const late = await post(handler, pulseBody({ week: '2026-W48' }))
+        expect(late.status).toBe(200)
+        expect(storedPulseCount(database)).toBe(1)
+        database.close()
+    })
+
+    it('keeps reports behind the configured token', async () => {
+        const database = new Database(':memory:')
+        const store = createIngestStore(database)
+        const handler = createIngestHandler(store, () => now, { reportToken: 'report-secret' })
+        const url = 'http://ingest.test/report?week=2026-W50'
+        expect((await handler(new Request(url))).status).toBe(401)
+        expect(
+            (await handler(new Request(url, { headers: { authorization: 'Bearer wrong-token' } })))
+                .status
+        ).toBe(401)
+        const allowed = await handler(
+            new Request(url, { headers: { authorization: 'Bearer report-secret' } })
+        )
+        expect(allowed.status).toBe(200)
+        database.close()
+    })
+
+    it('rejects oversized bodies at the serving socket', async () => {
+        const database = new Database(':memory:')
+        const store = createIngestStore(database)
+        const { server, stop } = startIngestServer({ store, port: 0, now: () => now })
+        try {
+            const response = await fetch(`http://127.0.0.1:${server.port}/pulse`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: 'x'.repeat(maxPulseBodyBytes + 1),
+            })
+            expect(response.status).toBe(413)
+            expect(storedPulseCount(database)).toBe(0)
+        } finally {
+            await stop()
+            database.close()
+        }
     })
 
     it('answers health and rejects bad report weeks', async () => {

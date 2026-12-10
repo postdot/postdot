@@ -9,14 +9,21 @@ and send nothing.
 ## Run
 
 ```sh
-bun install --cwd ../.. # once, from the repository root, for @postdot/core sources
-PORT=8787 USAGE_INGEST_DB=./usage-ingest.sqlite bun run server.ts
+PORT=8787 USAGE_INGEST_DB=./usage-ingest.sqlite INGEST_REPORT_TOKEN=... bun run server.ts
 ```
 
 `PORT` defaults to 8787. `USAGE_INGEST_DB` defaults to
 `usage-ingest.sqlite` in the working directory. The service validates each
 body with the same `validateUsagePulse` check the sender runs, imported
 directly from `packages/core` so the tool needs no workspace entry.
+
+Counts are unauthenticated, best-effort, and inflatable: anyone who can reach
+`POST /pulse` can submit a forged count, and the service cannot tell a real
+installation from a script. Treat totals as a rough signal for compatibility
+choices, never as a billing or usage record. The service caps request bodies
+at 16 KiB and accepts only pulses for the current week or the two weeks
+before it (plus one week of clock skew), which limits stale or forged floods
+but cannot authenticate senders.
 
 ## Routes
 
@@ -25,7 +32,9 @@ directly from `packages/core` so the tool needs no workspace entry.
   answers `200` with `deduplicated: true` and changes no totals.
 - `GET /healthz` answers `{ "ok": true }`.
 - `GET /report?week=2026-W50` returns weekly aggregates for one week. Groups
-  with fewer than 5 installations are suppressed.
+  with fewer than 5 installations are suppressed. When `INGEST_REPORT_TOKEN`
+  is set, reports require `Authorization: Bearer <token>`; when it is unset,
+  restrict this route at the reverse proxy instead.
 
 ## Privacy and retention
 

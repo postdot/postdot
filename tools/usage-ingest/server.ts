@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite'
+import { timingSafeEqual } from 'node:crypto'
 
-import { validateUsagePulse } from '../../packages/core/src/usage-telemetry.ts'
+import { isoWeekOf, validateUsagePulse } from '../../packages/core/src/usage-telemetry.ts'
 import { createIngestStore, pruneEveryMs, type IngestStore } from './store.ts'
 
 export const maxPulseBodyBytes = 16 * 1024
@@ -14,13 +15,40 @@ function json(body: unknown, status = 200): Response {
     })
 }
 
+function weekIndex(week: string): number {
+    const match = /^(\d{4})-W(\d{2})$/.exec(week)
+    if (match === null) return Number.NaN
+    return Number(match[1]) * 54 + Number(match[2])
+}
+
+/**
+ * A pulse belongs to the current week or the two before it (late retries),
+ * plus one week of clock skew ahead. Older or further-future weeks are
+ * rejected so a stale or forged flood cannot rewrite old totals.
+ */
+export function isPulseWeekInWindow(week: string, now: number): boolean {
+    const diff = weekIndex(week) - weekIndex(isoWeekOf(new Date(now)))
+    return diff >= -2 && diff <= 1
+}
+
+function tokenMatches(provided: string | null, expected: string): boolean {
+    if (provided === null) return false
+    const actual = Buffer.from(provided)
+    const wanted = Buffer.from(expected)
+    return actual.length === wanted.length && timingSafeEqual(actual, wanted)
+}
+
 /**
  * The reference ingest handler (SPEC-024). It never reads the request address
  * or forwarding headers, and logs only the week and the outcome, so the
  * source address cannot reach storage or logs through this service. The
  * deployment notes in README.md keep it out of reverse-proxy access logs too.
  */
-export function createIngestHandler(store: IngestStore, now: () => number = Date.now) {
+export function createIngestHandler(
+    store: IngestStore,
+    now: () => number = Date.now,
+    options: { readonly reportToken?: string } = {}
+) {
     return async (request: Request): Promise<Response> => {
         const url = new URL(request.url)
 
@@ -32,6 +60,17 @@ export function createIngestHandler(store: IngestStore, now: () => number = Date
 
         if (url.pathname === '/report') {
             if (request.method !== 'GET') return json({ error: 'method_not_allowed' }, 405)
+            // Reports are for the operator: behind INGEST_REPORT_TOKEN here, or
+            // behind the reverse proxy when no token is set (see README.md).
+            if (options.reportToken !== undefined) {
+                const authorization = request.headers.get('authorization') ?? ''
+                const token = authorization.startsWith('Bearer ')
+                    ? authorization.slice('Bearer '.length)
+                    : null
+                if (!tokenMatches(token, options.reportToken)) {
+                    return json({ error: 'unauthorized' }, 401)
+                }
+            }
             const week = url.searchParams.get('week') ?? ''
             if (!weekPattern.test(week)) return json({ error: 'invalid_week' }, 400)
             return json(store.report(week))
@@ -61,6 +100,9 @@ export function createIngestHandler(store: IngestStore, now: () => number = Date
             // Invalid bodies store nothing (SPEC-024).
             return json({ error: 'invalid_pulse' }, 400)
         }
+        if (!isPulseWeekInWindow(pulse.week, now())) {
+            return json({ error: 'stale_week' }, 400)
+        }
 
         const { deduplicated } = store.record(pulse, now())
         console.info(`[usage-ingest] week=${pulse.week} deduplicated=${deduplicated}`)
@@ -72,10 +114,15 @@ export function startIngestServer(options: {
     readonly store: IngestStore
     readonly port?: number
     readonly now?: () => number
+    readonly reportToken?: string
 }) {
+    const handlerOptions =
+        options.reportToken === undefined ? {} : { reportToken: options.reportToken }
     const server = Bun.serve({
         port: options.port ?? 8787,
-        fetch: createIngestHandler(options.store, options.now),
+        // Reject oversized bodies at the socket, before the handler reads them.
+        maxRequestBodySize: maxPulseBodyBytes,
+        fetch: createIngestHandler(options.store, options.now, handlerOptions),
     })
     const timer = setInterval(() => {
         try {
@@ -101,6 +148,11 @@ if (import.meta.main) {
     })
     const store = createIngestStore(database)
     store.prune(Date.now())
-    const { server } = startIngestServer({ store, port })
+    const reportToken = Bun.env.INGEST_REPORT_TOKEN
+    const { server } = startIngestServer({
+        store,
+        port,
+        ...(reportToken === undefined || reportToken === '' ? {} : { reportToken }),
+    })
     console.info(`[usage-ingest] listening on port ${server.port}`)
 }
