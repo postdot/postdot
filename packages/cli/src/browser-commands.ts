@@ -66,7 +66,7 @@ export function registerBrowserCommands(program: Command) {
                     : body.tabs
                           .map(
                               tab =>
-                                  `${tab.ordinal}. ${tab.title || tab.url} - ${tab.url}${tab.ordinal === body.activeOrdinal ? ' (active)' : ''}`
+                                  `${tab.ordinal}. ${tab.title ? `${tab.title} - ` : ''}${tab.url}${tab.ordinal === body.activeOrdinal ? ' (active)' : ''}`
                           )
                           .join('\n')
             output(body, text, options)

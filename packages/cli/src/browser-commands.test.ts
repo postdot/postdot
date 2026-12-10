@@ -14,7 +14,7 @@ import { createProgram } from './program'
 const directory = mkdtempSync(join(tmpdir(), 'postdot-cli-browser-'))
 afterAll(() => rmSync(directory, { recursive: true, force: true }))
 
-async function run(args: string[], handler: (request: Request) => Response) {
+async function run(args: string[], handler: (request: Request) => Response, captured?: string[]) {
     const received: { route: string; body: unknown }[] = []
     const server = Bun.serve({
         hostname: '127.0.0.1',
@@ -30,7 +30,10 @@ async function run(args: string[], handler: (request: Request) => Response) {
     const previousKey = process.env.POSTDOT_API_KEY
     process.env.POSTDOT_API_KEY = 'postdot_pat_key'
     const original = process.stdout.write
-    process.stdout.write = (() => true) as typeof process.stdout.write
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+        captured?.push(String(chunk))
+        return true
+    }) as typeof process.stdout.write
     try {
         await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
             ['--config-dir', join(directory, 'config'), '--base-url', server.url.origin, ...args],
@@ -46,31 +49,43 @@ async function run(args: string[], handler: (request: Request) => Response) {
 }
 
 test('browser tabs reads the saved project strip without writing', async () => {
-    const received = await run(['browser', 'tabs', '--project', 'proj-1'], () =>
-        Response.json({
-            projectId: 'proj-1',
-            activeOrdinal: 2,
-            tabs: [
-                {
-                    ordinal: 1,
-                    url: 'https://blog.example/draft',
-                    title: 'Draft',
-                    lastActiveAt: 1,
-                    createdAt: 1,
-                    updatedAt: 1,
-                },
-                {
-                    ordinal: 2,
-                    url: 'https://mail.example/inbox',
-                    title: '',
-                    lastActiveAt: 2,
-                    createdAt: 2,
-                    updatedAt: 2,
-                },
-            ],
-        })
+    const captured: string[] = []
+    const received = await run(
+        ['browser', 'tabs', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                sessionName: 'default',
+                activeOrdinal: 2,
+                tabs: [
+                    {
+                        ordinal: 1,
+                        url: 'https://blog.example/draft',
+                        title: 'Draft',
+                        source: 'user',
+                        lastActiveAt: 1,
+                        createdAt: 1,
+                        updatedAt: 1,
+                    },
+                    {
+                        ordinal: 2,
+                        url: 'https://mail.example/inbox',
+                        title: '',
+                        source: 'user',
+                        lastActiveAt: 2,
+                        createdAt: 2,
+                        updatedAt: 2,
+                    },
+                ],
+            }),
+        captured
     )
     expect(received).toEqual([{ route: 'GET /api/projects/proj-1/browser/tabs', body: null }])
+    const rendered = captured.join('')
+    expect(rendered).toContain('1. Draft - https://blog.example/draft\n')
+    expect(rendered).toContain('2. https://mail.example/inbox (active)\n')
+    // Each URL prints once, even when the tab has no title to show instead.
+    expect(rendered.split('https://mail.example/inbox')).toHaveLength(2)
 })
 
 test('browser sign-out sends confirm:true to the named project session clear route', async () => {
