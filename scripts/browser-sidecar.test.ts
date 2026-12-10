@@ -2281,6 +2281,8 @@ describe('postdot-browser screencast stream', () => {
             clickStarted: 0,
             clickGate: null as Promise<void> | null,
             releaseClick: null as (() => void) | null,
+            callOrder: [] as string[],
+            evaluateError: false,
         }
         let currentUrl = 'https://example.com/start'
         const page = Object.assign(new EventEmitter(), {
@@ -2293,8 +2295,19 @@ describe('postdot-browser screencast stream', () => {
             goto: async (url: string) => {
                 currentUrl = url
             },
-            screenshot: async () => Buffer.from('fallback-jpeg'),
+            screenshot: async () => {
+                fixtureState.callOrder.push('screenshot')
+                return Buffer.from('fallback-jpeg')
+            },
             viewportSize: () => ({ width: 1440, height: 900 }),
+            evaluate: async (fn: unknown) => {
+                if (typeof fn === 'function' && String(fn).includes('innerWidth')) {
+                    fixtureState.callOrder.push('evaluate')
+                    if (fixtureState.evaluateError) throw new Error('page is busy')
+                    return { width: 1440, height: 900 }
+                }
+                return null
+            },
             mouse: {
                 click: async () => {
                     fixtureState.clickStarted++
@@ -3184,6 +3197,63 @@ describe('postdot-browser screencast stream', () => {
             // by the lease check before history runs.
             expect(badBack.status).toBe(409)
             expect(await badBack.json()).toMatchObject({ code: 'NOT_TAKEN' })
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('measures the viewport before capturing a still frame', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const response = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'studio',
+                    action: 'screenshot',
+                }),
+            })
+            expect(response.status).toBe(200)
+            const body = (await response.json()) as {
+                viewport?: { width: number; height: number }
+            }
+            expect(body.viewport).toEqual({ width: 1440, height: 900 })
+            const order = fixture.fixtureState.callOrder
+            expect(order.indexOf('evaluate')).toBeLessThan(order.indexOf('screenshot'))
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('omits the viewport when measuring fails instead of reporting the context size', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            fixture.fixtureState.evaluateError = true
+            const response = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'studio',
+                    action: 'screenshot',
+                }),
+            })
+            expect(response.status).toBe(200)
+            const body = (await response.json()) as {
+                viewport?: { width: number; height: number }
+            }
+            // The context viewportSize (1440x900) is not the emulated
+            // viewport the frame shows; no viewport beats a wrong one.
+            expect(body.viewport).toBeUndefined()
         } finally {
             await fixture.close()
         }

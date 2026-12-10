@@ -215,6 +215,49 @@ export function browserStreamUrl(
     return `${scheme}//${locationLike.host}${browserStreamPath(projectId)}`
 }
 
+export interface ViewportSize {
+    readonly width: number
+    readonly height: number
+}
+
+// Default context size for still frames when the sidecar reports no
+// viewport and no image has decoded yet.
+export const stillViewportFallback: ViewportSize = { width: 1280, height: 800 }
+
+function positiveViewport(size: ViewportSize | undefined): ViewportSize | null {
+    return size && size.width > 0 && size.height > 0 ? size : null
+}
+
+// The CSS viewport that pointer fractions map against. Still mode
+// prefers the sidecar-reported emulated viewport, then the decoded
+// image natural size, then the default context size; stream mode uses
+// the stream state viewport, then the frame size.
+export function effectiveViewportSize(input: {
+    readonly stillFrames: boolean
+    readonly stillViewport?: ViewportSize
+    readonly streamViewport?: ViewportSize
+    readonly frameSize?: ViewportSize
+}): ViewportSize | null {
+    const preferred = input.stillFrames ? input.stillViewport : input.streamViewport
+    return (
+        positiveViewport(preferred) ??
+        positiveViewport(input.frameSize) ??
+        (input.stillFrames ? stillViewportFallback : null)
+    )
+}
+
+export function mapFractionToViewport(
+    fx: number,
+    fy: number,
+    viewport: ViewportSize
+): { x: number; y: number } {
+    const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+    return {
+        x: Math.round(clamp01(fx) * viewport.width),
+        y: Math.round(clamp01(fy) * viewport.height),
+    }
+}
+
 export function resizeMessage(width: number, height: number, dpr: number, mobile: boolean) {
     return {
         type: 'resize',

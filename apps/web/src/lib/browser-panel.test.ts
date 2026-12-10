@@ -4,6 +4,8 @@ import {
     browserStreamPath,
     clampBrowserWidth,
     deriveBrowserPhase,
+    effectiveViewportSize,
+    mapFractionToViewport,
     normalizeAddressInput,
     pointerTravelMs,
     readBrowserPanelPreferences,
@@ -21,6 +23,38 @@ test('normalizes addresses, bare hosts, and searches', () => {
     )
     expect(normalizeAddressInput('  ')).toBeNull()
     expect(normalizeAddressInput('https://user:pass@blog.example/')).toBeNull()
+})
+
+test('maps still-frame points against the sidecar viewport at dpr 2', () => {
+    // The decoded image is 2560x1600 (device scale factor 2) but page
+    // coordinates are CSS pixels: the sidecar viewport (1280x800) wins
+    // over the image natural size.
+    const viewport = effectiveViewportSize({
+        stillFrames: true,
+        stillViewport: { width: 1280, height: 800 },
+        frameSize: { width: 2560, height: 1600 },
+    })
+    expect(viewport).toEqual({ width: 1280, height: 800 })
+    expect(mapFractionToViewport(0.5, 0.25, viewport!)).toEqual({ x: 640, y: 200 })
+})
+
+test('defaults the still viewport to the image natural size, then 1280x800', () => {
+    expect(
+        effectiveViewportSize({ stillFrames: true, frameSize: { width: 1000, height: 500 } })
+    ).toEqual({ width: 1000, height: 500 })
+    expect(
+        effectiveViewportSize({ stillFrames: true, frameSize: { width: 0, height: 0 } })
+    ).toEqual({ width: 1280, height: 800 })
+    expect(effectiveViewportSize({ stillFrames: true })).toEqual({ width: 1280, height: 800 })
+})
+
+test('rescales a release point when the viewport changed since the press', () => {
+    // Pressed at the centre of a 1280x800 viewport (640, 400); the
+    // viewport is now 800x600, so the same fraction lands at its centre.
+    expect(mapFractionToViewport(0.5, 0.5, { width: 800, height: 600 })).toEqual({
+        x: 400,
+        y: 300,
+    })
 })
 
 test('clamps the split width between 480 px and 70 percent', () => {
