@@ -118,6 +118,13 @@ function boundedText(value, limit, label) {
     return value
 }
 
+// ERR_ABORTED means a newer navigation superseded this one; the newer load
+// proceeds, so reporting a failure would stick a stale could-not-start
+// banner over a page that loads fine.
+function isSupersededNavigation(result) {
+    return typeof result?.errorText === 'string' && result.errorText.includes('ERR_ABORTED')
+}
+
 function coordinate(value, label) {
     const number = finiteNumber(value, label)
     if (number < 0 || number > 2000) throw new StreamInputError(`Invalid ${label}`)
@@ -251,18 +258,26 @@ export function createStreamHub(options = {}) {
                 changed = true
             }
         } catch {}
+        const currentUrl = session.page?.url?.() ?? ''
         try {
             const title = await session.page?.title?.()
             if (typeof title === 'string') {
                 const trimmed = title.trim().slice(0, 500)
-                if (trimmed !== session.pageTitle) {
+                // Chromium reports a provisional "Loading <url>" title while
+                // a navigation is pending, and some pages briefly report the
+                // bare URL as the title; keep the last real title instead of
+                // persisting either placeholder into the tab strip.
+                const provisional =
+                    /^Loading\s+https?:\/\//i.test(trimmed) ||
+                    (currentUrl !== '' && trimmed === currentUrl) ||
+                    (session.pageUrl !== '' && trimmed === session.pageUrl)
+                if (trimmed !== session.pageTitle && !provisional) {
                     session.pageTitle = trimmed
                     changed = true
                 }
             }
         } catch {}
         try {
-            const currentUrl = session.page?.url?.() ?? ''
             if (currentUrl !== session.faviconUrl) {
                 session.faviconUrl = currentUrl
                 session.faviconDataUrl = ''
@@ -645,6 +660,11 @@ export function createStreamHub(options = {}) {
                     const page = await profile.getPage()
                     session.page = page
                     session.cdp = await openCdpSession(page)
+                    // Chromium delivers Page.loadEventFired and
+                    // Page.domContentEventFired only to sessions that
+                    // enabled the Page domain; without this the handlers
+                    // below never run on a real page.
+                    await session.cdp.send('Page.enable')
                 },
                 { ownerId, mutates: false, checkpoint: false }
             )
@@ -659,6 +679,13 @@ export function createStreamHub(options = {}) {
                 if (session.closed) return
                 session.loading = false
                 broadcastState(session)
+                refreshSessionMetaSoon(session)
+            })
+            // Heavy pages fire window load late; the real title is already
+            // readable at DOMContentLoaded, so refresh then too instead of
+            // leaving the provisional title in the tab strip.
+            session.cdp.on('Page.domContentEventFired', () => {
+                if (session.closed) return
                 refreshSessionMetaSoon(session)
             })
         }
@@ -823,7 +850,8 @@ export function createStreamHub(options = {}) {
         if (rawUrl === 'about:blank') {
             session.loading = true
             const cleared = await session.cdp.send('Page.navigate', { url: 'about:blank' })
-            if (cleared?.errorText) {
+            if (cleared?.errorText && !isSupersededNavigation(cleared)) {
+                session.loading = false
                 throw new StreamInputError('The page could not be loaded', 'NAVIGATION_FAILED')
             }
             session.loading = false
@@ -843,7 +871,7 @@ export function createStreamHub(options = {}) {
         }
         session.loading = true
         const result = await session.cdp.send('Page.navigate', { url: url.href })
-        if (result?.errorText) {
+        if (result?.errorText && !isSupersededNavigation(result)) {
             session.loading = false
             throw new StreamInputError('The page could not be loaded', 'NAVIGATION_FAILED')
         }

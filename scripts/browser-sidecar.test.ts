@@ -2200,6 +2200,7 @@ describe('postdot-browser screencast stream', () => {
         ]
         currentIndex = 2
         onNavigate: ((url: string) => void) | undefined
+        navigateErrorText: string | undefined
         captureGate: Promise<void> | null = null
         releaseCapture: (() => void) | null = null
 
@@ -2219,7 +2220,9 @@ describe('postdot-browser screencast stream', () => {
             }
             if (method === 'Page.navigate') {
                 this.onNavigate?.(String(params.url))
-                return { frameId: 'frame-1' }
+                return this.navigateErrorText
+                    ? { frameId: 'frame-1', errorText: this.navigateErrorText }
+                    : { frameId: 'frame-1' }
             }
             if (method === 'Page.captureScreenshot') {
                 if (this.captureGate) {
@@ -2273,6 +2276,8 @@ describe('postdot-browser screencast stream', () => {
     ) {
         const fakeCdp = new FakeCdp()
         const fixtureState = {
+            titleText: '',
+            titleReads: 0,
             clickStarted: 0,
             clickGate: null as Promise<void> | null,
             releaseClick: null as (() => void) | null,
@@ -2280,6 +2285,10 @@ describe('postdot-browser screencast stream', () => {
         let currentUrl = 'https://example.com/start'
         const page = Object.assign(new EventEmitter(), {
             url: () => currentUrl,
+            title: async () => {
+                fixtureState.titleReads++
+                return fixtureState.titleText
+            },
             isClosed: () => false,
             goto: async (url: string) => {
                 currentUrl = url
@@ -2794,6 +2803,93 @@ describe('postdot-browser screencast stream', () => {
             await waitForCondition(
                 () => client.texts.some(text => text.code === 'INVALID_INPUT'),
                 'invalid navigate error'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('enables the Page domain on attach and ignores provisional titles at DOMContentLoaded', async () => {
+        const fixture = await startStreamFixture()
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            // Without Page.enable, Chromium never delivers the load events
+            // this test emits; the hub must enable the domain at attach.
+            expect(fixture.fakeCdp.calls('Page.enable')).toHaveLength(1)
+
+            const refreshAtDomContentLoaded = async (label: string) => {
+                const reads = fixture.fixtureState.titleReads
+                fixture.fakeCdp.emit('Page.domContentEventFired', {})
+                await waitForCondition(() => fixture.fixtureState.titleReads > reads, label)
+            }
+            const setTitle = (value: string) => {
+                fixture.fixtureState.titleText = value
+            }
+
+            setTitle('Loading https://example.com/next')
+            await refreshAtDomContentLoaded('provisional Loading title read')
+            expect(lastState(client)?.title).not.toBe('Loading https://example.com/next')
+
+            // Some pages briefly report the bare URL as their title.
+            setTitle('https://example.com/start')
+            await refreshAtDomContentLoaded('bare URL title read')
+            expect(lastState(client)?.title).not.toBe('https://example.com/start')
+
+            setTitle('Example Domain')
+            fixture.fakeCdp.emit('Page.domContentEventFired', {})
+            await waitForCondition(
+                () => lastState(client)?.title === 'Example Domain',
+                'real title after DOMContentLoaded'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('does not report a superseded navigation as failed, but reports real failures', async () => {
+        const fixture = await startStreamFixture()
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const act = (message: Record<string, unknown>) =>
+                client.send({ ...message, clientId: 'tab-a', leaseToken })
+
+            fixture.fakeCdp.navigateErrorText = 'net::ERR_ABORTED'
+            act({ type: 'navigate', url: 'https://example.com/next' })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Page.navigate').length === 1,
+                'aborted navigate'
+            )
+            await new Promise(resolve => setTimeout(resolve, 300))
+            expect(client.texts.some(text => text.code === 'NAVIGATION_FAILED')).toBe(false)
+
+            // Clearing to about:blank through a superseded navigation is
+            // likewise not a failure; a newer load is already under way.
+            act({ type: 'navigate', url: 'about:blank' })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Page.navigate').length === 2,
+                'aborted blank navigate'
+            )
+            await new Promise(resolve => setTimeout(resolve, 300))
+            expect(client.texts.some(text => text.code === 'NAVIGATION_FAILED')).toBe(false)
+
+            fixture.fakeCdp.navigateErrorText = 'net::ERR_NAME_NOT_RESOLVED'
+            act({ type: 'navigate', url: 'https://example.com/missing' })
+            await waitForCondition(
+                () => client.texts.some(text => text.code === 'NAVIGATION_FAILED'),
+                'real navigation failure'
             )
         } finally {
             await fixture.close()
