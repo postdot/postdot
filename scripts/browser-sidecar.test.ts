@@ -933,8 +933,8 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
             profiles.run(
                 id,
                 key,
-                async profile => {
-                    ;(profile as unknown as { kill(): void }).kill()
+                async (profile: { kill(): void }) => {
+                    profile.kill()
                     await new Promise(() => {})
                     return 'never'
                 },
