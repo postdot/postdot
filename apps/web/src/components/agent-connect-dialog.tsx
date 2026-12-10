@@ -190,6 +190,19 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
         }
     }
 
+    async function handleCopyMcpUrl() {
+        try {
+            await navigator.clipboard.writeText(`${baseUrl}/mcp`)
+            toast.add({
+                id: 'agent-connect-oauth-copied',
+                title: m.agent_connect_oauth_copied(),
+                type: 'success',
+            })
+        } catch {
+            setCopyError(m.agent_connect_copy_unavailable())
+        }
+    }
+
     async function handleCopy() {
         if (agent === null || minted === null) return
         setCopyError(null)
@@ -367,6 +380,29 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                 <AlertDescription>{mintError}</AlertDescription>
                             </Alert>
                         ) : null}
+                        <div className="grid gap-2 rounded-md bg-surface-inset px-3 py-3">
+                            <p className="text-sm font-medium">{m.agent_connect_oauth_title()}</p>
+                            <p className="text-sm text-muted-foreground">
+                                {m.agent_connect_oauth_description()}
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <code className="min-w-0 flex-1 truncate rounded-md bg-surface-field px-3 py-2 text-xs">
+                                    {`${baseUrl}/mcp`}
+                                </code>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => void handleCopyMcpUrl()}>
+                                    <CopyIcon aria-hidden="true" />
+                                    {m.agent_connect_oauth_copy_url()}
+                                </Button>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                {m.agent_connect_oauth_note()}
+                            </p>
+                        </div>
+                        <p className="text-sm font-medium">{m.agent_connect_key_fallback()}</p>
                         <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2">
                                 <p className="text-sm font-medium">

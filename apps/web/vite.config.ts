@@ -93,6 +93,7 @@ export default defineConfig(({ mode }) => {
             proxy: {
                 '/api': apiOrigin,
                 '/oauth': apiOrigin,
+                '/.well-known': apiOrigin,
             },
         },
     }

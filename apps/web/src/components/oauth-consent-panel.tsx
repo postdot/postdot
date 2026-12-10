@@ -1,0 +1,317 @@
+import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
+import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
+import { Switch } from '@postdot/ui/components/switch'
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { useNavigate } from '@tanstack/react-router'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+
+import { capabilityLabel } from '@/components/user-api-keys-actions'
+import { api, ApiError, formatApiError, type UserApiKeyCapability } from '@/lib/api'
+import { useLanguage } from '@/lib/i18n'
+import * as m from '@/paraglide/messages.js'
+
+type ConsentDetail = Awaited<ReturnType<typeof api.getOAuthConsentRequest>>
+type ProjectOption = { readonly id: string; readonly name: string }
+
+export interface OAuthConsentDecision {
+    readonly projectIds: readonly string[]
+    readonly capabilities: readonly string[]
+}
+
+interface OAuthConsentPanelProps {
+    readonly loadDetail: () => Promise<ConsentDetail>
+    readonly onApprove: (
+        decision: OAuthConsentDecision
+    ) => Promise<{ readonly redirectTo?: string }>
+    readonly onDeny: () => Promise<{ readonly redirectTo?: string }>
+    readonly onUnauthorized: () => void
+}
+
+/** Calm centered column for the standalone OAuth consent and device pages (DESIGN.md). */
+export function OAuthPageShell({ children }: { readonly children: ReactNode }) {
+    return (
+        <div className="min-h-svh bg-background px-4 py-8 text-foreground sm:py-12">
+            <div className="mx-auto w-full max-w-xl">
+                <div className="flex items-center gap-2.5">
+                    <PostdotLogo className="size-7" />
+                    <span className="font-heading text-lg font-semibold">Postdot</span>
+                </div>
+                <div className="mt-8">{children}</div>
+            </div>
+        </div>
+    )
+}
+
+type PanelState = 'loading' | 'unavailable' | 'ready' | 'done' | 'denied'
+
+/**
+ * Standalone OAuth pages need a session before their APIs answer. Without one,
+ * the person signs in first and returns to this page through the login
+ * continuation, which allowlists the consent and device paths.
+ */
+export function useOAuthSession() {
+    const navigate = useNavigate()
+    const [ready, setReady] = useState(false)
+    const toLogin = useCallback(() => {
+        const continuation = `${window.location.pathname}${window.location.search}`
+        void navigate({ to: '/login', search: { continue: continuation } })
+    }, [navigate])
+    useEffect(() => {
+        let live = true
+        void api
+            .getSession()
+            .then(session => {
+                if (!live) return
+                if (session === null) toLogin()
+                else setReady(true)
+            })
+            .catch(() => {
+                if (live) toLogin()
+            })
+        return () => {
+            live = false
+        }
+    }, [toLogin])
+    return { ready, toLogin }
+}
+
+export function OAuthConsentPanel({
+    loadDetail,
+    onApprove,
+    onDeny,
+    onUnauthorized,
+}: OAuthConsentPanelProps) {
+    useLanguage()
+    const [state, setState] = useState<PanelState>('loading')
+    const [detail, setDetail] = useState<ConsentDetail | null>(null)
+    const [projects, setProjects] = useState<readonly ProjectOption[]>([])
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+    const [allowPublishing, setAllowPublishing] = useState(false)
+    const [pending, setPending] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    useEffect(() => {
+        let cancelled = false
+        void (async () => {
+            try {
+                const [loadedDetail, projectResponse] = await Promise.all([
+                    loadDetail(),
+                    api.listProjects(),
+                ])
+                if (cancelled) return
+                setDetail(loadedDetail)
+                setProjects(projectResponse.projects)
+                setAllowPublishing(
+                    loadedDetail.defaultCapabilities.includes('publication:dispatch')
+                )
+                setState('ready')
+            } catch (caughtError) {
+                if (cancelled) return
+                if (caughtError instanceof ApiError && caughtError.status === 401) {
+                    onUnauthorized()
+                    return
+                }
+                setState('unavailable')
+            }
+        })()
+        return () => {
+            cancelled = true
+        }
+        // loadDetail identity is stable per mount in both routes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    function toggleProject(projectId: string, checked: boolean) {
+        setSelected(current => {
+            const next = new Set(current)
+            if (checked) next.add(projectId)
+            else next.delete(projectId)
+            return next
+        })
+    }
+
+    async function decide(approve: boolean) {
+        if (detail === null) return
+        setPending(true)
+        setError(null)
+        try {
+            if (approve) {
+                const capabilities = [
+                    ...detail.defaultCapabilities,
+                    ...(allowPublishing ? ['publication:dispatch'] : []),
+                ].filter((capability, index, all) => all.indexOf(capability) === index)
+                const result = await onApprove({
+                    projectIds: projects
+                        .filter(project => selected.has(project.id))
+                        .map(project => project.id),
+                    capabilities,
+                })
+                if (result.redirectTo !== undefined) {
+                    window.location.assign(result.redirectTo)
+                    return
+                }
+                setState('done')
+            } else {
+                const result = await onDeny()
+                if (result.redirectTo !== undefined) {
+                    window.location.assign(result.redirectTo)
+                    return
+                }
+                setState('denied')
+            }
+        } catch (caughtError) {
+            if (caughtError instanceof ApiError && caughtError.status === 401) {
+                onUnauthorized()
+                return
+            }
+            if (
+                caughtError instanceof ApiError &&
+                (caughtError.status === 404 || caughtError.status === 409)
+            ) {
+                setState('unavailable')
+                return
+            }
+            setError(formatApiError(caughtError))
+        } finally {
+            setPending(false)
+        }
+    }
+
+    if (state === 'loading') {
+        return (
+            <p className="text-sm text-muted-foreground" role="status">
+                {m.oauth_consent_loading()}
+            </p>
+        )
+    }
+
+    if (state === 'unavailable') {
+        return (
+            <section className="rounded-md border bg-surface-raised p-6">
+                <h1 className="text-lg font-semibold">{m.oauth_consent_unavailable_title()}</h1>
+                <p className="mt-2 text-sm text-muted-foreground">
+                    {m.oauth_consent_unavailable_description()}
+                </p>
+            </section>
+        )
+    }
+
+    if (state === 'done' || state === 'denied') {
+        return (
+            <section className="rounded-md border bg-surface-raised p-6">
+                <div className="flex items-start gap-3">
+                    <CheckCircleIcon
+                        aria-hidden="true"
+                        className="mt-0.5 size-6 shrink-0 text-state-published"
+                    />
+                    <div className="min-w-0">
+                        <h1 className="text-lg font-semibold">
+                            {state === 'done'
+                                ? m.oauth_device_done_title()
+                                : m.oauth_consent_denied_title()}
+                        </h1>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            {state === 'done'
+                                ? m.oauth_device_done_description()
+                                : m.oauth_consent_denied_description()}
+                        </p>
+                    </div>
+                </div>
+            </section>
+        )
+    }
+
+    if (detail === null) return null
+    const baseCapabilities = detail.defaultCapabilities.filter(
+        capability => capability !== 'publication:dispatch'
+    )
+    return (
+        <section className="rounded-md border bg-surface-raised p-6">
+            <h1 className="text-lg font-semibold">
+                {m.oauth_consent_title({ client: detail.clientName })}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+                {m.oauth_consent_description({ client: detail.clientName })}
+            </p>
+
+            <div className="mt-6">
+                <h2 className="text-sm font-medium">{m.oauth_consent_projects()}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {m.oauth_consent_projects_help()}
+                </p>
+                {projects.length === 0 ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                        {m.oauth_consent_unavailable_description()}
+                    </p>
+                ) : (
+                    <ul className="mt-3 divide-y divide-border rounded-md border">
+                        {projects.map(project => (
+                            <li key={project.id}>
+                                <label
+                                    htmlFor={`oauth-project-${project.id}`}
+                                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-surface-hover">
+                                    <Checkbox
+                                        id={`oauth-project-${project.id}`}
+                                        checked={selected.has(project.id)}
+                                        onCheckedChange={checked =>
+                                            toggleProject(project.id, checked === true)
+                                        }
+                                    />
+                                    <span className="min-w-0 truncate text-sm">{project.name}</span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+
+            <div className="mt-6">
+                <h2 className="text-sm font-medium">{m.oauth_consent_actions()}</h2>
+                <ul className="mt-2 grid gap-1.5 text-sm text-muted-foreground">
+                    {baseCapabilities.map(capability => (
+                        <li key={capability}>
+                            {capabilityLabel(capability as UserApiKeyCapability)}
+                        </li>
+                    ))}
+                </ul>
+                <div className="mt-4 flex items-start gap-3">
+                    <Switch
+                        aria-label={m.agent_connect_allow_publishing()}
+                        checked={allowPublishing}
+                        disabled={pending}
+                        onCheckedChange={setAllowPublishing}
+                    />
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium">{m.agent_connect_allow_publishing()}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                            {m.agent_connect_allow_publishing_description()}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {error !== null ? (
+                <p className="mt-4 text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
+            ) : null}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => void decide(false)}>
+                    {m.oauth_consent_deny()}
+                </Button>
+                <Button
+                    type="button"
+                    disabled={pending || selected.size === 0}
+                    onClick={() => void decide(true)}>
+                    {m.oauth_consent_approve()}
+                </Button>
+            </div>
+        </section>
+    )
+}
