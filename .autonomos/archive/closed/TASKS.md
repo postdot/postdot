@@ -831,3 +831,13 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[DB-233]** Close shared Assistant turn review findings in PR #233 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-DB-233.md)
 - [x] **[AI-830]** Isolate shared Assistant context and record project memory (SPEC-021 Step 3) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07`
   [Worklog](../../worklogs/2026-12-07-AI-830.md)
+
+## Closed 2026-12-10
+
+- [x] **[RELEASE-998]** Publish Postdot 0.4.0 (PR #242) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
+  [Worklog](../../worklogs/2026-12-09-RELEASE-998.md)
+- [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
+  [Worklog](../../worklogs/2026-12-06-RELEASE-996.md)
+- [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` `Completed: 2026-12-10` #239
+- [x] **[DEPS-999]** Refresh the dependency baseline for 0.5.0 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
+  [Worklog](../0.5.0/worklogs/2026-12-10-DEPS-999.md)
