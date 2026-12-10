@@ -1608,6 +1608,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/browser/sessions/{name}/clear',
                 '/api/projects/{projectId}/browser/sessions',
                 '/api/projects/{projectId}/browser/sessions/queue/cancel',
+                '/api/projects/{projectId}/browser/sessions/queue/{ticket}',
                 '/api/projects/{projectId}/browser/navigate',
                 '/api/projects/{projectId}/browser/history/back',
                 '/api/projects/{projectId}/browser/history/forward',

@@ -60,6 +60,19 @@ test('derives panel phases from control and stream facts', () => {
     )
 })
 
+test('derives the queue phases before any frame arrives', () => {
+    const waiting = { connected: true, hasState: false, owned: false }
+    expect(deriveBrowserPhase({ ...waiting, queuePosition: 2 })).toBe('queued')
+    expect(deriveBrowserPhase({ ...waiting, queuePosition: 0 })).toBe('starting')
+    expect(deriveBrowserPhase({ ...waiting, queueCancelled: true, queuePosition: 2 })).toBe(
+        'queue-cancelled'
+    )
+    expect(deriveBrowserPhase({ ...waiting, queueBusy: true })).toBe('busy-server')
+    expect(
+        deriveBrowserPhase({ connected: true, hasState: true, owned: false, queueBusy: true })
+    ).toBe('busy-server')
+})
+
 test('round-trips panel preferences per person', () => {
     const data = new Map<string, string>()
     const storage = {

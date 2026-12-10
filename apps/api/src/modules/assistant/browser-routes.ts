@@ -106,6 +106,8 @@ export function createAssistantBrowserRoutes(options: {
 
     const queuePollMs = options.streamTimeouts?.queuePollMs ?? 1_000
     const liveStreamSockets = new Set<string>()
+    /** The start ticket each live socket holds, so use keeps its slot alive. */
+    const streamTickets = new Map<string, string>()
 
     /**
      * Waits for a start slot, sending a queue frame at each change. Returns
@@ -122,6 +124,23 @@ export function createAssistantBrowserRoutes(options: {
     ): Promise<string | undefined | null> {
         const queue = options.queue
         if (queue === undefined) return undefined
+        // A session another viewer already started holds its slot: this
+        // viewer joins it instead of taking a second one.
+        const existingTicket = queue.liveTicketFor(pending.projectId, pending.profile)
+        if (existingTicket !== undefined) {
+            queue.touch(existingTicket)
+            ws.send(
+                browserQueueMessage({
+                    state: 'ready',
+                    position: 0,
+                    waiting: queue.snapshot().waiting,
+                    maxWaitMs: queue.snapshot().maxWaitMs,
+                    waitMsRemaining: queue.snapshot().maxWaitMs,
+                    ticket: existingTicket,
+                })
+            )
+            return existingTicket
+        }
         const reserved = queue.request({
             projectId: pending.projectId,
             userId: pending.userId,
@@ -378,9 +397,16 @@ export function createAssistantBrowserRoutes(options: {
                         },
                     })
                     streamViewers.set(ws.id, viewer)
-                    if (ticket !== undefined) options.queue?.claim(ticket)
+                    if (ticket !== undefined) {
+                        options.queue?.claim(ticket)
+                        streamTickets.set(ws.id, ticket)
+                    }
                 } catch (error) {
-                    if (ticket !== undefined) options.queue?.release(ticket)
+                    // Only a ticket this join reserved is given back; a reused
+                    // live session keeps its slot for its other viewers.
+                    if (ticket !== undefined && options.queue?.status(ticket)?.state === 'ready') {
+                        options.queue.release(ticket)
+                    }
                     const code = error instanceof BrowserStreamError ? error.code : undefined
                     const message =
                         error instanceof BrowserStreamError
@@ -399,10 +425,13 @@ export function createAssistantBrowserRoutes(options: {
             async message(ws, message) {
                 const viewer = streamViewers.get(ws.id)
                 if (!viewer || !streamHubs) return
+                const ticket = streamTickets.get(ws.id)
+                if (ticket !== undefined) options.queue?.touch(ticket)
                 await streamHubs.handleViewerMessage(viewer, message)
             },
             close(ws) {
                 liveStreamSockets.delete(ws.id)
+                streamTickets.delete(ws.id)
                 const viewer = streamViewers.get(ws.id)
                 streamViewers.delete(ws.id)
                 if (viewer && streamHubs) streamHubs.leave(viewer)

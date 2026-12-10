@@ -374,6 +374,12 @@ describe('project browser routes', () => {
             expect(ready.status).toBe(200)
             expect(await ready.json()).toMatchObject({ projectId, state: 'ready' })
 
+            // Starting the same session again touches its slot instead of
+            // queueing behind itself, even though the one slot is taken.
+            const again = await call(app, startPath, { cookie: ownerCookie }, post({}))
+            expect(again.status).toBe(200)
+            expect(await again.json()).toMatchObject({ projectId, state: 'ready' })
+
             const secondPath = `/api/projects/${otherProjectId}/browser/sessions`
             const queued = await call(app, secondPath, { cookie: ownerCookie }, post({}))
             expect(queued.status).toBe(202)
@@ -384,6 +390,25 @@ describe('project browser routes', () => {
                 maxWaitMs: number
             }
             expect(ticket).toMatchObject({ state: 'queued', position: 1, maxWaitMs: 30_000 })
+
+            // The ticket polls its own position, and only for its project.
+            const polled = await call(
+                app,
+                `/api/projects/${otherProjectId}/browser/sessions/queue/${ticket.ticket}`,
+                { cookie: ownerCookie }
+            )
+            expect(polled.status).toBe(200)
+            expect(await polled.json()).toMatchObject({
+                state: 'queued',
+                position: 1,
+                ticket: ticket.ticket,
+            })
+            const wrongProject = await call(
+                app,
+                `/api/projects/${projectId}/browser/sessions/queue/${ticket.ticket}`,
+                { cookie: ownerCookie }
+            )
+            expect(wrongProject.status).toBe(404)
 
             const cancelled = await call(
                 app,

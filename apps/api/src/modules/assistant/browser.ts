@@ -8,6 +8,8 @@ import {
     type ProjectBrowserSessionKey,
 } from '@postdot/db'
 
+import type { BrowserSessionQueue } from '../projects/browser-queue'
+
 const maxUploadBytes = 10 * 1024 * 1024
 const defaultCommandTimeoutMs = 27_000
 
@@ -34,6 +36,17 @@ export interface AssistantBrowserConfig {
      * keeps lightweight fakes valid.
      */
     readonly authorize?: (projectId: string, actorUserId: string) => Promise<boolean>
+    /**
+     * The browser start queue (SPEC-022 PR 5). A command for a session that
+     * already holds a slot only touches it; a command that would start a new
+     * session takes a slot first, and a full server refuses the command with
+     * `BROWSER_BUSY` instead of starting a fifth Chromium. Absent means the
+     * sidecar caps alone apply, which keeps lightweight fakes valid.
+     */
+    readonly queue?: Pick<
+        BrowserSessionQueue,
+        'request' | 'claim' | 'release' | 'touch' | 'liveTicketFor'
+    >
 }
 
 /** Popups recorded from one command at most; the sidecar drains the same cap. */
@@ -346,22 +359,55 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                     'BROWSER_DELETE_UNSUPPORTED'
                 )
             }
+            // Take a start slot before the session is ensured, so a full
+            // server refuses here instead of after a fifth page started.
+            let queueTicket: string | undefined
+            let queueReserved = false
+            if (config.queue !== undefined && options.actorUserId !== undefined) {
+                const existingTicket = config.queue.liveTicketFor(projectId, profile)
+                if (existingTicket !== undefined) {
+                    config.queue.touch(existingTicket)
+                    queueTicket = existingTicket
+                } else {
+                    const reserved = config.queue.request({
+                        projectId,
+                        userId: options.actorUserId,
+                        profile,
+                    })
+                    if (reserved.state !== 'ready' || reserved.ticket === undefined) {
+                        throw new AssistantBrowserError(
+                            503,
+                            'The browser is busy on this server. Try again once another browser finishes.',
+                            'BROWSER_BUSY'
+                        )
+                    }
+                    queueTicket = reserved.ticket
+                    queueReserved = true
+                }
+            }
             let keyRecord: ProjectBrowserSessionKey
             let sessionCreated = false
-            if (options.requireExistingSession === true) {
-                const existing = await config.sessions.read(projectId, profile)
-                if (existing === null || !(await archiveExists(existing))) {
-                    throw new AssistantBrowserError(
-                        409,
-                        'The project browser is signed out',
-                        'BROWSER_SIGNED_OUT'
-                    )
+            try {
+                if (options.requireExistingSession === true) {
+                    const existing = await config.sessions.read(projectId, profile)
+                    if (existing === null || !(await archiveExists(existing))) {
+                        throw new AssistantBrowserError(
+                            409,
+                            'The project browser is signed out',
+                            'BROWSER_SIGNED_OUT'
+                        )
+                    }
+                    keyRecord = existing
+                } else {
+                    const ensured = await ensureSession(projectId, profile)
+                    keyRecord = ensured.session
+                    sessionCreated = ensured.created
                 }
-                keyRecord = existing
-            } else {
-                const ensured = await ensureSession(projectId, profile)
-                keyRecord = ensured.session
-                sessionCreated = ensured.created
+            } catch (error) {
+                if (queueReserved && queueTicket !== undefined) {
+                    config.queue?.release(queueTicket)
+                }
+                throw error
             }
             if (sessionCreated && options.actorUserId !== undefined) {
                 await auditOpened(projectId, options.actorUserId, profile, keyRecord.archiveId)
@@ -518,8 +564,12 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                         }
                     }
                 }
+                if (queueTicket !== undefined) config.queue?.claim(queueTicket)
                 return body
             } catch (error) {
+                if (queueReserved && queueTicket !== undefined) {
+                    config.queue?.release(queueTicket)
+                }
                 if (error instanceof AssistantBrowserError) throw error
                 if (
                     error instanceof Error &&

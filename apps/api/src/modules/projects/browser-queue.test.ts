@@ -161,6 +161,38 @@ describe('browser start queue', () => {
         )
     })
 
+    test('a session that already holds a slot is found, not queued behind itself', () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        const live = start(queue, 'a', 'one')
+        // The same project and profile reuses the slot, even for another person.
+        expect(queue.liveTicketFor('a', 'default')).toBe(live.ticket)
+        expect(queue.liveTicketFor('a', 'blog')).toBeUndefined()
+        expect(queue.projectOf(live.ticket!)).toBe('a')
+        expect(queue.projectOf('missing')).toBeUndefined()
+    })
+
+    test('a reserved slot nobody claimed lapses after the wait window', () => {
+        const time = clock()
+        const queue = createBrowserSessionQueue({ now: time.now, maxLive: 1 })
+        const reserved = queue.request({ projectId: 'a', userId: 'one', profile: 'default' })
+        expect(reserved.state).toBe('ready')
+        time.advance(browserQueueLimits.maxWaitMs)
+        expect(queue.status(reserved.ticket!)?.state).toBe('busy')
+        expect(queue.snapshot().live).toBe(0)
+    })
+
+    test('releasing two slots promotes two waiting starts', () => {
+        const queue = createBrowserSessionQueue({ maxLive: 2 })
+        const first = start(queue, 'a', 'one')
+        const second = start(queue, 'b', 'two')
+        const third = queue.request({ projectId: 'c', userId: 'three', profile: 'default' })
+        const fourth = queue.request({ projectId: 'd', userId: 'four', profile: 'default' })
+        queue.release(first.ticket!)
+        queue.release(second.ticket!)
+        expect(queue.status(third.ticket!)?.state).toBe('ready')
+        expect(queue.status(fourth.ticket!)?.state).toBe('ready')
+    })
+
     test('signing out frees every slot the project held', () => {
         const queue = createBrowserSessionQueue({ maxLive: 1 })
         start(queue, 'a', 'one')

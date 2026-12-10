@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 
 import type { ProjectBrowserSessionsStore } from '@postdot/db'
 
+import { createBrowserSessionQueue } from '../projects/browser-queue'
 import { AssistantBrowserError, createAssistantBrowser } from './browser'
 
 /**
@@ -87,5 +88,65 @@ describe('assistant browser access', () => {
             }
         )
         expect(result).toMatchObject({ url: 'https://blog.example/' })
+    })
+
+    test('refuses a new start with BROWSER_BUSY when the queue is full, before reaching the browser', async () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        const held = queue.request({ projectId: 'other', userId: 'someone', profile: 'default' })
+        queue.claim(held.ticket!)
+        const browser = createAssistantBrowser({
+            origin: sidecar.url.origin,
+            token: 'browser-test-token-with-at-least-32-chars',
+            sessions,
+            authorize: async () => true,
+            queue,
+        })
+
+        const failure = await browser(
+            'project-1',
+            'default',
+            'assistant',
+            'read',
+            {},
+            { actorUserId: 'owner' }
+        ).catch(error => error)
+        expect(failure).toMatchObject({ status: 503, code: 'BROWSER_BUSY' })
+        // The refused start left no ticket behind for this project.
+        expect(queue.liveTicketFor('project-1', 'default')).toBeUndefined()
+        expect(queue.snapshot().live).toBe(1)
+    })
+
+    test('a command on a live session touches its slot instead of taking a new one', async () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        const browser = createAssistantBrowser({
+            origin: sidecar.url.origin,
+            token: 'browser-test-token-with-at-least-32-chars',
+            sessions,
+            authorize: async () => true,
+            queue,
+        })
+        const first = await browser(
+            'project-1',
+            'default',
+            'assistant',
+            'read',
+            {},
+            { actorUserId: 'owner' }
+        )
+        expect(first).toMatchObject({ url: 'https://blog.example/' })
+        expect(queue.snapshot().live).toBe(1)
+
+        // A second command reuses the same slot: still one live session.
+        const second = await browser(
+            'project-1',
+            'default',
+            'assistant',
+            'read',
+            {},
+            { actorUserId: 'owner' }
+        )
+        expect(second).toMatchObject({ url: 'https://blog.example/' })
+        expect(queue.snapshot().live).toBe(1)
+        expect(queue.liveTicketFor('project-1', 'default')).toBeDefined()
     })
 })

@@ -4162,6 +4162,8 @@
     "browser_keyboard_hint": "Haz clic en la página para escribir o hacer clic. Tab te lleva fuera de la página. Escape devuelve el control.",
     "browser_loading_page": "Cargando la página",
     "browser_state_starting": "Iniciando el navegador",
+    "browser_state_queued": "Iniciando el navegador, posición {position}",
+    "browser_state_queue_cancelled": "Inicio del navegador cancelado",
     "browser_state_ready": "El asistente está listo",
     "browser_state_paused_hold": "El asistente está en pausa mientras tú tienes el control",
     "browser_state_expired": "El asistente está en pausa",

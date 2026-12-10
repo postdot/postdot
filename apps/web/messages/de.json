@@ -4162,6 +4162,8 @@
     "browser_keyboard_hint": "Klicken Sie auf die Seite, um zu tippen oder zu klicken. Mit Tab verlassen Sie die Seite. Mit Escape geben Sie die Steuerung zurück.",
     "browser_loading_page": "Seite wird geladen",
     "browser_state_starting": "Browser wird gestartet",
+    "browser_state_queued": "Browser wird gestartet, Position {position}",
+    "browser_state_queue_cancelled": "Browserstart abgebrochen",
     "browser_state_ready": "Assistent ist bereit",
     "browser_state_paused_hold": "Assistent pausiert, während Sie die Steuerung haben",
     "browser_state_expired": "Assistent pausiert",

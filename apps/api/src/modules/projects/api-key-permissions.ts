@@ -1024,6 +1024,13 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         )
             return 'browser:write'
+        if (
+            detail.length === 3 &&
+            detail[0] === 'sessions' &&
+            detail[1] === 'queue' &&
+            normalizedMethod === 'GET'
+        )
+            return 'browser:write'
         if (detail.length === 1 && detail[0] === 'navigate' && normalizedMethod === 'POST')
             return 'browser:write'
         if (detail.length === 2 && detail[0] === 'history' && normalizedMethod === 'POST')

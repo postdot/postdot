@@ -544,6 +544,48 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     return status(404, notFound)
                 }
                 const name = body.name ?? 'default'
+                // A session that already holds a slot is only touched, never
+                // queued behind itself: the queue counts starts, not views.
+                const existingTicket = input.queue.liveTicketFor(projectId, name)
+                if (existingTicket !== undefined) {
+                    const existingState = input.queue.status(existingTicket)?.state
+                    input.queue.touch(existingTicket)
+                    try {
+                        await input.startSession?.({
+                            projectId,
+                            sessionName: name,
+                            actorUserId: user.id,
+                        })
+                    } catch (error) {
+                        if (existingState === 'ready') input.queue.release(existingTicket)
+                        if (error instanceof AssistantBrowserError) {
+                            return status(503, {
+                                error: {
+                                    code: error.code ?? 'browser_unavailable',
+                                    message: error.message,
+                                },
+                            })
+                        }
+                        throw error
+                    }
+                    input.queue.claim(existingTicket)
+                    const sessions = await input.sessions.list(projectId)
+                    const session = sessions.find(candidate => candidate.name === name)
+                    return {
+                        projectId,
+                        name,
+                        state: 'ready' as const,
+                        session:
+                            session === undefined
+                                ? null
+                                : {
+                                      name: session.name,
+                                      createdAt: Number(session.createdAt),
+                                      updatedAt: Number(session.updatedAt),
+                                  },
+                        queue: input.queue.snapshot(),
+                    }
+                }
                 const reserved = input.queue.request({ projectId, userId: user.id, profile: name })
                 if (reserved.state === 'busy') {
                     return status(429, {
@@ -684,6 +726,88 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     waiting: snapshot.waiting,
                     maxWaitMs: snapshot.maxWaitMs,
                     waitMsRemaining: 0,
+                }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/browser/sessions/queue/:ticket',
+            {
+                auth: true,
+                params: Type.Object({
+                    ...projectParams.properties,
+                    ticket: Type.String({ minLength: 1, maxLength: 128 }),
+                }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        ticket: Type.String(),
+                        state: Type.Union([
+                            Type.Literal('ready'),
+                            Type.Literal('queued'),
+                            Type.Literal('live'),
+                            Type.Literal('cancelled'),
+                            Type.Literal('busy'),
+                        ]),
+                        position: Type.Integer(),
+                        waiting: Type.Integer(),
+                        maxWaitMs: Type.Integer(),
+                        waitMsRemaining: Type.Integer(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserQueueStatus',
+                    summary: 'Read the position of a waiting browser start',
+                    description:
+                        'Reports where a queued browser start stands: its position in line, or ready, live, cancelled or busy once the wait ended. Poll this with the ticket from browserStart instead of starting again. Needs `browser:write` for the project, or an editor session in Studio.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                const { projectId, ticket } = params
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                if (input.queue.projectOf(ticket) !== projectId) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                const current = input.queue.status(ticket)
+                if (current === null) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                return {
+                    projectId,
+                    ticket: current.ticket,
+                    state: current.state,
+                    position: current.position,
+                    waiting: current.waiting,
+                    maxWaitMs: current.maxWaitMs,
+                    waitMsRemaining: current.waitMsRemaining,
                 }
             }
         )

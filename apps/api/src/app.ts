@@ -490,7 +490,11 @@ function createDomainApp({
     // socket, the HTTP routes, MCP, the CLI and the Assistant's tools cannot
     // disagree about who may open a project's browser.
     const resolvedBrowserAccess =
-        browserAccess ?? createProjectBrowserAccessGate({ access: accessStore })
+        browserAccess ??
+        createProjectBrowserAccessGate({
+            access: accessStore,
+            ...(browserAccessSettings === undefined ? {} : { settings: browserAccessSettings }),
+        })
     const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
@@ -1148,9 +1152,9 @@ export function createApp({
     const app = createDomainApp({
         browserAccess: browserAccessGate,
         browserQueue,
-        ...(browserAccessSettings === undefined
-            ? {}
-            : { browserAccessSettings: resolvedBrowserAccessSettings }),
+        // Always the resolved store: omitting it would make a Labs save
+        // answer editors while the gate kept reading the default.
+        browserAccessSettings: resolvedBrowserAccessSettings,
         // Toolbar actions and session starts run through the same browser
         // command as the Assistant, so one access gate covers both.
         ...(assistant?.browser === undefined

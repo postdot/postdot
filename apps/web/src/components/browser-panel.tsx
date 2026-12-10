@@ -178,6 +178,8 @@ interface PointerOverlay {
 const implicitBlockedPhases = new Set([
     'live-acting',
     'starting',
+    'queued',
+    'queue-cancelled',
     'reconnecting',
     'other-tab',
     'busy-other-conversation',
@@ -313,6 +315,10 @@ export function BrowserPanel({
     const [otherActingUntil, setOtherActingUntil] = useState(0)
     const [busyDismissed, setBusyDismissed] = useState(false)
     const [stillFrames, setStillFrames] = useState(false)
+    const [queuePosition, setQueuePosition] = useState(0)
+    const [queueTicket, setQueueTicket] = useState<string | null>(null)
+    const [queueCancelled, setQueueCancelled] = useState(false)
+    const [queueBusy, setQueueBusy] = useState(false)
     const [fallbackImage, setFallbackImage] = useState<string | null>(null)
     const [fallbackState, setFallbackState] = useState<FallbackFrame | null>(null)
     const [signOutOpen, setSignOutOpen] = useState(false)
@@ -398,6 +404,9 @@ export function BrowserPanel({
             tabsQuery.error.status === 404,
         stillFrames,
         viewersFull,
+        queuePosition,
+        queueCancelled,
+        queueBusy,
     })
     const loading = streamState?.loading === true || localLoading
     const currentUrl = stillFrames ? (fallbackState?.url ?? '') : (streamState?.url ?? '')
@@ -596,6 +605,10 @@ export function BrowserPanel({
 
     const connect = useCallback(() => {
         if (intentionalCloseRef.current) return
+        setQueuePosition(0)
+        setQueueTicket(null)
+        setQueueCancelled(false)
+        setQueueBusy(false)
         const existing = socketRef.current
         if (existing && existing.readyState <= WebSocket.OPEN) existing.close()
         const socket = new WebSocket(browserStreamUrl(projectId, window.location))
@@ -613,6 +626,33 @@ export function BrowserPanel({
                     try {
                         message = JSON.parse(event.data) as Record<string, unknown>
                     } catch {
+                        return
+                    }
+                    if (message.type === 'queue') {
+                        const queueState = typeof message.state === 'string' ? message.state : ''
+                        if (queueState === 'queued') {
+                            setQueuePosition(
+                                typeof message.position === 'number' && message.position > 0
+                                    ? message.position
+                                    : 1
+                            )
+                            if (typeof message.ticket === 'string') {
+                                setQueueTicket(message.ticket)
+                            }
+                        } else if (queueState === 'ready' || queueState === 'live') {
+                            setQueuePosition(0)
+                            setQueueTicket(null)
+                        } else if (queueState === 'busy') {
+                            setQueueBusy(true)
+                            setQueuePosition(0)
+                            setQueueTicket(null)
+                            intentionalCloseRef.current = true
+                        } else if (queueState === 'cancelled') {
+                            setQueueCancelled(true)
+                            setQueuePosition(0)
+                            setQueueTicket(null)
+                            intentionalCloseRef.current = true
+                        }
                         return
                     }
                     if (message.type === 'state') {
@@ -1328,6 +1368,10 @@ export function BrowserPanel({
         setStillFrames(false)
         setClosedIdle(false)
         setViewersFull(false)
+        setQueuePosition(0)
+        setQueueTicket(null)
+        setQueueCancelled(false)
+        setQueueBusy(false)
         intentionalCloseRef.current = false
         if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current)
         connect()
@@ -1338,6 +1382,26 @@ export function BrowserPanel({
         reconnectNow()
         await navigateTo('about:blank')
     }, [navigateTo, reconnectNow])
+
+    const cancelQueue = useCallback(async () => {
+        const ticket = queueTicket
+        setQueueCancelled(true)
+        setQueuePosition(0)
+        setQueueTicket(null)
+        intentionalCloseRef.current = true
+        socketRef.current?.close()
+        if (ticket === null) return
+        try {
+            await fetchJson(
+                `/api/projects/${encodeURIComponent(projectId)}/browser/sessions/queue/cancel`,
+                {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ ticket }),
+                }
+            )
+        } catch {}
+    }, [projectId, queueTicket])
 
     const signOut = useCallback(async () => {
         try {
@@ -1382,6 +1446,8 @@ export function BrowserPanel({
 
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
+        queued: m.browser_state_queued({ position: queuePosition }),
+        'queue-cancelled': m.browser_state_queue_cancelled(),
         'live-agent': agentActing ? m.assistant_browser_state_assistant() : m.browser_state_ready(),
         'live-acting': m.assistant_browser_state_assistant(),
         yours: m.assistant_browser_state_taken(),
@@ -2160,6 +2226,23 @@ export function BrowserPanel({
                             variant="secondary"
                             onClick={() => workspace.closeBrowser()}>
                             {m.common_cancel()}
+                        </Button>
+                    ) : phase === 'queued' ? (
+                        <Button
+                            ref={primaryButtonRef}
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => void cancelQueue()}>
+                            {m.common_cancel()}
+                        </Button>
+                    ) : phase === 'queue-cancelled' ? (
+                        <Button
+                            ref={primaryButtonRef}
+                            type="button"
+                            size="sm"
+                            onClick={reconnectNow}>
+                            {m.browser_start()}
                         </Button>
                     ) : phase === 'yours' || phase === 'paused-hold' ? (
                         <Button

@@ -4162,6 +4162,8 @@
     "browser_keyboard_hint": "Tocca la pagina per digitare o fare clic. Tab ti porta fuori dalla pagina. Esc restituisce il controllo.",
     "browser_loading_page": "Caricamento della pagina",
     "browser_state_starting": "Avvio del browser",
+    "browser_state_queued": "Avvio del browser, posizione {position}",
+    "browser_state_queue_cancelled": "Avvio del browser annullato",
     "browser_state_ready": "L’assistente è pronto",
     "browser_state_paused_hold": "L’assistente è in pausa mentre hai tu il controllo",
     "browser_state_expired": "L’assistente è in pausa",

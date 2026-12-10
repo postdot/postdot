@@ -75,8 +75,16 @@ export interface BrowserSessionQueue {
     cancel(ticket: string): BrowserQueueTicketState | null
     /** Frees a slot: a sign-out, a closed page or a failed start. */
     release(ticket: string): void
-    /** Records use of a live session so its slot is not reclaimed as idle. */
+    /** Records use of a held session so its slot is not reclaimed as idle. */
     touch(ticket: string): void
+    /**
+     * The ticket of a session that already holds a slot for this project and
+     * profile, when one does. A second viewer or a repeated start reuses that
+     * slot instead of taking a new one: the queue counts starts, not views.
+     */
+    liveTicketFor(projectId: string, profile: string): string | undefined
+    /** The project a ticket was issued for, so a status lookup cannot cross projects. */
+    projectOf(ticket: string): string | undefined
     releaseProject(projectId: string): void
     snapshot(): BrowserQueueSnapshot
 }
@@ -124,8 +132,19 @@ export function createBrowserSessionQueue(
                 entries.delete(entry.ticket)
                 continue
             }
-            if (entry.state === 'waiting' && at - entry.enqueuedAt >= maxWaitMs) {
+            // A reserved slot nobody claimed within the wait window lapses,
+            // so a start that died halfway cannot hold a slot forever.
+            if (
+                (entry.state === 'waiting' || entry.state === 'ready') &&
+                at - entry.enqueuedAt >= maxWaitMs
+            ) {
                 entry.state = 'cancelled'
+                continue
+            }
+            // A settled request is forgotten once its window has passed, so
+            // the map stays bounded by the live and waiting counts.
+            if (entry.state === 'cancelled' && at - entry.enqueuedAt >= maxWaitMs) {
+                entries.delete(entry.ticket)
             }
         }
     }
@@ -224,7 +243,6 @@ export function createBrowserSessionQueue(
         for (const entry of waitingEntries()) {
             if (!hasRoomFor(entry.projectId, entry.userId)) continue
             entry.state = 'ready'
-            return
         }
     }
 
@@ -281,8 +299,20 @@ export function createBrowserSessionQueue(
 
     function touch(ticket: string) {
         const entry = entries.get(ticket)
-        if (entry === undefined || entry.state !== 'live') return
+        if (entry === undefined || (entry.state !== 'live' && entry.state !== 'ready')) return
         entry.lastTouchedAt = now()
+    }
+
+    function liveTicketFor(projectId: string, profile: string): string | undefined {
+        prune(now())
+        promote()
+        return heldEntries().find(
+            entry => entry.projectId === projectId && entry.profile === profile
+        )?.ticket
+    }
+
+    function projectOf(ticket: string): string | undefined {
+        return entries.get(ticket)?.projectId
     }
 
     function releaseProject(projectId: string) {
@@ -298,6 +328,8 @@ export function createBrowserSessionQueue(
         cancel,
         release,
         touch,
+        liveTicketFor,
+        projectOf,
         releaseProject,
         snapshot(): BrowserQueueSnapshot {
             const at = now()
