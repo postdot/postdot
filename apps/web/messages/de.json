@@ -1354,6 +1354,8 @@
     "oauth_consent_projects": "Projekte",
     "oauth_consent_projects_help": "Wählen Sie mindestens ein Projekt aus.",
     "oauth_consent_actions": "Aktionen in den ausgewählten Projekten",
+    "oauth_consent_publish": "Lassen Sie es für Sie veröffentlichen",
+    "oauth_consent_publish_description": "Standardmäßig aus. Diese Verbindung kann Ihre Projekte lesen und Entwürfe vorbereiten und bearbeiten. Sie kann nichts veröffentlichen, planen oder verschieben, bis Sie dies aktivieren.",
     "oauth_consent_approve": "Verbindung zulassen",
     "oauth_consent_deny": "Ablehnen",
     "oauth_consent_unavailable_title": "Diese Anfrage ist nicht mehr verfügbar",

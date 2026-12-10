@@ -31,7 +31,7 @@ interface OAuthConsentPanelProps {
 /** Calm centered column for the standalone OAuth consent and device pages (DESIGN.md). */
 export function OAuthPageShell({ children }: { readonly children: ReactNode }) {
     return (
-        <div className="min-h-svh bg-background px-4 py-8 text-foreground sm:py-12">
+        <main className="min-h-svh bg-background px-4 py-8 text-foreground sm:py-12">
             <div className="mx-auto w-full max-w-xl">
                 <div className="flex items-center gap-2.5">
                     <PostdotLogo className="size-7" />
@@ -39,7 +39,7 @@ export function OAuthPageShell({ children }: { readonly children: ReactNode }) {
                 </div>
                 <div className="mt-8">{children}</div>
             </div>
-        </div>
+        </main>
     )
 }
 
@@ -277,15 +277,15 @@ export function OAuthConsentPanel({
                 </ul>
                 <div className="mt-4 flex items-start gap-3">
                     <Switch
-                        aria-label={m.agent_connect_allow_publishing()}
+                        aria-label={m.oauth_consent_publish()}
                         checked={allowPublishing}
                         disabled={pending}
                         onCheckedChange={setAllowPublishing}
                     />
                     <div className="min-w-0">
-                        <p className="text-sm font-medium">{m.agent_connect_allow_publishing()}</p>
+                        <p className="text-sm font-medium">{m.oauth_consent_publish()}</p>
                         <p className="mt-0.5 text-sm text-muted-foreground">
-                            {m.agent_connect_allow_publishing_description()}
+                            {m.oauth_consent_publish_description()}
                         </p>
                     </div>
                 </div>

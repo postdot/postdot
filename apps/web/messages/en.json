@@ -1354,6 +1354,8 @@
     "oauth_consent_projects": "Projects",
     "oauth_consent_projects_help": "Select at least one project.",
     "oauth_consent_actions": "Actions in the selected projects",
+    "oauth_consent_publish": "Let it publish for you",
+    "oauth_consent_publish_description": "Off by default. This connection can read your projects and prepare and edit drafts. It cannot publish, schedule, or move scheduled work until you turn this on.",
     "oauth_consent_approve": "Allow connection",
     "oauth_consent_deny": "Deny",
     "oauth_consent_unavailable_title": "This request is no longer available",

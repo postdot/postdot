@@ -79,5 +79,8 @@ export async function createWebAssets(
 }
 
 function isServerPath(path: string) {
+    // Consent and device pages are Studio routes under the OAuth prefix; the
+    // API routes registered ahead of this fallback still win for their paths.
+    if (path === '/oauth/consent' || path === '/oauth/device') return false
     return serverPathPrefixes.some(prefix => path === prefix || path.startsWith(`${prefix}/`))
 }

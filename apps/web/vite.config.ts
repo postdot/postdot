@@ -92,7 +92,17 @@ export default defineConfig(({ mode }) => {
             watch: { ignored: ['**/.i18n/**'] },
             proxy: {
                 '/api': apiOrigin,
-                '/oauth': apiOrigin,
+                '/oauth': {
+                    target: apiOrigin,
+                    // Studio consent pages share the prefix with API endpoints.
+                    bypass: request =>
+                        request.url === '/oauth/consent' ||
+                        request.url?.startsWith('/oauth/consent?') ||
+                        request.url === '/oauth/device' ||
+                        request.url?.startsWith('/oauth/device?')
+                            ? request.url
+                            : undefined,
+                },
                 '/.well-known': apiOrigin,
             },
         },

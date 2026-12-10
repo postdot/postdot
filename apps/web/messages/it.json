@@ -1354,6 +1354,8 @@
     "oauth_consent_projects": "Progetti",
     "oauth_consent_projects_help": "Seleziona almeno un progetto.",
     "oauth_consent_actions": "Azioni nei progetti selezionati",
+    "oauth_consent_publish": "Lascia che pubblichi per te",
+    "oauth_consent_publish_description": "Disattivato per impostazione predefinita. Questa connessione può leggere i tuoi progetti e preparare e modificare le bozze. Non può pubblicare, programmare o spostare il lavoro programmato finché non lo attivi.",
     "oauth_consent_approve": "Consenti connessione",
     "oauth_consent_deny": "Nega",
     "oauth_consent_unavailable_title": "Questa richiesta non è più disponibile",

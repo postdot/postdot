@@ -1354,6 +1354,8 @@
     "oauth_consent_projects": "Projets",
     "oauth_consent_projects_help": "Sélectionnez au moins un projet.",
     "oauth_consent_actions": "Actions dans les projets sélectionnés",
+    "oauth_consent_publish": "Laissez-le publier pour vous",
+    "oauth_consent_publish_description": "Désactivé par défaut. Cette connexion peut lire vos projets et préparer et modifier des brouillons. Elle ne peut rien publier, programmer ni déplacer du travail programmé tant que vous ne l’activez pas.",
     "oauth_consent_approve": "Autoriser la connexion",
     "oauth_consent_deny": "Refuser",
     "oauth_consent_unavailable_title": "Cette demande n’est plus disponible",
