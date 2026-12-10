@@ -173,7 +173,7 @@ import { createProjectModule, type ProjectModuleOptions } from './modules/projec
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
-import type { BrowserSessionQueue } from './modules/projects/browser-queue
+import type { BrowserSessionQueue } from './modules/projects/browser-queue'
 import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
