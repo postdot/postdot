@@ -33,6 +33,11 @@ services:
         mem_limit: 2g
         cpus: 2
         pids_limit: 512
+        logging:
+            driver: json-file
+            options:
+                max-size: '10m'
+                max-file: '3'
         environment:
             POSTDOT_BROWSER_TOKEN: ${POSTDOT_BROWSER_TOKEN:-}
             POSTDOT_BROWSER_CONTROL_INTERFACE: control0
