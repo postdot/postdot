@@ -857,6 +857,49 @@ test('agent actions refresh the tab list of the conversation selected after the 
     }
 })
 
+test('switching projects with the panel open reconnects the stream to the new project', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        const secondName = `Second ${randomUUID().slice(0, 6)}`
+        const secondResponse = await page.request.post('/api/projects', {
+            headers: { origin },
+            data: { name: secondName, timeZone: 'UTC' },
+        })
+        expect(secondResponse.status()).toBe(201)
+        const second = (await secondResponse.json()) as { project: { id: string } }
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page
+            .getByRole('button', { name: en.assistant_browser_title, exact: true })
+            .first()
+            .click()
+        await expect(panel(page)).toBeVisible()
+        await expect
+            .poll(() => fake.sockets.map(socket => socket.url()))
+            .toContainEqual(expect.stringContaining(`/projects/${project.id}/browser/stream`))
+
+        // Client-side project switch (no reload): the shell and panel stay
+        // mounted, so the panel must remount onto the new project's stream
+        // instead of showing the old project's session.
+        await page.getByRole('combobox', { name: en.nav_select_project }).click()
+        await page.getByRole('option', { name: secondName, exact: true }).click()
+        await expect
+            .poll(() => fake.sockets.map(socket => socket.url()))
+            .toContainEqual(
+                expect.stringContaining(`/projects/${second.project.id}/browser/stream`)
+            )
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
 test('typing while the Assistant acts does not take control; the button does, and says so', async ({
     page,
 }) => {
