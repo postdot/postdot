@@ -844,11 +844,12 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         await profiles.stop()
     })
 
-    test('bounds a wedged running action, closes its profile, and reopens fresh for the next command', async () => {
+    test('bounds a wedged running action, saves the live profile first, and releases the queued command', async () => {
         let opens = 0
-        const closed: boolean[] = []
+        const events: string[] = []
+        let archivedBytes = 0
         const profiles = createProfiles({
-            actionTimeoutMs: 150,
+            timeoutSaveMs: 250,
             openProfile: async (_id: string, _key: Buffer, slot: number) => {
                 opens++
                 let alive = true
@@ -856,11 +857,16 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
                     slot,
                     takenUntil: 0,
                     lastUsed: Date.now(),
+                    dirty: true,
                     isAlive: () => alive,
                     getPage: async () => ({}),
+                    save: async () => {
+                        events.push('save')
+                        archivedBytes = 4096
+                    },
                     close: async ({ save = true } = {}) => {
                         alive = false
-                        closed.push(save)
+                        events.push(`close:${save}`)
                     },
                 }
             },
@@ -869,19 +875,73 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         const id = '6'.repeat(64)
         const key = Buffer.alloc(32, 6)
         const startedAt = Date.now()
-        await expect(
-            profiles.run(id, key, async () => {
+        // Both commands start together: the second queues behind the wedged
+        // first and must be released when the timeout closes the profile.
+        const first = profiles.run(
+            id,
+            key,
+            async () => {
                 // A page operation that never settles, as when Chromium wedges.
                 await new Promise(() => {})
                 return 'never'
-            })
-        ).rejects.toBeInstanceOf(CommandTimeoutError)
+            },
+            { deadlineMs: Date.now() + 150 }
+        )
+        const second = profiles.run(id, key, async () => 'recovered')
+        await expect(first).rejects.toBeInstanceOf(CommandTimeoutError)
         expect(Date.now() - startedAt).toBeLessThan(4000)
-        expect(closed).toEqual([false])
-
-        // The queue is free and the next command reopens the profile.
-        await expect(profiles.run(id, key, async () => 'recovered')).resolves.toBe('recovered')
+        await expect(second).resolves.toBe('recovered')
+        // The live profile was saved (archived bytes recorded) before the
+        // unsaved close, so a routine timeout cannot discard a sign-in.
+        expect(archivedBytes).toBeGreaterThan(0)
+        expect(events).toEqual(['save', 'close:false'])
         expect(opens).toBe(2)
+
+        await profiles.stop()
+    })
+
+    test('a timed-out action on a dead profile closes without attempting to save', async () => {
+        const events: string[] = []
+        const profiles = createProfiles({
+            timeoutSaveMs: 250,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                let alive = true
+                return {
+                    slot,
+                    takenUntil: 0,
+                    lastUsed: Date.now(),
+                    dirty: true,
+                    isAlive: () => alive,
+                    getPage: async () => ({}),
+                    save: async () => {
+                        events.push('save')
+                    },
+                    close: async ({ save = true } = {}) => {
+                        alive = false
+                        events.push(`close:${save}`)
+                    },
+                    kill: () => {
+                        alive = false
+                    },
+                }
+            },
+        })
+
+        const id = '7'.repeat(64)
+        const key = Buffer.alloc(32, 7)
+        await expect(
+            profiles.run(
+                id,
+                key,
+                async profile => {
+                    ;(profile as unknown as { kill(): void }).kill()
+                    await new Promise(() => {})
+                    return 'never'
+                },
+                { deadlineMs: Date.now() + 150 }
+            )
+        ).rejects.toBeInstanceOf(CommandTimeoutError)
+        expect(events).toEqual(['close:false'])
 
         await profiles.stop()
     })
