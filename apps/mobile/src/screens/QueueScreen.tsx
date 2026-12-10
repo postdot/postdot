@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useState } from 'react'
+import { RefreshControl, ScrollView, Text, View } from 'react-native'
+
+import {
+    Card,
+    EmptyState,
+    ErrorBanner,
+    LoadingRow,
+    MutedText,
+    Screen,
+    StateChip,
+    TitleRow,
+} from '../components/ui'
+import { listPublications } from '../lib/api'
+import { formatDateTime } from '../lib/dates'
+import type { MessageKey } from '../lib/i18n'
+import { groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
+import { useApp } from '../lib/state'
+
+const stateKeys: Record<string, MessageKey> = {
+    draft: 'state_draft',
+    scheduled: 'state_scheduled',
+    ready: 'state_ready',
+    publishing: 'state_publishing',
+    published: 'state_published',
+    failed: 'state_failed',
+    ambiguous: 'state_ambiguous',
+    cancelled: 'state_cancelled',
+}
+
+function stateColor(state: string, theme: ReturnType<typeof useApp>['theme']): string {
+    switch (state) {
+        case 'published':
+            return theme.published
+        case 'failed':
+        case 'ambiguous':
+            return theme.failed
+        case 'scheduled':
+        case 'ready':
+        case 'publishing':
+            return theme.queued
+        default:
+            return theme.draft
+    }
+}
+
+function PublicationRow({ item }: { readonly item: QueuePublication }) {
+    const { t, theme, locale } = useApp()
+    const stateKey = stateKeys[item.state] ?? 'state_draft'
+    const when = item.scheduledAt ?? item.publishedAt
+    return (
+        <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <StateChip label={t(stateKey)} color={stateColor(item.state, theme)} />
+                {item.draftReviewState === 'review_required' ? (
+                    <StateChip label={t('review_required')} color={theme.attention} />
+                ) : null}
+                {when !== null ? <MutedText>{formatDateTime(locale, when)}</MutedText> : null}
+            </View>
+            <Text
+                style={{ color: theme.foreground, fontSize: 16, fontWeight: '600' }}
+                numberOfLines={2}>
+                {publicationTitle(item) || item.channelName}
+            </Text>
+            <MutedText numberOfLines={3}>{item.sourceExcerpt ?? item.channelName}</MutedText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View
+                    style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.link }}
+                />
+                <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
+                    {item.channelName}
+                </Text>
+                {item.mediaCount > 0 ? <MutedText>{`· ${item.mediaCount}`}</MutedText> : null}
+            </View>
+            {item.errorMessage !== null && item.errorMessage.length > 0 ? (
+                <Text style={{ color: theme.destructive, fontSize: 13 }}>{item.errorMessage}</Text>
+            ) : null}
+        </Card>
+    )
+}
+
+export function QueueScreen() {
+    const { t, client, projectId, theme } = useApp()
+    const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
+    const [error, setError] = useState(false)
+    const [refreshing, setRefreshing] = useState(false)
+
+    const load = useCallback(async () => {
+        if (client === null || projectId === null) return false
+        try {
+            const loaded = await listPublications(client, projectId)
+            setItems(loaded)
+            setError(false)
+            return true
+        } catch {
+            setError(true)
+            return false
+        }
+    }, [client, projectId])
+
+    useEffect(() => {
+        void load()
+    }, [load])
+
+    const groups = items === null ? null : groupQueue(items)
+    const isEmpty =
+        groups !== null &&
+        groups.attention.length === 0 &&
+        groups.upcoming.length === 0 &&
+        groups.drafts.length === 0 &&
+        groups.published.length === 0
+
+    async function refresh() {
+        setRefreshing(true)
+        await load()
+        setRefreshing(false)
+    }
+
+    return (
+        <Screen>
+            <ScrollView
+                contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={() => void refresh()}
+                        tintColor={theme.action}
+                    />
+                }>
+                <TitleRow title={t('queue_title')} />
+                {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
+                {error ? (
+                    <ErrorBanner message={t('queue_load_failed')} onRetry={() => void load()} />
+                ) : null}
+                {isEmpty ? (
+                    <EmptyState
+                        icon="layers"
+                        title={t('queue_empty_title')}
+                        description={t('queue_empty_description')}
+                    />
+                ) : null}
+                {groups !== null ? (
+                    <>
+                        {groups.attention.length > 0 ? (
+                            <Section title={t('queue_attention')} items={groups.attention} />
+                        ) : null}
+                        {groups.upcoming.length > 0 ? (
+                            <Section title={t('queue_upcoming')} items={groups.upcoming} />
+                        ) : null}
+                        {groups.drafts.length > 0 ? (
+                            <Section title={t('state_draft')} items={groups.drafts} />
+                        ) : null}
+                        {groups.published.length > 0 ? (
+                            <Section title={t('queue_published')} items={groups.published} />
+                        ) : null}
+                    </>
+                ) : null}
+            </ScrollView>
+        </Screen>
+    )
+}
+
+function Section({
+    title,
+    items,
+}: {
+    readonly title: string
+    readonly items: readonly QueuePublication[]
+}) {
+    const { theme } = useApp()
+    return (
+        <View style={{ gap: 10 }}>
+            <Text style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                {title}
+            </Text>
+            {items.map(item => (
+                <PublicationRow key={item.id} item={item} />
+            ))}
+        </View>
+    )
+}

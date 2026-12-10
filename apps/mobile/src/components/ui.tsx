@@ -1,0 +1,434 @@
+import type { ReactNode } from 'react'
+import {
+    ActivityIndicator,
+    Pressable,
+    ScrollView,
+    Text,
+    TextInput,
+    View,
+    type StyleProp,
+    type TextStyle,
+    type ViewStyle,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { useApp } from '../lib/state'
+import { radius } from '../lib/theme'
+import { SolarIcon, type IconName } from './Icon'
+
+const fontFamily = undefined
+
+export function Screen({ children }: { readonly children: ReactNode }) {
+    const { theme } = useApp()
+    return (
+        <SafeAreaView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            edges={['top', 'left', 'right']}>
+            {children}
+        </SafeAreaView>
+    )
+}
+
+export function ScrollScreen({ children }: { readonly children: ReactNode }) {
+    return (
+        <Screen>
+            <ScrollView
+                contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
+                keyboardShouldPersistTaps="handled">
+                {children}
+            </ScrollView>
+        </Screen>
+    )
+}
+
+export function TitleRow({
+    title,
+    subtitle,
+    action,
+}: {
+    readonly title: string
+    readonly subtitle?: string
+    readonly action?: ReactNode
+}) {
+    const { theme } = useApp()
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                    accessible={false}
+                    style={{
+                        fontFamily,
+                        color: theme.foreground,
+                        fontSize: 22,
+                        fontWeight: '600',
+                    }}>
+                    {title}
+                </Text>
+                {subtitle !== undefined ? (
+                    <Text style={{ color: theme.mutedForeground, fontSize: 13, marginTop: 2 }}>
+                        {subtitle}
+                    </Text>
+                ) : null}
+            </View>
+            {action}
+        </View>
+    )
+}
+
+type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive'
+
+export function AppButton({
+    label,
+    onPress,
+    variant = 'primary',
+    disabled = false,
+    icon,
+    accessibilityLabel,
+}: {
+    readonly label: string
+    readonly onPress: () => void
+    readonly variant?: ButtonVariant
+    readonly disabled?: boolean
+    readonly icon?: IconName
+    readonly accessibilityLabel?: string
+}) {
+    const { theme } = useApp()
+    const background =
+        variant === 'primary'
+            ? theme.action
+            : variant === 'secondary'
+              ? theme.raised
+              : 'transparent'
+    const foreground =
+        variant === 'primary'
+            ? theme.actionForeground
+            : variant === 'destructive'
+              ? theme.destructive
+              : theme.foreground
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel ?? label}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={onPress}
+            style={({ pressed }: { pressed: boolean }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                minHeight: 44,
+                paddingHorizontal: 16,
+                borderRadius: radius,
+                backgroundColor: background,
+                borderWidth: variant === 'secondary' ? 1 : 0,
+                borderColor: theme.border,
+                opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
+            })}>
+            {icon !== undefined ? <SolarIcon name={icon} color={foreground} size={18} /> : null}
+            <Text style={{ color: foreground, fontSize: 15, fontWeight: '500' }}>{label}</Text>
+        </Pressable>
+    )
+}
+
+export function IconButton({
+    icon,
+    label,
+    onPress,
+    disabled = false,
+}: {
+    readonly icon: IconName
+    readonly label: string
+    readonly onPress: () => void
+    readonly disabled?: boolean
+}) {
+    const { theme } = useApp()
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={onPress}
+            hitSlop={6}
+            style={({ pressed }: { pressed: boolean }) => ({
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: radius,
+                backgroundColor: theme.raised,
+                borderWidth: 1,
+                borderColor: theme.border,
+                opacity: disabled ? 0.45 : pressed ? 0.8 : 1,
+            })}>
+            <SolarIcon name={icon} color={theme.foreground} size={20} />
+        </Pressable>
+    )
+}
+
+export function TextField({
+    label,
+    value,
+    onChangeText,
+    hint,
+    error,
+    placeholder,
+    secureTextEntry = false,
+    multiline = false,
+    keyboardType,
+    autoCapitalize = 'none',
+    testID,
+}: {
+    readonly label: string
+    readonly value: string
+    readonly onChangeText: (value: string) => void
+    readonly hint?: string
+    readonly error?: string
+    readonly placeholder?: string
+    readonly secureTextEntry?: boolean
+    readonly multiline?: boolean
+    readonly keyboardType?: 'default' | 'email-address' | 'url'
+    readonly autoCapitalize?: 'none' | 'sentences'
+    readonly testID?: string
+}) {
+    const { theme } = useApp()
+    return (
+        <View style={{ gap: 6 }}>
+            <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                {label}
+            </Text>
+            <TextInput
+                testID={testID}
+                accessibilityLabel={label}
+                value={value}
+                onChangeText={onChangeText}
+                placeholder={placeholder}
+                placeholderTextColor={theme.mutedForeground}
+                secureTextEntry={secureTextEntry}
+                multiline={multiline}
+                numberOfLines={multiline ? 5 : 1}
+                keyboardType={keyboardType}
+                autoCapitalize={autoCapitalize}
+                autoCorrect={false}
+                style={{
+                    backgroundColor: theme.raised,
+                    color: theme.foreground,
+                    borderWidth: 1,
+                    borderColor: error !== undefined ? theme.destructive : theme.border,
+                    borderRadius: radius,
+                    paddingHorizontal: 12,
+                    paddingVertical: multiline ? 10 : 12,
+                    minHeight: multiline ? 110 : 44,
+                    fontSize: 15,
+                    textAlignVertical: multiline ? 'top' : 'center',
+                }}
+            />
+            {error !== undefined ? (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{ color: theme.destructive, fontSize: 13 }}>
+                    {error}
+                </Text>
+            ) : hint !== undefined ? (
+                <Text style={{ color: theme.mutedForeground, fontSize: 13 }}>{hint}</Text>
+            ) : null}
+        </View>
+    )
+}
+
+export function Segmented<T extends string>({
+    options,
+    value,
+    onChange,
+    label,
+}: {
+    readonly options: readonly { readonly value: T; readonly label: string }[]
+    readonly value: T
+    readonly onChange: (value: T) => void
+    readonly label: string
+}) {
+    const { theme } = useApp()
+    return (
+        <View
+            accessibilityLabel={label}
+            style={{
+                flexDirection: 'row',
+                backgroundColor: theme.recessed,
+                borderRadius: radius,
+                padding: 3,
+                gap: 3,
+            }}>
+            {options.map(option => {
+                const selected = option.value === value
+                return (
+                    <Pressable
+                        key={option.value}
+                        accessibilityRole="button"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ selected }}
+                        onPress={() => onChange(option.value)}
+                        style={{
+                            flex: 1,
+                            minHeight: 36,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: radius,
+                            backgroundColor: selected ? theme.selected : 'transparent',
+                        }}>
+                        <Text
+                            style={{
+                                color: selected ? theme.foreground : theme.mutedForeground,
+                                fontSize: 14,
+                                fontWeight: selected ? '600' : '400',
+                            }}>
+                            {option.label}
+                        </Text>
+                    </Pressable>
+                )
+            })}
+        </View>
+    )
+}
+
+export function StateChip({ label, color }: { readonly label: string; readonly color: string }) {
+    const { theme } = useApp()
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                alignSelf: 'flex-start',
+                backgroundColor: theme.recessed,
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+            }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+            <Text style={{ color: theme.foreground, fontSize: 12, fontWeight: '500' }}>
+                {label}
+            </Text>
+        </View>
+    )
+}
+
+export function EmptyState({
+    icon,
+    title,
+    description,
+}: {
+    readonly icon: IconName
+    readonly title: string
+    readonly description?: string
+}) {
+    const { theme } = useApp()
+    return (
+        <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 }}>
+            <SolarIcon name={icon} color={theme.mutedForeground} size={32} />
+            <Text
+                style={{
+                    color: theme.foreground,
+                    fontSize: 17,
+                    fontWeight: '600',
+                    textAlign: 'center',
+                }}>
+                {title}
+            </Text>
+            {description !== undefined ? (
+                <Text style={{ color: theme.mutedForeground, fontSize: 14, textAlign: 'center' }}>
+                    {description}
+                </Text>
+            ) : null}
+        </View>
+    )
+}
+
+export function LoadingRow({ label }: { readonly label: string }) {
+    const { theme } = useApp()
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+            <ActivityIndicator color={theme.action} />
+            <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: theme.mutedForeground, fontSize: 14 }}>
+                {label}
+            </Text>
+        </View>
+    )
+}
+
+export function ErrorBanner({
+    message,
+    onRetry,
+}: {
+    readonly message: string
+    readonly onRetry?: () => void
+}) {
+    const { theme, t } = useApp()
+    return (
+        <View
+            accessibilityLiveRegion="polite"
+            style={{
+                backgroundColor: theme.raised,
+                borderWidth: 1,
+                borderColor: theme.destructive,
+                borderRadius: radius,
+                padding: 12,
+                gap: 10,
+            }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+                <SolarIcon name="alert" color={theme.destructive} size={18} />
+                <Text style={{ flex: 1, color: theme.foreground, fontSize: 14 }}>{message}</Text>
+            </View>
+            {onRetry !== undefined ? (
+                <AppButton label={t('retry')} variant="secondary" onPress={onRetry} icon="check" />
+            ) : null}
+        </View>
+    )
+}
+
+export function Card({
+    children,
+    style,
+}: {
+    readonly children: ReactNode
+    readonly style?: StyleProp<ViewStyle>
+}) {
+    const { theme } = useApp()
+    return (
+        <View
+            style={[
+                {
+                    backgroundColor: theme.raised,
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                    borderRadius: radius,
+                    padding: 14,
+                    gap: 8,
+                },
+                style,
+            ]}>
+            {children}
+        </View>
+    )
+}
+
+export function MutedText({
+    children,
+    style,
+    numberOfLines,
+}: {
+    readonly children: ReactNode
+    readonly style?: StyleProp<TextStyle>
+    readonly numberOfLines?: number
+}) {
+    const { theme } = useApp()
+    return (
+        <Text
+            numberOfLines={numberOfLines}
+            style={[{ color: theme.mutedForeground, fontSize: 13 }, style]}>
+            {children}
+        </Text>
+    )
+}

@@ -12,6 +12,7 @@
         ".turbo/**",
         ".worktrees/**",
         "apps/web/messages/**",
+        "apps/mobile/src/lib/i18n.ts",
         "apps/web/project.inlang/cache/**",
         "apps/web/src/paraglide/**",
         "build/**",

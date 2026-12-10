@@ -1,0 +1,39 @@
+{
+    "expo": {
+        "name": "Postdot",
+        "slug": "postdot",
+        "scheme": "postdot",
+        "version": "0.1.0",
+        "orientation": "portrait",
+        "userInterfaceStyle": "automatic",
+        "newArchEnabled": true,
+        "icon": "./assets/icon.png",
+        "splash": {
+            "image": "./assets/splash.png",
+            "resizeMode": "contain",
+            "backgroundColor": "#f4f4f4"
+        },
+        "ios": {
+            "supportsTablet": true,
+            "bundleIdentifier": "org.postdot.mobile"
+        },
+        "android": {
+            "package": "org.postdot.mobile",
+            "adaptiveIcon": {
+                "foregroundImage": "./assets/adaptive-icon.png",
+                "backgroundColor": "#f4f4f4"
+            }
+        },
+        "plugins": [
+            "expo-secure-store",
+            "expo-image-picker",
+            [
+                "expo-image-picker",
+                {
+                    "photosPermission": "Postdot uses photos you pick to attach to a post."
+                }
+            ]
+        ],
+        "androidPreventScreenCapture": false
+    }
+}
