@@ -51,6 +51,7 @@ export type { RemotePinOutcome } from './remote-pin'
 export * from './pin-protocol'
 export * from './labs'
 export * from './browser-access'
+export * from './usage-telemetry'
 
 export {
     apiKeyClientName,
