@@ -77,25 +77,25 @@
         {
             "name": "@storybook/addon-docs",
             "from": "10.6.10",
-            "to": "11.0.3",
+            "to": "11.0.4",
             "reason": "Storybook 11 rewrites addon configuration; Storybook is not on the product path, so it moves in its own change."
         },
         {
             "name": "@storybook/addon-themes",
             "from": "10.6.10",
-            "to": "11.0.3",
+            "to": "11.0.4",
             "reason": "Same Storybook 11 configuration rewrite as the other addons."
         },
         {
             "name": "@storybook/react-vite",
             "from": "10.6.10",
-            "to": "11.0.3",
+            "to": "11.0.4",
             "reason": "The Storybook 11 builder needs the new addon wiring together with the other packages."
         },
         {
             "name": "storybook",
             "from": "10.6.10",
-            "to": "11.0.3",
+            "to": "11.0.4",
             "reason": "The Storybook 11 CLI moves with its addons and builder."
         },
         {
@@ -127,6 +127,78 @@
             "from": "0.2.1",
             "to": "0.3.0",
             "reason": "The React bindings of the same image editor move with @zriz/core."
+        },
+        {
+            "name": "expo",
+            "from": "54.0.38",
+            "to": "58.1.2",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "expo-file-system",
+            "from": "19.0.24",
+            "to": "58.0.17",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "expo-image-picker",
+            "from": "17.0.11",
+            "to": "58.0.10",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "expo-localization",
+            "from": "17.0.9",
+            "to": "58.0.5",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "expo-secure-store",
+            "from": "15.0.8",
+            "to": "58.0.4",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "expo-status-bar",
+            "from": "3.0.9",
+            "to": "58.0.6",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "babel-preset-expo",
+            "from": "54.0.12",
+            "to": "58.0.29",
+            "reason": "Expo SDK major train, development only: moves with the mobile prototype SDK pin."
+        },
+        {
+            "name": "react-native",
+            "from": "0.81.5",
+            "to": "0.89.0",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
+            "name": "react",
+            "from": "19.1.0",
+            "to": "19.3.1",
+            "reason": "React Native 0.81 pins React 19.1: moves with the Expo train."
+        },
+        {
+            "name": "react-dom",
+            "from": "19.1.0",
+            "to": "19.3.1",
+            "reason": "React Native 0.81 pins React 19.1: moves with the Expo train."
+        },
+        {
+            "name": "@types/react",
+            "from": "19.1.14",
+            "to": "19.3.3",
+            "reason": "Mobile types follow the React pin React Native requires."
+        },
+        {
+            "name": "typescript",
+            "from": "5.9.3",
+            "to": "7.0.2",
+            "reason": "Mobile development pin stays on TypeScript 5.9 until the Expo tooling supports 7; other workspaces already run 7."
         }
     ]
 }
