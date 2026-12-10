@@ -646,6 +646,101 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
         }
     })
 
+    test('interactive browser_open runs in the open project without a scheduled run', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: {
+            projectId: string
+            action: string
+            input: Record<string, unknown>
+        }[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            {
+                text: 'Opened the editor.',
+            },
+        ])
+
+        const runtime = createAssistantRuntime({
+            settings: {
+                current: () => ({
+                    connections: [
+                        {
+                            id: 'conn-1',
+                            provider: 'openai-compatible',
+                            label: 'Fixture',
+                            baseUrl: `${scripted.server.url.origin}/v1`,
+                            apiKey: 'fixture-key',
+                            models: [{ id: 'fixture' }],
+                            contextWindow: null,
+                        },
+                    ],
+                    defaultConnectionId: 'conn-1',
+                    defaultModel: 'fixture',
+                    limits: defaultAssistantLimits,
+                }),
+            },
+            credentials: {
+                ensure: async () => fixture.token,
+                stored: async () => fixture.token,
+                invalidate: async () => {},
+                remove: async () => {},
+                inactiveSince: async () => [],
+            },
+            conversations: createAssistantConversationStore(fixture.database),
+            due: fixture.dueStore,
+            instanceId: dueOwner,
+            browser: async (projectId, _profile, _actor, action, input = {}) => {
+                browserCalls.push({ projectId, action, input })
+                if (action === 'open') {
+                    return {
+                        url: 'https://blog.example.com/editor',
+                        origin: 'https://blog.example.com',
+                    }
+                }
+                return {}
+            },
+            browserEnabled: async () => true,
+            directory: join(fixture.directory, 'runtime'),
+            origin: 'http://localhost',
+            dispatch: req => fixture.app.handle(req),
+        })
+
+        try {
+            const conversation = await runtime.create(fixture.userId)
+            await runtime.send(
+                fixture.userId,
+                conversation.id,
+                'Open the editor page in the browser.',
+                fixture.projectId
+            )
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation.id,
+                'Opened the editor.'
+            )
+
+            // The action reached the browser for the open project: the
+            // interactive access check must not refuse it (the real app has
+            // no GET /api/projects/:projectId route to answer that check).
+            expect(scripted.toolResults.join('\n')).not.toContain('has no access')
+            const opens = browserCalls.filter(call => call.action === 'open')
+            expect(opens).toHaveLength(1)
+            expect(opens[0]!.projectId).toBe(fixture.projectId)
+            expect(opens[0]!.input.url).toBe('https://blog.example.com/editor')
+        } finally {
+            await runtime.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
     test('confirm mode parks a click that would submit, exactly like browser_submit', async () => {
         const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
         const browserCalls: { action: string; input: Record<string, unknown> }[] = []

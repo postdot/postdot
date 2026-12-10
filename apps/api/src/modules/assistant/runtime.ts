@@ -1184,15 +1184,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               }
                               if (!due) {
                                   const client = await createAssistantApi(userId)
-                                  if (
-                                      !client ||
-                                      (
-                                          await client.api.call(
-                                              'GET',
-                                              '/api/projects/' + encodeURIComponent(projectId)
-                                          )
-                                      ).status !== 200
-                                  ) {
+                                  if (!client) {
+                                      return toolText('The assistant has no access.')
+                                  }
+                                  try {
+                                      // Membership in the visible project list is the
+                                      // access check: the API has no single-project GET.
+                                      await resolveAssistantToolProject(client.api, projectId, true)
+                                  } catch {
                                       return toolText('The assistant has no access.')
                                   }
                               }
