@@ -74,8 +74,15 @@ function describeKey(summary: AccessKeySummary) {
         summary.kind === 'api_key'
             ? `API key ${name.length > 0 ? name : 'unnamed'}`
             : 'session credential'
-    const admin = summary.isInstanceAdmin ? ', instance administrator' : ''
+    const admin = summary.isInstanceAdmin ? ', installation administrator' : ''
     return `${subject}, ${describeProjects(summary.projectAccess)}, ${describeActions(summary.actionAccess)}${admin}`
+}
+
+/** The HTTP status a refused call carried, or null when the failure never reached the server. */
+function responseStatus(error: CliError): number | null {
+    const details = error.details
+    if (typeof details !== 'object' || details === null || !('status' in details)) return null
+    return typeof details.status === 'number' ? details.status : null
 }
 
 async function runCheck(id: CheckId, check: () => Promise<CheckOutcome>): Promise<Check> {
@@ -96,6 +103,15 @@ async function runCheck(id: CheckId, check: () => Promise<CheckOutcome>): Promis
                 status: 'fail',
                 summary: 'no response from the server',
                 fix: defaultFixes.server,
+            }
+        // A 403 means the server recognised the key and refused this call: the fix is the
+        // capability or role, not a new credential.
+        if (responseStatus(error) === 403)
+            return {
+                id,
+                status: 'fail',
+                summary: `this key lacks the capability or role this check needs (${error.message})`,
+                fix: defaultFixes[id],
             }
         const credentialProblem = error.exitCode === 3
         return {
@@ -119,7 +135,8 @@ async function checkServer(options: Options) {
 async function checkVersion(options: Options) {
     const observed: { version: string | null } = { version: null }
     const check = await runCheck('version', async () => {
-        const release = await result(connection(options).api.version.get())
+        // `/api/version` is public, so a missing key cannot make a healthy server look broken.
+        const release = await result(publicClient(options).api.version.get())
         observed.version = release.version
         const comparison = compareServerVersion(release.version)
         return {

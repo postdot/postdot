@@ -40,7 +40,13 @@ async function capture(page: Page, state: string) {
     const directory = process.env.POSTDOT_UPDATE_SCREENSHOT_DIR
     if (directory === undefined) return
     mkdirSync(directory, { recursive: true })
-    await page.screenshot({ path: join(directory, `update-${state}.png`) })
+    // Finish the open animation first, so the evidence shows the settled popover surface.
+    await page.screenshot({ path: join(directory, `update-${state}.png`), animations: 'disabled' })
+}
+
+/** The popover line for a running version and the latest one. */
+function jumpLine(running: string, latest: string) {
+    return en.update_notice_jump.replace('{running}', running).replace('{latest}', latest)
 }
 
 test('an administrator sees the update notice, a member does not, and a dismissal persists', async ({
@@ -52,7 +58,7 @@ test('an administrator sees the update notice, a member does not, and a dismissa
     const adminRequests: string[] = []
     const memberRequests: string[] = []
     const available = en.update_notice_available.replace('{version}', '0.5.1')
-    const jump = en.update_notice_jump.replace('{running}', '0.5.0').replace('{latest}', '0.5.1')
+    const jump = jumpLine('0.5.0', '0.5.1')
 
     await page.setViewportSize({ width: 1440, height: 960 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
@@ -125,4 +131,74 @@ test('an administrator sees the update notice, a member does not, and a dismissa
     } finally {
         await memberContext.close()
     }
+})
+
+test('opens and closes the notice from the keyboard on a phone-sized window', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    const available = en.update_notice_available.replace('{version}', '0.5.1')
+    const jump = jumpLine('0.5.0', '0.5.1')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.goto('/')
+    await mockReleaseChecks(page.context(), [])
+    await signUp(page.context(), `update-keyboard-${suffix}@example.test`, 'Update keyboard')
+    const created = await page.request.post('/api/projects', { data: { name: 'Phone desk' } })
+    expect(created.status()).toBe(201)
+
+    await page.goto('/dashboard')
+    const notice = page.getByRole('button', { name: available, exact: true })
+    await expect(notice).toBeVisible()
+    await capture(page, 'pill-390')
+
+    // Keyboard only: the trigger takes focus, Enter opens, Escape closes, Enter opens again.
+    await notice.focus()
+    const popover = page.getByText(jump, { exact: true })
+    await expect(popover).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(popover).toBeVisible()
+    await capture(page, 'popover-390')
+
+    await page.keyboard.press('Escape')
+    await expect(popover).toHaveCount(0)
+    await expect(notice).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(popover).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(popover).toHaveCount(0)
+})
+
+test('turning the check off in settings takes the pill with it, without a reload', async ({
+    page,
+}) => {
+    test.setTimeout(150_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    const available = en.update_notice_available.replace('{version}', '0.5.1')
+
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.goto('/')
+    await mockReleaseChecks(page.context(), [])
+    await signUp(page.context(), `update-toggle-${suffix}@example.test`, 'Update toggle')
+    const created = await page.request.post('/api/projects', { data: { name: 'Toggle desk' } })
+    expect(created.status()).toBe(201)
+
+    await page.goto('/dashboard/settings/general')
+    const notice = page.getByRole('button', { name: available, exact: true })
+    await expect(notice).toBeVisible()
+
+    const check = page.getByRole('switch', { name: en.installation_updates_check_for_updates })
+    await expect(check).toBeChecked()
+    await check.click()
+    await expect(check).not.toBeChecked()
+    await expect(page.getByText(en.installation_updates_saved)).toBeVisible()
+    // The header drops the pill in place, so the setting is not a reload-later promise.
+    await expect(notice).toHaveCount(0)
+
+    await check.click()
+    await expect(check).toBeChecked()
+    await expect(notice).toBeVisible()
 })

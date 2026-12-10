@@ -102,7 +102,7 @@ describe('update notice release reading', () => {
     it('falls back to the release page when the answer carries no usable url', () => {
         expect(readRelease({ tag_name: '0.5.1', html_url: 'javascript:alert(1)' })).toEqual({
             version: '0.5.1',
-            notesUrl: 'https://github.com/postdot/postdot/releases/tag/0.5.1',
+            notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
             summary: '',
         })
     })
@@ -152,17 +152,96 @@ describe('update notice fetching', () => {
         expect(requested).toHaveLength(2)
     })
 
-    it('stays silent and uncached when the request fails', async () => {
+    it('asks GitHub once a day even when the request fails', async () => {
         const storage = memoryStorage()
-        const failing: ReleaseFetcher = async () => new Response('rate limited', { status: 403 })
-        expect(await fetchLatestRelease({ fetcher: failing, storage, now: 1 })).toBeNull()
-        expect(storage.values.size).toBe(0)
+        const requested: string[] = []
+        const failing: ReleaseFetcher = async input => {
+            requested.push(input)
+            return new Response('rate limited', { status: 403 })
+        }
+        const firstDay = Date.UTC(2026, 11, 9, 9)
+        expect(await fetchLatestRelease({ fetcher: failing, storage, now: firstDay })).toBeNull()
+        expect(requested).toHaveLength(1)
 
-        const throwing: ReleaseFetcher = async () => {
+        // The failed attempt is the day's answer, so a reload later that day asks nothing.
+        expect(
+            await fetchLatestRelease({ fetcher: failing, storage, now: Date.UTC(2026, 11, 9, 20) })
+        ).toBeNull()
+        expect(requested).toHaveLength(1)
+
+        const throwing: ReleaseFetcher = async input => {
+            requested.push(input)
             throw new Error('offline')
         }
-        expect(await fetchLatestRelease({ fetcher: throwing, storage, now: 1 })).toBeNull()
-        expect(storage.values.size).toBe(0)
+        expect(
+            await fetchLatestRelease({ fetcher: throwing, storage, now: Date.UTC(2026, 11, 10, 8) })
+        ).toBeNull()
+        expect(requested).toHaveLength(2)
+        expect(
+            await fetchLatestRelease({ fetcher: throwing, storage, now: Date.UTC(2026, 11, 10, 9) })
+        ).toBeNull()
+        expect(requested).toHaveLength(2)
+    })
+
+    it('rebuilds the release url from the cached version instead of trusting storage', async () => {
+        const storage = memoryStorage()
+        const requested: string[] = []
+        const fetcher: ReleaseFetcher = async input => {
+            requested.push(input)
+            return Response.json({ tag_name: '0.6.0', html_url: null, body: null })
+        }
+        storage.setItem(
+            'postdot-update-check',
+            JSON.stringify({
+                checkedOn: checkDay(Date.UTC(2026, 11, 9, 9)),
+                release: {
+                    version: '0.5.1',
+                    notesUrl: 'javascript:alert(1)',
+                    summary: 'The top bar is calmer.',
+                },
+            })
+        )
+
+        const release = await fetchLatestRelease({
+            fetcher,
+            storage,
+            now: Date.UTC(2026, 11, 9, 18),
+        })
+        expect(release).toEqual({
+            version: '0.5.1',
+            notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
+            summary: 'The top bar is calmer.',
+        })
+        // Same day, so the stored answer is used and GitHub is not asked.
+        expect(requested).toEqual([])
+    })
+
+    it('asks again when the cached answer carries no stable version', async () => {
+        const storage = memoryStorage()
+        const requested: string[] = []
+        const fetcher: ReleaseFetcher = async input => {
+            requested.push(input)
+            return Response.json({ tag_name: '0.5.1', html_url: null, body: null })
+        }
+        storage.setItem(
+            'postdot-update-check',
+            JSON.stringify({
+                checkedOn: checkDay(Date.UTC(2026, 11, 9, 9)),
+                release: { version: 'nightly', notesUrl: 'https://evil.example/x', summary: '' },
+            })
+        )
+
+        const release = await fetchLatestRelease({
+            fetcher,
+            storage,
+            now: Date.UTC(2026, 11, 9, 18),
+        })
+        expect(requested).toHaveLength(1)
+        expect(release).toEqual({
+            version: '0.5.1',
+            notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
+            summary: '',
+        })
     })
 
     it('keeps working when the browser refuses storage', async () => {
@@ -170,7 +249,7 @@ describe('update notice fetching', () => {
             Response.json({ tag_name: '0.5.1', html_url: null, body: null })
         expect(await fetchLatestRelease({ fetcher, storage: null, now: 1 })).toEqual({
             version: '0.5.1',
-            notesUrl: 'https://github.com/postdot/postdot/releases/tag/0.5.1',
+            notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
             summary: '',
         })
     })

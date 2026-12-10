@@ -30,6 +30,11 @@ interface CachedUpdateCheck {
     readonly release: LatestRelease | null
 }
 
+/** The day's cached answer: a release, an empty answer from a failed attempt, or no answer yet. */
+type CacheLookup =
+    | { readonly hit: false }
+    | { readonly hit: true; readonly release: LatestRelease | null }
+
 const stableVersionPattern = /^(\d+)\.(\d+)\.(\d+)$/
 const tagPattern = /^v?(\d+\.\d+\.\d+)(-[0-9A-Za-z.-]+)?$/
 
@@ -97,6 +102,12 @@ interface GitHubRelease {
     readonly draft?: unknown
 }
 
+/** The release page for a version this module has validated, never a url from storage. */
+function releaseNotesUrl(version: string) {
+    // Releases are tagged with the leading `v`, so the rebuilt url is the one that opens.
+    return `https://github.com/postdot/postdot/releases/tag/v${version}`
+}
+
 /** Reads one Releases API answer, ignoring prereleases, drafts and edge tags. */
 export function readRelease(payload: unknown): LatestRelease | null {
     if (typeof payload !== 'object' || payload === null) return null
@@ -110,7 +121,7 @@ export function readRelease(payload: unknown): LatestRelease | null {
     const notesUrl =
         typeof release.html_url === 'string' && release.html_url.startsWith('https://')
             ? release.html_url
-            : `https://github.com/postdot/postdot/releases/tag/${version}`
+            : releaseNotesUrl(version)
     return {
         version,
         notesUrl,
@@ -118,22 +129,34 @@ export function readRelease(payload: unknown): LatestRelease | null {
     }
 }
 
-function readCache(storage: UpdateCheckStorage, now: number): LatestRelease | null {
+/** A stored release rebuilt from its validated version, or null when the shape is not usable. */
+function readCachedRelease(value: unknown): LatestRelease | null {
+    if (typeof value !== 'object' || value === null) return null
+    const release = value as Partial<LatestRelease>
+    const version = typeof release.version === 'string' ? release.version.trim() : ''
+    if (parseStableVersion(version) === null) return null
+    return {
+        version,
+        notesUrl: releaseNotesUrl(version),
+        summary: summarizeReleaseBody(release.summary),
+    }
+}
+
+function readCache(storage: UpdateCheckStorage, now: number): CacheLookup {
     const raw = storage.getItem(updateCheckStorageKey)
-    if (raw === null) return null
+    if (raw === null) return { hit: false }
     try {
         const cached = JSON.parse(raw) as Partial<CachedUpdateCheck>
-        if (cached.checkedOn !== checkDay(now)) return null
-        const release = cached.release
-        if (release === null || release === undefined) return null
-        if (typeof release.version !== 'string' || typeof release.notesUrl !== 'string') return null
-        return {
-            version: release.version,
-            notesUrl: release.notesUrl,
-            summary: typeof release.summary === 'string' ? release.summary : '',
+        if (cached.checkedOn !== checkDay(now)) return { hit: false }
+        // A stored null is the day's answer from a failed or empty attempt, not a reason to ask
+        // again: one request per browser per day, offline installation or not.
+        if (cached.release === null || cached.release === undefined) {
+            return { hit: true, release: null }
         }
+        const release = readCachedRelease(cached.release)
+        return release === null ? { hit: false } : { hit: true, release }
     } catch {
-        return null
+        return { hit: false }
     }
 }
 
@@ -156,8 +179,9 @@ export interface FetchLatestReleaseOptions {
 }
 
 /**
- * The latest stable release, or null when the answer is not usable. A failed request is not cached,
- * so a later visit tries again, and the caller shows nothing either way.
+ * The latest stable release, or null when the answer is not usable. One request per browser per
+ * day: the day's answer is kept whether it carried a release or not, so an offline or air-gapped
+ * installation stops asking until tomorrow and the caller shows nothing either way.
  */
 export async function fetchLatestRelease(
     options: FetchLatestReleaseOptions = {}
@@ -168,21 +192,21 @@ export async function fetchLatestRelease(
     const storage = 'storage' in options ? (options.storage ?? null) : defaultStorage()
     if (storage !== null) {
         const cached = readCache(storage, now)
-        if (cached !== null) return cached
+        if (cached.hit) return cached.release
     }
+    let release: LatestRelease | null = null
     try {
         const response = await fetcher(releasesEndpoint, {
             headers: { accept: 'application/vnd.github+json' },
             credentials: 'omit',
             referrerPolicy: 'no-referrer',
         })
-        if (!response.ok) return null
-        const release = readRelease(await response.json())
-        if (storage !== null) writeCache(storage, now, release)
-        return release
+        if (response.ok) release = readRelease(await response.json())
     } catch {
-        return null
+        release = null
     }
+    if (storage !== null) writeCache(storage, now, release)
+    return release
 }
 
 function defaultStorage(): UpdateCheckStorage | null {

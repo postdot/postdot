@@ -48,6 +48,8 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
     })
 
     if (!isInstanceAdmin) return null
+    // Turning the check off in Settings takes the pill with it, without waiting for a reload.
+    if (settings.data?.checkForUpdates === false) return null
     const current = running.data?.version ?? null
     const found: LatestRelease | null = latest.data ?? null
     if (current === null || found === null || dismissed) return null
@@ -71,7 +73,6 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
                 openOnHover
                 delay={150}
                 closeDelay={120}
-                onFocus={() => setOpen(true)}
                 render={
                     <Button
                         variant="ghost"
@@ -83,16 +84,17 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80">
                 <p className="text-sm font-medium">
-                    {m.update_notice_jump({ running: current, latest: found.version })}
+                    {m.update_notice_jump({ latest: found.version, running: current })}
                 </p>
                 {found.summary === '' ? null : (
                     <p className="mt-1.5 text-sm text-muted-foreground" data-update-summary="true">
                         {found.summary}
                     </p>
                 )}
-                <div className="mt-3 flex flex-col gap-1.5">
+                {/* One column, one row height: every row shares the text left edge and the pitch. */}
+                <div className="mt-3 flex flex-col gap-1">
                     <a
-                        className="inline-flex items-center gap-1.5 text-sm text-link hover:underline"
+                        className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
                         href={found.notesUrl}
                         rel="noreferrer"
                         target="_blank">
@@ -100,21 +102,21 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
                         <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
                     </a>
                     <a
-                        className="inline-flex items-center gap-1.5 text-sm text-link hover:underline"
+                        className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
                         href={`${site}/docs/releases`}
                         rel="noreferrer"
                         target="_blank">
                         {m.update_notice_guide()}
                         <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
                     </a>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
+                        onClick={() => void dismiss(found.version)}>
+                        {m.update_notice_dismiss()}
+                    </Button>
                 </div>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-mx-1.5 mt-1 text-xs text-muted-foreground"
-                    onClick={() => void dismiss(found.version)}>
-                    {m.update_notice_dismiss()}
-                </Button>
             </PopoverContent>
         </Popover>
     )

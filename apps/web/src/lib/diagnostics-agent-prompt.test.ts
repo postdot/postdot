@@ -1,4 +1,4 @@
-/* cspell:ignore livevalue */
+/* cspell:ignore livevalue cachepass mailpass */
 import { describe, expect, it } from 'bun:test'
 
 import { buildAgentReportPrompt, redactDiagnosticsReport } from './diagnostics-agent-prompt'
@@ -58,6 +58,8 @@ describe('agent report prompt', () => {
         expect(redacted).toContain(digest)
         expect(redacted).toContain('Database: sqlite')
         expect(redacted).toContain('The database refused a write')
+        expect(redacted).toContain('2026-12-09T09:15:00.000Z')
+        expect(redacted).toContain('- [failed] database:')
     })
 
     it('writes a short prompt that asks before anything public', () => {
@@ -74,5 +76,90 @@ describe('agent report prompt', () => {
         expect(prompt).not.toContain('postdot_pat_livevalue')
         // The prompt stays short enough to paste into a chat box.
         expect(prompt.length).toBeLessThan(4000)
+    })
+})
+
+// Each entry is a value a person may paste into the report. None of them may reach the agent.
+describe('agent report redaction of pasted text', () => {
+    it('removes a JSON credential value', () => {
+        const redacted = redactDiagnosticsReport(
+            'Connection: {"password": "hunter2", "host": "db"}'
+        )
+        expect(redacted).not.toContain('hunter2')
+        expect(redacted).toContain('<credential removed>')
+    })
+
+    it('removes the value of an environment credential', () => {
+        const redacted = redactDiagnosticsReport(
+            'Environment: POSTDOT_SMTP_PASSWORD=hunter2, POSTDOT_SMTP_USER=mailer'
+        )
+        expect(redacted).not.toContain('hunter2')
+        // The variable name is what makes the line usable, so it stays.
+        expect(redacted).toContain('POSTDOT_SMTP_')
+        expect(redacted).toContain('<credential removed>')
+    })
+
+    it('removes the value of a camelCase credential', () => {
+        const redacted = redactDiagnosticsReport('Token refresh: refreshToken: abc123def')
+        expect(redacted).not.toContain('abc123def')
+        expect(redacted).toContain('<credential removed>')
+    })
+
+    it('removes a bearer token with the header that carries it', () => {
+        const redacted = redactDiagnosticsReport('Request: Authorization: Bearer abc123')
+        expect(redacted).not.toContain('abc123')
+        expect(redacted).not.toContain('<credential removed> abc123')
+        expect(redacted).toContain('<credential removed>')
+    })
+
+    it('removes a scheme credential from a non-http url', () => {
+        const redacted = redactDiagnosticsReport(
+            [
+                '- [failed] database: postgres://postdot:pa55word@db.internal:5432/postdot refused',
+                '- [failed] cache: redis://:cachepass@redis.internal:6379 gave no answer',
+                '- [failed] email: smtp://mailer:mailpass@smtp.internal:587 timed out',
+            ].join('\n')
+        )
+        for (const leaked of [
+            'pa55word',
+            'cachepass',
+            'mailpass',
+            'db.internal',
+            'redis.internal',
+            'smtp.internal',
+        ]) {
+            expect(redacted).not.toContain(leaked)
+        }
+        expect(redacted).toContain('[failed] database:')
+        expect(redacted).toContain('<link removed>')
+    })
+
+    it('removes an IPv6 address and keeps a clock time', () => {
+        const redacted = redactDiagnosticsReport(
+            'Reached fe80::1c2b and 2001:db8::25 and ::1, still answering at 09:15:00'
+        )
+        for (const leaked of ['fe80::1c2b', '2001:db8::25', '::1']) {
+            expect(redacted).not.toContain(leaked)
+        }
+        expect(redacted).toContain('<address removed>')
+        expect(redacted).toContain('09:15:00')
+    })
+
+    it('removes a bare hostname', () => {
+        const redacted = redactDiagnosticsReport('The worker could not resolve books.acme.example')
+        expect(redacted).not.toContain('books.acme.example')
+        expect(redacted).not.toContain('acme')
+        expect(redacted).toContain('<host removed>')
+    })
+
+    it('removes a lowercase hexadecimal secret outside the build lines', () => {
+        const secret = '8f14e45fceea167a5a36dedd4bea2543c1f2d3e4f5a6b7c8d9e0f1a2b3c4d5e6'
+        const redacted = redactDiagnosticsReport(
+            `Revision: 0123456789abcdef0123456789abcdef01234567\n- [request] request_error: session ${secret} refused`
+        )
+        expect(redacted).not.toContain(secret)
+        expect(redacted).toContain('<value removed>')
+        // The build identity on its own line is what places the build, so it stays readable.
+        expect(redacted).toContain('Revision: 0123456789abcdef0123456789abcdef01234567')
     })
 })

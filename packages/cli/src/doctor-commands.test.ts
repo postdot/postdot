@@ -130,10 +130,11 @@ test('doctor reports four passing checks in order and exits clean', async () => 
         expect(stdout).toContain('All 4 checks passed.')
         expect(stdout).not.toContain('Fix:')
         expect(harness.calls.map(call => call.call)).toEqual(doctorCalls)
-        // Liveness answers without a credential; every other call carries the key.
+        // Liveness and the release answer without a credential, so the key goes only where it is
+        // needed.
         expect(harness.calls[0]?.authorization).toBeNull()
-        expect(harness.calls.slice(1).map(call => call.authorization)).toEqual([
-            'Bearer postdot_pat_doctor',
+        expect(harness.calls[1]?.authorization).toBeNull()
+        expect(harness.calls.slice(2).map(call => call.authorization)).toEqual([
             'Bearer postdot_pat_doctor',
             'Bearer postdot_pat_doctor',
         ])
@@ -229,6 +230,77 @@ test('doctor reports a missing server response for every check', async () => {
     } finally {
         rmSync(dir, { recursive: true, force: true })
     }
+})
+
+test('doctor finds a healthy server and its release with no credential', async () => {
+    const savedKey = process.env.POSTDOT_API_KEY
+    delete process.env.POSTDOT_API_KEY
+    try {
+        await withDoctor(healthyRoutes, async harness => {
+            const { stdout, failure } = await harness.run(['doctor'])
+
+            // The key checks fail, as they must; the two public checks still pass, so a healthy
+            // server is never reported as broken just because no key is configured.
+            expect(failure).toBeInstanceOf(CliError)
+            expect(failure).toMatchObject({ code: 'doctor_failed', exitCode: 1 })
+            expect(stdout).toContain('Server     reachable (Postdot 0.2.0)')
+            expect(stdout).toContain('Version    server 0.2.0, CLI supports 0.2.0 and later')
+            expect(stdout).toContain('2 of 4 checks failed.')
+            expect(stdout).not.toContain('no response from the server')
+            expect(stdout).not.toContain('Version    authentication failed')
+            expect(harness.calls.map(call => call.call)).toEqual([
+                'GET /health',
+                'GET /api/version',
+            ])
+            expect(harness.calls.map(call => call.authorization)).toEqual([null, null])
+        })
+    } finally {
+        if (savedKey !== undefined) process.env.POSTDOT_API_KEY = savedKey
+    }
+})
+
+test('doctor names a refused capability instead of a bad key', async () => {
+    await withDoctor(
+        url =>
+            url.pathname === '/api/access/key'
+                ? jsonResponse(
+                      {
+                          error: {
+                              code: 'forbidden',
+                              message: 'This key has no role on the installation.',
+                          },
+                      },
+                      403
+                  )
+                : healthyRoutes(url),
+        async harness => {
+            const { stdout, failure } = await harness.run(['doctor'])
+
+            expect(failure).toBeInstanceOf(CliError)
+            expect(failure).toMatchObject({ code: 'doctor_failed', exitCode: 1 })
+            expect(stdout).toContain(
+                'this key lacks the capability or role this check needs (This key has no role on the installation.)'
+            )
+            expect(stdout).not.toContain('authentication failed')
+            expect(stdout).toContain('1 of 4 checks failed.')
+        }
+    )
+})
+
+test('doctor names an installation administrator', async () => {
+    await withDoctor(
+        url =>
+            url.pathname === '/api/access/key'
+                ? jsonResponse({ ...accessKeyGrant, isInstanceAdmin: true })
+                : healthyRoutes(url),
+        async harness => {
+            const { stdout, failure } = await harness.run(['doctor'])
+
+            expect(failure).toBeNull()
+            expect(stdout).toContain(', installation administrator')
+            expect(stdout).not.toContain('instance administrator')
+        }
+    )
 })
 
 test('doctor --json prints one object whose ok matches the outcome', async () => {
