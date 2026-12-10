@@ -49,14 +49,11 @@ function jumpLine(running: string, latest: string) {
     return en.update_notice_jump.replace('{running}', running).replace('{latest}', latest)
 }
 
-test('an administrator sees the update notice, a member does not, and a dismissal persists', async ({
-    page,
-}, testInfo) => {
+test('an administrator sees the update notice and a dismissal persists', async ({ page }) => {
     test.setTimeout(150_000)
 
     const suffix = randomUUID().slice(0, 8)
     const adminRequests: string[] = []
-    const memberRequests: string[] = []
     const available = en.update_notice_available.replace('{version}', '0.5.1')
     const jump = jumpLine('0.5.0', '0.5.1')
 
@@ -109,28 +106,6 @@ test('an administrator sees the update notice, a member does not, and a dismissa
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: available, exact: true })).toHaveCount(0)
     expect(adminRequests.length).toBeLessThanOrEqual(2)
-
-    // A member is turned away by the setting, so the browser asks GitHub nothing at all.
-    const browser = page.context().browser()
-    const memberContext = await browser!.newContext({ baseURL: new URL(page.url()).origin })
-    try {
-        const memberPage = await memberContext.newPage()
-        await memberPage.setViewportSize({ width: 1440, height: 960 })
-        await memberPage.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
-        await mockReleaseChecks(memberContext, memberRequests)
-        await signUp(memberContext, `update-member-${suffix}@example.test`, 'Update member')
-        await memberPage.goto('/dashboard')
-        await expect(memberPage.getByRole('heading', { level: 1 })).toBeVisible()
-        await expect(memberPage.getByRole('button', { name: available, exact: true })).toHaveCount(
-            0
-        )
-        expect(memberRequests).toEqual([])
-        await memberPage.screenshot({
-            path: testInfo.outputPath('update-member-dashboard.png'),
-        })
-    } finally {
-        await memberContext.close()
-    }
 })
 
 test('opens and closes the notice from the keyboard on a phone-sized window', async ({ page }) => {
@@ -207,6 +182,26 @@ test('turning the check off in settings takes the pill with it, without a reload
     await expect(page.getByText(en.installation_updates_saved)).toBeVisible()
     // The header drops the pill in place, so the setting is not a reload-later promise.
     await expect(notice).toHaveCount(0)
+
+    // A browser that has never cached an answer asks GitHub nothing while the check is off.
+    const browser = page.context().browser()
+    const offContext = await browser!.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+        const offPage = await offContext.newPage()
+        const offRequests: string[] = []
+        await offPage.setViewportSize({ width: 1440, height: 960 })
+        await offPage.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+        await mockReleaseChecks(offContext, offRequests)
+        await offContext.addCookies(await page.context().cookies())
+        await offPage.goto('/dashboard/settings/general')
+        await expect(
+            offPage.getByRole('switch', { name: en.installation_updates_check_for_updates })
+        ).not.toBeChecked()
+        await expect(offPage.getByRole('button', { name: available, exact: true })).toHaveCount(0)
+        expect(offRequests).toEqual([])
+    } finally {
+        await offContext.close()
+    }
 
     await check.click()
     await expect(check).toBeChecked()
