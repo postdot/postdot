@@ -3,6 +3,8 @@
 <!-- cspell:ignore Browserbase Browserless Kasm KasmVNC noVNC OpenCode neko screencast screencasts xvfb favicon favicons headful Multitab Streamlit muxed exfiltration -->
 
 - Status: proposed for Labs. Owner: Product.
+- Amendments: orchestrator decisions of 2026-12-10 on the access default, frames for API
+  keys, shared viewing, a panel-sized viewport, the pointer detail and the automatic opening.
 - Provenance: owner review of 0.4.0 on 2026-12-10. The owner used the shipped browser and
   rejected the experience: it opens as a small dialog, has almost no browser interface, the
   agent opens it rather than the person, and it is driven by named session commands. The
@@ -128,8 +130,8 @@ Why this technique:
   `Page.screencastFrameAck` per delivered frame means a slow link gets fewer frames instead
   of a backlog. No queue, no memory growth, no timestamp drift.
 - The frame is produced by the same compositor that paints the page, at a size we choose. Text
-  stays legible when we size the capture to the panel rather than shrinking a 1280x800 screen
-  into a 420 px pane.
+  stays legible because the viewport itself follows the panel, from 800 to 1600 px wide on
+  desktop and tablet, rather than shrinking a 1280x800 screen into a 420 px pane.
 - It needs no new daemon, no encoder and no TURN server. The sidecar already speaks CDP
   through Playwright's `CDPSession`; the same connection provides input
   (`Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`, `Input.insertText`) and history
@@ -143,8 +145,8 @@ The cost, stated plainly:
 
 | Item | Estimate on a 2 vCPU VPS | How it is controlled |
 | --- | --- | --- |
-| JPEG encode | 8 to 15 ms per 1280x800 frame at quality 62, so 0.08 to 0.15 vCPU at 10 fps | Quality 62 while moving, `everyNthFrame` raises under load, one encoder per session |
-| Bandwidth while interacting | 40 to 120 KB per frame, so 0.4 to 1.2 MB/s at 10 fps over a local network, zero when still | Frame size follows the panel, quality adapts, acks drop frames rather than queueing them |
+| JPEG encode | 8 to 20 ms per panel-sized frame at quality 62, 800 to 1600 px wide, so 0.08 to 0.2 vCPU at 10 fps | Quality 62 while moving, `everyNthFrame` raises under load, one encoder per session |
+| Bandwidth while interacting | 40 to 160 KB per frame, so 0.4 to 1.6 MB/s at 10 fps over a local network, zero when still | Frame size follows the panel, quality adapts, acks drop frames rather than queueing them |
 | Settled frame | One 150 to 250 KB JPEG after 350 ms without a frame, so text is crisp while reading | At most one per settle, never on a static page that already has one |
 | Memory | A frame is under 250 KB, three viewers share one buffer | Fan out one encoded frame, never re-encode per viewer |
 | Chromium | 250 to 450 MB RSS per live session with one page | Existing 4 slots and the 2 GB container cap; measured in phase 1 |
@@ -188,10 +190,13 @@ The WebSocket carries text control messages and binary frames. A binary frame is
 little-endian sequence number followed by one JPEG. The viewer acknowledges every frame;
 `maxFramesInFlight` is one, so the sidecar never renders faster than the viewer consumes.
 
-A resize sends `resize` with the panel's CSS box and device pixel ratio. The sidecar restarts
-the screencast with `maxWidth` and `maxHeight` derived from that box, clamped to the viewport.
-Restarting is cheaper than scaling a large frame down in the client, and it matches how T3
-Code handles a growing panel.
+A resize sends `resize` with the panel's CSS box and device pixel ratio. At 768 px and above
+the sidecar applies the box to the Chromium viewport with
+`Emulation.setDeviceMetricsOverride`, bounded to 800 to 1600 px wide and 600 to 1000 px high,
+and sets `maxWidth` and `maxHeight` to the same box. Below 768 px it only restarts the
+screencast against the fixed 1280x800 viewport. The change is debounced by 150 ms and bumps
+the epoch, so an agent action after a resize needs a fresh read. Restarting is cheaper than
+scaling a large frame down in the client, and it matches how T3 Code handles a growing panel.
 
 ### Streaming through the API
 
@@ -264,7 +269,7 @@ Tabs are records, not processes:
 | Viewers | 3 watchers and 1 controller per session | One encode, one buffer |
 | Waiting sessions | 16, 30 s maximum wait, then a clear `The browser is busy` state | Never leave a person on a spinner |
 | Tabs | 12 per set, 3 live pages per session | Chromium memory, not database size |
-| Frame | 1280x800 maximum, 420x320 minimum, quality 62 moving, 90 settled | Text legibility against bandwidth |
+| Frame | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet, fixed 1280x800 below 768 px, quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
 | Idle | 5 minutes without viewers or commands closes the page and keeps the archive | Existing behavior, unchanged |
 
 A fifth project that asks for a browser waits in the sidecar queue. The API returns `202`
@@ -273,20 +278,22 @@ can cancel, which removes the request.
 
 ### Access control
 
-- Project editors and owners may open the panel. Viewers cannot: a logged-in page is not
-  project content and can disclose an inbox, a bank or a customer record. A refusal is a
-  hidden not-found, like any inaccessible resource.
+- Project editors and owners open the panel. That is decided, not a default to revisit.
+  Viewers cannot: a logged-in page is not project content and can disclose an inbox, a bank or
+  a customer record. A refusal is a hidden not-found, like any inaccessible resource.
 - An installation setting `Project browser access` offers `Editors and owners` (default) and
-  `Owners only`. Owners choose the narrower option when a project's login must not be shared
-  with editors. It is one enumerated Labs setting, not a per-project matrix.
+  `Owners only`. An owner narrows it when a project's login must not be shared with editors.
+  It is one enumerated Labs setting, not a per-project matrix.
 - Shared conversations keep the SPEC-021 exclusion: no browser tools, no browser panel. A
   shared conversation that needs a page asks a person to open it in a private conversation.
   Two people driving one page cannot be arbitrated, and a shared transcript plus a shared
-  login would make attribution meaningless.
+  login would make attribution meaningless. Read-only shared viewing is later work, and it
+  waits for a participant-level control model.
 - A private conversation belongs to one person, so the panel's audience is that person.
 - API keys gain `browser:read`, `browser:write` and `browser:manage` for session clear.
-  None of them implies frames or control. Taking control is a person's attestation and stays
-  human-only. There is no `browser:watch` capability.
+  None of them implies frames or control, now or later: a key never receives a frame and never
+  takes control. Taking control is a person's attestation and stays human-only. There is no
+  `browser:watch` capability.
 - Frame data never appears in MCP, CLI, OpenAPI examples, logs, audit or error reports. The
   diagnostics page reports readiness and a session count, nothing visual.
 
@@ -355,10 +362,12 @@ reuses `GlobalIcon`, `LockIcon` and `LockUnlockedIcon` from the current surface.
 
 ### Desktop split
 
-The pane opens on the right of the conversation. Drag the boundary to resize between 380 px
+The pane opens on the right of the conversation. Drag the boundary to resize between 480 px
 and 70 percent of the content area, with arrow keys, Home and End when the handle has focus,
-as SPEC-019 already specifies for the page pane. Width, side and maximized state are kept per
-person in the browser, like the existing page pane.
+as SPEC-019 already specifies for the page pane. The browser viewport follows the pane as the
+handle moves, so text stays at native scale (see Tablet and phone for the clamp and the phone
+exception). Width, side and maximized state are kept per person in the browser, like the
+existing page pane.
 
 The pane has its own address, `/dashboard/projects/:projectId/browser`, under the route state
 contract of SPEC-007. A bookmark or a sidebar entry opens the project's browser beside the
@@ -390,6 +399,24 @@ conversation's tab set rather than the project set.
 The footer strip is inside the panel, not a second toolbar: one state line on the left, one
 primary control on the right. `Take control` is the only filled button in the panel, and only
 while the Assistant is driving.
+
+### Opening by itself
+
+When a `browser_*` tool starts in the open conversation and the panel is closed, the panel
+opens on the tab the Assistant is using. It never takes focus: the caret stays in the composer,
+no live region interrupts typing, and the state line is the only announcement. A per-person
+setting, `Open the browser when the Assistant uses it`, is on by default and lives in the panel
+menu.
+
+- A panel the person closed during the current turn stays closed until the next turn. The
+  surface never fights a person who dismissed it.
+- A panel open on another conversation's tab set does not swap. The conversation shows its own
+  activity line, and the panel header shows a quiet activity mark with that conversation's name.
+- On a phone nothing is pushed over the conversation. The composer area shows
+  `Assistant is using the browser` with a `Show` action that opens the pushed view.
+- Opening by itself is a layout change, not a focus change. The conversation keeps its scroll
+  position, the composer keeps its caret, and with reduced motion the panel appears without a
+  width transition.
 
 ### Maximized, restored, closed
 
@@ -438,9 +465,20 @@ pinned at the bottom, within thumb reach.
                                                           +--------------------------------+
 ```
 
-The server keeps a 1280x800 viewport on a phone, and the panel fits the frame to width with
-an explicit `Actual size` toggle. Reflowing the page to 390 px would change what the
-Assistant sees depending on who watches, which breaks the reproducibility of a publish run.
+At 768 px and above the Chromium viewport follows the panel's CSS size, clamped from 800 to
+1600 px wide and 600 to 1000 px high, at a device scale of 1. Text renders at native scale, so
+a split pane reads like a browser window rather than a scaled screenshot. A resize is
+debounced by 150 ms, applies the new box, restarts the screencast and bumps the epoch, so an
+agent click or type after a resize fails with `STALE_CONTROL` until the model reads the page
+again.
+
+A pane narrower than the clamped viewport, which includes every split under 800 px and every
+phone, shows the frame scaled to fit and offers the `Actual size` toggle for a 1:1 view with
+horizontal panning. The pane's minimum width is 480 px so the scaled page stays readable.
+
+Below 768 px the viewport stays a fixed 1280x800 instead of following the panel. Reflowing the
+page to 390 px would change what the Assistant sees depending on who watches, which breaks the
+reproducibility of a publish run.
 
 ### Empty state
 
@@ -494,15 +532,31 @@ is waiting for your approval`.
 
 ### Agent activity and takeover
 
-- A soft 18 px ring appears at the action point for 900 ms and fades, with a 2.5 s caption
-  under the page. No traveling cursor, no motion when the page is idle.
-- The ring and the caption are drawn in the client from a `caption` event that carries
-  `action`, `point` and an optional `origin`. The sidecar never draws into the page, so a
-  website cannot tell whether a person is watching.
+- A pointer is drawn above the page, never inside it: a 20 px ring with a 2 px core in the
+  foreground role and a soft shadow, so it reads on light and dark pages without tinting the
+  page.
+- Before each click, type or submit, the pointer travels from its last position to the target
+  over 180 ms with an ease-out curve, or 280 ms beyond 400 px. It jumps instead of traveling
+  when the previous action was under 180 ms ago.
+- On click, the ring pulses to 28 px and back over 240 ms while a second ring fades in place
+  for 900 ms. A locator action outlines the target element with 2 px at a 6 px offset and fades
+  the outline over 1.5 s.
+- Typing outlines the focused field the same way, and the caption reads
+  `Assistant typed in the search field`. The caption never repeats the typed text.
+- Scrolling keeps the pointer at the wheel origin and captions `Assistant scrolled`. A wait
+  captions `Assistant is waiting for your approval`. A navigation captions
+  `Assistant opened blog.example.com`.
+- Captions sit in the footer strip beside the state, one line, clipped with a tooltip, in a
+  `role="status"` live region. Each is held for 2.5 s and replaced by the next action rather
+  than queued.
+- The pointer, the outline and the caption are drawn in the client from an `action` event that
+  carries `action`, `point`, `rect` and an optional `origin`. The sidecar never draws into the
+  page, so a website cannot tell whether a person is watching.
 - `Take control` pauses the agent, focuses the page frame and shows the control bar. Keyboard
   and pointer events are forwarded only from the controller. `Return control` resumes the
   agent and returns focus to the button, as the current surface already does.
-- Reduced motion removes the ring's fade and keeps the caption.
+- Reduced motion removes the travel, the pulse and both fades. The pointer appears at the
+  target, the outline appears without fading, and the caption is unchanged.
 
 ## API, MCP and CLI
 
@@ -558,13 +612,13 @@ to the project session name, applies the new role checks, and is removed in the 
   `es`, `de`, `it`), the diagnostics page, the installation guide and the Assistant guide all
   ship with the surface, not after it.
 
-## Risks and open questions
+## Risks
 
 1. **A project login is a shared credential.** Any editor can read the account and act as
    it, and a removed editor may have copied cookies. Mitigation: role gate, `Owners only`
    setting, per-action audit, visible `Signed in for this project`, sign out, and no frames
-   to machines. This is a product decision the owner makes once per installation, so the
-   default must be explained in the panel and the docs.
+   to machines. The default and the `Owners only` switch are explained in the panel and the
+   docs.
 2. **A page can steer the person and the model at once.** Prompt injection now has a shared
    surface: the model may act while a person watches and trusts what they see. Confirm mode,
    the untrusted-page prompt rule, egress filtering and the epoch rules stay; captions must
@@ -574,7 +628,7 @@ to the project session name, applies the new role checks, and is removed in the 
    container caps, 2 sessions per project, queue with a clear state, and a measured footprint
    in phase 1 before the panel ships.
 4. **The stream may not survive real deployments.** Reverse proxies buffer, drop upgrades or
-   sit behind a tunnel, and mobile networks make 1 MB/s feel broken. Mitigation: quality and
+   sit behind a tunnel, and mobile networks make 1.6 MB/s feel broken. Mitigation: quality and
    frame-size adaptation, ack-based drop, the still-frame fallback, proxy recipes in the
    guide, and a diagnostics check.
 5. **Persistence can be silently wrong.** A wrong key restores another project's cookies, a
@@ -584,26 +638,22 @@ to the project session name, applies the new role checks, and is removed in the 
 6. **Frame data is content.** It leaves no trace by design, so a support request cannot
    replay what a person saw. Accepted: audit says what happened, not what was shown.
 
-Open questions for the owner:
+## Decisions (2026-12-10)
 
-1. **Default role gate.** Editors and owners, with `Owners only` available, or owners only by
-   default? The recommendation is editors and owners, because the owner's own case is a
-   single-person project and the switch is one setting away.
-2. **Live view for API keys.** Frames to a key would let a companion app show the page, at
-   the cost of a new exfiltration path. The recommendation is no, permanently.
-3. **Shared conversations, later.** Should a shared conversation be able to watch a project
-   session read-only while one participant drives? The recommendation is not before the
-   shared conversation model has a participant-level control story.
+The owner set the outcome in his review of 0.4.0, and the orchestrator resolved the three
+choices the first draft left open. Both are recorded here so a later review does not reopen
+them by accident.
 
-## Owner direction (2026-12-10)
+### Product direction
 
-The owner set the outcome in his review of 0.4.0. These are the decisions this specification
-implements; the defaults he did not state are marked as such above.
+The owner's seven requirements. This specification implements each one.
 
 1. **Real browser.** Panel, tabs, address bar, history, resize, maximize, restore, close. No
    dialog, no hidden controls, no named session form.
 2. **Person opens it.** A `Browser` entry beside the project's navigation and a conversation
-   control, both available before any Assistant turn. A new project opens the empty state.
+   control, both available before any Assistant turn. A new project opens the empty state. The
+   panel also opens by itself when the Assistant starts using it, without taking focus from the
+   composer.
 3. **Split, then adapt.** Side panel on desktop, one-surface switch on tablet, pushed view on
    phone. Maximize fills the app area.
 4. **Visible agent.** Pointer ring, one-line captions, one button to take over, one to hand
@@ -613,6 +663,16 @@ implements; the defaults he did not state are marked as such above.
 7. **Labs stays.** `assistant-browser` remains an installation-level Labs switch, off by
    default. Stable availability is a later decision after measurement.
 
+### Choices resolved
+
+1. **Project browser access.** Editors and owners by default, with the `Owners only` switch
+   available. A project's login is team state unless an owner says otherwise.
+2. **Frames and control for API keys.** Never. A key may read status, act, manage tabs and
+   clear a session. It never receives a frame and never takes control. A future companion app
+   asks for a new decision, not a new capability value.
+3. **Shared-conversation viewing.** Later work. A shared conversation has no browser panel
+   until participants have their own control and attribution model.
+
 ## Implementation plan
 
 Each step is a separate PR. Keep the Labs feature off throughout. Phase 1 is the smallest set
@@ -620,10 +680,10 @@ that already feels like a real browser; it ships after steps 1 to 4.
 
 | PR | Scope | Risk and dependency | Acceptance proof |
 | --- | --- | --- | --- |
-| 1 | Sidecar screencast and viewer socket: `Page.startScreencast` with `maxFramesInFlight: 1`, ack credit, `sendLastFrame`, size and quality from `resize`, `Input.*` forwarding, history commands, settled still, still-frame fallback, epoch. | Foundation. A wrong ack loop stalls the session or floods memory, and an unclamped frame size melts a small VPS. | Screencast at 1280x800 and 420x320, 3 viewers with one slow link, ack loss, resize mid-scroll, 10 minute soak with a live page and an idle page, measured CPU, RSS and bandwidth on 2 vCPU. |
+| 1 | Sidecar screencast and viewer socket: `Page.startScreencast` with `maxFramesInFlight: 1`, ack credit, `sendLastFrame`, a panel-sized viewport through `Emulation.setDeviceMetricsOverride`, size and quality from a debounced `resize`, `Input.*` forwarding, history commands, settled still, still-frame fallback, epoch. | Foundation. A wrong ack loop stalls the session or floods memory, an unclamped viewport melts a small VPS, and a resize that does not bump the epoch lets a click land on a reflowed target. | Screencast at 800, 1280 and 1600 px wide, 3 viewers with one slow link, ack loss, a debounced resize that changes the viewport and bumps the epoch (`STALE_CONTROL` until a re-read), resize mid-scroll, 10 minute soak with a live page and an idle page, measured CPU, RSS and bandwidth on 2 vCPU. |
 | 2 | Project sessions: table, key scope, archive move, cascade delete, purge job, `session/clear`, audit events, channel instruction resolution. | Depends on 1 for the stream only, not for correctness. A wrong key restores the wrong project. | Two projects with two different sign-ins in one run, migration from a 0.4.0 database, project delete with an archive present, interrupted purge, key rotation, restore without the sidecar volume. |
 | 3 | Tab records: conversation and project scopes, active tab, debounced writes, caps, restore, delete with the conversation, `window.open` as a tab. | Depends on 2. Losing a strip is invisible until a person returns. | Twelve tabs restored after a restart, cap eviction, a closed conversation, a deleted project, two conversations with different strips against one session. |
-| 4 | Studio panel: split view, tabs, address, history, resize, maximize, restore, close, empty state, states table, captions and pointer, takeover, tablet and phone layouts, i18n, keyboard and screen reader. | Depends on 1 to 3. This is the phase the owner judges. | Rendered review at 1440, 1024, 768 and 390 px in both themes, keyboard only journey, screen reader pass, takeover and hand-back race, panel reopen restoring tabs, reduced motion. |
+| 4 | Studio panel: split view, tabs, address, history, resize, maximize, restore, close, auto-open, empty state, states table, pointer and captions, takeover, tablet and phone layouts, i18n, keyboard and screen reader. | Depends on 1 to 3. This is the phase the owner judges. | Rendered review at 1440, 1024, 768 and 390 px in both themes, viewport following a split resize, an auto-open that keeps the composer caret, keyboard only journey, screen reader pass, takeover and hand-back race, panel reopen restoring tabs, reduced motion. |
 | 5 | Access, limits and parity: role gate, `Owners only` setting, capabilities, queue state, OpenAPI, MCP tools, CLI commands, diagnostics, guides. | Depends on 2 and 4. A capability or a queue state that leaks frames or blocks a project is a release blocker. | Editor and viewer journey, an API key refused on the stream, queue position and cancel, MCP and CLI on the same fixtures, guide commands executed as written. |
 | 6 | Polish: second live page, tab discarding, `Actual size` on phone, IME and composition, scroll momentum, audit view, Labs opt-in, release note. | Depends on 4. | Two live pages, a discarded and restored tab, an IME composition in a search field, a published run anchored after a human submit, the release note read against the built image. |
 
