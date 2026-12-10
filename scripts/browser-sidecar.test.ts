@@ -2781,6 +2781,154 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
+    test('sends virtual key codes for paging keys and ends loading at DOMContentLoaded', async () => {
+        const fixture = await startStreamFixture()
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            client.send({
+                type: 'key',
+                phase: 'down',
+                key: 'PageDown',
+                code: 'PageDown',
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp
+                        .calls('Input.dispatchKeyEvent')
+                        .some(
+                            call => call.params.type === 'keyDown' && call.params.key === 'PageDown'
+                        ),
+                'PageDown forwarded'
+            )
+            const pageDown = fixture.fakeCdp
+                .calls('Input.dispatchKeyEvent')
+                .find(call => call.params.type === 'keyDown' && call.params.key === 'PageDown')
+            expect(pageDown?.params.windowsVirtualKeyCode).toBe(34)
+            expect(pageDown?.params.nativeVirtualKeyCode).toBe(34)
+
+            client.send({
+                type: 'key',
+                phase: 'down',
+                key: 'ArrowDown',
+                code: 'ArrowDown',
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp
+                        .calls('Input.dispatchKeyEvent')
+                        .some(
+                            call =>
+                                call.params.type === 'keyDown' && call.params.key === 'ArrowDown'
+                        ),
+                'ArrowDown forwarded'
+            )
+            const arrowDown = fixture.fakeCdp
+                .calls('Input.dispatchKeyEvent')
+                .find(call => call.params.type === 'keyDown' && call.params.key === 'ArrowDown')
+            expect(arrowDown?.params.windowsVirtualKeyCode).toBe(40)
+
+            fixture.fakeCdp.emit('Page.domContentEventFired', {})
+            await waitForCondition(
+                () => lastState(client)?.loading === false,
+                'loading cleared at DOMContentLoaded'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('derives virtual key codes from the typed character, suppresses chorded text, and submits on Enter', async () => {
+        const fixture = await startStreamFixture()
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const keyDowns = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchKeyEvent')
+                    .filter(call => call.params.type === 'keyDown')
+            const chars = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchKeyEvent')
+                    .filter(call => call.params.type === 'char')
+            const press = (message: Record<string, unknown>) =>
+                client.send({
+                    type: 'key',
+                    phase: 'down',
+                    clientId: 'tab-a',
+                    leaseToken,
+                    ...message,
+                })
+
+            // A printable key produces exactly one char event, and its
+            // virtual code comes from the character even when the
+            // physical code names a different key (layout mismatch).
+            press({ key: 'a', code: 'KeyQ', text: 'a' })
+            await waitForCondition(() => chars().length === 1, 'printable char forwarded')
+            expect(chars()[0]?.params).toMatchObject({ key: 'a', text: 'a' })
+            expect(keyDowns().at(-1)?.params.windowsVirtualKeyCode).toBe(65)
+
+            // Numpad digits keep their numpad virtual codes.
+            press({ key: '5', code: 'Numpad5' })
+            await waitForCondition(
+                () => keyDowns().some(call => call.params.code === 'Numpad5'),
+                'Numpad5 forwarded'
+            )
+            expect(keyDowns().at(-1)?.params.windowsVirtualKeyCode).toBe(101)
+
+            // A Ctrl-modified key is a shortcut: keyDown only, no char.
+            press({ key: 'a', code: 'KeyA', text: 'a', modifiers: 2 })
+            await waitForCondition(
+                () => keyDowns().filter(call => call.params.modifiers === 2).length === 1,
+                'Ctrl chord forwarded'
+            )
+            await new Promise(resolve => setTimeout(resolve, 250))
+            expect(chars()).toHaveLength(1)
+
+            // A person's Enter sends the carriage-return char Chromium
+            // needs to submit a form, with the Enter virtual code.
+            press({ key: 'Enter', code: 'Enter' })
+            await waitForCondition(
+                () => chars().some(call => call.params.text === '\r'),
+                'Enter char forwarded'
+            )
+            expect(chars().at(-1)?.params).toMatchObject({
+                key: 'Enter',
+                text: '\r',
+                windowsVirtualKeyCode: 13,
+            })
+            expect(keyDowns().at(-1)?.params.windowsVirtualKeyCode).toBe(13)
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('sends one crisp still after the screencast settles', async () => {
         const fixture = await startStreamFixture({
             ackTimeoutMs: 5_000,

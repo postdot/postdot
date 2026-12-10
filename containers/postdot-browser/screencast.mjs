@@ -132,6 +132,50 @@ function coordinate(value, label) {
 }
 
 /** Shared CDP history step used by the stream and the command surface. */
+const virtualKeyCodes = {
+    Backspace: 8,
+    Tab: 9,
+    Enter: 13,
+    NumpadEnter: 13,
+    Escape: 27,
+    Space: 32,
+    PageUp: 33,
+    PageDown: 34,
+    End: 35,
+    Home: 36,
+    ArrowLeft: 37,
+    ArrowUp: 38,
+    ArrowRight: 39,
+    ArrowDown: 40,
+    Delete: 46,
+}
+
+// Single-character keys take their virtual code from the character the
+// person produced, not from the physical `code`: on layouts that label
+// the same physical key with a different letter, Chromium acts on the
+// virtual code. Named keys (Enter, arrows, paging) have no
+// single character to derive from, so they resolve through `code` first
+// and `key` second. Numpad digits are the one carve-out: the character
+// is a digit either way, but only the code says it came from the pad.
+export function virtualKeyCodeFor(code, key) {
+    const numpadDigit = /^Numpad([0-9])$/.exec(code ?? '')?.[1]
+    if (numpadDigit !== undefined) return 96 + Number(numpadDigit)
+    if (key?.length === 1) {
+        if (key === ' ') return 32
+        const upper = key.toUpperCase()
+        if (upper >= 'A' && upper <= 'Z') return upper.charCodeAt(0)
+        if (key >= '0' && key <= '9') return key.charCodeAt(0)
+        return undefined
+    }
+    if (code && virtualKeyCodes[code] !== undefined) return virtualKeyCodes[code]
+    if (key && virtualKeyCodes[key] !== undefined) return virtualKeyCodes[key]
+    const letter = /^Key([A-Z])$/.exec(code ?? '')?.[1]
+    if (letter) return letter.charCodeAt(0)
+    const digit = /^Digit([0-9])$/.exec(code ?? '')?.[1]
+    if (digit) return digit.charCodeAt(0)
+    return undefined
+}
+
 export async function navigateHistoryDirection(cdp, direction) {
     const history = await cdp.send('Page.getNavigationHistory')
     const entries = Array.isArray(history?.entries) ? history.entries : []
@@ -681,11 +725,15 @@ export function createStreamHub(options = {}) {
                 broadcastState(session)
                 refreshSessionMetaSoon(session)
             })
-            // Heavy pages fire window load late; the real title is already
-            // readable at DOMContentLoaded, so refresh then too instead of
-            // leaving the provisional title in the tab strip.
+            // Heavy pages fire window load late (or not at all while
+            // resources pend); the real title is already readable at
+            // DOMContentLoaded, and the page can be used then, so
+            // refresh metadata and end the loading state here too instead
+            // of leaving the provisional title and spinner in the panel.
             session.cdp.on('Page.domContentEventFired', () => {
                 if (session.closed) return
+                session.loading = false
+                broadcastState(session)
                 refreshSessionMetaSoon(session)
             })
         }
@@ -807,28 +855,55 @@ export function createStreamHub(options = {}) {
         const code = message.code === undefined ? '' : boundedText(message.code, 80, 'key code')
         const modifiers =
             message.modifiers === undefined ? 0 : finiteNumber(message.modifiers, 'key modifiers')
+        // Chromium performs default actions for paging and editing keys
+        // (scrolling on PageDown, arrows, Home/End) only with a virtual key
+        // code; key/code alone reaches page listeners but never scrolls.
+        const virtualKeyCode = virtualKeyCodeFor(code, key)
+        const keyFields = {
+            key,
+            code,
+            modifiers,
+            ...(virtualKeyCode !== undefined
+                ? { windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode }
+                : {}),
+        }
         if (phase === 'up') {
             await session.cdp.send('Input.dispatchKeyEvent', {
                 type: 'keyUp',
-                key,
-                code,
-                modifiers,
+                ...keyFields,
             })
         } else {
             await session.cdp.send('Input.dispatchKeyEvent', {
                 type: 'keyDown',
-                key,
-                code,
-                modifiers,
+                ...keyFields,
             })
-            if (typeof message.text === 'string' && message.text.length === 1) {
+            // CDP modifier bits: Alt 1, Control 2, Meta 4. A chorded key
+            // is a shortcut, not typed text, so it never produces a char
+            // event a page could mistake for input.
+            const chorded = (modifiers & 7) !== 0
+            const isEnter = key === 'Enter' || code === 'Enter' || code === 'NumpadEnter'
+            if (!chorded && isEnter) {
+                // Chromium submits forms and activates buttons on the
+                // Enter char event; a bare keyDown reaches listeners but
+                // never submits. The control surface probe that predicts
+                // submission stays in server.mjs, untouched by this path.
+                await session.cdp.send('Input.dispatchKeyEvent', {
+                    type: 'char',
+                    key: 'Enter',
+                    text: '\r',
+                    code,
+                    modifiers,
+                    windowsVirtualKeyCode: 13,
+                    nativeVirtualKeyCode: 13,
+                })
+            } else if (!chorded && typeof message.text === 'string' && message.text.length === 1) {
                 await session.cdp.send('Input.dispatchKeyEvent', {
                     type: 'char',
                     key: message.text,
                     text: message.text,
                     modifiers,
                 })
-            } else if (typeof message.text === 'string' && message.text.length > 1) {
+            } else if (!chorded && typeof message.text === 'string' && message.text.length > 1) {
                 await session.cdp.send('Input.insertText', { text: message.text.slice(0, 20_000) })
             }
         }
