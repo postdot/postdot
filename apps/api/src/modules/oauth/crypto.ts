@@ -29,6 +29,7 @@ export function hashesEqual(left: string, right: string): boolean {
     return a.length === b.length && timingSafeEqual(a, b)
 }
 
+// cspell:disable-next-line
 const userCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 /** Eight unambiguous characters, displayed grouped as `XXXX-XXXX`. */
