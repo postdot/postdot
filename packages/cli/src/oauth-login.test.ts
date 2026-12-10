@@ -1,6 +1,6 @@
 // cspell:ignore EFGH
 import { expect, test } from 'bun:test'
-import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -34,7 +34,7 @@ async function isolated(run: (options: { configDir: string }) => Promise<void>) 
 
 interface StubState {
     polls: number
-    mode: 'approve-after-pending' | 'deny'
+    mode: 'approve-after-pending' | 'deny' | 'refresh-rejected'
     deviceForm: URLSearchParams | null
     refreshForm: URLSearchParams | null
     revokeForm: URLSearchParams | null
@@ -71,6 +71,12 @@ function stubFetch(state: StubState): typeof fetch {
         if (url === `${origin}/oauth/token`) {
             if (body.get('grant_type') === 'refresh_token') {
                 state.refreshForm = body
+                if (state.mode === 'refresh-rejected') {
+                    return json(400, {
+                        error: 'invalid_grant',
+                        error_description: 'Refresh token reused',
+                    })
+                }
                 return json(200, {
                     access_token: 'access-2',
                     refresh_token: 'refresh-2',
@@ -188,6 +194,66 @@ test('an expired OAuth credential refreshes once and persists the rotated pair',
             refreshToken: 'refresh-2',
             expiresAt: fixedNow + 3_600_000,
         })
+        expect(existsSync(join(options.configDir, 'oauth-refresh.lock'))).toBe(false)
+    }))
+
+test('a rejected refresh clears the credential and tells the user to log in again', () =>
+    isolated(async options => {
+        const state: StubState = {
+            polls: 0,
+            mode: 'refresh-rejected',
+            deviceForm: null,
+            refreshForm: null,
+            revokeForm: null,
+        }
+        const fixedNow = 1_800_000_000_000
+        const profile = addProfile(options, { name: 'default', origin }).profiles[0]!
+        saveOAuthCredential(options, profile, {
+            accessToken: 'access-1',
+            refreshToken: 'refresh-1',
+            expiresAt: fixedNow - 1_000,
+        })
+        let caught: unknown
+        try {
+            await refreshProfileCredentialIfExpired(options, {
+                fetchFn: stubFetch(state),
+                now: () => fixedNow,
+                sleep: instantSleep,
+            })
+        } catch (error) {
+            caught = error
+        }
+        expect(caught).toMatchObject({ code: 'oauth_refresh_rejected' })
+        expect((caught as Error).message).toContain('postdot login')
+        expect(loadStoredCredential(options, 'default')).toBeUndefined()
+        expect(existsSync(join(options.configDir, 'oauth-refresh.lock'))).toBe(false)
+    }))
+
+test('a held refresh lock skips the refresh without touching the credential', () =>
+    isolated(async options => {
+        const state: StubState = {
+            polls: 0,
+            mode: 'approve-after-pending',
+            deviceForm: null,
+            refreshForm: null,
+            revokeForm: null,
+        }
+        const fixedNow = Date.now()
+        const profile = addProfile(options, { name: 'default', origin }).profiles[0]!
+        saveOAuthCredential(options, profile, {
+            accessToken: 'access-1',
+            refreshToken: 'refresh-1',
+            expiresAt: fixedNow - 1_000,
+        })
+        writeFileSync(join(options.configDir, 'oauth-refresh.lock'), '', { mode: 0o600 })
+        const refreshed = await refreshProfileCredentialIfExpired(options, {
+            fetchFn: stubFetch(state),
+            now: () => fixedNow,
+            sleep: instantSleep,
+        })
+        expect(refreshed).toBe(false)
+        expect(state.refreshForm).toBeNull()
+        expect(loadStoredCredential(options, 'default')?.token).toBe('access-1')
     }))
 
 test('a fresh OAuth credential is left alone', () =>

@@ -1,6 +1,10 @@
 import { spawn } from 'node:child_process'
+import { closeSync, openSync, statSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
 
 import {
+    clearCredential,
+    configurationDirectory,
     loadStoredCredential,
     normalizeOrigin,
     resolveConnection,
@@ -322,11 +326,20 @@ export async function refreshAccessToken(
         response.status >= 300 ||
         response.body === null
     ) {
-        const description =
-            typeof response?.body?.error_description === 'string'
-                ? response.body.error_description
-                : 'Refreshing the sign-in failed. Run login again.'
-        throw new CliError(description, 'oauth_refresh_failed', 3)
+        // A server response means explicit rejection (clear the credential);
+        // no response means a network problem (keep it for the next attempt).
+        if (response !== null && response.status >= 400) {
+            const description =
+                typeof response.body?.error_description === 'string'
+                    ? response.body.error_description
+                    : 'The server rejected the saved sign-in.'
+            throw new CliError(description, 'oauth_refresh_rejected', 3)
+        }
+        throw new CliError(
+            'Refreshing the sign-in failed. Run login again.',
+            'oauth_refresh_failed',
+            3
+        )
     }
     return tokenSetFrom(response.body, refreshToken, (dependencies.now ?? Date.now)())
 }
@@ -362,9 +375,45 @@ const refreshSkewMs = 60_000
  * near expiry. API key credentials and environment tokens never change here.
  * Called from the program pre-action hook for ordinary commands.
  */
+const refreshLockName = 'oauth-refresh.lock'
+const refreshLockStaleMs = 30_000
+
+function tryAcquireRefreshLock(directory: string, nowMs: number): number | null {
+    const path = join(directory, refreshLockName)
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            return openSync(path, 'wx', 0o600)
+        } catch {
+            try {
+                if (nowMs - statSync(path).mtimeMs > refreshLockStaleMs) {
+                    unlinkSync(path)
+                    continue
+                }
+            } catch {
+                return null
+            }
+            return null
+        }
+    }
+    return null
+}
+
+function releaseRefreshLock(directory: string, fd: number): void {
+    try {
+        closeSync(fd)
+    } catch {
+        // The lock file removal below still runs.
+    }
+    try {
+        unlinkSync(join(directory, refreshLockName))
+    } catch {
+        // Already gone.
+    }
+}
+
 export async function refreshProfileCredentialIfExpired(
     options: ConfigurationOptions & { readonly timeoutMs?: number },
-    dependencies: Pick<DeviceLoginDependencies, 'fetchFn' | 'now'> = {}
+    dependencies: Pick<DeviceLoginDependencies, 'fetchFn' | 'now' | 'sleep'> = {}
 ): Promise<boolean> {
     let settings: ReturnType<typeof resolveConnection>
     try {
@@ -373,21 +422,65 @@ export async function refreshProfileCredentialIfExpired(
         return false
     }
     if (settings.credentialSource !== 'profile' || settings.profile === undefined) return false
-    const credential = loadStoredCredential(options, settings.profile)
+    const profileName = settings.profile
+    const now = dependencies.now ?? Date.now
+    const sleep =
+        dependencies.sleep ??
+        ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)))
+    const isStale = (expiresAt: number | undefined) =>
+        expiresAt !== undefined && expiresAt <= now() + refreshSkewMs
+
+    const initial = loadStoredCredential(options, profileName)
     if (
-        credential === undefined ||
-        credential.refreshToken === undefined ||
-        credential.expiresAt === undefined
+        initial === undefined ||
+        initial.refreshToken === undefined ||
+        !isStale(initial.expiresAt)
     ) {
         return false
     }
-    const now = dependencies.now ?? Date.now
-    if (credential.expiresAt > now() + refreshSkewMs) return false
-    const tokens = await refreshAccessToken(settings.origin, credential.refreshToken, {
-        fetchFn: dependencies.fetchFn,
-        timeoutMs: options.timeoutMs,
-        now,
-    })
-    saveOAuthCredential(options, { name: settings.profile, origin: settings.origin }, tokens)
-    return true
+
+    // One refresher at a time: parallel CLI processes racing the rotation
+    // would look like refresh-token reuse and revoke the grant.
+    const directory = configurationDirectory(options)
+    const lockFd = tryAcquireRefreshLock(directory, now())
+    if (lockFd === null) {
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+            const current = loadStoredCredential(options, profileName)
+            if (current !== undefined && !isStale(current.expiresAt)) return false
+            await sleep(250)
+        }
+        return false
+    }
+    try {
+        const credential = loadStoredCredential(options, profileName)
+        if (
+            credential === undefined ||
+            credential.refreshToken === undefined ||
+            !isStale(credential.expiresAt)
+        ) {
+            return false
+        }
+        let tokens: OAuthTokenSet
+        try {
+            tokens = await refreshAccessToken(settings.origin, credential.refreshToken, {
+                fetchFn: dependencies.fetchFn,
+                timeoutMs: options.timeoutMs,
+                now,
+            })
+        } catch (error) {
+            if (error instanceof CliError && error.code === 'oauth_refresh_rejected') {
+                clearCredential(options)
+                throw new CliError(
+                    'Your saved sign-in was rejected by the server and removed. Run postdot login to sign in again.',
+                    'oauth_refresh_rejected',
+                    3
+                )
+            }
+            throw error
+        }
+        saveOAuthCredential(options, { name: profileName, origin: settings.origin }, tokens)
+        return true
+    } finally {
+        releaseRefreshLock(directory, lockFd)
+    }
 }
