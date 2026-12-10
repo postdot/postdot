@@ -227,6 +227,26 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     await page.goto(`/dashboard/projects/${project.id}/settings`)
     const section = page.getByRole('region', { name: en.identity_image, exact: true })
     const changeImage = section.getByRole('button', { name: en.identity_change_image, exact: true })
+    // Activate menu items by keyboard. A pointer click must first catch the item stable
+    // (the popup animates in and the positioner re-measures), and on a loaded runner the
+    // menu can close before that happens, leaving the click waiting on a detached item
+    // until the test timeout (CI run 48542301807 attempt 1). Arrow keys move focus inside
+    // the open menu regardless of animation, and reopen it if it closed in between.
+    const activateMenuItem = async (name: string) => {
+        const item = page.getByRole('menuitem', { name, exact: true })
+        await expect(item).toBeVisible()
+        for (let attempt = 0; attempt < 6; attempt++) {
+            await page.keyboard.press('ArrowDown')
+            if (
+                await item
+                    .evaluate(element => element === document.activeElement)
+                    .catch(() => false)
+            )
+                break
+        }
+        await expect(item).toBeFocused()
+        await page.keyboard.press('Enter')
+    }
     const save = page
         .locator('[data-unsaved-changes-bar]')
         .getByRole('button', { name: en.common_save, exact: true })
@@ -247,7 +267,7 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     })
     await section.getByLabel(en.identity_website, { exact: true }).fill(website)
     await changeImage.click()
-    await page.getByRole('menuitem', { name: en.identity_use_icon, exact: true }).click()
+    await activateMenuItem(en.identity_use_icon)
     await expect(
         section.getByText(en.identity_icon_host_selected.replace('{host}', '127.0.0.1'), {
             exact: true,
@@ -263,12 +283,12 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     await page.unroute(`**/api/projects/${project.id}/image/favicon`)
 
     await changeImage.click()
-    await page.getByRole('menuitem', { name: en.identity_use_default, exact: true }).click()
+    await activateMenuItem(en.identity_use_default)
     await save.click()
     await expect(save).toHaveCount(0)
     await section.getByLabel(en.identity_website, { exact: true }).fill(`${website}/missing`)
     await changeImage.click()
-    await page.getByRole('menuitem', { name: en.identity_use_icon, exact: true }).click()
+    await activateMenuItem(en.identity_use_icon)
     // The receiver serves no icon here; both the page and /favicon.ico return 404.
     await save.click()
     await expect(section.getByRole('alert')).toHaveText(en.identity_error_icon)
