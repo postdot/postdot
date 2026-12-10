@@ -2943,49 +2943,71 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(base + '/overview')
     await mode(page).click()
-    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeHidden()
+    const scopeToggle = (scopeName: string) => en.shared_scope_toggle.replace('{scope}', scopeName)
+    const scopeDialog = () => page.getByRole('dialog', { name: en.shared_scope_label })
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
+    ).toBeHidden()
 
     const enabled = observeLabs(page, true)
     await setLabs(true)
     await enabled
-    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeVisible()
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
+    ).toBeVisible()
+    await expect(region(page).getByText(en.shared_private_stays_private)).toBeHidden()
     await page.goto(base + '/channels?assistantChannel=' + encodeURIComponent(channel.id))
-    await expect(region(page).getByRole('combobox', { name: en.shared_scope_channel })).toHaveValue(
-        channel.id
-    )
-    await expect(region(page).getByText(en.shared_audience_channel)).toBeVisible()
+    const channelPill = region(page).getByRole('button', { name: scopeToggle(channel.name) })
+    await expect(channelPill).toBeVisible()
+    await expect(region(page).getByText(en.shared_audience_channel)).toBeHidden()
+    await channelPill.click()
+    const deepLinkScope = scopeDialog()
+    await expect(
+        deepLinkScope.getByRole('radio', { name: en.shared_scope_channel, exact: true })
+    ).toBeChecked()
+    await expect(deepLinkScope.getByText(en.shared_audience_channel)).toBeVisible()
+    await deepLinkScope.getByRole('button', { name: en.common_cancel, exact: true }).click()
+
     await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
     await region(page)
-        .getByRole('button', {
-            name: en.shared_scope_toggle.replace('{scope}', en.shared_scope_private),
-        })
+        .getByRole('button', { name: scopeToggle(en.shared_scope_private) })
         .click()
-    await expect(region(page).getByRole('radio', { name: en.shared_scope_private })).toBeChecked()
-    await expect(region(page).getByText(en.shared_audience_private)).toBeVisible()
-    await region(page)
+    const scope = scopeDialog()
+    await expect(
+        scope.getByRole('radio', { name: en.shared_scope_private, exact: true })
+    ).toBeChecked()
+    await expect(scope.getByText(en.shared_audience_private)).toBeVisible()
+    await scope
         .getByRole('radio', { name: en.shared_scope_cross_project, exact: true })
         .press('Space')
-    await expect(region(page).getByText(en.shared_audience_history)).toBeVisible()
-    await region(page).getByRole('checkbox', { name: archive.name }).check()
+    await expect(scope.getByText(en.shared_audience_history)).toBeVisible()
+    await scope.getByRole('checkbox', { name: archive.name }).click()
+    await expect(scope.getByRole('checkbox', { name: archive.name })).toBeChecked()
+    await scope.getByRole('button', { name: en.shared_start_shared, exact: true }).click()
 
     const title = 'Plan the anniversary newsletter'
     await send(page, title)
     await expect(region(page).getByText('Done.', { exact: true })).toBeVisible()
-    const actions = page.getByRole('button', {
-        name: en.assistant_history_actions.replace('{title}', title),
-    })
-    await actions.click()
-    await page.getByRole('menuitem', { name: en.shared_change_scope }).click()
-    const scope = page.getByRole('dialog', { name: en.shared_change_scope })
-    await scope.getByRole('radio', { name: en.shared_scope_channel, exact: true }).press('Space')
-    await scope.getByRole('combobox', { name: en.shared_scope_project }).selectOption(projectId)
-    await scope.getByRole('combobox', { name: en.shared_scope_channel }).selectOption(channel.id)
+    const severalProjects = en.shared_scope_count.replace('{count}', '2')
     await expect(
-        scope.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+        region(page).getByRole('button', { name: scopeToggle(severalProjects) })
     ).toBeVisible()
-    await expect(scope.getByText(en.shared_audience_intersection)).toBeVisible()
-    await scope.getByRole('button', { name: en.common_save }).click()
-    await expect(region(page).getByText(channel.name, { exact: true })).toBeVisible()
+    await region(page)
+        .getByRole('button', { name: scopeToggle(severalProjects) })
+        .click()
+    const narrowing = scopeDialog()
+    await narrowing
+        .getByRole('radio', { name: en.shared_scope_channel, exact: true })
+        .press('Space')
+    await narrowing.getByRole('radio', { name: channel.name, exact: true }).click()
+    await expect(
+        narrowing.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+    ).toBeVisible()
+    await expect(narrowing.getByText(en.shared_audience_intersection)).toBeVisible()
+    await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(channel.name) })
+    ).toBeVisible()
 
     await participant.goto(base + '/overview')
     await region(page).getByRole('textbox', { name: en.shared_message }).fill('Please review, ')

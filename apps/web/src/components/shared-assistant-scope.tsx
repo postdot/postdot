@@ -1,12 +1,16 @@
 import { sharedAssistantMaxProjects } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { cn } from '@postdot/ui/lib/utils'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { FolderIcon } from '@solar-icons/react/linear/folder'
 import { HashtagIcon } from '@solar-icons/react/linear/hashtag'
 import { LayersIcon } from '@solar-icons/react/linear/layers'
 import { LockIcon } from '@solar-icons/react/linear/lock'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { projectResourceQueries } from '@/lib/project-resources'
@@ -19,6 +23,8 @@ const scopes = {
     channel: { label: m.shared_scope_channel, Icon: HashtagIcon },
     cross_project: { label: m.shared_scope_cross_project, Icon: LayersIcon },
 }
+type ScopeKind = keyof typeof scopes
+const scopeKinds = Object.keys(scopes) as ScopeKind[]
 
 export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
     const { projects } = useDashboardGlobal()
@@ -77,192 +83,504 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
     )
 }
 
-export function SharedScopePicker({
+function scopesEqual(left: SharedScope, right: SharedScope) {
+    if (left.kind !== right.kind) return false
+    if (left.kind === 'private') return true
+    if (left.kind === 'cross_project')
+        return (
+            right.kind === 'cross_project' &&
+            left.projectIds.length === right.projectIds.length &&
+            left.projectIds.every(id => right.projectIds.includes(id))
+        )
+    if (left.kind === 'project')
+        return right.kind === 'project' && left.projectId === right.projectId
+    return (
+        right.kind === 'channel' &&
+        left.projectId === right.projectId &&
+        left.channelId === right.channelId
+    )
+}
+
+export type SharedScopePillMode = 'draft' | 'existing-private' | 'existing-shared'
+
+/**
+ * The conversation scope as one more composer dimension, chosen like the model: a quiet pill
+ * in the composer toolbar opening a popover. The popover stages a scope, shows who could read
+ * it in a short hint, and applies only on Done, Save or the new-conversation action.
+ */
+export function SharedScopePill({
     scope,
-    onChange,
     projectId,
-    compact = false,
+    mode,
+    disabled = false,
+    busy = false,
+    onApply,
 }: {
     readonly scope: SharedScope
-    readonly onChange: (scope: SharedScope) => void
     readonly projectId: string | null
-    readonly compact?: boolean
+    readonly mode: SharedScopePillMode
+    readonly disabled?: boolean
+    readonly busy?: boolean
+    readonly onApply: (scope: SharedScope) => void
 }) {
     const { projects } = useDashboardGlobal()
-    const project =
-        scope.kind === 'channel' || scope.kind === 'project'
-            ? scope.projectId
-            : (projects.find(candidate => candidate.id === projectId)?.id ?? projects[0]?.id ?? '')
-    const { data } = useQuery({
-        ...projectResourceQueries.channels(project),
-        enabled: scope.kind === 'channel' && project !== '',
+    const fallbackProjectId = useMemo(
+        () =>
+            projectId !== null && projects.some(project => project.id === projectId)
+                ? projectId
+                : (projects[0]?.id ?? ''),
+        [projectId, projects]
+    )
+    const scopeChannelQuery = useQuery({
+        ...projectResourceQueries.channels(scope.kind === 'channel' ? scope.projectId : ''),
+        enabled: scope.kind === 'channel',
     })
-    const channels = data?.channels.filter(channel => channel.state === 'active') ?? []
-    const id = useId()
-    const [expanded, setExpanded] = useState(!compact || scope.kind !== 'private')
-    const descriptions = {
+    const [open, setOpen] = useState(false)
+    const [staged, setStaged] = useState<SharedScope>(scope)
+    const [search, setSearch] = useState('')
+    const listboxId = useId()
+    const optionRefs = useRef(new Map<ScopeKind, HTMLButtonElement>())
+
+    const stagedProjectId =
+        staged.kind === 'project' || staged.kind === 'channel'
+            ? staged.projectId
+            : staged.kind === 'cross_project'
+              ? (staged.projectIds[0] ?? '')
+              : fallbackProjectId
+    const stagedChannelsQuery = useQuery({
+        ...projectResourceQueries.channels(stagedProjectId),
+        enabled: open && staged.kind === 'channel' && stagedProjectId !== '',
+    })
+    const stagedChannels = useMemo(
+        () =>
+            (stagedChannelsQuery.data?.channels ?? []).filter(
+                channel => channel.state === 'active'
+            ),
+        [stagedChannelsQuery.data]
+    )
+
+    const projectName = (id: string) => projects.find(project => project.id === id)?.name
+    const scopeChannelName =
+        scope.kind === 'channel'
+            ? scopeChannelQuery.data?.channels.find(channel => channel.id === scope.channelId)?.name
+            : undefined
+    const triggerText =
+        scope.kind === 'private'
+            ? scopes.private.label()
+            : scope.kind === 'project'
+              ? (projectName(scope.projectId) ?? scopes.project.label())
+              : scope.kind === 'channel'
+                ? (scopeChannelName ?? scopes.channel.label())
+                : m.shared_scope_count({ count: scope.projectIds.length })
+    const TriggerIcon = scopes[scope.kind].Icon
+
+    const query = search.trim().toLowerCase()
+    const matches = (name: string) => query === '' || name.toLowerCase().includes(query)
+    const visibleProjects = projects.filter(project => matches(project.name))
+    const visibleChannels = stagedChannels.filter(channel => matches(channel.name))
+
+    const kindDisabled = (kind: ScopeKind) =>
+        kind === 'cross_project'
+            ? projects.length < 2
+            : kind === 'private'
+              ? false
+              : projects.length === 0
+
+    function chooseKind(kind: ScopeKind) {
+        const stagedProject =
+            staged.kind === 'project' || staged.kind === 'channel' ? staged.projectId : ''
+        const baseProject = stagedProject || fallbackProjectId
+        switch (kind) {
+            case 'private':
+                setStaged({ kind: 'private' })
+                return
+            case 'project':
+                setStaged({ kind: 'project', projectId: baseProject })
+                return
+            case 'channel':
+                setStaged({
+                    kind: 'channel',
+                    projectId: baseProject,
+                    channelId:
+                        staged.kind === 'channel' && staged.projectId === baseProject
+                            ? staged.channelId
+                            : '',
+                })
+                return
+            case 'cross_project':
+                setStaged({
+                    kind: 'cross_project',
+                    projectIds:
+                        staged.kind === 'cross_project'
+                            ? staged.projectIds
+                            : baseProject
+                              ? [baseProject]
+                              : [],
+                })
+                return
+        }
+    }
+
+    function handleKindKeyDown(event: KeyboardEvent<HTMLButtonElement>, kind: ScopeKind) {
+        const enabledKinds = scopeKinds.filter(candidate => !kindDisabled(candidate))
+        const index = enabledKinds.indexOf(kind)
+        let next: ScopeKind | undefined
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = enabledKinds[index + 1]
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
+            next = enabledKinds[index - 1]
+        else if (event.key === 'Home') next = enabledKinds[0]
+        else if (event.key === 'End') next = enabledKinds[enabledKinds.length - 1]
+        if (next === undefined) return
+        event.preventDefault()
+        chooseKind(next)
+        optionRefs.current.get(next)?.focus()
+    }
+
+    function chooseProject(id: string) {
+        if (staged.kind === 'project') setStaged({ kind: 'project', projectId: id })
+        else if (staged.kind === 'channel')
+            setStaged({
+                kind: 'channel',
+                projectId: id,
+                channelId: staged.projectId === id ? staged.channelId : '',
+            })
+    }
+
+    function toggleProject(id: string) {
+        if (staged.kind !== 'cross_project') return
+        const selected = staged.projectIds.includes(id)
+        if (!selected && staged.projectIds.length >= sharedAssistantMaxProjects) return
+        setStaged({
+            kind: 'cross_project',
+            projectIds: selected
+                ? staged.projectIds.filter(candidate => candidate !== id)
+                : [...staged.projectIds, id],
+        })
+    }
+
+    const equal = scopesEqual(staged, scope)
+    const descriptions: Record<ScopeKind, () => string> = {
         private: m.shared_audience_private,
         project: m.shared_audience_project,
         channel: m.shared_audience_channel,
         cross_project: m.shared_audience_cross,
     }
+    const hints: string[] = []
+    if (mode === 'existing-private' && staged.kind !== 'private') {
+        hints.push(m.shared_private_stays_private())
+    } else {
+        hints.push(descriptions[staged.kind]())
+    }
+    if (mode === 'draft' && staged.kind !== 'private') hints.push(m.shared_audience_history())
+    if (mode === 'existing-shared' && !equal) {
+        hints.push(m.shared_audience_intersection())
+        const leftBehind = scopeProjects(scope).filter(
+            project => !scopeProjects(staged).includes(project)
+        )
+        if (leftBehind.length > 0)
+            hints.push(
+                m.shared_left_behind({
+                    projects: leftBehind
+                        .map(project => projectName(project) ?? m.shared_project_unavailable())
+                        .join(', '),
+                })
+            )
+    }
 
-    const currentLabel =
-        scope.kind === 'cross_project'
-            ? m.shared_scope_count({ count: scope.projectIds.length })
-            : scopes[scope.kind].label()
-    const CurrentIcon = scopes[scope.kind].Icon
+    const applyLabel = equal
+        ? m.common_done()
+        : mode === 'existing-shared'
+          ? m.common_save()
+          : staged.kind === 'private'
+            ? m.common_done()
+            : m.shared_start_shared()
+    const applyDisabled =
+        busy || disabled || !scopeReady(staged) || (mode === 'existing-shared' && equal)
+
+    function stagedDetail(kind: ScopeKind) {
+        if (staged.kind !== kind) return undefined
+        if (kind === 'project' && staged.kind === 'project') return projectName(staged.projectId)
+        if (kind === 'channel' && staged.kind === 'channel')
+            return (
+                stagedChannels.find(channel => channel.id === staged.channelId)?.name ??
+                projectName(staged.projectId)
+            )
+        if (kind === 'cross_project' && staged.kind === 'cross_project')
+            return m.shared_scope_count({ count: staged.projectIds.length })
+        return undefined
+    }
+
+    const rowClass =
+        'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
+
     return (
-        <div className="grid gap-2 text-sm">
-            {compact ? (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit"
-                    aria-label={m.shared_scope_toggle({ scope: currentLabel })}
-                    aria-expanded={expanded}
-                    aria-controls={id}
-                    onClick={() => setExpanded(!expanded)}>
-                    <CurrentIcon aria-hidden="true" />
-                    {currentLabel}
-                </Button>
-            ) : null}
-            {compact && !expanded ? (
-                <p className="text-muted-foreground">{descriptions[scope.kind]()}</p>
-            ) : null}
-            <div id={id} hidden={!expanded} className="space-y-2">
-                <fieldset className="flex flex-wrap gap-1">
-                    <legend className="sr-only">{m.shared_scope_label()}</legend>
-                    {(Object.keys(scopes) as (keyof typeof scopes)[]).map(kind => {
+        <Popover
+            open={open}
+            onOpenChange={next => {
+                if (next) {
+                    setStaged(scope)
+                    setSearch('')
+                }
+                setOpen(next)
+            }}>
+            <PopoverTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={disabled || busy}
+                        data-assistant-scope-trigger="true"
+                        aria-label={m.shared_scope_toggle({ scope: triggerText })}
+                        className="h-8 max-w-36 gap-1.5 rounded-full px-2 text-xs font-medium text-foreground hover:bg-surface-hover aria-expanded:bg-surface-hover sm:max-w-48 dark:hover:bg-surface-hover"
+                    />
+                }>
+                <TriggerIcon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 truncate">{triggerText}</span>
+                <AltArrowDownIcon
+                    aria-hidden="true"
+                    className="size-3 shrink-0 text-muted-foreground/75"
+                />
+            </PopoverTrigger>
+            <PopoverContent
+                side="top"
+                align="start"
+                padded={false}
+                aria-label={m.shared_scope_label()}
+                className="flex max-h-[min(30rem,calc(100dvh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[12px]">
+                <div
+                    role="radiogroup"
+                    aria-label={m.shared_scope_label()}
+                    className="shrink-0 p-1.5">
+                    {scopeKinds.map(kind => {
                         const { Icon, label } = scopes[kind]
+                        const checked = staged.kind === kind
+                        const detail = stagedDetail(kind)
                         return (
-                            <label
+                            <button
                                 key={kind}
-                                className="flex cursor-pointer items-center gap-1.5 rounded-md bg-surface-inset px-2 py-1.5 has-checked:bg-accent has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2">
-                                <input
-                                    type="radio"
-                                    name={id}
-                                    className="sr-only"
-                                    checked={scope.kind === kind}
-                                    disabled={
-                                        kind === 'cross_project'
-                                            ? projects.length < 2
-                                            : kind !== 'private' && !project
-                                    }
-                                    onChange={() => {
-                                        switch (kind) {
-                                            case 'private':
-                                                onChange({ kind })
-                                                break
-                                            case 'project':
-                                                onChange({ kind, projectId: project })
-                                                break
-                                            case 'channel':
-                                                onChange({
-                                                    kind,
-                                                    projectId: project,
-                                                    channelId: '',
-                                                })
-                                                break
-                                            case 'cross_project':
-                                                onChange({
-                                                    kind,
-                                                    projectIds: project ? [project] : [],
-                                                })
-                                                break
-                                        }
-                                    }}
+                                ref={element => {
+                                    if (element) optionRefs.current.set(kind, element)
+                                    else optionRefs.current.delete(kind)
+                                }}
+                                type="button"
+                                role="radio"
+                                aria-checked={checked}
+                                tabIndex={checked ? 0 : -1}
+                                disabled={kindDisabled(kind)}
+                                className={rowClass}
+                                onClick={() => chooseKind(kind)}
+                                onKeyDown={event => handleKindKeyDown(event, kind)}>
+                                <Icon
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-muted-foreground"
                                 />
-                                <Icon aria-hidden="true" className="size-4" />
-                                {label()}
-                            </label>
+                                <span className="min-w-0 flex-1 truncate">{label()}</span>
+                                {detail ? (
+                                    <span
+                                        aria-hidden="true"
+                                        className="min-w-0 max-w-32 truncate text-xs text-muted-foreground">
+                                        <bdi>{detail}</bdi>
+                                    </span>
+                                ) : null}
+                                {checked ? (
+                                    <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
+                                ) : null}
+                            </button>
                         )
                     })}
-                </fieldset>
-                {scope.kind === 'project' || scope.kind === 'channel' ? (
-                    <div className="flex flex-wrap gap-2">
-                        <select
-                            aria-label={m.shared_scope_project()}
-                            value={project}
-                            className="max-w-full rounded-md bg-surface-inset p-2"
-                            onChange={event =>
-                                onChange(
-                                    scope.kind === 'project'
-                                        ? { kind: 'project', projectId: event.target.value }
-                                        : {
-                                              kind: 'channel',
-                                              projectId: event.target.value,
-                                              channelId: '',
-                                          }
-                                )
-                            }>
-                            {projects.map(entry => (
-                                <option key={entry.id} value={entry.id}>
-                                    {entry.name}
-                                </option>
-                            ))}
-                        </select>
-                        {scope.kind === 'channel' ? (
-                            <select
-                                aria-label={m.shared_scope_channel()}
-                                value={scope.channelId}
-                                className="max-w-full rounded-md bg-surface-inset p-2"
-                                onChange={event =>
-                                    onChange({ ...scope, channelId: event.target.value })
-                                }>
-                                <option value="">{m.shared_pick_channel()}</option>
-                                {channels.map(entry => (
-                                    <option key={entry.id} value={entry.id}>
-                                        {entry.name}
-                                    </option>
-                                ))}
-                            </select>
+                </div>
+                {staged.kind !== 'private' ? (
+                    <div className="flex min-h-0 flex-col border-t border-border">
+                        <div className="flex shrink-0 items-center gap-2 px-2.5 py-2">
+                            <MagnifierIcon
+                                aria-hidden="true"
+                                className="size-4 shrink-0 text-muted-foreground"
+                            />
+                            <input
+                                type="search"
+                                aria-label={m.shared_search_projects()}
+                                placeholder={m.shared_search_projects()}
+                                value={search}
+                                onChange={event => setSearch(event.target.value)}
+                                className="h-6 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                            />
+                        </div>
+                        <div id={listboxId} className="min-h-0 overflow-y-auto px-1.5 pb-1.5">
+                            {staged.kind === 'cross_project' ? (
+                                <div
+                                    role="group"
+                                    aria-label={m.shared_scope_cross_project()}
+                                    className="space-y-0.5">
+                                    {visibleProjects.map(project => {
+                                        const checked = staged.projectIds.includes(project.id)
+                                        const atCap =
+                                            staged.projectIds.length >=
+                                                sharedAssistantMaxProjects && !checked
+                                        return (
+                                            <button
+                                                key={project.id}
+                                                type="button"
+                                                role="checkbox"
+                                                aria-checked={checked}
+                                                disabled={atCap}
+                                                className={rowClass}
+                                                onClick={() => toggleProject(project.id)}>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'flex size-4 shrink-0 items-center justify-center rounded-[4px] border',
+                                                        checked
+                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            : 'border-border bg-transparent'
+                                                    )}>
+                                                    {checked ? (
+                                                        <CheckIcon className="size-3" />
+                                                    ) : null}
+                                                </span>
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    <bdi>{project.name}</bdi>
+                                                </span>
+                                            </button>
+                                        )
+                                    })}
+                                    {visibleProjects.length === 0 ? (
+                                        <p className="px-2.5 py-1.5 text-sm text-muted-foreground">
+                                            {m.shared_search_no_projects()}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            ) : (
+                                <>
+                                    <div
+                                        role="radiogroup"
+                                        aria-label={m.shared_scope_project()}
+                                        className="space-y-0.5">
+                                        {visibleProjects.map(project => {
+                                            const checked = stagedProjectId === project.id
+                                            return (
+                                                <button
+                                                    key={project.id}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={checked}
+                                                    className={rowClass}
+                                                    onClick={() => chooseProject(project.id)}>
+                                                    <FolderIcon
+                                                        aria-hidden="true"
+                                                        className="size-4 shrink-0 text-muted-foreground"
+                                                    />
+                                                    <span className="min-w-0 flex-1 truncate">
+                                                        <bdi>{project.name}</bdi>
+                                                    </span>
+                                                    {checked ? (
+                                                        <CheckIcon
+                                                            aria-hidden="true"
+                                                            className="size-4 shrink-0"
+                                                        />
+                                                    ) : null}
+                                                </button>
+                                            )
+                                        })}
+                                        {visibleProjects.length === 0 ? (
+                                            <p className="px-2.5 py-1.5 text-sm text-muted-foreground">
+                                                {m.shared_search_no_projects()}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    {staged.kind === 'channel' ? (
+                                        <div
+                                            role="radiogroup"
+                                            aria-label={m.shared_scope_channel()}
+                                            className="mt-1 space-y-0.5 border-t border-border pt-1.5">
+                                            {stagedChannelsQuery.isPending &&
+                                            stagedProjectId !== '' ? (
+                                                <p
+                                                    role="status"
+                                                    className="px-2.5 py-1.5 text-sm text-muted-foreground">
+                                                    {m.common_loading()}
+                                                </p>
+                                            ) : null}
+                                            {visibleChannels.map(channel => {
+                                                const checked = staged.channelId === channel.id
+                                                return (
+                                                    <button
+                                                        key={channel.id}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={checked}
+                                                        className={rowClass}
+                                                        onClick={() =>
+                                                            setStaged({
+                                                                kind: 'channel',
+                                                                projectId: stagedProjectId,
+                                                                channelId: channel.id,
+                                                            })
+                                                        }>
+                                                        <HashtagIcon
+                                                            aria-hidden="true"
+                                                            className="size-4 shrink-0 text-muted-foreground"
+                                                        />
+                                                        <span className="min-w-0 flex-1 truncate">
+                                                            <bdi>{channel.name}</bdi>
+                                                        </span>
+                                                        {checked ? (
+                                                            <CheckIcon
+                                                                aria-hidden="true"
+                                                                className="size-4 shrink-0"
+                                                            />
+                                                        ) : null}
+                                                    </button>
+                                                )
+                                            })}
+                                            {!stagedChannelsQuery.isPending &&
+                                            visibleChannels.length === 0 ? (
+                                                <p className="px-2.5 py-1.5 text-sm text-muted-foreground">
+                                                    {m.shared_search_no_channels()}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
+                                </>
+                            )}
+                        </div>
+                        {staged.kind === 'cross_project' ? (
+                            <p className="shrink-0 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+                                {m.shared_project_cap({
+                                    count: staged.projectIds.length,
+                                    max: sharedAssistantMaxProjects,
+                                })}
+                            </p>
                         ) : null}
                     </div>
                 ) : null}
-                {scope.kind === 'cross_project' ? (
-                    <fieldset className="flex max-h-36 flex-wrap gap-x-3 gap-y-2 overflow-auto">
-                        <legend className="sr-only">{m.shared_scope_cross_project()}</legend>
-                        {projects.map(entry => (
-                            <label
-                                key={entry.id}
-                                className="flex min-w-0 items-center gap-1.5 has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                                <input
-                                    type="checkbox"
-                                    checked={scope.projectIds.includes(entry.id)}
-                                    disabled={
-                                        scope.projectIds.length >= sharedAssistantMaxProjects &&
-                                        !scope.projectIds.includes(entry.id)
-                                    }
-                                    onChange={event =>
-                                        onChange({
-                                            ...scope,
-                                            projectIds: event.target.checked
-                                                ? [...scope.projectIds, entry.id]
-                                                : scope.projectIds.filter(id => id !== entry.id),
-                                        })
-                                    }
-                                />
-                                <span className="break-all">{entry.name}</span>
-                            </label>
-                        ))}
-                    </fieldset>
-                ) : null}
-                {scope.kind === 'cross_project' ? (
-                    <p className="text-muted-foreground">
-                        {m.shared_project_cap({
-                            count: scope.projectIds.length,
-                            max: sharedAssistantMaxProjects,
-                        })}
-                    </p>
-                ) : null}
-                <p className="text-muted-foreground">{descriptions[scope.kind]()}</p>
-                {scope.kind !== 'private' ? (
-                    <p className="text-muted-foreground">{m.shared_audience_history()}</p>
-                ) : null}
-            </div>
-        </div>
+                <div className="shrink-0 space-y-1 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+                    {hints.map((hint, index) => (
+                        <p key={index}>{hint}</p>
+                    ))}
+                </div>
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-3 py-2">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => setOpen(false)}>
+                        {m.common_cancel()}
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        disabled={applyDisabled}
+                        onClick={() => {
+                            if (!equal) onApply(staged)
+                            setOpen(false)
+                        }}>
+                        {applyLabel}
+                    </Button>
+                </div>
+            </PopoverContent>
+        </Popover>
     )
 }
 
