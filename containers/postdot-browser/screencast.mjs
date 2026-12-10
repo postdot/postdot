@@ -303,21 +303,78 @@ export function createStreamHub(options = {}) {
         if (session.socket) sendText(session.socket, sessionState(session))
     }
 
-    // Navigation events push the new address immediately, from the event
-    // url itself, instead of waiting for a command or the periodic touch
-    // to refresh metadata. Title and history depth follow right behind
-    // through the usual best-effort meta refresh.
+    // Navigation events push the new address, from the event url itself,
+    // instead of waiting for a command or the periodic touch to refresh
+    // metadata. A chatty SPA can fire dozens of within-document events in
+    // one burst, so pushes coalesce: a 150 ms debounce collapses the
+    // burst, repeats of the last pushed url+loading pair are dropped,
+    // and the flush awaits the metadata read so the first pushed state
+    // already carries the new history depth instead of flickering
+    // Back/Forward availability a beat later.
+    const NAV_DEBOUNCE_MS = 150
+
+    function isBlankAddress(rawUrl) {
+        return rawUrl === '' || rawUrl === 'about:blank' || rawUrl.startsWith('data:')
+    }
+
     function pushNavigationState(session, rawUrl) {
-        setSessionUrl(session, rawUrl)
+        if (session.closed) return
+        // Blank and data: documents keep the last known address. A fresh
+        // tab's about:blank commit must not blank the bar, and a data:
+        // document has no address worth showing. Navigating there through
+        // a command still shows it, via the command-driven refresh.
+        if (!isBlankAddress(rawUrl)) setSessionUrl(session, rawUrl)
+        session.navPending = { key: `${session.pageUrl}|${session.loading}` }
+        if (session.navTimer) clearTimeout(session.navTimer)
+        session.navTimer = setTimeout(() => {
+            session.navTimer = null
+            void flushNavigationState(session)
+        }, NAV_DEBOUNCE_MS)
+        session.navTimer.unref?.()
+    }
+
+    async function flushNavigationState(session) {
+        if (session.closed || !session.navPending) return
+        const { key } = session.navPending
+        session.navPending = null
+        if (key === session.lastPushedNavKey) return
+        // The metadata refresh would broadcast on its own change; hold
+        // that back so the flush below is the one state the client sees.
+        session.suppressMetaBroadcast = true
+        try {
+            await refreshSessionMeta(session).catch(() => {})
+        } finally {
+            session.suppressMetaBroadcast = false
+        }
+        if (session.closed) return
+        session.lastPushedNavKey = `${session.pageUrl}|${session.loading}`
         session.lastEpoch = control.describe(session.id, {}).epoch
         if (session.socket) sendText(session.socket, sessionState(session))
-        refreshSessionMetaSoon(session)
     }
 
     // History depth and the page title ride along with the next state. Both
     // are best effort CDP reads; a failure keeps the last known values.
+    // One refresh runs at a time per session: callers arriving mid-flight
+    // queue a single follow-up instead of stacking parallel CDP reads.
     async function refreshSessionMeta(session) {
-        if (session.closed || !session.cdp) return
+        if (session.closed || !session.cdp) return false
+        if (session.metaRefreshInFlight) {
+            session.metaRefreshQueued = true
+            return false
+        }
+        session.metaRefreshInFlight = true
+        try {
+            return await refreshSessionMetaInner(session)
+        } finally {
+            session.metaRefreshInFlight = false
+            if (session.metaRefreshQueued && !session.closed) {
+                session.metaRefreshQueued = false
+                void refreshSessionMeta(session).catch(() => {})
+            }
+        }
+    }
+
+    async function refreshSessionMetaInner(session) {
         let changed = false
         try {
             const history = await session.cdp.send('Page.getNavigationHistory')
@@ -378,7 +435,8 @@ export function createStreamHub(options = {}) {
                 }
             }
         } catch {}
-        if (changed && !session.closed) broadcastState(session)
+        if (changed && !session.closed && !session.suppressMetaBroadcast) broadcastState(session)
+        return changed
     }
 
     function refreshSessionMetaSoon(session) {
@@ -646,6 +704,9 @@ export function createStreamHub(options = {}) {
         session.resizeTimer = null
         session.pendingResize = null
         clearWheel(session)
+        if (session.navTimer) clearTimeout(session.navTimer)
+        session.navTimer = null
+        session.navPending = null
         // A torn-down session must not leave a lease or epoch behind for
         // the next attach on the same profile.
         control.delete(session.id)
@@ -715,6 +776,11 @@ export function createStreamHub(options = {}) {
             pageOrigin: 'about:blank',
             pageSecurity: 'other',
             mainFrameId: null,
+            navTimer: null,
+            navPending: null,
+            lastPushedNavKey: '',
+            metaRefreshInFlight: false,
+            metaRefreshQueued: false,
             pageTitle: '',
             loading: false,
             canBack: false,
@@ -744,6 +810,15 @@ export function createStreamHub(options = {}) {
                     // enabled the Page domain; without this the handlers
                     // below never run on a real page.
                     await session.cdp.send('Page.enable')
+                    // The root frame id from the frame tree is the
+                    // authority for within-document changes; inferring
+                    // it later from frameNavigated events (or the page url)
+                    // misses frames that never re-commit.
+                    try {
+                        const tree = await session.cdp.send('Page.getFrameTree')
+                        const rootId = tree?.frameTree?.frame?.id
+                        if (typeof rootId === 'string') session.mainFrameId = rootId
+                    } catch {}
                 },
                 { ownerId, mutates: false, checkpoint: false }
             )
