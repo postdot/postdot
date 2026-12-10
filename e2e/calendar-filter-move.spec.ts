@@ -213,21 +213,45 @@ test('keeps three posts scheduled within one hour readable in week and day views
         await expect(moreButton).toBeVisible()
         await expect(moreButton).toContainText('+2')
 
-        const slotBox = await slot.boundingBox()
-        const firstEventBox = await firstEvent.boundingBox()
-        const moreBox = await moreButton.boundingBox()
-        const nextEventBox = await nextSlot
-            .locator('[data-slot="event-calendar-event"]')
-            .boundingBox()
-        expect(slotBox).not.toBeNull()
-        expect(firstEventBox).not.toBeNull()
-        expect(moreBox).not.toBeNull()
-        expect(nextEventBox).not.toBeNull()
+        // Capture every box in one evaluation: the checklist above the calendar
+        // loads lazily and can shift the page between separate measurements.
+        const boxes = await page.evaluate(
+            ({ day, slotTime, nextSlotTime }) => {
+                const rect = (selector: string) => {
+                    const element = document.querySelector(selector)
+                    if (element === null) return null
+                    const { x, y, width, height } = element.getBoundingClientRect()
+                    return { x, y, width, height }
+                }
+                const slotSelector = `[data-slot="event-calendar-time-slot"][data-day="${day}"]`
+                return {
+                    slot: rect(`${slotSelector}[data-time="${slotTime}"]`),
+                    firstEvent: rect(
+                        `${slotSelector}[data-time="${slotTime}"] [data-slot="event-calendar-event"]`
+                    ),
+                    more: rect(
+                        `${slotSelector}[data-time="${slotTime}"] [data-slot="event-calendar-more"]`
+                    ),
+                    nextEvent: rect(
+                        `${slotSelector}[data-time="${nextSlotTime}"] [data-slot="event-calendar-event"]`
+                    ),
+                }
+            },
+            { day: dateKey, slotTime: '10:00', nextSlotTime: '11:00' }
+        )
+        expect(boxes.slot).not.toBeNull()
+        expect(boxes.firstEvent).not.toBeNull()
+        expect(boxes.more).not.toBeNull()
+        expect(boxes.nextEvent).not.toBeNull()
         // First event and "+2" trigger do not overlap each other and stay inside the 10:00 cell.
-        expect(firstEventBox!.y + firstEventBox!.height).toBeLessThanOrEqual(moreBox!.y + 1)
-        expect(moreBox!.y + moreBox!.height).toBeLessThanOrEqual(slotBox!.y + slotBox!.height + 1)
+        expect(boxes.firstEvent!.y + boxes.firstEvent!.height).toBeLessThanOrEqual(
+            boxes.more!.y + 1
+        )
+        expect(boxes.more!.y + boxes.more!.height).toBeLessThanOrEqual(
+            boxes.slot!.y + boxes.slot!.height + 1
+        )
         // Nothing from 10:00 overlaps the 11:00 entry.
-        expect(moreBox!.y + moreBox!.height).toBeLessThanOrEqual(nextEventBox!.y + 1)
+        expect(boxes.more!.y + boxes.more!.height).toBeLessThanOrEqual(boxes.nextEvent!.y + 1)
 
         // Opening the "+2" popover lists all three posts cleanly with their channel marks.
         await moreButton.click()
