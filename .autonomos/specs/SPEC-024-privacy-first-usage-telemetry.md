@@ -32,34 +32,56 @@ One JSON object per week (`schemaVersion: 1`):
   retry of the same pulse can be deduplicated. There is no installation identifier.
 - `versionFamily`: the major and minor release family (for example `0.5`), never the
   full build or revision.
-- `os` (`linux`, `darwin`, `windows`, `other`), `arch` (`arm64`, `x64`, `other`),
-  `databaseKind` (`sqlite`, `postgres`), `deploymentKind` (`docker`, `other`).
-- `features`: booleans for email, single sign-on and the assistant being configured.
-- `labs`: one boolean per registered Labs feature, keyed by its stable id.
+- `os` (`linux`, `darwin`, `windows`, `other`), `databaseKind` (`sqlite`,
+  `postgres`), `deploymentKind` (`docker`, `other`).
+- `features`: booleans for email, single sign-on (`sso`) and the assistant being
+  configured. Each is a coarse product boolean most installations share, so it
+  says something about release families without singling an installation out.
+- `labsEnabled`: a bucketed count of enabled Labs features. Which features are
+  on stays on the installation.
 - `counts`: coarse buckets for projects, members, publications in the last seven
-  days, and channels per platform. Buckets are `0`, `1-5`, `6-20`, `21-100`, `100+`.
-  Channel platforms come from the active channel version execution kind: a built-in
-  contract id, `manual`, or `custom`.
+  days, and `platformKinds`, a bucketed count of distinct platform kinds in use.
+  Buckets are `0`, `1-5`, `6-20`, `21-100`, `100+`. Platform kinds come from the
+  active channel version execution kind: a shipped built-in contract id,
+  `manual`, `custom`, or `other` for a built-in id this release does not know.
+  Which platforms an installation uses is never sent.
 
 No other field is permitted. In particular: no names, no email addresses, no URLs, no
 host names, no identifiers of people, projects, channels or installations, no content,
 no IP address in the body, and no free-text field of any kind. The schema is enforced
 in code (`validateUsagePulse` in `@postdot/core`) and by the reference ingest.
 
+Even bucketed, one week's field combination could still narrow down which
+installation sent it, especially for rare combinations. The pulse stays coarse
+on purpose: buckets instead of counts, kinds instead of platforms, and no
+architecture, because the maintainers need release-family signals, not a census
+of individual installations.
+
 ### When it sends
 
 - The sender runs in the API process through the same leader-started runtime pattern
   as media reconciliation. It checks hourly and sends at most once per seven days,
   recording the last successful send in the database.
-- Sending requires all of: the setting enabled, an endpoint configured, and no
-  environment opt-out. If the endpoint is unset, nothing is sent and no failure is
-  recorded. This is the state of every build until the owner sets the constant.
+- Sending requires all of: the setting enabled, an endpoint configured, the
+  disclosure notice shown to an administrator in the current endpoint cycle
+  (see Disclosure), and no environment opt-out. If the endpoint is unset,
+  nothing is sent and no failure is recorded. This is the state of every build
+  until the owner sets the constant.
 - The endpoint is a build-time constant in
   `apps/api/src/modules/usage-telemetry/endpoint.ts`, empty by default. The
   environment variable `POSTDOT_TELEMETRY_ENDPOINT` overrides it for testing a
-  self-hosted ingest. An empty override disables sending.
-- Turning the setting off takes effect at once, with no restart, and cancels any
-  pending send. A pulse already delivered cannot be recalled.
+  self-hosted ingest. An empty override disables sending. A set endpoint must
+  use https and carry no credentials (plain http to a loopback address is
+  allowed for local testing); anything else fails closed at startup with a
+  warning and sends nothing.
+- The first send waits a random delay inside the first week, so installations
+  do not pulse in lockstep. After a failed send the sender backs off 1 h, then
+  6 h, then 24 h. The pending `nonce` and `week` persist with the attempt and
+  are reused until a send is acknowledged, so a retry deduplicates at the
+  ingest instead of double-counting.
+- Turning the setting off takes effect at once, with no restart, and stops any
+  send that has not started. A pulse already on its way may still arrive, and
+  a pulse already delivered cannot be recalled.
 
 ### Control
 
@@ -87,11 +109,20 @@ never carries error data.
 
 - A calm one-time notice shows to installation administrators in Studio until one of
   them dismisses it. Dismissal is stored once per installation, so the notice does
-  not return for other administrators. It links to the settings panel.
-- The settings panel shows **What is sent**: the exact JSON of the next pulse,
-  rebuilt on each load, plus the endpoint state (configured or not, never the
-  address of a private ingest is needed here because the build constant is public)
-  and the date of the last successful send.
+  not return for other administrators. It links to the settings panel. The first
+  showing records `notice_shown_at`, and nothing sends before it. The notice is
+  keyed to the first release where an endpoint is configured: if an older notice
+  was dismissed while no endpoint existed, the first sending release shows it
+  again (and gates sending again) until an administrator sees it in that cycle.
+- The settings panel shows **What is sent**: a plain-language list of the next
+  pulse beside its exact JSON, rebuilt on each load, plus the endpoint state
+  (configured or not, never the address of a private ingest is needed here
+  because the build constant is public), the date of the last successful send,
+  and the outcome of the last attempt when it failed. The preview shows the
+  `nonce` as a literal placeholder, since a real nonce is generated at send
+  time. Showing the exact JSON is a deliberate, owner-approved exception to
+  ADR-103's no-JSON rule for Studio: disclosure of the exact bytes sent is the
+  point of this panel, and everything around the JSON stays in plain words.
 - A documentation page under self-hosting operations explains the pulse, the
   controls, and the ingest contract. The public privacy statement gains a short
   section stating the same facts as a draft for the owner to finalize before any
@@ -108,9 +139,13 @@ It is not deployed by this change and no release points at it.
   forwarded headers into storage or logs, and the deployment notes require the
   reverse proxy to keep them out of access logs for this route.
 - Deduplicates by `nonce` within a rolling window, then stores only weekly
-  aggregates: week, version family, os, arch, database kind, deployment kind, and
+  aggregates: week, version family, os, database kind, deployment kind, and
   bucket counts. Raw pulses are kept at most 14 days, then only weekly totals
   remain, for at most 12 months. Small cells are suppressed in any public report.
+  Counts are unauthenticated and best-effort: anyone can submit a forged pulse,
+  so totals are a rough signal, never a billing record. Reports sit behind a
+  token or the reverse proxy, and pulses outside a small window around the
+  current week are rejected.
 - The receiver still sees the source IP at the transport layer for the connection.
   That is a property of HTTP, stated in the privacy draft, not a field Postdot sends.
 
@@ -124,9 +159,14 @@ It is not deployed by this change and no release points at it.
   override, and unset endpoint each block sending. No send happens when the endpoint
   is unset even with the switch on.
 - Weekly scheduling: a pulse is due only seven days after the last successful send,
-  and a successful send records its time so the next pulse waits.
+  and a successful send records its time so the next pulse waits. The first send
+  waits a random delay inside the first week; failures back off 1 h, 6 h, then
+  24 h, reusing the pending nonce and week until acknowledged.
 - Notice: dismissing the notice persists once per installation and the settings
-  read reports it dismissed afterwards.
+  read reports it dismissed afterwards. Nothing sends before the notice is shown
+  in the current endpoint cycle, and a configured endpoint starts a new cycle.
+- Store: concurrent writers update one column at a time, so a send racing an
+  opt-out never reverts the switch.
 - Surfaces: API routes require an installation administrator, the MCP save tool
   requires `confirm: true`, and the CLI save validates its flag.
 
