@@ -45,6 +45,34 @@ async function run(args: string[], handler: (request: Request) => Response) {
     return received
 }
 
+test('browser tabs reads the saved project strip without writing', async () => {
+    const received = await run(['browser', 'tabs', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            activeOrdinal: 2,
+            tabs: [
+                {
+                    ordinal: 1,
+                    url: 'https://blog.example/draft',
+                    title: 'Draft',
+                    lastActiveAt: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+                {
+                    ordinal: 2,
+                    url: 'https://mail.example/inbox',
+                    title: '',
+                    lastActiveAt: 2,
+                    createdAt: 2,
+                    updatedAt: 2,
+                },
+            ],
+        })
+    )
+    expect(received).toEqual([{ route: 'GET /api/projects/proj-1/browser/tabs', body: null }])
+})
+
 test('browser sign-out sends confirm:true to the named project session clear route', async () => {
     const received = await run(
         ['browser', 'sign-out', '--project', 'proj-1', '--session', 'my-blog', '--confirm'],
