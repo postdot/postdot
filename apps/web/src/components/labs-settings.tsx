@@ -103,6 +103,9 @@ const browserAccessChoices = [
 ]
 
 function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
+    // A response without the setting (an older API, a partial mock) reads as
+    // the decided default instead of crashing the whole section.
+    const currentBrowserAccess = data.browserAccess?.access ?? 'editors'
     const client = useQueryClient()
     const router = useRouter()
     const [pendingId, setPendingId] = useState<string | null>(null)
@@ -123,7 +126,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     }
 
     async function chooseBrowserAccess(access: 'editors' | 'owners') {
-        if (pendingId !== null || access === data.browserAccess.access) return
+        if (pendingId !== null || access === currentBrowserAccess) return
         setPendingId('browser-access')
         setError(null)
         setNotice(null)
@@ -158,7 +161,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                     className="flex gap-1 rounded-[10px] bg-surface-inset p-1"
                     role="radiogroup">
                     {browserAccessChoices.map(choice => {
-                        const checked = data.browserAccess.access === choice.access
+                        const checked = currentBrowserAccess === choice.access
                         return (
                             <button
                                 key={choice.access}
