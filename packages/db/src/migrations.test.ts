@@ -69,6 +69,8 @@ describe('database migrations', () => {
                     'installation_error_reporting',
                     'assistant_channel_instructions',
                     'assistant_due_runs',
+                    'project_browser_sessions',
+                    'browser_archive_purges',
                     'assistant_browser_profiles',
                     'assistant_shared_search_messages',
                     'assistant_shared_mentions',
@@ -296,6 +298,56 @@ describe('database migrations', () => {
             await database.sql.transaction(async () => {
                 await expect(runMigrations(database)).rejects.toThrow('their own transaction')
             })
+        })
+    })
+
+    it('upgrades a 0.4.0 database by queueing legacy browser archives for purge, never attaching them to a project', async () => {
+        await withDatabase(async database => {
+            const migrations = loadPortableMigrations()
+            const release = migrations.findIndex(migration => migration.name === 'api_key_usage')
+            expect(release).toBeGreaterThan(0)
+            await runPortableMigrations(database, migrations.slice(0, release + 1))
+            database.$client.run(
+                `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                 values ('person', 'Person', 'person@postdot.test', 1, 100, 100)`
+            )
+            database.$client.run(
+                `insert into assistant_browser_profiles (
+                    user_id, profile_name, archive_id, encryption_version, encryption_key_id,
+                    nonce, ciphertext, created_at, updated_at
+                 ) values ('person', 'my-blog', 'archive-1', 1, 'v1', x'01', x'02', 100, 100)`
+            )
+
+            await runPortableMigrations(database, migrations.slice(release + 1))
+
+            // The legacy table stays for one release (rolling upgrade and
+            // rollback), emptied; it is dropped next release.
+            expect(tables(database)).toContain('assistant_browser_profiles')
+            expect(
+                database.$client.query('select count(*) as n from assistant_browser_profiles').get()
+            ).toEqual({ n: 0 })
+            expect(tables(database)).toContain('project_browser_sessions')
+            expect(
+                database.$client
+                    .query(
+                        `select archive_id as "archiveId", project_id as "projectId",
+                                actor_user_id as "actorUserId", name, cause, attempts
+                         from browser_archive_purges`
+                    )
+                    .all()
+            ).toEqual([
+                {
+                    archiveId: 'archive-1',
+                    projectId: null,
+                    actorUserId: null,
+                    name: 'my-blog',
+                    cause: 'profile_migration',
+                    attempts: 0,
+                },
+            ])
+            expect(
+                database.$client.query('select count(*) as n from project_browser_sessions').get()
+            ).toEqual({ n: 0 })
         })
     })
 })

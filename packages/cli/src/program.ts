@@ -4,6 +4,7 @@ import manifest from '../../../integrations/cli/package.json'
 import { registerAdminCommands } from './admin-commands'
 import { registerAssistantConversationCommands } from './assistant-conversation-commands'
 import { registerAssistantMemoryCommands } from './assistant-memory-commands'
+import { registerBrowserCommands } from './browser-commands'
 import { registerChannelOperations } from './channel-operations'
 import { registerCompletionCommands } from './completion'
 import { registerConfigurationCommands } from './configuration-commands'
@@ -52,6 +53,7 @@ export function createProgram({
     registerConfigurationCommands(program)
     registerAdminCommands(program)
     registerAssistantMemoryCommands(program)
+    registerBrowserCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
     registerDoctorCommands(program)

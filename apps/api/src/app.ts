@@ -72,6 +72,7 @@ import {
     type UserAvatarStore,
     type WebhookStore,
 } from '@postdot/db'
+import type { ProjectBrowserSessionsStore } from '@postdot/db'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -116,6 +117,7 @@ import type { ApiKeyFirstUse } from './modules/access/user-api-key-authenticatio
 import { createAccountRoutes } from './modules/account/routes'
 import { assistantKeyCapabilities } from './modules/assistant/assistant-tools'
 import type { AssistantBrowser } from './modules/assistant/browser'
+import type { BrowserArchivePurger } from './modules/assistant/browser-purge'
 import {
     createBrowserReadiness,
     type BrowserReadiness,
@@ -215,6 +217,9 @@ export interface PostdotAppOptions {
     /** The agent endpoint (ADR-096); enabled unless a deployment turns it off. */
     readonly mcp?: { readonly enabled: boolean }
     readonly browserService?: { readonly origin: string; readonly token: string }
+    /** Project browser sessions (SPEC-022 PR 2); absent in minimal test apps. */
+    readonly browserSessions?: ProjectBrowserSessionsStore
+    readonly browserPurger?: BrowserArchivePurger
     /** The Studio assistant (ADR-104). */
     readonly assistant?: {
         readonly settings: AssistantSettingsService
@@ -343,6 +348,8 @@ export interface PostdotAppOptions {
 }
 
 function createDomainApp({
+    browserSessions,
+    browserPurger,
     browserReadiness,
     trustedProxies,
     auth,
@@ -737,6 +744,8 @@ function createDomainApp({
                         now: manualStoreOptions?.now,
                     }),
                 browserReadiness,
+                ...(browserSessions === undefined ? {} : { browserSessions }),
+                ...(browserPurger === undefined ? {} : { browserPurger }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -825,6 +834,8 @@ export type PostdotApp = ReturnType<typeof createDomainApp>
 
 export function createApp({
     browserService,
+    browserSessions,
+    browserPurger,
     trustedProxies,
     auth,
     database,
@@ -1063,6 +1074,8 @@ export function createApp({
         }
     }
     const app = createDomainApp({
+        ...(browserSessions === undefined ? {} : { browserSessions }),
+        ...(browserPurger === undefined ? {} : { browserPurger }),
         trustedProxies,
         auth,
         database,
@@ -1192,9 +1205,9 @@ export function createApp({
                 initializeAccess: async userId => {
                     await assistantCredentials?.ensure(userId)
                 },
-                onStudioSubmit: async (userId, profile, pageUrl) => {
+                onStudioSubmit: async (userId, projectId, profile, pageUrl) => {
                     const runtime = leadership?.current() ?? localAssistant
-                    await runtime?.recordStudioSubmit(userId, profile, pageUrl)
+                    await runtime?.recordStudioSubmit(userId, projectId, profile, pageUrl)
                 },
                 ...(assistant?.browser === undefined ? {} : { browser: assistant.browser }),
             })

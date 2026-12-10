@@ -683,10 +683,15 @@ export {
     type InstallationErrorReportingStore,
 } from './installation-error-reporting-store'
 export {
-    createAssistantBrowserProfilesStore,
-    type AssistantBrowserProfileKey,
-    type AssistantBrowserProfilesStore,
-} from './assistant-browser-profiles-store'
+    createProjectBrowserSessionsStore,
+    maxNamedBrowserSessionsPerProject,
+    ProjectBrowserSessionLimitError,
+    type BrowserArchivePurgeCause,
+    type PendingBrowserArchivePurge,
+    type ProjectBrowserSessionKey,
+    type ProjectBrowserSessionSummary,
+    type ProjectBrowserSessionsStore,
+} from './project-browser-sessions-store'
 export {
     createAssistantDueStore,
     type AssistantBrowserUploadAuditInput,

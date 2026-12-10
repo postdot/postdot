@@ -6,12 +6,19 @@ import { join } from 'node:path'
 
 import type { PostdotAuth } from '@postdot/auth'
 import {
-    createAssistantBrowserProfilesStore,
+    createAccessStore,
+    createManualStore,
+    createProjectBrowserSessionsStore,
     createAssistantConversationStore,
     createInstallationLabsSettingsStore,
     createSecretCipher,
 } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import {
+    closeTestDatabase,
+    openTestDatabase,
+    seedTestWorkspace,
+    seedWorkspaceMember,
+} from '@postdot/db/testing'
 
 import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
 import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
@@ -89,43 +96,79 @@ describe('assistant browser takeover routes and conversation locks', () => {
             const labs = createInstallationLabsSettingsStore(database)
             await labs.write([{ id: 'assistant-browser', enabled: true }])
             const userId = 'takeover-user-1'
+            const viewerId = 'takeover-viewer-1'
             await database.sql
                 .statement(
                     'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, 100, 100)'
                 )
                 .run(userId, 'Owner', 'takeover@postdot.test')
+            await database.sql
+                .statement(
+                    'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, 100, 100)'
+                )
+                .run(viewerId, 'Viewer', 'takeover-viewer@postdot.test')
+            const workspaceId = await seedTestWorkspace(database)
+            for (const memberId of [userId, viewerId]) {
+                await database.sql
+                    .statement(
+                        `insert into instance_memberships
+                         (id, user_id, role, state, created_at, updated_at)
+                         values (?1, ?2, 'member', 'enabled', 100, 100)`
+                    )
+                    .run(`instance-membership:${memberId}`, memberId)
+                await seedWorkspaceMember(database, workspaceId, memberId)
+            }
+            const { project } = await createManualStore(database).createProject({
+                workspaceId,
+                name: 'Blog',
+                subjectId: userId,
+                displayName: 'Owner',
+            })
+            const access = createAccessStore(database)
+            await access.ensureProjectOwnerMembership({ projectId: project.id, userId })
+            await access.grantProjectUserAccess({
+                projectId: project.id,
+                userId: viewerId,
+                role: 'viewer',
+            })
 
             const auth = {
                 api: {
-                    getSession: async () => ({
-                        user: {
-                            id: userId,
-                            name: 'Owner',
-                            email: 'takeover@postdot.test',
-                        },
-                        session: { id: 'session-1', userId },
-                    }),
+                    getSession: async ({ headers }: { headers: Headers }) => {
+                        const person = headers.get('cookie')?.includes('session=viewer')
+                            ? {
+                                  id: viewerId,
+                                  name: 'Viewer',
+                                  email: 'takeover-viewer@postdot.test',
+                              }
+                            : { id: userId, name: 'Owner', email: 'takeover@postdot.test' }
+                        return {
+                            user: person,
+                            session: { id: `session-${person.id}`, userId: person.id },
+                        }
+                    },
                 },
             } as unknown as PostdotAuth
 
-            const profilesStore = createAssistantBrowserProfilesStore(
+            const profilesStore = createProjectBrowserSessionsStore(
                 database,
                 createSecretCipher({
                     keyId: 'v1',
                     key: encryptionKey,
-                    domain: 'postdot.assistant-browser-profile',
+                    domain: 'postdot.project-browser-session',
                 })
             )
             const browser = createAssistantBrowser({
                 origin: sidecar.origin,
                 token: browserToken,
-                profiles: profilesStore,
+                sessions: profilesStore,
             })
             const app = createAssistantBrowserRoutes({
                 auth,
                 browser,
                 enabled: () => true,
                 labsSettings: labs,
+                access,
                 origins: [baseURL],
                 requiresTwoFactorSetup: async () => false,
                 initializeAccess: async () => {},
@@ -140,7 +183,11 @@ describe('assistant browser takeover routes and conversation locks', () => {
                             'content-type': 'application/json',
                             origin: baseURL,
                         },
-                        body: JSON.stringify({ profile: 'default', ...body }),
+                        body: JSON.stringify({
+                            profile: 'default',
+                            projectId: project.id,
+                            ...body,
+                        }),
                     })
                 )
 
@@ -174,6 +221,42 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 leaseToken: takeBody.leaseToken,
             })
             expect(beatA.status).toBe(200)
+
+            // A viewer of this project and a member of no project both get
+            // the hidden 404 from the shim: neither may drive its browser.
+            const viewerCall = (body: Record<string, unknown>) =>
+                app.handle(
+                    new Request(`${baseURL}/api/assistant/browser`, {
+                        method: 'POST',
+                        headers: {
+                            cookie: 'session=viewer',
+                            'content-type': 'application/json',
+                            origin: baseURL,
+                        },
+                        body: JSON.stringify({
+                            profile: 'default',
+                            projectId: project.id,
+                            ...body,
+                        }),
+                    })
+                )
+            expect((await viewerCall({ action: 'screenshot' })).status).toBe(404)
+            const foreignCall = await app.handle(
+                new Request(`${baseURL}/api/assistant/browser`, {
+                    method: 'POST',
+                    headers: {
+                        cookie: 'session=test',
+                        'content-type': 'application/json',
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        profile: 'default',
+                        projectId: 'no-such-project',
+                        action: 'screenshot',
+                    }),
+                })
+            )
+            expect(foreignCall.status).toBe(404)
 
             // Abandoning Tab A expires the lease into paused state, then explicit resume clears it.
             clock += 600_000
@@ -285,19 +368,25 @@ describe('assistant browser takeover routes and conversation locks', () => {
                      values ('u-lock', 'Owner', 'owner@postdot.test', 1, 100, 100)`
                 )
                 .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'u-lock',
+                displayName: 'Owner',
+            })
 
-            const profilesStore = createAssistantBrowserProfilesStore(
+            const profilesStore = createProjectBrowserSessionsStore(
                 database,
                 createSecretCipher({
                     keyId: 'v1',
                     key: encryptionKey,
-                    domain: 'postdot.assistant-browser-profile',
+                    domain: 'postdot.project-browser-session',
                 })
             )
             const browser = createAssistantBrowser({
                 origin: sidecar.origin,
                 token: browserToken,
-                profiles: profilesStore,
+                sessions: profilesStore,
             })
             const runtime = createAssistantRuntime({
                 settings: {
@@ -330,9 +419,15 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 browser,
                 browserEnabled: async () => true,
                 async dispatch(request) {
-                    if (new URL(request.url).pathname === '/api/projects') {
+                    const pathname = new URL(request.url).pathname
+                    if (pathname === '/api/projects') {
                         return Response.json({
-                            projects: [{ id: 'p1', name: 'Editorial', timeZone: 'UTC' }],
+                            projects: [{ id: project.id, name: 'Editorial', timeZone: 'UTC' }],
+                        })
+                    }
+                    if (pathname === `/api/projects/${project.id}`) {
+                        return Response.json({
+                            project: { id: project.id, name: 'Editorial', timeZone: 'UTC' },
                         })
                     }
                     return new Response(null, { status: 404 })
@@ -344,11 +439,11 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 const convB = await runtime.create('u-lock')
 
                 // Start conversation A using the shared profile and pause while it holds the lock.
-                await runtime.send('u-lock', convA.id, 'Run first')
+                await runtime.send('u-lock', convA.id, 'Run first', project.id)
                 await firstOpenStarted.promise
 
                 // Conversation B tries to use the same profile -> blocked with clear busy message.
-                await runtime.send('u-lock', convB.id, 'Run second busy')
+                await runtime.send('u-lock', convB.id, 'Run second busy', project.id)
                 expect(await busyToolResult.promise).toContain(
                     'The browser is busy in another conversation.'
                 )
@@ -358,7 +453,7 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 await runtime.stop('u-lock', convA.id)
 
                 // Conversation B can now use the shared profile cleanly.
-                await runtime.send('u-lock', convB.id, 'Run second after')
+                await runtime.send('u-lock', convB.id, 'Run second after', project.id)
                 expect(await secondSuccessResult.promise).toContain('blog.example/second-after')
             } finally {
                 await runtime.close()

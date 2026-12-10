@@ -822,6 +822,12 @@ export function createBrowserServer({
                 return
             }
 
+            if (actor === 'studio' && action === 'archiveStatus') {
+                if (!response.writableEnded)
+                    response.end(JSON.stringify({ exists: await profiles.exists(id) }))
+                return
+            }
+
             if (actor === 'studio' && action === 'delete') {
                 control.delete(id)
                 await profiles.delete(id)

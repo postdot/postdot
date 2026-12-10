@@ -547,6 +547,17 @@ export const duePublicationSchema = Type.Intersect([
         postTitle: Type.Union([Type.String(), Type.Null()]),
         channelName: Type.String(),
         targetContent: Type.Record(Type.String(), Type.Unknown()),
+        dueReason: Type.Union([
+            Type.Literal('submit_uncertain'),
+            Type.Literal('run_interrupted'),
+            Type.Literal('attempts_exhausted'),
+            Type.Literal('start_failed'),
+            Type.Literal('not_published'),
+            Type.Literal('stopped'),
+            Type.Literal('upgrade_uncertain'),
+            Type.Literal('browser_signed_out'),
+            Type.Null(),
+        ]),
     }),
 ])
 

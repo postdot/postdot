@@ -43,13 +43,14 @@ import {
 import { computeStreamGeometry } from '../containers/postdot-browser/screencast.mjs'
 import { createBrowserServer, resolveBindHost } from '../containers/postdot-browser/server.mjs'
 import {
-    createAssistantBrowserProfilesStore,
+    createManualStore,
+    createProjectBrowserSessionsStore,
     createSecretCipher,
     initializeStoredSecretKey,
     resolveStoredSecretKey,
     rotateStoredSecrets,
 } from '../packages/db/src/index'
-import { closeTestDatabase, openTestDatabase } from '../packages/db/src/testing'
+import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../packages/db/src/testing'
 
 const closers: (() => Promise<void>)[] = []
 
@@ -917,6 +918,13 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
                  values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
             )
             .run()
+        const { project } = await createManualStore(database).createProject({
+            workspaceId: await seedTestWorkspace(database),
+            name: 'Blog',
+            subjectId: 'user-1',
+            displayName: 'User',
+        })
+        const projectId = project.id
 
         const oldKey = new Uint8Array(32).fill(11)
         const newKey = new Uint8Array(32).fill(22)
@@ -987,26 +995,26 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         const server = createBrowserServer({ secret, profiles: trackedProfiles })
         const port = await listen(server)
 
-        const beforeStore = createAssistantBrowserProfilesStore(
+        const beforeStore = createProjectBrowserSessionsStore(
             database,
             createSecretCipher({
                 keyId: 'v1',
                 key: oldKey,
-                domain: 'postdot.assistant-browser-profile',
+                domain: 'postdot.project-browser-session',
             })
         )
         const browser = createAssistantBrowser({
             origin: `http://127.0.0.1:${port}`,
             token: secret,
-            profiles: beforeStore,
+            sessions: beforeStore,
         })
 
         // Abort a queued API command: API reports 504 and sidecar drops it without executing.
-        const first = browser('user-1', 'my-blog', 'studio', 'screenshot')
+        const first = browser(projectId, 'my-blog', 'studio', 'screenshot')
         await firstStarted.promise
         const abortController = new AbortController()
         const aborted = browser(
-            'user-1',
+            projectId,
             'my-blog',
             'assistant',
             'open',
@@ -1024,7 +1032,7 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         expect(executedActions).toEqual(['screenshot'])
 
         // Save a streaming .aes archive with the v1-wrapped profile key, then rotate to v2.
-        const beforeKey = await beforeStore.read('user-1', 'my-blog')
+        const beforeKey = await beforeStore.read(projectId, 'my-blog')
         expect(beforeKey).not.toBeNull()
         await writeFile(join(sourceDir, 'cookies.txt'), 'session=rotated-ok')
         const archivePath = join(profilesDir, `${beforeKey!.archiveId}.aes`)
@@ -1052,14 +1060,14 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
             initialKeyId: 'v2',
             keys: new Map<string, Uint8Array>([['v2', newKey]]),
         })
-        const afterStore = createAssistantBrowserProfilesStore(
+        const afterStore = createProjectBrowserSessionsStore(
             database,
             createSecretCipher({
                 ...rotatedKeys,
-                domain: 'postdot.assistant-browser-profile',
+                domain: 'postdot.project-browser-session',
             })
         )
-        const afterKey = await afterStore.read('user-1', 'my-blog')
+        const afterKey = await afterStore.read(projectId, 'my-blog')
         expect(afterKey).toMatchObject({
             archiveId: beforeKey!.archiveId,
             profileKey: beforeKey!.profileKey,
@@ -1075,16 +1083,31 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         ).toBe(true)
         expect(await readFile(join(restoreDir, 'cookies.txt'), 'utf8')).toBe('session=rotated-ok')
 
-        // Delete removes both DB key and archive file.
+        // The browser command refuses to delete; sign-out destroys the key
+        // row and the purge deletes the archive file by id.
         const afterBrowser = createAssistantBrowser({
             origin: `http://127.0.0.1:${port}`,
             token: secret,
-            profiles: afterStore,
+            sessions: afterStore,
         })
-        expect(await afterBrowser('user-1', 'my-blog', 'studio', 'delete')).toEqual({
-            deleted: true,
+        await expect(afterBrowser(projectId, 'my-blog', 'studio', 'delete')).rejects.toMatchObject({
+            code: 'BROWSER_DELETE_UNSUPPORTED',
         })
-        expect(await afterStore.read('user-1', 'my-blog')).toBeNull()
+        const removed = await afterStore.deleteAndEnqueuePurge(projectId, 'my-blog', 'sign_out')
+        expect(removed?.archiveId).toBe(afterKey!.archiveId)
+        expect(await afterStore.read(projectId, 'my-blog')).toBeNull()
+        const purgeResponse = await fetch(`http://127.0.0.1:${port}/command`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                actor: 'studio',
+                action: 'delete',
+                id: removed!.archiveId,
+                profileKey: '0'.repeat(64),
+                ownerId: 'a'.repeat(64),
+            }),
+        })
+        expect(purgeResponse.ok).toBe(true)
         await expect(stat(archivePath)).rejects.toThrow()
     })
 })

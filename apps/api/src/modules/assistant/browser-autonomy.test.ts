@@ -18,6 +18,7 @@ import { createLocalMediaStore } from '@postdot/media'
 import { createApp } from '../../app'
 import { permissionsForCapabilities } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { AssistantBrowserError, type AssistantBrowserCommandOptions } from './browser'
 import { createAssistantDueRuntime } from './due-runtime'
 import { createAssistantRuntime } from './runtime'
 import { defaultAssistantLimits } from './settings'
@@ -648,8 +649,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
     test('confirm mode parks a click that would submit, exactly like browser_submit', async () => {
         const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
         const browserCalls: { action: string; input: Record<string, unknown> }[] = []
-        const clickOptions: ({ conversationId?: string; idempotencyKey?: string } | undefined)[] =
-            []
+        const clickOptions: (AssistantBrowserCommandOptions | undefined)[] = []
         const scripted = createScriptedModelServer([
             {
                 call: {
@@ -725,7 +725,12 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             // The idempotency key derives from the tool call id, so a retry
             // of this same call reuses it instead of clicking twice.
             expect(clickOptions).toEqual([
-                { conversationId: expect.any(String), idempotencyKey: 'call-call-click' },
+                {
+                    conversationId: expect.any(String),
+                    idempotencyKey: 'call-call-click',
+                    actorUserId: fixture.userId,
+                    requireExistingSession: true,
+                },
             ])
             // The probe ran before the click, never after approval alone.
             expect(browserCalls.map(c => c.action).filter(a => a !== 'unlock')).toEqual([
@@ -1206,7 +1211,12 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             // While the click waits for approval, the person submits in the
             // live view instead. That submit anchors the published address
             // even though the Assistant never submitted.
-            await runtime.recordStudioSubmit(fixture.userId, 'my-blog', publishedUrl)
+            await runtime.recordStudioSubmit(
+                fixture.userId,
+                fixture.projectId,
+                'my-blog',
+                publishedUrl
+            )
 
             await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)
             await waitForAssistantText(
@@ -1988,6 +1998,75 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             expect(browserCalls.filter(action => action !== 'unlock')).toEqual(['open', 'submit'])
         } finally {
             await restarted.close()
+            await scripted.server.stop(true)
+            await fixture.cleanup()
+        }
+    })
+
+    test('a signed-out project browser stops a scheduled run as needs attention instead of opening a login page', async () => {
+        const fixture = await setupProjectAndDuePublication({ autonomyMode: 'confirm' })
+        const browserCalls: string[] = []
+        const scripted = createScriptedModelServer([
+            {
+                call: {
+                    id: 'call-open',
+                    name: 'browser_open',
+                    args: { url: 'https://blog.example.com/editor' },
+                },
+            },
+            { text: 'Stopped because the browser is signed out.' },
+        ])
+        // The real command refuses a due run when the project has no session
+        // row (SPEC-022 PR 2); the fake mirrors that contract exactly.
+        const browser = Object.assign(
+            async (
+                _projectId: string,
+                _profile: string,
+                _actor: 'studio' | 'assistant',
+                action: string,
+                _input: Record<string, unknown> = {},
+                options: { requireExistingSession?: boolean } = {}
+            ) => {
+                browserCalls.push(action)
+                if (options.requireExistingSession === true) {
+                    throw new AssistantBrowserError(
+                        409,
+                        'The project browser is signed out',
+                        'BROWSER_SIGNED_OUT'
+                    )
+                }
+                return { url: 'https://blog.example.com/editor' }
+            },
+            { hasSession: async () => false }
+        )
+        const runtime = dueRuntime(fixture, scripted, browser)
+
+        try {
+            await runtime.wake(fixture.dueEvent, dueLease())
+            const [conversation] = await runtime.list(fixture.userId)
+            await waitForAssistantText(
+                runtime,
+                fixture.userId,
+                conversation!.id,
+                'Stopped because the browser is signed out.'
+            )
+            expect(
+                scripted.toolResults.some(t => t.includes('The project browser is signed out'))
+            ).toBe(true)
+            expect(browserCalls).toEqual(['open'])
+            // Settlement runs on the submission promise, just after the final
+            // frame the text wait observed; poll the durable run state.
+            let run = await fixture.dueStore.run(fixture.userId, conversation!.id)
+            for (let attempt = 0; attempt < 200 && run?.state === 'running'; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 10))
+                run = await fixture.dueStore.run(fixture.userId, conversation!.id)
+            }
+            expect(run).toMatchObject({
+                state: 'needs_attention',
+                reason: 'browser_signed_out',
+            })
+        } finally {
+            await runtime.close()
             await scripted.server.stop(true)
             await fixture.cleanup()
         }

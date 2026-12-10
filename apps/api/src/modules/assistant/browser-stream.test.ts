@@ -5,7 +5,7 @@ import { type AddressInfo } from 'node:net'
 import type { PostdotAuth } from '@postdot/auth'
 import {
     createAccessStore,
-    createAssistantBrowserProfilesStore,
+    createProjectBrowserSessionsStore,
     createInstallationLabsSettingsStore,
     createManualStore,
     createSecretCipher,
@@ -195,16 +195,21 @@ async function startFixture(
     const browser = createAssistantBrowser({
         origin: `http://127.0.0.1:${sidecarPort}`,
         token: browserToken,
-        profiles: createAssistantBrowserProfilesStore(
+        sessions: createProjectBrowserSessionsStore(
             database,
             createSecretCipher({
                 keyId: 'v1',
                 key: encryptionKey,
-                domain: 'postdot.assistant-browser-profile',
+                domain: 'postdot.project-browser-session',
             })
         ),
     })
-    const studioSubmits: { userId: string; profile: string; pageUrl: string | null }[] = []
+    const studioSubmits: {
+        userId: string
+        projectId: string
+        profile: string
+        pageUrl: string | null
+    }[] = []
     const app = createAssistantBrowserRoutes({
         auth,
         browser,
@@ -214,8 +219,8 @@ async function startFixture(
         origins: [apiOrigin],
         requiresTwoFactorSetup: async () => options.twoFactor ?? false,
         initializeAccess: async () => {},
-        onStudioSubmit: (userId, profile, pageUrl) => {
-            studioSubmits.push({ userId, profile, pageUrl })
+        onStudioSubmit: (userId, projectId, profile, pageUrl) => {
+            studioSubmits.push({ userId, projectId, profile, pageUrl })
         },
         streamTimeouts: {
             attachTimeoutMs: 3_000,
@@ -671,6 +676,7 @@ describe('assistant browser stream socket', () => {
             await waitForCondition(() => fixture.studioSubmits.length === 1, 'click anchored')
             expect(fixture.studioSubmits[0]).toEqual({
                 userId: 'editor',
+                projectId: fixture.projectId,
                 profile: 'default',
                 pageUrl: 'https://example.com/start',
             })
@@ -730,7 +736,8 @@ describe('browser stream hub flow control', () => {
         let buffered = 0
         const binaries: Buffer[] = []
         const viewer = await hubs.join({
-            userId: 'editor',
+            projectId: 'project-1',
+            actorUserId: 'editor',
             profile: 'default',
             bufferedAmount: () => buffered,
             sendText: () => {},

@@ -203,6 +203,12 @@ if the database replacement fails. Keep the original media store available until
 restored copy is verified. PostgreSQL has no automatic recovery
 hold. Account for queued work before you let a restored PostgreSQL server reach providers.
 
+A backup does not carry the Assistant browser sidecar volume, so a restore
+whose database records project browser sessions starts those sessions signed
+out: scheduled browser runs report that the project browser is signed out
+instead of opening a sign-in page. Sign in again per project after a restore
+when the sidecar volume was not preserved.
+
 ## Inspect recovery hold before resuming
 
 Restore persists a marker beside the database. Postdot then permits login and

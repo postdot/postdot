@@ -58,6 +58,7 @@ export type AssistantDueRunReason =
     | 'not_published'
     | 'stopped'
     | 'upgrade_uncertain'
+    | 'browser_signed_out'
 
 /** Time-bounded ownership of one run, renewed by the leader that drives it. */
 export interface AssistantDueLease {

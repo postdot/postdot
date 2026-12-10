@@ -1,0 +1,121 @@
+import { afterAll, expect, test } from 'bun:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { createProgram } from './program'
+
+/**
+ * `postdot browser sign-out` drives the one project browser HTTP contract:
+ * it must reach the session clear route with `confirm: true`, and refuse to
+ * send anything until `--confirm` is given.
+ */
+
+const directory = mkdtempSync(join(tmpdir(), 'postdot-cli-browser-'))
+afterAll(() => rmSync(directory, { recursive: true, force: true }))
+
+async function run(args: string[], handler: (request: Request) => Response) {
+    const received: { route: string; body: unknown }[] = []
+    const server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        async fetch(request) {
+            received.push({
+                route: `${request.method} ${new URL(request.url).pathname}`,
+                body: await request.json().catch(() => null),
+            })
+            return handler(request)
+        },
+    })
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_key'
+    const original = process.stdout.write
+    process.stdout.write = (() => true) as typeof process.stdout.write
+    try {
+        await createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+            ['--config-dir', join(directory, 'config'), '--base-url', server.url.origin, ...args],
+            { from: 'user' }
+        )
+    } finally {
+        process.stdout.write = original
+        server.stop(true)
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+    }
+    return received
+}
+
+test('browser sign-out sends confirm:true to the named project session clear route', async () => {
+    const received = await run(
+        ['browser', 'sign-out', '--project', 'proj-1', '--session', 'my-blog', '--confirm'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                name: 'my-blog',
+                signedOut: true,
+                wasSignedIn: true,
+            })
+    )
+    expect(received).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions/my-blog/clear',
+            body: { confirm: true },
+        },
+    ])
+})
+
+test('browser sign-out defaults to the default session', async () => {
+    const received = await run(['browser', 'sign-out', '--project', 'proj-1', '--confirm'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            signedOut: true,
+            wasSignedIn: false,
+        })
+    )
+    expect(received).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions/default/clear',
+            body: { confirm: true },
+        },
+    ])
+})
+
+test('browser sign-out refuses to run without confirmation', async () => {
+    let requests = 0
+    const server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch() {
+            requests += 1
+            return Response.json({ ok: true })
+        },
+    })
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_key'
+    const original = process.stdout.write
+    process.stdout.write = (() => true) as typeof process.stdout.write
+    try {
+        await expect(
+            createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                [
+                    '--config-dir',
+                    join(directory, 'config'),
+                    '--base-url',
+                    server.url.origin,
+                    'browser',
+                    'sign-out',
+                    '--project',
+                    'proj-1',
+                ],
+                { from: 'user' }
+            )
+        ).rejects.toThrow(/confirm/i)
+    } finally {
+        process.stdout.write = original
+        server.stop(true)
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+    }
+    expect(requests).toBe(0)
+})

@@ -86,6 +86,7 @@ export interface QueueAgendaActions {
  */
 export function QueueAgenda({
     actions,
+    browserSignedOutPublicationIds,
     channelsById,
     duePublicationIds,
     pending,
@@ -98,6 +99,7 @@ export function QueueAgenda({
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly duePublicationIds: ReadonlySet<string>
     readonly pending: boolean
@@ -154,6 +156,7 @@ export function QueueAgenda({
                                               ? 'weekday'
                                               : 'date'
                                     }
+                                    browserSignedOutPublicationIds={browserSignedOutPublicationIds}
                                     duePublicationIds={duePublicationIds}
                                     item={item}
                                     locale={locale}
@@ -215,6 +218,7 @@ function leadingWork(
 
 const AgendaRow = memo(function AgendaRow({
     actions,
+    browserSignedOutPublicationIds,
     channelsById,
     timeStyle,
     duePublicationIds,
@@ -231,6 +235,7 @@ const AgendaRow = memo(function AgendaRow({
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly timeStyle: 'clock' | 'weekday' | 'date'
     readonly duePublicationIds: ReadonlySet<string>
@@ -268,6 +273,9 @@ const AgendaRow = memo(function AgendaRow({
             : formatProjectTime(item.time, timeZone, locale, {
                   weekday: timeStyle === 'weekday',
               })
+    const browserSignedOut = item.publications.some(publication =>
+        browserSignedOutPublicationIds?.has(publication.id)
+    )
     const reviewRequired = item.publications.some(
         publication => publication.draftReviewState === 'review_required'
     )
@@ -339,8 +347,16 @@ const AgendaRow = memo(function AgendaRow({
                     className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
                     {title}
                 </Link>
-                {excerpt || reviewRequired ? (
+                {excerpt || reviewRequired || browserSignedOut ? (
                     <p className="truncate text-xs text-muted-foreground">
+                        {browserSignedOut ? (
+                            <span
+                                data-browser-signed-out="true"
+                                className="font-medium text-state-attention">
+                                {m.queue_browser_signed_out()}
+                                {excerpt || reviewRequired ? ' · ' : ''}
+                            </span>
+                        ) : null}
                         {reviewRequired ? (
                             <span
                                 data-publication-review-required="true"

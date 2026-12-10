@@ -8,7 +8,6 @@ import {
     providerApplicationPolicies,
     providerStoredSecretGroups,
 } from '../../../apps/api/src/providers/registry'
-import { createAssistantBrowserProfilesStore } from './assistant-browser-profiles-store'
 import { createAssistantConnectionsStore } from './assistant-connections-store'
 import { createAssistantPeopleStore } from './assistant-people-store'
 import type { DatabaseHandle } from './client'
@@ -22,6 +21,7 @@ import {
 } from './installation-email-settings-store'
 import { createManualStore } from './manual-store'
 import { createAuthorizationAttemptStore } from './oauth-authorization-attempt-store'
+import { createProjectBrowserSessionsStore } from './project-browser-sessions-store'
 import { createProviderApplicationStore } from './provider-application-store'
 import { createPublisherCredentialCipher } from './publisher-credential-crypto'
 import { runPortableMigrations } from './sql/migrator'
@@ -145,7 +145,7 @@ for (const engine of testEngines) {
         }
     })
 
-    test(`rotates browser profile keys while keeping saved .aes archives readable on ${engine.name}`, async () => {
+    test(`rotates project browser session keys while keeping saved .aes archives readable on ${engine.name}`, async () => {
         const { database, close } = await engine.open()
         const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-rotation-'))
         try {
@@ -157,13 +157,20 @@ for (const engine of testEngines) {
                      values ('person', 'Person', 'person@postdot.test', 1, ?1, ?1)`
                 )
                 .run(time)
+            const manual = createManualStore(database, { now: () => time })
+            const { project } = await manual.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Browser Rotation',
+                subjectId: 'person',
+                displayName: 'Person',
+            })
 
-            const beforeProfiles = createAssistantBrowserProfilesStore(
+            const beforeProfiles = createProjectBrowserSessionsStore(
                 database,
-                createSecretCipher({ ...initial, domain: 'postdot.assistant-browser-profile' }),
+                createSecretCipher({ ...initial, domain: 'postdot.project-browser-session' }),
                 () => time
             )
-            const created = await beforeProfiles.getOrCreate('person', 'my-blog')
+            const created = await beforeProfiles.getOrCreate(project.id, 'my-blog')
 
             // Encrypt a profile archive using the exact sidecar AES-256-GCM wire format.
             const archivePath = join(directory, `${created.archiveId}.aes`)
@@ -197,12 +204,12 @@ for (const engine of testEngines) {
                 remaining: 0,
             })
 
-            const afterProfiles = createAssistantBrowserProfilesStore(
+            const afterProfiles = createProjectBrowserSessionsStore(
                 database,
-                createSecretCipher({ ...active, domain: 'postdot.assistant-browser-profile' }),
+                createSecretCipher({ ...active, domain: 'postdot.project-browser-session' }),
                 () => time
             )
-            const rotated = await afterProfiles.read('person', 'my-blog')
+            const rotated = await afterProfiles.read(project.id, 'my-blog')
             expect(rotated).not.toBeNull()
             expect(rotated!.archiveId).toBe(created.archiveId)
             expect(rotated!.profileKey).toBe(created.profileKey)
@@ -287,9 +294,9 @@ test('rotates every stored secret so its own store reads it with only the new ke
                 ),
                 connections: createAssistantConnectionsStore(database, assistant),
                 people: createAssistantPeopleStore(database, cipher('postdot.assistant-people')),
-                browserProfiles: createAssistantBrowserProfilesStore(
+                browserProfiles: createProjectBrowserSessionsStore(
                     database,
-                    cipher('postdot.assistant-browser-profile'),
+                    cipher('postdot.project-browser-session'),
                     () => time
                 ),
                 applications: createProviderApplicationStore(database, {
@@ -330,7 +337,10 @@ test('rotates every stored secret so its own store reads it with only the new ke
             apiKey: 'connection-secret',
         })
         await before.people.write('person', 'key-1', 'person-secret', time)
-        const browserProfile = await before.browserProfiles.getOrCreate('person', 'default')
+        const browserProfile = await before.browserProfiles.getOrCreate(
+            project.project.id,
+            'default'
+        )
         const application = await before.applications.createProviderApplication({
             providerId: 'linkedin',
             name: 'LinkedIn',
@@ -383,7 +393,7 @@ test('rotates every stored secret so its own store reads it with only the new ke
             'connection-secret'
         )
         expect((await after.people.read('person'))?.token).toBe('person-secret')
-        expect(await after.browserProfiles.read('person', 'default')).toMatchObject({
+        expect(await after.browserProfiles.read(project.project.id, 'default')).toMatchObject({
             archiveId: browserProfile.archiveId,
             profileKey: browserProfile.profileKey,
         })

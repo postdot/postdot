@@ -293,6 +293,8 @@ export type InferredUserApiKeyContracts = [
             | 'memory:write'
             | 'guidelines:read'
             | 'guidelines:write'
+            | 'browser:read'
+            | 'browser:manage'
         >
     >,
     Assert<

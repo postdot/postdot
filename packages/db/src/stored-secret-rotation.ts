@@ -176,6 +176,18 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'user_id',
         columns: [column('', 'assistant-api-key')],
     },
+    // Project browser sessions (SPEC-022 PR 2).
+    {
+        table: 'project_browser_sessions',
+        domain: 'postdot.project-browser-session',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['project_id', 'name'],
+        recordId: 'archive_id',
+        columns: [column('', '$project_id', '$name', 'browser-project-key')],
+    },
+    // Kept one release after the 0053 migration emptied it, for rolling
+    // upgrade and rollback; drop with the table next release.
     {
         table: 'assistant_browser_profiles',
         domain: 'postdot.assistant-browser-profile',
@@ -185,6 +197,9 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'archive_id',
         columns: [column('', '$user_id', '$profile_name', 'browser-profile-key')],
     },
+    // browser_archive_purges is deliberately absent: it holds no key
+    // material (sign-out destroys the wrapped key row first), so there is
+    // nothing to rotate.
 ]
 
 type Row = Record<string, SqlValue>

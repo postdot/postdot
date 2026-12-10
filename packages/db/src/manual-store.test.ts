@@ -379,7 +379,46 @@ describe('manual workflow store', () => {
                 },
                 postTitle: 'Postdot is ready',
                 state: 'scheduled',
+                dueReason: null,
             })
+
+            // A scheduled run that stopped because the project browser was
+            // signed out surfaces its reason so the queue can say so.
+            await database.sql
+                .statement(
+                    `insert into audit_events (
+                        id, project_id, workspace_id, actor_id, action, entity_type,
+                        entity_id, correlation_id, metadata_json, created_at
+                     ) values ('evt-signed-out', ?1, null, ?2, 'publication.due', 'publication', ?3, ?4, '{}', ?5)`
+                )
+                .run(
+                    createdProject.project.id,
+                    createdProject.actor.id,
+                    due![0]!.id,
+                    String(now),
+                    now
+                )
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'Operator', 'operator@postdot.test', 1, ?1, ?1)`
+                )
+                .run(now)
+            await database.sql
+                .statement(
+                    `insert into assistant_due_runs
+                        (event_id, user_id, conversation_id, publication_id,
+                         target_revision_id, instruction_updated_at, state, attempts,
+                         reason, updated_at)
+                     values ('evt-signed-out', 'user-1', 'conversation-signed-out', ?1, ?2, ?3,
+                             'needs_attention', 1, 'browser_signed_out', ?3)`
+                )
+                .run(due![0]!.id, due![0]!.targetRevisionId, now)
+            expect(
+                (
+                    await store.listDueManualPublications(createdProject.project.id, 'user-1', now)
+                )?.[0]?.dueReason
+            ).toBe('browser_signed_out')
 
             const published = await store.publishManualPublication({
                 projectId: createdProject.project.id,
@@ -448,6 +487,7 @@ describe('manual workflow store', () => {
                 'project.created',
                 'publication.created',
                 'publication.created',
+                'publication.due',
                 'publication.publish_undone',
                 'publication.published',
                 'publication.published',

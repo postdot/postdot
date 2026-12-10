@@ -1604,6 +1604,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/attachments',
                 '/api/projects/{projectId}/channels/{channelId}/attachments/{attachedProjectId}/withdraw',
                 '/api/projects/{projectId}/channels/{channelId}/management',
+                '/api/projects/{projectId}/browser',
+                '/api/projects/{projectId}/browser/sessions/{name}/clear',
                 '/api/projects/{projectId}/channels/{channelId}/profile',
                 '/api/projects/{projectId}/channels/{channelId}/profile/upgrade',
                 '/api/projects/{projectId}/channels/{channelId}/profile-drafts',

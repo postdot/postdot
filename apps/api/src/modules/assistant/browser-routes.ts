@@ -29,7 +29,6 @@ const studioCommands = new Set([
     'type',
     'press',
     'scroll',
-    'delete',
 ])
 
 export function createAssistantBrowserRoutes(options: {
@@ -46,6 +45,7 @@ export function createAssistantBrowserRoutes(options: {
      */
     onStudioSubmit?: (
         userId: string,
+        projectId: string,
         profile: string,
         pageUrl: string | null
     ) => void | Promise<void>
@@ -66,14 +66,14 @@ export function createAssistantBrowserRoutes(options: {
     const streamHubs =
         configuredBrowser?.resolveStreamTarget !== undefined
             ? createBrowserStreamHubs(
-                  (userId, profile) =>
-                      configuredBrowser.resolveStreamTarget?.(userId, profile) ??
+                  (projectId, profile, actorUserId) =>
+                      configuredBrowser.resolveStreamTarget?.(projectId, profile, actorUserId) ??
                       Promise.reject(new Error('Browser stream is not configured')),
                   {
                       ...options.streamTimeouts,
-                      probeSubmit: async (userId, profile, input) => {
+                      probeSubmit: async (projectId, profile, input) => {
                           const result = await configuredBrowser(
-                              userId,
+                              projectId,
                               profile,
                               'studio',
                               'probeSubmit',
@@ -87,7 +87,7 @@ export function createAssistantBrowserRoutes(options: {
             : null
     const pendingStreamJoins = new WeakMap<
         Request,
-        { readonly userId: string; readonly profile: string; readonly projectId: string }
+        { readonly userId: string; readonly projectId: string; readonly profile: string }
     >()
     const checkedStreamRequests = new WeakSet<Request>()
     const streamViewers = new Map<string, BrowserStreamViewerHandle>()
@@ -119,13 +119,24 @@ export function createAssistantBrowserRoutes(options: {
             if (typeof input !== 'object' || input === null || Array.isArray(input)) {
                 return new Response(null, { status: 400 })
             }
-            const { profile, action, ...args } = input as Record<string, unknown>
+            const { profile, projectId, action, ...args } = input as Record<string, unknown>
             if (
                 typeof profile !== 'string' ||
+                typeof projectId !== 'string' ||
+                !/^[A-Za-z0-9_-]{1,100}$/.test(projectId) ||
                 typeof action !== 'string' ||
                 !studioCommands.has(action)
             ) {
                 return new Response(null, { status: 400 })
+            }
+            // The session belongs to the project (SPEC-022 PR 2): a person
+            // without an editor role there gets the same hidden not-found as
+            // any inaccessible resource, never another project's cookies.
+            if (
+                !options.access ||
+                !(await options.access.canAccessProject(projectId, userId, 'editor'))
+            ) {
+                return new Response(null, { status: 404 })
             }
             // Only pointer coordinates are accepted from the live display.
             delete args.selector
@@ -147,11 +158,12 @@ export function createAssistantBrowserRoutes(options: {
                                   : { x: args.x, y: args.y }
                         if (probeInput !== undefined) {
                             const probe = await options.browser(
-                                userId,
+                                projectId,
                                 profile,
                                 'studio',
                                 'probeSubmit',
-                                probeInput
+                                probeInput,
+                                { actorUserId: userId }
                             )
                             studioWouldSubmit = probe.wouldSubmit === true
                         }
@@ -159,11 +171,14 @@ export function createAssistantBrowserRoutes(options: {
                         // The live-view action still runs below.
                     }
                 }
-                const result = await options.browser(userId, profile, 'studio', action, args)
+                const result = await options.browser(projectId, profile, 'studio', action, args, {
+                    actorUserId: userId,
+                })
                 if (studioWouldSubmit) {
                     try {
                         await options.onStudioSubmit?.(
                             userId,
+                            projectId,
                             profile,
                             typeof result.url === 'string' ? result.url : null
                         )
@@ -220,11 +235,7 @@ export function createAssistantBrowserRoutes(options: {
                 ) {
                     return new Response(null, { status: 404 })
                 }
-                pendingStreamJoins.set(request, {
-                    userId,
-                    profile,
-                    projectId: params.projectId,
-                })
+                pendingStreamJoins.set(request, { userId, projectId: params.projectId, profile })
                 checkedStreamRequests.add(request)
             },
             async open(ws) {
@@ -236,7 +247,8 @@ export function createAssistantBrowserRoutes(options: {
                 }
                 try {
                     const viewer = await streamHubs.join({
-                        userId: pending.userId,
+                        projectId: pending.projectId,
+                        actorUserId: pending.userId,
                         profile: pending.profile,
                         reauthorize: async () => {
                             if (await options.requiresTwoFactorSetup(pending.userId)) {

@@ -95,5 +95,23 @@ describe('scheduled due run recovery decisions', () => {
         expect(
             decideSettledDueRun({ active: true, submitStartedAt: null, status: 'unanswered' })
         ).toEqual({ kind: 'failed', reason: 'stopped' })
+        // A signed-out project browser stopped the run before any site action,
+        // so it needs a person to sign in again, not a retry that clicks login.
+        expect(
+            decideSettledDueRun({
+                active: true,
+                submitStartedAt: null,
+                status: 'done',
+                browserSignedOut: true,
+            })
+        ).toEqual({ kind: 'needs_attention', reason: 'browser_signed_out' })
+        expect(
+            decideSettledDueRun({
+                active: true,
+                submitStartedAt: 1_800_000_000_000,
+                status: 'done',
+                browserSignedOut: true,
+            })
+        ).toEqual({ kind: 'needs_attention', reason: 'submit_uncertain' })
     })
 })

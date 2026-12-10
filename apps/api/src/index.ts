@@ -11,7 +11,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
-    createAssistantBrowserProfilesStore,
+    createProjectBrowserSessionsStore,
     createAssistantConnectionsStore,
     createAssistantDueStore,
     createAssistantMemoryStore,
@@ -65,6 +65,7 @@ import {
 } from './config'
 import { printMaintenanceHelp, runMaintenanceCommand } from './maintenance'
 import { createAssistantBrowser } from './modules/assistant/browser'
+import { createBrowserArchivePurger } from './modules/assistant/browser-purge'
 import { createAssistantDueRuntime } from './modules/assistant/due-runtime'
 import type { AssistantLeadership } from './modules/assistant/leadership'
 import { defaultAssistantInternalUrl } from './modules/assistant/relay'
@@ -589,11 +590,27 @@ async function startServerWithRuntimeLock(
         signingSecret: config.security.mediaPublicUrlSecret,
         lifetimeMs: config.media.publicUrlLifetimeMs,
     })
+    const browserSessions = createProjectBrowserSessionsStore(
+        database,
+        createSecretCipher({ ...secretKey, domain: 'postdot.project-browser-session' })
+    )
+    const browserPurger =
+        config.assistant.browser === undefined
+            ? undefined
+            : createBrowserArchivePurger({
+                  sessions: browserSessions,
+                  origin: config.assistant.browser.origin,
+                  token: config.assistant.browser.token,
+                  onError: error => console.error('[postdot-browser] archive purge failed', error),
+              })
     // Startup maintenance belongs to the runtime leader (at once when single).
     const reconcileAtStart = async () => {
         if (recovery.held()) return
         await media.reconcile()
         await identityImages.cleanupUnreferenced()
+        await browserPurger?.purgePending().catch(error => {
+            console.error('[postdot-browser] archive purge failed', error)
+        })
         await resourceLifecycle.reconcile(objectStorage)
     }
     if (coordination.mode === 'single') await reconcileAtStart()
@@ -626,6 +643,9 @@ async function startServerWithRuntimeLock(
                 const result = await media.reconcile()
                 await avatars.reconcile()
                 await identityImages.cleanupUnreferenced()
+                await browserPurger?.purgePending().catch(error => {
+                    console.error('[postdot-browser] archive purge failed', error)
+                })
                 await resourceLifecycle.reconcile(objectStorage)
                 return result
             },
@@ -826,6 +846,8 @@ async function startServerWithRuntimeLock(
         updateSettings,
         updateNotice,
         browserService: config.assistant.browser,
+        browserSessions,
+        ...(browserPurger === undefined ? {} : { browserPurger }),
         assistant: {
             settings: assistantSettings,
             transcription: transcriptionSettings,
@@ -838,13 +860,7 @@ async function startServerWithRuntimeLock(
                 : {
                       browser: createAssistantBrowser({
                           ...config.assistant.browser,
-                          profiles: createAssistantBrowserProfilesStore(
-                              database,
-                              createSecretCipher({
-                                  ...secretKey,
-                                  domain: 'postdot.assistant-browser-profile',
-                              })
-                          ),
+                          sessions: browserSessions,
                       }),
                   }),
             origin: config.auth.baseURL,

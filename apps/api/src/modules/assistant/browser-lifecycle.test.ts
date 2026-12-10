@@ -7,10 +7,10 @@ import {
 } from '@postdot/auth'
 import {
     createAccessStore,
-    createAssistantBrowserProfilesStore,
+    createManualStore,
+    createProjectBrowserSessionsStore,
     createAssistantDueStore,
     createInstallationLabsSettingsStore,
-    createManualStore,
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
@@ -44,13 +44,20 @@ describe('assistant browser lifecycle and cancellation', () => {
                      values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
                 )
                 .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            const projectId = project.id
 
-            const profileStore = createAssistantBrowserProfilesStore(
+            const profileStore = createProjectBrowserSessionsStore(
                 database,
                 createSecretCipher({
                     keyId: 'v1',
                     key: encryptionKey,
-                    domain: 'postdot.assistant-browser-profile',
+                    domain: 'postdot.project-browser-session',
                 })
             )
 
@@ -74,14 +81,14 @@ describe('assistant browser lifecycle and cancellation', () => {
             const browser = createAssistantBrowser({
                 origin: `http://127.0.0.1:${server.port}`,
                 token: browserToken,
-                profiles: profileStore,
+                sessions: profileStore,
                 timeoutMs: 12_345,
             })
 
-            expect(await browser('user-1', 'my-blog', 'studio', 'screenshot')).toEqual({
+            expect(await browser(projectId, 'my-blog', 'studio', 'screenshot')).toEqual({
                 taken: false,
             })
-            const savedKey = await profileStore.read('user-1', 'my-blog')
+            const savedKey = await profileStore.read(projectId, 'my-blog')
             expect(savedKey).not.toBeNull()
             expect(received[0]).toMatchObject({
                 actor: 'studio',
@@ -95,7 +102,7 @@ describe('assistant browser lifecycle and cancellation', () => {
             // Aborting a command maps to a 504 timeout error on the API client.
             const controller = new AbortController()
             const pending = browser(
-                'user-1',
+                projectId,
                 'my-blog',
                 'assistant',
                 'open',
@@ -108,13 +115,104 @@ describe('assistant browser lifecycle and cancellation', () => {
             await expect(pending).rejects.toBeInstanceOf(AssistantBrowserError)
             openBlocked.resolve()
 
-            // Deleting a profile removes the persisted key row after the sidecar confirms.
-            expect(await browser('user-1', 'my-blog', 'studio', 'delete')).toEqual({
-                deleted: true,
+            // The browser command no longer deletes sessions: sign-out goes
+            // through the confirm-gated route, so the command refuses and
+            // the key row stays until that route destroys it.
+            await expect(browser(projectId, 'my-blog', 'studio', 'delete')).rejects.toMatchObject({
+                status: 400,
+                code: 'BROWSER_DELETE_UNSUPPORTED',
             })
-            expect(await profileStore.read('user-1', 'my-blog')).toBeNull()
+            expect(await profileStore.read(projectId, 'my-blog')).not.toBeNull()
         } finally {
             await server?.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+})
+
+describe('restored database without the sidecar volume', () => {
+    test('a missing archive is treated as signed out by the real command, and an existing archive passes', async () => {
+        const { database } = await openTestDatabase()
+        let archivePresent = false
+        const server = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            async fetch(request) {
+                const body = (await request.json()) as { action?: string }
+                if (body.action === 'archiveStatus') {
+                    return Response.json({ exists: archivePresent })
+                }
+                return Response.json({
+                    url: 'https://blog.example/',
+                    origin: 'https://blog.example',
+                })
+            },
+        })
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            const sessions = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: new Uint8Array(32).fill(17),
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            const browser = createAssistantBrowser({
+                origin: `http://127.0.0.1:${server.port}`,
+                token: browserToken,
+                sessions,
+                timeoutMs: 12_345,
+            })
+            // Sign in first so the database row a restore would carry exists.
+            await browser(project.id, 'default', 'studio', 'open', {
+                url: 'https://blog.example/',
+            })
+
+            // Restore without the sidecar volume: row present, archive gone.
+            await expect(
+                browser(
+                    project.id,
+                    'default',
+                    'assistant',
+                    'open',
+                    { url: 'https://blog.example/' },
+                    {
+                        requireExistingSession: true,
+                    }
+                )
+            ).rejects.toMatchObject({
+                status: 409,
+                code: 'BROWSER_SIGNED_OUT',
+                message: 'The project browser is signed out',
+            })
+
+            archivePresent = true
+            await expect(
+                browser(
+                    project.id,
+                    'default',
+                    'assistant',
+                    'open',
+                    { url: 'https://blog.example/' },
+                    {
+                        requireExistingSession: true,
+                    }
+                )
+            ).resolves.toMatchObject({ url: 'https://blog.example/' })
+        } finally {
+            await server.stop(true)
             await closeTestDatabase(database)
         }
     })

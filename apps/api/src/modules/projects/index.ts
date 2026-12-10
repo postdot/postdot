@@ -33,6 +33,7 @@ import type {
     SharedAssistantConversationStore,
     SharedAssistantMentionStore,
     SharedAssistantSearchStore,
+    ProjectBrowserSessionsStore,
     SharedAssistantTurnStore,
     TaxonomyStore,
     UpdateNoticeDismissalsStore,
@@ -57,6 +58,7 @@ import {
     type ApiKeyFirstUse,
 } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
+import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
 import type { AssistantMemoryService } from '../assistant/memory'
 import { registerAssistantMemoryRoutes } from '../assistant/memory-routes'
@@ -101,6 +103,7 @@ import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
 import { registerPostTrashRoutes } from './post-trash-routes'
+import { registerProjectBrowserRoutes } from './project-browser-routes'
 import { registerProjectOverviewRoutes } from './project-overview-routes'
 import { registerPublicationCommentsRoutes } from './publication-comments-routes'
 import { registerPublicationFirstCommentRoutes } from './publication-first-comment-routes'
@@ -246,6 +249,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
+    /** Project browser sessions (SPEC-022 PR 2); absent in minimal test apps. */
+    readonly browserSessions?: ProjectBrowserSessionsStore
+    /** Deletes queued browser archives in the sidecar; absent without a browser service. */
+    readonly browserPurger?: BrowserArchivePurger
 }
 
 /**
@@ -517,8 +524,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         createAssistantDueStore(options.database),
         options.labsSettings
     )
+    const projectBrowserRoutes = registerProjectBrowserRoutes(channelRoutes, {
+        access: options.access,
+        labsSettings: options.labsSettings,
+        sessions: options.browserSessions,
+        purger: options.browserPurger,
+    })
     const channelProfileRoutes = registerChannelProfileRoutes(
-        channelRoutes,
+        projectBrowserRoutes,
         options.manualStore,
         options.access
     )
