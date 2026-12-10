@@ -4247,5 +4247,21 @@
     "projects_home_summary_attention_clear": "nulla richiede attenzione",
     "projects_home_summary_attention": "{count} da controllare",
     "projects_home_nothing_scheduled": "Niente di pianificato",
-    "projects_home_not_published_yet": "Non ancora pubblicata"
+    "projects_home_not_published_yet": "Non ancora pubblicata",
+    "update_notice_available": "{version} disponibile",
+    "update_notice_jump": "Stai usando {running}. L’ultima versione è {latest}.",
+    "update_notice_notes": "Note di rilascio",
+    "update_notice_guide": "Come aggiornare",
+    "update_notice_dismiss": "Nascondi questa versione",
+    "update_notice_hidden": "L’avviso è nascosto per questa versione.",
+    "installation_updates_title": "Avviso di aggiornamento",
+    "installation_updates_description": "Una volta al giorno, il browser di chi amministra chiede a GitHub l’ultima versione. GitHub vede l’indirizzo di quel browser e nulla su questa installazione viene inviato.",
+    "installation_updates_check_for_updates": "Cerca nuove versioni",
+    "installation_updates_check_for_updates_description": "Mostra un avviso nella barra superiore di Postdot quando esiste una versione più recente. Disattivalo se questa installazione non deve raggiungere GitHub.",
+    "installation_updates_saved": "Impostazione dell’avviso salvata.",
+    "installation_updates_save_failed": "Non è stato possibile salvare l’impostazione dell’avviso.",
+    "installation_updates_load_failed": "Non è stato possibile caricare l’impostazione dell’avviso.",
+    "diagnostics_report_agent": "Copia per il tuo agente",
+    "diagnostics_report_agent_description": "Un prompt per un agente IA con lo stesso report oscurato. Chiede all’agente di aiutarti a correggere il problema e di non aggiungere mai contenuti, nomi o chiavi. Il prompt è in inglese.",
+    "diagnostics_report_agent_copied": "Prompt copiato"
 }

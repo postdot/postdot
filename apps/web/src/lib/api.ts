@@ -87,6 +87,10 @@ export interface SecuritySettings {
     readonly requireTwoFactor: boolean
 }
 
+export interface UpdateSettings {
+    readonly checkForUpdates: boolean
+}
+
 export interface PasskeySummary {
     readonly id: string
     readonly name?: string | null
@@ -194,6 +198,21 @@ export const api = {
     },
     async saveSecuritySettings(input: SecuritySettings): Promise<SecuritySettings> {
         return unwrap(await client.api.settings.security.put(input))
+    },
+    async getUpdateSettings(): Promise<UpdateSettings> {
+        return unwrap(await client.api.settings.updates.get())
+    },
+    async saveUpdateSettings(input: UpdateSettings): Promise<UpdateSettings> {
+        return unwrap(await client.api.settings.updates.put(input))
+    },
+    /** Releases this person hid from the update notice, newest first. */
+    async getUpdateNotice(): Promise<{ readonly dismissedVersions: readonly string[] }> {
+        return unwrap(await client.api['update-notice'].get())
+    },
+    async dismissUpdateNotice(
+        dismissedVersion: string
+    ): Promise<{ readonly dismissedVersions: readonly string[] }> {
+        return unwrap(await client.api['update-notice'].put({ dismissedVersion }))
     },
     /** The step that failed and the server's reply, so the form can say what to change. */
     async testEmailSettings(): Promise<EmailTestOutcome> {

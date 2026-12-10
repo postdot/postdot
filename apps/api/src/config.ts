@@ -118,6 +118,8 @@ const environmentDefinitions = {
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
+    // Initial update notice; Studio, the API, MCP and the CLI replace it once saved.
+    POSTDOT_UPDATE_CHECKS: env.boolean({ defaultValue: true }),
     // Initial trash retention for deleted posts; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
     // Optional comma-separated Labs feature ids to seed on first start; saved runtime toggles always win.
@@ -305,6 +307,10 @@ export interface PostdotConfig {
     /** Initial values only: administrators toggle Labs features at runtime. */
     readonly labs: {
         readonly initialEnabledFeatures: readonly string[]
+    }
+    /** Initial value only: an administrator turns the notice off at runtime. */
+    readonly updates: {
+        readonly initialCheckForUpdates?: boolean
     }
     readonly assistant: {
         /** Each person's conversation file lives here. */
@@ -729,6 +735,7 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
         labs: {
             initialEnabledFeatures: parseLabsEnabledList(environment.POSTDOT_LABS_ENABLED),
         },
+        updates: { initialCheckForUpdates: environment.POSTDOT_UPDATE_CHECKS },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }

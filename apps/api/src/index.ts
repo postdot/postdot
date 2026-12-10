@@ -24,6 +24,8 @@ import {
     createInstallationErrorReportingStore,
     createInstallationLabsSettingsStore,
     createInstallationTrashSettingsStore,
+    createInstallationUpdateSettingsStore,
+    createUpdateNoticeDismissalsStore,
     createManualStore,
     createSecretCipher,
     initializeStoredSecretKey,
@@ -598,6 +600,10 @@ async function startServerWithRuntimeLock(
     const trashSettings = createInstallationTrashSettingsStore(database, {
         initialPostRetentionDays: config.trash.initialPostRetentionDays,
     })
+    const updateSettings = createInstallationUpdateSettingsStore(database, {
+        initialCheckForUpdates: config.updates.initialCheckForUpdates,
+    })
+    const updateNotice = createUpdateNoticeDismissalsStore(database)
     const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
@@ -817,6 +823,8 @@ async function startServerWithRuntimeLock(
         trashSettings,
         errorReporting,
         labsSettings,
+        updateSettings,
+        updateNotice,
         browserService: config.assistant.browser,
         assistant: {
             settings: assistantSettings,

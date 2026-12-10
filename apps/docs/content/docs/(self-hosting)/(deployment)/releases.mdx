@@ -963,6 +963,34 @@ FFmpeg decoder source/build settings and base package inventory under
 [distribution notices](https://github.com/postdot/postdot/tree/main/licenses).
 This is not a claim of exhaustive transitive-license certification.
 
+## Update notice in Studio
+
+An administrator's browser can tell you when a newer release exists. Nothing is sent from
+your server, and no part of Postdot phones home.
+
+Once a day, the browser of a signed-in installation administrator asks GitHub for the
+latest stable release of `postdot/postdot`, at
+`https://api.github.com/repos/postdot/postdot/releases/latest`. The request carries no
+credential, no cookie and no identifier, so GitHub sees the browser's address and learns
+nothing about this installation. The answer stays in that browser for the day. When the
+release is newer than the version `/api/version` reports, a small notice appears in the top
+bar: it names the version, summarizes the release in a sentence or two, and links the
+release notes and this page.
+
+Prereleases, drafts and source builds are ignored. Only a published `X.Y.Z` release newer
+than the running version is announced, and a failed request leaves the notice away, so an
+installation that cannot reach GitHub is never told anything.
+
+Turn the check off in **Settings > General > Update notice**, or from a terminal:
+
+```sh
+postdot settings updates set --no-check-for-updates
+```
+
+`POSTDOT_UPDATE_CHECKS=false` seeds a fresh installation, and saving the setting in Studio,
+the API or the CLI replaces the seed for good. **Hide this version** dismisses one release
+for one person, and the notice returns with a newer release.
+
 ## Studio archives
 
 Each release from `0.1.0-alpha.8` attaches a versioned Studio archive to its GitHub

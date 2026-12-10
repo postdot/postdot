@@ -21,6 +21,7 @@ import {
 } from '../../plugins/auth'
 import {
     apiKeyHasCapability,
+    capabilitiesForPermissions,
     permissionsForCapabilities,
     type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
@@ -33,6 +34,7 @@ import {
     generatedUserApiKeyName,
     metadataForProjectAccess,
     toUserApiKey,
+    userApiKeyCapabilitySchema,
 } from './api-key-routes'
 
 const errorResponse = Type.Object({
@@ -96,6 +98,16 @@ const instanceMembershipsSchema = Type.Object({
 })
 const invitationsSchema = Type.Object({ invitations: Type.Array(invitationSchema) })
 const invitationResponseSchema = Type.Object({ invitation: invitationSchema })
+
+const currentApiKeyAccessSchema = Type.Object({
+    kind: Type.Union([Type.Literal('session'), Type.Literal('api_key')]),
+    keyId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    name: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    projectAccess: Type.Union([Type.Literal('all'), Type.Array(Type.String({ minLength: 1 }))]),
+    actionAccess: Type.Union([Type.Literal('all'), Type.Array(userApiKeyCapabilitySchema)]),
+    isInstanceAdmin: Type.Boolean(),
+})
+
 const createInstanceMemberBody = Type.Object({
     email: Type.String({ minLength: 3, maxLength: 320 }),
     name: Type.String({ minLength: 1, maxLength: 100 }),
@@ -219,6 +231,54 @@ export function registerAccessRoutes<const Routes extends Record<string, unknown
                     ...(reporting?.enabled && reporting.dsn !== null
                         ? { errorReportingDsn: reporting.dsn }
                         : {}),
+                }
+            }
+        )
+        .get(
+            '/api/access/key',
+            {
+                auth: true,
+                response: {
+                    200: currentApiKeyAccessSchema,
+                    401: errorResponse,
+                    // An API key without project read is refused before the handler runs.
+                    403: errorResponse,
+                },
+                detail: {
+                    operationId: 'getCurrentApiKeyAccess',
+                    summary: 'Describe the API key or browser session behind this request',
+                    tags: ['Access'],
+                },
+            },
+            async ({
+                authMethod,
+                apiKeyId,
+                apiKeyName,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+                user,
+            }) => {
+                const isInstanceAdmin = await access.isInstanceAdmin(user.id)
+                if (authMethod !== 'user_api_key') {
+                    return {
+                        kind: 'session' as const,
+                        keyId: null,
+                        name: null,
+                        projectAccess: 'all' as const,
+                        actionAccess: 'all' as const,
+                        isInstanceAdmin,
+                    }
+                }
+                return {
+                    kind: 'api_key' as const,
+                    keyId: apiKeyId ?? null,
+                    name: apiKeyName ?? null,
+                    projectAccess:
+                        apiKeyProjectIds === null || apiKeyProjectIds === undefined
+                            ? ('all' as const)
+                            : [...apiKeyProjectIds],
+                    actionAccess: capabilitiesForPermissions(apiKeyPermissions ?? null),
+                    isInstanceAdmin,
                 }
             }
         )

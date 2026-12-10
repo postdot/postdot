@@ -111,6 +111,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Updates installation sign-in security policy, including whether two-factor ' +
             'authentication is required for everyone.',
     },
+    { operationId: 'getUpdateSettings' },
+    {
+        operationId: 'saveUpdateSettings',
+        confirm: true,
+        guidance:
+            'Turns the update notice on or off for the installation. When it is on, an administrator browser asks GitHub for the latest stable release once a day; the server never asks.',
+    },
     { operationId: 'getTrashSettings' },
     {
         operationId: 'saveTrashSettings',

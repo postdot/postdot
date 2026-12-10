@@ -7,6 +7,8 @@ export const userApiKeyPrefixes = ['postdot_pat_', 'postbot_pat_'] as const
 
 export interface AuthenticatedUserApiKey {
     readonly keyId?: string
+    /** The name the key was created with, when the issuer stored one. */
+    readonly name: string | null
     /** null means all projects currently available to the key owner. */
     readonly projectIds: readonly string[] | null
     readonly ownerUserId: string
@@ -101,6 +103,7 @@ export function createUserApiKeyAuthenticator(
 
             return {
                 keyId: verified.key.id,
+                name: verified.key.name ?? null,
                 projectIds:
                     metadata.postdotProjectAccess === 'all'
                         ? null

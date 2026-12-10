@@ -1,0 +1,128 @@
+import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { switchTheme } from './locale'
+
+// A fixed answer from the Releases API, so no test ever reaches GitHub.
+const release = {
+    tag_name: 'v0.5.1',
+    html_url: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
+    body: 'The top bar now says when a newer release exists.\n\n`postdot doctor` explains a broken pairing.',
+    prerelease: false,
+    draft: false,
+}
+
+const password = 'update-notice-password'
+
+/** Mocks the running version and the Releases API for one browser context. */
+async function mockReleaseChecks(context: BrowserContext, requested: string[]) {
+    await context.route('**/api/version', route =>
+        route.fulfill({ json: { version: '0.5.0', revision: null } })
+    )
+    await context.route('https://api.github.com/**', route => {
+        requested.push(route.request().url())
+        return route.fulfill({ json: release })
+    })
+}
+
+async function signUp(context: BrowserContext, email: string, name: string) {
+    const signup = await context.request.post('/api/auth/sign-up/email', {
+        data: { name, email, password },
+    })
+    expect(signup.status()).toBe(200)
+}
+
+async function capture(page: Page, state: string) {
+    const directory = process.env.POSTDOT_UPDATE_SCREENSHOT_DIR
+    if (directory === undefined) return
+    mkdirSync(directory, { recursive: true })
+    await page.screenshot({ path: join(directory, `update-${state}.png`) })
+}
+
+test('an administrator sees the update notice, a member does not, and a dismissal persists', async ({
+    page,
+}, testInfo) => {
+    test.setTimeout(150_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    const adminRequests: string[] = []
+    const memberRequests: string[] = []
+    const available = en.update_notice_available.replace('{version}', '0.5.1')
+    const jump = en.update_notice_jump.replace('{running}', '0.5.0').replace('{latest}', '0.5.1')
+
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.goto('/')
+    await mockReleaseChecks(page.context(), adminRequests)
+    await signUp(page.context(), `update-admin-${suffix}@example.test`, 'Update admin')
+    const created = await page.request.post('/api/projects', { data: { name: 'Update desk' } })
+    expect(created.status()).toBe(201)
+
+    await page.goto('/dashboard')
+    const notice = page.getByRole('button', { name: available, exact: true })
+    await expect(notice).toBeVisible()
+    expect(adminRequests.length).toBeGreaterThan(0)
+    await capture(page, 'pill-light')
+
+    // Hover reveals the jump, the two-line summary, both links and the dismissal.
+    await notice.hover()
+    await expect(page.getByText(jump, { exact: true })).toBeVisible()
+    await expect(page.locator('[data-update-summary]')).toContainText(
+        'The top bar now says when a newer release exists.'
+    )
+    await expect(page.getByRole('link', { name: en.update_notice_notes })).toHaveAttribute(
+        'href',
+        release.html_url
+    )
+    await expect(page.getByRole('link', { name: en.update_notice_guide })).toHaveAttribute(
+        'href',
+        'https://postdot.app/docs/releases'
+    )
+    await capture(page, 'popover-light')
+
+    await page.mouse.move(0, 0)
+    await switchTheme(page, 'dark')
+    // A fresh pointer entry is what opens a hover popover, so leave before hovering again.
+    await notice.hover()
+    await expect(page.getByText(jump, { exact: true })).toBeVisible()
+    await capture(page, 'popover-dark')
+    await page.keyboard.press('Escape')
+    await expect(page.getByText(jump, { exact: true })).toHaveCount(0)
+    await page.mouse.move(0, 0)
+    await capture(page, 'pill-dark')
+
+    // Dismissing hides this version for this person, and the choice survives a reload.
+    await notice.hover()
+    await page.getByRole('button', { name: en.update_notice_dismiss, exact: true }).click()
+    await expect(notice).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: available, exact: true })).toHaveCount(0)
+    expect(adminRequests.length).toBeLessThanOrEqual(2)
+
+    // A member is turned away by the setting, so the browser asks GitHub nothing at all.
+    const browser = page.context().browser()
+    const memberContext = await browser!.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+        const memberPage = await memberContext.newPage()
+        await memberPage.setViewportSize({ width: 1440, height: 960 })
+        await memberPage.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+        await mockReleaseChecks(memberContext, memberRequests)
+        await signUp(memberContext, `update-member-${suffix}@example.test`, 'Update member')
+        await memberPage.goto('/dashboard')
+        await expect(memberPage.getByRole('heading', { level: 1 })).toBeVisible()
+        await expect(memberPage.getByRole('button', { name: available, exact: true })).toHaveCount(
+            0
+        )
+        expect(memberRequests).toEqual([])
+        await memberPage.screenshot({
+            path: testInfo.outputPath('update-member-dashboard.png'),
+        })
+    } finally {
+        await memberContext.close()
+    }
+})

@@ -37,6 +37,8 @@ import {
     createInstallationProblemsStore,
     createInstallationSecuritySettingsStore,
     createInstallationTrashSettingsStore,
+    createInstallationUpdateSettingsStore,
+    createUpdateNoticeDismissalsStore,
     createNotificationStore,
     createProviderAnalyticsStore,
     createPublicationCommentStore,
@@ -58,6 +60,8 @@ import {
     type InstallationProblemsStore,
     type InstallationSecuritySettingsStore,
     type InstallationTrashSettingsStore,
+    type InstallationUpdateSettingsStore,
+    type UpdateNoticeDismissalsStore,
     type ManualStoreOptions,
     type MediaAssetStore,
     type NotificationStore,
@@ -277,6 +281,10 @@ export interface PostdotAppOptions {
     /** Experimental Labs switches; environment variables only seed initial values. */
     readonly errorReporting?: InstallationErrorReportingStore
     readonly labsSettings?: InstallationLabsSettingsStore
+    /** Whether Studio asks GitHub for a newer release; seeded from the environment. */
+    readonly updateSettings?: InstallationUpdateSettingsStore
+    /** Releases each person dismissed from the update notice. */
+    readonly updateNotice?: UpdateNoticeDismissalsStore
     readonly installationProblems?: InstallationProblemsStore
     readonly mediaStore?: MediaStore
     readonly mediaDriver?: 'local' | 's3'
@@ -360,6 +368,8 @@ function createDomainApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    updateSettings,
+    updateNotice,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -716,6 +726,16 @@ function createDomainApp({
                     createInstallationLabsSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                updateSettings:
+                    updateSettings ??
+                    createInstallationUpdateSettingsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
+                updateNotice:
+                    updateNotice ??
+                    createUpdateNoticeDismissalsStore(database, {
+                        now: manualStoreOptions?.now,
+                    }),
                 browserReadiness,
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
@@ -831,6 +851,8 @@ export function createApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    updateSettings,
+    updateNotice,
     installationProblems,
     mediaStore,
     mediaDriver,
@@ -1065,6 +1087,8 @@ export function createApp({
         trashSettings,
         errorReporting,
         labsSettings: resolvedLabsSettings,
+        updateSettings,
+        updateNotice,
         browserReadiness,
         installationProblems,
         mediaStore,
