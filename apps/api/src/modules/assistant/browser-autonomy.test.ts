@@ -778,6 +778,7 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
                         wouldSubmit: true,
                         targetKind: 'submit-button',
                         targetLabel: 'Publish',
+                        ambiguous: true,
                     }
                 if (action === 'click')
                     return {
@@ -800,10 +801,15 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             const approval = parked.at(-1)!.approvals![0]!
             expect(approval.name).toBe('browser_click')
             const snapshot = approval.snapshot as unknown as {
-                browserSubmit?: { targetKind?: string; targetLabel?: string }
+                browserSubmit?: {
+                    targetKind?: string
+                    targetLabel?: string
+                    summary?: string
+                }
             }
             expect(snapshot.browserSubmit?.targetKind).toBe('submit-button')
             expect(snapshot.browserSubmit?.targetLabel).toBe('Publish')
+            expect(snapshot.browserSubmit?.summary).toContain('also matches a submit control')
             expect(browserCalls.some(c => c.action === 'click')).toBe(false)
 
             await runtime.decide(fixture.userId, conversation!.id, approval.callId, true)

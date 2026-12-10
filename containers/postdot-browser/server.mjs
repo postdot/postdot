@@ -268,6 +268,21 @@ function probeWouldSubmitDetail(target, arg) {
         return { wouldSubmit: false }
     }
     if (options.mode === 'click') return classifyElement(target)
+    if (options.mode === 'clickAll') {
+        // The click itself resolves to the first match, but probe and click
+        // are separate commands: a reordered list between them could land
+        // the click on a later submit control. Classify every match and
+        // report ambiguity when only a later match would submit.
+        const list = Array.isArray(target) ? target : []
+        const classified = list.map(element => classifyElement(element))
+        const submitIndex = classified.findIndex(result => result.wouldSubmit)
+        if (submitIndex === -1) return { ...(classified[0] ?? {}), wouldSubmit: false }
+        return {
+            ...classified[submitIndex],
+            wouldSubmit: true,
+            ...(submitIndex > 0 ? { ambiguous: true } : {}),
+        }
+    }
     if (options.mode === 'key') return classifyKey(options.key)
     if (options.mode === 'point') {
         let el = document.elementFromPoint(options.x, options.y)
@@ -371,9 +386,12 @@ const operations = {
     },
     async click(page, input, { remainingMs } = {}) {
         if (input.selector !== undefined) {
-            await page.locator(text(input.selector, 500)).click({
-                timeout: boundedTimeout(remainingMs, 7500),
-            })
+            await page
+                .locator(text(input.selector, 500))
+                .first()
+                .click({
+                    timeout: boundedTimeout(remainingMs, 7500),
+                })
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
@@ -394,9 +412,12 @@ const operations = {
             )
         }
         if (input.selector !== undefined) {
-            await page.locator(text(input.selector, 500)).click({
-                timeout: boundedTimeout(remainingMs, 7500),
-            })
+            await page
+                .locator(text(input.selector, 500))
+                .first()
+                .click({
+                    timeout: boundedTimeout(remainingMs, 7500),
+                })
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
@@ -419,9 +440,14 @@ const operations = {
     // resolve at the point, descending into shadow roots and child frames.
     async probeSubmit(page, input) {
         if (input.selector !== undefined) {
+            // Evaluate every match: Playwright locators are strict, and
+            // common selectors (result links) match several elements, so a
+            // single-element evaluate would throw and park every such click
+            // as unchecked. The click still targets the first match; the
+            // probe parks if any match would submit (see clickAll above).
             const result = await page
                 .locator(text(input.selector, 500))
-                .evaluate(probeWouldSubmitDetail, { mode: 'click' })
+                .evaluateAll(probeWouldSubmitDetail, { mode: 'clickAll' })
             return { ...result, wouldSubmit: result?.wouldSubmit === true }
         }
         if (input.key !== undefined) {
@@ -481,9 +507,12 @@ const operations = {
         await page.mouse.wheel(0, input.delta)
     },
     async wait(page, input, { remainingMs } = {}) {
-        await page.locator(text(input.selector, 500)).waitFor({
-            timeout: boundedTimeout(remainingMs, 7500),
-        })
+        await page
+            .locator(text(input.selector, 500))
+            .first()
+            .waitFor({
+                timeout: boundedTimeout(remainingMs, 7500),
+            })
     },
 }
 
@@ -677,21 +706,25 @@ export function createBrowserServer({
             if (typeof input?.selector === 'string' && input.selector) {
                 const box = await page
                     .locator(input.selector)
+                    .first()
                     .boundingBox()
                     .catch(() => null)
                 let target
                 try {
-                    target = await page.locator(input.selector).evaluate(element => {
-                        if (element.tagName === 'BUTTON') return 'button'
-                        if (element.tagName === 'A') return 'link'
-                        if (element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
-                            return 'field'
-                        }
-                        if (element.tagName === 'INPUT') {
-                            return element.type === 'search' ? 'search' : 'field'
-                        }
-                        return 'element'
-                    })
+                    target = await page
+                        .locator(input.selector)
+                        .first()
+                        .evaluate(element => {
+                            if (element.tagName === 'BUTTON') return 'button'
+                            if (element.tagName === 'A') return 'link'
+                            if (element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
+                                return 'field'
+                            }
+                            if (element.tagName === 'INPUT') {
+                                return element.type === 'search' ? 'search' : 'field'
+                            }
+                            return 'element'
+                        })
                 } catch {}
                 return {
                     ...(box
@@ -947,9 +980,12 @@ export function createBrowserServer({
                                     input,
                                     conversationId
                                 ).catch(() => {})
-                                await page.locator(selector).setInputFiles(tempFilePath, {
-                                    timeout: boundedTimeout(context.remainingMs, 7500),
-                                })
+                                await page
+                                    .locator(selector)
+                                    .first()
+                                    .setInputFiles(tempFilePath, {
+                                        timeout: boundedTimeout(context.remainingMs, 7500),
+                                    })
                                 hub.refreshSession(id)
                                 const pageInfo = describePageOrigin(page?.url?.())
                                 const state = control.describe(id, {
