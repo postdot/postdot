@@ -1,7 +1,7 @@
 # cspell:ignore xauth
 FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates chromium fonts-liberation iptables xauth xvfb \
+    ca-certificates chromium fonts-liberation fonts-noto-core fonts-noto-cjk iptables xauth xvfb \
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 65000 postdot-browser \
     && useradd --uid 65000 --gid 65000 --no-create-home --home-dir /run/chromium --shell /usr/sbin/nologin postdot-browser \
