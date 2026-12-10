@@ -282,6 +282,14 @@ export function BrowserPanel({
     const navigate = useNavigate()
     const panelId = useId()
     const scopeKey = conversationId ?? `project:${projectId}`
+    // The stream socket binds its handlers once per mount, so action
+    // handling reads the current scope through refs. Without them, a panel
+    // mounted before a conversation was selected keeps refreshing (and
+    // busy-filtering) the mount-time project scope forever.
+    const scopeKeyRef = useRef(scopeKey)
+    scopeKeyRef.current = scopeKey
+    const conversationIdRef = useRef(conversationId)
+    conversationIdRef.current = conversationId
     const tabsPath = conversationId
         ? `/api/assistant/conversations/${encodeURIComponent(conversationId)}/browser/tabs`
         : `/api/projects/${encodeURIComponent(projectId)}/browser/tabs`
@@ -535,8 +543,8 @@ export function BrowserPanel({
         (event: BrowserActionEvent) => {
             if (
                 typeof event.conversationId === 'string' &&
-                conversationId !== undefined &&
-                event.conversationId !== conversationId
+                conversationIdRef.current !== undefined &&
+                event.conversationId !== conversationIdRef.current
             ) {
                 setBusyDismissed(false)
                 setOtherActingUntil(Date.now() + 10_000)
@@ -589,18 +597,18 @@ export function BrowserPanel({
             captionTimerRef.current = setTimeout(() => setCaption(null), 2_500)
             if (now - tabsInvalidatedAtRef.current > 2_000) {
                 tabsInvalidatedAtRef.current = now
-                void queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
+                void queryClient.invalidateQueries({
+                    queryKey: ['browser-tabs', scopeKeyRef.current],
+                })
             }
         },
         [
-            conversationId,
             containerSize.height,
             containerSize.width,
             frameSize.height,
             frameSize.width,
             queryClient,
             reducedMotion,
-            scopeKey,
         ]
     )
 
