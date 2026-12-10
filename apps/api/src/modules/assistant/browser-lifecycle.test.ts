@@ -687,6 +687,86 @@ describe('browser tab recording from commands', () => {
         }
     })
 
+    test('agent-first navigation creates the conversation tab when none exists', async () => {
+        const { database } = await openTestDatabase()
+        let server: ReturnType<typeof Bun.serve> | undefined
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            await createAssistantConversationStore(database).create(
+                'user-1',
+                'conversation-1',
+                'model-1',
+                100
+            )
+            const sessions = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            const tabs = createBrowserTabStore(database)
+            const scope = {
+                kind: 'conversation',
+                userId: 'user-1',
+                conversationId: 'conversation-1',
+            } as const
+
+            server = Bun.serve({
+                port: 0,
+                hostname: '127.0.0.1',
+                async fetch() {
+                    return Response.json({
+                        url: 'https://en.wikipedia.org/wiki/Main_Page?oldid=1',
+                        title: 'Wikipedia, the free encyclopedia',
+                    })
+                },
+            })
+            const browser = createAssistantBrowser({
+                origin: `http://127.0.0.1:${server.port}`,
+                token: browserToken,
+                sessions,
+                tabs,
+            })
+            const options = { conversationId: 'conversation-1', actorUserId: 'user-1' }
+
+            await browser(
+                project.id,
+                'default',
+                'assistant',
+                'open',
+                { url: 'https://en.wikipedia.org/wiki/Main_Page' },
+                options
+            )
+            await browser.flushTabs?.()
+
+            // The panel renders its empty state while the conversation tab
+            // set is empty, so agent-first navigation must create the tab
+            // (the panel then shows the live page instead of the empty state).
+            const set = await tabs.readSet(scope)
+            expect(set.tabs).toHaveLength(1)
+            expect(set.tabs[0]!.url).toBe('https://en.wikipedia.org/wiki/Main_Page?oldid=1')
+            expect(set.tabs[0]!.title).toBe('Wikipedia, the free encyclopedia')
+            expect(set.activeOrdinal).toBe(set.tabs[0]!.ordinal)
+            expect(set.projectId).toBe(project.id)
+        } finally {
+            await server?.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+
     test('a popup loop is capped, deduped, and rate limited without evicting the person tab', async () => {
         const { database } = await openTestDatabase()
         let server: ReturnType<typeof Bun.serve> | undefined

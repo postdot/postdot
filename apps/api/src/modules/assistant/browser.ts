@@ -491,6 +491,17 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                                     projectId,
                                     url: body.url,
                                 })
+                            } else {
+                                // Agent-first navigation: no tab exists yet, and
+                                // the panel shows its empty state while the set
+                                // is empty. Create the active tab so the live
+                                // page renders (and persists) instead.
+                                await config.tabs.openTab(scope, {
+                                    projectId,
+                                    url: body.url,
+                                    title: typeof body.title === 'string' ? body.title : undefined,
+                                    sessionName: profile,
+                                })
                             }
                         } catch (error) {
                             console.error(
