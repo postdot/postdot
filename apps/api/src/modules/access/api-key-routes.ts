@@ -270,11 +270,12 @@ async function browserGrantExceedsRole(input: {
     readonly projectIds: readonly string[] | null
     readonly actionAccess: readonly PostdotApiKeyCapability[] | null | undefined
 }): Promise<boolean> {
-    if (input.actionAccess === undefined) return false
-    const requested =
-        input.actionAccess === null
-            ? (['browser:read', 'browser:write', 'browser:manage'] as const)
-            : input.actionAccess.filter(capability => (capability as string).startsWith('browser:'))
+    // No explicit capability list (omitted or null) keeps the legacy
+    // all-permissions flow; only an explicit list can grant browser:*.
+    if (input.actionAccess === undefined || input.actionAccess === null) return false
+    const requested = input.actionAccess.filter(capability =>
+        (capability as string).startsWith('browser:')
+    )
     if (requested.length === 0) return false
     if (input.projectIds === null || input.projectIds.length === 0) return true
     const requiredRole = requested.some(capability => capability === 'browser:manage')
