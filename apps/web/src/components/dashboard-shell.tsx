@@ -466,6 +466,13 @@ export function DashboardShell({
                                     : undefined
                             }>
                             <BrowserPanel
+                                // Remount per scope: the panel binds its
+                                // stream socket (project-scoped URL, frame
+                                // sequence, lease) once per mount, so a
+                                // project or conversation switch without a
+                                // remount would keep showing the old scope's
+                                // session under the new selection.
+                                key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
                                 projectId={selectedProjectId}
                                 projectName={selectedProject?.name ?? ''}
                                 conversationId={browserConversationId}
