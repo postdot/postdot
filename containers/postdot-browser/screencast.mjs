@@ -6,11 +6,14 @@
 // frames instead of a growing backlog. If the acknowledgement never arrives,
 // a timeout acknowledges anyway so one lost message cannot stall the session
 // forever. Frame bytes stay in memory only and never reach logs or errors.
+import { createHash } from 'node:crypto'
+
 import { ControlConflictError } from './control.mjs'
 
 export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
-export const defaultStillEchoWindowMs = 1_000
+export const resizeCoalesceMs = 150
+export const resizeMinIntervalMs = 500
 
 const hex64 = /^[a-f0-9]{64}$/
 const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
@@ -49,13 +52,15 @@ export function computeStreamGeometry(input = {}) {
         throw new StreamInputError('Invalid panel size')
     }
     const dprInput = input.dpr === undefined ? 1 : finiteNumber(input.dpr, 'device pixel ratio')
-    const deviceScaleFactor = clamp(dprInput, 1, 2)
     const qualityInput =
-        input.quality === undefined ? 62 : finiteNumber(input.quality, 'frame quality')
-    const quality = Math.round(clamp(qualityInput, 20, 90))
+        input.quality === undefined ? 48 : finiteNumber(input.quality, 'frame quality')
+    const quality = Math.round(clamp(qualityInput, 35, 70))
     const smallPanel = width < 768
     const viewportWidth = smallPanel ? 1280 : Math.round(clamp(width, 800, 1600))
-    const viewportHeight = smallPanel ? 800 : Math.round(clamp(height, 320, 1200))
+    const viewportHeight = smallPanel ? 800 : Math.round(clamp(height, 600, 1000))
+    // Cap the effective pixel ratio so device pixels never exceed the
+    // 1600 px frame cap, whatever the panel reports.
+    const deviceScaleFactor = clamp(Math.min(dprInput, 1600 / viewportWidth), 1, 2)
     const captureWidth = Math.round(clamp(Math.round(width * deviceScaleFactor), 320, 1600))
     const captureHeight = Math.round(clamp(Math.round(height * deviceScaleFactor), 240, 1200))
     return {
@@ -69,7 +74,7 @@ export function computeStreamGeometry(input = {}) {
 }
 
 export function defaultGeometry() {
-    return computeStreamGeometry({ width: 1280, height: 800, dpr: 1, quality: 62 })
+    return computeStreamGeometry({ width: 1280, height: 800, dpr: 1, quality: 48 })
 }
 
 async function defaultOpenCdpSession(page) {
@@ -124,7 +129,7 @@ export function createStreamHub(options = {}) {
     const openCdpSession = options.openCdpSession ?? defaultOpenCdpSession
     const ackTimeoutMs = options.ackTimeoutMs ?? defaultAckTimeoutMs
     const settleMs = options.settleMs ?? defaultSettleMs
-    const stillEchoWindowMs = options.stillEchoWindowMs ?? defaultStillEchoWindowMs
+    const onTake = options.onTake
 
     const sessions = new Map()
     const socketSessions = new Map()
@@ -167,7 +172,7 @@ export function createStreamHub(options = {}) {
             capture: {
                 width: session.geometry.captureWidth,
                 height: session.geometry.captureHeight,
-                quality: session.geometry.quality,
+                quality: session.adaptiveQuality,
             },
         }
     }
@@ -244,21 +249,41 @@ export function createStreamHub(options = {}) {
     }
 
     async function maybeSendStill(session) {
-        if (session.closed || !session.socket || session.stillSent) return
+        if (session.closed || !session.socket || session.stillSent || session.stillInFlight) {
+            return
+        }
         if (session.pending) {
             scheduleSettle(session)
             return
         }
+        const seqAtCaptureStart = session.seq
+        session.stillInFlight = true
         try {
             const shot = await session.cdp.send('Page.captureScreenshot', {
                 format: 'jpeg',
                 quality: 90,
                 captureBeyondViewport: false,
+                clip: {
+                    x: 0,
+                    y: 0,
+                    width: session.geometry.viewportWidth,
+                    height: session.geometry.viewportHeight,
+                    scale: session.geometry.deviceScaleFactor,
+                },
             })
             if (session.closed || !shot?.data) return
+            if (session.seq !== seqAtCaptureStart) {
+                // The page moved while capturing, so this still is stale.
+                // Drop it and let the next settle capture a fresh one.
+                scheduleSettle(session)
+                return
+            }
             const bytes = Buffer.from(shot.data, 'base64')
             session.stillSent = true
-            session.lastStillAt = now()
+            session.stillEchoPending = true
+            // The next screencast start happens on a quiet page: use the
+            // idle quality until motion resumes and adaptation lowers it.
+            if (session.adaptiveQuality < 62) session.adaptiveQuality = 62
             deliverFrame(session, {
                 seq: ++session.seq,
                 kind: 'still',
@@ -272,6 +297,8 @@ export function createStreamHub(options = {}) {
             })
         } catch {
             // A failed still is not fatal: the next screencast frame wins.
+        } finally {
+            session.stillInFlight = false
         }
     }
 
@@ -292,15 +319,23 @@ export function createStreamHub(options = {}) {
                     : session.geometry.captureHeight,
             bytes,
         }
-        // Capturing a still makes the compositor emit one more screencast
-        // frame. A frame arriving right after our still is that echo: keep
-        // stillSent set so the echo does not trigger another still. Genuine
-        // activity after the echo window resets the flag as usual.
-        const echoesStill =
-            session.stillSent &&
-            session.lastStillAt !== null &&
-            now() - session.lastStillAt < stillEchoWindowMs
-        if (!echoesStill) session.stillSent = false
+        // Capturing a still makes the compositor emit repaint frames of
+        // the same content (a transitional frame, then the original frame
+        // again on this build). The first frame after the still is always
+        // an echo; later frames count as echoes only while identical to a
+        // recent frame. Anything else is genuine activity.
+        const frameHash = createHash('sha256').update(bytes).digest('hex')
+        if (session.stillEchoPending) {
+            session.stillEchoPending = false
+        } else if (session.stillSent && session.recentScreencastHashes.includes(frameHash)) {
+            // Repeat echo of an unchanged page: keep the still flag.
+        } else {
+            session.stillSent = false
+        }
+        session.recentScreencastHashes.push(frameHash)
+        if (session.recentScreencastHashes.length > 3) {
+            session.recentScreencastHashes.shift()
+        }
         scheduleSettle(session)
         touch(session)
         const socket = session.socket
@@ -310,10 +345,16 @@ export function createStreamHub(options = {}) {
             return
         }
         deliverFrame(session, frame)
-        const pending = { seq: frame.seq, cdpSessionId: event.sessionId, timer: null }
+        const pending = {
+            seq: frame.seq,
+            cdpSessionId: event.sessionId,
+            timer: null,
+            frameAt: now(),
+        }
         pending.timer = setTimeout(() => {
             if (session.pending === pending) {
                 session.pending = null
+                recordAckLatency(session, ackTimeoutMs)
                 ackCdpFrame(session, pending)
             }
         }, ackTimeoutMs)
@@ -324,12 +365,43 @@ export function createStreamHub(options = {}) {
     async function startScreencast(session) {
         await session.cdp.send('Page.startScreencast', {
             format: 'jpeg',
-            quality: session.geometry.quality,
+            quality: session.adaptiveQuality,
             maxWidth: session.geometry.captureWidth,
             maxHeight: session.geometry.captureHeight,
             everyNthFrame: 1,
             maxFramesInFlight: 1,
         })
+    }
+
+    // Rolling acknowledgement latency drives the moving quality: drop by
+    // 10 at most every 2 s while slow, raise by 5 every 5 s while fast.
+    function recordAckLatency(session, latencyMs) {
+        if (session.closed || !Number.isFinite(latencyMs)) return
+        session.ackLatencies.push(latencyMs)
+        if (session.ackLatencies.length > 20) session.ackLatencies.shift()
+        const recent = session.ackLatencies.slice(-10)
+        const average = recent.reduce((sum, value) => sum + value, 0) / recent.length
+        const currentTime = now()
+        if (
+            average > 120 &&
+            currentTime - Math.max(session.lastQualityDropAt, session.createdAt) >= 2_000
+        ) {
+            if (session.adaptiveQuality > 35) {
+                session.adaptiveQuality = Math.max(35, session.adaptiveQuality - 10)
+                session.lastQualityDropAt = currentTime
+                void restartScreencast(session).then(() => broadcastState(session))
+            }
+            return
+        }
+        if (
+            average < 60 &&
+            currentTime - Math.max(session.lastQualityRaiseAt, session.createdAt) >= 5_000 &&
+            session.adaptiveQuality < 70
+        ) {
+            session.adaptiveQuality = Math.min(70, session.adaptiveQuality + 5)
+            session.lastQualityRaiseAt = currentTime
+            void restartScreencast(session).then(() => broadcastState(session))
+        }
     }
 
     function restartScreencast(session) {
@@ -351,6 +423,12 @@ export function createStreamHub(options = {}) {
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
+        if (session.resizeTimer) clearTimeout(session.resizeTimer)
+        session.resizeTimer = null
+        session.pendingResize = null
+        // A torn-down session must not leave a lease or epoch behind for
+        // the next attach on the same profile.
+        control.delete(session.id)
         session.cdp?.send('Page.stopScreencast').catch(() => {})
         const detached = session.cdp?.detach?.()
         detached?.catch?.(() => {})
@@ -374,6 +452,7 @@ export function createStreamHub(options = {}) {
         const existing = sessions.get(id)
         if (existing && !existing.closed) {
             if (existing.socket && existing.socket !== socket && existing.socket.readyState === 1) {
+                socketSessions.delete(existing.socket)
                 existing.socket.close(1000, 'replaced')
             }
             existing.socket = socket
@@ -396,7 +475,17 @@ export function createStreamHub(options = {}) {
             settleTimer: null,
             touchTimer: null,
             stillSent: false,
-            lastStillAt: null,
+            stillInFlight: false,
+            stillEchoPending: false,
+            recentScreencastHashes: [],
+            adaptiveQuality: 48,
+            ackLatencies: [],
+            lastQualityDropAt: 0,
+            lastQualityRaiseAt: 0,
+            createdAt: now(),
+            lastResizeAppliedAt: 0,
+            resizeTimer: null,
+            pendingResize: null,
             restartChain: Promise.resolve(),
             geometry: defaultGeometry(),
             pageUrl: 'about:blank',
@@ -512,6 +601,9 @@ export function createStreamHub(options = {}) {
                     : finiteNumber(message.modifiers, 'key modifiers'),
         })
         touch(session)
+        // A press can change the page URL, which viewers and the submit
+        // anchor need in the next state. Moves and wheels stay silent.
+        if (eventType === 'mousePressed') broadcastState(session)
     }
 
     async function handleWheel(session, message) {
@@ -565,6 +657,7 @@ export function createStreamHub(options = {}) {
             }
         }
         touch(session)
+        if (phase === 'down') broadcastState(session)
     }
 
     async function handleInsertText(session, message) {
@@ -572,6 +665,7 @@ export function createStreamHub(options = {}) {
         const textValue = boundedText(message.text, 20_000, 'text')
         await session.cdp.send('Input.insertText', { text: textValue })
         touch(session)
+        broadcastState(session)
     }
 
     async function handleNavigate(session, message) {
@@ -625,13 +719,36 @@ export function createStreamHub(options = {}) {
         touch(session)
     }
 
-    async function handleResize(session, message) {
+    function assertResizeAllowed(session, message) {
+        const caller = callerFrom(message)
+        const state = control.describe(session.id, caller)
+        if (state.state === 'taken' && !state.ownedByCaller) {
+            throw new ControlConflictError(
+                409,
+                'Another Studio tab has control of this browser.',
+                'LEASE_HELD_BY_OTHER'
+            )
+        }
+        if (state.ownedByCaller) {
+            control.assertStudioAction(session.id, caller)
+        }
+        return caller
+    }
+
+    async function applyResize(session, message) {
         const geometry = computeStreamGeometry(message)
-        if (
+        const explicitQuality = message.quality === undefined ? null : geometry.quality
+        const viewportChanged =
             geometry.viewportWidth !== session.geometry.viewportWidth ||
             geometry.viewportHeight !== session.geometry.viewportHeight ||
             geometry.deviceScaleFactor !== session.geometry.deviceScaleFactor
-        ) {
+        const captureChanged =
+            geometry.captureWidth !== session.geometry.captureWidth ||
+            geometry.captureHeight !== session.geometry.captureHeight
+        const qualityChanged =
+            explicitQuality !== null && explicitQuality !== session.adaptiveQuality
+        if (!viewportChanged && !captureChanged && !qualityChanged) return
+        if (viewportChanged) {
             await session.cdp.send('Emulation.setDeviceMetricsOverride', {
                 width: geometry.viewportWidth,
                 height: geometry.viewportHeight,
@@ -639,15 +756,38 @@ export function createStreamHub(options = {}) {
                 mobile: false,
             })
         }
-        const captureChanged =
-            geometry.captureWidth !== session.geometry.captureWidth ||
-            geometry.captureHeight !== session.geometry.captureHeight ||
-            geometry.quality !== session.geometry.quality
         session.geometry = geometry
+        if (explicitQuality !== null) session.adaptiveQuality = explicitQuality
+        session.lastResizeAppliedAt = now()
         control.resize(session.id)
-        if (captureChanged) await restartScreencast(session)
+        if (captureChanged || qualityChanged) await restartScreencast(session)
         touch(session)
         broadcastState(session)
+    }
+
+    // Resizes arrive during panel drags many times per second. Keep only
+    // the latest request, apply it after a short quiet period, and never
+    // apply more often than the minimum interval.
+    function scheduleResize(session, message) {
+        assertResizeAllowed(session, message)
+        session.pendingResize = { message, replyTo: message.for }
+        if (session.resizeTimer) clearTimeout(session.resizeTimer)
+        const sinceApplied = now() - session.lastResizeAppliedAt
+        const delay = Math.max(resizeCoalesceMs, resizeMinIntervalMs - sinceApplied, 0)
+        session.resizeTimer = setTimeout(() => {
+            session.resizeTimer = null
+            const pending = session.pendingResize
+            session.pendingResize = null
+            if (!pending || session.closed) return
+            applyResize(session, pending.message).catch(error =>
+                sendError(session.socket, error, pending.replyTo)
+            )
+        }, delay)
+        session.resizeTimer.unref?.()
+    }
+
+    async function handleResize(session, message) {
+        scheduleResize(session, message)
     }
 
     async function handleMessage(socket, raw) {
@@ -676,6 +816,10 @@ export function createStreamHub(options = {}) {
                 case 'ack': {
                     const seq = finiteNumber(message.seq, 'frame sequence')
                     if (session.pending && session.pending.seq === seq) {
+                        recordAckLatency(
+                            session,
+                            Math.max(0, now() - (session.pending.frameAt ?? now()))
+                        )
                         clearPending(session, true)
                     }
                     return
@@ -710,6 +854,7 @@ export function createStreamHub(options = {}) {
                 case 'take': {
                     const caller = callerFrom(message)
                     const taken = control.take(session.id, caller)
+                    onTake?.(session.id)
                     sendText(socket, {
                         type: 'control',
                         ...(replyTo !== undefined ? { for: replyTo } : {}),
@@ -760,7 +905,10 @@ export function createStreamHub(options = {}) {
         const session = socketSessions.get(socket)
         socketSessions.delete(socket)
         if (!session) return
-        if (session.socket === socket) session.socket = null
+        // A replaced socket closing late must not tear down the session
+        // its replacement now owns.
+        if (session.socket !== socket) return
+        session.socket = null
         teardownSession(session)
     }
 

@@ -301,6 +301,16 @@ try {
     await runActive('warmup', warmupMs)
     const warmupRss = (phaseStats[phaseStats.length - 1]?.rssMb as number) ?? 0
 
+    // Sustained-scroll measurements at the two panel pixel ratios. The
+    // dpr 2 panel must stay within the 1600 px frame cap.
+    await page.goto(`http://127.0.0.1:${sitePort}/scroll`, { waitUntil: 'load' })
+    socket.send(JSON.stringify({ type: 'resize', width: 1440, height: 900, dpr: 1 }))
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await runActive('measure-scroll-dpr1', activeMs)
+    socket.send(JSON.stringify({ type: 'resize', width: 1440, height: 900, dpr: 2 }))
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await runActive('measure-scroll-dpr2', activeMs)
+
     for (let cycle = 1; cycle <= cycles; cycle++) {
         await page.goto(`http://127.0.0.1:${sitePort}/scroll`, { waitUntil: 'load' })
         await runActive(`active-scroll-${cycle}`, activeMs)
@@ -361,6 +371,11 @@ try {
     const warmupWidths = Array.isArray(warmup?.widths) ? (warmup.widths as number[]) : []
     if (!warmupWidths.includes(1440)) {
         assertions.push('desktop resize did not produce 1440px frames on real Chromium')
+    }
+    const dpr2Phase = phaseStats.find(phase => phase.label === 'measure-scroll-dpr2')
+    const dpr2Widths = Array.isArray(dpr2Phase?.widths) ? (dpr2Phase.widths as number[]) : []
+    if (!dpr2Widths.includes(1600) || dpr2Widths.some(width => width > 1600)) {
+        assertions.push('dpr 2 frames did not stay within the 1600px cap')
     }
     if (!contiguous) assertions.push('frame sequences are not contiguous')
     if (summary.rssMbEnd > warmupRss * 1.3 + 50) {

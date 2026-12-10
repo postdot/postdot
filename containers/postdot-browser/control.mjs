@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 
-export const defaultLeaseTimeoutMs = 10 * 60_000
+export const defaultLeaseTimeoutMs = 120_000
 export const defaultConversationLockTimeoutMs = 5 * 60_000
 
 export class ControlConflictError extends Error {

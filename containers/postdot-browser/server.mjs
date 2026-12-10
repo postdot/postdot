@@ -594,7 +594,32 @@ export function createBrowserServer({
         return promise
     }
 
-    const hub = createStreamHub({ profiles, control, now, ...(streamOptions ?? {}) })
+    // One abort controller per profile session generation. A takeover
+    // aborts the current generation so an in-flight agent command stops
+    // right away instead of finishing behind the human's back.
+    const sessionControllers = new Map()
+    function currentSessionSignal(id) {
+        let sessionController = sessionControllers.get(id)
+        if (!sessionController) {
+            sessionController = new AbortController()
+            sessionControllers.set(id, sessionController)
+        }
+        return sessionController.signal
+    }
+    function abortSessionCommands(id) {
+        const sessionController = sessionControllers.get(id)
+        if (!sessionController) return
+        sessionControllers.set(id, new AbortController())
+        sessionController.abort(new CommandCancelledError())
+    }
+
+    const hub = createStreamHub({
+        profiles,
+        control,
+        now,
+        onTake: abortSessionCommands,
+        ...(streamOptions ?? {}),
+    })
     const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
 
     const server = createServer(async (request, response) => {
@@ -642,6 +667,7 @@ export function createBrowserServer({
                 ...input
             } = payload
             const action = isUpload ? 'upload' : isFrame ? 'screenshot' : rawAction
+            const commandSignal = AbortSignal.any([controller.signal, currentSessionSignal(id)])
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
             }
@@ -767,9 +793,9 @@ export function createBrowserServer({
                                 ) {
                                     throw error
                                 }
-                                if (controller.signal.aborted) {
-                                    throw controller.signal.reason instanceof Error
-                                        ? controller.signal.reason
+                                if (commandSignal.aborted) {
+                                    throw commandSignal.reason instanceof Error
+                                        ? commandSignal.reason
                                         : new CommandCancelledError()
                                 }
                                 if (!profile.isAlive()) throw error
@@ -781,7 +807,7 @@ export function createBrowserServer({
                         },
                         {
                             ownerId,
-                            signal: controller.signal,
+                            signal: commandSignal,
                             deadlineMs,
                             mutates: true,
                             checkpoint: false,
@@ -918,9 +944,9 @@ export function createBrowserServer({
                             ) {
                                 throw error
                             }
-                            if (controller.signal.aborted) {
-                                throw controller.signal.reason instanceof Error
-                                    ? controller.signal.reason
+                            if (commandSignal.aborted) {
+                                throw commandSignal.reason instanceof Error
+                                    ? commandSignal.reason
                                     : new CommandCancelledError()
                             }
                             if (!profile.isAlive()) throw error
@@ -932,7 +958,7 @@ export function createBrowserServer({
                     },
                     {
                         ownerId,
-                        signal: controller.signal,
+                        signal: commandSignal,
                         deadlineMs,
                         mutates: mutatingActions.has(action),
                         checkpoint: actor === 'studio' && action === 'release',
@@ -941,6 +967,7 @@ export function createBrowserServer({
             const result = await (idempotencyCacheKey
                 ? runOnce(id, idempotencyCacheKey, executeCommand)
                 : executeCommand())
+            if (action === 'take') abortSessionCommands(id)
             if (!response.writableEnded) {
                 response.end(JSON.stringify(result))
             }

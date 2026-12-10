@@ -1931,6 +1931,8 @@ describe('postdot-browser screencast stream', () => {
         ]
         currentIndex = 2
         onNavigate: ((url: string) => void) | undefined
+        captureGate: Promise<void> | null = null
+        releaseCapture: (() => void) | null = null
 
         async send(method: string, params: Record<string, unknown> = {}) {
             this.sent.push({ method, params })
@@ -1951,6 +1953,11 @@ describe('postdot-browser screencast stream', () => {
                 return { frameId: 'frame-1' }
             }
             if (method === 'Page.captureScreenshot') {
+                if (this.captureGate) {
+                    const gate = this.captureGate
+                    this.captureGate = null
+                    await gate
+                }
                 return { data: Buffer.from('still-jpeg-bytes').toString('base64') }
             }
             return {}
@@ -1992,10 +1999,14 @@ describe('postdot-browser screencast stream', () => {
         streamOptions: {
             ackTimeoutMs?: number
             settleMs?: number
-            stillEchoWindowMs?: number
         } = {}
     ) {
         const fakeCdp = new FakeCdp()
+        const fixtureState = {
+            clickStarted: 0,
+            clickGate: null as Promise<void> | null,
+            releaseClick: null as (() => void) | null,
+        }
         let currentUrl = 'https://example.com/start'
         const page = Object.assign(new EventEmitter(), {
             url: () => currentUrl,
@@ -2004,7 +2015,13 @@ describe('postdot-browser screencast stream', () => {
                 currentUrl = url
             },
             screenshot: async () => Buffer.from('fallback-jpeg'),
-            mouse: { click: async () => {}, wheel: async () => {} },
+            mouse: {
+                click: async () => {
+                    fixtureState.clickStarted++
+                    if (fixtureState.clickGate) await fixtureState.clickGate
+                },
+                wheel: async () => {},
+            },
             keyboard: { press: async () => {}, insertText: async () => {} },
             context: () => ({ newCDPSession: async () => fakeCdp }),
         })
@@ -2068,6 +2085,17 @@ describe('postdot-browser screencast stream', () => {
             fakeCdp,
             control,
             port,
+            fixtureState,
+            blockClicks() {
+                fixtureState.clickGate = new Promise<void>(resolve => {
+                    fixtureState.releaseClick = resolve
+                })
+            },
+            releaseClicks() {
+                fixtureState.releaseClick?.()
+                fixtureState.clickGate = null
+                fixtureState.releaseClick = null
+            },
             connectClient,
             attach,
             async close() {
@@ -2105,11 +2133,26 @@ describe('postdot-browser screencast stream', () => {
         })
         expect(computeStreamGeometry({ width: 3000, height: 2000, dpr: 1 })).toMatchObject({
             viewportWidth: 1600,
-            viewportHeight: 1200,
+            viewportHeight: 1000,
             captureWidth: 1600,
             captureHeight: 1200,
         })
         expect(() => computeStreamGeometry({ width: 0, height: 100 })).toThrow()
+        // Effective pixel ratio is capped so device pixels stay within
+        // the 1600 px frame cap even when the panel reports dpr 2.
+        const retina = computeStreamGeometry({ width: 1440, height: 900, dpr: 2 })
+        expect(retina.deviceScaleFactor).toBeCloseTo(1600 / 1440, 6)
+        expect(retina.captureWidth).toBe(1600)
+        expect(retina.viewportWidth * retina.deviceScaleFactor).toBeLessThanOrEqual(1600)
+        const phoneRetina = computeStreamGeometry({ width: 420, height: 320, dpr: 2 })
+        expect(phoneRetina.deviceScaleFactor).toBeCloseTo(1.25, 6)
+        expect(phoneRetina.captureWidth).toBe(525)
+        expect(computeStreamGeometry({ width: 1440, height: 300, dpr: 1 })).toMatchObject({
+            viewportHeight: 600,
+        })
+        expect(computeStreamGeometry({ width: 1440, height: 2000, dpr: 1 })).toMatchObject({
+            viewportHeight: 1000,
+        })
     })
 
     test('starts the screencast and holds the CDP ack until the viewer acks', async () => {
@@ -2121,7 +2164,7 @@ describe('postdot-browser screencast stream', () => {
             expect(starts).toHaveLength(1)
             expect(starts[0]?.params).toMatchObject({
                 format: 'jpeg',
-                quality: 62,
+                quality: 48,
                 maxWidth: 1280,
                 maxHeight: 800,
                 everyNthFrame: 1,
@@ -2455,7 +2498,6 @@ describe('postdot-browser screencast stream', () => {
         const fixture = await startStreamFixture({
             ackTimeoutMs: 5_000,
             settleMs: 40,
-            stillEchoWindowMs: 250,
         })
         try {
             const client = await fixture.connectClient()
@@ -2480,9 +2522,9 @@ describe('postdot-browser screencast stream', () => {
             await new Promise(resolve => setTimeout(resolve, 200))
             expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
 
-            // The compositor echoes one screencast frame after a still
-            // capture. That echo must not trigger another still, but
-            // genuine activity after the echo window must.
+            // The compositor echoes exactly one screencast frame after a
+            // still capture. Only that first frame is the echo: it must not
+            // trigger another still, but the next genuine frame must.
             fixture.fakeCdp.emitFrame(10, 'echo-frame')
             await waitForCondition(() => client.frames.length === 3, 'echo frame')
             client.send({ type: 'ack', seq: 3 })
@@ -2493,10 +2535,21 @@ describe('postdot-browser screencast stream', () => {
             await new Promise(resolve => setTimeout(resolve, 200))
             expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
 
-            await new Promise(resolve => setTimeout(resolve, 300))
-            fixture.fakeCdp.emitFrame(11, 'genuine-frame')
-            await waitForCondition(() => client.frames.length === 4, 'genuine frame')
+            // Some builds emit a second repaint of the identical frame.
+            // That repeat echo must not trigger a still either.
+            fixture.fakeCdp.emitFrame(12, 'echo-frame')
+            await waitForCondition(() => client.frames.length === 4, 'repeat echo frame')
             client.send({ type: 'ack', seq: 4 })
+            await waitForCondition(
+                () => fixture.fakeCdp.ackedSessionIds.includes(12),
+                'repeat echo ack'
+            )
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(fixture.fakeCdp.calls('Page.captureScreenshot')).toHaveLength(1)
+
+            fixture.fakeCdp.emitFrame(11, 'genuine-frame')
+            await waitForCondition(() => client.frames.length === 5, 'genuine frame')
+            client.send({ type: 'ack', seq: 5 })
             await waitForCondition(
                 () => fixture.fakeCdp.calls('Page.captureScreenshot').length === 2,
                 'second still after genuine activity'
@@ -2588,5 +2641,278 @@ describe('postdot-browser screencast stream', () => {
         } finally {
             await fixture.close()
         }
+    })
+    test('resize follows the lease, bumps the epoch only on change and coalesces bursts', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const epochNow = () => lastState(client)?.control?.epoch ?? -1
+
+            client.send({
+                type: 'resize',
+                width: 800,
+                height: 600,
+                clientId: 'tab-b',
+            })
+            await waitForCondition(
+                () => client.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER'),
+                'non-holder resize refused'
+            )
+
+            const startsAtLease = fixture.fakeCdp.calls('Page.startScreencast').length
+            client.send({
+                type: 'resize',
+                width: 800,
+                height: 600,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () => (lastState(client)?.capture as { width?: number } | undefined)?.width === 800,
+                'holder resize applied'
+            )
+            const epochAfterResize = epochNow()
+            const startsAfterResize = fixture.fakeCdp.calls('Page.startScreencast').length
+            expect(startsAfterResize).toBe(startsAtLease + 1)
+
+            client.send({
+                type: 'resize',
+                width: 800,
+                height: 600,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await new Promise(resolve => setTimeout(resolve, 800))
+            expect(epochNow()).toBe(epochAfterResize)
+            expect(fixture.fakeCdp.calls('Page.startScreencast')).toHaveLength(startsAfterResize)
+
+            for (const width of [900, 910, 920, 930, 940]) {
+                client.send({
+                    type: 'resize',
+                    width,
+                    height: 700,
+                    clientId: 'tab-a',
+                    leaseToken,
+                })
+            }
+            await waitForCondition(
+                () => (lastState(client)?.capture as { width?: number } | undefined)?.width === 940,
+                'burst resize applied once at the last size'
+            )
+            expect(epochNow()).toBe(epochAfterResize + 1)
+            expect(fixture.fakeCdp.calls('Page.startScreencast')).toHaveLength(
+                startsAfterResize + 1
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('caps frame and still device pixels at 1600 for a dpr 2 panel', async () => {
+        const fixture = await startStreamFixture({ ackTimeoutMs: 5_000, settleMs: 40 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'resize', width: 1440, height: 900, dpr: 2 })
+            await waitForCondition(
+                () =>
+                    (lastState(client)?.capture as { width?: number } | undefined)?.width === 1600,
+                'dpr capped capture'
+            )
+            expect(lastState(client)).toMatchObject({
+                viewport: { width: 1440, height: 900 },
+            })
+            const overrides = fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')
+            const scale = Number(overrides[overrides.length - 1]?.params.deviceScaleFactor)
+            expect(scale).toBeCloseTo(1600 / 1440, 6)
+            const starts = fixture.fakeCdp.calls('Page.startScreencast')
+            expect(starts[starts.length - 1]?.params).toMatchObject({ maxWidth: 1600 })
+
+            fixture.fakeCdp.emitFrame(1, 'retina-frame', 1600, 1000)
+            await waitForCondition(() => client.frames.length === 1, 'retina frame')
+            client.send({ type: 'ack', seq: 1 })
+            await waitForCondition(
+                () => fixture.fakeCdp.ackedSessionIds.includes(1),
+                'retina frame ack'
+            )
+            await waitForCondition(
+                () => client.texts.some(text => text.type === 'frame' && text.kind === 'still'),
+                'retina still'
+            )
+            const stillMeta = client.texts.find(
+                text => text.type === 'frame' && text.kind === 'still'
+            ) as { width?: number } | undefined
+            expect(stillMeta?.width).toBeLessThanOrEqual(1600)
+            const capture = fixture.fakeCdp.calls('Page.captureScreenshot')[0]
+            expect(capture?.params).toMatchObject({
+                clip: { width: 1440, height: 900 },
+            })
+            const clipScale = Number(
+                (capture?.params.clip as { scale?: unknown } | undefined)?.scale
+            )
+            expect(clipScale).toBeCloseTo(1600 / 1440, 6)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('a replaced attach socket closing late does not tear down the new session', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const first = await fixture.connectClient()
+            await fixture.attach(first)
+            fixture.fakeCdp.emitFrame(1, 'frame-one')
+            await waitForCondition(() => first.frames.length === 1, 'first frame')
+            first.send({ type: 'ack', seq: 1 })
+            await waitForCondition(() => fixture.fakeCdp.ackedSessionIds.includes(1), 'first ack')
+
+            const second = await fixture.connectClient()
+            await fixture.attach(second)
+            await waitForCondition(() => second.frames.length === 1, 'replayed frame')
+            first.socket.close()
+            await new Promise(resolve => setTimeout(resolve, 150))
+
+            fixture.fakeCdp.emitFrame(2, 'frame-two')
+            await waitForCondition(
+                () => second.frames.length === 2,
+                'frame after the replaced socket closed'
+            )
+            expect(second.frames[1]?.bytes.toString()).toBe('frame-two')
+            second.send({ type: 'ack', seq: 2 })
+            await waitForCondition(
+                () => fixture.fakeCdp.ackedSessionIds.includes(2),
+                'second ack on the live session'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('teardown clears the lease so the next attach can take control', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const first = await fixture.connectClient()
+            await fixture.attach(first)
+            first.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    first.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease taken'
+            )
+            first.socket.terminate()
+            await new Promise(resolve => setTimeout(resolve, 150))
+
+            const second = await fixture.connectClient()
+            await fixture.attach(second)
+            second.send({ type: 'take', clientId: 'tab-b' })
+            await waitForCondition(
+                () =>
+                    second.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease retaken after teardown'
+            )
+            expect(second.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER')).toBe(false)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('drops a still whose capture raced new frames and captures a fresh one', async () => {
+        const fixture = await startStreamFixture({ ackTimeoutMs: 5_000, settleMs: 40 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.fakeCdp.emitFrame(1, 'before-still')
+            await waitForCondition(() => client.frames.length === 1, 'first frame')
+            client.send({ type: 'ack', seq: 1 })
+            await waitForCondition(() => fixture.fakeCdp.ackedSessionIds.includes(1), 'first ack')
+            // Hold the next capture open while another frame arrives.
+            fixture.fakeCdp.captureGate = new Promise<void>(resolve => {
+                fixture.fakeCdp.releaseCapture = resolve
+            })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Page.captureScreenshot').length === 1,
+                'capture started'
+            )
+            fixture.fakeCdp.emitFrame(2, 'moved-during-capture')
+            await waitForCondition(() => client.frames.length === 2, 'racing frame')
+            client.send({ type: 'ack', seq: 2 })
+            await waitForCondition(() => fixture.fakeCdp.ackedSessionIds.includes(2), 'racing ack')
+            const release = fixture.fakeCdp.releaseCapture
+            fixture.fakeCdp.releaseCapture = null
+            release?.()
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Page.captureScreenshot').length === 2,
+                'fresh capture after the stale drop'
+            )
+            await waitForCondition(() => client.frames.length === 3, 'fresh still')
+            expect(client.frames[1]?.bytes.toString()).toBe('moved-during-capture')
+            expect(client.frames[2]?.bytes.toString()).toBe('still-jpeg-bytes')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('takeover aborts an in-flight agent click', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.blockClicks()
+            const clickPromise = fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'assistant',
+                    action: 'click',
+                    x: 5,
+                    y: 5,
+                }),
+            })
+            await waitForCondition(() => fixture.fixtureState.clickStarted === 1, 'click started')
+            client.send({ type: 'take', clientId: 'tab-a' })
+            const response = await clickPromise
+            expect(response.status).toBe(499)
+            expect(await response.json()).toMatchObject({ code: 'COMMAND_CANCELLED' })
+            fixture.releaseClicks()
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('the default lease lasts 120 seconds and a heartbeat extends it', () => {
+        let nowMs = 0
+        const profileControl = createProfileControl({ now: () => nowMs })
+        const id = 'e'.repeat(64)
+        const taken = profileControl.take(id, { clientId: 'tab-a' })
+        nowMs = 100_000
+        profileControl.heartbeat(id, { clientId: 'tab-a', leaseToken: taken.leaseToken })
+        nowMs = 219_000
+        expect(profileControl.describe(id, { clientId: 'tab-a' })).toMatchObject({
+            state: 'taken',
+            ownedByCaller: true,
+        })
+        nowMs = 221_000
+        expect(profileControl.describe(id, {})).toMatchObject({ state: 'paused' })
     })
 })
