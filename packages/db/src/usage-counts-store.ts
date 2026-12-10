@@ -8,27 +8,16 @@ export interface UsageCounts {
     readonly platformKinds: number
 }
 
-/** Built-in contract ids shipped with Postdot; anything else buckets as `other`. */
-const knownPlatformKinds: ReadonlySet<string> = new Set([
-    'bluesky',
-    'devto',
-    'discord',
-    'facebook',
-    'instagram',
-    'linkedin',
-    'mastodon',
-    'telegram',
-    'x',
-    'youtube',
-])
-
 export interface UsageCountsStore {
     readCounts(now: number): Promise<UsageCounts>
 }
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
 
-function platformOfProfileJson(profileJson: string): string {
+function platformOfProfileJson(
+    profileJson: string,
+    knownPlatformKinds: ReadonlySet<string>
+): string {
     try {
         const parsed: unknown = JSON.parse(profileJson)
         if (typeof parsed !== 'object' || parsed === null) return 'manual'
@@ -51,9 +40,14 @@ function platformOfProfileJson(profileJson: string): string {
 /**
  * Raw counts behind the weekly pulse. Only the numbers leave this store; the API
  * layer buckets them before anything is built or sent (SPEC-024), so project and
- * channel names never enter the pulse path.
+ * channel names never enter the pulse path. The caller supplies the built-in
+ * contract ids it ships, so this shared module names no provider (ADR-091);
+ * any other built-in contract buckets as `other`.
  */
-export function createUsageCountsStore(database: DatabaseHandle): UsageCountsStore {
+export function createUsageCountsStore(
+    database: DatabaseHandle,
+    knownPlatformKinds: ReadonlySet<string>
+): UsageCountsStore {
     const sql = database.sql
     const projectsStatement = sql.statement<{ readonly n: number }, []>(`
         select count(*) as n from projects
@@ -85,7 +79,7 @@ export function createUsageCountsStore(database: DatabaseHandle): UsageCountsSto
             ])
             const platformKinds = new Set<string>()
             for (const row of profiles) {
-                platformKinds.add(platformOfProfileJson(row.profileJson))
+                platformKinds.add(platformOfProfileJson(row.profileJson, knownPlatformKinds))
             }
             return {
                 projects: Number(projects?.n ?? 0),

@@ -103,7 +103,7 @@ import {
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
-import { createUsagePulseService } from './modules/usage-telemetry/pulse'
+import { createUsagePulseService, knownUsagePlatformKinds } from './modules/usage-telemetry/pulse'
 import { createUsagePulseRuntime } from './modules/usage-telemetry/runtime'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import {
@@ -665,7 +665,7 @@ async function startServerWithRuntimeLock(
     const usagePulseReleaseInfo = readReleaseInfo()
     const usagePulseService = createUsagePulseService({
         settings: usageTelemetrySettings,
-        counts: createUsageCountsStore(database),
+        counts: createUsageCountsStore(database, knownUsagePlatformKinds),
         labsSettings,
         doNotTrack: config.usageTelemetry.doNotTrack,
         ...(config.usageTelemetry.endpointOverride === undefined

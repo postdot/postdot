@@ -16,7 +16,7 @@ import { createApp } from '../../app'
 import { buildMcpTools } from '../mcp/openapi-tools'
 import { requiredApiKeyCapability } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
-import { createUsagePulseService } from './pulse'
+import { createUsagePulseService, knownUsagePlatformKinds } from './pulse'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -63,7 +63,7 @@ async function createFixture(doNotTrack = false) {
     const settings = createInstallationUsageTelemetryStore(database, { now: () => now })
     const service = createUsagePulseService({
         settings,
-        counts: createUsageCountsStore(database),
+        counts: createUsageCountsStore(database, knownUsagePlatformKinds),
         labsSettings: createInstallationLabsSettingsStore(database),
         context: () => ({
             version: '0.5.0',

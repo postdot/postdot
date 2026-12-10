@@ -23,6 +23,24 @@ export const usagePulseIntervalMs = 7 * 24 * 60 * 60 * 1000
 /** Shown in previews in place of the nonce a real send generates (SPEC-024). */
 export const usagePulsePreviewNonce = '<generated-at-send>'
 
+/**
+ * Built-in contract ids shipped with this build. The API layer owns provider
+ * names (ADR-091 keeps them out of the shared database modules); a built-in
+ * channel whose contract is not listed here buckets as `other` in the count.
+ */
+export const knownUsagePlatformKinds: ReadonlySet<string> = new Set([
+    'bluesky',
+    'devto',
+    'discord',
+    'facebook',
+    'instagram',
+    'linkedin',
+    'mastodon',
+    'telegram',
+    'x',
+    'youtube',
+])
+
 const hourMs = 60 * 60 * 1000
 const failureBackoffsMs = [hourMs, 6 * hourMs, 24 * hourMs] as const
 
