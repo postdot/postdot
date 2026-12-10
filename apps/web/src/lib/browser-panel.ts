@@ -2,7 +2,6 @@ export interface BrowserPanelPreferences {
     readonly width: number
     readonly side: 'left' | 'right'
     readonly maximized: boolean
-    readonly actualSize: boolean
     readonly autoOpen: boolean
 }
 
@@ -10,7 +9,6 @@ export const defaultBrowserPanelPreferences: BrowserPanelPreferences = {
     width: 880,
     side: 'right',
     maximized: false,
-    actualSize: false,
     autoOpen: true,
 }
 
@@ -47,7 +45,6 @@ export function readBrowserPanelPreferences(
                         : defaultBrowserPanelPreferences.width,
                 side: stored.side === 'left' ? 'left' : 'right',
                 maximized: stored.maximized === true,
-                actualSize: stored.actualSize === true,
                 autoOpen: stored.autoOpen !== false,
             }
         }

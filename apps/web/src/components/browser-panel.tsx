@@ -320,6 +320,7 @@ export function BrowserPanel({
         () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
     const [pausedByYou, setPausedByYou] = useState(false)
+    const [showKeyboardHint, setShowKeyboardHint] = useState(false)
     const [, setNowTick] = useState(0)
 
     const socketRef = useRef<WebSocket | null>(null)
@@ -346,6 +347,7 @@ export function BrowserPanel({
     const composingRef = useRef(false)
     const draggingRef = useRef(false)
     const lastMoveSentRef = useRef(0)
+    const lastTouchYRef = useRef(0)
     const materializedRef = useRef<string | null>(null)
     const patchedRef = useRef('')
     const tabsInvalidatedAtRef = useRef(0)
@@ -428,6 +430,23 @@ export function BrowserPanel({
     useEffect(() => {
         if (!owned) setPausedByYou(false)
     }, [owned])
+
+    // The keyboard hint is shown once, the first time this person takes
+    // control, and then remembered per person. It stays available as the
+    // frame's accessible description either way.
+    useEffect(() => {
+        if (!owned) return
+        const key = `postdot:browser-hint-seen:${workspace.userId}`
+        try {
+            if (window.localStorage.getItem(key)) return
+            window.localStorage.setItem(key, '1')
+        } catch {
+            return
+        }
+        setShowKeyboardHint(true)
+        const timer = window.setTimeout(() => setShowKeyboardHint(false), 6_000)
+        return () => window.clearTimeout(timer)
+    }, [owned, workspace.userId])
 
     useEffect(() => {
         if (!owned && returnFocusRef.current) {
@@ -1319,24 +1338,10 @@ export function BrowserPanel({
 
     const showEmpty =
         tabsQuery.isSuccess && tabs.length === 0 && phase !== 'access-lost' && phase !== 'labs-off'
-    const actualSize = workspace.browserPreferences.actualSize
-    // Actual size divides by the scale the sidecar chose (capture over
-    // viewport), never by this device's pixel ratio, so one CSS pixel
-    // here is exactly one page pixel there.
-    const serverScale =
-        streamState?.capture?.width && streamState?.viewport?.width
-            ? streamState.capture.width / streamState.viewport.width
-            : 1
     const displaySize = useMemo(() => {
         const fw = stillFrames ? 1280 : frameSize.width
         const fh = stillFrames ? 800 : frameSize.height
         if (fw <= 0 || fh <= 0) return { width: containerSize.width, height: containerSize.height }
-        if (actualSize && !stillFrames) {
-            return {
-                width: Math.round(fw / serverScale),
-                height: Math.round(fh / serverScale),
-            }
-        }
         const cw = containerSize.width || fw
         const ch = containerSize.height || fh
         const scale = Math.min(cw / fw, ch / fh)
@@ -1344,15 +1349,7 @@ export function BrowserPanel({
             width: Math.max(1, Math.round(fw * scale)),
             height: Math.max(1, Math.round(fh * scale)),
         }
-    }, [
-        actualSize,
-        containerSize.height,
-        containerSize.width,
-        serverScale,
-        frameSize.height,
-        frameSize.width,
-        stillFrames,
-    ])
+    }, [containerSize.height, containerSize.width, frameSize.height, frameSize.width, stillFrames])
 
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
@@ -1399,12 +1396,6 @@ export function BrowserPanel({
         ) : (
             <GlobalIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         )
-    const timeoutHint =
-        owned && control?.leaseTimeoutMs
-            ? m.assistant_browser_timeout_hint({
-                  minutes: String(Math.max(1, Math.round(control.leaseTimeoutMs / 60_000))),
-              })
-            : null
     const isPhone = workspace.mobile
     const isTabletAssistant = workspace.tablet && workspace.assistant
     const panelForConversation =
@@ -1514,17 +1505,6 @@ export function BrowserPanel({
                                         ) : null}
                                     </DropdownMenuItem>
                                 ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuCheckboxItem
-                                    checked={actualSize}
-                                    onCheckedChange={checked =>
-                                        workspace.updateBrowserPreferences({
-                                            ...workspace.browserPreferences,
-                                            actualSize: checked === true,
-                                        })
-                                    }>
-                                    {m.browser_actual_size()}
-                                </DropdownMenuCheckboxItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => void newTab()}>
                                     <AddIcon aria-hidden="true" />
@@ -1728,16 +1708,6 @@ export function BrowserPanel({
                                 }>
                                 {m.browser_auto_open()}
                             </DropdownMenuCheckboxItem>
-                            <DropdownMenuCheckboxItem
-                                checked={actualSize}
-                                onCheckedChange={checked =>
-                                    workspace.updateBrowserPreferences({
-                                        ...workspace.browserPreferences,
-                                        actualSize: checked === true,
-                                    })
-                                }>
-                                {m.browser_actual_size()}
-                            </DropdownMenuCheckboxItem>
                             {canSignOut ? (
                                 <>
                                     <DropdownMenuSeparator />
@@ -1859,11 +1829,6 @@ export function BrowserPanel({
                                 {m.browser_open_last_page()}
                             </Button>
                         ) : null}
-                        {workspace.mobile ? (
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                {m.browser_empty_actual_hint()}
-                            </p>
-                        ) : null}
                     </div>
                 ) : phase === 'access-lost' || phase === 'labs-off' || phase === 'signed-out' ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
@@ -1875,13 +1840,7 @@ export function BrowserPanel({
                         </p>
                     </div>
                 ) : (
-                    <div
-                        className={cn(
-                            'flex h-full w-full',
-                            actualSize && !stillFrames
-                                ? 'overflow-auto overscroll-contain'
-                                : 'items-center justify-center overflow-hidden'
-                        )}>
+                    <div className="flex h-full w-full items-center justify-center overflow-hidden">
                         <div
                             ref={pageWrapRef}
                             data-browser-page="true"
@@ -1898,6 +1857,7 @@ export function BrowserPanel({
                                 const press = () => {
                                     pageWrapRef.current?.focus({ preventScroll: true })
                                     draggingRef.current = true
+                                    lastTouchYRef.current = event.clientY
                                     sendPointer('mousePressed', event.clientX, event.clientY, {
                                         button:
                                             event.button === 2
@@ -1915,9 +1875,31 @@ export function BrowserPanel({
                                 press()
                             }}
                             onPointerMove={event => {
-                                if (!owned || event.pointerType === 'touch') return
+                                if (!owned) return
                                 const now = Date.now()
                                 if (now - lastMoveSentRef.current < 16) return
+                                if (event.pointerType === 'touch') {
+                                    // A one-finger drag scrolls the page; a
+                                    // tap already went down and up as a click.
+                                    if (!draggingRef.current || stillFrames) return
+                                    const dy = lastTouchYRef.current - event.clientY
+                                    lastTouchYRef.current = event.clientY
+                                    if (!dy) return
+                                    lastMoveSentRef.current = now
+                                    const point = pagePoint(event.clientX, event.clientY)
+                                    const rect = pageWrapRef.current?.getBoundingClientRect()
+                                    const viewportHeight = streamStateRef.current?.viewport?.height
+                                    const scaleY =
+                                        rect && viewportHeight ? viewportHeight / rect.height : 1
+                                    if (point)
+                                        sendWs({
+                                            type: 'wheel',
+                                            ...point,
+                                            deltaX: 0,
+                                            deltaY: Math.round(dy * scaleY),
+                                        })
+                                    return
+                                }
                                 lastMoveSentRef.current = now
                                 sendPointer('mouseMoved', event.clientX, event.clientY, {
                                     buttons: draggingRef.current ? 1 : 0,
@@ -2089,17 +2071,14 @@ export function BrowserPanel({
                     {inlineError}
                 </p>
             ) : null}
-            {owned && !workspace.mobile ? (
-                <p
-                    id={`${panelId}-hint`}
-                    className="shrink-0 px-4 pt-2 text-xs text-muted-foreground">
+            <span id={`${panelId}-hint`} className="sr-only">
+                {m.browser_keyboard_hint()}
+            </span>
+            {showKeyboardHint && owned ? (
+                <p role="status" className="shrink-0 px-4 pt-2 text-xs text-muted-foreground">
                     {m.browser_keyboard_hint()}
                 </p>
-            ) : (
-                <span id={`${panelId}-hint`} className="sr-only">
-                    {m.browser_keyboard_hint()}
-                </span>
-            )}
+            ) : null}
 
             <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2110,10 +2089,6 @@ export function BrowserPanel({
                     {pausedByYou ? (
                         <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
                             {m.browser_state_paused_you()}
-                        </p>
-                    ) : caption ? null : timeoutHint && !isPhone ? (
-                        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                            {timeoutHint}
                         </p>
                     ) : null}
                 </div>

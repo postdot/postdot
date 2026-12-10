@@ -159,8 +159,8 @@ async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
         const height = Number(message.height) || 800
         const dpr = Number(message.dpr) || 1
         const mobile = message.mobile === true
-        const viewportWidth = mobile ? 1280 : Math.round(clamp(width, 800, 1600))
-        const viewportHeight = mobile ? 800 : Math.round(clamp(height, 600, 1000))
+        const viewportWidth = mobile ? Math.round(width) : Math.round(clamp(width, 800, 1600))
+        const viewportHeight = mobile ? Math.round(height) : Math.round(clamp(height, 600, 1000))
         const scale = clamp(Math.min(dpr, 1600 / viewportWidth, 1200 / viewportHeight), 1, 2)
         fake.viewport = { width: viewportWidth, height: viewportHeight }
         fake.capture = {

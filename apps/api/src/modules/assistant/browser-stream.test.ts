@@ -518,27 +518,27 @@ describe('assistant browser stream socket', () => {
                 await waitForCondition(
                     () =>
                         (lastState(client)?.capture as { width?: number } | undefined)?.width ===
-                        1600,
+                        840,
                     'resized state'
                 )
                 expect(lastState(client)).toMatchObject({
-                    viewport: { width: 1280, height: 800 },
-                    capture: { width: 1600, height: 1000 },
+                    viewport: { width: 420, height: 320 },
+                    capture: { width: 840, height: 640 },
                     control: { epoch: 1 },
                 })
             }
             const starts = fixture.fakeCdp.calls('Page.startScreencast')
             expect(starts[starts.length - 1]?.params).toMatchObject({
-                maxWidth: 1600,
-                maxHeight: 1000,
+                maxWidth: 840,
+                maxHeight: 640,
             })
 
-            fixture.fakeCdp.emitFrame(9, 'small-frame', 1600, 1000)
+            fixture.fakeCdp.emitFrame(9, 'small-frame', 840, 640)
             await waitForCondition(() => first.frames.length === 1, 'small frame')
             const meta = first.texts.find(text => text.type === 'frame' && text.seq === 1) as
                 | { width?: number; height?: number }
                 | undefined
-            expect(meta).toMatchObject({ width: 1600, height: 1000 })
+            expect(meta).toMatchObject({ width: 840, height: 640 })
             first.ack(1)
             second.ack(1)
         } finally {

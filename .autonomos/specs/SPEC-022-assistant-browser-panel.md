@@ -190,13 +190,16 @@ The WebSocket carries text control messages and binary frames. A binary frame is
 little-endian sequence number followed by one JPEG. The viewer acknowledges every frame;
 `maxFramesInFlight` is one, so the sidecar never renders faster than the viewer consumes.
 
-A resize sends `resize` with the panel's CSS box and device pixel ratio. At 768 px and above
-the sidecar applies the box to the Chromium viewport with
+A resize sends `resize` with the panel's CSS box, device pixel ratio, and surface. On desktop
+and tablet the sidecar applies the box to the Chromium viewport with
 `Emulation.setDeviceMetricsOverride`, bounded to 800 to 1600 px wide and 600 to 1000 px high,
-and sets `maxWidth` and `maxHeight` to the same box. Below 768 px it only restarts the
-screencast against the fixed 1280x800 viewport. The change is debounced by 150 ms and bumps
-the epoch, so an agent action after a resize needs a fresh read. Restarting is cheaper than
-scaling a large frame down in the client, and it matches how T3 Code handles a growing panel.
+and sets `maxWidth` and `maxHeight` to the same box times the server scale, capped at
+1600x1200. On the phone surface the viewport follows the screen like a real mobile browser
+(the pane CSS size at the device pixel ratio, capped by the same 1600 px rule), with mobile
+emulation, touch events, and a mobile user agent, so pages render their mobile layout at
+native scale. The change is debounced by 150 ms and bumps the epoch on every surface, so an
+agent action after a resize needs a fresh read. Restarting is cheaper than scaling a large
+frame down in the client, and it matches how T3 Code handles a growing panel.
 
 ### Streaming through the API
 
@@ -269,7 +272,7 @@ Tabs are records, not processes:
 | Viewers | 3 watchers and 1 controller per session | One encode, one buffer |
 | Waiting sessions | 16, 30 s maximum wait, then a clear `The browser is busy` state | Never leave a person on a spinner |
 | Tabs | 12 per set, 3 live pages per session | Chromium memory, not database size |
-| Frame | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet, fixed 1280x800 below 768 px, quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
+| Frame | Viewport follows the panel from 800 to 1600 px wide on desktop and tablet; on the phone surface it follows the screen with mobile emulation and touch; quality 62 moving, 90 settled | Text legibility at native scale against bandwidth |
 | Idle | 5 minutes without viewers or commands closes the page and keeps the archive | Existing behavior, unchanged |
 
 A fifth project that asks for a browser waits in the sidecar queue. The API returns `202`
@@ -472,13 +475,14 @@ debounced by 150 ms, applies the new box, restarts the screencast and bumps the 
 agent click or type after a resize fails with `STALE_CONTROL` until the model reads the page
 again.
 
-A pane narrower than the clamped viewport, which includes every split under 800 px and every
-phone, shows the frame scaled to fit and offers the `Actual size` toggle for a 1:1 view with
-horizontal panning. The pane's minimum width is 480 px so the scaled page stays readable.
-
-Below 768 px the viewport stays a fixed 1280x800 instead of following the panel. Reflowing the
-page to 390 px would change what the Assistant sees depending on who watches, which breaks the
-reproducibility of a publish run.
+A desktop or tablet pane narrower than the clamped viewport (every split under 800 px) shows
+the frame scaled to fit. The pane's minimum width is 480 px so the scaled page stays readable.
+There is no `Actual size` toggle: on desktop and tablet the raster is never upscaled beyond
+the viewport, and on the phone surface the viewport follows the screen at native scale like a
+real mobile browser, with touch events and a mobile user agent. A tap is a click and a
+one-finger drag scrolls; long-press does nothing. Because the phone viewport follows each
+person's screen, the Assistant re-reads the page after a phone resize (the epoch bump above),
+which keeps publish runs reproducible.
 
 ### Empty state
 
@@ -685,7 +689,7 @@ that already feels like a real browser; it ships after steps 1 to 4.
 | 3 | Tab records: conversation and project scopes, active tab, debounced writes, caps, restore, delete with the conversation, `window.open` as a tab. | Depends on 2. Losing a strip is invisible until a person returns. | Twelve tabs restored after a restart, cap eviction, a closed conversation, a deleted project, two conversations with different strips against one session. |
 | 4 | Studio panel: split view, tabs, address, history, resize, maximize, restore, close, auto-open, empty state, states table, pointer and captions, takeover, tablet and phone layouts, i18n, keyboard and screen reader. | Depends on 1 to 3. This is the phase the owner judges. | Rendered review at 1440, 1024, 768 and 390 px in both themes, viewport following a split resize, an auto-open that keeps the composer caret, keyboard only journey, screen reader pass, takeover and hand-back race, panel reopen restoring tabs, reduced motion. |
 | 5 | Access, limits and parity: role gate, `Owners only` setting, capabilities, queue state, OpenAPI, MCP tools, CLI commands, diagnostics, guides. | Depends on 2 and 4. A capability or a queue state that leaks frames or blocks a project is a release blocker. | Editor and viewer journey, an API key refused on the stream, queue position and cancel, MCP and CLI on the same fixtures, guide commands executed as written. |
-| 6 | Polish: second live page, tab discarding, `Actual size` on phone, IME and composition, scroll momentum, audit view, Labs opt-in, release note. | Depends on 4. | Two live pages, a discarded and restored tab, an IME composition in a search field, a published run anchored after a human submit, the release note read against the built image. |
+| 6 | Polish: second live page, tab discarding, mobile viewport emulation on phone, IME and composition, scroll momentum, audit view, Labs opt-in, release note. | Depends on 4. | Two live pages, a discarded and restored tab, an IME composition in a search field, a published run anchored after a human submit, the release note read against the built image. |
 
 Measure before the owner evaluates: idle and active RSS per session, start time to first
 frame, click-to-frame latency on a 50 ms link, and bytes per minute for a text page, a scroll

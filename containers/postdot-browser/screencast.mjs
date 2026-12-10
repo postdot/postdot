@@ -41,15 +41,19 @@ function finiteNumber(value, label) {
     return value
 }
 
+export const mobileUserAgent =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+
 /**
  * Derives the Chromium viewport and the screencast capture box from a panel
- * resize. Only the phone surface (`mobile: true`) keeps the fixed
- * 1280x800 viewport, so the Assistant sees the same page at every phone
- * size. On desktop and tablet the viewport follows the pane, clamped to
+ * resize. On desktop and tablet the viewport follows the pane, clamped to
  * 800 to 1600 px wide and 600 to 1000 px high, whatever the pane width.
- * The capture box is the viewport at the server-chosen scale, capped at
- * 1600x1200 device pixels, so raster is never upscaled from a smaller
- * pane and the client's Actual size is exactly viewport CSS pixels.
+ * On the phone surface (`mobile: true`) the viewport follows the screen
+ * like a real mobile browser (the pane CSS size), and the hub applies
+ * mobile emulation with touch events and a mobile user agent, so pages
+ * render their mobile layout at native scale. The capture box is the
+ * viewport at the server-chosen scale, capped at 1600x1200 device pixels,
+ * so raster is never upscaled from a smaller pane.
  */
 export function computeStreamGeometry(input = {}) {
     const width = finiteNumber(input.width, 'panel width')
@@ -60,8 +64,8 @@ export function computeStreamGeometry(input = {}) {
     const dprInput = input.dpr === undefined ? 1 : finiteNumber(input.dpr, 'device pixel ratio')
     const mobile = input.mobile === true
 
-    const viewportWidth = mobile ? 1280 : Math.round(clamp(width, 800, 1600))
-    const viewportHeight = mobile ? 800 : Math.round(clamp(height, 600, 1000))
+    const viewportWidth = mobile ? Math.round(width) : Math.round(clamp(width, 800, 1600))
+    const viewportHeight = mobile ? Math.round(height) : Math.round(clamp(height, 600, 1000))
     // The server picks the scale: the panel dpr, capped so device pixels
     // stay within the 1600x1200 frame caps.
     const deviceScaleFactor = clamp(
@@ -85,6 +89,7 @@ export function computeStreamGeometry(input = {}) {
         captureHeight,
         deviceScaleFactor,
         quality,
+        mobile,
     }
 }
 
@@ -623,6 +628,7 @@ export function createStreamHub(options = {}) {
             lastFrameAt: null,
             lastDeliveredAt: null,
             clientVisible: false,
+            touchEnabled: false,
             faviconUrl: '',
             faviconDataUrl: '',
             lastEpoch: 0,
@@ -906,7 +912,8 @@ export function createStreamHub(options = {}) {
         const viewportChanged =
             geometry.viewportWidth !== session.geometry.viewportWidth ||
             geometry.viewportHeight !== session.geometry.viewportHeight ||
-            geometry.deviceScaleFactor !== session.geometry.deviceScaleFactor
+            geometry.deviceScaleFactor !== session.geometry.deviceScaleFactor ||
+            geometry.mobile !== session.geometry.mobile
         const captureChanged =
             geometry.captureWidth !== session.geometry.captureWidth ||
             geometry.captureHeight !== session.geometry.captureHeight
@@ -918,8 +925,18 @@ export function createStreamHub(options = {}) {
                 width: geometry.viewportWidth,
                 height: geometry.viewportHeight,
                 deviceScaleFactor: geometry.deviceScaleFactor,
-                mobile: false,
+                mobile: geometry.mobile,
+                ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
             })
+            if (geometry.mobile !== session.touchEnabled) {
+                session.touchEnabled = geometry.mobile
+                await session.cdp
+                    .send('Emulation.setTouchEmulationEnabled', {
+                        enabled: geometry.mobile,
+                        maxTouchPoints: geometry.mobile ? 1 : 0,
+                    })
+                    .catch(() => {})
+            }
         }
         session.geometry = geometry
         if (explicitQuality !== null) session.adaptiveQuality = explicitQuality

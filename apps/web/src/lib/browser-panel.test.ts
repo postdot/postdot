@@ -70,14 +70,13 @@ test('round-trips panel preferences per person', () => {
     }
     saveBrowserPanelPreferences(
         'user-1',
-        { width: 720, side: 'left', maximized: true, actualSize: true, autoOpen: false },
+        { width: 720, side: 'left', maximized: true, autoOpen: false },
         () => storage
     )
     expect(readBrowserPanelPreferences('user-1', () => storage)).toEqual({
         width: 720,
         side: 'left',
         maximized: true,
-        actualSize: true,
         autoOpen: false,
     })
     expect(readBrowserPanelPreferences('other', () => storage).side).toBe('right')

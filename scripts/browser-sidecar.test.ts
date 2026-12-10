@@ -2280,7 +2280,7 @@ describe('postdot-browser screencast stream', () => {
             | undefined
     }
 
-    test('derives viewport and capture size from the panel, clamped, with the fixed viewport only on mobile', () => {
+    test('derives viewport and capture size from the panel, clamped on desktop and following the screen on mobile', () => {
         expect(computeStreamGeometry({ width: 1440, height: 900, dpr: 1 })).toMatchObject({
             viewportWidth: 1440,
             viewportHeight: 900,
@@ -2301,13 +2301,16 @@ describe('postdot-browser screencast stream', () => {
             captureWidth: Math.round(900 * (1200 / 700)),
             captureHeight: 1200,
         })
+        // On the phone surface the viewport is the pane CSS size, like a
+        // real mobile browser, so pages render their mobile layout.
         expect(
             computeStreamGeometry({ width: 420, height: 320, dpr: 1, mobile: true })
         ).toMatchObject({
-            viewportWidth: 1280,
-            viewportHeight: 800,
-            captureWidth: 1280,
-            captureHeight: 800,
+            viewportWidth: 420,
+            viewportHeight: 320,
+            captureWidth: 420,
+            captureHeight: 320,
+            mobile: true,
         })
         expect(computeStreamGeometry({ width: 3000, height: 2000, dpr: 1 })).toMatchObject({
             viewportWidth: 1600,
@@ -2326,9 +2329,9 @@ describe('postdot-browser screencast stream', () => {
             Math.round(retina.viewportWidth * retina.deviceScaleFactor)
         )
         const phoneRetina = computeStreamGeometry({ width: 420, height: 320, dpr: 2, mobile: true })
-        expect(phoneRetina.deviceScaleFactor).toBeCloseTo(1.25, 6)
-        expect(phoneRetina.captureWidth).toBe(1600)
-        expect(phoneRetina.captureHeight).toBe(1000)
+        expect(phoneRetina.deviceScaleFactor).toBeCloseTo(2, 6)
+        expect(phoneRetina.captureWidth).toBe(840)
+        expect(phoneRetina.captureHeight).toBe(640)
         expect(computeStreamGeometry({ width: 1440, height: 300, dpr: 1 })).toMatchObject({
             viewportHeight: 600,
         })
@@ -2427,20 +2430,25 @@ describe('postdot-browser screencast stream', () => {
 
             client.send({ type: 'resize', width: 420, height: 320, dpr: 1, mobile: true })
             await waitForCondition(
-                () =>
-                    (lastState(client)?.capture as { width?: number } | undefined)?.width === 1280,
+                () => (lastState(client)?.capture as { width?: number } | undefined)?.width === 420,
                 'small capture state'
             )
             expect(lastState(client)).toMatchObject({
-                viewport: { width: 1280, height: 800 },
-                capture: { width: 1280, height: 800 },
-                control: { epoch: 0 },
+                viewport: { width: 420, height: 320 },
+                capture: { width: 420, height: 320 },
+                control: { epoch: 1 },
             })
-            expect(fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')).toHaveLength(0)
+            const mobileOverrides = fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')
+            expect(mobileOverrides[mobileOverrides.length - 1]?.params).toMatchObject({
+                width: 420,
+                height: 320,
+                mobile: true,
+            })
+            expect(fixture.fakeCdp.calls('Emulation.setTouchEmulationEnabled')).toHaveLength(1)
             const startsAfterSmall = fixture.fakeCdp.calls('Page.startScreencast')
             expect(startsAfterSmall[startsAfterSmall.length - 1]?.params).toMatchObject({
-                maxWidth: 1280,
-                maxHeight: 800,
+                maxWidth: 420,
+                maxHeight: 320,
             })
 
             client.send({ type: 'resize', width: 1440, height: 900, dpr: 1 })
@@ -2452,7 +2460,7 @@ describe('postdot-browser screencast stream', () => {
             expect(lastState(client)).toMatchObject({
                 viewport: { width: 1440, height: 900 },
                 capture: { width: 1440, height: 900 },
-                control: { epoch: 1 },
+                control: { epoch: 2 },
             })
             const overrides = fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')
             expect(overrides[overrides.length - 1]?.params).toMatchObject({
