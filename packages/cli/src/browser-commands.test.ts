@@ -355,3 +355,72 @@ test('browser open, forward, reload and tab activate each post to their own rout
         { route: 'POST /api/projects/proj-1/browser/tabs/2/activate', body: null },
     ])
 })
+
+test('browser start reports a queued position and queue commands drive the ticket', async () => {
+    const captured: string[] = []
+    const started = await run(
+        ['browser', 'start', '--project', 'proj-1', '--session', 'blog'],
+        () =>
+            new Response(
+                JSON.stringify({
+                    projectId: 'proj-1',
+                    name: 'blog',
+                    state: 'queued',
+                    ticket: 'ticket-1',
+                    position: 2,
+                    waiting: 3,
+                    maxWaitMs: 30_000,
+                    waitMsRemaining: 29_000,
+                }),
+                { status: 202, headers: { 'content-type': 'application/json' } }
+            ),
+        captured
+    )
+    expect(started).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions',
+            body: { name: 'blog' },
+        },
+    ])
+    expect(captured.join('')).toContain('Starting the browser, position 2')
+    expect(captured.join('')).toContain('ticket-1')
+
+    const statusCaptured: string[] = []
+    const status = await run(
+        ['browser', 'queue', 'status', 'ticket-1', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                ticket: 'ticket-1',
+                state: 'live',
+                position: 0,
+                waiting: 0,
+                maxWaitMs: 30_000,
+                waitMsRemaining: 30_000,
+            }),
+        statusCaptured
+    )
+    expect(status).toEqual([
+        { route: 'GET /api/projects/proj-1/browser/sessions/queue/ticket-1', body: null },
+    ])
+    expect(statusCaptured.join('')).toContain('live')
+
+    const cancelled = await run(
+        ['browser', 'queue', 'cancel', 'ticket-1', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                state: 'cancelled',
+                position: 0,
+                waiting: 0,
+                maxWaitMs: 30_000,
+                waitMsRemaining: 0,
+            })
+    )
+    expect(cancelled).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions/queue/cancel',
+            body: { ticket: 'ticket-1' },
+        },
+    ])
+})

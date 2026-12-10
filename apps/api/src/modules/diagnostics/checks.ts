@@ -129,7 +129,7 @@ function summarizeBrowser(state: BrowserDiagnosticsState): DiagnosticCheckResult
                 : state.state === 'not_configured'
                   ? 'The Assistant browser service is not configured.'
                   : 'The Assistant browser service is unreachable.',
-        detail: `Live browser sessions: ${state.liveSessions} of ${state.maxLiveSessions}.`,
+        detail: `Live browser sessions: ${state.liveSessions} of ${state.maxLiveSessions}. The start queue is counted per API process.`,
     }
 }
 

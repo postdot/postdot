@@ -20,10 +20,11 @@ function checkedSession(session: string): string {
  * The project browser from a terminal (SPEC-022 PR 5).
  *
  * The same contract as the panel and the API: `status` reads the session and
- * the queue, `open` and `tabs` drive the page, `tab` opens, activates and
- * closes saved tabs, and `sign-out` ends the project's sign-in with a
- * confirmation. A terminal never watches the page: there is no `watch`
- * command, because a terminal cannot show a page and should not pretend to.
+ * the queue, `start` and `queue` drive waiting starts, `open` and `tabs`
+ * drive the page, `tab` opens, activates and closes saved tabs, and
+ * `sign-out` ends the project's sign-in with a confirmation. A terminal never
+ * watches the page: there is no `watch` command, because a terminal cannot
+ * show a page and should not pretend to.
  * API keys reach all of this and never receive a frame or take control.
  */
 export function registerBrowserCommands(program: Command) {
@@ -62,6 +63,67 @@ export function registerBrowserCommands(program: Command) {
                 ].join(' '),
                 options
             )
+        })
+
+    sessionFlags(browser.command('start'))
+        .description('Start the project browser session, waiting in line when the server is full.')
+        .requiredOption('--project <id>', 'Project identifier')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const local = command.opts<{ project: string; session: string }>()
+            const body = await result(
+                connection(options)
+                    .api.projects({ projectId: local.project })
+                    .browser.sessions.post({ name: checkedSession(local.session) })
+            )
+            output(
+                body,
+                body.state === 'ready'
+                    ? `Started the ${body.name} browser session for project ${local.project}.`
+                    : `Starting the browser, position ${body.position}. Ticket: ${body.ticket}. Poll it with browser queue status.`,
+                options
+            )
+        })
+
+    const queue = browser
+        .command('queue')
+        .description('Read or cancel a waiting browser start by its ticket.')
+
+    queue
+        .command('status <ticket>')
+        .description('Show where a waiting browser start stands.')
+        .requiredOption('--project <id>', 'Project identifier')
+        .action(async (ticket: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const local = command.opts<{ project: string }>()
+            const body = await result(
+                connection(options)
+                    .api.projects({ projectId: local.project })
+                    .browser.sessions.queue({ ticket })
+                    .get()
+            )
+            output(
+                body,
+                body.state === 'queued'
+                    ? `Browser start ${body.ticket} is queued at position ${body.position} of ${body.waiting} waiting.`
+                    : `Browser start ${body.ticket} is ${body.state}.`,
+                options
+            )
+        })
+
+    queue
+        .command('cancel <ticket>')
+        .description('Remove a waiting browser start from the line.')
+        .requiredOption('--project <id>', 'Project identifier')
+        .action(async (ticket: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const local = command.opts<{ project: string }>()
+            const body = await result(
+                connection(options)
+                    .api.projects({ projectId: local.project })
+                    .browser.sessions.queue.cancel.post({ ticket })
+            )
+            output(body, `Cancelled the waiting browser start ${ticket}.`, options)
         })
 
     sessionFlags(browser.command('open <url>'))

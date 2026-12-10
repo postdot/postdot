@@ -72,7 +72,15 @@ export interface BrowserSessionQueue {
     /** Turns a held slot into a live one after the session started. */
     claim(ticket: string): BrowserQueueTicketState | null
     status(ticket: string): BrowserQueueTicketStatus | null
-    cancel(ticket: string): BrowserQueueTicketState | null
+    /**
+     * Cancels a waiting start. When an actor is given, the ticket must belong
+     * to that project and have been requested by that person, so one editor
+     * cannot cancel another project's (or another person's) start.
+     */
+    cancel(
+        ticket: string,
+        actor?: { readonly projectId: string; readonly userId: string }
+    ): BrowserQueueTicketState | null
     /** Frees a slot: a sign-out, a closed page or a failed start. */
     release(ticket: string): void
     /** Records use of a held session so its slot is not reclaimed as idle. */
@@ -85,6 +93,8 @@ export interface BrowserSessionQueue {
     liveTicketFor(projectId: string, profile: string): string | undefined
     /** The project a ticket was issued for, so a status lookup cannot cross projects. */
     projectOf(ticket: string): string | undefined
+    /** The person who requested a ticket, so only they can cancel or poll it. */
+    requesterOf(ticket: string): string | undefined
     releaseProject(projectId: string): void
     snapshot(): BrowserQueueSnapshot
 }
@@ -279,11 +289,20 @@ export function createBrowserSessionQueue(
         return 'live'
     }
 
-    function cancel(ticket: string): BrowserQueueTicketState | null {
+    function cancel(
+        ticket: string,
+        actor?: { readonly projectId: string; readonly userId: string }
+    ): BrowserQueueTicketState | null {
         const at = now()
         prune(at)
         const entry = entries.get(ticket)
         if (entry === undefined) return null
+        if (
+            actor !== undefined &&
+            (entry.projectId !== actor.projectId || entry.userId !== actor.userId)
+        ) {
+            return null
+        }
         // A live session is signed out through the sign-out route, not by
         // cancelling a start; cancel only removes a request that never started.
         if (entry.state === 'live') return 'live'
@@ -315,6 +334,10 @@ export function createBrowserSessionQueue(
         return entries.get(ticket)?.projectId
     }
 
+    function requesterOf(ticket: string): string | undefined {
+        return entries.get(ticket)?.userId
+    }
+
     function releaseProject(projectId: string) {
         const dropped = [...entries.values()].filter(entry => entry.projectId === projectId)
         for (const entry of dropped) entries.delete(entry.ticket)
@@ -330,6 +353,7 @@ export function createBrowserSessionQueue(
         touch,
         liveTicketFor,
         projectOf,
+        requesterOf,
         releaseProject,
         snapshot(): BrowserQueueSnapshot {
             const at = now()

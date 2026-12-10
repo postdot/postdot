@@ -193,6 +193,19 @@ describe('browser start queue', () => {
         expect(queue.status(fourth.ticket!)?.state).toBe('ready')
     })
 
+    test('cancel is bound to the requesting project and person', () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        start(queue, 'a', 'one')
+        const waiting = queue.request({ projectId: 'b', userId: 'two', profile: 'default' })
+        expect(waiting.state).toBe('queued')
+        expect(queue.requesterOf(waiting.ticket!)).toBe('two')
+        // Another project cannot cancel it, and neither can another person.
+        expect(queue.cancel(waiting.ticket!, { projectId: 'a', userId: 'two' })).toBeNull()
+        expect(queue.cancel(waiting.ticket!, { projectId: 'b', userId: 'one' })).toBeNull()
+        expect(queue.status(waiting.ticket!)?.state).toBe('queued')
+        expect(queue.cancel(waiting.ticket!, { projectId: 'b', userId: 'two' })).toBe('cancelled')
+    })
+
     test('signing out frees every slot the project held', () => {
         const queue = createBrowserSessionQueue({ maxLive: 1 })
         start(queue, 'a', 'one')

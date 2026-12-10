@@ -158,6 +158,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             control={
                 <div
                     aria-label={m.labs_browser_access_label()}
+                    id="labs-browser-access"
                     className="flex gap-1 rounded-[10px] bg-surface-inset p-1"
                     role="radiogroup">
                     {browserAccessChoices.map(choice => {

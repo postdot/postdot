@@ -605,7 +605,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'browserQueueStatus',
         guidance:
-            'Reads where a waiting browser start stands: its position in line, or ready, live, cancelled or busy once the wait ended. Pass the ticket browserStart returned. Needs an API key with browser:write for this project.',
+            'Reads where a waiting browser start stands: its position in line, or ready, live or busy once the wait ended. Pass the ticket browserStart returned; only its requester can read it. Needs an API key with browser:read for this project.',
     },
     {
         operationId: 'cancelBrowserStart',

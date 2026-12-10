@@ -10,7 +10,7 @@ yourself, use it beside a conversation, and let the Assistant drive it while you
 keeps cookies and logins per project, so tomorrow's conversation in the same project is
 still signed in to the same sites.
 
-The browser is a [Labs](/docs/stability) feature and it starts off. An installation
+The browser is a [Labs](/docs/stability) feature and it starts off. An instance
 administrator turns on **Assistant browser** in **Settings → General → Labs** (or seeds
 `POSTDOT_LABS_ENABLED=assistant-browser`), and deploys the browser service described in
 [the installation guide](/docs/installation#assistant-browser-sidecar-labs). Until both
@@ -54,8 +54,8 @@ This makes a project browser a shared credential. Anyone who can open the panel 
 the account it is signed in to, so decide who that is:
 
 - **Project browser access** in **Settings → General → Labs** offers **Editors and
-  owners** (the default) and **Owners only**. An owner narrows it when a project's login
-  must not be handed to editors. Viewers never open the browser.
+  owners** (the default) and **Owners only**. An instance administrator narrows it when a
+  project's login must not be handed to editors. Viewers never open the browser.
 - The panel says **Signed in for this project** while a session exists, so nobody mistakes
   the account for their own.
 - Every action is audited with the person who took it, so a shared login never means
@@ -98,6 +98,9 @@ Read the strip, or drive it, from a terminal:
 
 ```sh
 postdot browser status --project PROJECT_ID
+postdot browser start --project PROJECT_ID
+postdot browser queue status TICKET --project PROJECT_ID
+postdot browser queue cancel TICKET --project PROJECT_ID
 postdot browser tabs --project PROJECT_ID
 postdot browser tab open https://blog.example.com --project PROJECT_ID
 postdot browser tab activate 2 --project PROJECT_ID
@@ -109,8 +112,8 @@ postdot browser reload --project PROJECT_ID
 ```
 
 Each command prints the URL it reached, or the tabs that are left. Every one of them needs
-an API key with `browser:write` for the project, except `status` and `tabs`, which need
-`browser:read`.
+an API key with `browser:write` for the project, except `status`, `tabs` and
+`queue status`, which need `browser:read`.
 
 An API key drives the page and never watches it: a key never receives a frame and never
 takes control. Taking control is a person's attestation and stays human only.
@@ -160,7 +163,7 @@ position 2** with **Cancel**, which removes the request. A full queue or a wait 
 seconds shows **The browser is busy on this server** with **Retry**, never a spinner with
 no end.
 
-The queue is per Postdot process and counts starts made through Studio, MCP, the CLI and
+The queue is per API process and counts starts made through Studio, MCP, the CLI and
 the Assistant. The browser service also caps live sessions per project owner, so a second
 limit stays in force if the process restarts.
 

@@ -217,8 +217,9 @@ A project browser is a shared credential, so **Settings > General > Labs** offer
 it at runtime from Studio, `postdot settings browser-access owners`, MCP or
 `PUT /api/settings/labs`; `POSTDOT_BROWSER_ACCESS` only seeds the first value. Four browser
 sessions run at once per installation, two per project and two per person, with sixteen
-requests waiting thirty seconds at most. See [Browser](/docs/browser) for the limits, what
-is stored and how to sign out.
+requests waiting thirty seconds at most. The waiting queue is counted per API process, so
+a deployment with several API processes keeps one line per process. See
+[Browser](/docs/browser) for the limits, what is stored and how to sign out.
 
 #### Docker Compose
 

@@ -72,6 +72,8 @@ export function createAssistantBrowserRoutes(options: {
         readonly reauthorizeIntervalMs?: number
         /** How often a waiting viewer asks the queue for its new position. */
         readonly queuePollMs?: number
+        /** How often a watching viewer touches its start slot. */
+        readonly queueHeartbeatMs?: number
     }
 }) {
     const configuredBrowser = options.browser
@@ -105,9 +107,40 @@ export function createAssistantBrowserRoutes(options: {
     const streamViewers = new Map<string, BrowserStreamViewerHandle>()
 
     const queuePollMs = options.streamTimeouts?.queuePollMs ?? 1_000
+    const queueHeartbeatMs = options.streamTimeouts?.queueHeartbeatMs ?? 20_000
     const liveStreamSockets = new Set<string>()
     /** The start ticket each live socket holds, so use keeps its slot alive. */
     const streamTickets = new Map<string, string>()
+    /** Viewers watching each ticket: the slot is released with the last one. */
+    const ticketViewers = new Map<string, number>()
+    const socketHeartbeats = new Map<string, ReturnType<typeof setInterval>>()
+
+    function watchTicket(wsId: string, ticket: string) {
+        streamTickets.set(wsId, ticket)
+        ticketViewers.set(ticket, (ticketViewers.get(ticket) ?? 0) + 1)
+        options.queue?.touch(ticket)
+        const heartbeat = setInterval(() => options.queue?.touch(ticket), queueHeartbeatMs)
+        heartbeat.unref?.()
+        socketHeartbeats.set(wsId, heartbeat)
+    }
+
+    function unwatchTicket(wsId: string) {
+        const heartbeat = socketHeartbeats.get(wsId)
+        if (heartbeat !== undefined) {
+            clearInterval(heartbeat)
+            socketHeartbeats.delete(wsId)
+        }
+        const ticket = streamTickets.get(wsId)
+        if (ticket === undefined) return
+        streamTickets.delete(wsId)
+        const remaining = (ticketViewers.get(ticket) ?? 1) - 1
+        if (remaining > 0) {
+            ticketViewers.set(ticket, remaining)
+            return
+        }
+        ticketViewers.delete(ticket)
+        options.queue?.release(ticket)
+    }
 
     /**
      * Waits for a start slot, sending a queue frame at each change. Returns
@@ -399,7 +432,7 @@ export function createAssistantBrowserRoutes(options: {
                     streamViewers.set(ws.id, viewer)
                     if (ticket !== undefined) {
                         options.queue?.claim(ticket)
-                        streamTickets.set(ws.id, ticket)
+                        watchTicket(ws.id, ticket)
                     }
                 } catch (error) {
                     // Only a ticket this join reserved is given back; a reused
@@ -431,7 +464,7 @@ export function createAssistantBrowserRoutes(options: {
             },
             close(ws) {
                 liveStreamSockets.delete(ws.id)
-                streamTickets.delete(ws.id)
+                unwatchTicket(ws.id)
                 const viewer = streamViewers.get(ws.id)
                 streamViewers.delete(ws.id)
                 if (viewer && streamHubs) streamHubs.leave(viewer)
