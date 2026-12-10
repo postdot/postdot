@@ -1217,7 +1217,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, forbiddenProjectMutation())
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 if (!isOpenableUrl(body.url)) {
@@ -1479,7 +1479,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (
                     existing.projectId !== null &&
-                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
+                    !(await input.browserAccess.canAccess(existing.projectId, user.id))
                 ) {
                     return status(404, conversationNotFound)
                 }

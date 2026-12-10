@@ -297,7 +297,6 @@ describe('project browser routes', () => {
             browserAccessSettings: createProjectBrowserAccessStore(database, { now: () => now }),
             // One live session, so the second project has to wait in line.
             browserQueue: createBrowserSessionQueue({ maxLive: 1 }),
-            publisherEncryptionKey: new Uint8Array(32).fill(7),
             labsSettings: labs,
             manualStore: { now: () => now },
             notifications: createNotificationStore(database, { now: () => now + 1_000 }),
