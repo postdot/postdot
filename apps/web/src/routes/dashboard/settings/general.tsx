@@ -8,6 +8,7 @@ import { RecoverySettings } from '@/components/recovery-settings'
 import { ReleaseSettings } from '@/components/release-settings'
 import { TrashSettings } from '@/components/trash-settings'
 import { UpdateSettings } from '@/components/update-settings'
+import { UsageTelemetrySettings } from '@/components/usage-telemetry-settings'
 import { validateConfigurationSettingsSearch } from '@/lib/configuration-settings-search'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -25,6 +26,7 @@ function GeneralSettingsRoute() {
             title={m.installation_general_title()}
             description={m.installation_general_description()}>
             <UpdateSettings />
+            <UsageTelemetrySettings />
             <TrashSettings />
             <MediaSettings />
             <LabsSettings />
