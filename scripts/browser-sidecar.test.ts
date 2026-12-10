@@ -844,6 +844,48 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         await profiles.stop()
     })
 
+    test('bounds a wedged running action, closes its profile, and reopens fresh for the next command', async () => {
+        let opens = 0
+        const closed: boolean[] = []
+        const profiles = createProfiles({
+            actionTimeoutMs: 150,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                opens++
+                let alive = true
+                return {
+                    slot,
+                    takenUntil: 0,
+                    lastUsed: Date.now(),
+                    isAlive: () => alive,
+                    getPage: async () => ({}),
+                    close: async ({ save = true } = {}) => {
+                        alive = false
+                        closed.push(save)
+                    },
+                }
+            },
+        })
+
+        const id = '6'.repeat(64)
+        const key = Buffer.alloc(32, 6)
+        const startedAt = Date.now()
+        await expect(
+            profiles.run(id, key, async () => {
+                // A page operation that never settles, as when Chromium wedges.
+                await new Promise(() => {})
+                return 'never'
+            })
+        ).rejects.toBeInstanceOf(CommandTimeoutError)
+        expect(Date.now() - startedAt).toBeLessThan(4000)
+        expect(closed).toEqual([false])
+
+        // The queue is free and the next command reopens the profile.
+        await expect(profiles.run(id, key, async () => 'recovered')).resolves.toBe('recovered')
+        expect(opens).toBe(2)
+
+        await profiles.stop()
+    })
+
     test('control server drops expired commands and enforces queue, per-user, and global concurrency bounds', async () => {
         const secret = 'y'.repeat(32)
         const gate = Promise.withResolvers<void>()

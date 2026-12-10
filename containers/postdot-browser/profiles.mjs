@@ -17,6 +17,7 @@ const defaultMaxSlots = 4
 const defaultMaxSlotsPerUser = 2
 const defaultMaxQueueDepth = 16
 const defaultMaxTotalQueued = 32
+const defaultActionTimeoutMs = 60_000
 const maxStartupStderrBytes = 8192
 
 export class ChromiumSandboxError extends Error {
@@ -624,6 +625,7 @@ export function createProfiles(options = {}) {
     const maxSlotsPerUser = options.maxSlotsPerUser ?? defaultMaxSlotsPerUser
     const maxQueueDepth = options.maxQueueDepth ?? defaultMaxQueueDepth
     const maxTotalQueued = options.maxTotalQueued ?? defaultMaxTotalQueued
+    const actionTimeoutMs = options.actionTimeoutMs ?? defaultActionTimeoutMs
     const profilesDir = options.profilesDir ?? '/profiles'
     const isProtected = options.isProtected ?? (() => false)
 
@@ -811,9 +813,23 @@ export function createProfiles(options = {}) {
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
                     if (cancelled) return
 
+                    let actionTimer
                     try {
                         started = true
-                        const result = await action(profile, { signal, remainingMs })
+                        // A wedged page operation must not hold the profile
+                        // queue forever: bound the action by the command
+                        // deadline (or the default), then close the profile
+                        // so the next command reopens a fresh Chromium.
+                        const boundMs = deadlineMs !== undefined ? remainingMs() : actionTimeoutMs
+                        const result = await Promise.race([
+                            action(profile, { signal, remainingMs }),
+                            new Promise((_resolve, reject) => {
+                                actionTimer = setTimeout(
+                                    () => reject(new CommandTimeoutError()),
+                                    boundMs
+                                )
+                            }),
+                        ])
                         profile.lastUsed = now()
                         if (mutates) profile.dirty = true
                         const shouldCheckpoint =
@@ -833,10 +849,12 @@ export function createProfiles(options = {}) {
                         }
                         return result
                     } catch (error) {
-                        if (!profile.isAlive()) {
+                        if (error instanceof CommandTimeoutError || !profile.isAlive()) {
                             await close(id, { save: false }).catch(() => {})
                         }
                         throw error
+                    } finally {
+                        clearTimeout(actionTimer)
                     }
                 } finally {
                     releaseQueueSlot()
