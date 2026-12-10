@@ -730,7 +730,8 @@ describe('browser stream hub flow control', () => {
         let buffered = 0
         const binaries: Buffer[] = []
         const viewer = await hubs.join({
-            userId: 'editor',
+            projectId: 'project-1',
+            actorUserId: 'editor',
             profile: 'default',
             bufferedAmount: () => buffered,
             sendText: () => {},

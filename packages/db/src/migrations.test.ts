@@ -71,6 +71,7 @@ describe('database migrations', () => {
                     'assistant_due_runs',
                     'project_browser_sessions',
                     'browser_archive_purges',
+                    'assistant_browser_profiles',
                     'assistant_shared_search_messages',
                     'assistant_shared_mentions',
                     'installation_update_settings',
@@ -319,13 +320,18 @@ describe('database migrations', () => {
 
             await runPortableMigrations(database, migrations.slice(release + 1))
 
-            expect(tables(database)).not.toContain('assistant_browser_profiles')
+            // The legacy table stays for one release (rolling upgrade and
+            // rollback), emptied; it is dropped next release.
+            expect(tables(database)).toContain('assistant_browser_profiles')
+            expect(
+                database.$client.query('select count(*) as n from assistant_browser_profiles').get()
+            ).toEqual({ n: 0 })
             expect(tables(database)).toContain('project_browser_sessions')
             expect(
                 database.$client
                     .query(
                         `select archive_id as "archiveId", project_id as "projectId",
-                                actor_user_id as "actorUserId", name, scheme, cause
+                                actor_user_id as "actorUserId", name, cause, attempts
                          from browser_archive_purges`
                     )
                     .all()
@@ -335,8 +341,8 @@ describe('database migrations', () => {
                     projectId: null,
                     actorUserId: null,
                     name: 'my-blog',
-                    scheme: 'legacy_profile',
                     cause: 'profile_migration',
+                    attempts: 0,
                 },
             ])
             expect(

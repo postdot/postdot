@@ -7,6 +7,7 @@ import {
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 
+import { browserPurgePlaceholderKey } from './browser'
 import { createBrowserArchivePurger } from './browser-purge'
 
 const browserToken = 'postdot-browser-purge-test-token-32-chars'
@@ -83,7 +84,7 @@ describe('browser archive purge job', () => {
                 actor: 'studio',
                 action: 'delete',
                 id: session.archiveId,
-                profileKey: session.profileKey,
+                profileKey: browserPurgePlaceholderKey,
             })
             const purged = await database.sql
                 .statement<

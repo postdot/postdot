@@ -379,15 +379,15 @@ export async function prepareBrowserUpload(
 /**
  * Deletes one archived session in the sidecar by archive ID. The sidecar
  * removes the archive file without decrypting it, so a queued purge works
- * even after the wrapped key row is gone; `profileKey` only satisfies the
- * sidecar session shape check. Legacy migration rows pass a digest of the
- * archive ID because their per-user keys are not readable per project.
+ * even after the wrapped key row is gone; a fixed placeholder satisfies
+ * its session shape check. The queue never carries key material: sign-out
+ * destroys the wrapped key row first (SPEC-022 PR 2 review).
  */
+export const browserPurgePlaceholderKey = '0'.repeat(64)
 export async function purgeBrowserArchive(
     origin: string,
     token: string,
     archiveId: string,
-    profileKey: string,
     projectId: string | null
 ): Promise<void> {
     let response: Response
@@ -402,7 +402,7 @@ export async function purgeBrowserArchive(
                 actor: 'studio',
                 action: 'delete',
                 id: archiveId,
-                profileKey,
+                profileKey: browserPurgePlaceholderKey,
                 ownerId: projectDigest(projectId ?? archiveId),
             }),
             redirect: 'error',

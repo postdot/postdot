@@ -22,6 +22,7 @@ export interface BrowserStreamViewerHandle {
     readonly viewerId: string
     readonly sessionKey: string
     readonly userId: string
+    readonly projectId: string
     readonly profile: string
     clientId: string
     leaseToken?: string
@@ -88,12 +89,13 @@ export function createBrowserStreamHubs(
         readonly inputBurst?: number
         readonly maxBufferedBytes?: number
         readonly probeSubmit?: (
-            userId: string,
+            projectId: string,
             profile: string,
             input: Record<string, unknown>
         ) => Promise<{ readonly wouldSubmit?: unknown }>
         readonly onStudioSubmit?: (
             userId: string,
+            projectId: string,
             profile: string,
             pageUrl: string | null
         ) => void | Promise<void>
@@ -250,6 +252,7 @@ export function createBrowserStreamHubs(
                         void Promise.resolve(
                             options.onStudioSubmit(
                                 anchoredViewer.userId,
+                                anchoredViewer.projectId,
                                 anchoredViewer.profile,
                                 pageUrl
                             )
@@ -431,7 +434,8 @@ export function createBrowserStreamHubs(
         const viewer: BrowserStreamViewerHandle = {
             viewerId: randomUUID(),
             sessionKey: key,
-            userId: input.userId,
+            userId: input.actorUserId ?? '',
+            projectId: input.projectId,
             profile: input.profile,
             clientId: '',
             inFlightSeq: null,
@@ -625,7 +629,7 @@ export function createBrowserStreamHubs(
         const probeInput = probeInputFor(message)
         if (probeInput && options.probeSubmit) {
             try {
-                const probe = await options.probeSubmit(viewer.userId, viewer.profile, {
+                const probe = await options.probeSubmit(viewer.projectId, viewer.profile, {
                     ...probeInput,
                     clientId: viewer.clientId,
                     ...(viewer.leaseToken ? { leaseToken: viewer.leaseToken } : {}),

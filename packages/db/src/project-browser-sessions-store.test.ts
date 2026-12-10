@@ -104,10 +104,7 @@ for (const engine of testEngines) {
                     'sign_out',
                     'person'
                 )
-                expect(removed).toEqual({
-                    archiveId: session.archiveId,
-                    profileKey: session.profileKey,
-                })
+                expect(removed).toEqual({ archiveId: session.archiveId })
                 expect(await store.read(project.id, 'default')).toBeNull()
                 expect(await store.pendingPurgesForProject(project.id)).toBe(1)
                 expect(await store.pendingPurges()).toEqual([
@@ -115,7 +112,6 @@ for (const engine of testEngines) {
                         archiveId: session.archiveId,
                         projectId: project.id,
                         name: 'default',
-                        profileKey: session.profileKey,
                         actorUserId: 'person',
                         cause: 'sign_out',
                         attempts: 0,

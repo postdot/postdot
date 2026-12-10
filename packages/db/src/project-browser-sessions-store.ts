@@ -28,8 +28,6 @@ export interface PendingBrowserArchivePurge {
     /** Who asked for the sign-out or deletion; the purge audit attributes to them. */
     readonly actorUserId: string | null
     readonly name: string
-    /** Decrypted data key when the queue row uses the project scheme; null for legacy rows. */
-    readonly profileKey: string | null
     readonly cause: string
     readonly attempts: number
     readonly createdAt: number
@@ -51,11 +49,6 @@ interface PurgeRow {
     readonly projectId: string | null
     readonly actorUserId: string | null
     readonly name: string
-    readonly scheme: string
-    readonly encryptionVersion: number
-    readonly encryptionKeyId: string
-    readonly nonce: Uint8Array
-    readonly ciphertext: Uint8Array
     readonly cause: string
     readonly attempts: number
     readonly createdAt: number
@@ -122,6 +115,8 @@ export function createProjectBrowserSessionsStore(
         order by name
     `)
 
+    // The queue never carries key material: sign-out destroys the wrapped
+    // key row first, and the sidecar deletes an archive by id alone.
     const enqueuePurgeStatement = sql.statement<
         void,
         [
@@ -129,19 +124,13 @@ export function createProjectBrowserSessionsStore(
             projectId: string | null,
             actorUserId: string | null,
             name: string,
-            scheme: string,
-            encryptionVersion: number,
-            encryptionKeyId: string,
-            nonce: Uint8Array,
-            ciphertext: Uint8Array,
             cause: string,
             timestamp: number,
         ]
     >(`
         insert into browser_archive_purges (
-            archive_id, project_id, actor_user_id, name, scheme, encryption_version, encryption_key_id,
-            nonce, ciphertext, cause, attempts, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, ?11, ?11)
+            archive_id, project_id, actor_user_id, name, cause, attempts, created_at, updated_at
+        ) values (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)
         on conflict (archive_id) do nothing
     `)
 
@@ -150,16 +139,12 @@ export function createProjectBrowserSessionsStore(
                project_id as "projectId",
                actor_user_id as "actorUserId",
                name,
-               scheme,
-               encryption_version as "encryptionVersion",
-               encryption_key_id as "encryptionKeyId",
-               nonce,
-               ciphertext,
                cause,
                attempts,
                created_at as "createdAt",
                updated_at as "updatedAt"
         from browser_archive_purges
+        where failed_at is null
         order by created_at, archive_id
     `)
 
@@ -170,11 +155,21 @@ export function createProjectBrowserSessionsStore(
     const bumpPurgeStatement = sql.statement<void, [archiveId: string, timestamp: number]>(`
         update browser_archive_purges
         set attempts = attempts + 1, updated_at = ?2
-        where archive_id = ?1
+        where archive_id = ?1 and failed_at is null
+    `)
+
+    const failPurgeStatement = sql.statement<
+        void,
+        [archiveId: string, lastError: string, timestamp: number]
+    >(`
+        update browser_archive_purges
+        set attempts = attempts + 1, last_error = ?2, failed_at = ?3, updated_at = ?3
+        where archive_id = ?1 and failed_at is null
     `)
 
     const pendingForProjectStatement = sql.statement<{ readonly n: number }, [projectId: string]>(`
-        select count(*) as n from browser_archive_purges where project_id = ?1
+        select count(*) as n from browser_archive_purges
+        where project_id = ?1 and failed_at is null
     `)
 
     const findActor = sql.statement<{ readonly id: string }, [string, string]>(`
@@ -298,41 +293,31 @@ export function createProjectBrowserSessionsStore(
             return (await ensure(projectId, name)).session
         },
         /**
-         * Signs the session out in the database: copies the wrapped key to the
-         * purge queue, then destroys the session row. The sidecar archive is
-         * deleted by the purge job (by archive ID, which does not need the
-         * data key), so an interrupted purge retries instead of stranding it.
+         * Signs the session out in the database: queues the archive id for
+         * the purge job and destroys the wrapped key row in the same
+         * transaction, key first in effect because the queue never holds key
+         * material. The sidecar deletes the archive by id, so an interrupted
+         * purge retries instead of stranding it.
          */
         async deleteAndEnqueuePurge(
             projectId: string,
             name: string,
             cause: BrowserArchivePurgeCause,
             actorUserId: string | null = null
-        ): Promise<{ readonly archiveId: string; readonly profileKey: string } | null> {
+        ): Promise<{ readonly archiveId: string } | null> {
             return database.sql.transaction(async () => {
                 const row = await readStatement.get(projectId, name)
                 if (row === null) return null
-                const profileKey = await cipher.decrypt(context(row.archiveId, projectId, name), {
-                    version: row.encryptionVersion as 1,
-                    keyId: row.encryptionKeyId,
-                    nonce: row.nonce,
-                    ciphertext: row.ciphertext,
-                })
                 await enqueuePurgeStatement.run(
                     row.archiveId,
                     projectId,
                     actorUserId,
                     name,
-                    'project',
-                    row.encryptionVersion,
-                    row.encryptionKeyId,
-                    Buffer.from(row.nonce),
-                    Buffer.from(row.ciphertext),
                     cause,
                     now()
                 )
                 await deleteStatement.run(projectId, name)
-                return { archiveId: row.archiveId, profileKey }
+                return { archiveId: row.archiveId }
             }, 'immediate')
         },
         /** Deletes the session row only; the caller confirms the sidecar archive is gone. */
@@ -347,36 +332,22 @@ export function createProjectBrowserSessionsStore(
         },
         async pendingPurges(): Promise<PendingBrowserArchivePurge[]> {
             const rows = await pendingPurgesStatement.all()
-            const purges: PendingBrowserArchivePurge[] = []
-            for (const row of rows) {
-                let profileKey: string | null = null
-                if (row.scheme === 'project' && row.projectId !== null) {
-                    profileKey = await cipher.decrypt(
-                        context(row.archiveId, row.projectId, row.name),
-                        {
-                            version: row.encryptionVersion as 1,
-                            keyId: row.encryptionKeyId,
-                            nonce: row.nonce,
-                            ciphertext: row.ciphertext,
-                        }
-                    )
-                }
-                purges.push({
-                    archiveId: row.archiveId,
-                    projectId: row.projectId,
-                    actorUserId: row.actorUserId,
-                    name: row.name,
-                    profileKey,
-                    cause: row.cause,
-                    attempts: Number(row.attempts),
-                    createdAt: Number(row.createdAt),
-                    updatedAt: Number(row.updatedAt),
-                })
-            }
-            return purges
+            return rows.map(row => ({
+                archiveId: row.archiveId,
+                projectId: row.projectId,
+                actorUserId: row.actorUserId,
+                name: row.name,
+                cause: row.cause,
+                attempts: Number(row.attempts),
+                createdAt: Number(row.createdAt),
+                updatedAt: Number(row.updatedAt),
+            }))
         },
         removePurge: (archiveId: string) => removePurgeStatement.run(archiveId),
         bumpPurgeAttempt: (archiveId: string) => bumpPurgeStatement.run(archiveId, now()),
+        /** Marks a purge terminally failed after its attempt cap: recorded, never retried, never blocking. */
+        failPurge: (archiveId: string, lastError: string) =>
+            failPurgeStatement.run(archiveId, lastError.slice(0, 500), now()),
         async pendingPurgesForProject(projectId: string): Promise<number> {
             const row = await pendingForProjectStatement.get(projectId)
             return Number(row?.n ?? 0)

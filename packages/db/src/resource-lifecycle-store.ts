@@ -202,11 +202,18 @@ export function createResourceLifecycleStore(
         return {
             ...snapshot,
             fingerprint: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
-            cleanupPending: await count(
-                'select count(*) as n from resource_cleanup_objects where workspace_id = ? or project_id = ?',
-                id,
-                kind === 'project' ? id : ''
-            ),
+            cleanupPending:
+                (await count(
+                    'select count(*) as n from resource_cleanup_objects where workspace_id = ? or project_id = ?',
+                    id,
+                    kind === 'project' ? id : ''
+                )) +
+                (kind === 'project'
+                    ? await count(
+                          'select count(*) as n from browser_archive_purges where project_id = ? and failed_at is null',
+                          id
+                      )
+                    : 0),
         }
     }
     async function pendingCount(id: string) {
@@ -513,18 +520,18 @@ export function createResourceLifecycleStore(
                 )
             else {
                 // Browser session archives live in the sidecar, not the database.
-                // Copy each wrapped key to the purge queue and drop the session
-                // row now; the project row itself stays until the purge job has
-                // deleted every archive, so an interrupted purge cannot strand
-                // an archive behind a deleted project (SPEC-022 PR 2).
+                // Queue each archive id for the purge job (the queue holds no
+                // key material) and drop the session rows now; the project row
+                // itself stays until the purge job has deleted every archive
+                // or capped its attempts as failed, so an interrupted purge
+                // cannot strand an archive behind a deleted project forever
+                // (SPEC-022 PR 2).
                 const purgeNow = Date.now()
                 await run(
                     `insert into browser_archive_purges (
-                        archive_id, project_id, actor_user_id, name, scheme, encryption_version, encryption_key_id,
-                        nonce, ciphertext, cause, attempts, created_at, updated_at
+                        archive_id, project_id, actor_user_id, name, cause, attempts, created_at, updated_at
                     )
-                    select archive_id, project_id, ?3, name, 'project', encryption_version, encryption_key_id,
-                        nonce, ciphertext, 'project_deleted', 0, ?1, ?1
+                    select archive_id, project_id, ?3, name, 'project_deleted', 0, ?1, ?1
                     from project_browser_sessions where project_id = ?2
                     on conflict (archive_id) do nothing`,
                     purgeNow,
@@ -537,7 +544,7 @@ export function createResourceLifecycleStore(
                 )
                 const browserPurgesPending =
                     (await count(
-                        'select count(*) as n from browser_archive_purges where project_id = ?',
+                        'select count(*) as n from browser_archive_purges where project_id = ? and failed_at is null',
                         item.resource_id
                     )) > 0
                 const objects = await rows<{ store_id: string; object_key: string }>(

@@ -1,4 +1,5 @@
--- Project browser sessions (SPEC-022 PR 2).
+-- Project browser sessions (SPEC-022 PR 2; renumbered to 0052 because
+-- 0051_onboarding_checklist kept 0051).
 -- A browser sign-in belongs to a project, not a person: two projects never share
 -- cookies, and a new conversation in the same project stays signed in.
 -- The archive format (28 byte header, AES-256-GCM envelope, wrapped data key)
@@ -10,9 +11,16 @@
 -- Their archive ids are copied to browser_archive_purges so the sidecar
 -- archives are deleted by the purge job, and the release note says what the
 -- migration section of SPEC-022 says: the browser signs out once, sign in
--- again per project. A queue row with a null project keeps the legacy
--- envelope (scheme 'legacy_profile'); its data key is not needed to delete a
--- sidecar archive, which is removed by archive id.
+-- again per project. The purge queue deliberately carries no copy of the
+-- wrapped data key: sign-out destroys the key row first, and the sidecar
+-- deletes an archive by id without decrypting it, so a fixed placeholder
+-- key satisfies its session shape check.
+--
+-- assistant_browser_profiles is emptied but kept: dropping it in the same
+-- release would break a rolling upgrade or a rollback to the previous
+-- binary (which still reads and rotates that table). Drop it next release.
+-- Rows with a null project are legacy migration purges; once their attempts
+-- are capped they keep failed_at as the terminal record and never block.
 
 -- postdot:common
 CREATE TABLE project_browser_sessions (
@@ -36,23 +44,18 @@ CREATE TABLE browser_archive_purges (
     project_id text,
     actor_user_id text,
     name text NOT NULL,
-    scheme text NOT NULL,
-    encryption_version bigint NOT NULL,
-    encryption_key_id text NOT NULL,
-    nonce blob NOT NULL,
-    ciphertext blob NOT NULL,
     cause text NOT NULL,
     attempts bigint NOT NULL DEFAULT 0,
+    last_error text,
+    failed_at bigint,
     created_at bigint NOT NULL,
     updated_at bigint NOT NULL
 );
 
 INSERT INTO browser_archive_purges (
-    archive_id, project_id, actor_user_id, name, scheme, encryption_version, encryption_key_id,
-    nonce, ciphertext, cause, attempts, created_at, updated_at
+    archive_id, project_id, actor_user_id, name, cause, attempts, created_at, updated_at
 )
-SELECT archive_id, NULL, NULL, profile_name, 'legacy_profile', encryption_version, encryption_key_id,
-    nonce, ciphertext, 'profile_migration', 0, created_at, updated_at
+SELECT archive_id, NULL, NULL, profile_name, 'profile_migration', 0, created_at, updated_at
 FROM assistant_browser_profiles;
 
-DROP TABLE assistant_browser_profiles;
+DELETE FROM assistant_browser_profiles;

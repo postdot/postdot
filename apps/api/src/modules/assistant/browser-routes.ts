@@ -72,9 +72,9 @@ export function createAssistantBrowserRoutes(options: {
                       Promise.reject(new Error('Browser stream is not configured')),
                   {
                       ...options.streamTimeouts,
-                      probeSubmit: async (userId, profile, input) => {
+                      probeSubmit: async (projectId, profile, input) => {
                           const result = await configuredBrowser(
-                              userId,
+                              projectId,
                               profile,
                               'studio',
                               'probeSubmit',
