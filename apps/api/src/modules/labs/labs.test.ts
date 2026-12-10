@@ -11,7 +11,9 @@ import { openTestDatabase } from '@postdot/db/testing'
 import { Elysia } from 'elysia'
 
 import { createApp } from '../../app'
+import type { AssistantBrowser } from '../assistant/browser'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
+import type { AssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { isLabsFeatureEnabled, labsFeatureDisabledError, requireLabsFeature } from './gate'
 
@@ -54,6 +56,7 @@ async function setupApp(
     database: DatabaseHandle,
     options: {
         readonly browserService?: { readonly origin: string; readonly token: string }
+        readonly assistantBrowser?: AssistantBrowser
     } = {}
 ) {
     const access = createAccessStore(database)
@@ -79,7 +82,21 @@ async function setupApp(
         publisher,
         labsSettings,
         browserService: options.browserService,
+        accountOrigins: [baseURL],
         allowAdditionalSignups: true,
+        ...(options.assistantBrowser === undefined
+            ? {}
+            : {
+                  assistant: {
+                      settings: {
+                          current: () => undefined,
+                      } as unknown as AssistantSettingsService,
+                      people: {} as never,
+                      directory: '/tmp/postdot-labs-test',
+                      browser: options.assistantBrowser,
+                      origin: baseURL,
+                  },
+              }),
     })
     const adminCookie = await signUp(app, 'admin@postdot.test', 'Labs Admin')
     const memberCookie = await signUp(app, 'member@postdot.test', 'Labs Member')
@@ -384,6 +401,82 @@ describe('Labs settings API, authorization, and gate helper', () => {
             expect(onResponse.status).toBe(200)
             expect(await onResponse.json()).toEqual({ ok: true })
         } finally {
+            await opened.close()
+        }
+    })
+
+    test('a person can drive the browser panel before any model is configured', async () => {
+        const opened = await openTestDatabase()
+        // The readiness probe answers connected; no model settings are saved.
+        const sidecar = Bun.serve({
+            hostname: '127.0.0.1',
+            port: 0,
+            async fetch(request) {
+                if (
+                    request.method !== 'POST' ||
+                    new URL(request.url).pathname !== '/command' ||
+                    request.headers.get('authorization') !== `Bearer ${sidecarToken}`
+                )
+                    return new Response(null, { status: 404 })
+                return Response.json({ error: 'Invalid browser session' }, { status: 400 })
+            },
+        })
+        const browserCalls: string[] = []
+        const assistantBrowser = (async (
+            _projectId: string,
+            _profile: string,
+            _actor: string,
+            action: string
+        ) => {
+            browserCalls.push(action)
+            return { title: 'Fixture page', url: 'about:blank' }
+        }) as AssistantBrowser
+        try {
+            const { app, adminCookie, labsSettings } = await setupApp(opened.database, {
+                browserService: { origin: sidecar.url.origin, token: sidecarToken },
+                assistantBrowser,
+            })
+            await labsSettings.write([{ id: 'assistant-browser', enabled: true }])
+            const created = await app.handle(
+                new Request(`${baseURL}/api/projects`, {
+                    method: 'POST',
+                    headers: {
+                        cookie: adminCookie,
+                        'content-type': 'application/json',
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({ name: 'Panel project', timeZone: 'UTC' }),
+                })
+            )
+            expect(created.status).toBe(201)
+            const { project } = (await created.json()) as { project: { id: string } }
+
+            const status = await app.handle(
+                new Request(`${baseURL}/api/assistant`, { headers: { cookie: adminCookie } })
+            )
+            expect(status.status).toBe(200)
+            const statusBody = (await status.json()) as { browserEnabled?: boolean }
+            expect(statusBody.browserEnabled).toBe(true)
+
+            const command = await app.handle(
+                new Request(`${baseURL}/api/assistant/browser`, {
+                    method: 'POST',
+                    headers: {
+                        cookie: adminCookie,
+                        'content-type': 'application/json',
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        profile: 'default',
+                        projectId: project.id,
+                        action: 'open',
+                    }),
+                })
+            )
+            expect(command.status).toBe(200)
+            expect(browserCalls).toEqual(['open'])
+        } finally {
+            await sidecar.stop(true)
             await opened.close()
         }
     })
