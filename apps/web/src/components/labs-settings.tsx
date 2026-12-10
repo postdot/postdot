@@ -143,10 +143,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         setNotice(null)
         try {
             await save([{ id: featureId, enabled }])
-            await client.cancelQueries({ queryKey })
-            client.setQueryData(queryKey, saved)
-            void client.invalidateQueries({ queryKey: ['assistant-status'] })
-            void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
