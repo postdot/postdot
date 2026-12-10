@@ -1,5 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
 import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -18,8 +20,9 @@ const site = 'https://postdot.app'
 export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: boolean }) {
     useLanguage()
     const queryClient = useQueryClient()
+    const [pillOpen, setPillOpen] = useState(false)
+    const [iconOpen, setIconOpen] = useState(false)
     const [dismissed, setDismissed] = useState(false)
-    const [open, setOpen] = useState(false)
 
     const settings = useQuery({
         queryKey: ['installation-update-settings'],
@@ -60,7 +63,8 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
         try {
             queryClient.setQueryData(['update-notice'], await api.dismissUpdateNotice(version))
             setDismissed(true)
-            setOpen(false)
+            setPillOpen(false)
+            setIconOpen(false)
         } catch (error) {
             // The notice stays: a failed dismissal must not hide the release for this person.
             console.warn(formatApiError(error))
@@ -68,56 +72,102 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
     }
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-                openOnHover
-                delay={150}
-                closeDelay={120}
-                render={
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 rounded-full bg-surface-raised px-3 text-xs font-medium text-foreground/75 hover:bg-surface-hover hover:text-foreground"
-                    />
-                }>
-                {m.update_notice_available({ version: found.version })}
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
-                <p className="text-sm font-medium">
-                    {m.update_notice_jump({ latest: found.version, running: current })}
+        <>
+            {/*
+             * A narrow header has no width to spare, so the notice is an icon there and the
+             * project name keeps its space. The same popover opens from either trigger.
+             */}
+            <Popover open={iconOpen} onOpenChange={setIconOpen}>
+                <PopoverTrigger
+                    render={
+                        <IconButton
+                            label={m.update_notice_available_title({ version: found.version })}
+                            size="icon"
+                            variant="ghost"
+                            className="rounded-full bg-surface-raised text-foreground/75 hover:bg-surface-hover hover:text-foreground sm:hidden"
+                        />
+                    }>
+                    <span aria-hidden="true" className="relative">
+                        <ArrowUpIcon className="size-4" />
+                        <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-muted-foreground" />
+                    </span>
+                </PopoverTrigger>
+                <NoticePopover
+                    current={current}
+                    found={found}
+                    onDismiss={() => void dismiss(found.version)}
+                />
+            </Popover>
+
+            <Popover open={pillOpen} onOpenChange={setPillOpen}>
+                <PopoverTrigger
+                    openOnHover
+                    delay={150}
+                    closeDelay={120}
+                    render={
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 rounded-full bg-surface-raised px-3 text-xs font-medium text-foreground/75 hover:bg-surface-hover hover:text-foreground max-sm:hidden"
+                        />
+                    }>
+                    {m.update_notice_available({ version: found.version })}
+                </PopoverTrigger>
+                <NoticePopover
+                    current={current}
+                    found={found}
+                    onDismiss={() => void dismiss(found.version)}
+                />
+            </Popover>
+        </>
+    )
+}
+
+function NoticePopover({
+    current,
+    found,
+    onDismiss,
+}: {
+    readonly current: string
+    readonly found: LatestRelease
+    readonly onDismiss: () => void
+}) {
+    return (
+        <PopoverContent align="end" className="w-80">
+            <p className="text-sm font-medium">
+                {m.update_notice_jump({ latest: found.version, running: current })}
+            </p>
+            {found.summary === '' ? null : (
+                <p className="mt-1.5 text-sm text-muted-foreground" data-update-summary="true">
+                    {found.summary}
                 </p>
-                {found.summary === '' ? null : (
-                    <p className="mt-1.5 text-sm text-muted-foreground" data-update-summary="true">
-                        {found.summary}
-                    </p>
-                )}
-                {/* One column, one row height: every row shares the text left edge and the pitch. */}
-                <div className="mt-3 flex flex-col gap-1">
-                    <a
-                        className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
-                        href={found.notesUrl}
-                        rel="noreferrer"
-                        target="_blank">
-                        {m.update_notice_notes()}
-                        <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
-                    </a>
-                    <a
-                        className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
-                        href={`${site}/docs/releases`}
-                        rel="noreferrer"
-                        target="_blank">
-                        {m.update_notice_guide()}
-                        <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
-                    </a>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
-                        onClick={() => void dismiss(found.version)}>
-                        {m.update_notice_dismiss()}
-                    </Button>
-                </div>
-            </PopoverContent>
-        </Popover>
+            )}
+            {/* One column, one row height: every row shares the text left edge and the pitch. */}
+            <div className="mt-3 flex flex-col gap-1">
+                <a
+                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                    href={found.notesUrl}
+                    rel="noreferrer"
+                    target="_blank">
+                    {m.update_notice_notes()}
+                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                </a>
+                <a
+                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                    href={`${site}/docs/releases`}
+                    rel="noreferrer"
+                    target="_blank">
+                    {m.update_notice_guide()}
+                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                </a>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
+                    onClick={onDismiss}>
+                    {m.update_notice_dismiss()}
+                </Button>
+            </div>
+        </PopoverContent>
     )
 }

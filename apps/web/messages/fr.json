@@ -4249,6 +4249,7 @@
     "projects_home_nothing_scheduled": "Rien de planifié",
     "projects_home_not_published_yet": "Pas encore publiée",
     "update_notice_available": "{version} disponible",
+    "update_notice_available_title": "Postdot {version} est disponible",
     "update_notice_jump": "Postdot {latest} est disponible. Cette installation utilise {running}.",
     "update_notice_notes": "Notes de version",
     "update_notice_guide": "Comment mettre à jour",

@@ -137,7 +137,8 @@ test('opens and closes the notice from the keyboard on a phone-sized window', as
     test.setTimeout(120_000)
 
     const suffix = randomUUID().slice(0, 8)
-    const available = en.update_notice_available.replace('{version}', '0.5.1')
+    // A phone has no room for the pill, so the notice is an icon button with a spoken name.
+    const available = en.update_notice_available_title.replace('{version}', '0.5.1')
     const jump = jumpLine('0.5.0', '0.5.1')
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -148,9 +149,18 @@ test('opens and closes the notice from the keyboard on a phone-sized window', as
     const created = await page.request.post('/api/projects', { data: { name: 'Phone desk' } })
     expect(created.status()).toBe(201)
 
+    // The projects home lists every project; choose the one this test made, so the header
+    // carries its name and the chip can be measured against it.
     await page.goto('/dashboard')
+    await page.getByRole('combobox', { name: en.nav_select_project, exact: true }).click()
+    await page.getByRole('option', { name: /^Phone desk/u }).click()
+    await expect(page.getByRole('heading', { name: en.overview_title, level: 1 })).toBeVisible()
     const notice = page.getByRole('button', { name: available, exact: true })
     await expect(notice).toBeVisible()
+    // The icon leaves the project name its width; a crushed chip cuts the label short.
+    const projectName = page.getByRole('banner').getByText('Phone desk', { exact: true })
+    await expect(projectName).toBeVisible()
+    expect(await projectName.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     await capture(page, 'pill-390')
 
     // Keyboard only: the trigger takes focus, Enter opens, Escape closes, Enter opens again.
