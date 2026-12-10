@@ -25,6 +25,7 @@ function grant(overrides: Partial<OAuthGrantRecord> = {}): OAuthGrantRecord {
         projectIds: ['project-1'],
         capabilities: ['project:read', 'publication:manage'],
         scope: 'project:read publication:manage offline_access',
+        resource: 'http://localhost:3000/mcp',
         createdAt: now,
         revokedAt: null,
         lastUsedAt: null,
@@ -60,6 +61,7 @@ describe('oauth store', () => {
                 state: 'state-1',
                 codeChallenge: 'challenge-1',
                 scope: 'offline_access',
+                resource: null,
                 status: 'pending',
                 grantId: null,
                 expiresAt: now + 600_000,
@@ -117,6 +119,7 @@ describe('oauth store', () => {
                 clientId: 'client-1',
                 clientName: 'Test client',
                 scope: 'offline_access',
+                resource: null,
                 status: 'pending',
                 userId: null,
                 grantId: null,
@@ -205,6 +208,7 @@ describe('oauth store', () => {
                 clientId: 'client-1',
                 clientName: 'Test client',
                 scope: '',
+                resource: null,
                 status: 'pending',
                 userId: null,
                 grantId: null,
@@ -229,8 +233,102 @@ describe('oauth store', () => {
                 refreshExpiresAt: now + 2_592_000_000,
                 now,
             })
-            expect(await store.revokeTokenByAnyHash('refresh-1', now + 1_000)).toBe(true)
+            const located = await store.getTokenGrantByAnyHash('refresh-1')
+            expect(located).toEqual({
+                grantId: 'grant-1',
+                clientId: 'client-1',
+                familyId: 'family-1',
+            })
+            await store.revokeTokenFamily(located!.familyId, now + 1_000)
             expect(await store.getAccessTokenContext('access-1', now + 2_000)).toBeNull()
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
+
+    it('sweeps expired requests, codes, device rows, tokens, and abandoned clients', async () => {
+        const opened = await createFixture()
+        try {
+            const store = createOAuthStore(opened.database)
+            await store.registerClient({
+                clientId: 'abandoned-client',
+                clientSecretHash: null,
+                name: 'Abandoned',
+                redirectUris: [],
+                grantTypes: [],
+                responseTypes: ['code'],
+                tokenEndpointAuthMethod: 'none',
+                registrationTokenHash: 'reg-hash',
+                createdAt: now - 40 * 86_400_000,
+            })
+            await store.registerClient({
+                clientId: 'live-client',
+                clientSecretHash: null,
+                name: 'Live',
+                redirectUris: [],
+                grantTypes: [],
+                responseTypes: ['code'],
+                tokenEndpointAuthMethod: 'none',
+                registrationTokenHash: 'reg-hash',
+                createdAt: now - 40 * 86_400_000,
+            })
+            await store.createAuthorizationRequest({
+                id: 'expired-request',
+                clientId: 'live-client',
+                userId: null,
+                redirectUri: 'http://localhost:9999/callback',
+                state: null,
+                codeChallenge: 'challenge',
+                scope: '',
+                resource: null,
+                status: 'pending',
+                grantId: null,
+                expiresAt: now - 1_000,
+                createdAt: now - 20_000,
+                decidedAt: null,
+            })
+            await store.createDeviceRequest({
+                deviceCodeHash: 'expired-device',
+                userCodeHash: 'expired-user',
+                clientId: 'live-client',
+                clientName: 'Live',
+                scope: '',
+                resource: null,
+                status: 'pending',
+                userId: null,
+                grantId: null,
+                lastPolledAt: null,
+                expiresAt: now - 1_000,
+                createdAt: now - 20_000,
+                decidedAt: null,
+            })
+            await store.approveDeviceRequest({
+                userCodeHash: 'expired-user',
+                userId: 'user-1',
+                grant: grant({ clientId: 'live-client', clientName: 'Live' }),
+                now: now - 30_000,
+            })
+            await store.issueTokenPair({
+                id: 'expired-token',
+                grantId: 'grant-1',
+                familyId: 'family-1',
+                accessHash: 'expired-access',
+                refreshHash: 'expired-refresh',
+                accessExpiresAt: now - 2_000,
+                refreshExpiresAt: now - 1_000,
+                now: now - 30_000,
+            })
+            expect(await store.countActiveGrants('user-1', 'live-client')).toBe(1)
+
+            await store.sweepExpired(now)
+
+            expect(await store.getClient('abandoned-client')).toBeNull()
+            expect(await store.getClient('live-client')).not.toBeNull()
+            expect(await store.getAuthorizationRequest('expired-request')).toBeNull()
+            expect(await store.getDeviceRequestByDeviceCodeHash('expired-device')).toBeNull()
+            expect(await store.getAccessTokenContext('expired-access', now)).toBeNull()
+            // The grant itself survives the sweep; only dead protocol rows go.
+            expect((await store.getGrant('grant-1'))?.id).toBe('grant-1')
         } finally {
             await closeTestDatabase(opened.database)
         }

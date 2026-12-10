@@ -20,6 +20,8 @@ export interface OAuthGrantRecord {
     readonly projectIds: readonly string[]
     readonly capabilities: readonly string[]
     readonly scope: string
+    /** RFC 8707 resource the grant was issued for (the MCP endpoint or the full API). */
+    readonly resource: string
     readonly createdAt: number
     readonly revokedAt: number | null
     readonly lastUsedAt: number | null
@@ -34,6 +36,7 @@ export interface OAuthAuthorizationRequestRecord {
     readonly state: string | null
     readonly codeChallenge: string
     readonly scope: string
+    readonly resource: string | null
     readonly status: 'pending' | 'approved' | 'denied'
     readonly grantId: string | null
     readonly expiresAt: number
@@ -77,6 +80,7 @@ export interface OAuthDeviceRequestRecord {
     readonly clientId: string
     readonly clientName: string
     readonly scope: string
+    readonly resource: string | null
     readonly status: 'pending' | 'approved' | 'denied' | 'consumed'
     readonly userId: string | null
     readonly grantId: string | null
@@ -130,7 +134,14 @@ export interface OAuthStore {
         readonly refreshExpiresAt: number
         readonly now: number
     }): Promise<OAuthRefreshRotation>
-    revokeTokenByAnyHash(hash: string, now: number): Promise<boolean>
+    getTokenGrantByAnyHash(hash: string): Promise<{
+        readonly grantId: string
+        readonly clientId: string
+        readonly familyId: string
+    } | null>
+    revokeTokenFamily(familyId: string, now: number): Promise<void>
+    countActiveGrants(userId: string, clientId: string): Promise<number>
+    sweepExpired(now: number): Promise<void>
     createDeviceRequest(request: OAuthDeviceRequestRecord): Promise<void>
     getDeviceRequestByDeviceCodeHash(
         deviceCodeHash: string
@@ -206,6 +217,7 @@ interface GrantRow {
     readonly projectIds: string
     readonly capabilities: string
     readonly scope: string
+    readonly resource: string
     readonly createdAt: number
     readonly revokedAt: number | null
     readonly lastUsedAt: number | null
@@ -214,7 +226,7 @@ interface GrantRow {
 
 const grantColumns =
     'id, user_id as "userId", client_id as "clientId", client_name as "clientName", ' +
-    'project_ids as "projectIds", capabilities, scope, created_at as "createdAt", ' +
+    'project_ids as "projectIds", capabilities, scope, resource, created_at as "createdAt", ' +
     'revoked_at as "revokedAt", last_used_at as "lastUsedAt", last_client as "lastClient"'
 
 function toGrant(row: GrantRow): OAuthGrantRecord {
@@ -226,6 +238,7 @@ function toGrant(row: GrantRow): OAuthGrantRecord {
         projectIds: parseStringList(row.projectIds),
         capabilities: parseStringList(row.capabilities),
         scope: row.scope,
+        resource: row.resource,
         createdAt: Number(row.createdAt),
         revokedAt: nullableNumber(row.revokedAt),
         lastUsedAt: nullableNumber(row.lastUsedAt),
@@ -241,6 +254,7 @@ interface AuthorizationRequestRow {
     readonly state: string | null
     readonly codeChallenge: string
     readonly scope: string
+    readonly resource: string | null
     readonly status: string
     readonly grantId: string | null
     readonly expiresAt: number
@@ -250,7 +264,7 @@ interface AuthorizationRequestRow {
 
 const authorizationRequestColumns =
     'id, client_id as "clientId", user_id as "userId", redirect_uri as "redirectUri", ' +
-    'state, code_challenge as "codeChallenge", scope, status, grant_id as "grantId", ' +
+    'state, code_challenge as "codeChallenge", scope, resource, status, grant_id as "grantId", ' +
     'expires_at as "expiresAt", created_at as "createdAt", decided_at as "decidedAt"'
 
 function toAuthorizationRequest(row: AuthorizationRequestRow): OAuthAuthorizationRequestRecord {
@@ -262,6 +276,7 @@ function toAuthorizationRequest(row: AuthorizationRequestRow): OAuthAuthorizatio
         state: row.state,
         codeChallenge: row.codeChallenge,
         scope: row.scope,
+        resource: row.resource,
         status: row.status as OAuthAuthorizationRequestRecord['status'],
         grantId: row.grantId,
         expiresAt: Number(row.expiresAt),
@@ -323,6 +338,7 @@ interface DeviceRequestRow {
     readonly clientId: string
     readonly clientName: string
     readonly scope: string
+    readonly resource: string | null
     readonly status: string
     readonly userId: string | null
     readonly grantId: string | null
@@ -334,7 +350,7 @@ interface DeviceRequestRow {
 
 const deviceRequestColumns =
     'device_code_hash as "deviceCodeHash", user_code_hash as "userCodeHash", ' +
-    'client_id as "clientId", client_name as "clientName", scope, status, ' +
+    'client_id as "clientId", client_name as "clientName", scope, resource, status, ' +
     'user_id as "userId", grant_id as "grantId", last_polled_at as "lastPolledAt", ' +
     'expires_at as "expiresAt", created_at as "createdAt", decided_at as "decidedAt"'
 
@@ -345,6 +361,7 @@ function toDeviceRequest(row: DeviceRequestRow): OAuthDeviceRequestRecord {
         clientId: row.clientId,
         clientName: row.clientName,
         scope: row.scope,
+        resource: row.resource,
         status: row.status as OAuthDeviceRequestRecord['status'],
         userId: row.userId,
         grantId: row.grantId,
@@ -360,7 +377,7 @@ const grantUseWriteWindowMs = 60_000
 
 function grantValues(
     grant: OAuthGrantRecord
-): [string, string, string, string, string, string, string, number] {
+): [string, string, string, string, string, string, string, string, number] {
     return [
         grant.id,
         grant.userId,
@@ -369,6 +386,7 @@ function grantValues(
         JSON.stringify(grant.projectIds),
         JSON.stringify(grant.capabilities),
         grant.scope,
+        grant.resource,
         grant.createdAt,
     ]
 }
@@ -400,8 +418,8 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
     const removeClient = sql.statement(`delete from oauth_clients where client_id = ?1`)
     const insertAuthorizationRequest = sql.statement(
         `insert into oauth_authorization_requests (id, client_id, redirect_uri, state, code_challenge,
-         scope, status, expires_at, created_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8)`
+         scope, resource, status, expires_at, created_at)
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', ?8, ?9)`
     )
     const readAuthorizationRequest = sql.statement<AuthorizationRequestRow, [string]>(
         `select ${authorizationRequestColumns} from oauth_authorization_requests where id = ?1`
@@ -416,8 +434,8 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
     )
     const insertGrant = sql.statement(
         `insert into oauth_grants (id, user_id, client_id, client_name, project_ids, capabilities,
-         scope, created_at)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+         scope, resource, created_at)
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
     )
     const insertCode = sql.statement(
         `insert into oauth_codes (code_hash, request_id, grant_id, client_id, user_id, redirect_uri,
@@ -465,7 +483,7 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
                 t.created_at as "tokenCreatedAt", t.family_id as "familyId",
                 g.id as "id", g.user_id as "userId", g.client_id as "clientId",
                 g.client_name as "clientName", g.project_ids as "projectIds",
-                g.capabilities as "capabilities", g.scope as "scope",
+                g.capabilities as "capabilities", g.scope as "scope", g.resource as "resource",
                 g.created_at as "createdAt", g.revoked_at as "revokedAt",
                 g.last_used_at as "lastUsedAt", g.last_client as "lastClient"
          from oauth_tokens t join oauth_grants g on g.id = t.grant_id
@@ -497,16 +515,51 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
     const revokeFamilyTokens = sql.statement(
         `update oauth_tokens set revoked_at = ?2 where family_id = ?1 and revoked_at is null`
     )
-    const tokenIdByAccessHash = sql.statement<{ readonly grantId: string }, [string]>(
-        `select grant_id as "grantId" from oauth_tokens where access_hash = ?1`
+    const tokenGrantByAccessHash = sql.statement<
+        { readonly grantId: string; readonly clientId: string; readonly familyId: string },
+        [string]
+    >(
+        `select t.grant_id as "grantId", g.client_id as "clientId", t.family_id as "familyId"
+         from oauth_tokens t join oauth_grants g on g.id = t.grant_id where t.access_hash = ?1`
     )
-    const tokenIdByRefreshHash = sql.statement<{ readonly grantId: string }, [string]>(
-        `select grant_id as "grantId" from oauth_tokens where refresh_hash = ?1`
+    const tokenGrantByRefreshHash = sql.statement<
+        { readonly grantId: string; readonly clientId: string; readonly familyId: string },
+        [string]
+    >(
+        `select t.grant_id as "grantId", g.client_id as "clientId", t.family_id as "familyId"
+         from oauth_tokens t join oauth_grants g on g.id = t.grant_id where t.refresh_hash = ?1`
+    )
+    const countActiveGrantsStatement = sql.statement<
+        { readonly grantCount: number },
+        [string, string]
+    >(
+        `select count(*) as "grantCount" from oauth_grants
+         where user_id = ?1 and client_id = ?2 and revoked_at is null`
+    )
+    const sweepCodes = sql.statement(
+        `delete from oauth_codes where expires_at <= ?1 or consumed_at is not null`
+    )
+    const sweepAuthorizationRequests = sql.statement(
+        `delete from oauth_authorization_requests where expires_at <= ?1`
+    )
+    const sweepDeviceRequests = sql.statement(
+        `delete from oauth_device_requests where expires_at <= ?1`
+    )
+    const sweepTokens = sql.statement(
+        `delete from oauth_tokens where
+         (access_expires_at <= ?1 and (refresh_expires_at is null or refresh_expires_at <= ?1))
+         or (revoked_at is not null and revoked_at <= ?2)`
+    )
+    const sweepClients = sql.statement(
+        `delete from oauth_clients where created_at <= ?1
+         and not exists (select 1 from oauth_grants g where g.client_id = oauth_clients.client_id)
+         and not exists (select 1 from oauth_authorization_requests r
+                         where r.client_id = oauth_clients.client_id and r.expires_at > ?2)`
     )
     const insertDeviceRequest = sql.statement(
         `insert into oauth_device_requests (device_code_hash, user_code_hash, client_id, client_name,
-         scope, status, expires_at, created_at)
-         values (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7)`
+         scope, resource, status, expires_at, created_at)
+         values (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8)`
     )
     const readDeviceByCode = sql.statement<DeviceRequestRow, [string]>(
         `select ${deviceRequestColumns} from oauth_device_requests where device_code_hash = ?1`
@@ -568,6 +621,7 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
                 request.state,
                 request.codeChallenge,
                 request.scope,
+                request.resource,
                 request.expiresAt,
                 request.createdAt
             )
@@ -710,12 +764,26 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
                 return 'rotated' as const
             }, 'immediate')
         },
-        async revokeTokenByAnyHash(hash, now) {
-            const byAccess = await tokenIdByAccessHash.get(hash)
-            const grantId = byAccess?.grantId ?? (await tokenIdByRefreshHash.get(hash))?.grantId
-            if (grantId === undefined) return false
-            await revokeGrantNow(grantId, now)
-            return true
+        async getTokenGrantByAnyHash(hash) {
+            const byAccess = await tokenGrantByAccessHash.get(hash)
+            const row = byAccess ?? (await tokenGrantByRefreshHash.get(hash))
+            return row === undefined || row === null ? null : row
+        },
+        async revokeTokenFamily(familyId, now) {
+            await revokeFamilyTokens.run(familyId, now)
+        },
+        async countActiveGrants(userId, clientId) {
+            const row = await countActiveGrantsStatement.get(userId, clientId)
+            return row === null ? 0 : Number(row.grantCount)
+        },
+        async sweepExpired(sweepNow) {
+            await database.sql.transaction(async () => {
+                await sweepCodes.run(sweepNow)
+                await sweepAuthorizationRequests.run(sweepNow)
+                await sweepDeviceRequests.run(sweepNow)
+                await sweepTokens.run(sweepNow, sweepNow - 2_592_000_000)
+                await sweepClients.run(sweepNow - 2_592_000_000, sweepNow)
+            }, 'immediate')
         },
         async createDeviceRequest(request) {
             await insertDeviceRequest.run(
@@ -724,6 +792,7 @@ export function createOAuthStore(database: DatabaseHandle): OAuthStore {
                 request.clientId,
                 request.clientName,
                 request.scope,
+                request.resource,
                 request.expiresAt,
                 request.createdAt
             )
