@@ -2271,6 +2271,7 @@ describe('postdot-browser screencast stream', () => {
         streamOptions: {
             ackTimeoutMs?: number
             settleMs?: number
+            wheelSliceMs?: number
             now?: () => number
         } = {}
     ) {
@@ -2729,6 +2730,49 @@ describe('postdot-browser screencast stream', () => {
                 () => client.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER'),
                 'wrong token error'
             )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('animates one wheel step into timed slices that total the delta', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000, wheelSliceMs: 5 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const wheelSlices = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseWheel')
+            const totalDelta = () =>
+                wheelSlices().reduce((sum, call) => sum + Number(call.params.deltaY ?? 0), 0)
+
+            client.send({
+                type: 'wheel',
+                deltaX: 0,
+                deltaY: 600,
+                x: 400,
+                y: 400,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(() => totalDelta() >= 600, 'wheel slices total the delta')
+            const slices = wheelSlices()
+            expect(slices.length).toBeGreaterThan(1)
+            expect(slices.every(call => Math.abs(Number(call.params.deltaY)) <= 120)).toBe(true)
+            expect(totalDelta()).toBe(600)
+            expect(slices.every(call => call.params.x === 400 && call.params.y === 400)).toBe(true)
         } finally {
             await fixture.close()
         }

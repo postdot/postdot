@@ -17,6 +17,13 @@ export const resizeMinIntervalMs = 500
 // Moving frames are capped at 30 fps by arrival time (SPEC-022): faster
 // delivery only burns encode and bandwidth a small host does not have.
 export const minFrameIntervalMs = 33
+// A CDP wheel event scrolls instantly (one repaint), so one person wheel
+// step shows as one settled frame. Slicing the delta into timed steps lets
+// the compositor repaint each step, so scrolling reads as motion at the
+// frame cadence. Rapid wheels coalesce into the pending delta instead of
+// queueing events.
+export const defaultWheelSliceMs = 33
+export const wheelMaxSlicePx = 120
 
 const hex64 = /^[a-f0-9]{64}$/
 const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
@@ -200,6 +207,7 @@ export function createStreamHub(options = {}) {
     const openCdpSession = options.openCdpSession ?? defaultOpenCdpSession
     const ackTimeoutMs = options.ackTimeoutMs ?? defaultAckTimeoutMs
     const settleMs = options.settleMs ?? defaultSettleMs
+    const wheelSliceMs = options.wheelSliceMs ?? defaultWheelSliceMs
     const onTake = options.onTake
 
     const sessions = new Map()
@@ -615,6 +623,9 @@ export function createStreamHub(options = {}) {
         if (session.resizeTimer) clearTimeout(session.resizeTimer)
         session.resizeTimer = null
         session.pendingResize = null
+        if (session.wheelTimer) clearTimeout(session.wheelTimer)
+        session.wheelTimer = null
+        session.wheelPending = null
         // A torn-down session must not leave a lease or epoch behind for
         // the next attach on the same profile.
         control.delete(session.id)
@@ -675,6 +686,9 @@ export function createStreamHub(options = {}) {
             lastResizeAppliedAt: 0,
             resizeTimer: null,
             pendingResize: null,
+            wheelPending: null,
+            wheelTimer: null,
+            wheelInFlight: false,
             restartChain: Promise.resolve(),
             geometry: defaultGeometry(),
             pageUrl: 'about:blank',
@@ -830,6 +844,59 @@ export function createStreamHub(options = {}) {
         if (eventType === 'mousePressed') broadcastState(session)
     }
 
+    function scheduleWheelSlice(session, delayMs = wheelSliceMs) {
+        if (
+            session.closed ||
+            session.wheelTimer ||
+            session.wheelInFlight ||
+            !session.wheelPending
+        ) {
+            return
+        }
+        session.wheelTimer = setTimeout(() => {
+            session.wheelTimer = null
+            void pumpWheel(session)
+        }, Math.max(0, delayMs))
+        session.wheelTimer.unref?.()
+    }
+
+    async function pumpWheel(session) {
+        const pending = session.wheelPending
+        if (!pending || session.closed || session.wheelInFlight) return
+        if (Math.abs(pending.deltaX) < 1e-9) pending.deltaX = 0
+        if (Math.abs(pending.deltaY) < 1e-9) pending.deltaY = 0
+        const stepX = clamp(pending.deltaX, -wheelMaxSlicePx, wheelMaxSlicePx)
+        const stepY = clamp(pending.deltaY, -wheelMaxSlicePx, wheelMaxSlicePx)
+        pending.deltaX -= stepX
+        pending.deltaY -= stepY
+        const stepStartedAt = now()
+        session.wheelInFlight = true
+        try {
+            await session.cdp.send('Input.dispatchMouseEvent', {
+                type: 'mouseWheel',
+                x: pending.x,
+                y: pending.y,
+                deltaX: stepX,
+                deltaY: stepY,
+            })
+            touch(session)
+        } catch (error) {
+            session.wheelInFlight = false
+            if (session.wheelPending === pending) session.wheelPending = null
+            if (!session.closed) sendError(session.socket, error, pending.replyTo)
+            return
+        }
+        session.wheelInFlight = false
+        if (session.closed) return
+        if (pending.deltaX !== 0 || pending.deltaY !== 0) {
+            // Space slices from step start, not from dispatch completion,
+            // so CDP round-trip time does not stretch the cadence.
+            scheduleWheelSlice(session, wheelSliceMs - (now() - stepStartedAt))
+        } else if (session.wheelPending === pending) {
+            session.wheelPending = null
+        }
+    }
+
     async function handleWheel(session, message) {
         control.assertStudioAction(session.id, callerFrom(message))
         const deltaX = finiteNumber(message.deltaX, 'wheel x')
@@ -837,14 +904,19 @@ export function createStreamHub(options = {}) {
         if (Math.abs(deltaX) > 2000 || Math.abs(deltaY) > 2000) {
             throw new StreamInputError('Invalid wheel distance')
         }
-        await session.cdp.send('Input.dispatchMouseEvent', {
-            type: 'mouseWheel',
-            x: coordinate(message.x ?? 0, 'pointer x'),
-            y: coordinate(message.y ?? 0, 'pointer y'),
-            deltaX,
-            deltaY,
-        })
+        const x = coordinate(message.x ?? 0, 'pointer x')
+        const y = coordinate(message.y ?? 0, 'pointer y')
+        if (session.wheelPending) {
+            session.wheelPending.x = x
+            session.wheelPending.y = y
+            session.wheelPending.deltaX += deltaX
+            session.wheelPending.deltaY += deltaY
+            touch(session)
+            return
+        }
+        session.wheelPending = { x, y, deltaX, deltaY, replyTo: message.for }
         touch(session)
+        void pumpWheel(session)
     }
 
     async function handleKey(session, message) {

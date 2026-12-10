@@ -158,10 +158,12 @@ export function createBrowserStreamHubs(
             viewer.droppedFrames++
             return
         }
+        const seq = readFrameSequence(packet)
+        // Credit before delivery, so an ack raised synchronously by the
+        // transport callback is matched instead of lost.
+        viewer.inFlightSeq = seq
         viewer.sendText(JSON.stringify(meta))
         viewer.sendBinary(packet)
-        const seq = readFrameSequence(packet)
-        viewer.inFlightSeq = seq
         if (seq !== null) armViewerAckTimer(session, viewer, seq)
     }
 

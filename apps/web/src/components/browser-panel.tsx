@@ -663,6 +663,10 @@ export function BrowserPanel({
                 const buffer = event.data as ArrayBuffer
                 if (buffer.byteLength < 4) return
                 const seq = new DataView(buffer, 0, 4).getUint32(0, true)
+                // Credit on receipt, before decode: paint order stays
+                // seq-guarded below, and decode latency (plus the render
+                // it triggers) must not throttle the next frame.
+                sendWs({ type: 'ack', seq })
                 try {
                     const blob = new Blob([buffer.slice(4)], { type: 'image/jpeg' })
                     const bitmap = await createImageBitmap(blob)
@@ -683,7 +687,6 @@ export function BrowserPanel({
                     }
                     bitmap.close()
                 } catch {}
-                sendWs({ type: 'ack', seq })
             })()
         }
         let retried = false
