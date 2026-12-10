@@ -323,9 +323,10 @@ describe('publisher credential store', () => {
             expect(created.kind).toBe('created')
             if (created.kind !== 'created') return
 
-            // Both writers race from the revision stored at creation. Unconditional
-            // replaces would both succeed whenever one loads after the other commits:
-            // the compare-and-swap on revision is what makes exactly one conflict.
+            // Both writers race from the same stored revision, read from the row
+            // before either starts. Unconditional replaces would both succeed
+            // whenever one loads after the other commits: the compare-and-swap on
+            // revision is what makes exactly one conflict.
             const stored = await fixture.database.sql
                 .statement<{ revision: number }, [string]>(
                     'select revision from publisher_credentials where id = ?1'
@@ -337,6 +338,7 @@ describe('publisher credential store', () => {
                     projectId: fixture.project.project.id,
                     credentialId: created.credential.id,
                     accessToken: 'access-token-2',
+                    refreshToken: 'refresh-token-2',
                     expiresAt: now + 120_000,
                     expectedRevision: staleRevision,
                 }),
@@ -344,6 +346,7 @@ describe('publisher credential store', () => {
                     projectId: fixture.project.project.id,
                     credentialId: created.credential.id,
                     accessToken: 'access-token-competing',
+                    refreshToken: 'refresh-token-competing',
                     expiresAt: now + 120_000,
                     expectedRevision: staleRevision,
                 }),
@@ -366,9 +369,54 @@ describe('publisher credential store', () => {
             )
             expect(secrets).not.toBeNull()
             if (secrets === null) throw new Error('Expected active credential secrets')
-            expect(['access-token-2', 'access-token-competing']).toContain(secrets.accessToken)
-            expect(secrets.refreshToken).toBe('refresh-token-1')
+            // The stored pair (access plus refresh) belongs to the winning writer:
+            // no torn state where one writer's access token meets the other's refresh.
+            const winner = updates.findIndex(result => result.kind === 'updated')
+            expect(secrets.accessToken).toBe(['access-token-2', 'access-token-competing'][winner]!)
+            expect(secrets.refreshToken).toBe(
+                ['refresh-token-2', 'refresh-token-competing'][winner]!
+            )
             expect(secrets.providerSession).toBe('provider-session-1')
+
+            // Sibling coverage for callers that pass no expectedRevision (the
+            // provider routes): the compare-and-swap still runs against the loaded
+            // revision. Deterministic on SQLite, where both loads run before either
+            // update can commit; on PostgreSQL the second load can legitimately
+            // land after the first commit (the original flake), so this pair is
+            // SQLite-only and the race above carries the PostgreSQL coverage.
+            if (testEngine !== 'postgres') {
+                const unconditional = await Promise.all([
+                    fixture.store.replacePublisherCredentialTokens({
+                        projectId: fixture.project.project.id,
+                        credentialId: created.credential.id,
+                        accessToken: 'access-token-unconditional-a',
+                        expiresAt: now + 120_000,
+                    }),
+                    fixture.store.replacePublisherCredentialTokens({
+                        projectId: fixture.project.project.id,
+                        credentialId: created.credential.id,
+                        accessToken: 'access-token-unconditional-b',
+                        expiresAt: now + 120_000,
+                    }),
+                ])
+                expect(unconditional.map(result => result.kind).sort()).toEqual([
+                    'conflict',
+                    'updated',
+                ])
+                const afterUnconditional = await fixture.store.resolvePublisherCredentialSecrets(
+                    fixture.project.project.id,
+                    created.credential.id
+                )
+                expect(afterUnconditional).not.toBeNull()
+                if (afterUnconditional === null)
+                    throw new Error('Expected active credential secrets')
+                expect(['access-token-unconditional-a', 'access-token-unconditional-b']).toContain(
+                    afterUnconditional.accessToken
+                )
+                // Neither unconditional writer passed a refresh token, so the
+                // winner's refresh token from the race above is preserved.
+                expect(afterUnconditional.refreshToken).toBe(secrets.refreshToken)
+            }
 
             const removedRefresh = await fixture.store.replacePublisherCredentialTokens({
                 projectId: fixture.project.project.id,
