@@ -14,15 +14,14 @@ const validInput: UsagePulseInput = {
     nonce: '123e4567-e89b-12d3-a456-426614174000',
     versionFamily: '0.5',
     os: 'linux',
-    arch: 'arm64',
     databaseKind: 'sqlite',
     deploymentKind: 'docker',
-    features: { email: true, oidc: false, assistant: true },
-    labs: { 'assistant-web-search': false, 'assistant-browser': true },
+    features: { email: true, sso: false, assistant: true },
+    labsEnabled: 2,
     projects: 3,
     members: 12,
     publicationsPerWeek: 0,
-    channelsByPlatform: { bluesky: 2, manual: 1, telegram: 150 },
+    platformKinds: 3,
 }
 
 describe('bucketUsageCount', () => {
@@ -66,12 +65,11 @@ describe('buildUsagePulse and validateUsagePulse', () => {
         const pulse = buildUsagePulse(validInput)
         expect(Object.keys(pulse).toSorted()).toEqual(
             [
-                'arch',
                 'counts',
                 'databaseKind',
                 'deploymentKind',
                 'features',
-                'labs',
+                'labsEnabled',
                 'nonce',
                 'os',
                 'schemaVersion',
@@ -79,11 +77,12 @@ describe('buildUsagePulse and validateUsagePulse', () => {
                 'week',
             ].toSorted()
         )
+        expect(pulse.labsEnabled).toBe('1-5')
         expect(pulse.counts).toEqual({
             projects: '1-5',
             members: '6-20',
             publicationsPerWeek: '0',
-            channelsByPlatform: { bluesky: '1-5', manual: '1-5', telegram: '100+' },
+            platformKinds: '1-5',
         })
         expect(validateUsagePulse(pulse)).toEqual(pulse)
     })
@@ -102,6 +101,9 @@ describe('buildUsagePulse and validateUsagePulse', () => {
             'channelId',
             'userAgent',
             'content',
+            'arch',
+            'labs',
+            'channelsByPlatform',
         ]) {
             expect(() => validateUsagePulse({ ...pulse, [forbidden]: 'x' })).toThrow()
         }
@@ -118,11 +120,11 @@ describe('buildUsagePulse and validateUsagePulse', () => {
         expect(() =>
             validateUsagePulse({
                 ...pulse,
-                counts: {
-                    ...pulse.counts,
-                    channelsByPlatform: { 'https://example.com': '1-5' },
-                },
+                counts: { ...pulse.counts, platformKinds: 'bluesky and telegram' },
             })
+        ).toThrow()
+        expect(() =>
+            validateUsagePulse({ ...pulse, labsEnabled: { 'assistant-browser': true } })
         ).toThrow()
     })
 

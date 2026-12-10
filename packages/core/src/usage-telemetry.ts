@@ -12,15 +12,18 @@ export type UsageCountBucket = (typeof usageCountBuckets)[number]
 
 export type UsageOsKind = 'linux' | 'darwin' | 'windows' | 'other'
 
-export type UsageArchKind = 'arm64' | 'x64' | 'other'
-
 export type UsageDatabaseKind = 'sqlite' | 'postgres'
 
 export type UsageDeploymentKind = 'docker' | 'other'
 
+/**
+ * Coarse product booleans most installations share: whether email, single
+ * sign-on and the assistant are configured. Anything rarer is reported only
+ * as the `labsEnabled` bucket, never per feature (SPEC-024).
+ */
 export interface UsagePulseFeatures {
     readonly email: boolean
-    readonly oidc: boolean
+    readonly sso: boolean
     readonly assistant: boolean
 }
 
@@ -28,7 +31,8 @@ export interface UsagePulseCounts {
     readonly projects: UsageCountBucket
     readonly members: UsageCountBucket
     readonly publicationsPerWeek: UsageCountBucket
-    readonly channelsByPlatform: Readonly<Record<string, UsageCountBucket>>
+    /** Bucketed count of distinct platform kinds in use (built-in, manual, custom, other). */
+    readonly platformKinds: UsageCountBucket
 }
 
 export interface UsagePulse {
@@ -37,11 +41,11 @@ export interface UsagePulse {
     readonly nonce: string
     readonly versionFamily: string
     readonly os: UsageOsKind
-    readonly arch: UsageArchKind
     readonly databaseKind: UsageDatabaseKind
     readonly deploymentKind: UsageDeploymentKind
     readonly features: UsagePulseFeatures
-    readonly labs: Readonly<Record<string, boolean>>
+    /** Bucketed count of enabled Labs features; which ones stays private. */
+    readonly labsEnabled: UsageCountBucket
     readonly counts: UsagePulseCounts
 }
 
@@ -50,15 +54,14 @@ export interface UsagePulseInput {
     readonly nonce: string
     readonly versionFamily: string
     readonly os: UsageOsKind
-    readonly arch: UsageArchKind
     readonly databaseKind: UsageDatabaseKind
     readonly deploymentKind: UsageDeploymentKind
     readonly features: UsagePulseFeatures
-    readonly labs: Readonly<Record<string, boolean>>
+    readonly labsEnabled: number
     readonly projects: number
     readonly members: number
     readonly publicationsPerWeek: number
-    readonly channelsByPlatform: Readonly<Record<string, number>>
+    readonly platformKinds: number
 }
 
 export function bucketUsageCount(count: number): UsageCountBucket {
@@ -91,30 +94,21 @@ export function usageVersionFamily(version: string | null): string {
 }
 
 export function buildUsagePulse(input: UsagePulseInput): UsagePulse {
-    const channelsByPlatform: Record<string, UsageCountBucket> = {}
-    for (const [platform, count] of Object.entries(input.channelsByPlatform).toSorted()) {
-        channelsByPlatform[platform] = bucketUsageCount(count)
-    }
-    const labs: Record<string, boolean> = {}
-    for (const [id, enabled] of Object.entries(input.labs).toSorted()) {
-        labs[id] = enabled
-    }
     return {
         schemaVersion: usagePulseSchemaVersion,
         week: input.week,
         nonce: input.nonce,
         versionFamily: input.versionFamily,
         os: input.os,
-        arch: input.arch,
         databaseKind: input.databaseKind,
         deploymentKind: input.deploymentKind,
         features: { ...input.features },
-        labs,
+        labsEnabled: bucketUsageCount(input.labsEnabled),
         counts: {
             projects: bucketUsageCount(input.projects),
             members: bucketUsageCount(input.members),
             publicationsPerWeek: bucketUsageCount(input.publicationsPerWeek),
-            channelsByPlatform,
+            platformKinds: bucketUsageCount(input.platformKinds),
         },
     }
 }
@@ -122,29 +116,21 @@ export function buildUsagePulse(input: UsagePulseInput): UsagePulse {
 const weekPattern = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/
 const noncePattern = /^[a-f0-9-]{36,}$/i
 const versionFamilyPattern = /^(\d+\.\d+|unknown)$/
-const platformPattern = /^[a-z0-9-]{1,40}$/
 const osKinds: readonly string[] = ['linux', 'darwin', 'windows', 'other']
-const archKinds: readonly string[] = ['arm64', 'x64', 'other']
 const databaseKinds: readonly string[] = ['sqlite', 'postgres']
 const deploymentKinds: readonly string[] = ['docker', 'other']
-const featureKeys: readonly string[] = ['email', 'oidc', 'assistant']
-const countKeys: readonly string[] = [
-    'projects',
-    'members',
-    'publicationsPerWeek',
-    'channelsByPlatform',
-]
+const featureKeys: readonly string[] = ['email', 'sso', 'assistant']
+const countKeys: readonly string[] = ['projects', 'members', 'publicationsPerWeek', 'platformKinds']
 const pulseKeys: readonly string[] = [
     'schemaVersion',
     'week',
     'nonce',
     'versionFamily',
     'os',
-    'arch',
     'databaseKind',
     'deploymentKind',
     'features',
-    'labs',
+    'labsEnabled',
     'counts',
 ]
 
@@ -182,8 +168,6 @@ export function validateUsagePulse(value: unknown): UsagePulse {
     if (typeof value.versionFamily !== 'string' || !versionFamilyPattern.test(value.versionFamily))
         fail('Invalid pulse version family')
     if (typeof value.os !== 'string' || !osKinds.includes(value.os)) fail('Invalid pulse os')
-    if (typeof value.arch !== 'string' || !archKinds.includes(value.arch))
-        fail('Invalid pulse arch')
     if (typeof value.databaseKind !== 'string' || !databaseKinds.includes(value.databaseKind))
         fail('Invalid pulse database kind')
     if (typeof value.deploymentKind !== 'string' || !deploymentKinds.includes(value.deploymentKind))
@@ -193,20 +177,11 @@ export function validateUsagePulse(value: unknown): UsagePulse {
     for (const key of featureKeys) {
         if (typeof value.features[key] !== 'boolean') fail('Pulse feature values must be booleans')
     }
-    if (!isRecord(value.labs)) fail('Invalid pulse labs')
-    for (const [id, enabled] of Object.entries(value.labs)) {
-        if (!platformPattern.test(id) || typeof enabled !== 'boolean')
-            fail('Pulse labs values must be booleans keyed by feature id')
-    }
+    if (!isBucket(value.labsEnabled)) fail('Pulse labsEnabled must use the coarse buckets')
     if (!isRecord(value.counts)) fail('Invalid pulse counts')
     hasOnlyKeys(value.counts, countKeys, 'Usage pulse counts have an unexpected field')
-    for (const key of ['projects', 'members', 'publicationsPerWeek'] as const) {
+    for (const key of countKeys) {
         if (!isBucket(value.counts[key])) fail('Pulse counts must use the coarse buckets')
-    }
-    if (!isRecord(value.counts.channelsByPlatform)) fail('Invalid pulse channel counts')
-    for (const [platform, bucket] of Object.entries(value.counts.channelsByPlatform)) {
-        if (!platformPattern.test(platform) || !isBucket(bucket))
-            fail('Pulse channel counts must use coarse buckets keyed by platform')
     }
     return value as unknown as UsagePulse
 }
@@ -215,11 +190,5 @@ export function mapUsageOsKind(platform: string): UsageOsKind {
     if (platform === 'linux') return 'linux'
     if (platform === 'darwin') return 'darwin'
     if (platform === 'win32') return 'windows'
-    return 'other'
-}
-
-export function mapUsageArchKind(arch: string): UsageArchKind {
-    if (arch === 'arm64') return 'arm64'
-    if (arch === 'x64') return 'x64'
     return 'other'
 }
