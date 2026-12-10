@@ -643,6 +643,64 @@ async function emitEventSourceSignal(page: Page, type: string, data = ''): Promi
     )
 }
 
+/**
+ * The epoch at which the given time zone starts the calendar day containing
+ * `epochMs`. Notification grouping follows the project time zone, so seeds
+ * must anchor to that zone's midnight rather than to fixed offsets from now:
+ * five minutes ago is yesterday in the first minutes of a day there.
+ */
+function startOfDayInTimeZone(timeZone: string, epochMs: number): number {
+    const dayParts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+        })
+            .formatToParts(new Date(epochMs))
+            .filter(part => part.type !== 'literal')
+            .map(part => [part.type, Number(part.value)])
+    ) as { readonly year: number; readonly month: number; readonly day: number }
+    const utcMidnight = Date.UTC(dayParts.year, dayParts.month - 1, dayParts.day)
+    let guess = utcMidnight
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const atGuess = Object.fromEntries(
+            new Intl.DateTimeFormat('en-US', {
+                timeZone,
+                hourCycle: 'h23',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+            })
+                .formatToParts(new Date(guess))
+                .filter(part => part.type !== 'literal')
+                .map(part => [part.type, Number(part.value)])
+        ) as {
+            readonly year: number
+            readonly month: number
+            readonly day: number
+            readonly hour: number
+            readonly minute: number
+            readonly second: number
+        }
+        const represented = Date.UTC(
+            atGuess.year,
+            atGuess.month - 1,
+            atGuess.day,
+            atGuess.hour,
+            atGuess.minute,
+            atGuess.second
+        )
+        const shift = utcMidnight - represented
+        if (shift === 0) break
+        guess += shift
+    }
+    return guess
+}
+
 test('reads grouped post outcomes and applies inbox actions to every member', async ({
     page,
 }, testInfo) => {
@@ -675,7 +733,10 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
             })
         ).ok()
     ).toBe(true)
-    const timestamp = Date.now() - 5 * 60_000
+    const timestamp = Math.max(
+        Date.now() - 5 * 60_000,
+        startOfDayInTimeZone('America/New_York', Date.now()) + 60_000
+    )
     const title = 'November release notes and a calmer publishing workflow'
     const names = ['Release team with a long channel name', 'Community', 'Engineering', 'Partners']
     const notifications = names.map((name, index) => ({
@@ -724,7 +785,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
         title: 'Publication outcome unknown',
         body: 'Postdot could not confirm whether the publication was delivered.',
         readAt: timestamp,
-        createdAt: timestamp - 86_400_000,
+        createdAt: startOfDayInTimeZone('America/New_York', timestamp) - 60_000,
         context: {
             ...notifications[0]!.context,
             postId: 'uncertain-post',
