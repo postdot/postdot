@@ -511,14 +511,14 @@ Studio. It needs an API key with `browser:manage` for the project. There is no
 `postdot browser watch`: a terminal cannot show a page.
 
 `postdot browser status --project <id>` reports whether the project has a browser session,
-who may open it and how many starts are live or waiting. `postdot browser tabs --project
-
-<id>` lists the saved tab strip with the active tab marked; both need `browser:read`.
+who may open it and how many starts are live or waiting. `postdot browser tabs
+--project <id>` lists the saved tab strip with the active tab marked; both need
+`browser:read`.
 
 `postdot browser tab open <url> --project <id> [--title <title>] [--session <name>]`,
-`postdot browser tab activate <ordinal> --project <id>` and `postdot browser tab close
-
-<ordinal> --project <id>` drive the strip, and `postdot browser open <url>`, `postdot
+`postdot browser tab activate <ordinal> --project <id>` and `postdot browser tab
+close <ordinal> --project <id>` drive the strip, and `postdot browser open <url>`,
+`postdot
 browser navigate <url>`, `postdot browser back`, `postdot browser forward` and `postdot
 browser reload` drive the live page. Each needs `browser:write` for the project and prints
 the URL it reached. A conversation keeps its own tab strip, restored when the conversation
