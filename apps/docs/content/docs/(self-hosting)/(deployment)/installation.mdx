@@ -5,8 +5,8 @@ description: Run Postdot on your own machine or server with Docker Compose in a 
 
 Run Postdot with Docker Compose. Studio, the API, the scheduler and the publication worker
 share one container, and your posts and media stay in one volume you can back up. You need
-Docker Engine with Compose v2.35 or newer for the optional browser sidecar
-(v2.20 or newer without it), curl and OpenSSL. You don't need Bun or a copy of
+Docker Engine with Compose v2.36 or newer (the optional browser sidecar names
+its networks, which needs Compose 2.36), curl and OpenSSL. You don't need Bun or a copy of
 the source code.
 
 Postdot is on 0.x: each release is tested on upgrade, and a minor version can still change
@@ -214,7 +214,8 @@ the upgrade the panel falls back to still frames at one frame per second.
 
 #### Docker Compose
 
-You need Docker Compose 2.35 or later and a Postdot source checkout. In `.env`, set
+You need Docker Compose 2.36 or later (the sidecar's named networks need it)
+and a Postdot source checkout. In `.env`, set
 `POSTDOT_BROWSER_URL=http://postdot-browser:8080`, set `POSTDOT_BROWSER_TOKEN` to a
 random value of at least 32 characters (for example from `openssl rand -hex 32`), and
 start Postdot with `docker compose --profile browser up -d --build`.
