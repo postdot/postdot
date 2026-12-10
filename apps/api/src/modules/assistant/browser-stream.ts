@@ -1,0 +1,667 @@
+import { randomUUID } from 'node:crypto'
+
+import WebSocket from 'ws'
+
+import type { BrowserStreamTarget } from './browser'
+
+const defaultAttachTimeoutMs = 15_000
+const defaultViewerAckTimeoutMs = 3_000
+const maxViewersPerSession = 4
+
+export class BrowserStreamError extends Error {
+    constructor(
+        readonly status: number,
+        message: string,
+        readonly code?: string
+    ) {
+        super(message)
+    }
+}
+
+export interface BrowserStreamViewerHandle {
+    readonly viewerId: string
+    readonly sessionKey: string
+    readonly userId: string
+    readonly profile: string
+    clientId: string
+    leaseToken?: string
+    inFlightSeq: number | null
+    ackTimer: ReturnType<typeof setTimeout> | null
+    reauthTimer: ReturnType<typeof setInterval> | null
+    inputTokens: number
+    lastRefillAt: number
+    droppedFrames: number
+    droppedInputs: number
+    readonly reauthorize?: () => Promise<boolean>
+    readonly bufferedAmount?: () => number
+    readonly sendText: (text: string) => void
+    readonly sendBinary: (data: Uint8Array) => void
+    readonly close: (code?: number, reason?: string) => void
+}
+
+interface StreamSession {
+    readonly key: string
+    readonly target: BrowserStreamTarget
+    socket: WebSocket | null
+    connecting: Promise<void> | null
+    readonly viewers: Map<string, BrowserStreamViewerHandle>
+    lastState: Record<string, unknown> | null
+    lastFramePacket: Uint8Array | null
+    lastFrameMeta: Record<string, unknown> | null
+    pendingMeta: Record<string, unknown> | null
+    readonly pendingAnchors: Set<string>
+    attachSettle: {
+        readonly resolve: () => void
+        readonly reject: (error: BrowserStreamError) => void
+    } | null
+    closed: boolean
+}
+
+export type BrowserStreamTargetResolver = (
+    userId: string,
+    profile: string
+) => Promise<BrowserStreamTarget>
+
+function sidecarUrl(origin: string): string {
+    const url = new URL(origin)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.pathname = `${url.pathname.replace(/\/$/, '')}/stream`
+    url.search = ''
+    url.hash = ''
+    return url.toString()
+}
+
+/** Reads the four byte little-endian sequence prefix of one frame packet. */
+export function readFrameSequence(packet: Uint8Array): number | null {
+    if (packet.byteLength < 4) return null
+    return new DataView(packet.buffer, packet.byteOffset, 4).getUint32(0, true)
+}
+
+export function createBrowserStreamHubs(
+    resolveTarget: BrowserStreamTargetResolver,
+    options: {
+        readonly attachTimeoutMs?: number
+        readonly viewerAckTimeoutMs?: number
+        readonly reauthorizeIntervalMs?: number
+        readonly inputRatePerSecond?: number
+        readonly inputBurst?: number
+        readonly maxBufferedBytes?: number
+        readonly probeSubmit?: (
+            userId: string,
+            profile: string,
+            input: Record<string, unknown>
+        ) => Promise<{ readonly wouldSubmit?: unknown }>
+        readonly onStudioSubmit?: (
+            userId: string,
+            profile: string,
+            pageUrl: string | null
+        ) => void | Promise<void>
+        readonly webSocketFactory?: (url: string, token: string) => WebSocket
+    } = {}
+) {
+    const attachTimeoutMs = options.attachTimeoutMs ?? defaultAttachTimeoutMs
+    const viewerAckTimeoutMs = options.viewerAckTimeoutMs ?? defaultViewerAckTimeoutMs
+    const reauthorizeIntervalMs = options.reauthorizeIntervalMs ?? 30_000
+    const inputRatePerSecond = options.inputRatePerSecond ?? 240
+    const inputBurst = options.inputBurst ?? 240
+    const maxBufferedBytes = options.maxBufferedBytes ?? 1_000_000
+    const sessions = new Map<string, StreamSession>()
+
+    function openSidecarSocket(target: BrowserStreamTarget): WebSocket {
+        if (options.webSocketFactory)
+            return options.webSocketFactory(sidecarUrl(target.origin), target.token)
+        return new WebSocket(sidecarUrl(target.origin), {
+            headers: { authorization: `Bearer ${target.token}` },
+        })
+    }
+
+    function sendViewerError(viewer: BrowserStreamViewerHandle, code: string, message: string) {
+        viewer.sendText(JSON.stringify({ type: 'error', code, message }))
+    }
+
+    function clearViewerAckTimer(viewer: BrowserStreamViewerHandle) {
+        if (viewer.ackTimer) {
+            clearTimeout(viewer.ackTimer)
+            viewer.ackTimer = null
+        }
+    }
+
+    function armViewerAckTimer(
+        session: StreamSession,
+        viewer: BrowserStreamViewerHandle,
+        seq: number
+    ) {
+        clearViewerAckTimer(viewer)
+        viewer.ackTimer = setTimeout(() => {
+            viewer.ackTimer = null
+            if (session.closed || viewer.inFlightSeq !== seq) return
+            // The acknowledgement was lost. Release the credit and resend
+            // the newest frame so this viewer resynchronizes at once.
+            viewer.inFlightSeq = null
+            if (session.lastFramePacket && session.lastFrameMeta) {
+                sendFrameToViewer(session, viewer, session.lastFramePacket, session.lastFrameMeta)
+            }
+        }, viewerAckTimeoutMs)
+        viewer.ackTimer.unref?.()
+    }
+
+    function sendFrameToViewer(
+        session: StreamSession,
+        viewer: BrowserStreamViewerHandle,
+        packet: Uint8Array,
+        meta: Record<string, unknown>
+    ) {
+        if ((viewer.bufferedAmount?.() ?? 0) > maxBufferedBytes) {
+            viewer.droppedFrames++
+            return
+        }
+        viewer.sendText(JSON.stringify(meta))
+        viewer.sendBinary(packet)
+        const seq = readFrameSequence(packet)
+        viewer.inFlightSeq = seq
+        if (seq !== null) armViewerAckTimer(session, viewer, seq)
+    }
+
+    function fanOutFrame(session: StreamSession, packet: Uint8Array) {
+        const meta = session.pendingMeta ?? {
+            type: 'frame',
+            seq: readFrameSequence(packet),
+            kind: 'screencast',
+        }
+        session.pendingMeta = null
+        session.lastFramePacket = packet
+        session.lastFrameMeta = meta
+        for (const viewer of session.viewers.values()) {
+            if (viewer.inFlightSeq !== null) {
+                viewer.droppedFrames++
+                continue
+            }
+            sendFrameToViewer(session, viewer, packet, meta)
+        }
+    }
+
+    function failSession(
+        session: StreamSession,
+        code: string,
+        message: string,
+        closeViewers: boolean
+    ) {
+        if (session.attachSettle) {
+            const settle = session.attachSettle
+            session.attachSettle = null
+            settle.reject(new BrowserStreamError(503, message, code))
+        }
+        for (const viewer of session.viewers.values()) {
+            sendViewerError(viewer, code, message)
+            if (closeViewers) viewer.close(1011, 'stream disconnected')
+        }
+    }
+
+    function teardownSession(session: StreamSession) {
+        session.closed = true
+        if (sessions.get(session.key) === session) sessions.delete(session.key)
+        for (const viewer of session.viewers.values()) {
+            clearViewerAckTimer(viewer)
+            if (viewer.reauthTimer) {
+                clearInterval(viewer.reauthTimer)
+                viewer.reauthTimer = null
+            }
+        }
+        session.viewers.clear()
+        const socket = session.socket
+        session.socket = null
+        session.connecting = null
+        if (socket && socket.readyState === WebSocket.OPEN) socket.close(1000, 'done')
+        else if (socket && socket.readyState === WebSocket.CONNECTING) socket.terminate()
+    }
+
+    function handleSidecarText(session: StreamSession, text: string) {
+        let message: Record<string, unknown>
+        try {
+            const parsed: unknown = JSON.parse(text)
+            if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return
+            message = parsed as Record<string, unknown>
+        } catch {
+            return
+        }
+        const type = message.type
+        if (type === 'frame') {
+            session.pendingMeta = message
+            return
+        }
+        if (type === 'state') {
+            session.lastState = message
+            if (session.attachSettle) {
+                const settle = session.attachSettle
+                session.attachSettle = null
+                settle.resolve()
+            }
+            const payload = JSON.stringify(message)
+            for (const viewer of session.viewers.values()) viewer.sendText(payload)
+            if (session.pendingAnchors.size > 0 && options.onStudioSubmit) {
+                const anchoredIds = [...session.pendingAnchors]
+                session.pendingAnchors.clear()
+                const pageUrl = typeof message.url === 'string' ? message.url : null
+                for (const anchoredId of anchoredIds) {
+                    const anchoredViewer = session.viewers.get(anchoredId)
+                    if (!anchoredViewer) continue
+                    try {
+                        void Promise.resolve(
+                            options.onStudioSubmit(
+                                anchoredViewer.userId,
+                                anchoredViewer.profile,
+                                pageUrl
+                            )
+                        ).catch(() => {})
+                    } catch {
+                        // Anchoring is best effort, like the command path.
+                    }
+                }
+            }
+            return
+        }
+        if (type === 'control') {
+            const targetId = typeof message.for === 'string' ? message.for : null
+            const viewer = targetId ? session.viewers.get(targetId) : undefined
+            if (!viewer) return
+            const leaseToken =
+                typeof message.leaseToken === 'string' ? message.leaseToken : undefined
+            if (leaseToken) viewer.leaseToken = leaseToken
+            viewer.sendText(
+                JSON.stringify({
+                    type: 'control',
+                    ...(leaseToken ? { leaseToken } : {}),
+                    ...(message.control !== undefined ? { control: message.control } : {}),
+                })
+            )
+            return
+        }
+        if (type === 'error') {
+            const code = typeof message.code === 'string' ? message.code : 'STREAM_ERROR'
+            const errorMessage =
+                typeof message.message === 'string' ? message.message : 'The browser is unavailable'
+            if (session.attachSettle) {
+                const settle = session.attachSettle
+                session.attachSettle = null
+                settle.reject(new BrowserStreamError(503, errorMessage, code))
+                return
+            }
+            const targetId = typeof message.for === 'string' ? message.for : null
+            const viewer = targetId ? session.viewers.get(targetId) : undefined
+            if (viewer) {
+                sendViewerError(viewer, code, errorMessage)
+                return
+            }
+            for (const candidate of session.viewers.values()) {
+                sendViewerError(candidate, code, errorMessage)
+            }
+            return
+        }
+        if (type === 'closed') {
+            failSession(session, 'STREAM_CLOSED', 'The browser page closed', true)
+        }
+    }
+
+    function wireSidecarSocket(session: StreamSession, socket: WebSocket) {
+        socket.on('message', (data: WebSocket.RawData, isBinary: boolean) => {
+            if (session.closed) return
+            if (isBinary) {
+                const packet =
+                    data instanceof Buffer
+                        ? new Uint8Array(data)
+                        : new Uint8Array(data as ArrayBuffer)
+                if (packet.byteLength < 4) return
+                fanOutFrame(session, packet)
+                const seq = readFrameSequence(packet)
+                if (seq !== null && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: 'ack', seq }))
+                }
+                return
+            }
+            handleSidecarText(session, data.toString())
+        })
+        socket.on('close', () => {
+            if (session.closed || session.socket !== socket) return
+            session.socket = null
+            session.connecting = null
+            if (sessions.get(session.key) === session) sessions.delete(session.key)
+            failSession(session, 'STREAM_DISCONNECTED', 'Live view disconnected', true)
+            session.closed = true
+            for (const viewer of session.viewers.values()) clearViewerAckTimer(viewer)
+            session.viewers.clear()
+        })
+        socket.on('error', () => {
+            // The close handler reports the failure to viewers.
+        })
+    }
+
+    async function connectSession(session: StreamSession): Promise<void> {
+        if (session.socket && session.socket.readyState === WebSocket.OPEN) return
+        if (session.connecting) return session.connecting
+        session.connecting = (async () => {
+            const socket = openSidecarSocket(session.target)
+            session.socket = socket
+            wireSidecarSocket(session, socket)
+            await new Promise<void>((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    session.attachSettle = null
+                    reject(
+                        new BrowserStreamError(
+                            503,
+                            'The browser is unavailable',
+                            'STREAM_UNAVAILABLE'
+                        )
+                    )
+                }, attachTimeoutMs)
+                timer.unref?.()
+                session.attachSettle = {
+                    resolve: () => {
+                        clearTimeout(timer)
+                        resolve()
+                    },
+                    reject: error => {
+                        clearTimeout(timer)
+                        reject(error)
+                    },
+                }
+                socket.once('open', () => {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'attach',
+                            id: session.target.archiveId,
+                            profileKey: session.target.profileKey,
+                            ownerId: session.target.ownerId,
+                        })
+                    )
+                })
+                socket.once('error', () => {
+                    if (session.attachSettle) {
+                        const settle = session.attachSettle
+                        session.attachSettle = null
+                        settle.reject(
+                            new BrowserStreamError(
+                                503,
+                                'The browser is unavailable',
+                                'STREAM_UNAVAILABLE'
+                            )
+                        )
+                    }
+                })
+            })
+        })().finally(() => {
+            session.connecting = null
+        })
+        return session.connecting
+    }
+
+    async function join(input: {
+        readonly userId: string
+        readonly profile: string
+        readonly reauthorize?: () => Promise<boolean>
+        readonly bufferedAmount?: () => number
+        readonly sendText: (text: string) => void
+        readonly sendBinary: (data: Uint8Array) => void
+        readonly close: (code?: number, reason?: string) => void
+    }): Promise<BrowserStreamViewerHandle> {
+        const target = await resolveTarget(input.userId, input.profile)
+        const key = target.archiveId
+        let session = sessions.get(key)
+        if (session && session.viewers.size >= maxViewersPerSession) {
+            throw new BrowserStreamError(503, 'Too many viewers for this browser', 'VIEWERS_FULL')
+        }
+        if (!session) {
+            session = {
+                key,
+                target,
+                socket: null,
+                connecting: null,
+                viewers: new Map(),
+                lastState: null,
+                lastFramePacket: null,
+                lastFrameMeta: null,
+                pendingMeta: null,
+                pendingAnchors: new Set(),
+                attachSettle: null,
+                closed: false,
+            }
+            sessions.set(key, session)
+        }
+        const viewer: BrowserStreamViewerHandle = {
+            viewerId: randomUUID(),
+            sessionKey: key,
+            userId: input.userId,
+            profile: input.profile,
+            clientId: '',
+            inFlightSeq: null,
+            ackTimer: null,
+            reauthTimer: null,
+            inputTokens: inputBurst,
+            lastRefillAt: Date.now(),
+            droppedFrames: 0,
+            droppedInputs: 0,
+            reauthorize: input.reauthorize,
+            bufferedAmount: input.bufferedAmount,
+            sendText: input.sendText,
+            sendBinary: input.sendBinary,
+            close: input.close,
+        }
+        viewer.clientId = `viewer-${viewer.viewerId}`
+        session.viewers.set(viewer.viewerId, viewer)
+        try {
+            await connectSession(session)
+            if (session.closed) {
+                throw new BrowserStreamError(
+                    503,
+                    'The browser is unavailable',
+                    'STREAM_UNAVAILABLE'
+                )
+            }
+        } catch (error) {
+            session.viewers.delete(viewer.viewerId)
+            if (session.viewers.size === 0) teardownSession(session)
+            if (error instanceof BrowserStreamError) throw error
+            throw new BrowserStreamError(503, 'The browser is unavailable', 'STREAM_UNAVAILABLE')
+        }
+        if (session.lastFramePacket && session.lastFrameMeta) {
+            sendFrameToViewer(session, viewer, session.lastFramePacket, session.lastFrameMeta)
+        }
+        if (session.lastState) {
+            viewer.sendText(JSON.stringify(session.lastState))
+        }
+        if (viewer.reauthorize) {
+            viewer.reauthTimer = setInterval(() => {
+                void viewer
+                    .reauthorize?.()
+                    .then(authorized => {
+                        if (!authorized) revokeViewer(viewer)
+                    })
+                    .catch(() => revokeViewer(viewer))
+            }, reauthorizeIntervalMs)
+            viewer.reauthTimer.unref?.()
+        }
+        return viewer
+    }
+
+    function revokeViewer(viewer: BrowserStreamViewerHandle) {
+        const session = sessions.get(viewer.sessionKey)
+        if (!session || !session.viewers.has(viewer.viewerId)) return
+        sendViewerError(viewer, 'UNAUTHORIZED', 'Live view access ended')
+        viewer.close(1008, 'unauthorized')
+        leave(viewer)
+    }
+
+    function leave(viewer: BrowserStreamViewerHandle) {
+        clearViewerAckTimer(viewer)
+        if (viewer.reauthTimer) {
+            clearInterval(viewer.reauthTimer)
+            viewer.reauthTimer = null
+        }
+        viewer.inFlightSeq = null
+        const session = sessions.get(viewer.sessionKey)
+        if (!session || !session.viewers.has(viewer.viewerId)) return
+        session.viewers.delete(viewer.viewerId)
+        if (viewer.leaseToken && session.socket && session.socket.readyState === WebSocket.OPEN) {
+            session.socket.send(
+                JSON.stringify({
+                    type: 'detach',
+                    clientId: viewer.clientId,
+                    leaseToken: viewer.leaseToken,
+                })
+            )
+        }
+        if (session.viewers.size === 0) teardownSession(session)
+    }
+
+    const forwardable = new Set([
+        'pointer',
+        'wheel',
+        'key',
+        'insert-text',
+        'navigate',
+        'history',
+        'reload',
+        'stop',
+        'resize',
+        'take',
+        'release',
+        'heartbeat',
+        'resume',
+    ])
+
+    const inputTypes = new Set(['pointer', 'wheel', 'key', 'insert-text'])
+
+    function probeInputFor(message: Record<string, unknown>): Record<string, unknown> | null {
+        if (
+            message.type === 'pointer' &&
+            message.event === 'mousePressed' &&
+            (message.button === undefined || message.button === 'left') &&
+            typeof message.x === 'number' &&
+            typeof message.y === 'number'
+        ) {
+            return { x: message.x, y: message.y }
+        }
+        if (message.type === 'key' && message.phase !== 'up' && message.key === 'Enter') {
+            return { key: 'Enter' }
+        }
+        if (
+            message.type === 'insert-text' &&
+            typeof message.text === 'string' &&
+            message.text.includes('\n')
+        ) {
+            return { key: 'Enter' }
+        }
+        return null
+    }
+
+    async function handleViewerMessage(viewer: BrowserStreamViewerHandle, raw: unknown) {
+        const session = sessions.get(viewer.sessionKey)
+        if (!session || session.closed || !session.viewers.has(viewer.viewerId)) return
+        let message: Record<string, unknown>
+        if (typeof raw === 'string') {
+            try {
+                const parsed: unknown = JSON.parse(raw)
+                if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                    sendViewerError(viewer, 'INVALID_INPUT', 'Invalid message')
+                    return
+                }
+                message = parsed as Record<string, unknown>
+            } catch {
+                sendViewerError(viewer, 'INVALID_INPUT', 'Invalid message')
+                return
+            }
+        } else if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
+            message = raw as Record<string, unknown>
+        } else {
+            sendViewerError(viewer, 'INVALID_INPUT', 'Invalid message')
+            return
+        }
+
+        if (message.type === 'ack') {
+            const seq = message.seq
+            if (typeof seq === 'number' && viewer.inFlightSeq === seq) {
+                viewer.inFlightSeq = null
+                clearViewerAckTimer(viewer)
+            }
+            return
+        }
+        if (typeof message.type !== 'string' || !forwardable.has(message.type)) {
+            sendViewerError(viewer, 'INVALID_INPUT', 'Invalid message')
+            return
+        }
+        if (!session.socket || session.socket.readyState !== WebSocket.OPEN) {
+            sendViewerError(viewer, 'STREAM_DISCONNECTED', 'Live view disconnected')
+            return
+        }
+        // Authorization is rechecked on every state-changing message, not
+        // only at upgrade: a removed editor keeps neither frames nor input.
+        if (viewer.reauthorize) {
+            let authorized = false
+            try {
+                authorized = await viewer.reauthorize()
+            } catch {
+                authorized = false
+            }
+            if (!authorized) {
+                revokeViewer(viewer)
+                return
+            }
+            if (!session.viewers.has(viewer.viewerId)) return
+        }
+        if (inputTypes.has(message.type)) {
+            const refillAt = Date.now()
+            viewer.inputTokens = Math.min(
+                inputBurst,
+                viewer.inputTokens + ((refillAt - viewer.lastRefillAt) / 1000) * inputRatePerSecond
+            )
+            viewer.lastRefillAt = refillAt
+            if (viewer.inputTokens < 1) {
+                viewer.droppedInputs++
+                return
+            }
+            viewer.inputTokens--
+        }
+        const probeInput = probeInputFor(message)
+        if (probeInput && options.probeSubmit) {
+            try {
+                const probe = await options.probeSubmit(viewer.userId, viewer.profile, {
+                    ...probeInput,
+                    clientId: viewer.clientId,
+                    ...(viewer.leaseToken ? { leaseToken: viewer.leaseToken } : {}),
+                })
+                if (probe?.wouldSubmit === true) {
+                    session.pendingAnchors.add(viewer.viewerId)
+                }
+            } catch {
+                // The probe is best effort, exactly as on the command path.
+            }
+        }
+        const forwarded: Record<string, unknown> = { ...message, for: viewer.viewerId }
+        forwarded.clientId = viewer.clientId
+        if (message.type === 'take' || message.type === 'resume') {
+            delete forwarded.leaseToken
+        } else if (viewer.leaseToken) {
+            forwarded.leaseToken = viewer.leaseToken
+        } else {
+            delete forwarded.leaseToken
+        }
+        session.socket.send(JSON.stringify(forwarded))
+    }
+
+    return {
+        join,
+        leave,
+        handleViewerMessage,
+        viewerCount(sessionKey: string): number {
+            return sessions.get(sessionKey)?.viewers.size ?? 0
+        },
+        sessionCount(): number {
+            return sessions.size
+        },
+        closeAll() {
+            for (const session of sessions.values()) teardownSession(session)
+            sessions.clear()
+        },
+    }
+}
+
+export type BrowserStreamHubs = ReturnType<typeof createBrowserStreamHubs>

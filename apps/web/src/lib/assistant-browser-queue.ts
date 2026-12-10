@@ -124,7 +124,7 @@ export function formatLeaseTimeoutMinutes(leaseTimeoutMs?: number): number {
         !Number.isFinite(leaseTimeoutMs) ||
         leaseTimeoutMs <= 0
     ) {
-        return 10
+        return 2
     }
     return Math.max(1, Math.round(leaseTimeoutMs / 60_000))
 }

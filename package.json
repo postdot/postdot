@@ -64,6 +64,7 @@
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
         "@types/node": "26.6.11",
+        "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
         "husky": "9.1.7",
         "oxc-parser": "0.162.0",
@@ -73,7 +74,8 @@
         "rimraf": "^6.1.4",
         "turbo": "^2.11.14",
         "typescript": "7.0.2",
-        "wrangler": "4.172.1"
+        "wrangler": "4.172.1",
+        "ws": "8.23.1"
     },
     "overrides": {
         "cross-spawn": "^7.1.0",

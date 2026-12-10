@@ -200,7 +200,10 @@ directory on all eligible servers to retain conversations when the leader change
 The optional `postdot-browser` sidecar lets the Assistant open a browser session for
 manual publishing workflows. It is a Labs feature and starts off until an administrator
 turns on **Assistant browser** in **Settings > General > Labs** (or seeds
-`POSTDOT_LABS_ENABLED=assistant-browser`).
+`POSTDOT_LABS_ENABLED=assistant-browser`). The live view streams over a WebSocket, so
+a reverse proxy in front of Postdot must forward the upgrade handshake. See
+[reverse proxy requirement 5](/docs/reverse-proxy) and its upgrade check. Without
+the upgrade the panel falls back to still frames at one frame per second.
 
 #### Docker Compose
 

@@ -1161,6 +1161,7 @@ export function createApp({
                 auth,
                 enabled: configured,
                 labsSettings: resolvedLabsSettings,
+                access: assistantAccess,
                 origins: accountOrigins ?? [],
                 requiresTwoFactorSetup: userId =>
                     assistantSecuritySettings.requiresTwoFactorSetup(userId),

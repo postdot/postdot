@@ -6,6 +6,8 @@ import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { WebSocketServer } from 'ws'
+
 import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
 import {
     ArchiveLimitError,
@@ -15,12 +17,17 @@ import {
     createProfiles,
 } from './profiles.mjs'
 import { startProxy } from './proxy.mjs'
+import { createStreamHub, navigateHistoryDirection, StreamInputError } from './screencast.mjs'
 
 const maxCommandTimeoutMs = 60_000
 const maxUploadBytes = 10 * 1024 * 1024
 const maxUploadMetaBytes = 8192
 const mutatingActions = new Set([
     'open',
+    'navigate',
+    'back',
+    'forward',
+    'reload',
     'click',
     'submit',
     'type',
@@ -99,6 +106,34 @@ function normalizeAllowedDomainsInput(value) {
         domains.push(item.trim().toLowerCase().replace(/\.+$/, ''))
     }
     return domains
+}
+
+function validatedOpenTarget(input) {
+    const url = new URL(text(input.url))
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+        throw new Error('Use an HTTP or HTTPS address without credentials')
+    }
+    if (
+        input.allowedDomains?.length > 0 &&
+        !hostMatchesAllowedDomains(url.href, input.allowedDomains)
+    ) {
+        throw new RequestError(
+            403,
+            'This site is outside the allowed domains for this channel.',
+            'DOMAIN_NOT_ALLOWED'
+        )
+    }
+    return url.href
+}
+
+async function withPageCdp(page, action) {
+    const cdp = await page.context().newCDPSession(page)
+    try {
+        return await action(cdp)
+    } finally {
+        const detached = cdp.detach?.()
+        detached?.catch?.(() => {})
+    }
 }
 
 function sanitizeUploadFileName(value) {
@@ -248,25 +283,48 @@ function probeWouldSubmitDetail(target, arg) {
 
 const operations = {
     async open(page, input, { remainingMs } = {}) {
-        const url = new URL(text(input.url))
-        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-            throw new Error('Use an HTTP or HTTPS address without credentials')
-        }
-        if (
-            input.allowedDomains?.length > 0 &&
-            !hostMatchesAllowedDomains(url.href, input.allowedDomains)
-        ) {
-            throw new RequestError(
-                403,
-                'This site is outside the allowed domains for this channel.',
-                'DOMAIN_NOT_ALLOWED'
-            )
-        }
-        await page.goto(url.href, {
+        const href = validatedOpenTarget(input)
+        await page.goto(href, {
             waitUntil: 'domcontentloaded',
             timeout: boundedTimeout(remainingMs, 20_000),
         })
         return { url: page.url() }
+    },
+    async navigate(page, input) {
+        const href = validatedOpenTarget(input)
+        await withPageCdp(page, async cdp => {
+            const result = await cdp.send('Page.navigate', { url: href })
+            if (result?.errorText) {
+                throw new RequestError(422, 'The page could not be loaded', 'NAVIGATION_FAILED')
+            }
+        })
+        return { url: href }
+    },
+    async back(page) {
+        try {
+            await withPageCdp(page, cdp => navigateHistoryDirection(cdp, 'back'))
+        } catch (error) {
+            if (error instanceof StreamInputError && error.code === 'NO_HISTORY') {
+                throw new RequestError(409, error.message, 'NO_HISTORY')
+            }
+            throw error
+        }
+    },
+    async forward(page) {
+        try {
+            await withPageCdp(page, cdp => navigateHistoryDirection(cdp, 'forward'))
+        } catch (error) {
+            if (error instanceof StreamInputError && error.code === 'NO_HISTORY') {
+                throw new RequestError(409, error.message, 'NO_HISTORY')
+            }
+            throw error
+        }
+    },
+    async reload(page) {
+        await withPageCdp(page, cdp => cdp.send('Page.reload', { ignoreCache: false }))
+    },
+    async stop(page) {
+        await withPageCdp(page, cdp => cdp.send('Page.stopLoading'))
     },
     async read(page, _input, { remainingMs } = {}) {
         const timeout = boundedTimeout(remainingMs, 7500)
@@ -502,6 +560,7 @@ export function createBrowserServer({
     now = Date.now,
     control = createProfileControl({ now }),
     uploadTempRoot = '/run/chromium',
+    stream: streamOptions = {},
 }) {
     if (!secret || secret.length < 32) {
         throw new Error('Set a browser token of at least 32 characters')
@@ -535,7 +594,35 @@ export function createBrowserServer({
         return promise
     }
 
-    return createServer(async (request, response) => {
+    // One abort controller per profile session generation. A takeover
+    // aborts the current generation so an in-flight agent command stops
+    // right away instead of finishing behind the human's back.
+    const sessionControllers = new Map()
+    function currentSessionSignal(id) {
+        let sessionController = sessionControllers.get(id)
+        if (!sessionController) {
+            sessionController = new AbortController()
+            sessionControllers.set(id, sessionController)
+        }
+        return sessionController.signal
+    }
+    function abortSessionCommands(id) {
+        const sessionController = sessionControllers.get(id)
+        if (!sessionController) return
+        sessionControllers.set(id, new AbortController())
+        sessionController.abort(new CommandCancelledError())
+    }
+
+    const hub = createStreamHub({
+        profiles,
+        control,
+        now,
+        onTake: abortSessionCommands,
+        ...(streamOptions ?? {}),
+    })
+    const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
+
+    const server = createServer(async (request, response) => {
         response.setHeader('content-type', 'application/json')
         response.setHeader('cache-control', 'no-store')
         const supplied = Buffer.from(request.headers.authorization ?? '')
@@ -544,8 +631,9 @@ export function createBrowserServer({
             return
         }
         const isUpload = request.method === 'POST' && request.url === '/upload'
+        const isFrame = request.method === 'POST' && request.url === '/frame'
         const isCommand = request.method === 'POST' && request.url === '/command'
-        if (!isUpload && !isCommand) {
+        if (!isUpload && !isCommand && !isFrame) {
             response.writeHead(404).end()
             return
         }
@@ -573,11 +661,13 @@ export function createBrowserServer({
                 leaseToken,
                 conversationId,
                 expectedOrigin,
+                expectedEpoch,
                 idempotencyKey,
                 allowedDomains: rawAllowedDomains,
                 ...input
             } = payload
-            const action = isUpload ? 'upload' : rawAction
+            const action = isUpload ? 'upload' : isFrame ? 'screenshot' : rawAction
+            const commandSignal = AbortSignal.any([controller.signal, currentSessionSignal(id)])
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
             }
@@ -620,6 +710,12 @@ export function createBrowserServer({
             ) {
                 throw new RequestError(400, 'Invalid idempotency key')
             }
+            if (
+                expectedEpoch !== undefined &&
+                (!Number.isInteger(expectedEpoch) || expectedEpoch < 0)
+            ) {
+                throw new RequestError(400, 'Invalid control epoch')
+            }
             const idempotencyCacheKey =
                 idempotencyKey !== undefined && (isUpload || mutatingActions.has(action))
                     ? idempotencyKey
@@ -649,7 +745,7 @@ export function createBrowserServer({
             if (isUpload) {
                 const selector = text(input.selector, 500)
                 const safeFileName = sanitizeUploadFileName(input.fileName)
-                control.assertAssistantAction(id, { conversationId })
+                control.assertAssistantAction(id, { conversationId, expectedEpoch })
                 uploadDir = await createUploadDirectory(uploadTempRoot)
                 const tempFilePath = join(uploadDir, safeFileName)
                 const bytes = await streamRequestToFile(request, tempFilePath, maxUploadBytes)
@@ -659,7 +755,7 @@ export function createBrowserServer({
                         id,
                         Buffer.from(profileKey, 'hex'),
                         async (profile, context) => {
-                            control.assertAssistantAction(id, { conversationId })
+                            control.assertAssistantAction(id, { conversationId, expectedEpoch })
                             try {
                                 const page = await profile.getPage()
                                 const currentUrl = page?.url?.() ?? ''
@@ -697,9 +793,9 @@ export function createBrowserServer({
                                 ) {
                                     throw error
                                 }
-                                if (controller.signal.aborted) {
-                                    throw controller.signal.reason instanceof Error
-                                        ? controller.signal.reason
+                                if (commandSignal.aborted) {
+                                    throw commandSignal.reason instanceof Error
+                                        ? commandSignal.reason
                                         : new CommandCancelledError()
                                 }
                                 if (!profile.isAlive()) throw error
@@ -711,7 +807,7 @@ export function createBrowserServer({
                         },
                         {
                             ownerId,
-                            signal: controller.signal,
+                            signal: commandSignal,
                             deadlineMs,
                             mutates: true,
                             checkpoint: false,
@@ -741,7 +837,7 @@ export function createBrowserServer({
 
             // Fail fast before consuming a profile queue slot when another owner holds control or the conversation lock.
             if (actor === 'assistant') {
-                control.assertAssistantAction(id, { conversationId })
+                control.assertAssistantAction(id, { conversationId, expectedEpoch })
             } else if (
                 actor === 'studio' &&
                 action !== 'screenshot' &&
@@ -802,7 +898,7 @@ export function createBrowserServer({
                         if (!operation) throw new RequestError(400, 'Unknown browser action')
 
                         if (actor === 'assistant') {
-                            control.assertAssistantAction(id, { conversationId })
+                            control.assertAssistantAction(id, { conversationId, expectedEpoch })
                         } else if (actor === 'studio' && action !== 'screenshot') {
                             control.assertStudioAction(id, { clientId, leaseToken })
                         }
@@ -848,9 +944,9 @@ export function createBrowserServer({
                             ) {
                                 throw error
                             }
-                            if (controller.signal.aborted) {
-                                throw controller.signal.reason instanceof Error
-                                    ? controller.signal.reason
+                            if (commandSignal.aborted) {
+                                throw commandSignal.reason instanceof Error
+                                    ? commandSignal.reason
                                     : new CommandCancelledError()
                             }
                             if (!profile.isAlive()) throw error
@@ -862,7 +958,7 @@ export function createBrowserServer({
                     },
                     {
                         ownerId,
-                        signal: controller.signal,
+                        signal: commandSignal,
                         deadlineMs,
                         mutates: mutatingActions.has(action),
                         checkpoint: actor === 'studio' && action === 'release',
@@ -871,6 +967,7 @@ export function createBrowserServer({
             const result = await (idempotencyCacheKey
                 ? runOnce(id, idempotencyCacheKey, executeCommand)
                 : executeCommand())
+            if (action === 'take') abortSessionCommands(id)
             if (!response.writableEnded) {
                 response.end(JSON.stringify(result))
             }
@@ -897,6 +994,41 @@ export function createBrowserServer({
             }
         }
     })
+
+    server.on('upgrade', (request, socket, head) => {
+        let pathname
+        try {
+            pathname = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+        } catch {
+            socket.destroy()
+            return
+        }
+        if (pathname !== '/stream') {
+            socket.destroy()
+            return
+        }
+        const supplied = Buffer.from(request.headers.authorization ?? '')
+        if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+            socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+            socket.destroy()
+            return
+        }
+        webSocketServer.handleUpgrade(request, socket, head, webSocket => {
+            webSocket.on('message', data => {
+                void hub.handleMessage(webSocket, data)
+            })
+            const detach = () => hub.detachSocket(webSocket)
+            webSocket.once('close', detach)
+            webSocket.once('error', detach)
+        })
+    })
+    server.on('close', () => {
+        hub.closeAll()
+        for (const client of webSocketServer.clients) client.close(1001, 'server closing')
+        webSocketServer.close()
+    })
+
+    return server
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
