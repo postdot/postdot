@@ -447,6 +447,13 @@ export function PublicationPerformancePage({
             observation => observation.availability !== 'measured'
         )
         const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
+        const nothingCollected =
+            provider !== null &&
+            metrics.length > 0 &&
+            metricObservations.size === 0 &&
+            read?.isPending !== true &&
+            read?.isError !== true &&
+            !showReconnectNotice
         const isRefreshing =
             refreshMutation.isPending && refreshMutation.variables?.publicationId === publication.id
 
@@ -474,21 +481,30 @@ export function PublicationPerformancePage({
                     ) : null}
                 </div>
                 <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
-                    {metrics.map(metric => {
-                        const observation = metricObservations.get(metric.key)
-                        const value =
-                            observation?.availability === 'measured' && observation.value !== null
-                                ? formatNumber(observation.value, locale)
-                                : '-'
-                        return (
-                            <div key={metric.key} className="min-w-12">
-                                <p className="text-[0.65rem] text-muted-foreground">
-                                    {metric.label()}
-                                </p>
-                                <p className="mt-0.5 text-sm font-medium tabular-nums">{value}</p>
-                            </div>
-                        )
-                    })}
+                    {nothingCollected ? (
+                        <p className="text-xs text-muted-foreground">
+                            {m.performance_not_collected()}
+                        </p>
+                    ) : (
+                        metrics.map(metric => {
+                            const observation = metricObservations.get(metric.key)
+                            const value =
+                                observation?.availability === 'measured' &&
+                                observation.value !== null
+                                    ? formatNumber(observation.value, locale)
+                                    : '-'
+                            return (
+                                <div key={metric.key} className="min-w-12">
+                                    <p className="text-[0.65rem] text-muted-foreground">
+                                        {metric.label()}
+                                    </p>
+                                    <p className="mt-0.5 text-sm font-medium tabular-nums">
+                                        {value}
+                                    </p>
+                                </div>
+                            )
+                        })
+                    )}
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
                     <p className="min-w-0 text-xs text-muted-foreground">
@@ -512,7 +528,9 @@ export function PublicationPerformancePage({
                             m.performance_read_incomplete()
                         ) : unavailable === undefined ? (
                             latestFetch === null ? (
-                                m.performance_not_collected()
+                                nothingCollected ? null : (
+                                    m.performance_not_collected()
+                                )
                             ) : (
                                 m.performance_updated_at({
                                     date: formatDate(latestFetch),
@@ -671,6 +689,12 @@ export function PublicationPerformancePage({
                                     const showReconnectNotice =
                                         needsReconnect ||
                                         unavailable?.availability === 'not_authorized'
+                                    const nothingCollected =
+                                        (entry.capability.accountMetrics?.length ?? 0) > 0 &&
+                                        metricMap.size === 0 &&
+                                        query?.isPending !== true &&
+                                        query?.isError !== true &&
+                                        !showReconnectNotice
                                     const isRefreshing =
                                         accountRefreshMutation.isPending &&
                                         accountRefreshMutation.variables?.channelId ===
@@ -694,33 +718,39 @@ export function PublicationPerformancePage({
                                                 ) : null}
                                             </div>
                                             <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
-                                                {(entry.capability.accountMetrics ?? []).map(
-                                                    metric => {
-                                                        const observation = metricMap.get(
-                                                            metric.key
-                                                        )
-                                                        const value =
-                                                            observation?.availability ===
-                                                                'measured' &&
-                                                            observation.value !== null
-                                                                ? formatNumber(
-                                                                      observation.value,
-                                                                      locale
-                                                                  )
-                                                                : '-'
-                                                        return (
-                                                            <div
-                                                                key={metric.key}
-                                                                className="min-w-12">
-                                                                <p className="text-[0.65rem] text-muted-foreground">
-                                                                    {metric.label()}
-                                                                </p>
-                                                                <p className="mt-0.5 text-sm font-medium tabular-nums">
-                                                                    {value}
-                                                                </p>
-                                                            </div>
-                                                        )
-                                                    }
+                                                {nothingCollected ? (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {m.performance_not_collected()}
+                                                    </p>
+                                                ) : (
+                                                    (entry.capability.accountMetrics ?? []).map(
+                                                        metric => {
+                                                            const observation = metricMap.get(
+                                                                metric.key
+                                                            )
+                                                            const value =
+                                                                observation?.availability ===
+                                                                    'measured' &&
+                                                                observation.value !== null
+                                                                    ? formatNumber(
+                                                                          observation.value,
+                                                                          locale
+                                                                      )
+                                                                    : '-'
+                                                            return (
+                                                                <div
+                                                                    key={metric.key}
+                                                                    className="min-w-12">
+                                                                    <p className="text-[0.65rem] text-muted-foreground">
+                                                                        {metric.label()}
+                                                                    </p>
+                                                                    <p className="mt-0.5 text-sm font-medium tabular-nums">
+                                                                        {value}
+                                                                    </p>
+                                                                </div>
+                                                            )
+                                                        }
+                                                    )
                                                 )}
                                             </div>
                                             <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
@@ -741,7 +771,9 @@ export function PublicationPerformancePage({
                                                         m.performance_read_failed()
                                                     ) : unavailable === undefined ? (
                                                         latestFetch === null ? (
-                                                            m.performance_not_collected()
+                                                            nothingCollected ? null : (
+                                                                m.performance_not_collected()
+                                                            )
                                                         ) : (
                                                             m.performance_updated_at({
                                                                 date: formatDate(latestFetch),
