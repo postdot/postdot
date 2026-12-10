@@ -336,13 +336,13 @@ export function DashboardSearch({
                         onValueChange={setQuery}
                         maxLength={200}
                     />
-                    <div className="flex h-14 shrink-0 items-center gap-3 pt-3 pb-2">
+                    <div className="flex min-h-14 shrink-0 items-center gap-3 py-2">
                         {isShortcutsMode ? null : (
                             <div
                                 role="radiogroup"
                                 aria-label={m.search_scopes()}
                                 onKeyDown={onScopeKeyDown}
-                                className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                className="flex min-w-0 flex-1 flex-wrap items-center gap-1 px-4">
                                 {searchScopes.map(candidate => (
                                     <button
                                         key={candidate}
