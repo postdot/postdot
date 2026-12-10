@@ -271,9 +271,8 @@ export function createStreamHub(options = {}) {
         }
     }
 
-    function refreshPageInfo(session) {
+    function setSessionUrl(session, raw) {
         try {
-            const raw = session.page?.url?.() ?? ''
             const parsed = new URL(raw)
             if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
                 session.pageUrl = parsed.href
@@ -294,10 +293,25 @@ export function createStreamHub(options = {}) {
         }
     }
 
+    function refreshPageInfo(session) {
+        setSessionUrl(session, session.page?.url?.() ?? '')
+    }
+
     function broadcastState(session) {
         refreshPageInfo(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
         if (session.socket) sendText(session.socket, sessionState(session))
+    }
+
+    // Navigation events push the new address immediately, from the event
+    // url itself, instead of waiting for a command or the periodic touch
+    // to refresh metadata. Title and history depth follow right behind
+    // through the usual best-effort meta refresh.
+    function pushNavigationState(session, rawUrl) {
+        setSessionUrl(session, rawUrl)
+        session.lastEpoch = control.describe(session.id, {}).epoch
+        if (session.socket) sendText(session.socket, sessionState(session))
+        refreshSessionMetaSoon(session)
     }
 
     // History depth and the page title ride along with the next state. Both
@@ -700,6 +714,7 @@ export function createStreamHub(options = {}) {
             pageUrl: 'about:blank',
             pageOrigin: 'about:blank',
             pageSecurity: 'other',
+            mainFrameId: null,
             pageTitle: '',
             loading: false,
             canBack: false,
@@ -755,6 +770,28 @@ export function createStreamHub(options = {}) {
                 session.loading = false
                 broadcastState(session)
                 refreshSessionMetaSoon(session)
+            })
+            // Address bar and history availability must track the page,
+            // not the last command: main-frame commits and SPA document
+            // changes (pushState) push state as they happen. Iframe
+            // changes never move the address bar.
+            session.cdp.on('Page.frameNavigated', event => {
+                if (session.closed) return
+                const frame = event?.frame
+                if (!frame || frame.parentId) return
+                if (typeof frame.id === 'string') session.mainFrameId = frame.id
+                session.loading = true
+                pushNavigationState(session, frame.url)
+            })
+            session.cdp.on('Page.navigatedWithinDocument', event => {
+                if (session.closed) return
+                if (typeof event?.url !== 'string' || !event.url) return
+                if (session.mainFrameId) {
+                    if (event.frameId !== session.mainFrameId) return
+                } else if (event.url !== (session.page?.url?.() ?? '')) {
+                    return
+                }
+                pushNavigationState(session, event.url)
             })
         }
         if (typeof session.cdp.on === 'function') {

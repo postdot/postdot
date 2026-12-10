@@ -2403,6 +2403,9 @@ describe('postdot-browser screencast stream', () => {
             control,
             port,
             fixtureState,
+            setPageUrl(url: string) {
+                currentUrl = url
+            },
             blockClicks() {
                 fixtureState.clickGate = new Promise<void>(resolve => {
                     fixtureState.releaseClick = resolve
@@ -3293,6 +3296,51 @@ describe('postdot-browser screencast stream', () => {
                 windowsVirtualKeyCode: 13,
             })
             expect(keyDowns().at(-1)?.params.windowsVirtualKeyCode).toBe(13)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('pushes navigation state for frames and SPA changes without a command', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            // Main-frame navigation: url, loading and history availability
+            // are pushed immediately, with no stream command in between.
+            fixture.setPageUrl('https://example.com/spa-a')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/spa-a' },
+            })
+            await waitForCondition(
+                () =>
+                    lastState(client)?.url === 'https://example.com/spa-a' &&
+                    lastState(client)?.loading === true &&
+                    lastState(client)?.canBack === true,
+                'frame navigation state'
+            )
+
+            // SPA pushState inside the main frame pushes the new url at
+            // once (history grew, so back stays available).
+            fixture.fakeCdp.historyEntries.push({ id: 13, url: 'https://example.com/spa-b' })
+            fixture.fakeCdp.currentIndex = 3
+            fixture.setPageUrl('https://example.com/spa-b')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-1',
+                url: 'https://example.com/spa-b',
+            })
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/spa-b',
+                'SPA navigation state'
+            )
+
+            // A document change inside an iframe must not move the address bar.
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'sub-1',
+                url: 'https://sub.example/frame',
+            })
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(lastState(client)?.url).toBe('https://example.com/spa-b')
         } finally {
             await fixture.close()
         }
