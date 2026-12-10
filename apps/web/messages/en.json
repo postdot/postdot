@@ -4330,7 +4330,7 @@
     "diagnostics_report_agent_description": "A prompt for an AI agent, with the same redacted report below. It asks the agent to help fix the problem and never to add content, names or keys. The prompt is in English.",
     "diagnostics_report_agent_copied": "Prompt copied",
     "browser_error_lease_held": "Another browser tab has control. Close or release it there first.",
-    "browser_error_take_failed": "Could not take control. Please try again.",
+    "browser_error_take_failed": "Could not take control. Try again.",
     "browser_state_paused_you": "Assistant paused while you hold control",
-    "browser_open_last_page": "Open the Assistant's last page"
+    "browser_open_last_page": "Open the Assistant’s last page"
 }

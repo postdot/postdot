@@ -4330,7 +4330,7 @@
     "diagnostics_report_agent_description": "Ein Prompt für einen KI-Agenten mit demselben redigierten Bericht. Er bittet den Agenten, das Problem zu beheben, und niemals Inhalte, Namen oder Schlüssel hinzuzufügen. Der Prompt ist auf Englisch.",
     "diagnostics_report_agent_copied": "Prompt kopiert",
     "browser_error_lease_held": "Ein anderer Browser-Tab hat die Steuerung. Schließen oder geben Sie sie zuerst dort frei.",
-    "browser_error_take_failed": "Steuerung konnte nicht übernommen werden. Bitte versuchen Sie es erneut.",
+    "browser_error_take_failed": "Steuerung konnte nicht übernommen werden. Versuchen Sie es erneut.",
     "browser_state_paused_you": "Assistent pausiert, während Sie die Steuerung haben",
     "browser_open_last_page": "Letzte Seite des Assistenten öffnen"
 }

@@ -4330,7 +4330,7 @@
     "diagnostics_report_agent_description": "Un prompt pour un agent IA, avec le même rapport expurgé. Il demande à l’agent d’aider à corriger le problème et de ne jamais ajouter de contenu, de noms ni de clés. Le prompt est en anglais.",
     "diagnostics_report_agent_copied": "Prompt copié",
     "browser_error_lease_held": "Un autre onglet du navigateur a le contrôle. Fermez-le ou libérez-le là-bas d’abord.",
-    "browser_error_take_failed": "Impossible de prendre le contrôle. Veuillez réessayer.",
+    "browser_error_take_failed": "Impossible de prendre le contrôle. Réessayez.",
     "browser_state_paused_you": "Assistant en pause pendant que vous avez le contrôle",
     "browser_open_last_page": "Ouvrir la dernière page de l’assistant"
 }
