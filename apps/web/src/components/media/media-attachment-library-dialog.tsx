@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -57,6 +57,7 @@ export interface MediaAttachmentLibraryDialogProps {
     readonly loadMoreSentinelRef: RefObject<HTMLDivElement | null>
     readonly onUpload: () => void
     readonly onLoadMore: () => void | Promise<void>
+    readonly onRetry?: () => void
     readonly onToggle: (asset: MediaReference) => void
     readonly onConfirm: () => void
     readonly onSearchQueryChange: (query: string) => void
@@ -92,6 +93,7 @@ export function MediaAttachmentLibraryDialog({
     previewUrl,
     onUpload,
     onLoadMore,
+    onRetry,
     onToggle,
     onConfirm,
     onSearchQueryChange,
@@ -149,6 +151,18 @@ export function MediaAttachmentLibraryDialog({
                     <Alert variant="destructive" className="rounded-md">
                         <AlertTitle>{m.media_action_failed()}</AlertTitle>
                         <AlertDescription>{error}</AlertDescription>
+                        {onRetry !== undefined ? (
+                            <AlertAction>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={interactionDisabled}
+                                    onClick={onRetry}>
+                                    {m.common_retry()}
+                                </Button>
+                            </AlertAction>
+                        ) : null}
                     </Alert>
                 ) : null}
 
@@ -158,7 +172,7 @@ export function MediaAttachmentLibraryDialog({
                     className="-mr-5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1 pr-5">
                     {loading ? (
                         <MediaLibrarySkeleton viewMode={mediaViewMode} />
-                    ) : assets.length === 0 && nextCursor === null ? (
+                    ) : error === null && assets.length === 0 && nextCursor === null ? (
                         <EmptyState
                             action={
                                 <Button

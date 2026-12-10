@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
@@ -1738,6 +1738,7 @@ function MediaAttachmentPickerView({
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
+                        onRetry={() => setListRefreshKey(current => current + 1)}
                         onOpenAsset={asset => {
                             void openViewer(asset)
                         }}
@@ -1861,6 +1862,16 @@ function MediaAttachmentPickerView({
                             <Alert variant="destructive" className="mt-4 rounded-md">
                                 <AlertTitle>{m.media_action_failed()}</AlertTitle>
                                 <AlertDescription>{error}</AlertDescription>
+                                <AlertAction>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={interactionLocked}
+                                        onClick={() => setListRefreshKey(current => current + 1)}>
+                                        {m.common_retry()}
+                                    </Button>
+                                </AlertAction>
                             </Alert>
                         ) : null}
 
@@ -1904,7 +1915,7 @@ function MediaAttachmentPickerView({
                                     ))}
                                 </Reorder.Group>
                             )
-                        ) : usableAssets.length === 0 && nextCursor === null ? (
+                        ) : error === null && usableAssets.length === 0 && nextCursor === null ? (
                             normalizedSearchQuery !== '' ? (
                                 <EmptyState
                                     className="mt-4"
@@ -1986,6 +1997,7 @@ function MediaAttachmentPickerView({
                     onDateChange={setMediaDateFilter}
                     onFamilyChange={setMediaFamilyFilter}
                     onLoadMore={loadMoreAssets}
+                    onRetry={() => setListRefreshKey(current => current + 1)}
                     onOpenChange={handleAttachmentLibraryOpenChange}
                     onSearchQueryChange={handleSearchQueryChange}
                     onSortChange={setMediaSort}

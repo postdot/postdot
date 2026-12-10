@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
@@ -58,6 +58,7 @@ export interface MediaLibraryManagementSurfaceProps {
     readonly canManageLibrary: boolean
     readonly libraryFeatures?: MediaLibraryFeatureOptions
     readonly onLoadMore: () => void | Promise<void>
+    readonly onRetry?: () => void
     readonly onSearchQueryChange: (query: string) => void
     readonly onDateChange: (value: MediaListDateFilter) => void
     readonly onFamilyChange: (value: MediaListFamilyFilter) => void
@@ -114,6 +115,7 @@ export function MediaLibraryManagementSurface({
     canManageLibrary,
     libraryFeatures,
     onLoadMore,
+    onRetry,
     onSearchQueryChange,
     onDateChange,
     onFamilyChange,
@@ -260,6 +262,18 @@ export function MediaLibraryManagementSurface({
                 <Alert variant="destructive" className="mt-4 rounded-md">
                     <AlertTitle>{m.media_action_failed()}</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
+                    {onRetry !== undefined ? (
+                        <AlertAction>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={interactionDisabled}
+                                onClick={onRetry}>
+                                {m.common_retry()}
+                            </Button>
+                        </AlertAction>
+                    ) : null}
                 </Alert>
             ) : null}
 
@@ -274,7 +288,7 @@ export function MediaLibraryManagementSurface({
 
             {loading && assets.length === 0 && failedAssets.length === 0 ? (
                 <MediaLibrarySkeleton viewMode={mediaViewMode} />
-            ) : assets.length === 0 && nextCursor === null ? (
+            ) : error === null && assets.length === 0 && nextCursor === null ? (
                 hasActiveQuery ? (
                     <EmptyState
                         className="mt-4"
