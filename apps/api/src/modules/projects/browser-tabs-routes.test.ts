@@ -275,6 +275,40 @@ describe('browser tab routes', () => {
             expect(failedBody.materializeError).toContain('BROWSER_TAKEN')
             expect(failedBody.tabs.map(tab => tab.url)).toContain('https://fail.example/blocked')
 
+            // A key with only browser:read cannot mutate the project strip:
+            // open, activate and close all refuse.
+            const readOnlyOrdinal = failedBody.tabs[0]!.ordinal
+            expect(
+                (
+                    await call(
+                        app,
+                        projectTabs,
+                        { token: readToken },
+                        post({ url: 'https://read-only.example/' })
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await call(
+                        app,
+                        `${projectTabs}/${readOnlyOrdinal}/activate`,
+                        { token: readToken },
+                        post({})
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await call(
+                        app,
+                        `${projectTabs}/${readOnlyOrdinal}`,
+                        { token: readToken },
+                        { method: 'DELETE' }
+                    )
+                ).status
+            ).toBe(403)
+
             // Conversation strips belong to their owner and bind to one project.
             const conversations = createAssistantConversationStore(database)
             await conversations.create(ownerId, 'tabs-conversation', 'model-1', now)
@@ -314,6 +348,38 @@ describe('browser tab routes', () => {
             expect(await refused.json()).toMatchObject({
                 error: { code: 'insufficient_api_key_permissions' },
             })
+            // A key with only browser:read cannot mutate the conversation
+            // strip either: open, activate and close all refuse.
+            expect(
+                (
+                    await call(
+                        app,
+                        conversationTabs,
+                        { token: readToken },
+                        post({ projectId, url: 'https://read-only.example/' })
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await call(
+                        app,
+                        `${conversationTabs}/${boundTab.ordinal}/activate`,
+                        { token: readToken },
+                        post({})
+                    )
+                ).status
+            ).toBe(403)
+            expect(
+                (
+                    await call(
+                        app,
+                        `${conversationTabs}/${boundTab.ordinal}`,
+                        { token: readToken },
+                        { method: 'DELETE' }
+                    )
+                ).status
+            ).toBe(403)
 
             const rebound = await call(
                 app,
@@ -333,6 +399,15 @@ describe('browser tab routes', () => {
                 projectId,
                 activeOrdinal: boundTab.ordinal,
             })
+
+            // A browser:write key scoped to the bound project can open a tab.
+            const writeOpened = await call(
+                app,
+                conversationTabs,
+                { token: writeToken },
+                post({ projectId, url: 'https://write-key.example/' })
+            )
+            expect(writeOpened.status).toBe(201)
 
             // Closing the conversation deletes the strip with it.
             await conversations.remove(ownerId, 'tabs-conversation')
