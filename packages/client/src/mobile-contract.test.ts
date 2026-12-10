@@ -28,7 +28,8 @@ import type {
  */
 type Equals<A, B> =
     (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
-type AssertTrue<Condition extends true> = true
+type AssertTrue<_Condition extends true> = true
+type AssertAllTrue<_Conditions extends readonly [true, ...true[]]> = true
 
 type RealProjectRoute = ReturnType<PostdotClient['api']['projects']>
 type RealPublicationRoute = ReturnType<RealProjectRoute['publications']>
@@ -56,44 +57,52 @@ type _requestFitsMobile = AssertTrue<
 >
 
 // Every mobile field keeps the exact server type (no widening or narrowing drift).
-type _projectFields = AssertTrue<
-    Equals<MobileProject['id'], Project['id']> &
-        Equals<MobileProject['name'], Project['name']> &
-        Equals<MobileProject['timeZone'], Project['timeZone']>
+type _projectFields = AssertAllTrue<
+    [
+        Equals<MobileProject['id'], Project['id']>,
+        Equals<MobileProject['name'], Project['name']>,
+        Equals<MobileProject['timeZone'], Project['timeZone']>,
+    ]
 >
-type _channelFields = AssertTrue<
-    Equals<MobileChannel['id'], Channel['id']> &
-        Equals<MobileChannel['name'], Channel['name']> &
-        Equals<MobileChannel['state'], Channel['state']>
+type _channelFields = AssertAllTrue<
+    [
+        Equals<MobileChannel['id'], Channel['id']>,
+        Equals<MobileChannel['name'], Channel['name']>,
+        Equals<MobileChannel['state'], Channel['state']>,
+    ]
 >
-type _summaryFields = AssertTrue<
-    Equals<MobilePublicationSummary['id'], PublicationSummary['id']> &
-        Equals<MobilePublicationSummary['postId'], PublicationSummary['postId']> &
-        Equals<MobilePublicationSummary['channelId'], PublicationSummary['channelId']> &
-        Equals<MobilePublicationSummary['channelName'], PublicationSummary['channelName']> &
-        Equals<MobilePublicationSummary['state'], PublicationSummary['state']> &
-        Equals<MobilePublicationSummary['scheduledAt'], PublicationSummary['scheduledAt']> &
-        Equals<MobilePublicationSummary['publishedAt'], PublicationSummary['publishedAt']> &
-        Equals<MobilePublicationSummary['deliveryMode'], PublicationSummary['deliveryMode']> &
-        Equals<MobilePublicationSummary['postTitle'], PublicationSummary['postTitle']> &
-        Equals<MobilePublicationSummary['sourceExcerpt'], PublicationSummary['sourceExcerpt']> &
+type _summaryFields = AssertAllTrue<
+    [
+        Equals<MobilePublicationSummary['id'], PublicationSummary['id']>,
+        Equals<MobilePublicationSummary['postId'], PublicationSummary['postId']>,
+        Equals<MobilePublicationSummary['channelId'], PublicationSummary['channelId']>,
+        Equals<MobilePublicationSummary['channelName'], PublicationSummary['channelName']>,
+        Equals<MobilePublicationSummary['state'], PublicationSummary['state']>,
+        Equals<MobilePublicationSummary['scheduledAt'], PublicationSummary['scheduledAt']>,
+        Equals<MobilePublicationSummary['publishedAt'], PublicationSummary['publishedAt']>,
+        Equals<MobilePublicationSummary['deliveryMode'], PublicationSummary['deliveryMode']>,
+        Equals<MobilePublicationSummary['postTitle'], PublicationSummary['postTitle']>,
+        Equals<MobilePublicationSummary['sourceExcerpt'], PublicationSummary['sourceExcerpt']>,
         Equals<
             MobilePublicationSummary['draftReviewState'],
             PublicationSummary['draftReviewState']
-        > &
-        Equals<MobilePublicationSummary['errorMessage'], PublicationSummary['errorMessage']> &
-        Equals<MobilePublicationSummary['mediaCount'], PublicationSummary['mediaCount']>
+        >,
+        Equals<MobilePublicationSummary['errorMessage'], PublicationSummary['errorMessage']>,
+        Equals<MobilePublicationSummary['mediaCount'], PublicationSummary['mediaCount']>,
+    ]
 >
-type _requestFields = AssertTrue<
-    Equals<MobilePublicationApprovalRequest['id'], PublicationApprovalRequest['id']> &
+type _requestFields = AssertAllTrue<
+    [
+        Equals<MobilePublicationApprovalRequest['id'], PublicationApprovalRequest['id']>,
         Equals<
             MobilePublicationApprovalRequest['publicationId'],
             PublicationApprovalRequest['publicationId']
-        > &
+        >,
         Equals<
             MobilePublicationApprovalRequest['proposedScheduledAt'],
             PublicationApprovalRequest['proposedScheduledAt']
-        >
+        >,
+    ]
 >
 
 // The mobile sort query is exactly the server publication list sort union.
