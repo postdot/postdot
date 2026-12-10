@@ -222,6 +222,10 @@ describe('postdot-browser control server and launch flags', () => {
         )
         expect(dockerfile).toContain('fonts-noto-core')
         expect(dockerfile).toContain('fonts-noto-cjk')
+        expect(dockerfile).toContain('fonts-noto-color-emoji')
+        // The Serif CJK faces are never the fallback Chromium picks for
+        // body text; dropping them keeps the image about 45 MB smaller.
+        expect(dockerfile).toContain('NotoSerifCJK')
     })
 
     test('binds only to the control interface or loopback, never all interfaces', () => {
