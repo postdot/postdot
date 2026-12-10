@@ -162,7 +162,7 @@ export function AssistantHistory() {
                     type="search"
                     maxLength={200}
                     aria-label={m.assistant_search_conversations()}
-                    placeholder={m.assistant_search_conversations()}
+                    placeholder={m.assistant_search_conversations_short()}
                     value={workspace.historySearch}
                     onChange={event => workspace.setHistorySearch(event.target.value)}
                 />

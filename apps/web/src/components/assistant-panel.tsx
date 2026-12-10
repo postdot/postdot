@@ -45,11 +45,11 @@ import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
-import { SharedScopeLabel, SharedScopePicker } from '@/components/shared-assistant-scope'
+import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
-import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -164,8 +164,6 @@ export function AssistantConversation({
 }) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
-    const { projects } = useDashboardGlobal()
-    const sharedProjectId = projectId ?? projects[0]?.id
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const {
         state,
@@ -375,6 +373,23 @@ export function AssistantConversation({
                 ) : (
                     <div ref={setMediaToolbar} className="flex items-center" />
                 )}
+                {workspace.sharedEnabled ? (
+                    <SharedScopePill
+                        mode={
+                            conversationId && !workspace.newConversation
+                                ? 'existing-private'
+                                : 'draft'
+                        }
+                        scope={
+                            conversationId && !workspace.newConversation
+                                ? { kind: 'private' }
+                                : workspace.newScope
+                        }
+                        projectId={projectId}
+                        busy={sending}
+                        onApply={scope => workspace.startConversation(scope)}
+                    />
+                ) : null}
             </div>
             <div
                 className={cn(
@@ -458,38 +473,6 @@ export function AssistantConversation({
                     </div>
                 ) : null}
             </header>
-            {workspace.sharedEnabled ? (
-                <div className="space-y-2 px-4 pb-2 text-sm text-muted-foreground">
-                    {workspace.newConversation || !conversationId ? (
-                        <SharedScopePicker
-                            compact
-                            scope={
-                                workspace.newScope.kind === 'private'
-                                    ? workspace.newScope
-                                    : { kind: 'private' }
-                            }
-                            projectId={projectId}
-                            onChange={scope => workspace.startConversation(scope)}
-                        />
-                    ) : (
-                        <>
-                            <SharedScopeLabel scope={{ kind: 'private' }} />
-                            <p>{m.shared_private_stays_private()}</p>
-                            {sharedProjectId ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() =>
-                                        workspace.startSharedConversation(sharedProjectId)
-                                    }>
-                                    {m.shared_start_shared()}
-                                </Button>
-                            ) : null}
-                        </>
-                    )}
-                </div>
-            ) : null}
             <div
                 ref={transcript}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain"

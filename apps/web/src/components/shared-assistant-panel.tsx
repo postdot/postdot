@@ -24,22 +24,20 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { useSidebar } from '@postdot/ui/components/sidebar'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UsersGroupRoundedIcon } from '@solar-icons/react/linear/users-group-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { ApprovalCard } from '@/components/assistant-approval-card'
+import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { UserAvatar } from '@/components/identity-visuals'
-import {
-    SharedScopeLabel,
-    SharedScopePicker,
-    scopeReady,
-} from '@/components/shared-assistant-scope'
+import { SharedScopeLabel, SharedScopePill, scopeReady } from '@/components/shared-assistant-scope'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
-import { useDashboardGlobal } from '@/lib/dashboard-context'
 import {
     scopeBody,
     scopeProjects,
@@ -70,7 +68,7 @@ async function readConversation(id: string, signal: AbortSignal) {
 }
 
 type SharedDetail = Awaited<ReturnType<typeof readConversation>>
-type SharedAction = 'rename' | 'model' | 'scope' | 'archive' | 'delete'
+type SharedAction = 'rename' | 'model' | 'archive' | 'delete'
 type Approval = SharedDetail['status']['approvals'][number]
 
 const actionLabels: Record<string, () => string> = {
@@ -156,7 +154,6 @@ export default function SharedAssistantPanel({
     readonly visible: boolean
 }) {
     const workspace = useAssistantWorkspace()
-    const { projects } = useDashboardGlobal()
     const { isMobile, setOpenMobile } = useSidebar()
     const queryClient = useQueryClient()
     const selection = workspace.sharedSelection
@@ -311,7 +308,10 @@ export default function SharedAssistantPanel({
     const [error, setError] = useState<string>()
     const [action, setAction] = useState<SharedAction>()
     const [title, setTitle] = useState('')
-    const [nextScope, setNextScope] = useState<SharedScope>({ kind: 'private' })
+    const [draftModel, setDraftModel] = useState<{
+        readonly connectionId: string
+        readonly model: string
+    }>()
     const [awaitingOwnAnswer, setAwaitingOwnAnswer] = useState<string>()
     const pending = useRef(false)
     const messageTarget = selection?.messageId
@@ -389,9 +389,15 @@ export default function SharedAssistantPanel({
     const defaultModel = defaultConnection?.models.find(
         model => model.id === workspace.defaultModel
     )
+    const creationConnection = draftModel
+        ? workspace.connections.find(connection => connection.id === draftModel.connectionId)
+        : defaultConnection
+    const creationModel = draftModel
+        ? creationConnection?.models.find(model => model.id === draftModel.model)
+        : defaultModel
     const maySend =
         id === undefined
-            ? !!defaultModel && scopeReady(scope)
+            ? !!creationModel && scopeReady(scope)
             : !!conversation?.permissions.write && modelAvailable
 
     function send(event: FormEvent) {
@@ -414,12 +420,12 @@ export default function SharedAssistantPanel({
         identity.current = { id, text: content, token: sendId }
         void change(async () => {
             let conversationId = id
-            if (conversationId === undefined && defaultConnection && defaultModel) {
+            if (conversationId === undefined && creationConnection && creationModel) {
                 const created = unwrap(
                     await sharedAssistant.conversations.post({
                         ...scopeBody(scope),
-                        connectionId: defaultConnection.id,
-                        model: defaultModel.id,
+                        connectionId: creationConnection.id,
+                        model: creationModel.id,
                         title: displayAssistantReferences(draft.trim()).slice(0, 100),
                     })
                 )
@@ -447,27 +453,38 @@ export default function SharedAssistantPanel({
     const actions = {
         rename: m.assistant_rename,
         model: m.shared_change_model,
-        scope: m.shared_change_scope,
         archive: conversation?.state === 'archived' ? m.shared_restore : m.shared_archive,
         delete: m.assistant_delete_conversation,
     }
     const route = id ? sharedConversationRoute(id) : undefined
     const lost = id !== undefined && (!workspace.sharedEnabled || refused)
     const titleText = conversation?.title || m.assistant_new_conversation()
-    const leftBehind =
-        conversation &&
-        scopeProjects(conversation.scope).filter(
-            project => !scopeProjects(nextScope).includes(project)
-        )
-    const scopedProjects = scopeProjects(nextScope)
-        .map(project => projects.find(candidate => candidate.id === project)?.name)
-        .filter(Boolean)
-        .join(', ')
     const running = data?.status.running
     const canManage = conversation?.permissions.manage ?? false
-    const modelLabel =
-        connection?.models.find(model => model.id === conversation?.model)?.name ??
-        conversation?.model
+    // The composer pill carries the scope while the composer is present. When no composer
+    // is shown (archived, unavailable model, read-only or lost access), managers get the
+    // same pill in the header and everyone else gets the quiet scope label there.
+    const composerVisible =
+        !lost &&
+        conversation?.state !== 'archived' &&
+        !(conversation && !modelAvailable) &&
+        !(conversation && !conversation.permissions.write) &&
+        (id === undefined || !!conversation)
+    const applyScope = (nextScope: SharedScope) => {
+        if (!conversation || scope.kind === 'private') {
+            workspace.startConversation(nextScope)
+            return
+        }
+        void change(async () => {
+            unwrap(
+                await route!.patch({
+                    revision: conversation.revision,
+                    ...scopeBody(nextScope),
+                })
+            )
+            workspace.rememberSharedScope(nextScope)
+        })
+    }
 
     return (
         <section aria-label={m.assistant_title()} className="flex h-full min-h-0 min-w-0 flex-col">
@@ -476,10 +493,27 @@ export default function SharedAssistantPanel({
                     <h1 className="truncate text-sm font-semibold">
                         {lost ? m.assistant_title() : titleText}
                     </h1>
-                    {conversation ? (
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            <SharedScopeLabel scope={scope} />
-                        </div>
+                    {conversation && !composerVisible ? (
+                        canManage && !lost ? (
+                            <div className="mt-1.5">
+                                <SharedScopePill
+                                    placement="header"
+                                    mode={
+                                        scope.kind === 'private'
+                                            ? 'existing-private'
+                                            : 'existing-shared'
+                                    }
+                                    scope={scope}
+                                    projectId={projectId}
+                                    busy={busy}
+                                    onApply={applyScope}
+                                />
+                            </div>
+                        ) : (
+                            <div className="mt-1 text-xs text-muted-foreground">
+                                <SharedScopeLabel scope={scope} />
+                            </div>
+                        )
                     ) : null}
                 </div>
                 {data ? (
@@ -530,7 +564,7 @@ export default function SharedAssistantPanel({
                                         : item === 'archive'
                                           ? conversation.state === 'active' ||
                                             conversation.permissions.restore
-                                          : item !== 'scope' || scope.kind !== 'private'
+                                          : true
                                 )
                                 .map(item => (
                                     <DropdownMenuItem
@@ -538,7 +572,6 @@ export default function SharedAssistantPanel({
                                         variant={item === 'delete' ? 'destructive' : 'default'}
                                         onClick={() => {
                                             setTitle(conversation.title)
-                                            setNextScope(scope)
                                             setAction(item)
                                         }}>
                                         {actions[item]()}
@@ -753,43 +786,19 @@ export default function SharedAssistantPanel({
                 ) : conversation && !conversation.permissions.write ? (
                     <p className="text-sm text-muted-foreground">{m.shared_viewer()}</p>
                 ) : id === undefined || conversation ? (
-                    <form className="space-y-2 rounded-md bg-surface-raised p-3" onSubmit={send}>
-                        {!id ? (
-                            <SharedScopePicker
-                                scope={scope}
-                                onChange={workspace.setNewScope}
-                                projectId={projectId}
-                            />
-                        ) : null}
-                        {conversation?.scope.kind === 'private' ? (
-                            <div className="space-y-1 text-sm text-muted-foreground">
-                                <p>{m.shared_private_stays_private()}</p>
-                                {projectId ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                            workspace.startSharedConversation(projectId)
-                                        }>
-                                        {m.shared_start_shared()}
-                                    </Button>
-                                ) : null}
-                            </div>
-                        ) : null}
-                        {conversation && modelLabel ? (
-                            <p className="text-xs text-muted-foreground">
-                                <bdi>{connection?.label || connection?.provider}</bdi> ·{' '}
-                                <bdi>{modelLabel}</bdi>
-                            </p>
-                        ) : null}
+                    <form
+                        data-assistant-composer-field="true"
+                        className="@container/composer relative rounded-[16px] border border-border/90 bg-surface-raised shadow-[0_1px_4px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] focus-within:border-foreground/20 dark:shadow-[0_2px_12px_rgb(0_0_0/0.24)] dark:focus-within:border-foreground/25"
+                        onSubmit={send}>
                         <Textarea
                             ref={composer}
                             rows={2}
                             maxLength={100_000}
                             aria-label={m.shared_message()}
+                            placeholder={m.assistant_placeholder()}
                             value={draft}
                             readOnly={busy}
+                            className="min-h-10 border-0 bg-transparent px-3.5 pt-3 pb-1.5 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:focus-visible:ring-0"
                             onChange={event => {
                                 setDraft(event.target.value)
                                 if (
@@ -806,18 +815,17 @@ export default function SharedAssistantPanel({
                         {mentionPicker ? (
                             <ul
                                 aria-label={m.shared_mention_people()}
-                                className="max-h-32 space-y-1 overflow-auto">
+                                className="absolute inset-x-2 bottom-full z-20 mb-2 max-h-40 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay">
                                 {!candidates.isPending && !candidates.data?.people.length ? (
-                                    <li className="text-sm text-muted-foreground">
+                                    <li className="px-2.5 py-1.5 text-sm text-muted-foreground">
                                         {m.shared_no_people()}
                                     </li>
                                 ) : null}
                                 {candidates.data?.people.map(person => (
                                     <li key={person.id}>
-                                        <Button
+                                        <button
                                             type="button"
-                                            size="sm"
-                                            variant="ghost"
+                                            className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm hover:bg-surface-hover"
                                             onClick={() => {
                                                 const text = '@' + person.name
                                                 setMentions(current => ({
@@ -836,29 +844,124 @@ export default function SharedAssistantPanel({
                                                 composer.current?.focus()
                                             }}>
                                             <bdi>{person.name}</bdi>
-                                        </Button>
+                                        </button>
                                     </li>
                                 ))}
                             </ul>
                         ) : null}
-                        <div className="flex justify-end gap-2">
-                            {conversation && scope.kind !== 'private' ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    aria-expanded={mentionPicker}
+                        <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-0.5 pb-2">
+                            <div className="flex min-w-0 items-center gap-1">
+                                <SharedScopePill
+                                    mode={
+                                        conversation
+                                            ? scope.kind === 'private'
+                                                ? 'existing-private'
+                                                : 'existing-shared'
+                                            : 'draft'
+                                    }
+                                    scope={scope}
+                                    projectId={projectId}
+                                    disabled={!!conversation && !canManage}
+                                    busy={busy}
+                                    onApply={applyScope}
+                                />
+                                {conversation && scope.kind !== 'private' ? (
+                                    <IconButton
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        label={m.shared_mention_people()}
+                                        aria-expanded={mentionPicker}
+                                        disabled={busy}
+                                        className="rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                        onClick={() => setMentionPicker(!mentionPicker)}>
+                                        <MentionCircleIcon aria-hidden="true" className="size-4" />
+                                    </IconButton>
+                                ) : null}
+                            </div>
+                            <div className="flex min-w-0 items-center justify-end gap-1">
+                                {workspace.connections.length > 0 ? (
+                                    <AssistantModelPicker
+                                        connections={workspace.connections}
+                                        connectionId={
+                                            conversation
+                                                ? conversation.connectionId
+                                                : (creationConnection?.id ??
+                                                  draftModel?.connectionId ??
+                                                  workspace.defaultConnectionId)
+                                        }
+                                        modelId={
+                                            conversation
+                                                ? conversation.model
+                                                : (creationModel?.id ??
+                                                  draftModel?.model ??
+                                                  workspace.defaultModel)
+                                        }
+                                        reasoningLevel={null}
+                                        disabled={busy}
+                                        onSelectModel={selection => {
+                                            if (!conversation) {
+                                                setDraftModel(selection)
+                                                return
+                                            }
+                                            void change(
+                                                () =>
+                                                    route!
+                                                        .patch({
+                                                            revision: conversation.revision,
+                                                            ...selection,
+                                                        })
+                                                        .then(unwrap),
+                                                true
+                                            )
+                                        }}
+                                        onSelectReasoning={reasoningLevel => {
+                                            if (!conversation) return
+                                            void change(
+                                                () =>
+                                                    route!
+                                                        .patch({
+                                                            revision: conversation.revision,
+                                                            connectionId: conversation.connectionId,
+                                                            model: conversation.model,
+                                                            reasoningLevel,
+                                                        })
+                                                        .then(unwrap),
+                                                true
+                                            )
+                                        }}
+                                    />
+                                ) : null}
+                                <AssistantDictation
+                                    transcription={workspace.transcription}
+                                    projectId={projectId}
                                     disabled={busy}
-                                    onClick={() => setMentionPicker(!mentionPicker)}>
-                                    {m.shared_mention_people()}
-                                </Button>
-                            ) : null}
-                            <Button
-                                type="submit"
-                                size="sm"
-                                disabled={!maySend || !draft.trim() || busy}>
-                                {busy ? m.shared_sending() : m.assistant_send()}
-                            </Button>
+                                    onError={setError}
+                                    onText={text => {
+                                        const element = composer.current
+                                        if (!element) {
+                                            setDraft(draft + text)
+                                            return
+                                        }
+                                        const start = element.selectionStart ?? draft.length
+                                        const end = element.selectionEnd ?? start
+                                        setDraft(draft.slice(0, start) + text + draft.slice(end))
+                                        requestAnimationFrame(() => {
+                                            element.focus()
+                                            const position = start + text.length
+                                            element.setSelectionRange(position, position)
+                                        })
+                                    }}
+                                />
+                                <IconButton
+                                    type="submit"
+                                    size="icon"
+                                    label={m.assistant_send()}
+                                    disabled={!maySend || !draft.trim() || busy}
+                                    className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground disabled:opacity-35">
+                                    <ArrowUpIcon aria-hidden="true" className="size-4" />
+                                </IconButton>
+                            </div>
                         </div>
                     </form>
                 ) : null}
@@ -926,34 +1029,6 @@ export default function SharedAssistantPanel({
                                 }
                             />
                         ) : null}
-                        {action === 'scope' ? (
-                            <div className="space-y-3">
-                                <SharedScopePicker
-                                    scope={nextScope}
-                                    onChange={setNextScope}
-                                    projectId={projectId}
-                                />
-                                <p className="text-sm">{m.shared_audience_intersection()}</p>
-                                {scopedProjects ? (
-                                    <p className="text-sm">
-                                        {m.shared_selected_projects({ projects: scopedProjects })}
-                                    </p>
-                                ) : null}
-                                {leftBehind?.length ? (
-                                    <p className="text-sm">
-                                        {m.shared_left_behind({
-                                            projects: leftBehind
-                                                .map(
-                                                    project =>
-                                                        projects.find(item => item.id === project)
-                                                            ?.name ?? m.shared_project_unavailable()
-                                                )
-                                                .join(', '),
-                                        })}
-                                    </p>
-                                ) : null}
-                            </div>
-                        ) : null}
                         {error ? (
                             <p role="alert" className="text-sm text-destructive">
                                 {error}
@@ -971,14 +1046,7 @@ export default function SharedAssistantPanel({
                                 <Button
                                     type="button"
                                     variant={action === 'delete' ? 'destructive' : 'default'}
-                                    disabled={
-                                        busy ||
-                                        (action === 'scope' &&
-                                            (!scopeReady(nextScope) ||
-                                                JSON.stringify(scope) ===
-                                                    JSON.stringify(nextScope))) ||
-                                        (action === 'rename' && !title.trim())
-                                    }
+                                    disabled={busy || (action === 'rename' && !title.trim())}
                                     onClick={() =>
                                         void change(async () => {
                                             const revision = conversation.revision
@@ -1016,20 +1084,9 @@ export default function SharedAssistantPanel({
                                                         title: title.trim(),
                                                     })
                                                 )
-                                            if (action === 'scope') {
-                                                unwrap(
-                                                    await route.patch({
-                                                        revision,
-                                                        ...scopeBody(nextScope),
-                                                    })
-                                                )
-                                                workspace.rememberSharedScope(nextScope)
-                                            }
                                         }, true)
                                     }>
-                                    {action === 'rename' || action === 'scope'
-                                        ? m.common_save()
-                                        : actions[action]()}
+                                    {action === 'rename' ? m.common_save() : actions[action]()}
                                 </Button>
                             ) : null}
                         </DialogFooter>

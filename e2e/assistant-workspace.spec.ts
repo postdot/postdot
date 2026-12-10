@@ -2943,49 +2943,103 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(base + '/overview')
     await mode(page).click()
-    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeHidden()
+    const scopeToggle = (scopeName: string) => en.shared_scope_toggle.replace('{scope}', scopeName)
+    const scopeDialog = () => page.getByRole('dialog', { name: en.shared_scope_label })
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
+    ).toBeHidden()
 
     const enabled = observeLabs(page, true)
     await setLabs(true)
     await enabled
-    await expect(region(page).getByRole('button', { name: en.shared_scope_private })).toBeVisible()
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
+    ).toBeVisible()
+    await expect(region(page).getByText(en.shared_private_stays_private)).toBeHidden()
     await page.goto(base + '/channels?assistantChannel=' + encodeURIComponent(channel.id))
-    await expect(region(page).getByRole('combobox', { name: en.shared_scope_channel })).toHaveValue(
-        channel.id
+    const channelPill = region(page).getByRole('button', { name: scopeToggle(channel.name) })
+    await expect(channelPill).toBeVisible()
+    await expect(region(page).getByText(en.shared_visible_channel)).toBeHidden()
+    await region(page).getByRole('textbox', { name: en.shared_message }).fill('one\ntwo\nthree')
+    await channelPill.click()
+    const deepLinkScope = scopeDialog()
+    await expect(
+        deepLinkScope.getByRole('radio', { name: en.shared_scope_channel, exact: true })
+    ).toBeChecked()
+    await expect(deepLinkScope.getByText(en.shared_visible_channel)).toBeVisible()
+    await expect(
+        deepLinkScope.getByRole('searchbox', { name: en.shared_search_channels })
+    ).toBeVisible()
+    // The popover clears even a three-row composer because its offset is measured.
+    const dialogBox = await deepLinkScope.boundingBox()
+    const composerBox = await region(page)
+        .getByRole('textbox', { name: en.shared_message })
+        .boundingBox()
+    expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(composerBox!.y + 2)
+    // One tab stop per radio group; arrows move selection and focus; Escape returns focus.
+    const tabStops = await deepLinkScope.evaluate(
+        element =>
+            element.querySelectorAll('[role="radiogroup"] [role="radio"][tabindex="0"]').length
     )
-    await expect(region(page).getByText(en.shared_audience_channel)).toBeVisible()
+    expect(tabStops).toBe(3)
+    const channelGroup = deepLinkScope.getByRole('radiogroup', {
+        name: en.shared_scope_channel,
+    })
+    await channelGroup.getByRole('radio').first().press('ArrowDown')
+    await expect(channelGroup.getByRole('radio').nth(1)).toBeChecked()
+    await expect(channelGroup.getByRole('radio').nth(1)).toBeFocused()
+    const projectGroup = deepLinkScope.getByRole('radiogroup', {
+        name: en.shared_scope_project,
+    })
+    await projectGroup.getByRole('radio').first().press('ArrowDown')
+    await expect(projectGroup.getByRole('radio').nth(1)).toBeChecked()
+    await expect(projectGroup.getByRole('radio').nth(1)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(deepLinkScope).toBeHidden()
+    await expect(channelPill).toBeFocused()
+
     await page.getByRole('button', { name: en.assistant_new_conversation, exact: true }).click()
     await region(page)
-        .getByRole('button', {
-            name: en.shared_scope_toggle.replace('{scope}', en.shared_scope_private),
-        })
+        .getByRole('button', { name: scopeToggle(en.shared_scope_private) })
         .click()
-    await expect(region(page).getByRole('radio', { name: en.shared_scope_private })).toBeChecked()
-    await expect(region(page).getByText(en.shared_audience_private)).toBeVisible()
-    await region(page)
+    const scope = scopeDialog()
+    await expect(
+        scope.getByRole('radio', { name: en.shared_scope_private, exact: true })
+    ).toBeChecked()
+    await expect(scope.getByText(en.shared_visible_private)).toBeVisible()
+    await scope
         .getByRole('radio', { name: en.shared_scope_cross_project, exact: true })
         .press('Space')
-    await expect(region(page).getByText(en.shared_audience_history)).toBeVisible()
-    await region(page).getByRole('checkbox', { name: archive.name }).check()
+    await expect(scope.getByText(en.shared_select_two_projects)).toBeVisible()
+    await scope.getByRole('button', { name: en.shared_scope_info }).hover()
+    await expect(page.getByText(en.shared_audience_history)).toBeVisible()
+    await scope.getByRole('checkbox', { name: archive.name }).click()
+    await expect(scope.getByRole('checkbox', { name: archive.name })).toBeChecked()
+    await scope.getByRole('button', { name: en.shared_start_shared, exact: true }).click()
 
     const title = 'Plan the anniversary newsletter'
     await send(page, title)
     await expect(region(page).getByText('Done.', { exact: true })).toBeVisible()
-    const actions = page.getByRole('button', {
-        name: en.assistant_history_actions.replace('{title}', title),
-    })
-    await actions.click()
-    await page.getByRole('menuitem', { name: en.shared_change_scope }).click()
-    const scope = page.getByRole('dialog', { name: en.shared_change_scope })
-    await scope.getByRole('radio', { name: en.shared_scope_channel, exact: true }).press('Space')
-    await scope.getByRole('combobox', { name: en.shared_scope_project }).selectOption(projectId)
-    await scope.getByRole('combobox', { name: en.shared_scope_channel }).selectOption(channel.id)
+    const severalProjects = region(page).getByRole('button', { name: /2 projects/ })
+    await expect(severalProjects).toBeVisible()
+    await severalProjects.click()
+    const narrowing = scopeDialog()
+    await narrowing
+        .getByRole('radio', { name: en.shared_scope_channel, exact: true })
+        .press('Space')
+    await narrowing.getByRole('radio', { name: channel.name, exact: true }).click()
+    await expect(narrowing.getByText(en.shared_audience_intersection)).toBeVisible()
+    await narrowing.getByRole('button', { name: en.shared_scope_info }).hover()
     await expect(
-        scope.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+        page.getByText(en.shared_left_behind.replace('{projects}', archive.name))
     ).toBeVisible()
-    await expect(scope.getByText(en.shared_audience_intersection)).toBeVisible()
-    await scope.getByRole('button', { name: en.common_save }).click()
-    await expect(region(page).getByText(channel.name, { exact: true })).toBeVisible()
+    await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(
+        region(page).getByRole('button', { name: scopeToggle(channel.name) })
+    ).toBeVisible()
+    await expect(
+        page.getByText(`${channel.name} · Field Notes Editorial`, { exact: true })
+    ).toBeVisible()
 
     await participant.goto(base + '/overview')
     await region(page).getByRole('textbox', { name: en.shared_message }).fill('Please review, ')
@@ -3082,6 +3136,81 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
         await page.request.get('/api/assistant/shared/conversations?archived=true')
     ).json()) as { conversations: { id: string; title: string }[] }
     const conversationId = shared.conversations.find(item => item.title === title)!.id
+
+    // Archiving replaces the composer, but a manager keeps the scope pill in the header.
+    const historyActions = page.getByRole('button', {
+        name: en.assistant_history_actions.replace('{title}', title),
+    })
+    await historyActions.click()
+    await page.getByRole('menuitem', { name: en.shared_archive }).click()
+    const archiveDialog = page.getByRole('dialog', { name: en.shared_archive })
+    await archiveDialog.getByRole('button', { name: en.shared_archive, exact: true }).click()
+    await expect(region(page).getByText(en.shared_archived)).toBeVisible()
+    const archivedPill = region(page).getByRole('button', {
+        name: /Change who can read this conversation/,
+    })
+    await expect(archivedPill).toBeVisible()
+    await archivedPill.click()
+    const archivedScope = scopeDialog()
+    await archivedScope.getByRole('radio', { name: en.shared_scope_project, exact: true }).click()
+    const firstProject = archivedScope
+        .getByRole('radiogroup', { name: en.shared_scope_project })
+        .getByRole('radio')
+        .first()
+    const firstProjectName = (await firstProject.innerText()).trim()
+    await firstProject.click()
+    await archivedScope.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(archivedPill).toContainText(firstProjectName)
+    await historyActions.click()
+    await page.getByRole('menuitem', { name: en.shared_restore }).click()
+    const restoreDialog = page.getByRole('dialog', { name: en.shared_restore })
+    await restoreDialog.getByRole('button', { name: en.shared_restore, exact: true }).click()
+    await expect(region(page).getByRole('textbox', { name: en.shared_message })).toBeVisible()
+
+    // A fresh channel has no scheduled work, so it can be archived. That makes the
+    // conversation read-only for its manager; the header pill still carries the
+    // scope change. Reload first so the channel list sees the new channel.
+    const freshChannelResponse = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'Scope pill channel' },
+    })
+    expect(freshChannelResponse.ok(), await freshChannelResponse.text()).toBe(true)
+    const { channel: freshChannel } = (await freshChannelResponse.json()) as {
+        channel: { id: string; revision: number }
+    }
+    await page.goto(base + '/overview?assistantConversation=' + conversationId)
+    await region(page)
+        .getByRole('button', { name: /Change who can read this conversation/ })
+        .click()
+    const channelScope = scopeDialog()
+    await channelScope.getByRole('radio', { name: en.shared_scope_channel, exact: true }).click()
+    await channelScope.getByRole('radio', { name: 'Scope pill channel', exact: true }).click()
+    await channelScope.getByRole('button', { name: en.common_save, exact: true }).click()
+    await expect(region(page).getByRole('textbox', { name: en.shared_message })).toBeVisible()
+    const archivedChannel = await page.request.post(
+        `/api/projects/${projectId}/channels/${freshChannel.id}/archive`,
+        { data: { expectedRevision: freshChannel.revision } }
+    )
+    expect(archivedChannel.ok(), await archivedChannel.text()).toBe(true)
+    await expect(region(page).getByText(en.shared_viewer)).toBeVisible({ timeout: 20_000 })
+    const inactivePill = region(page).getByRole('button', {
+        name: /Change who can read this conversation/,
+    })
+    await expect(inactivePill).toBeVisible()
+    await inactivePill.click()
+    const inactiveScope = scopeDialog()
+    await inactiveScope.getByRole('radio', { name: en.shared_scope_project, exact: true }).click()
+    const inactiveFirstProject = inactiveScope
+        .getByRole('radiogroup', { name: en.shared_scope_project })
+        .getByRole('radio')
+        .first()
+    const inactiveFirstProjectName = (await inactiveFirstProject.innerText()).trim()
+    await inactiveFirstProject.click()
+    await inactiveScope.getByRole('button', { name: en.common_save, exact: true }).click()
+    // The scope change applies from the header pill. The archived channel stays in
+    // the scope history, so the conversation remains read-only afterwards.
+    await expect(inactivePill).toContainText(inactiveFirstProjectName)
+    await expect(region(page).getByText(en.shared_viewer)).toBeVisible()
+
     const disabled = observeLabs(participant, false)
     await setLabs(false)
     await disabled

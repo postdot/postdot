@@ -188,13 +188,15 @@ test('saves a French project instruction inline and undoes it', async ({ page })
         const region = page.getByRole('region', { name: en.assistant_title, exact: true })
         const toggle = en.shared_scope_toggle.replace('{scope}', en.shared_scope_private)
         await expect(region.getByRole('button', { name: toggle })).toBeVisible()
+        await expect(region.getByText(en.shared_private_stays_private)).toBeHidden()
         await region.getByRole('button', { name: toggle }).click()
-        await region
+        const scope = page.getByRole('dialog', { name: en.shared_scope_label })
+        await scope
             .getByRole('radio', { name: en.shared_scope_project, exact: true })
             .press('Space')
-        await region
-            .getByRole('combobox', { name: en.shared_scope_project })
-            .selectOption(project.id)
+        await scope.getByRole('radio', { name: 'Projet Alpha', exact: true }).click()
+        await scope.getByRole('button', { name: en.shared_start_shared, exact: true }).click()
+        await expect(region.getByRole('textbox', { name: en.shared_message })).toBeVisible()
 
         await region.getByRole('textbox', { name: en.shared_message }).fill(message)
         await region.getByRole('button', { name: en.assistant_send, exact: true }).click()
@@ -221,6 +223,32 @@ test('saves a French project instruction inline and undoes it', async ({ page })
             await page.request.get(`/api/projects/${project.id}/guidelines`)
         ).json()) as { guidelines: unknown[] }
         expect(afterUndo.guidelines).toEqual([])
+
+        // Narrowing to private keeps the history. The pill then offers a new shared
+        // conversation instead of changing this one, with the explanation only inside
+        // the popover and nothing on the page behind it.
+        const projectToggle = en.shared_scope_toggle.replace('{scope}', 'Projet Alpha')
+        await region.getByRole('button', { name: projectToggle }).click()
+        const narrowing = page.getByRole('dialog', { name: en.shared_scope_label })
+        await narrowing.getByRole('radio', { name: en.shared_scope_private, exact: true }).click()
+        await expect(
+            narrowing.getByRole('button', { name: en.common_save, exact: true })
+        ).toBeEnabled()
+        await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
+        const privateToggle = en.shared_scope_toggle.replace('{scope}', en.shared_scope_private)
+        await expect(region.getByRole('button', { name: privateToggle })).toBeVisible()
+        await expect(region.getByText(en.shared_private_stays_private)).toBeHidden()
+        await region.getByRole('button', { name: privateToggle }).click()
+        const sharedOffer = page.getByRole('dialog', { name: en.shared_scope_label })
+        await expect(
+            sharedOffer.getByRole('radio', { name: en.shared_scope_private, exact: true })
+        ).toBeChecked()
+        await sharedOffer.getByRole('radio', { name: en.shared_scope_project, exact: true }).click()
+        await sharedOffer.getByRole('button', { name: en.shared_scope_info }).hover()
+        await expect(page.getByText(en.shared_private_stays_private)).toBeVisible()
+        await sharedOffer.getByRole('button', { name: en.shared_start_shared, exact: true }).click()
+        await expect(region.getByRole('textbox', { name: en.shared_message })).toBeVisible()
+        await expect(region.getByRole('textbox', { name: en.shared_message })).toBeEmpty()
     } finally {
         await page.request
             .put('/api/settings/labs', { data: { features: [{ id: feature, enabled: false }] } })

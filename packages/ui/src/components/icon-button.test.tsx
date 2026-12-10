@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { isValidElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { Button } from './button'
 import { Dialog, DialogTrigger } from './dialog'
 import { DropdownMenu, DropdownMenuTrigger } from './dropdown-menu'
 import { IconButton } from './icon-button'
@@ -30,6 +31,13 @@ describe('IconButton', () => {
                     : null
             )
         ).toContain('<span>Edit</span>')
+    })
+
+    test('skips its own tooltip when used as another tooltip trigger', () => {
+        const button = IconButton({ label: 'Edit', tooltip: false })
+
+        expect(isValidElement(button) && button.type).toBe(Button)
+        expect(renderToStaticMarkup(button)).toContain('aria-label="Edit"')
     })
 
     test.each([

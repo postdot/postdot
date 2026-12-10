@@ -90,6 +90,38 @@ export function findRawIconButtons(file: string, source: string): number[] {
             }
             lines.push(source.slice(0, node.start).split('\n').length)
         },
+        JSXElement(node) {
+            const opening = node.openingElement
+            if (!(opening.name.type === 'JSXIdentifier' && opening.name.name === 'button')) {
+                return
+            }
+            const hasAriaLabel = opening.attributes.some(
+                attribute =>
+                    attribute.type === 'JSXAttribute' &&
+                    attribute.name.type === 'JSXIdentifier' &&
+                    attribute.name.name === 'aria-label'
+            )
+            if (!hasAriaLabel) return
+            const iconOnly =
+                node.children.length > 0 &&
+                node.children.every(
+                    child =>
+                        (child.type === 'JSXElement' &&
+                            ((child.openingElement.name.type === 'JSXIdentifier' &&
+                                /^[A-Z]/.test(child.openingElement.name.name)) ||
+                                child.openingElement.name.type === 'JSXMemberExpression')) ||
+                        (child.type === 'JSXText' && child.value.trim() === '')
+                )
+            if (!iconOnly) return
+
+            const openingTag = source.slice(opening.start, opening.end)
+            const exception = [...exceptions].find(entry => openingTag.includes(entry.signature))
+            if (exception) {
+                exceptions.delete(exception)
+                return
+            }
+            lines.push(source.slice(0, opening.start).split('\n').length)
+        },
     }).visit(program)
 
     return lines
