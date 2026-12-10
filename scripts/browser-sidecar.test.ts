@@ -2199,10 +2199,13 @@ describe('postdot-browser screencast stream', () => {
             { id: 13, url: 'https://example.com/third' },
         ]
         currentIndex = 2
+        frameTreeId: string | undefined
         onNavigate: ((url: string) => void) | undefined
         navigateErrorText: string | undefined
         captureGate: Promise<void> | null = null
         releaseCapture: (() => void) | null = null
+        historyGate: Promise<void> | null = null
+        releaseHistory: (() => void) | null = null
         wheelGate: Promise<void> | null = null
         releaseWheel: (() => void) | null = null
 
@@ -2212,8 +2215,20 @@ describe('postdot-browser screencast stream', () => {
                 this.ackedSessionIds.push(Number(params.sessionId))
                 return {}
             }
+            if (method === 'Page.getFrameTree') {
+                return { frameTree: { frame: { id: this.frameTreeId ?? 'main-1' } } }
+            }
             if (method === 'Page.getNavigationHistory') {
-                return { entries: this.historyEntries, currentIndex: this.currentIndex }
+                const snapshot = {
+                    entries: this.historyEntries,
+                    currentIndex: this.currentIndex,
+                }
+                if (this.historyGate) {
+                    const gate = this.historyGate
+                    this.historyGate = null
+                    await gate
+                }
+                return snapshot
             }
             if (method === 'Page.navigateToHistoryEntry') {
                 const index = this.historyEntries.findIndex(entry => entry.id === params.entryId)
@@ -2403,6 +2418,9 @@ describe('postdot-browser screencast stream', () => {
             control,
             port,
             fixtureState,
+            setPageUrl(url: string) {
+                currentUrl = url
+            },
             blockClicks() {
                 fixtureState.clickGate = new Promise<void>(resolve => {
                     fixtureState.releaseClick = resolve
@@ -3293,6 +3311,216 @@ describe('postdot-browser screencast stream', () => {
                 windowsVirtualKeyCode: 13,
             })
             expect(keyDowns().at(-1)?.params.windowsVirtualKeyCode).toBe(13)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('pushes navigation state for frames and SPA changes without a command', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            fixture.fakeCdp.currentIndex = 0
+            await fixture.attach(client)
+            await new Promise(resolve => setTimeout(resolve, 200))
+            // Main-frame navigation: url, loading and history availability
+            // are pushed immediately, with no stream command in between.
+            // History depth grows with this navigation (index 0 to 1), so
+            // canBack only becomes true through the meta read.
+            fixture.fakeCdp.currentIndex = 1
+            fixture.setPageUrl('https://example.com/spa-a')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/spa-a' },
+            })
+            await waitForCondition(
+                () =>
+                    lastState(client)?.url === 'https://example.com/spa-a' &&
+                    lastState(client)?.loading === true &&
+                    lastState(client)?.canBack === true,
+                'frame navigation state'
+            )
+            // The first pushed state already carries the refreshed history
+            // depth, so Back does not flicker on late meta.
+            const firstFrameState = client.texts.find(
+                text => text.type === 'state' && text.url === 'https://example.com/spa-a'
+            )
+            expect(firstFrameState?.canBack).toBe(true)
+
+            // SPA pushState inside the main frame pushes the new url at
+            // once (history grew, so back stays available).
+            fixture.fakeCdp.historyEntries.push({ id: 13, url: 'https://example.com/spa-b' })
+            fixture.fakeCdp.currentIndex = 3
+            fixture.setPageUrl('https://example.com/spa-b')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-1',
+                url: 'https://example.com/spa-b',
+            })
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/spa-b',
+                'SPA navigation state'
+            )
+
+            // A document change inside an iframe must not move the address bar.
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'sub-1',
+                url: 'https://sub.example/frame',
+            })
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(lastState(client)?.url).toBe('https://example.com/spa-b')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('coalesces a navigation flood into at most a few pushes and meta reads', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.setPageUrl('https://example.com/flood-0')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/flood-0' },
+            })
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/flood-0',
+                'flood origin state'
+            )
+            await new Promise(resolve => setTimeout(resolve, 150))
+            const readsAtStart = fixture.fakeCdp.calls('Page.getNavigationHistory').length
+            fixture.setPageUrl('https://example.com/flood-30')
+            for (let i = 1; i <= 30; i++) {
+                fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                    frameId: 'main-1',
+                    url: `https://example.com/flood-${i}`,
+                })
+            }
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/flood-30',
+                'final flood state'
+            )
+            await new Promise(resolve => setTimeout(resolve, 300))
+            const floodStates = client.texts.filter(
+                text =>
+                    text.type === 'state' &&
+                    typeof text.url === 'string' &&
+                    text.url.includes('/flood-') &&
+                    !text.url.endsWith('/flood-0')
+            )
+            expect(floodStates.length).toBeLessThanOrEqual(3)
+            const reads = fixture.fakeCdp.calls('Page.getNavigationHistory').length - readsAtStart
+            expect(reads).toBeLessThanOrEqual(3)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('waits for the queued meta follow-up before pushing a navigated state', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            fixture.fakeCdp.currentIndex = 0
+            await fixture.attach(client)
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(lastState(client)?.canBack).toBe(false)
+
+            // Hold the next history read (its snapshot is taken now);
+            // navigate while that refresh is in flight.
+            fixture.fakeCdp.historyGate = new Promise<void>(resolve => {
+                fixture.fakeCdp.releaseHistory = resolve
+            })
+            fixture.setPageUrl('https://example.com/hold-a')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/hold-a' },
+            })
+            // Let the debounce fire so the first flush is blocked inside
+            // the held metadata refresh.
+            await new Promise(resolve => setTimeout(resolve, 250))
+            // History grows, then a second navigation lands mid-flight.
+            fixture.fakeCdp.currentIndex = 1
+            fixture.setPageUrl('https://example.com/hold-b')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-1',
+                url: 'https://example.com/hold-b',
+            })
+            await new Promise(resolve => setTimeout(resolve, 250))
+            fixture.fakeCdp.releaseHistory?.()
+            fixture.fakeCdp.releaseHistory = null
+
+            await waitForCondition(
+                () =>
+                    lastState(client)?.url === 'https://example.com/hold-b' &&
+                    lastState(client)?.canBack === true,
+                'hold-b state with refreshed history'
+            )
+            const firstHoldB = client.texts.find(
+                text => text.type === 'state' && text.url === 'https://example.com/hold-b'
+            )
+            expect(firstHoldB?.canBack).toBe(true)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('keeps the last address for blank and data navigation and ignores iframe frame commits', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.setPageUrl('https://example.com/spa-b')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/spa-b' },
+            })
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/spa-b',
+                'spa-b state'
+            )
+            fixture.setPageUrl('about:blank')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-1',
+                url: 'about:blank',
+            })
+            await new Promise(resolve => setTimeout(resolve, 400))
+            expect(lastState(client)?.url).toBe('https://example.com/spa-b')
+
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'sub-9', parentId: 'main-1', url: 'https://sub.example/ignored' },
+            })
+            await new Promise(resolve => setTimeout(resolve, 300))
+            expect(lastState(client)?.url).toBe('https://example.com/spa-b')
+
+            fixture.setPageUrl('data:text/html,<h1>hi</h1>')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'data:text/html,<h1>hi</h1>' },
+            })
+            await new Promise(resolve => setTimeout(resolve, 400))
+            expect(lastState(client)?.url).toBe('https://example.com/spa-b')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('uses the frame tree root id for within-document navigation', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            fixture.fakeCdp.frameTreeId = 'main-tree'
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.setPageUrl('https://example.com/tree-a')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-tree',
+                url: 'https://example.com/tree-a',
+            })
+            await waitForCondition(
+                () => lastState(client)?.url === 'https://example.com/tree-a',
+                'tree-a state'
+            )
+            fixture.setPageUrl('https://example.com/tree-b')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'other-frame',
+                url: 'https://example.com/tree-b',
+            })
+            await new Promise(resolve => setTimeout(resolve, 400))
+            expect(lastState(client)?.url).toBe('https://example.com/tree-a')
         } finally {
             await fixture.close()
         }

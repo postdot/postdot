@@ -271,9 +271,8 @@ export function createStreamHub(options = {}) {
         }
     }
 
-    function refreshPageInfo(session) {
+    function setSessionUrl(session, raw) {
         try {
-            const raw = session.page?.url?.() ?? ''
             const parsed = new URL(raw)
             if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
                 session.pageUrl = parsed.href
@@ -294,16 +293,126 @@ export function createStreamHub(options = {}) {
         }
     }
 
+    function refreshPageInfo(session) {
+        setSessionUrl(session, session.page?.url?.() ?? '')
+    }
+
     function broadcastState(session) {
         refreshPageInfo(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
         if (session.socket) sendText(session.socket, sessionState(session))
     }
 
+    // Navigation events push the new address, from the event url itself,
+    // instead of waiting for a command or the periodic touch to refresh
+    // metadata. A chatty SPA can fire dozens of within-document events in
+    // one burst, so pushes coalesce: a 150 ms debounce collapses the
+    // burst, repeats of the last pushed url+loading pair are dropped,
+    // and the flush awaits the metadata read so the first pushed state
+    // already carries the new history depth instead of flickering
+    // Back/Forward availability a beat later.
+    const NAV_DEBOUNCE_MS = 150
+
+    function isBlankAddress(rawUrl) {
+        return rawUrl === '' || rawUrl === 'about:blank' || rawUrl.startsWith('data:')
+    }
+
+    function pushNavigationState(session, rawUrl) {
+        if (session.closed) return
+        // Blank and data: documents keep the last known address. A fresh
+        // tab's about:blank commit must not blank the bar, and a data:
+        // document has no address worth showing. Navigating there through
+        // a command still shows it, via the command-driven refresh.
+        if (!isBlankAddress(rawUrl)) setSessionUrl(session, rawUrl)
+        session.navPending = { key: `${session.pageUrl}|${session.loading}` }
+        if (session.navTimer) clearTimeout(session.navTimer)
+        session.navTimer = setTimeout(() => {
+            session.navTimer = null
+            void flushNavigationState(session)
+        }, NAV_DEBOUNCE_MS)
+        session.navTimer.unref?.()
+    }
+
+    // Flushes serialize: a second flush waits for the first instead of
+    // overlapping it, so suppressMetaBroadcast is never cleared early
+    // and states reach the client in navigation order.
+    async function flushNavigationState(session) {
+        if (session.closed) return
+        if (session.navFlushPromise) {
+            await session.navFlushPromise.catch(() => {})
+            return flushNavigationState(session)
+        }
+        let releaseFlush = () => {}
+        session.navFlushPromise = new Promise(resolve => {
+            releaseFlush = resolve
+        })
+        try {
+            await flushNavigationStateInner(session)
+        } finally {
+            session.navFlushPromise = null
+            releaseFlush()
+        }
+    }
+
+    async function flushNavigationStateInner(session) {
+        if (session.closed || !session.navPending) return
+        const { key } = session.navPending
+        session.navPending = null
+        if (key === session.lastPushedNavKey) return
+        // The metadata refresh would broadcast on its own change; hold
+        // that back so the flush below is the one state the client sees.
+        session.suppressMetaBroadcast = true
+        try {
+            await refreshSessionMeta(session).catch(() => {})
+            // A newer navigation landed during the refresh: fold it in
+            // and refresh again, so this flush never sends the values
+            // from before that navigation (stale Back/Forward depth).
+            while (session.navPending && !session.closed) {
+                session.navPending = null
+                await refreshSessionMeta(session).catch(() => {})
+            }
+        } finally {
+            session.suppressMetaBroadcast = false
+        }
+        if (session.closed) return
+        session.lastPushedNavKey = `${session.pageUrl}|${session.loading}`
+        session.lastEpoch = control.describe(session.id, {}).epoch
+        if (session.socket) sendText(session.socket, sessionState(session))
+    }
+
     // History depth and the page title ride along with the next state. Both
     // are best effort CDP reads; a failure keeps the last known values.
+    // One refresh runs at a time per session: callers arriving mid-flight
+    // queue a single follow-up instead of stacking parallel CDP reads.
+    // The returned promise settles only after that follow-up has run, so
+    // awaiters (the navigation flush) never read values the in-flight
+    // run applied before the newer navigation landed.
     async function refreshSessionMeta(session) {
-        if (session.closed || !session.cdp) return
+        if (session.closed || !session.cdp) return false
+        if (session.metaRefreshInFlight) {
+            session.metaRefreshQueued = true
+            return (session.metaRefreshTail ?? Promise.resolve(false)).then(() =>
+                refreshSessionMeta(session)
+            )
+        }
+        session.metaRefreshInFlight = true
+        const run = (async () => {
+            let changed = await refreshSessionMetaInner(session)
+            while (session.metaRefreshQueued && !session.closed) {
+                session.metaRefreshQueued = false
+                changed = (await refreshSessionMetaInner(session)) || changed
+            }
+            return changed
+        })()
+        session.metaRefreshTail = run.catch(() => false)
+        try {
+            return await run
+        } finally {
+            session.metaRefreshInFlight = false
+        }
+    }
+
+    async function refreshSessionMetaInner(session) {
         let changed = false
         try {
             const history = await session.cdp.send('Page.getNavigationHistory')
@@ -364,7 +473,8 @@ export function createStreamHub(options = {}) {
                 }
             }
         } catch {}
-        if (changed && !session.closed) broadcastState(session)
+        if (changed && !session.closed && !session.suppressMetaBroadcast) broadcastState(session)
+        return changed
     }
 
     function refreshSessionMetaSoon(session) {
@@ -632,6 +742,9 @@ export function createStreamHub(options = {}) {
         session.resizeTimer = null
         session.pendingResize = null
         clearWheel(session)
+        if (session.navTimer) clearTimeout(session.navTimer)
+        session.navTimer = null
+        session.navPending = null
         // A torn-down session must not leave a lease or epoch behind for
         // the next attach on the same profile.
         control.delete(session.id)
@@ -700,6 +813,14 @@ export function createStreamHub(options = {}) {
             pageUrl: 'about:blank',
             pageOrigin: 'about:blank',
             pageSecurity: 'other',
+            mainFrameId: null,
+            navTimer: null,
+            navPending: null,
+            lastPushedNavKey: '',
+            metaRefreshInFlight: false,
+            metaRefreshQueued: false,
+            metaRefreshTail: null,
+            navFlushPromise: null,
             pageTitle: '',
             loading: false,
             canBack: false,
@@ -729,6 +850,15 @@ export function createStreamHub(options = {}) {
                     // enabled the Page domain; without this the handlers
                     // below never run on a real page.
                     await session.cdp.send('Page.enable')
+                    // The root frame id from the frame tree is the
+                    // authority for within-document changes; inferring
+                    // it later from frameNavigated events (or the page url)
+                    // misses frames that never re-commit.
+                    try {
+                        const tree = await session.cdp.send('Page.getFrameTree')
+                        const rootId = tree?.frameTree?.frame?.id
+                        if (typeof rootId === 'string') session.mainFrameId = rootId
+                    } catch {}
                 },
                 { ownerId, mutates: false, checkpoint: false }
             )
@@ -755,6 +885,28 @@ export function createStreamHub(options = {}) {
                 session.loading = false
                 broadcastState(session)
                 refreshSessionMetaSoon(session)
+            })
+            // Address bar and history availability must track the page,
+            // not the last command: main-frame commits and SPA document
+            // changes (pushState) push state as they happen. Iframe
+            // changes never move the address bar.
+            session.cdp.on('Page.frameNavigated', event => {
+                if (session.closed) return
+                const frame = event?.frame
+                if (!frame || frame.parentId) return
+                if (typeof frame.id === 'string') session.mainFrameId = frame.id
+                session.loading = true
+                pushNavigationState(session, frame.url)
+            })
+            session.cdp.on('Page.navigatedWithinDocument', event => {
+                if (session.closed) return
+                if (typeof event?.url !== 'string' || !event.url) return
+                if (session.mainFrameId) {
+                    if (event.frameId !== session.mainFrameId) return
+                } else if (event.url !== (session.page?.url?.() ?? '')) {
+                    return
+                }
+                pushNavigationState(session, event.url)
             })
         }
         if (typeof session.cdp.on === 'function') {
@@ -938,7 +1090,8 @@ export function createStreamHub(options = {}) {
         if (session.closed || session.wheelPending !== pending) return
         if (pending.deltaX !== 0 || pending.deltaY !== 0) {
             // Space slices from step start, not from dispatch completion,
-            // so CDP round-trip time does not stretch the cadence.
+            // so round-trip time under the slice interval does not stretch
+            // the cadence; a slower round trip stretches it to that time.
             scheduleWheelSlice(session, wheelSliceMs - (now() - stepStartedAt))
         } else {
             session.wheelPending = null
