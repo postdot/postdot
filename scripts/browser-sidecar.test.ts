@@ -2781,6 +2781,78 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
+    test('sends virtual key codes for paging keys and ends loading at DOMContentLoaded', async () => {
+        const fixture = await startStreamFixture()
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            client.send({
+                type: 'key',
+                phase: 'down',
+                key: 'PageDown',
+                code: 'PageDown',
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp
+                        .calls('Input.dispatchKeyEvent')
+                        .some(
+                            call => call.params.type === 'keyDown' && call.params.key === 'PageDown'
+                        ),
+                'PageDown forwarded'
+            )
+            const pageDown = fixture.fakeCdp
+                .calls('Input.dispatchKeyEvent')
+                .find(call => call.params.type === 'keyDown' && call.params.key === 'PageDown')
+            expect(pageDown?.params.windowsVirtualKeyCode).toBe(34)
+            expect(pageDown?.params.nativeVirtualKeyCode).toBe(34)
+
+            client.send({
+                type: 'key',
+                phase: 'down',
+                key: 'ArrowDown',
+                code: 'ArrowDown',
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp
+                        .calls('Input.dispatchKeyEvent')
+                        .some(
+                            call =>
+                                call.params.type === 'keyDown' && call.params.key === 'ArrowDown'
+                        ),
+                'ArrowDown forwarded'
+            )
+            const arrowDown = fixture.fakeCdp
+                .calls('Input.dispatchKeyEvent')
+                .find(call => call.params.type === 'keyDown' && call.params.key === 'ArrowDown')
+            expect(arrowDown?.params.windowsVirtualKeyCode).toBe(40)
+
+            fixture.fakeCdp.emit('Page.domContentEventFired', {})
+            await waitForCondition(
+                () => lastState(client)?.loading === false,
+                'loading cleared at DOMContentLoaded'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('sends one crisp still after the screencast settles', async () => {
         const fixture = await startStreamFixture({
             ackTimeoutMs: 5_000,
