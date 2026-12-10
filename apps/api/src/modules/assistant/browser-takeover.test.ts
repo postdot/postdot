@@ -425,11 +425,6 @@ describe('assistant browser takeover routes and conversation locks', () => {
                             projects: [{ id: project.id, name: 'Editorial', timeZone: 'UTC' }],
                         })
                     }
-                    if (pathname === `/api/projects/${project.id}`) {
-                        return Response.json({
-                            project: { id: project.id, name: 'Editorial', timeZone: 'UTC' },
-                        })
-                    }
                     return new Response(null, { status: 404 })
                 },
             })
