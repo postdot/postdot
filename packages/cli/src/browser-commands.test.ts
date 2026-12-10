@@ -291,3 +291,67 @@ test('settings browser-access reads and writes the Project browser access value'
         { route: 'PUT /api/settings/labs', body: { features: [], browserAccess: 'owners' } },
     ])
 })
+
+test('browser open, forward, reload and tab activate each post to their own route', async () => {
+    const opened = await run(
+        ['browser', 'open', 'https://blog.example/', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                name: 'default',
+                url: 'https://blog.example/',
+            })
+    )
+    expect(opened).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/navigate',
+            body: { url: 'https://blog.example/', session: 'default' },
+        },
+    ])
+
+    const forward = await run(['browser', 'forward', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            direction: 'forward',
+            url: 'https://blog.example/next',
+        })
+    )
+    expect(forward).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/history/forward',
+            body: { session: 'default' },
+        },
+    ])
+
+    const reloaded = await run(['browser', 'reload', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            url: 'https://blog.example/next',
+        })
+    )
+    expect(reloaded).toEqual([
+        { route: 'POST /api/projects/proj-1/browser/reload', body: { session: 'default' } },
+    ])
+
+    const activated = await run(['browser', 'tab', 'activate', '2', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            sessionName: 'default',
+            tab: {
+                ordinal: 2,
+                url: 'https://mail.example/inbox',
+                title: '',
+                source: 'user',
+                lastActiveAt: 2,
+                createdAt: 2,
+                updatedAt: 2,
+            },
+            materialization: 'live',
+        })
+    )
+    expect(activated).toEqual([
+        { route: 'POST /api/projects/proj-1/browser/tabs/2/activate', body: null },
+    ])
+})
