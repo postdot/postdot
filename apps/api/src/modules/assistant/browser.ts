@@ -21,11 +21,29 @@ export interface AssistantBrowserCommandOptions {
     readonly conversationId?: string
     /** Stable key for retries of one logical command; generated when omitted. */
     readonly idempotencyKey?: string
+    /**
+     * Epoch of the caller's last read. When supplied, the sidecar refuses
+     * the command with STALE_CONTROL after any control state change.
+     */
+    readonly expectedEpoch?: number
+}
+
+/** Everything the API stream hub needs to attach to one sidecar session. */
+export interface BrowserStreamTarget {
+    readonly archiveId: string
+    readonly profileKey: string
+    readonly ownerId: string
+    readonly origin: string
+    readonly token: string
 }
 
 /** Actions that change the destination site or the saved session. */
 const sideEffectingBrowserCommands: ReadonlySet<string> = new Set([
     'open',
+    'navigate',
+    'back',
+    'forward',
+    'reload',
     'click',
     'submit',
     'type',
@@ -87,78 +105,82 @@ function createBoundedByteStream(
     return source.pipeThrough(limiter)
 }
 
-export function createAssistantBrowser(config: AssistantBrowserConfig) {
-    const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
-    return async function command(
+export interface AssistantBrowserCommand {
+    (
         userId: string,
         profile: string,
         actor: 'studio' | 'assistant',
         action: string,
-        input: Record<string, unknown> = {},
-        options: AssistantBrowserCommandOptions = {}
-    ): Promise<Record<string, unknown>> {
+        input?: Record<string, unknown>,
+        options?: AssistantBrowserCommandOptions
+    ): Promise<Record<string, unknown>>
+    /**
+     * Resolves the sidecar session keys for the live-view stream hub.
+     * Optional so lightweight command fakes stay valid; the stream route
+     * stays closed when it is absent.
+     */
+    resolveStreamTarget?(userId: string, profile: string): Promise<BrowserStreamTarget>
+}
+
+export function createAssistantBrowser(config: AssistantBrowserConfig): AssistantBrowserCommand {
+    const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
+
+    async function resolveStreamTarget(
+        userId: string,
+        profile: string
+    ): Promise<BrowserStreamTarget> {
         if (!browserProfileName.test(profile)) {
             throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
         }
-        const keyRecord =
-            action === 'delete'
-                ? await config.profiles.read(userId, profile)
-                : await config.profiles.getOrCreate(userId, profile)
+        const keyRecord = await config.profiles.getOrCreate(userId, profile)
         if (keyRecord === null) {
-            return { deleted: false }
+            throw new AssistantBrowserError(503, 'The browser is unavailable')
         }
-        const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
-        // Every side-effecting command carries an idempotency key, so a
-        // retried request cannot click, type or submit twice.
-        const idempotencyKey =
-            options.idempotencyKey ??
-            (sideEffectingBrowserCommands.has(action) ? randomUUID() : undefined)
-        const timeoutSignal = AbortSignal.timeout(timeoutMs)
-        const signal = options.signal
-            ? AbortSignal.any([timeoutSignal, options.signal])
-            : timeoutSignal
-        try {
-            let response: Response
-            if (action === 'upload' && isReadableStream(input.stream)) {
-                const { stream, ...metaFields } = input
-                const meta = {
-                    ...metaFields,
-                    actor,
-                    id: keyRecord.archiveId,
-                    profileKey: keyRecord.profileKey,
-                    ownerId: ownerDigest(userId),
-                    timeoutMs,
-                    ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
-                    ...(options.conversationId !== undefined
-                        ? { conversationId: options.conversationId }
-                        : {}),
-                }
-                const mimeType =
-                    typeof input.mimeType === 'string' && input.mimeType.length > 0
-                        ? input.mimeType
-                        : 'application/octet-stream'
-                response = await fetch(new URL('/upload', config.origin), {
-                    method: 'POST',
-                    headers: {
-                        authorization: `Bearer ${config.token}`,
-                        'content-type': mimeType,
-                        'x-postdot-browser-meta': encodeURIComponent(JSON.stringify(meta)),
-                    },
-                    body: createBoundedByteStream(stream, maxUploadBytes),
-                    redirect: 'error',
-                    signal,
-                })
-            } else {
-                response = await fetch(new URL('/command', config.origin), {
-                    method: 'POST',
-                    headers: {
-                        authorization: `Bearer ${config.token}`,
-                        'content-type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        ...input,
+        return {
+            archiveId: keyRecord.archiveId,
+            profileKey: keyRecord.profileKey,
+            ownerId: ownerDigest(userId),
+            origin: config.origin,
+            token: config.token,
+        }
+    }
+
+    const command: AssistantBrowserCommand = Object.assign(
+        async function browserCommand(
+            userId: string,
+            profile: string,
+            actor: 'studio' | 'assistant',
+            action: string,
+            input: Record<string, unknown> = {},
+            options: AssistantBrowserCommandOptions = {}
+        ): Promise<Record<string, unknown>> {
+            if (!browserProfileName.test(profile)) {
+                throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
+            }
+            const keyRecord =
+                action === 'delete'
+                    ? await config.profiles.read(userId, profile)
+                    : await config.profiles.getOrCreate(userId, profile)
+            if (keyRecord === null) {
+                return { deleted: false }
+            }
+            const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
+            // Every side-effecting command carries an idempotency key, so a
+            // retried request cannot click, type or submit twice.
+            const idempotencyKey =
+                options.idempotencyKey ??
+                (sideEffectingBrowserCommands.has(action) ? randomUUID() : undefined)
+            const timeoutSignal = AbortSignal.timeout(timeoutMs)
+            const signal = options.signal
+                ? AbortSignal.any([timeoutSignal, options.signal])
+                : timeoutSignal
+            try {
+                let response: Response
+                if (action === 'upload' && isReadableStream(input.stream)) {
+                    const { stream, ...metaFields } = input
+                    const meta = {
+                        ...metaFields,
                         actor,
-                        action,
                         id: keyRecord.archiveId,
                         profileKey: keyRecord.profileKey,
                         ownerId: ownerDigest(userId),
@@ -167,41 +189,85 @@ export function createAssistantBrowser(config: AssistantBrowserConfig) {
                         ...(options.conversationId !== undefined
                             ? { conversationId: options.conversationId }
                             : {}),
-                    }),
-                    redirect: 'error',
-                    signal,
-                })
-            }
-            if (!response.ok) {
-                const { error, code } = (await response.json().catch(() => ({}))) as {
-                    error?: string
-                    code?: string
+                        ...(options.expectedEpoch !== undefined
+                            ? { expectedEpoch: options.expectedEpoch }
+                            : {}),
+                    }
+                    const mimeType =
+                        typeof input.mimeType === 'string' && input.mimeType.length > 0
+                            ? input.mimeType
+                            : 'application/octet-stream'
+                    response = await fetch(new URL('/upload', config.origin), {
+                        method: 'POST',
+                        headers: {
+                            authorization: `Bearer ${config.token}`,
+                            'content-type': mimeType,
+                            'x-postdot-browser-meta': encodeURIComponent(JSON.stringify(meta)),
+                        },
+                        body: createBoundedByteStream(stream, maxUploadBytes),
+                        redirect: 'error',
+                        signal,
+                    })
+                } else {
+                    response = await fetch(new URL('/command', config.origin), {
+                        method: 'POST',
+                        headers: {
+                            authorization: `Bearer ${config.token}`,
+                            'content-type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            ...input,
+                            actor,
+                            action,
+                            id: keyRecord.archiveId,
+                            profileKey: keyRecord.profileKey,
+                            ownerId: ownerDigest(userId),
+                            timeoutMs,
+                            ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+                            ...(options.conversationId !== undefined
+                                ? { conversationId: options.conversationId }
+                                : {}),
+                            ...(options.expectedEpoch !== undefined
+                                ? { expectedEpoch: options.expectedEpoch }
+                                : {}),
+                        }),
+                        redirect: 'error',
+                        signal,
+                    })
                 }
-                throw new AssistantBrowserError(
-                    response.status,
-                    error ?? 'The browser is unavailable',
-                    code
-                )
+                if (!response.ok) {
+                    const { error, code } = (await response.json().catch(() => ({}))) as {
+                        error?: string
+                        code?: string
+                    }
+                    throw new AssistantBrowserError(
+                        response.status,
+                        error ?? 'The browser is unavailable',
+                        code
+                    )
+                }
+                const body = (await response.json()) as Record<string, unknown>
+                if (action === 'delete') {
+                    await config.profiles.delete(userId, profile)
+                }
+                return body
+            } catch (error) {
+                if (error instanceof AssistantBrowserError) throw error
+                if (
+                    error instanceof Error &&
+                    (error.name === 'TimeoutError' || error.name === 'AbortError')
+                ) {
+                    throw new AssistantBrowserError(504, 'The browser timed out')
+                }
+                throw new AssistantBrowserError(503, 'The browser is unavailable')
             }
-            const body = (await response.json()) as Record<string, unknown>
-            if (action === 'delete') {
-                await config.profiles.delete(userId, profile)
-            }
-            return body
-        } catch (error) {
-            if (error instanceof AssistantBrowserError) throw error
-            if (
-                error instanceof Error &&
-                (error.name === 'TimeoutError' || error.name === 'AbortError')
-            ) {
-                throw new AssistantBrowserError(504, 'The browser timed out')
-            }
-            throw new AssistantBrowserError(503, 'The browser is unavailable')
-        }
-    }
+        },
+        { resolveStreamTarget }
+    )
+    return command
 }
 
-export type AssistantBrowser = ReturnType<typeof createAssistantBrowser>
+export type AssistantBrowser = AssistantBrowserCommand
 
 export async function prepareBrowserUpload(
     input: Record<string, unknown>,

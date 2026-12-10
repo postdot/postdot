@@ -1072,6 +1072,11 @@ async function startServerWithRuntimeLock(
         })
         if (shutdownRequested()) return
     }
+    // A termination that arrived during synchronous startup queues behind
+    // that work, so its handler has not run yet and the flag above still
+    // reads false. Yield once so the pending handler runs before serving.
+    await new Promise(resolve => setTimeout(resolve, 0))
+    if (shutdownRequested()) return
     app.listen({
         port: config.server.port,
         // The API body guard and dedicated binary routes still enforce smaller limits.

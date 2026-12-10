@@ -1,0 +1,557 @@
+import { describe, expect, test } from 'bun:test'
+import { EventEmitter } from 'node:events'
+import { type AddressInfo } from 'node:net'
+
+import type { PostdotAuth } from '@postdot/auth'
+import {
+    createAccessStore,
+    createAssistantBrowserProfilesStore,
+    createInstallationLabsSettingsStore,
+    createManualStore,
+    createSecretCipher,
+} from '@postdot/db'
+import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import WebSocket from 'ws'
+
+import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
+import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
+import { createBrowserServer } from '../../../../../containers/postdot-browser/server.mjs'
+import { createAssistantBrowser } from './browser'
+import { createAssistantBrowserRoutes } from './browser-routes'
+
+const apiOrigin = 'http://localhost'
+const browserToken = 'stream-api-test-token-32-characters!!'
+const encryptionKey = new Uint8Array(32).fill(31)
+
+class FakeCdp extends EventEmitter {
+    sent: { method: string; params: Record<string, unknown> }[] = []
+    ackedSessionIds: number[] = []
+
+    async send(method: string, params: Record<string, unknown> = {}) {
+        this.sent.push({ method, params })
+        if (method === 'Page.screencastFrameAck') {
+            this.ackedSessionIds.push(Number(params.sessionId))
+        }
+        if (method === 'Page.captureScreenshot') {
+            return { data: Buffer.from('still').toString('base64') }
+        }
+        return {}
+    }
+
+    detach() {}
+
+    emitFrame(cdpSessionId: number, jpegText: string, width = 1280, height = 800) {
+        this.emit('Page.screencastFrame', {
+            data: Buffer.from(jpegText).toString('base64'),
+            sessionId: cdpSessionId,
+            metadata: { deviceWidth: width, deviceHeight: height },
+        })
+    }
+
+    calls(method: string) {
+        return this.sent.filter(call => call.method === method)
+    }
+}
+
+interface StreamTestClient {
+    socket: WebSocket
+    texts: Record<string, unknown>[]
+    frames: { seq: number; bytes: Buffer }[]
+    send: (message: Record<string, unknown>) => void
+    ack: (seq: number) => void
+    close: () => void
+}
+
+async function waitForCondition(check: () => boolean, label: string, timeoutMs = 5_000) {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+        if (check()) return
+        await new Promise(resolve => setTimeout(resolve, 5))
+    }
+    throw new Error(`Timed out waiting for ${label}`)
+}
+
+async function startFixture() {
+    const { database } = await openTestDatabase()
+    const labs = createInstallationLabsSettingsStore(database)
+    await labs.write([{ id: 'assistant-browser', enabled: true }])
+    await database.sql.exec(`
+        insert into "user" (id, name, email, email_verified, created_at, updated_at) values
+            ('owner', 'Owner', 'stream-owner@postdot.local', 0, 1, 1),
+            ('editor', 'Editor', 'stream-editor@postdot.local', 0, 2, 2),
+            ('viewer', 'Viewer', 'stream-viewer@postdot.local', 0, 3, 3),
+            ('outsider', 'Outsider', 'stream-outsider@postdot.local', 0, 4, 4)
+        ;
+    `)
+    const access = createAccessStore(database, { now: () => 1_800_000_000_000 })
+    await access.claimFirstAccount({ userId: 'owner' })
+    const workspace = await access.getDefaultWorkspace()
+    if (!workspace) throw new Error('Missing workspace')
+    for (const [id, at] of [
+        ['editor', 2],
+        ['viewer', 3],
+    ] as const) {
+        await database.sql
+            .statement(
+                `insert into instance_memberships
+                 (id, user_id, role, state, created_at, updated_at)
+                 values (?1, ?2, 'member', 'enabled', ?3, ?3)`
+            )
+            .run(`instance-membership:${id}`, id, at)
+        await database.sql
+            .statement(
+                `insert into member
+                 (id, organization_id, user_id, role, created_at)
+                 values (?1, ?2, ?3, 'member', ?4)`
+            )
+            .run(`workspace-member:${id}`, workspace.organizationId, id, at)
+    }
+    const manualStore = createManualStore(database, { now: () => 1_800_000_000_000 })
+    const created = await manualStore.createProject({
+        name: 'Stream project',
+        subjectId: 'owner',
+        displayName: 'Owner',
+        workspaceId: workspace.id,
+    })
+    await access.ensureProjectOwnerMembership({ projectId: created.project.id, userId: 'owner' })
+    await access.grantProjectUserAccess({
+        projectId: created.project.id,
+        userId: 'editor',
+        role: 'editor',
+    })
+    await access.grantProjectUserAccess({
+        projectId: created.project.id,
+        userId: 'viewer',
+        role: 'viewer',
+    })
+
+    const fakeCdp = new FakeCdp()
+    let currentUrl = 'https://example.com/start'
+    const page = Object.assign(new EventEmitter(), {
+        url: () => currentUrl,
+        isClosed: () => false,
+        goto: async (url: string) => {
+            currentUrl = url
+        },
+        screenshot: async () => Buffer.from('jpg'),
+        mouse: { click: async () => {}, wheel: async () => {} },
+        keyboard: { press: async () => {}, insertText: async () => {} },
+        context: () => ({ newCDPSession: async () => fakeCdp }),
+    })
+    const sidecarControl = createProfileControl()
+    const sidecarProfiles = createProfiles({
+        isProtected: (id: string) => sidecarControl.hasActiveLease(id),
+        openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+            slot,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            getPage: async () => page,
+            close: async () => {},
+        }),
+    })
+    const sidecar = createBrowserServer({
+        secret: browserToken,
+        profiles: sidecarProfiles,
+        control: sidecarControl,
+        stream: { openCdpSession: async () => fakeCdp, ackTimeoutMs: 5_000, settleMs: 60_000 },
+    })
+    await new Promise<void>((resolve, reject) => {
+        sidecar.once('error', reject)
+        sidecar.listen(0, '127.0.0.1', () => {
+            sidecar.off('error', reject)
+            resolve()
+        })
+    })
+    const sidecarPort = (sidecar.address() as AddressInfo).port
+
+    const sessionUsers: Record<string, string> = {
+        owner: 'owner',
+        editor: 'editor',
+        viewer: 'viewer',
+        outsider: 'outsider',
+    }
+    const auth = {
+        api: {
+            getSession: async ({ headers }: { headers: Headers }) => {
+                const cookie = headers.get('cookie') ?? ''
+                for (const [name, userId] of Object.entries(sessionUsers)) {
+                    if (cookie.includes(`session=${name}`)) {
+                        return {
+                            user: { id: userId, name: userId, email: `${userId}@postdot.local` },
+                            session: { id: `session-${userId}`, userId },
+                        }
+                    }
+                }
+                return null
+            },
+        },
+    } as unknown as PostdotAuth
+
+    const browser = createAssistantBrowser({
+        origin: `http://127.0.0.1:${sidecarPort}`,
+        token: browserToken,
+        profiles: createAssistantBrowserProfilesStore(
+            database,
+            createSecretCipher({
+                keyId: 'v1',
+                key: encryptionKey,
+                domain: 'postdot.assistant-browser-profile',
+            })
+        ),
+    })
+    const app = createAssistantBrowserRoutes({
+        auth,
+        browser,
+        enabled: () => true,
+        labsSettings: labs,
+        access,
+        origins: [apiOrigin],
+        requiresTwoFactorSetup: async () => false,
+        initializeAccess: async () => {},
+        streamTimeouts: { attachTimeoutMs: 3_000, viewerAckTimeoutMs: 150 },
+    })
+    const server = app.listen({ port: 0, hostname: '127.0.0.1' })
+    const port = server.server!.port
+    const clients: WebSocket[] = []
+
+    function connectClient(input: {
+        readonly user?: string
+        readonly projectId?: string
+        readonly headers?: Record<string, string>
+    }): Promise<StreamTestClient> {
+        const headers: Record<string, string> = { origin: apiOrigin, ...input.headers }
+        if (input.user) headers.cookie = `session=${input.user}`
+        const socket = new WebSocket(
+            `ws://127.0.0.1:${port}/api/projects/${input.projectId ?? created.project.id}/browser/stream`,
+            { headers }
+        )
+        clients.push(socket)
+        const client: StreamTestClient = {
+            socket,
+            texts: [],
+            frames: [],
+            send: message => socket.send(JSON.stringify(message)),
+            ack: seq => socket.send(JSON.stringify({ type: 'ack', seq })),
+            close: () => socket.close(),
+        }
+        socket.on('message', (data: Buffer, isBinary: boolean) => {
+            if (isBinary) {
+                client.frames.push({ seq: data.readUInt32LE(0), bytes: data.subarray(4) })
+            } else {
+                client.texts.push(JSON.parse(data.toString()) as Record<string, unknown>)
+            }
+        })
+        return new Promise<StreamTestClient>((resolve, reject) => {
+            socket.once('open', () => resolve(client))
+            socket.once('error', reject)
+        })
+    }
+
+    async function connectRefused(input: Parameters<typeof connectClient>[0]): Promise<string> {
+        try {
+            const client = await connectClient(input)
+            client.close()
+            return 'opened'
+        } catch (error) {
+            return error instanceof Error ? error.message : String(error)
+        }
+    }
+
+    return {
+        labs,
+        access,
+        projectId: created.project.id,
+        fakeCdp,
+        connectClient,
+        connectRefused,
+        async close() {
+            for (const client of clients) client.terminate()
+            await Promise.resolve(server.stop(true)).catch(() => {})
+            await new Promise<void>(resolve => sidecar.close(() => resolve()))
+            await sidecarProfiles.stop().catch(() => {})
+            await closeTestDatabase(database)
+        },
+    }
+}
+
+function lastState(client: StreamTestClient) {
+    const states = client.texts.filter(text => text.type === 'state')
+    return states[states.length - 1] as Record<string, unknown> | undefined
+}
+
+describe('assistant browser stream socket', () => {
+    test('refuses a socket without a signed-in session', async () => {
+        const fixture = await startFixture()
+        try {
+            expect(await fixture.connectRefused({})).toContain('401')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('refuses a socket carrying API key credentials', async () => {
+        const fixture = await startFixture()
+        try {
+            expect(
+                await fixture.connectRefused({
+                    user: 'owner',
+                    headers: { authorization: 'Bearer api-key-value' },
+                })
+            ).toContain('401')
+            expect(
+                await fixture.connectRefused({ headers: { 'x-api-key': 'api-key-value' } })
+            ).toContain('401')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('hides the socket from outsiders and viewers', async () => {
+        const fixture = await startFixture()
+        try {
+            expect(await fixture.connectRefused({ user: 'outsider' })).toContain('404')
+            expect(await fixture.connectRefused({ user: 'viewer' })).toContain('404')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('refuses the socket while the Labs switch is off', async () => {
+        const fixture = await startFixture()
+        try {
+            await fixture.labs.write([{ id: 'assistant-browser', enabled: false }])
+            expect(await fixture.connectRefused({ user: 'owner' })).toContain('403')
+        } finally {
+            await fixture.close()
+        }
+    })
+    test('delivers frames with per-viewer credit and acks the sidecar at once', async () => {
+        const fixture = await startFixture()
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(
+                () => lastState(editor)?.type === 'state',
+                'initial stream state'
+            )
+            expect(lastState(editor)).toMatchObject({
+                capture: { width: 1280, height: 800 },
+                control: { state: 'assistant', epoch: 0 },
+            })
+
+            fixture.fakeCdp.emitFrame(1, 'frame-one')
+            await waitForCondition(() => editor.frames.length === 1, 'first frame')
+            expect(editor.frames[0]?.bytes.toString()).toBe('frame-one')
+            await waitForCondition(
+                () => fixture.fakeCdp.ackedSessionIds.includes(1),
+                'sidecar ack without waiting for the viewer'
+            )
+            editor.ack(1)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('one slow viewer drops frames without stalling the others', async () => {
+        const fixture = await startFixture()
+        try {
+            const fastA = await fixture.connectClient({ user: 'editor' })
+            const slow = await fixture.connectClient({ user: 'editor' })
+            const fastB = await fixture.connectClient({ user: 'editor' })
+            for (const client of [fastA, slow, fastB]) {
+                await waitForCondition(() => lastState(client)?.type === 'state', 'state')
+            }
+
+            fixture.fakeCdp.emitFrame(1, 'frame-1')
+            for (const client of [fastA, slow, fastB]) {
+                await waitForCondition(() => client.frames.length === 1, 'frame 1 everywhere')
+            }
+            fastA.ack(1)
+            fastB.ack(1)
+            // The slow viewer never acks seq 1.
+
+            fixture.fakeCdp.emitFrame(2, 'frame-2')
+            await waitForCondition(() => fastA.frames.length === 2, 'fast A frame 2')
+            await waitForCondition(() => fastB.frames.length === 2, 'fast B frame 2')
+            expect(slow.frames).toHaveLength(1)
+            await waitForCondition(
+                () => fixture.fakeCdp.ackedSessionIds.includes(2),
+                'sidecar ack while the slow viewer lags'
+            )
+            fastA.ack(2)
+            fastB.ack(2)
+
+            fixture.fakeCdp.emitFrame(3, 'frame-3')
+            await waitForCondition(() => fastA.frames.length === 3, 'fast A frame 3')
+            await waitForCondition(() => fastB.frames.length === 3, 'fast B frame 3')
+            expect(fastA.frames.map(frame => frame.bytes.toString())).toEqual([
+                'frame-1',
+                'frame-2',
+                'frame-3',
+            ])
+
+            // Ack loss recovery: the slow viewer resynchronizes on the
+            // newest frame without ever acknowledging it.
+            await waitForCondition(
+                () => slow.frames.some(frame => frame.seq === 3),
+                'slow viewer resync'
+            )
+            slow.ack(3)
+            fastA.ack(3)
+            fastB.ack(3)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('only the lease holder controls, and release hands control back', async () => {
+        const fixture = await startFixture()
+        try {
+            const holder = await fixture.connectClient({ user: 'editor' })
+            const watcher = await fixture.connectClient({ user: 'editor' })
+            for (const client of [holder, watcher]) {
+                await waitForCondition(() => lastState(client)?.type === 'state', 'state')
+            }
+
+            holder.send({ type: 'take' })
+            await waitForCondition(
+                () =>
+                    holder.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'holder lease'
+            )
+
+            watcher.send({ type: 'take' })
+            await waitForCondition(
+                () => watcher.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER'),
+                'second take refused'
+            )
+            expect(holder.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER')).toBe(false)
+
+            watcher.send({ type: 'pointer', event: 'mousePressed', x: 4, y: 5, button: 'left' })
+            await waitForCondition(
+                () => watcher.texts.filter(text => text.code === 'LEASE_HELD_BY_OTHER').length >= 2,
+                'watcher input refused'
+            )
+            expect(fixture.fakeCdp.calls('Input.dispatchMouseEvent')).toHaveLength(0)
+
+            holder.send({ type: 'pointer', event: 'mousePressed', x: 4, y: 5, button: 'left' })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Input.dispatchMouseEvent').length === 1,
+                'holder input forwarded'
+            )
+
+            holder.send({ type: 'release' })
+            await waitForCondition(
+                () =>
+                    (lastState(watcher)?.control as { state?: string } | undefined)?.state ===
+                    'assistant',
+                'release broadcast'
+            )
+
+            watcher.send({ type: 'take' })
+            await waitForCondition(
+                () =>
+                    watcher.texts.filter(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ).length >= 1,
+                'watcher take after release'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('resize broadcasts the new capture size and bumps the epoch for every viewer', async () => {
+        const fixture = await startFixture()
+        try {
+            const first = await fixture.connectClient({ user: 'editor' })
+            const second = await fixture.connectClient({ user: 'editor' })
+            for (const client of [first, second]) {
+                await waitForCondition(() => lastState(client)?.type === 'state', 'state')
+            }
+
+            first.send({ type: 'resize', width: 420, height: 320, dpr: 1 })
+            for (const client of [first, second]) {
+                await waitForCondition(
+                    () =>
+                        (lastState(client)?.capture as { width?: number } | undefined)?.width ===
+                        420,
+                    'resized state'
+                )
+                expect(lastState(client)).toMatchObject({
+                    viewport: { width: 1280, height: 800 },
+                    capture: { width: 420, height: 320 },
+                    control: { epoch: 1 },
+                })
+            }
+            const starts = fixture.fakeCdp.calls('Page.startScreencast')
+            expect(starts[starts.length - 1]?.params).toMatchObject({
+                maxWidth: 420,
+                maxHeight: 320,
+            })
+
+            fixture.fakeCdp.emitFrame(9, 'small-frame', 420, 320)
+            await waitForCondition(() => first.frames.length === 1, 'small frame')
+            const meta = first.texts.find(text => text.type === 'frame' && text.seq === 1) as
+                | { width?: number; height?: number }
+                | undefined
+            expect(meta).toMatchObject({ width: 420, height: 320 })
+            first.ack(1)
+            second.ack(1)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('closing the controller socket releases the lease', async () => {
+        const fixture = await startFixture()
+        try {
+            const holder = await fixture.connectClient({ user: 'editor' })
+            const watcher = await fixture.connectClient({ user: 'editor' })
+            for (const client of [holder, watcher]) {
+                await waitForCondition(() => lastState(client)?.type === 'state', 'state')
+            }
+            holder.send({ type: 'take' })
+            await waitForCondition(
+                () =>
+                    holder.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'holder lease'
+            )
+            holder.close()
+            watcher.send({ type: 'take' })
+            await waitForCondition(
+                () =>
+                    watcher.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'take after controller disconnect'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('refuses a fifth viewer on one session', async () => {
+        const fixture = await startFixture()
+        try {
+            const viewers: StreamTestClient[] = []
+            for (let index = 0; index < 4; index++) {
+                viewers.push(await fixture.connectClient({ user: 'editor' }))
+            }
+            for (const client of viewers) {
+                await waitForCondition(() => lastState(client)?.type === 'state', 'state')
+            }
+            const fifth = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(
+                () => fifth.texts.some(text => text.code === 'VIEWERS_FULL'),
+                'fifth viewer refused'
+            )
+            fifth.close()
+        } finally {
+            await fixture.close()
+        }
+    })
+})
