@@ -92,6 +92,7 @@ export function PublicationCalendar({
     filterSummary,
     channels = [],
     duePublicationIds,
+    hideEmptyState = false,
     loading,
     locale,
     calendarDate,
@@ -112,6 +113,12 @@ export function PublicationCalendar({
     /** This project's channels, to show each publication's channel mark and name. */
     readonly channels?: readonly ChannelIdentity[]
     readonly duePublicationIds: ReadonlySet<string>
+    /**
+     * The page already says the project has no publications. The agenda keeps its
+     * controls and drops its own empty illustration, so one message stands; the
+     * month, week and day grids stay, because the grid is the surface itself.
+     */
+    readonly hideEmptyState?: boolean
     readonly loading: boolean
     readonly locale: string
     readonly calendarDate: Date
@@ -552,6 +559,7 @@ export function PublicationCalendar({
                 <CalendarBody
                     actions={entryActions}
                     channelsById={channelsById}
+                    hideEmptyState={hideEmptyState}
                     locale={locale}
                     onEventClick={openPublicationPreview}
                     onToggleSelection={togglePublicationSelection}
@@ -724,6 +732,7 @@ interface EntryActions {
 function CalendarBody({
     actions,
     channelsById,
+    hideEmptyState,
     locale,
     onEventClick,
     onToggleSelection,
@@ -734,6 +743,7 @@ function CalendarBody({
 }: {
     readonly actions: EntryActions
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly hideEmptyState: boolean
     readonly locale: string
     readonly onEventClick: (publicationId: string) => void
     readonly onToggleSelection: (publicationIds: readonly string[]) => void
@@ -750,6 +760,7 @@ function CalendarBody({
                 <PublicationCalendarAgenda
                     actions={actions}
                     channelsById={channelsById}
+                    hideEmptyState={hideEmptyState}
                     locale={locale}
                     onEventClick={onEventClick}
                     onToggleSelection={onToggleSelection}
@@ -807,6 +818,7 @@ function useNarrowCalendar(shell: RefObject<HTMLDivElement | null>) {
 function PublicationCalendarAgenda({
     actions,
     channelsById,
+    hideEmptyState,
     locale,
     onEventClick,
     onToggleSelection,
@@ -816,6 +828,7 @@ function PublicationCalendarAgenda({
 }: {
     readonly actions: EntryActions
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly hideEmptyState: boolean
     readonly locale: string
     readonly onEventClick: (publicationId: string) => void
     readonly onToggleSelection: (publicationIds: readonly string[]) => void
@@ -848,6 +861,8 @@ function PublicationCalendarAgenda({
     }, [occurrences, timeZone])
 
     if (groups.length === 0) {
+        // The page's own guidance row already says the project has no publications.
+        if (hideEmptyState) return null
         return (
             <EmptyState
                 className="py-16"
