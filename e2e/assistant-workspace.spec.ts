@@ -2960,6 +2960,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const channelPill = region(page).getByRole('button', { name: scopeToggle(channel.name) })
     await expect(channelPill).toBeVisible()
     await expect(region(page).getByText(en.shared_visible_channel)).toBeHidden()
+    await region(page).getByRole('textbox', { name: en.shared_message }).fill('one\ntwo\nthree')
     await channelPill.click()
     const deepLinkScope = scopeDialog()
     await expect(
@@ -2969,6 +2970,12 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await expect(
         deepLinkScope.getByRole('searchbox', { name: en.shared_search_channels })
     ).toBeVisible()
+    // The popover clears even a three-row composer because its offset is measured.
+    const dialogBox = await deepLinkScope.boundingBox()
+    const composerBox = await region(page)
+        .getByRole('textbox', { name: en.shared_message })
+        .boundingBox()
+    expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(composerBox!.y + 2)
     // One tab stop per radio group; arrows move selection and focus; Escape returns focus.
     const tabStops = await deepLinkScope.evaluate(
         element =>
@@ -3029,6 +3036,9 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(
         region(page).getByRole('button', { name: scopeToggle(channel.name) })
+    ).toBeVisible()
+    await expect(
+        page.getByText(`${channel.name} · Field Notes Editorial`, { exact: true })
     ).toBeVisible()
 
     await participant.goto(base + '/overview')
