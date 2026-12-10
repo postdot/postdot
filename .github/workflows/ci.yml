@@ -132,7 +132,7 @@ jobs:
               with:
                   fetch-depth: 0
             - uses: ./.github/actions/ci-bun
-            - uses: actions/cache@v6
+            - uses: actions/cache@v6.1.0
               with:
                   path: .turbo/cache
                   key: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
@@ -169,7 +169,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7.0.1
             - uses: ./.github/actions/ci-bun
-            - uses: actions/cache@v6
+            - uses: actions/cache@v6.1.0
               with:
                   path: .turbo/cache
                   key: turbo-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
@@ -190,7 +190,7 @@ jobs:
             - name: Archive the production web build
               if: needs.scope.outputs.product == 'true'
               run: tar -czf "$RUNNER_TEMP/web-dist.tgz" -C apps/web dist
-            - uses: actions/upload-artifact@v7
+            - uses: actions/upload-artifact@v7.0.2
               if: needs.scope.outputs.product == 'true'
               with:
                   name: web-dist
@@ -235,7 +235,7 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
-            - uses: actions/download-artifact@v8
+            - uses: actions/download-artifact@v8.0.2
               with:
                   name: web-dist
                   path: ${{ runner.temp }}
@@ -243,7 +243,7 @@ jobs:
               run: tar -xzf "$RUNNER_TEMP/web-dist.tgz" -C apps/web
 
             - id: playwright-cache
-              uses: actions/cache@v6
+              uses: actions/cache@v6.1.0
               with:
                   path: ~/.cache/ms-playwright
                   key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
@@ -265,7 +265,7 @@ jobs:
 
             - name: Preserve failed browser evidence
               if: failure()
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: browser-failures-${{ matrix.shard }}
                   path: test-results/
@@ -283,7 +283,7 @@ jobs:
             - uses: ./.github/actions/ci-bun
 
             - id: playwright-cache
-              uses: actions/cache@v6
+              uses: actions/cache@v6.1.0
               with:
                   path: ~/.cache/ms-playwright
                   key: playwright-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
@@ -299,7 +299,7 @@ jobs:
 
             - name: Preserve failed browser evidence
               if: failure()
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: browser-failures-editor-lab
                   path: test-results/
