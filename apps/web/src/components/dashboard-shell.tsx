@@ -159,9 +159,12 @@ export function DashboardShell({
                   : 'order-2'
               : ''
     const browserConversationId =
-        !sharedActive && !workspace.newConversation && (workspace.assistant || paneBeside)
-            ? workspace.conversationId
-            : undefined
+        workspace.browserOpenReason === 'route' &&
+        workspace.routeBrowserConversationId !== undefined
+            ? (workspace.routeBrowserConversationId ?? undefined)
+            : !sharedActive && !workspace.newConversation && (workspace.assistant || paneBeside)
+              ? workspace.conversationId
+              : undefined
     useLayoutEffect(() => {
         const position = workspace.restoreScroll.current
         if (!showPage) {

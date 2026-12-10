@@ -27,6 +27,7 @@ function BrowserRoutePage() {
         if (conversation && conversation !== workspace.conversationId) {
             workspace.selectConversation(conversation)
         }
+        workspace.setRouteBrowserConversationId(conversation ?? null)
         workspace.openBrowser('route')
         // eslint-disable-next-line react-hooks/exhaustive-deps -- address entry applies once
     }, [browserLabsEnabled])

@@ -135,6 +135,12 @@ function useWorkspace(userId: string) {
     const [browserOpenReason, setBrowserOpenReason] = useState<'person' | 'auto' | 'route'>(
         'person'
     )
+    // Scope applied by the project browser route: a conversation id from
+    // its ?conversation= address, or null for the project tab set.
+    // Undefined until a route visit applies one.
+    const [routeBrowserConversationId, setRouteBrowserConversationId] = useState<
+        string | null | undefined
+    >(undefined)
     const [browserPreferences, setBrowserPreferences] = useState(() =>
         readBrowserPanelPreferences(userId)
     )
@@ -636,6 +642,8 @@ function useWorkspace(userId: string) {
         },
         browserOpen,
         browserOpenReason,
+        routeBrowserConversationId,
+        setRouteBrowserConversationId,
         browserPreferences,
         browserSurface,
         setBrowserSurface,
