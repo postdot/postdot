@@ -6,6 +6,7 @@ import { Elysia } from 'elysia'
 import {
     createUserApiKeyAuthenticator,
     type ApiKeyFirstUse,
+    type AuthenticatedUserApiKey,
 } from '../access/user-api-key-authentication'
 import {
     apiKeyHasCapability,
@@ -31,6 +32,11 @@ export interface McpRoutesOptions {
     readonly usage?: ApiKeyUsageStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onFirstUse?: (use: ApiKeyFirstUse) => void
+    /** Verifies a Bearer token as an API key or a connected agent (SPEC-023). */
+    readonly authenticateToken?: (
+        token: string,
+        context?: { readonly userAgent?: string | null; readonly recordUsage?: boolean }
+    ) => Promise<AuthenticatedUserApiKey | null>
 }
 
 /** The protocol endpoint is documented in the MCP guide, not as an API operation. */
@@ -46,10 +52,12 @@ function bearerToken(request: Request): string | null {
 
 /** Stateless Streamable HTTP MCP endpoint (ADR-096). Disabled deployments simply do not mount it. */
 export function createMcpRoutes(options: McpRoutesOptions) {
-    const authenticate = createUserApiKeyAuthenticator(options.auth, {
-        usage: options.usage,
-        onFirstUse: options.onFirstUse,
-    })
+    const authenticate =
+        options.authenticateToken ??
+        createUserApiKeyAuthenticator(options.auth, {
+            usage: options.usage,
+            onFirstUse: options.onFirstUse,
+        })
     let tools: Promise<readonly McpTool[]> | undefined
     const loadTools = (origin: string) =>
         (tools ??= (async () => {
@@ -76,10 +84,16 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                           // the use there, once, with the forwarded client name.
                           recordUsage: false,
                       })
-            if (token === null || key === null)
-                return problem(401, 'A valid Postdot API key is required', {
-                    'www-authenticate': 'Bearer realm="Postdot MCP"',
-                })
+            if (token === null || key === null) {
+                const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource/mcp`
+                return problem(
+                    401,
+                    'A valid Postdot API key or connected-agent token is required',
+                    {
+                        'www-authenticate': `Bearer resource_metadata="${resourceMetadata}"`,
+                    }
+                )
+            }
             const body = await request.text()
             if (body.length === 0) return problem(400, 'Request body required')
             let payload: unknown

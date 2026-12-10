@@ -446,6 +446,18 @@ export {
     type AssistantMemoryStore,
 } from './assistant-memory-store'
 export {
+    createOAuthStore,
+    type OAuthAccessTokenContext,
+    type OAuthAuthorizationRequestRecord,
+    type OAuthClientRecord,
+    type OAuthCodeRecord,
+    type OAuthDeviceRequestRecord,
+    type OAuthGrantRecord,
+    type OAuthRefreshRotation,
+    type OAuthStore,
+    type OAuthTokenRecord,
+} from './oauth-store'
+export {
     apiKeyUsageWriteWindowMs,
     createAgentOnboardingStore,
     createApiKeyUsageStore,

@@ -2,6 +2,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createOAuthStore,
     createAssistantConversationStore,
     createAssistantDueStore,
     createOnboardingChecklistStore,
@@ -13,6 +14,7 @@ import type {
     AgentOnboardingStore,
     AnalyticsStore,
     ApiKeyUsageStore,
+    OAuthStore,
     AssistantSearchStore,
     AccessStore,
     EventJournalStore,
@@ -56,10 +58,7 @@ import { registerAgentOnboardingRoutes } from '../access/agent-onboarding-routes
 import { registerUserApiKeyRoutes } from '../access/api-key-routes'
 import { registerAccessRoutes } from '../access/routes'
 import { registerSecuritySettingsRoutes } from '../access/security-settings-routes'
-import {
-    createUserApiKeyAuthenticator,
-    type ApiKeyFirstUse,
-} from '../access/user-api-key-authentication'
+import type { ApiKeyFirstUse } from '../access/user-api-key-authentication'
 import { registerWorkspaceRoutes } from '../access/workspace-routes'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import type { BrowserReadiness } from '../assistant/browser-readiness'
@@ -83,6 +82,8 @@ import { registerIdentityImageRoutes } from '../identity-images/routes'
 import { registerLabsRoutes } from '../labs'
 import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
+import { createAgentTokenAuthenticator } from '../oauth/authentication'
+import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
@@ -250,6 +251,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly agentOnboarding?: AgentOnboardingStore
     /** Aggregates the all-projects home summaries; created from the database when absent. */
     readonly projectOverviews?: ProjectOverviewStore
+    /** OAuth 2.1 agent grants (SPEC-023); created from the database when absent. */
+    readonly oauth?: OAuthStore
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -320,7 +323,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
             (await options.resourceLifecycle.canReadReceipt('project', projectId, userId)),
-        authenticateBetterAuthProjectApiKey: createUserApiKeyAuthenticator(options.auth, {
+        authenticateBetterAuthProjectApiKey: createAgentTokenAuthenticator({
+            auth: options.auth,
+            oauth: options.oauth ?? createOAuthStore(options.database),
             usage: options.apiKeyUsage,
             now: options.now,
             onFirstUse: options.onApiKeyFirstUse,
@@ -481,8 +486,13 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.agentOnboarding ?? createAgentOnboardingStore(options.database),
         options.now
     )
+    const oauthConsentRoutes = registerOAuthConsentRoutes(agentOnboardingRoutes, {
+        store: options.oauth ?? createOAuthStore(options.database),
+        access: options.access,
+        now: options.now,
+    })
     const workspaceRoutes = registerWorkspaceRoutes(
-        agentOnboardingRoutes,
+        oauthConsentRoutes,
         options.auth,
         options.access,
         options.resourceLifecycle,

@@ -5,7 +5,7 @@ import { staticPlugin } from '@elysia/static'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import type { InstallationErrorReportingStore } from '@postdot/db'
 
-const serverPathPrefixes = ['/api', '/oauth', '/openapi', '/health', '/ready']
+const serverPathPrefixes = ['/api', '/oauth', '/openapi', '/health', '/ready', '/.well-known']
 
 export async function createWebAssets(
     directory: string,

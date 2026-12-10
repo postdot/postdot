@@ -47,12 +47,14 @@ import {
     createAccessStore,
     createAgentOnboardingStore,
     createApiKeyUsageStore,
+    createOAuthStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
     type ApiKeyUsageStore,
+    type OAuthStore,
     type OnboardingChecklistStore,
     type ProjectOverviewStore,
     type DatabaseHandle,
@@ -165,11 +167,13 @@ import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
+import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
+import { createOAuthRoutes } from './modules/oauth/routes'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
-import type { BrowserSessionQueue } from './modules/projects/browser-queue'
+import type { BrowserSessionQueue } from './modules/projects/browser-queue
 import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
@@ -366,6 +370,8 @@ export interface PostdotAppOptions {
     readonly agentOnboarding?: AgentOnboardingStore
     /** Aggregates the all-projects home summaries; created from the database when absent. */
     readonly projectOverviews?: ProjectOverviewStore
+    /** OAuth 2.1 agent grants; created from the database when absent. */
+    readonly oauth?: OAuthStore
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -455,6 +461,7 @@ function createDomainApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    oauth,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
@@ -497,6 +504,7 @@ function createDomainApp({
         })
     const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
+    const resolvedOAuth = oauth ?? createOAuthStore(database)
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
     const resolvedOnboardingChecklist =
@@ -874,6 +882,7 @@ function createDomainApp({
                 projectChanges,
                 userChanges,
                 apiKeyUsage: resolvedApiKeyUsage,
+                oauth: resolvedOAuth,
                 agentOnboarding: resolvedAgentOnboarding,
                 projectOverviews: resolvedProjectOverviews,
                 onboardingChecklist: resolvedOnboardingChecklist,
@@ -969,6 +978,7 @@ export function createApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    oauth,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
@@ -976,6 +986,7 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    const resolvedOAuth = oauth ?? createOAuthStore(database)
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const resolvedLabsSettings =
@@ -1274,6 +1285,7 @@ export function createApp({
         userChanges,
         apiKeyUsage,
         agentOnboarding,
+        oauth: resolvedOAuth,
         projectOverviews,
         onboardingChecklist,
         onApiKeyFirstUse,
@@ -1288,6 +1300,13 @@ export function createApp({
     }
     return app
         .use(
+            createOAuthRoutes({
+                store: resolvedOAuth,
+                now: manualStoreOptions?.now,
+                ...(accountOrigins?.[0] === undefined ? {} : { webOrigin: accountOrigins[0] }),
+            })
+        )
+        .use(
             createMcpRoutes({
                 auth,
                 enabled: mcp?.enabled ?? true,
@@ -1296,6 +1315,13 @@ export function createApp({
                 allowedOrigins: accountOrigins ?? [],
                 usage: apiKeyUsage ?? createApiKeyUsageStore(database),
                 onFirstUse: onApiKeyFirstUse,
+                authenticateToken: createAgentTokenAuthenticator({
+                    auth,
+                    oauth: resolvedOAuth,
+                    usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+                    now: manualStoreOptions?.now,
+                    onFirstUse: onApiKeyFirstUse,
+                }),
             })
         )
         .use(
