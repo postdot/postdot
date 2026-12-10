@@ -404,7 +404,6 @@ export function ProjectMembersSection({
                 ) : members.length === 0 ? (
                     <EmptyState
                         icon={<UsersGroupTwoRoundedIcon aria-hidden="true" />}
-                        layout="compact"
                         title={m.access_project_effective_empty()}
                     />
                 ) : (

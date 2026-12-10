@@ -110,6 +110,14 @@ export type UserApiKey = NonNullable<
 >['keys'][number]
 export type UserApiKeyCapability = Extract<UserApiKey['actionAccess'], string[]>[number]
 
+export type ProjectOverview = NonNullable<
+    Awaited<ReturnType<PostdotClient['api']['project-overviews']['get']>>['data']
+>['projects'][number]
+export type OnboardingChecklist = NonNullable<
+    Awaited<ReturnType<PostdotClient['api']['onboarding-checklist']['get']>>['data']
+>
+export type OnboardingChecklistSteps = OnboardingChecklist['steps']
+
 type AccessRoute = PostdotClient['api']['access']
 
 export type InstanceSetupStatus = NonNullable<

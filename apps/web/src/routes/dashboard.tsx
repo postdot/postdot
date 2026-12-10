@@ -11,7 +11,7 @@ import {
     useMatches,
     useNavigate,
 } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import { AgentConnectProvider } from '@/components/agent-connect'
 import { AppToaster } from '@/components/app-toaster'
@@ -42,6 +42,17 @@ import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
 import * as m from '@/paraglide/messages.js'
+
+// Loaded only when the multi-project landing or the first-run guide renders,
+// so the authenticated shell stays lean for single-project users.
+const AllProjectsHome = lazy(() =>
+    import('@/components/all-projects-home').then(module => ({ default: module.AllProjectsHome }))
+)
+const FirstRunChecklist = lazy(() =>
+    import('@/components/first-run-checklist').then(module => ({
+        default: module.FirstRunChecklist,
+    }))
+)
 
 export interface DashboardSearch {
     projectId?: string
@@ -148,8 +159,17 @@ export const Route = createFileRoute('/dashboard')({
         const firstProject =
             projects.find(project => project.id === scope.projectId) ??
             projects.find(project => project.workspaceId === scope.workspaceId)
+        const workspaceProjectCount =
+            scope.workspaceId === null
+                ? projects.length
+                : projects.filter(project => project.workspaceId === scope.workspaceId).length
         if (
             isDashboardIndex &&
+            // With 2+ projects in the workspace, a bare /dashboard is the
+            // all-projects home instead of an arbitrary first project calendar.
+            // An explicit projectId still wins, and one click (a row, or the
+            // project switcher) reaches any project Overview.
+            (workspaceProjectCount < 2 || deps.projectId !== undefined) &&
             deps.projectId !== 'none' &&
             !(
                 deps.projectId === undefined &&
@@ -165,12 +185,22 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
+        // The explicit no-project context keeps the project picker; only the
+        // bare landing becomes the all-projects home.
+        const projectSelectionMode: 'picker' | 'home' =
+            deps.projectId === 'none' ||
+            (deps.projectId === undefined &&
+                remembered?.workspaceId === scope.workspaceId &&
+                remembered?.projectId === null)
+                ? 'picker'
+                : 'home'
         return {
             canCreateWorkspace,
             categories,
             enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
             errorReportingDsn: instanceAccess.errorReportingDsn,
             isInstanceAdmin: instanceAccess.isAdmin,
+            projectSelectionMode,
             session,
             projects,
             workspaces,
@@ -238,11 +268,19 @@ function DashboardSession() {
     }, [reportingDsn])
 
     useEffect(() => {
+        // The all-projects landing is not a picker choice: remembering its
+        // null project would turn the next bare landing into the picker.
+        if (initialData.projectSelectionMode === 'home' && scope.projectId === null) return
         rememberDashboardScope(initialData.session.user.id, {
             workspaceId: scope.workspaceId,
             projectId: scope.projectId,
         })
-    }, [initialData.session.user.id, scope.workspaceId, scope.projectId])
+    }, [
+        initialData.projectSelectionMode,
+        initialData.session.user.id,
+        scope.workspaceId,
+        scope.projectId,
+    ])
 
     useEffect(() => {
         setProjects(initialData.projects)
@@ -428,7 +466,7 @@ function DashboardSession() {
                         projects.length === 0 ? (
                             <EmptyProjectShell global={value} />
                         ) : (
-                            <ProjectSelectionShell />
+                            <ProjectSelectionShell mode={initialData.projectSelectionMode} />
                         )
                     ) : (
                         <Outlet />
@@ -555,6 +593,9 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                             }
                             title={m.nav_projects()}
                         />
+                        <Suspense fallback={null}>
+                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
+                        </Suspense>
                         <PageColumn variant="management">
                             <EmptyState
                                 description={m.overview_create_first_project_description()}
@@ -723,7 +764,7 @@ function ProjectDirectoryList({
     )
 }
 
-function ProjectSelectionShell() {
+function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
@@ -731,6 +772,7 @@ function ProjectSelectionShell() {
         global.selectedWorkspaceId === null
             ? global.projects
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
+    const allProjectsHome = mode === 'home' && projects.length >= 2
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -761,10 +803,23 @@ function ProjectSelectionShell() {
                                     {m.nav_create_project()}
                                 </Button>
                             }
-                            description={m.dashboard_select_project_description()}
-                            title={m.nav_projects()}
+                            description={
+                                allProjectsHome
+                                    ? undefined
+                                    : m.dashboard_select_project_description()
+                            }
+                            title={allProjectsHome ? m.nav_all_projects() : m.nav_projects()}
                         />
-                        <ProjectDirectoryList projects={projects} />
+                        <Suspense fallback={null}>
+                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
+                        </Suspense>
+                        {allProjectsHome ? (
+                            <Suspense fallback={null}>
+                                <AllProjectsHome projects={projects} />
+                            </Suspense>
+                        ) : (
+                            <ProjectDirectoryList projects={projects} />
+                        )}
                         <ProjectCreationDialog
                             finalFocusRef={createProjectTriggerRef}
                             id="project-selection-new-project"

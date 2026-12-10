@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { AddIcon } from '@solar-icons/react/linear/add'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import {
     useInfiniteQuery,
@@ -869,6 +870,19 @@ export function PublicationPerformancePage({
                                         {publicationsQuery.isFetchingNextPage
                                             ? m.common_loading()
                                             : m.performance_load_more()}
+                                    </Button>
+                                ) : canRefresh ? (
+                                    <Button
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ date: undefined }}
+                                                to="/dashboard/projects/$projectId/publications/new"
+                                            />
+                                        }>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.overview_new_publication()}
                                     </Button>
                                 ) : undefined
                             }

@@ -1,6 +1,5 @@
 import type { ResourceLifecycleStore } from '@postdot/db'
 import type { AccessStore } from '@postdot/db'
-import { filterSequential } from '@postdot/db'
 import { Type } from 'typebox'
 
 import {
@@ -13,6 +12,7 @@ import {
 } from './models'
 import type { AuthenticatedElysia } from './types'
 import type { ManualStore } from './types'
+import { listVisibleProjects } from './visible-projects'
 
 export function registerProjectRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -38,43 +38,14 @@ export function registerProjectRoutes<const Routes extends Record<string, unknow
                 },
             },
             async ({ apiKeyProjectIds, user, query }) => {
-                const isAllowedByApiKeyScope = (projectId: string) =>
-                    apiKeyProjectIds === undefined ||
-                    apiKeyProjectIds === null ||
-                    apiKeyProjectIds.includes(projectId)
-                const actorProjects = (await manualStore.listProjects(user.id)).filter(project =>
-                    isAllowedByApiKeyScope(project.id)
-                )
-
-                const projectsById = new Map(actorProjects.map(project => [project.id, project]))
-                for (const workspace of await access.listWorkspacesForUser(user.id)) {
-                    if (workspace.role !== 'owner' && workspace.role !== 'admin') continue
-                    for (const project of await manualStore.listProjectsForWorkspace(
-                        workspace.id
-                    )) {
-                        if (isAllowedByApiKeyScope(project.id)) {
-                            projectsById.set(project.id, project)
-                        }
-                    }
-                }
-
-                const visibleProjects = await filterSequential(
-                    [...projectsById.values()],
-                    async project => {
-                        if (
-                            !query.includeArchived &&
-                            (await lifecycle.projectState(project.id)) !== 'active'
-                        )
-                            return false
-                        const workspaceId = await access.getProjectWorkspaceId(project.id)
-                        return (
-                            workspaceId !== null &&
-                            ((await access.canAccessProject(project.id, user.id)) ||
-                                (workspaceId !== null &&
-                                    (await access.canManageWorkspace(workspaceId, user.id))))
-                        )
-                    }
-                )
+                const visibleProjects = await listVisibleProjects({
+                    access,
+                    apiKeyProjectIds,
+                    includeArchived: query.includeArchived ?? false,
+                    lifecycle,
+                    manualStore,
+                    userId: user.id,
+                })
                 const upcomingScheduledCounts =
                     await manualStore.countUpcomingScheduledPublications(
                         visibleProjects.map(project => project.id)

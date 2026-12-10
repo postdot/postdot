@@ -43,10 +43,14 @@ import {
     createAccessStore,
     createAgentOnboardingStore,
     createApiKeyUsageStore,
+    createOnboardingChecklistStore,
+    createProjectOverviewStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
     type ApiKeyUsageStore,
+    type OnboardingChecklistStore,
+    type ProjectOverviewStore,
     type DatabaseHandle,
     type IdentityImageStore,
     type InstallationErrorReportingStore,
@@ -322,6 +326,10 @@ export interface PostdotAppOptions {
     readonly apiKeyUsage?: ApiKeyUsageStore
     /** Persists the agent onboarding pill dismissal per user. */
     readonly agentOnboarding?: AgentOnboardingStore
+    /** Aggregates the all-projects home summaries; created from the database when absent. */
+    readonly projectOverviews?: ProjectOverviewStore
+    /** Persists the first-run checklist dismissal and derives its steps. */
+    readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
 }
@@ -398,6 +406,8 @@ function createDomainApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    projectOverviews,
+    onboardingChecklist,
     onApiKeyFirstUse,
     discordFetcher,
     telegramFetcher,
@@ -429,6 +439,9 @@ function createDomainApp({
     const accessStore = access ?? createAccessStore(database)
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
+    const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
+    const resolvedOnboardingChecklist =
+        onboardingChecklist ?? createOnboardingChecklistStore(database)
     const securitySettingsStore =
         securitySettings ??
         createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
@@ -774,6 +787,8 @@ function createDomainApp({
                 userChanges,
                 apiKeyUsage: resolvedApiKeyUsage,
                 agentOnboarding: resolvedAgentOnboarding,
+                projectOverviews: resolvedProjectOverviews,
+                onboardingChecklist: resolvedOnboardingChecklist,
                 onApiKeyFirstUse,
             })
         )
@@ -857,6 +872,8 @@ export function createApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    projectOverviews,
+    onboardingChecklist,
     onApiKeyFirstUse,
     discordFetcher,
     telegramFetcher,
@@ -1100,6 +1117,8 @@ export function createApp({
         userChanges,
         apiKeyUsage,
         agentOnboarding,
+        projectOverviews,
+        onboardingChecklist,
         onApiKeyFirstUse,
         discordFetcher,
         telegramFetcher,

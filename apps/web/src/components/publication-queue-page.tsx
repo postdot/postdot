@@ -709,7 +709,26 @@ export function PublicationQueuePage({
                                     variant="ghost">
                                     {m.filter_clear_all()}
                                 </Button>
-                            ) : filter === 'all' ? null : (
+                            ) : filter === 'all' ? (
+                                // The header already offers Add channel while no channel
+                                // exists; this action fills only the desktop gap where
+                                // the header New post button stays hidden.
+                                !canEditProject || needsFirstChannel ? null : (
+                                    <Button
+                                        className="max-md:hidden"
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ date: undefined }}
+                                                to="/dashboard/projects/$projectId/publications/new"
+                                            />
+                                        }>
+                                        <AddIcon aria-hidden="true" />
+                                        {m.overview_new_publication()}
+                                    </Button>
+                                )
+                            ) : (
                                 <Button
                                     onClick={() => {
                                         setFilter('all')

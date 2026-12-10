@@ -336,7 +336,16 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     await page.unroute('**/api/settings/provider-applications')
 
     await page.goto('/dashboard')
-    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    // A bare dashboard either redirects to the only project or lands on the
+    // all-projects home, whose row opens the same Overview.
+    await expect(
+        page
+            .getByRole('heading', { name: 'Overview', level: 1 })
+            .or(page.getByRole('heading', { name: 'All projects', exact: true }))
+    ).toBeVisible()
+    if (!page.url().includes('/overview')) {
+        await page.getByRole('link', { name: new RegExp(projectName) }).click()
+    }
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
     await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible()
     await expect(page.locator('[data-empty-state="network"]')).toBeVisible()

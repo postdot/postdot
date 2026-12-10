@@ -486,6 +486,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'project-overviews' && segments.length === 2) {
+        return normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
     if (segments[1] !== 'projects') return null
     if (segments.length === 2) {
         if (normalizedMethod === 'GET') return 'project:read'

@@ -1564,6 +1564,8 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/lifecycle/restore',
                 '/api/projects',
                 '/api/projects/{projectId}',
+                '/api/project-overviews',
+                '/api/onboarding-checklist',
                 '/api/projects/{projectId}/guidelines',
                 '/api/projects/{projectId}/guidelines/{guidelineId}',
                 '/api/settings/assistant/guideline-limits',
