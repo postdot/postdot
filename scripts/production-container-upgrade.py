@@ -92,10 +92,32 @@ def docker(*arguments):
     return result.stdout.strip()
 
 
+def pull_previous_image(image, platform):
+    # A registry hiccup (GHCR 5xx or a dropped connection) must not fail the whole
+    # upgrade job: pulling a pinned digest is idempotent, so retry with backoff
+    # before giving up. Run 48582604888 attempt 1 failed here once and passed on rerun.
+    for attempt in range(4):
+        try:
+            docker("pull", "--platform", platform, image)
+            return
+        except subprocess.CalledProcessError as error:
+            if attempt == 3:
+                if error.stderr:
+                    print(error.stderr.strip(), flush=True)
+                raise
+            delay = (5, 15, 30)[attempt]
+            detail = (error.stderr or error.stdout or "").strip()
+            print(
+                f"docker pull failed (attempt {attempt + 1}): {detail}; retrying in {delay}s",
+                flush=True,
+            )
+            time.sleep(delay)
+
+
 candidate = json.loads(docker("image", "inspect", args.image))[0]
 if docker("version", "--format", "{{.Server.Arch}}") != candidate["Architecture"]:
     raise RuntimeError("Upgrade acceptance requires a native Docker host matching the candidate")
-docker("pull", "--platform", f"linux/{candidate['Architecture']}", args.previous_image)
+pull_previous_image(args.previous_image, f"linux/{candidate['Architecture']}")
 previous = json.loads(docker("image", "inspect", args.previous_image))[0]
 if candidate["Id"] == previous["Id"]:
     raise RuntimeError("Upgrade requires two different images")
