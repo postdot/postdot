@@ -4,8 +4,23 @@ export interface UsageCounts {
     readonly projects: number
     readonly members: number
     readonly publicationsPerWeek: number
-    readonly channelsByPlatform: Readonly<Record<string, number>>
+    /** Distinct platform kinds in use; which platforms stays on the installation (SPEC-024). */
+    readonly platformKinds: number
 }
+
+/** Built-in contract ids shipped with Postdot; anything else buckets as `other`. */
+const knownPlatformKinds: ReadonlySet<string> = new Set([
+    'bluesky',
+    'devto',
+    'discord',
+    'facebook',
+    'instagram',
+    'linkedin',
+    'mastodon',
+    'telegram',
+    'x',
+    'youtube',
+])
 
 export interface UsageCountsStore {
     readCounts(now: number): Promise<UsageCounts>
@@ -24,7 +39,7 @@ function platformOfProfileJson(profileJson: string): string {
             readonly contractId?: unknown
         }
         if (kind === 'built_in' && typeof contractId === 'string' && contractId !== '') {
-            return contractId
+            return knownPlatformKinds.has(contractId) ? contractId : 'other'
         }
         if (kind === 'manual') return 'manual'
         return 'custom'
@@ -68,16 +83,15 @@ export function createUsageCountsStore(database: DatabaseHandle): UsageCountsSto
                 publicationsStatement.get(now - weekMs),
                 channelProfilesStatement.all(),
             ])
-            const channelsByPlatform: Record<string, number> = {}
+            const platformKinds = new Set<string>()
             for (const row of profiles) {
-                const platform = platformOfProfileJson(row.profileJson)
-                channelsByPlatform[platform] = (channelsByPlatform[platform] ?? 0) + 1
+                platformKinds.add(platformOfProfileJson(row.profileJson))
             }
             return {
                 projects: Number(projects?.n ?? 0),
                 members: Number(members?.n ?? 0),
                 publicationsPerWeek: Number(publications?.n ?? 0),
-                channelsByPlatform,
+                platformKinds: platformKinds.size,
             }
         },
     }
