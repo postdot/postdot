@@ -11,14 +11,18 @@ checkout.
 npm install --global @postdot/cli
 postdot --help
 postdot config add work --url https://postdot.example.com --project PROJECT_ID
-postdot auth login
+postdot login
 ```
 
 With Bun, replace `postdot` with `bunx --bun --package @postdot/cli postdot` in the
 examples below.
-With `auth login`, enter your API key at the hidden prompt or pass it with
-`--token-stdin`. The CLI verifies the key and saves it in a separate local file
-with private POSIX permissions.
+With `login`, the CLI opens your browser, shows a code to approve in Studio,
+and saves the resulting sign-in for the selected profile. The saved tokens
+refresh on their own before they expire. `postdot logout` revokes the
+sign-in on the server and removes the saved credential. With `auth login`,
+enter an API key at the hidden prompt or pass it with `--token-stdin` instead.
+The CLI verifies the key and saves it in a separate local file with private
+POSIX permissions.
 Each profile keeps its credentials and default project tied to its server origin.
 Set `POSTDOT_API_KEY` for unattended use or on Windows, where we haven't yet
 verified saved credentials.
@@ -40,7 +44,7 @@ there.
         Paste this to Claude Code:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="Codex">
@@ -53,7 +57,7 @@ there.
         Paste this to Codex:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="Grok">
@@ -66,7 +70,7 @@ there.
         Paste this to Grok:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot auth login` so I can paste my API key at the hidden prompt. Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="ChatGPT">

@@ -32,6 +32,9 @@ interface Credential {
     readonly profile: string
     readonly origin: string
     readonly token: string
+    /** Present for OAuth device sign-in credentials; absent for API key credentials. */
+    readonly refreshToken?: string
+    readonly expiresAt?: number
 }
 export interface ConfigurationOptions {
     readonly configDir?: string
@@ -173,7 +176,9 @@ function readCredentials(directory: string): Credential[] {
                 typeof item.profile === 'string' &&
                 typeof item.origin === 'string' &&
                 typeof item.token === 'string' &&
-                item.token.length > 0
+                item.token.length > 0 &&
+                (item.refreshToken === undefined || typeof item.refreshToken === 'string') &&
+                (item.expiresAt === undefined || typeof item.expiresAt === 'number')
         )
     )
         throw new CliError(
@@ -363,6 +368,63 @@ export function saveCredential(options: ConfigurationOptions, profile: Profile, 
         ])
     })
 }
+export interface StoredCredential {
+    readonly token: string
+    readonly refreshToken?: string
+    readonly expiresAt?: number
+}
+
+export function loadStoredCredential(
+    options: ConfigurationOptions,
+    profileName: string
+): StoredCredential | undefined {
+    const credential = readCredentials(configurationDirectory(options)).find(
+        item => item.profile === profileName
+    )
+    return credential === undefined
+        ? undefined
+        : {
+              token: credential.token,
+              ...(credential.refreshToken === undefined
+                  ? {}
+                  : { refreshToken: credential.refreshToken }),
+              ...(credential.expiresAt === undefined ? {} : { expiresAt: credential.expiresAt }),
+          }
+}
+
+/** Persists an OAuth token set from browser sign-in or a refresh rotation. */
+export function saveOAuthCredential(
+    options: ConfigurationOptions,
+    profile: Profile,
+    tokens: {
+        readonly accessToken: string
+        readonly refreshToken: string
+        readonly expiresAt: number
+    }
+) {
+    assertCredentialPersistence()
+    return edit(options, (directory, config) => {
+        const current = config.profiles.find(item => item.name === profile.name)
+        if (!current || current.origin !== profile.origin)
+            throw new CliError(
+                'The profile changed during login. Review it and retry.',
+                'configuration_changed',
+                2
+            )
+        const credentials = readCredentials(directory).filter(item => item.profile !== profile.name)
+        atomicWrite(directory, 'credentials.json', [
+            ...credentials,
+            {
+                profile: profile.name,
+                origin: profile.origin,
+                token: tokens.accessToken,
+                refreshToken: tokens.refreshToken,
+                expiresAt: tokens.expiresAt,
+            },
+        ])
+    })
+}
+
 export function clearCredential(options: ConfigurationOptions) {
     return edit(options, (directory, config) => {
         const profile = selectedProfile(options, config)

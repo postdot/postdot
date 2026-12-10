@@ -1,11 +1,31 @@
 ---
 title: Authentication
-description: Choose API-key access, understand its limits and identify session-only operations.
+description: Connect a script, agent or integration with browser sign-in or an API key, and understand the limits of each.
 ---
 
-Use a Postdot API key to connect a script, agent or integration. Postdot checks
-the key owner's project permissions as well as the key's own limits. Studio
-uses sessions, which also follow the server's access checks.
+Connect a script, agent or integration to your Postdot installation. Agents
+that support OAuth sign in with Postdot in the browser and receive scoped
+tokens they renew on their own. Scripts and simpler clients send an API key.
+Either way, Postdot checks the account's project permissions as well as the
+limits approved for that connection. Studio uses sessions, which follow the
+same access checks.
+
+## Sign in with Postdot (for agents)
+
+MCP clients and the Postdot CLI sign in without a copied key:
+
+- The client discovers its endpoints from your installation address. For MCP,
+  the address is your installation origin plus `/mcp`.
+- You approve the connection in Studio: the client name, the projects it may
+  access, and the actions it may take. The defaults match the quick-start key:
+  read projects and prepare drafts, with publishing off until you allow it.
+- Access tokens last one hour. Refresh tokens rotate on every use, and
+  presenting a retired refresh token revokes the connection.
+- Revoke a connection at any time under **Settings > API keys > Connected
+  agents**. It loses access at its next call.
+
+A connected agent has the same action limits as an API key. It cannot manage
+keys, members, or installation settings.
 
 ## Use an API key
 

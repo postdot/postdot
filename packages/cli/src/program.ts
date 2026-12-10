@@ -14,6 +14,7 @@ import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
+import { refreshProfileCredentialIfExpired } from './oauth-login'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerPublicationCommands } from './publication-commands'
@@ -45,6 +46,28 @@ export function createProgram({
                 if (!jsonErrors) process.stderr.write(message)
             },
         })
+
+    program.hook('preAction', async (_thisCommand, actionCommand) => {
+        const parts: string[] = []
+        let cursor: Command | null = actionCommand
+        while (cursor !== null) {
+            parts.unshift(cursor.name())
+            cursor = cursor.parent
+        }
+        const root = parts[1] ?? parts[0]
+        if (
+            root === 'config' ||
+            root === 'auth' ||
+            root === 'login' ||
+            root === 'logout' ||
+            root === 'help' ||
+            root === 'version' ||
+            root === 'completion'
+        ) {
+            return
+        }
+        await refreshProfileCredentialIfExpired(actionCommand.optsWithGlobals())
+    })
 
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)

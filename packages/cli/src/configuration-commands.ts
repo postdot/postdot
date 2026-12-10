@@ -10,12 +10,15 @@ import {
     removeProfile,
     resolveConnection,
     saveCredential,
+    saveOAuthCredential,
+    loadStoredCredential,
     selectedProfile,
     setProject,
     useProfile,
 } from './configuration'
 import { clientFor, output, result, type Options } from './context'
 import { CliError } from './errors'
+import { revokeOAuthToken, runDeviceLogin } from './oauth-login'
 import { readSecret } from './secret-input'
 
 export function registerConfigurationCommands(program: Command) {
@@ -83,6 +86,74 @@ export function registerConfigurationCommands(program: Command) {
             output(
                 { profile: profile.name, project: profile.project ?? null },
                 id ? `Default project: ${id}.` : 'Default project cleared.',
+                options
+            )
+        })
+    program
+        .command('login')
+        .description(
+            'Sign in to Postdot in your browser and save the session for the selected profile.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            assertCredentialPersistence()
+            const configuration = readConfiguration(configurationDirectory(options))
+            let profile = selectedProfile(options, configuration)
+            const requestedOrigin =
+                options.baseUrl ?? process.env.POSTDOT_URL ?? profile?.origin ?? ''
+            if (profile === undefined) {
+                if (requestedOrigin === '') {
+                    throw new CliError(
+                        'Add a profile first with config add <name> --url <origin>, or pass --base-url.',
+                        'profile_required',
+                        2
+                    )
+                }
+                profile = addProfile(options, {
+                    name: 'default',
+                    origin: normalizeOrigin(requestedOrigin),
+                }).profiles.find(item => item.name === 'default')!
+            }
+            if (normalizeOrigin(requestedOrigin) !== profile.origin) {
+                throw new CliError(
+                    'The server override differs from this profile. Add or select a profile for that server before login.',
+                    'profile_origin_mismatch',
+                    2
+                )
+            }
+            const tokens = await runDeviceLogin(profile.origin, {
+                timeoutMs: options.timeoutMs,
+                write: line => {
+                    if (!options.json) process.stderr.write(`${line}\n`)
+                },
+            })
+            saveOAuthCredential(options, profile, tokens)
+            output(
+                { profile: profile.name, server: profile.origin, authenticated: true },
+                `Signed in to ${profile.origin} (${profile.name}).`,
+                options
+            )
+        })
+    program
+        .command('logout')
+        .description('Revoke the selected profile OAuth sign-in and remove its local credential.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const configuration = readConfiguration(configurationDirectory(options))
+            const profile = selectedProfile(options, configuration)
+            if (profile !== undefined) {
+                const credential = loadStoredCredential(options, profile.name)
+                if (credential?.refreshToken !== undefined) {
+                    await revokeOAuthToken(profile.origin, credential.refreshToken, {
+                        timeoutMs: options.timeoutMs,
+                    })
+                }
+            }
+            const cleared = clearCredential(options)
+            const environmentCredentialPresent = Boolean(process.env.POSTDOT_API_KEY)
+            output(
+                { ...cleared, environmentCredentialPresent },
+                `${cleared.removed ? 'Signed out of' : 'No saved credential for'} ${cleared.profile}.${environmentCredentialPresent ? ' POSTDOT_API_KEY is still set.' : ''}`,
                 options
             )
         })
