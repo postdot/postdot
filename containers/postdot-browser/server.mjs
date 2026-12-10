@@ -1014,6 +1014,10 @@ export function createBrowserServer({
                                         : new CommandCancelledError()
                                 }
                                 if (!profile.isAlive()) throw error
+                                console.error(
+                                    'Browser upload failed:',
+                                    error instanceof Error ? error.message : String(error)
+                                )
                                 throw new RequestError(
                                     422,
                                     'The browser could not complete this action'
@@ -1187,6 +1191,14 @@ export function createBrowserServer({
                                     : new CommandCancelledError()
                             }
                             if (!profile.isAlive()) throw error
+                            // Keep the underlying failure visible in container logs:
+                            // the generic 422 alone left a popup-close flake
+                            // (run 48582604888) with no diagnosable cause.
+                            console.error(
+                                'Browser command failed:',
+                                action,
+                                error instanceof Error ? error.message : String(error)
+                            )
                             throw new RequestError(
                                 422,
                                 'The browser could not complete this action'
