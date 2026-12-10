@@ -622,6 +622,148 @@ export function createBrowserServer({
     })
     const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
 
+    // Watching people see what the Assistant is about to do (SPEC-022): a
+    // pointer target and a one-line caption, derived from the tool call and
+    // the target element kind only. Page text, typed text and field values
+    // never ride along. The pointer travels before the click lands, so a
+    // watched click waits briefly for the travel when someone is watching.
+    const actionDelayMs = 220
+    const clickKinds = new Set(['click', 'submit', 'type', 'press', 'upload'])
+    async function describeTarget(page, input, kind) {
+        try {
+            if (kind === 'type') {
+                const focused = await page.evaluate(() => {
+                    const element = document.activeElement
+                    if (!element || element === document.body) return null
+                    const rect = element.getBoundingClientRect()
+                    const type = typeof element.type === 'string' ? element.type : ''
+                    const target =
+                        element.tagName === 'TEXTAREA' || element.tagName === 'SELECT'
+                            ? 'field'
+                            : type === 'search'
+                              ? 'search'
+                              : element.tagName === 'INPUT'
+                                ? 'field'
+                                : 'element'
+                    return {
+                        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+                        target,
+                    }
+                })
+                return focused ?? {}
+            }
+            if (typeof input?.selector === 'string' && input.selector) {
+                const box = await page
+                    .locator(input.selector)
+                    .boundingBox()
+                    .catch(() => null)
+                let target
+                try {
+                    target = await page.locator(input.selector).evaluate(element => {
+                        if (element.tagName === 'BUTTON') return 'button'
+                        if (element.tagName === 'A') return 'link'
+                        if (element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
+                            return 'field'
+                        }
+                        if (element.tagName === 'INPUT') {
+                            return element.type === 'search' ? 'search' : 'field'
+                        }
+                        return 'element'
+                    })
+                } catch {}
+                return {
+                    ...(box
+                        ? { rect: { x: box.x, y: box.y, width: box.width, height: box.height } }
+                        : {}),
+                    ...(typeof target === 'string' ? { target } : {}),
+                }
+            }
+            if (Number.isFinite(input?.x) && Number.isFinite(input?.y)) {
+                const at = await page.evaluate(
+                    ({ x, y }) => {
+                        const element = document.elementFromPoint(x, y)
+                        if (!element) return null
+                        const rect = element.getBoundingClientRect()
+                        const type = typeof element.type === 'string' ? element.type : ''
+                        const target =
+                            element.tagName === 'BUTTON' ||
+                            element.getAttribute?.('role') === 'button'
+                                ? 'button'
+                                : element.tagName === 'A'
+                                  ? 'link'
+                                  : element.tagName === 'TEXTAREA' ||
+                                      element.tagName === 'SELECT' ||
+                                      element.tagName === 'INPUT'
+                                    ? type === 'search'
+                                        ? 'search'
+                                        : 'field'
+                                    : 'element'
+                        return {
+                            rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+                            target,
+                        }
+                    },
+                    { x: input.x, y: input.y }
+                )
+                return at ?? {}
+            }
+        } catch {}
+        return {}
+    }
+
+    async function notifyAssistantAction(id, page, action, input, conversationId) {
+        const kindByAction = {
+            click: 'click',
+            submit: 'submit',
+            type: 'type',
+            press: 'press',
+            scroll: 'scroll',
+            open: 'open',
+            navigate: 'open',
+            back: 'back',
+            forward: 'forward',
+            reload: 'reload',
+            wait: 'wait',
+            upload: 'upload',
+        }
+        const kind = kindByAction[action]
+        if (!kind) return
+        const pageInfo = describePageOrigin(page?.url?.() ?? '')
+        let host = ''
+        try {
+            host = new URL(pageInfo.url).host
+        } catch {}
+        const targetInfo =
+            kind === 'click' || kind === 'submit' || kind === 'type' || kind === 'upload'
+                ? await describeTarget(page, input, kind)
+                : {}
+        const watching = hub.notifyAction(id, {
+            action: kind,
+            ...(Number.isFinite(input?.x) && Number.isFinite(input?.y)
+                ? { point: { x: input.x, y: input.y } }
+                : targetInfo.rect
+                  ? {
+                        point: {
+                            x: Math.round(targetInfo.rect.x + targetInfo.rect.width / 2),
+                            y: Math.round(targetInfo.rect.y + targetInfo.rect.height / 2),
+                        },
+                    }
+                  : {}),
+            ...(targetInfo.rect ? { rect: targetInfo.rect } : {}),
+            ...(targetInfo.target ? { target: targetInfo.target } : {}),
+            ...(action === 'press' && typeof input?.key === 'string'
+                ? { key: input.key.slice(0, 20) }
+                : {}),
+            ...(pageInfo.origin ? { origin: pageInfo.origin } : {}),
+            ...(host ? { host } : {}),
+            ...(typeof conversationId === 'string' ? { conversationId } : {}),
+            loading: kind === 'open' || kind === 'back' || kind === 'forward' || kind === 'reload',
+        })
+        if (watching && clickKinds.has(kind)) {
+            await new Promise(resolve => setTimeout(resolve, actionDelayMs))
+        }
+    }
+
     const server = createServer(async (request, response) => {
         response.setHeader('content-type', 'application/json')
         response.setHeader('cache-control', 'no-store')
@@ -769,9 +911,17 @@ export function createBrowserServer({
                                         'DOMAIN_NOT_ALLOWED'
                                     )
                                 }
+                                await notifyAssistantAction(
+                                    id,
+                                    page,
+                                    'upload',
+                                    input,
+                                    conversationId
+                                ).catch(() => {})
                                 await page.locator(selector).setInputFiles(tempFilePath, {
                                     timeout: boundedTimeout(context.remainingMs, 7500),
                                 })
+                                hub.refreshSession(id)
                                 const pageInfo = describePageOrigin(page?.url?.())
                                 const state = control.describe(id, {
                                     clientId,
@@ -930,7 +1080,17 @@ export function createBrowserServer({
                                     )
                                 }
                             }
+                            if (actor === 'assistant') {
+                                await notifyAssistantAction(
+                                    id,
+                                    page,
+                                    action,
+                                    input,
+                                    conversationId
+                                ).catch(() => {})
+                            }
                             const output = await operation(page, input, context)
+                            if (actor === 'assistant') hub.refreshSession(id)
                             const pageInfo = describePageOrigin(page?.url?.())
                             // Pages the site opened during this command become
                             // tab records in the API (SPEC-022 PR 3), reported

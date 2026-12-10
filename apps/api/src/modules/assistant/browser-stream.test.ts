@@ -288,6 +288,7 @@ async function startFixture(
         labs,
         access,
         studioSubmits,
+        browser,
         projectId: created.project.id,
         fakeCdp,
         connectClient,
@@ -557,6 +558,42 @@ describe('assistant browser stream socket', () => {
                     ),
                 'take after controller disconnect'
             )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('forwards assistant action events to every viewer', async () => {
+        const fixture = await startFixture()
+        try {
+            const watcher = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(watcher)?.type === 'state', 'viewer state')
+            const epoch =
+                (lastState(watcher)?.control as { epoch?: number } | undefined)?.epoch ?? 0
+            await fixture.browser(
+                fixture.projectId,
+                'default',
+                'assistant',
+                'click',
+                {
+                    x: 321,
+                    y: 222,
+                },
+                { conversationId: 'conversation-9', actorUserId: 'editor', expectedEpoch: epoch }
+            )
+            await waitForCondition(
+                () => watcher.texts.some(text => text.type === 'action'),
+                'forwarded action'
+            )
+            const action = watcher.texts.find(text => text.type === 'action') as Record<
+                string,
+                unknown
+            >
+            expect(action).toMatchObject({
+                action: 'click',
+                point: { x: 321, y: 222 },
+                conversationId: 'conversation-9',
+            })
         } finally {
             await fixture.close()
         }

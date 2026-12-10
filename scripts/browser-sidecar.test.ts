@@ -2153,6 +2153,7 @@ describe('postdot-browser screencast stream', () => {
         streamOptions: {
             ackTimeoutMs?: number
             settleMs?: number
+            now?: () => number
         } = {}
     ) {
         const fakeCdp = new FakeCdp()
@@ -2776,6 +2777,89 @@ describe('postdot-browser screencast stream', () => {
             // by the lease check before history runs.
             expect(badBack.status).toBe(409)
             expect(await badBack.json()).toMatchObject({ code: 'NOT_TAKEN' })
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('moving quality defaults lower for large captures', () => {
+        expect(computeStreamGeometry({ width: 1440, height: 900, dpr: 1 }).quality).toBe(50)
+        expect(computeStreamGeometry({ width: 420, height: 320, dpr: 1 }).quality).toBe(58)
+        expect(
+            computeStreamGeometry({ width: 1440, height: 900, dpr: 1, quality: 48 }).quality
+        ).toBe(48)
+    })
+
+    test('adapts moving quality down when frames arrive slowly for a sustained stretch', async () => {
+        let clock = 1_000_000
+        const fixture = await startStreamFixture({ settleMs: 60_000, now: () => clock })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'resize', width: 1440, height: 900, dpr: 1, quality: 54 })
+            await waitForCondition(
+                () =>
+                    (lastState(client)?.capture as { quality?: number } | undefined)?.quality ===
+                    54,
+                'resize quality state'
+            )
+            const startsBefore = fixture.fakeCdp.calls('Page.startScreencast').length
+            for (let seq = 1; seq <= 22; seq++) {
+                fixture.fakeCdp.emitFrame(seq, `slow-${seq}`, 1440, 900)
+                const index = client.frames.length - 1
+                const frame = client.frames[index]
+                clock += 200
+                if (frame) client.send({ type: 'ack', seq: frame.seq })
+            }
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp.calls('Page.startScreencast').length > startsBefore &&
+                    fixture.fakeCdp.calls('Page.startScreencast').at(-1)?.params.quality === 44,
+                'adaptive quality restart'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('reports assistant clicks to stream watchers with the target point only', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            const epoch = (lastState(client)?.control as { epoch?: number } | undefined)?.epoch ?? 0
+            const response = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'assistant',
+                    action: 'click',
+                    x: 120,
+                    y: 240,
+                    conversationId: 'conversation-1',
+                    expectedEpoch: epoch,
+                }),
+            })
+            expect(response.status).toBe(200)
+            await waitForCondition(
+                () => client.texts.some(text => text.type === 'action'),
+                'action event'
+            )
+            const action = client.texts.find(text => text.type === 'action') as Record<
+                string,
+                unknown
+            >
+            expect(action).toMatchObject({
+                action: 'click',
+                point: { x: 120, y: 240 },
+                conversationId: 'conversation-1',
+            })
+            expect(JSON.stringify(action)).not.toContain('slow-')
         } finally {
             await fixture.close()
         }

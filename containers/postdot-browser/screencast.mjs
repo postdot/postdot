@@ -52,9 +52,7 @@ export function computeStreamGeometry(input = {}) {
         throw new StreamInputError('Invalid panel size')
     }
     const dprInput = input.dpr === undefined ? 1 : finiteNumber(input.dpr, 'device pixel ratio')
-    const qualityInput =
-        input.quality === undefined ? 48 : finiteNumber(input.quality, 'frame quality')
-    const quality = Math.round(clamp(qualityInput, 35, 70))
+
     const smallPanel = width < 768
     const viewportWidth = smallPanel ? 1280 : Math.round(clamp(width, 800, 1600))
     const viewportHeight = smallPanel ? 800 : Math.round(clamp(height, 600, 1000))
@@ -63,6 +61,13 @@ export function computeStreamGeometry(input = {}) {
     const deviceScaleFactor = clamp(Math.min(dprInput, 1600 / viewportWidth), 1, 2)
     const captureWidth = Math.round(clamp(Math.round(width * deviceScaleFactor), 320, 1600))
     const captureHeight = Math.round(clamp(Math.round(height * deviceScaleFactor), 240, 1200))
+    // Without an explicit ask, large captures move at quality 50 and small
+    // ones at 58. The panel asks for 48 while moving; either way the settled
+    // still (quality 90) is what a person reads.
+    const defaultQuality = captureWidth * captureHeight >= 1_000_000 ? 50 : 58
+    const qualityInput =
+        input.quality === undefined ? defaultQuality : finiteNumber(input.quality, 'frame quality')
+    const quality = Math.round(clamp(qualityInput, 20, 90))
     return {
         viewportWidth,
         viewportHeight,
@@ -74,7 +79,7 @@ export function computeStreamGeometry(input = {}) {
 }
 
 export function defaultGeometry() {
-    return computeStreamGeometry({ width: 1280, height: 800, dpr: 1, quality: 48 })
+    return computeStreamGeometry({ width: 1280, height: 800, dpr: 1 })
 }
 
 async function defaultOpenCdpSession(page) {
@@ -165,6 +170,10 @@ export function createStreamHub(options = {}) {
             url: session.pageUrl,
             origin: session.pageOrigin,
             security: session.pageSecurity,
+            title: session.pageTitle,
+            loading: session.loading,
+            canBack: session.canBack,
+            canForward: session.canForward,
             viewport: {
                 width: session.geometry.viewportWidth,
                 height: session.geometry.viewportHeight,
@@ -204,6 +213,65 @@ export function createStreamHub(options = {}) {
         refreshPageInfo(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
         if (session.socket) sendText(session.socket, sessionState(session))
+    }
+
+    // History depth and the page title ride along with the next state. Both
+    // are best effort CDP reads; a failure keeps the last known values.
+    async function refreshSessionMeta(session) {
+        if (session.closed || !session.cdp) return
+        let changed = false
+        try {
+            const history = await session.cdp.send('Page.getNavigationHistory')
+            const entries = Array.isArray(history?.entries) ? history.entries : []
+            const currentIndex =
+                typeof history?.currentIndex === 'number' ? history.currentIndex : -1
+            const canBack = currentIndex > 0
+            const canForward = currentIndex >= 0 && currentIndex < entries.length - 1
+            if (canBack !== session.canBack || canForward !== session.canForward) {
+                session.canBack = canBack
+                session.canForward = canForward
+                changed = true
+            }
+        } catch {}
+        try {
+            const title = await session.page?.title?.()
+            if (typeof title === 'string') {
+                const trimmed = title.trim().slice(0, 500)
+                if (trimmed !== session.pageTitle) {
+                    session.pageTitle = trimmed
+                    changed = true
+                }
+            }
+        } catch {}
+        if (changed && !session.closed) broadcastState(session)
+    }
+
+    function refreshSessionMetaSoon(session) {
+        void refreshSessionMeta(session).catch(() => {})
+    }
+
+    // Agent activity for watching people (SPEC-022): the sidecar command
+    // surface reports what the Assistant is about to do, never page text.
+    // The hub forwards it on the stream socket and the client draws the
+    // pointer, the outline and the caption from it.
+    function notifyAction(id, payload) {
+        const session = sessions.get(id)
+        if (!session || session.closed || !session.socket || session.socket.readyState !== 1) {
+            return false
+        }
+        if (payload && typeof payload === 'object') {
+            if (payload.loading !== undefined) session.loading = payload.loading === true
+            sendText(session.socket, { type: 'action', ...payload })
+        }
+        return true
+    }
+
+    function refreshSession(id) {
+        const session = sessions.get(id)
+        if (!session || session.closed) return false
+        refreshSessionMetaSoon(session)
+        broadcastState(session)
+        return true
     }
 
     function touch(session) {
@@ -338,6 +406,7 @@ export function createStreamHub(options = {}) {
         }
         scheduleSettle(session)
         touch(session)
+        session.lastFrameAt = now()
         const socket = session.socket
         if (!socket || socket.readyState !== 1) {
             ackCdpFrame(session, { cdpSessionId: event.sessionId })
@@ -491,6 +560,11 @@ export function createStreamHub(options = {}) {
             pageUrl: 'about:blank',
             pageOrigin: 'about:blank',
             pageSecurity: 'other',
+            pageTitle: '',
+            loading: false,
+            canBack: false,
+            canForward: false,
+            lastFrameAt: null,
             lastEpoch: 0,
             closed: false,
         }
@@ -514,6 +588,14 @@ export function createStreamHub(options = {}) {
         }
 
         session.cdp.on('Page.screencastFrame', event => onScreencastFrame(session, event))
+        if (typeof session.cdp.on === 'function') {
+            session.cdp.on('Page.loadEventFired', () => {
+                if (session.closed) return
+                session.loading = false
+                broadcastState(session)
+                refreshSessionMetaSoon(session)
+            })
+        }
         if (typeof session.cdp.on === 'function') {
             session.cdp.on('disconnected', () => {
                 const wasReplaced = session.socket && socketSessions.get(session.socket) !== session
@@ -544,6 +626,7 @@ export function createStreamHub(options = {}) {
             throw error
         }
         refreshPageInfo(session)
+        refreshSessionMetaSoon(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
         sendText(socket, sessionState(session))
         return session
@@ -671,6 +754,18 @@ export function createStreamHub(options = {}) {
     async function handleNavigate(session, message) {
         control.assertStudioAction(session.id, callerFrom(message))
         const rawUrl = boundedText(message.url, 4000, 'address')
+        if (rawUrl === 'about:blank') {
+            session.loading = true
+            const cleared = await session.cdp.send('Page.navigate', { url: 'about:blank' })
+            if (cleared?.errorText) {
+                throw new StreamInputError('The page could not be loaded', 'NAVIGATION_FAILED')
+            }
+            session.loading = false
+            touch(session)
+            broadcastState(session)
+            refreshSessionMetaSoon(session)
+            return
+        }
         let url
         try {
             url = new URL(rawUrl)
@@ -680,12 +775,15 @@ export function createStreamHub(options = {}) {
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
             throw new StreamInputError('Use an HTTP or HTTPS address without credentials')
         }
+        session.loading = true
         const result = await session.cdp.send('Page.navigate', { url: url.href })
         if (result?.errorText) {
+            session.loading = false
             throw new StreamInputError('The page could not be loaded', 'NAVIGATION_FAILED')
         }
         touch(session)
         broadcastState(session)
+        refreshSessionMetaSoon(session)
     }
 
     async function handleHistory(session, message) {
@@ -693,9 +791,11 @@ export function createStreamHub(options = {}) {
         if (message.direction !== 'back' && message.direction !== 'forward') {
             throw new StreamInputError('Invalid history direction')
         }
+        session.loading = true
         try {
             await navigateHistoryDirection(session.cdp, message.direction)
         } catch (error) {
+            session.loading = false
             if (error instanceof StreamInputError) throw error
             throw new StreamInputError(
                 'The browser could not complete this action',
@@ -704,19 +804,24 @@ export function createStreamHub(options = {}) {
         }
         touch(session)
         broadcastState(session)
+        refreshSessionMetaSoon(session)
     }
 
     async function handleReload(session, message) {
         control.assertStudioAction(session.id, callerFrom(message))
+        session.loading = true
         await session.cdp.send('Page.reload', { ignoreCache: false })
         touch(session)
         broadcastState(session)
+        refreshSessionMetaSoon(session)
     }
 
     async function handleStop(session, message) {
         control.assertStudioAction(session.id, callerFrom(message))
         await session.cdp.send('Page.stopLoading')
+        session.loading = false
         touch(session)
+        broadcastState(session)
     }
 
     function assertResizeAllowed(session, message) {
@@ -922,6 +1027,8 @@ export function createStreamHub(options = {}) {
         handleMessage,
         detachSocket,
         closeAll,
+        notifyAction,
+        refreshSession,
         get sessionCount() {
             return sessions.size
         },

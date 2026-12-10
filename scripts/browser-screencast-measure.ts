@@ -236,13 +236,11 @@ async function runActive(label: string, durationMs: number) {
     let scrollTick = 0
     while (Date.now() < deadline) {
         if (scrollPage) {
-            await page.mouse.wheel(0, 600).catch(() => {})
+            // Continuous wheel drive at display cadence: a wheel every
+            // 150 ms measures the stimulus, not the pipeline. Alternating
+            // direction keeps the phase scrolling without settling.
+            await page.mouse.wheel(0, scrollTick % 2 === 0 ? 600 : -600).catch(() => {})
             scrollTick++
-            if (scrollTick % 40 === 0) {
-                // Return to the top so the whole phase keeps scrolling
-                // instead of settling at the bottom after a few seconds.
-                await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {})
-            }
         }
         if (doResizeChecks && !restoredSize && Date.now() - phaseStartedAt > 2_500) {
             restoredSize = true
@@ -251,7 +249,7 @@ async function runActive(label: string, durationMs: number) {
             // keeps the fixed phone viewport under the amended rule.
             socket.send(JSON.stringify({ type: 'resize', width: 1440, height: 900, dpr: 1 }))
         }
-        await new Promise(resolve => setTimeout(resolve, 150))
+        await new Promise(resolve => setTimeout(resolve, scrollPage ? 16 : 150))
     }
     const cpu = await cpuPromise
     const phaseFrames = frames.slice(frameStart)

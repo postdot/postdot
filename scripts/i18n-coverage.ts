@@ -36,6 +36,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'assistant_current_conversation',
             'assistant_reasoning_minimal', // Minimal is also the French adjective.
             'assistant_title',
+            'browser_surface_conversation', // Conversation is also the French noun.
             'media_accessibility_badge',
             'help_docs',
             'identity_image', // Image is the native French noun too.
@@ -187,6 +188,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'de',
         new Set([
             'assistant_reasoning_minimal', // Minimal is also the German adjective.
+            'browser_details', // Details is also the German noun.
+            'browser_surface_browser', // Browser is used in German as well.
+            'browser_tabs_label', // Tabs is used in German as well.
             'media_accessibility_badge',
             'help_community_title',
             'identity_website', // Website is used in German as well.
@@ -279,6 +283,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'auth_email',
             'auth_password',
+            'browser_surface_browser', // Browser is used in Italian as well.
             'auth_board_source_label',
             'nav_media',
             'nav_channel_tooltip',

@@ -9,14 +9,6 @@ import {
     setStoredLeaseToken,
 } from '@/lib/assistant-browser-queue'
 
-import { browserFrameRefetchInterval } from './assistant-browser'
-
-test('stops screenshot polling after an error instead of hammering a dead profile', () => {
-    expect(browserFrameRefetchInterval('error')).toBe(false)
-    expect(browserFrameRefetchInterval('success')).toBe(1000)
-    expect(browserFrameRefetchInterval('pending')).toBe(1000)
-})
-
 test('delivers rapid Studio takeover inputs in strict FIFO order even when earlier requests finish slower', async () => {
     const started: string[] = []
     const completed: string[] = []

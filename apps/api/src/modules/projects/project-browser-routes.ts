@@ -103,6 +103,11 @@ const openConversationTabBody = Type.Object({
     session: Type.Optional(sessionNameSchema),
 })
 
+const recordNavigationBody = Type.Object({
+    url: Type.String({ minLength: 1, maxLength: 2_048 }),
+    title: Type.Optional(Type.String({ maxLength: 500 })),
+})
+
 const ordinalParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     ordinal: Type.String({ pattern: '^[0-9]+$' }),
@@ -623,6 +628,65 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 return toTabSet(set)
             }
         )
+        .patch(
+            '/api/projects/:projectId/browser/tabs/:ordinal',
+            {
+                auth: true,
+                params: ordinalParams,
+                body: recordNavigationBody,
+                response: {
+                    200: tabSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                },
+                detail: { ...tabsDetail, operationId: 'browserRecordTabNavigation' },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.tabs === undefined) return status(404, notFound)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, forbiddenProjectMutation())
+                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                    return status(404, notFound)
+                }
+                if (!isOpenableUrl(body.url)) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_url',
+                            message: 'Use an http or https address, or about:blank.',
+                        },
+                    })
+                }
+                const tab = await input.tabs.recordNavigation(
+                    { kind: 'project', projectId },
+                    Number(params.ordinal),
+                    { url: body.url, title: body.title }
+                )
+                if (tab === null) return status(404, tabNotFound)
+                return { ...tab }
+            }
+        )
         .get(
             '/api/assistant/conversations/:id/browser/tabs',
             {
@@ -833,6 +897,54 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const set = await input.tabs.closeTab(scope, Number(params.ordinal))
                 if (set === null) return status(404, tabNotFound)
                 return toConversationTabSet(params.id, set)
+            }
+        )
+        .patch(
+            '/api/assistant/conversations/:id/browser/tabs/:ordinal',
+            {
+                auth: true,
+                params: conversationOrdinalParams,
+                body: recordNavigationBody,
+                response: {
+                    200: tabSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                },
+                detail: { ...tabsDetail, operationId: 'browserRecordConversationTabNavigation' },
+            },
+            async ({ params, body, status, user, authMethod }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.tabs === undefined || authMethod === 'user_api_key') {
+                    return status(403, forbiddenProjectMutation())
+                }
+                if (!(await ownedConversation(user.id, params.id))) {
+                    return status(404, conversationNotFound)
+                }
+                if (!isOpenableUrl(body.url)) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_url',
+                            message: 'Use an http or https address, or about:blank.',
+                        },
+                    })
+                }
+                const scope = conversationScope(user.id, params.id)
+                const existing = await input.tabs.readSet(scope)
+                if (
+                    existing.projectId !== null &&
+                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
+                ) {
+                    return status(404, conversationNotFound)
+                }
+                const tab = await input.tabs.recordNavigation(scope, Number(params.ordinal), {
+                    url: body.url,
+                    title: body.title,
+                })
+                if (tab === null) return status(404, tabNotFound)
+                return { ...tab }
             }
         )
 }
