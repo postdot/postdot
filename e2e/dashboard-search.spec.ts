@@ -55,6 +55,15 @@ test('searches across projects, opens source posts and keeps failures inside the
     const input = dialog.getByRole('combobox', { name: 'Search Postdot', exact: true })
     await expect(input).toHaveAttribute('placeholder', 'Search…')
     await expect(dialog.getByText(/Navigate/)).toBeVisible()
+    const dialogBox = await dialog.boundingBox()
+    const scopeChips = dialog.getByRole('radio')
+    await expect(scopeChips.first()).toBeVisible()
+    for (let index = 0; index < (await scopeChips.count()); index++) {
+        const chipBox = await scopeChips.nth(index).boundingBox()
+        expect(chipBox, `scope chip ${index} stays inside the palette`).not.toBeNull()
+        expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(dialogBox!.x + dialogBox!.width + 1)
+        expect(chipBox!.x).toBeGreaterThanOrEqual(dialogBox!.x - 1)
+    }
     let releaseSearch!: () => void
     const pendingSearch = new Promise<void>(resolve => {
         releaseSearch = resolve
