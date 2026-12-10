@@ -215,6 +215,15 @@ describe('postdot-browser proxy hardening', () => {
 })
 
 describe('postdot-browser control server and launch flags', () => {
+    test('ships broad font coverage so non-Latin pages do not render as boxes', async () => {
+        const dockerfile = await readFile(
+            new URL('../containers/postdot-browser/Dockerfile', import.meta.url),
+            'utf8'
+        )
+        expect(dockerfile).toContain('fonts-noto-core')
+        expect(dockerfile).toContain('fonts-noto-cjk')
+    })
+
     test('binds only to the control interface or loopback, never all interfaces', () => {
         const host = resolveBindHost({
             controlInterface: 'control0',
