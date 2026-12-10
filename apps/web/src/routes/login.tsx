@@ -240,16 +240,22 @@ function isOrganizationInvitationContinuation(value: string | undefined) {
 }
 
 function safeDashboardPath(value: string) {
-    if (
-        value.includes('\\') ||
-        (value !== '/dashboard' && !value.startsWith('/dashboard/') && !value.startsWith('/invite'))
-    ) {
-        return undefined
-    }
+    if (value.includes('\\')) return undefined
 
     try {
         const url = new URL(value, 'https://postdot.invalid')
-        return url.origin === 'https://postdot.invalid' ? value : undefined
+        if (url.origin !== 'https://postdot.invalid') return undefined
+        const path = url.pathname
+        if (
+            path === '/dashboard' ||
+            path.startsWith('/dashboard/') ||
+            path.startsWith('/invite') ||
+            (path === '/oauth/consent' && url.searchParams.get('request_id') !== null) ||
+            path === '/oauth/device'
+        ) {
+            return value
+        }
+        return undefined
     } catch {
         return undefined
     }

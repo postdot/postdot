@@ -67,6 +67,7 @@ import {
 import {
     api,
     formatApiError,
+    type OAuthGrant,
     type Project,
     type UserApiKey,
     type UserApiKeyCapability,
@@ -93,6 +94,8 @@ export function UserApiKeysPage() {
     const [expirationDays, setExpirationDays] = useState('180')
     const [createdKey, setCreatedKey] = useState<{ name: string; token: string } | null>(null)
     const [keyToRevoke, setKeyToRevoke] = useState<UserApiKey | null>(null)
+    const [grants, setGrants] = useState<readonly OAuthGrant[] | null>(null)
+    const [agentToRevoke, setAgentToRevoke] = useState<OAuthGrant | null>(null)
     const [keyToEditActions, setKeyToEditActions] = useState<UserApiKey | null>(null)
     const [createOpen, setCreateOpen] = useState(false)
     const [copyError, setCopyError] = useState<string | null>(null)
@@ -119,6 +122,22 @@ export function UserApiKeysPage() {
             })
             .catch(caughtError => {
                 if (!cancelled) setError(formatApiError(caughtError))
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [reloadVersion])
+
+    useEffect(() => {
+        let cancelled = false
+        void api
+            .listOAuthGrants()
+            .then(response => {
+                if (!cancelled) setGrants(response.grants)
+            })
+            .catch(() => {
+                // The section stays hidden when grants cannot be read; keys above still work.
+                if (!cancelled) setGrants([])
             })
         return () => {
             cancelled = true
@@ -156,6 +175,16 @@ export function UserApiKeysPage() {
             setKeys(current => (current === null ? current : [response.key, ...current]))
             setCreateOpen(false)
             resetCreateForm()
+        })
+    }
+
+    async function handleRevokeAgent() {
+        if (agentToRevoke === null) return
+        const grantId = agentToRevoke.id
+        await runAction(async () => {
+            await api.revokeOAuthGrant(grantId)
+            setGrants(current => current?.filter(grant => grant.id !== grantId) ?? null)
+            setAgentToRevoke(null)
         })
     }
 
@@ -391,6 +420,76 @@ export function UserApiKeysPage() {
                         </ul>
                     </SettingsCard>
                 )}
+                {grants !== null ? (
+                    <SettingsSection
+                        description={m.oauth_grants_description()}
+                        id="connected-agents"
+                        title={m.oauth_grants_title()}>
+                        <SettingsCard>
+                            {grants.length === 0 ? (
+                                <p className="px-4 py-3 text-sm text-muted-foreground">
+                                    {m.oauth_grants_empty()}
+                                </p>
+                            ) : (
+                                <ul
+                                    aria-label={m.oauth_grants_title()}
+                                    className="divide-y divide-border">
+                                    {grants.map(grant => (
+                                        <li key={grant.id}>
+                                            <SettingsRow
+                                                icon={<BotIcon />}
+                                                title={
+                                                    <span className="block truncate">
+                                                        {grant.clientName}
+                                                    </span>
+                                                }
+                                                description={[
+                                                    grant.projectIds
+                                                        .map(id => projectNames.get(id) ?? id)
+                                                        .join(', '),
+                                                    grant.capabilities
+                                                        .map(capability =>
+                                                            capabilityLabel(
+                                                                capability as UserApiKeyCapability
+                                                            )
+                                                        )
+                                                        .join(', '),
+                                                    ...(grant.lastUsedAt === null
+                                                        ? [m.api_keys_never_used()]
+                                                        : [
+                                                              m.api_keys_last_used({
+                                                                  date: formatDateTime(
+                                                                      grant.lastUsedAt,
+                                                                      'UTC',
+                                                                      locale
+                                                                  ),
+                                                              }),
+                                                              ...(grant.lastClient === null
+                                                                  ? []
+                                                                  : [grant.lastClient]),
+                                                          ]),
+                                                ].join(' · ')}
+                                                control={
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        disabled={pending}
+                                                        onClick={() => {
+                                                            setError(null)
+                                                            setAgentToRevoke(grant)
+                                                        }}>
+                                                        {m.api_keys_revoke()}
+                                                    </Button>
+                                                }
+                                            />
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </SettingsCard>
+                    </SettingsSection>
+                ) : null}
             </SettingsPage>
 
             <Dialog
@@ -654,6 +753,40 @@ export function UserApiKeysPage() {
                             variant="destructive"
                             disabled={pending}
                             onClick={() => void handleRevoke()}>
+                            <TrashBinMinimalisticIcon aria-hidden="true" />
+                            {m.api_keys_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={agentToRevoke !== null}
+                onOpenChange={open => !open && setAgentToRevoke(null)}>
+                <DialogContent className="bg-surface-raised">
+                    <DialogHeader>
+                        <DialogTitle>{m.oauth_grants_revoke_title()}</DialogTitle>
+                        <DialogDescription>
+                            {m.oauth_grants_revoke_description({
+                                client: agentToRevoke?.clientName ?? '',
+                            })}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {error ? (
+                        <Alert variant="destructive">
+                            <AlertTitle>{m.access_action_failed()}</AlertTitle>
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                    <DialogFooter>
+                        <DialogClose render={<Button type="button" variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pending}
+                            onClick={() => void handleRevokeAgent()}>
                             <TrashBinMinimalisticIcon aria-hidden="true" />
                             {m.api_keys_revoke()}
                         </Button>

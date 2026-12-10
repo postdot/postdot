@@ -867,6 +867,54 @@ export const api = {
         return unwrap(await client.api['agent-onboarding'].put({ dismissed }))
     },
 
+    async getOAuthConsentRequest(requestId: string) {
+        return unwrap(await client.api.oauth.authorize({ requestId }).get())
+    },
+
+    async approveOAuthConsent(
+        requestId: string,
+        input: { readonly projectIds: readonly string[]; readonly capabilities: readonly string[] }
+    ) {
+        return unwrap(
+            await client.api.oauth.authorize({ requestId }).approve.post({
+                projectIds: [...input.projectIds],
+                capabilities: [...input.capabilities],
+            })
+        )
+    },
+
+    async denyOAuthConsent(requestId: string) {
+        return unwrap(await client.api.oauth.authorize({ requestId }).deny.post())
+    },
+
+    async getOAuthDeviceRequest(userCode: string) {
+        return unwrap(await client.api.oauth.device({ userCode }).get())
+    },
+
+    async approveOAuthDevice(
+        userCode: string,
+        input: { readonly projectIds: readonly string[]; readonly capabilities: readonly string[] }
+    ) {
+        return unwrap(
+            await client.api.oauth.device({ userCode }).approve.post({
+                projectIds: [...input.projectIds],
+                capabilities: [...input.capabilities],
+            })
+        )
+    },
+
+    async denyOAuthDevice(userCode: string) {
+        return unwrap(await client.api.oauth.device({ userCode }).deny.post())
+    },
+
+    async listOAuthGrants() {
+        return unwrap(await client.api.oauth.grants.get())
+    },
+
+    async revokeOAuthGrant(grantId: string) {
+        return unwrap(await client.api.oauth.grants({ grantId }).delete())
+    },
+
     async getProjectOverviews() {
         return unwrap(await client.api['project-overviews'].get())
     },
@@ -2546,6 +2594,9 @@ function unknownApiErrorMessage(error: ApiError): string {
 }
 
 export type { EmailSettings, EmailSettingsInput }
+
+/** One connected agent grant from browser sign-in (SPEC-023). */
+export type OAuthGrant = Awaited<ReturnType<typeof api.listOAuthGrants>>['grants'][number]
 
 /** Time taken on a shared channel by another project; anonymous unless that project is readable. */
 export type ChannelOccupancy = Awaited<

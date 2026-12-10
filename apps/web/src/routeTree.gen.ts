@@ -20,6 +20,8 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardPreferencesRouteImport } from './routes/dashboard/preferences'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as OauthDeviceRouteImport } from './routes/oauth/device'
 import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboard/preferences/index'
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
@@ -108,6 +110,16 @@ const DashboardPreferencesRoute = DashboardPreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
   getParentRoute: () => DashboardRoute,
+} as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthDeviceRoute = OauthDeviceRouteImport.update({
+  id: '/oauth/device',
+  path: '/oauth/device',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardPreferencesIndexRoute =
   DashboardPreferencesIndexRouteImport.update({
@@ -316,6 +328,8 @@ export interface FileRoutesByFullPath {
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -361,6 +375,8 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -407,6 +423,8 @@ export interface FileRoutesById {
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/preferences': typeof DashboardPreferencesRouteWithChildren
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/device': typeof OauthDeviceRoute
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
@@ -455,6 +473,8 @@ export interface FileRouteTypes {
     | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
+    | '/oauth/consent'
+    | '/oauth/device'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -500,6 +520,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/two-factor-setup'
     | '/dashboard/channels'
+    | '/oauth/consent'
+    | '/oauth/device'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -545,6 +567,8 @@ export interface FileRouteTypes {
     | '/two-factor-setup'
     | '/dashboard/channels'
     | '/dashboard/preferences'
+    | '/oauth/consent'
+    | '/oauth/device'
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
@@ -590,6 +614,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetupRoute: typeof SetupRoute
   TwoFactorSetupRoute: typeof TwoFactorSetupRoute
+  OauthConsentRoute: typeof OauthConsentRoute
+  OauthDeviceRoute: typeof OauthDeviceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -670,6 +696,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/preferences'
       preLoaderRoute: typeof DashboardPreferencesRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/device': {
+      id: '/oauth/device'
+      path: '/oauth/device'
+      fullPath: '/oauth/device'
+      preLoaderRoute: typeof OauthDeviceRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/preferences/': {
       id: '/dashboard/preferences/'
@@ -1042,6 +1082,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SetupRoute: SetupRoute,
   TwoFactorSetupRoute: TwoFactorSetupRoute,
+  OauthConsentRoute: OauthConsentRoute,
+  OauthDeviceRoute: OauthDeviceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
