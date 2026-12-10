@@ -90,11 +90,15 @@ Ask your installation administrator to connect an Assistant model and
 Compose or Kubernetes. That administrator confirms readiness in **Settings > General > Labs**,
 where **Assistant browser** reports **Browser service connected**.
 
-1. In **Assistant**, open **Browser**. Enter a session name such as `my-blog` and
-   choose **Watch**. Choose **Take control**, open your blog’s editor and sign in.
-   In the address bar, bare hosts open directly and anything else is searched with
-   DuckDuckGo.
-   Choose **Return control** when the editor is ready. A sign-in belongs to the
+1. Open the browser beside your work: choose **Browser** in the project sidebar, or the
+   **Browser** button in a conversation. The panel shows your server’s Chromium with
+   tabs. Type an address or a search in the address bar (bare hosts open directly,
+   anything else is searched with DuckDuckGo). Click the page or choose
+   **Take control**, open your blog’s editor and sign in, and choose
+   **Return control** when the editor is ready. Opening the browser yourself needs
+   no model connected; the Assistant needs one before it can drive the browser for
+   you. Tabs stay with the conversation, or with the project when there is none,
+   across reloads and restarts. A sign-in belongs to the
    project, not to you: it stays signed in across conversations of the same
    project, and other projects never see it. Signing in signs in the project,
    so only people the project admits should use it. A project owner (or an API

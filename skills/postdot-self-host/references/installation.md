@@ -1,6 +1,7 @@
 # Install Postdot 0.4.0
 
-Requires Docker Engine/Compose v2.20+, Python 3 for the optional preparer, and an
+Requires Docker Engine with Compose v2.36 or newer (the browser sidecar's
+named networks need 2.36), Python 3 for the optional preparer, and an
 operator-controlled host. Supported image platforms: Linux AMD64 and ARM64.
 The matching application source is commit
 `3579ca20fcb3761fdc1410fcc73de71b538ac916` in `postdot/postdot`.
