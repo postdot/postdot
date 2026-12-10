@@ -701,6 +701,45 @@ function startOfDayInTimeZone(timeZone: string, epochMs: number): number {
     return guess
 }
 
+/**
+ * Pick the project time zone for the grouped-inbox scenario. Grouping buckets
+ * by civil day in that zone and the scenario runs for minutes across sixteen
+ * locale and viewport passes, so the zone's day must not roll mid-test: prefer
+ * America/New_York, but only while its local hour is between 02:00 and 20:00;
+ * otherwise fall forward to the first candidate in that window. Anchoring to
+ * the seed day alone is not enough, because a run seeded just before project
+ * midnight groups its "today" items as yesterday by assertion time (run
+ * 48475702752 attempt 1 started at 05:00 UTC, 00:00 in America/New_York).
+ */
+function notificationTimeZone(now: number): string {
+    const candidates = [
+        'America/New_York',
+        'America/Chicago',
+        'America/Denver',
+        'America/Los_Angeles',
+        'Europe/London',
+        'Europe/Berlin',
+        'Asia/Tokyo',
+        'Australia/Sydney',
+        'Pacific/Auckland',
+        'UTC',
+    ]
+    return (
+        candidates.find(timeZone => {
+            const hour = Number(
+                new Intl.DateTimeFormat('en-US', {
+                    timeZone,
+                    hour: '2-digit',
+                    hourCycle: 'h23',
+                })
+                    .formatToParts(new Date(now))
+                    .find(part => part.type === 'hour')?.value
+            )
+            return hour >= 2 && hour <= 20
+        }) ?? 'UTC'
+    )
+}
+
 test('reads grouped post outcomes and applies inbox actions to every member', async ({
     page,
 }, testInfo) => {
@@ -726,16 +765,17 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
         post: { id: string }
         publications: { id: string }[]
     }
+    const timeZone = notificationTimeZone(Date.now())
     expect(
         (
             await page.request.patch(`/api/projects/${projectId}`, {
-                data: { timeZone: 'America/New_York' },
+                data: { timeZone },
             })
         ).ok()
     ).toBe(true)
     const timestamp = Math.max(
         Date.now() - 5 * 60_000,
-        startOfDayInTimeZone('America/New_York', Date.now()) + 60_000
+        startOfDayInTimeZone(timeZone, Date.now()) + 60_000
     )
     const title = 'November release notes and a calmer publishing workflow'
     const names = ['Release team with a long channel name', 'Community', 'Engineering', 'Partners']
@@ -785,7 +825,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
         title: 'Publication outcome unknown',
         body: 'Postdot could not confirm whether the publication was delivered.',
         readAt: timestamp,
-        createdAt: startOfDayInTimeZone('America/New_York', timestamp) - 60_000,
+        createdAt: startOfDayInTimeZone(timeZone, timestamp) - 60_000,
         context: {
             ...notifications[0]!.context,
             postId: 'uncertain-post',
@@ -920,7 +960,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                     day: 'numeric',
                     hour: locale === 'en' ? 'numeric' : '2-digit',
                     minute: '2-digit',
-                    timeZone: 'America/New_York',
+                    timeZone,
                 }).format(timestamp)
             )
             expect(await group.getByRole('link').getAttribute('href')).toBe(
