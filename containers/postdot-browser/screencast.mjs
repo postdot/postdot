@@ -575,6 +575,12 @@ export function createStreamHub(options = {}) {
             scheduleSettle(session)
             return
         }
+        if (session.resizeInFlight) {
+            // A resize is repainting at new metrics; a still captured now
+            // would freeze the stale surface over the live frames.
+            scheduleSettle(session)
+            return
+        }
         const seqAtCaptureStart = session.seq
         session.stillInFlight = true
         try {
@@ -824,6 +830,9 @@ export function createStreamHub(options = {}) {
             lastResizeAppliedAt: 0,
             resizeTimer: null,
             pendingResize: null,
+            resizeGeneration: 0,
+            resizeInFlight: false,
+            resizeChain: Promise.resolve(),
             wheelPending: null,
             wheelTimer: null,
             wheelInFlight: false,
@@ -1348,31 +1357,67 @@ export function createStreamHub(options = {}) {
         const qualityChanged =
             explicitQuality !== null && explicitQuality !== session.adaptiveQuality
         if (!viewportChanged && !captureChanged && !qualityChanged) return
-        if (viewportChanged) {
-            await session.cdp.send('Emulation.setDeviceMetricsOverride', {
-                width: geometry.viewportWidth,
-                height: geometry.viewportHeight,
-                deviceScaleFactor: geometry.deviceScaleFactor,
-                mobile: geometry.mobile,
-                ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
-            })
-            if (geometry.mobile !== session.touchEnabled) {
-                session.touchEnabled = geometry.mobile
+        // Resizes can overlap (a slow apply still awaiting CDP while a newer
+        // one starts). A generation token stops the older apply from
+        // restoring stale geometry over the newer one when it resumes.
+        const generation = ++session.resizeGeneration
+        session.resizeInFlight = true
+        try {
+            if (viewportChanged) {
+                await session.cdp.send('Emulation.setDeviceMetricsOverride', {
+                    width: geometry.viewportWidth,
+                    height: geometry.viewportHeight,
+                    deviceScaleFactor: geometry.deviceScaleFactor,
+                    mobile: geometry.mobile,
+                    ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
+                })
+                if (generation !== session.resizeGeneration) return
+                if (geometry.mobile !== session.touchEnabled) {
+                    session.touchEnabled = geometry.mobile
+                    await session.cdp
+                        .send('Emulation.setTouchEmulationEnabled', {
+                            enabled: geometry.mobile,
+                            maxTouchPoints: geometry.mobile ? 1 : 0,
+                        })
+                        .catch(() => {})
+                }
+                // Force a repaint at the new metrics before capture
+                // restarts: the compositor surface otherwise still holds
+                // the old viewport layout, and the first frames of the
+                // restarted screencast can ship blank regions offset from
+                // the layout (live: content squeezed into a bottom strip
+                // right after takeover resizing the pane, while the person
+                // already types into it). The capture itself is discarded;
+                // presenting it is the point. Params mirror the still
+                // capture (viewport clip, no beyond-viewport) at lower
+                // quality so stills stay identifiable by quality.
                 await session.cdp
-                    .send('Emulation.setTouchEmulationEnabled', {
-                        enabled: geometry.mobile,
-                        maxTouchPoints: geometry.mobile ? 1 : 0,
+                    .send('Page.captureScreenshot', {
+                        format: 'jpeg',
+                        quality: 50,
+                        captureBeyondViewport: false,
+                        clip: {
+                            x: 0,
+                            y: 0,
+                            width: geometry.viewportWidth,
+                            height: geometry.viewportHeight,
+                            scale: geometry.deviceScaleFactor,
+                        },
                     })
                     .catch(() => {})
+                if (generation !== session.resizeGeneration) return
             }
+            session.geometry = geometry
+            if (explicitQuality !== null) session.adaptiveQuality = explicitQuality
+            session.lastResizeAppliedAt = now()
+            control.resize(session.id)
+            if (captureChanged || qualityChanged) await restartScreencast(session)
+            if (generation !== session.resizeGeneration) return
+            touch(session)
+            broadcastState(session)
+        } finally {
+            if (generation === session.resizeGeneration) session.resizeInFlight = false
         }
-        session.geometry = geometry
-        if (explicitQuality !== null) session.adaptiveQuality = explicitQuality
-        session.lastResizeAppliedAt = now()
-        control.resize(session.id)
-        if (captureChanged || qualityChanged) await restartScreencast(session)
-        touch(session)
-        broadcastState(session)
     }
 
     // Resizes arrive during panel drags many times per second. Keep only
@@ -1389,9 +1434,12 @@ export function createStreamHub(options = {}) {
             const pending = session.pendingResize
             session.pendingResize = null
             if (!pending || session.closed) return
-            applyResize(session, pending.message).catch(error =>
-                sendError(session.socket, error, pending.replyTo)
-            )
+            // Serialize applies: an older apply still awaiting CDP must
+            // finish before the newer one's metrics land, or its stale
+            // override would execute last on the device.
+            session.resizeChain = session.resizeChain
+                .then(() => applyResize(session, pending.message))
+                .catch(error => sendError(session.socket, error, pending.replyTo))
         }, delay)
         session.resizeTimer.unref?.()
     }
