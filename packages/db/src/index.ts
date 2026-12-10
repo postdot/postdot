@@ -471,6 +471,17 @@ export {
     type InstallationSecuritySettingsStore,
 } from './installation-security-settings-store'
 export {
+    createInstallationUpdateSettingsStore,
+    defaultCheckForUpdates,
+    type InstallationUpdateSettings,
+    type InstallationUpdateSettingsStore,
+} from './installation-update-settings-store'
+export {
+    createUpdateNoticeDismissalsStore,
+    updateNoticeVersionPattern,
+    type UpdateNoticeDismissalsStore,
+} from './update-notice-dismissals-store'
+export {
     createInstallationTrashSettingsStore,
     defaultPostRetentionDays,
     isValidPostRetentionDays,

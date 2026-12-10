@@ -94,6 +94,9 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/projects/project-1/policy', 'project:access_manage'],
         ['GET', '/api/settings/trash', 'instance:admin'],
         ['PUT', '/api/settings/trash', 'instance:admin'],
+        ['GET', '/api/access/key', 'project:read'],
+        ['GET', '/api/settings/updates', 'instance:admin'],
+        ['PUT', '/api/settings/updates', 'instance:admin'],
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/draft/promote',

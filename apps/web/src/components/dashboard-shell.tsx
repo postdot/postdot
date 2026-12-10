@@ -207,6 +207,7 @@ export function DashboardShell({
             <SidebarInset className="min-w-0 overflow-visible bg-surface-canvas">
                 <DashboardHeader
                     canCreateWorkspace={global.canCreateWorkspace}
+                    isInstanceAdmin={global.isInstanceAdmin}
                     categories={global.categories}
                     isUserPreferences={isUserPreferences}
                     onCreateProject={onCreateProject}

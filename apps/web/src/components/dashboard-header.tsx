@@ -26,6 +26,7 @@ import { UserAvatar } from '@/components/identity-visuals'
 import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
 import { selectedThemeOption, themeLabel, themeOptions } from '@/components/theme-toggle'
+import { UpdateNotice } from '@/components/update-notice'
 import type {
     Project,
     ProjectCategory,
@@ -40,6 +41,7 @@ import { locales } from '@/paraglide/runtime.js'
 
 interface DashboardHeaderProps {
     readonly canCreateWorkspace: boolean
+    readonly isInstanceAdmin: boolean
     readonly categories: readonly ProjectCategory[]
     readonly isUserPreferences: boolean
     readonly onCreateProject: (event: FormEvent<HTMLFormElement>) => void
@@ -64,6 +66,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({
     canCreateWorkspace,
+    isInstanceAdmin,
     categories,
     isUserPreferences,
     onCreateProject,
@@ -119,6 +122,7 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+                <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
                     projectRole={projectRole}

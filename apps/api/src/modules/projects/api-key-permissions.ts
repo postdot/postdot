@@ -122,6 +122,9 @@ export function requiredApiKeyCapability(
 
     if (segments[1] === 'access') {
         if (segments.length === 2 && normalizedMethod === 'GET') return 'project:read'
+        // `postdot doctor` reads its own key's ceiling, so any project key may ask.
+        if (segments.length === 3 && segments[2] === 'key' && normalizedMethod === 'GET')
+            return 'project:read'
         if (segments[2] === 'members') {
             if (
                 segments.length === 3 &&
@@ -369,6 +372,11 @@ export function requiredApiKeyCapability(
             return null
         }
         if (segments[2] === 'security') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            return null
+        }
+        if (segments[2] === 'updates') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
             return null

@@ -89,3 +89,18 @@ test('settings trash set changes the retention for every project', async () => {
     )
     expect(printed).toContain('Deleted posts now stay in the trash for 14 days.')
 })
+
+test('settings updates turns the browser update notice off and on', async () => {
+    const off = await run(['settings', 'updates', 'set', '--no-check-for-updates'], (url, init) => {
+        expect(url).toBe('https://postdot.example/api/settings/updates')
+        expect(init?.method).toBe('PUT')
+        expect(JSON.parse(String(init?.body))).toEqual({ checkForUpdates: false })
+        return Response.json({ checkForUpdates: false })
+    })
+    expect(off).toContain('Update notice setting saved.')
+
+    const read = await run(['settings', 'updates', 'get'], () =>
+        Response.json({ checkForUpdates: true })
+    )
+    expect(read).toContain('Update notice: on')
+})

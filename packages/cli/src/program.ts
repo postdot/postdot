@@ -10,6 +10,7 @@ import { registerConfigurationCommands } from './configuration-commands'
 import { positiveInteger } from './context'
 import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
+import { registerDoctorCommands } from './doctor-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
@@ -53,6 +54,7 @@ export function createProgram({
     registerAssistantMemoryCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
+    registerDoctorCommands(program)
     registerProjectOperations(program)
     registerProjectGuidelineCommands(program)
     registerWorkspaceOperations(program)

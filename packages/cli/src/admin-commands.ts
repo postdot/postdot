@@ -980,6 +980,39 @@ export function registerAdminCommands(program: Command) {
             output(body, 'Sign-in security policy saved.', options)
         })
 
+    const updates = settings
+        .command('updates')
+        .description('Inspect and set whether Studio checks GitHub for a newer release.')
+    updates
+        .command('get')
+        .description('Show whether an administrator browser checks for updates.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.updates.get())
+            output(body, `Update notice: ${body.checkForUpdates ? 'on' : 'off'}`, options)
+        })
+    updates
+        .command('set')
+        .description('Turn the update notice on or off for the installation.')
+        .option('--check-for-updates', 'Ask GitHub for the latest release once a day')
+        .option('--no-check-for-updates', 'Stop asking GitHub for the latest release')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { checkForUpdates?: boolean }>()
+            if (options.checkForUpdates === undefined) {
+                throw new CliError(
+                    'Pass --check-for-updates or --no-check-for-updates.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(
+                connection(options).api.settings.updates.put({
+                    checkForUpdates: options.checkForUpdates,
+                })
+            )
+            output(body, 'Update notice setting saved.', options)
+        })
+
     const trash = settings
         .command('trash')
         .description('Inspect and set how long deleted posts stay in the trash.')

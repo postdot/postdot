@@ -72,6 +72,8 @@ describe('database migrations', () => {
                     'assistant_browser_profiles',
                     'assistant_shared_search_messages',
                     'assistant_shared_mentions',
+                    'installation_update_settings',
+                    'update_notice_dismissals',
                 ])
             )
             expect(

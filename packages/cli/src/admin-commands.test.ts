@@ -62,6 +62,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'security',
         'single-sign-on',
         'trash',
+        'updates',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
         'connections',

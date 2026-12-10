@@ -121,6 +121,42 @@ byte-for-byte media upload, drafts, scheduling, cancellation, stale revisions, d
 actions and uncertain transport. CI also checks the CLI against the server built from
 source.
 
+## Check a pairing with `postdot doctor`
+
+Run `postdot doctor` after you save a profile, or at the top of a script before it changes
+anything. It runs four read-only checks in order and prints what passed, what did not, and
+the next step for anything that failed.
+
+| Check     | What it does                                                                                                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server    | Calls `GET /health`, without a credential, to prove the URL answers.                                                                                                                           |
+| Version   | Compares the version from `GET /api/version` with the server releases this CLI is qualified against, `0.2.0` and later. A source build that reports no version, or a prerelease, is a warning. |
+| Key       | Calls `GET /api/access/key` to prove the key works, then prints its project ceiling and its capabilities in plain words.                                                                       |
+| Read call | Calls `GET /api/projects`, the cheapest authenticated read, and counts what came back.                                                                                                         |
+
+```sh
+postdot doctor
+postdot doctor --json
+```
+
+A failing check exits non-zero, so a script can stop there. Warnings alone exit zero.
+`--json` prints one object with `ok` and the four checks, each carrying `id`, `status`
+(`pass`, `warn` or `fail`), `summary` and `fix`:
+
+```json
+{
+    "ok": true,
+    "checks": [
+        { "id": "server", "status": "pass", "summary": "reachable (Postdot 0.2.0)", "fix": null }
+    ]
+}
+```
+
+`doctor` accepts the global options (`--base-url`, `--profile`, `--config-dir`,
+`--timeout-ms`) and the same credential as every other command: `POSTDOT_API_KEY` or the
+key saved by `auth login`. It needs one project read (`project:read`), never
+`instance:admin`.
+
 ## Shell completion
 
 Complete commands, options and declared choices in Bash, Zsh or Fish 4+ with
@@ -846,6 +882,7 @@ and live roles:
 | `settings trash get \| set`                                                                                                  | Read or change how many days deleted posts stay in the trash (`--post-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                                                                            |
 | `settings media get \| set`                                                                                                  | Read or change the media budget (`--max-source-bytes`, `--no-budget`) and how long temporary videos stay after delivery (`--video-retention-days`, 1 to 3650, `instance:admin`)                                                                                                                |
 | `settings security get \| set`                                                                                               | Require two-factor authentication for everyone (`--require-two-factor`) or keep it optional (`instance:admin`)                                                                                                                                                                                 |
+| `settings updates get \| set`                                                                                                | Turn the Studio update notice on (`--check-for-updates`) or off (`--no-check-for-updates`); it decides whether an administrator's browser asks GitHub for the latest release (`instance:admin`)                                                                                                |
 | `settings single-sign-on get \| set`                                                                                         | Configure the identity provider (OIDC): `--issuer`, `--client-id`, `--label`, `--client-secret-file` / `--client-secret-stdin`, `--auto-create`, `--enable` / `--disable`; omitted options keep their value (`instance:admin`)                                                                 |
 | `settings assistant get \| set \| models`                                                                                    | Configure the Studio assistant: `--enable` / `--disable`, `--default-connection`, `--default-model`, and limits (`--max-running`, `--max-turns`, `--answer-timeout`, `--retention-days`), and memory (`--memory on` or `off` with its four limits) (`instance:admin`)                          |
 | `settings assistant memory counts \| erase`                                                                                  | Count members' saved Assistant preferences, or erase one member's (`--user`) or everyone's with `--confirm`; administrators never see the text (`instance:admin`)                                                                                                                              |

@@ -22,6 +22,7 @@ import type {
     InstallationProblemsStore,
     InstallationSecuritySettingsStore,
     InstallationTrashSettingsStore,
+    InstallationUpdateSettingsStore,
     MediaAssetStore,
     NotificationStore,
     OnboardingChecklistStore,
@@ -34,6 +35,7 @@ import type {
     SharedAssistantSearchStore,
     SharedAssistantTurnStore,
     TaxonomyStore,
+    UpdateNoticeDismissalsStore,
     WebhookStore,
 } from '@postdot/db'
 import type { Logger } from 'pino'
@@ -80,6 +82,8 @@ import { registerProviderApplicationRoutes } from '../publishers/application-con
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
+import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
+import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
@@ -193,6 +197,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly errorReporting: InstallationErrorReportingStore
     readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
+    readonly updateSettings: InstallationUpdateSettingsStore
+    readonly updateNotice: UpdateNoticeDismissalsStore
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
@@ -337,14 +343,25 @@ export function createProjectModule(input: ProjectModuleOptions) {
         registerAssistantSettingsRoutes(
             registerDiagnosticsRoutes(
                 registerOidcSettingsRoutes(
-                    registerSecuritySettingsRoutes(
-                        registerEmailSettingsRoutes(
-                            registerRecoveryRoutes(authenticated, options.access, options.recovery),
+                    registerUpdateNoticeRoutes(
+                        registerUpdateSettingsRoutes(
+                            registerSecuritySettingsRoutes(
+                                registerEmailSettingsRoutes(
+                                    registerRecoveryRoutes(
+                                        authenticated,
+                                        options.access,
+                                        options.recovery
+                                    ),
+                                    options.access,
+                                    options.emailSettings
+                                ),
+                                options.access,
+                                options.securitySettings
+                            ),
                             options.access,
-                            options.emailSettings
+                            options.updateSettings
                         ),
-                        options.access,
-                        options.securitySettings
+                        options.updateNotice
                     ),
                     options.access,
                     options.oidcSettings

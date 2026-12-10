@@ -4247,5 +4247,20 @@
     "projects_home_summary_attention_clear": "nada necesita atención",
     "projects_home_summary_attention": "revisión necesaria en {count}",
     "projects_home_nothing_scheduled": "Nada programado",
-    "projects_home_not_published_yet": "Aún sin publicar"
+    "projects_home_not_published_yet": "Aún sin publicar",
+    "update_notice_available": "{version} disponible",
+    "update_notice_available_title": "Postdot {version} está disponible",
+    "update_notice_jump": "Postdot {latest} está disponible. Esta instalación usa {running}.",
+    "update_notice_notes": "Notas de la versión",
+    "update_notice_guide": "Cómo actualizar",
+    "update_notice_dismiss": "Ocultar esta versión",
+    "installation_updates_title": "Aviso de actualización",
+    "installation_updates_description": "Una vez al día, el navegador de quien administra consulta en GitHub la última versión. GitHub ve la dirección de ese navegador y no recibe nada sobre esta instalación.",
+    "installation_updates_check_for_updates": "Buscar versiones nuevas",
+    "installation_updates_check_for_updates_description": "Muestra un aviso en la barra superior de Postdot cuando existe una versión más reciente. Desactívalo si esta instalación no debe conectarse a GitHub.",
+    "installation_updates_saved": "Ajuste del aviso guardado.",
+    "installation_updates_load_failed": "No se pudo cargar el ajuste del aviso.",
+    "diagnostics_report_agent": "Copiar para tu agente",
+    "diagnostics_report_agent_description": "Un mensaje para un agente de IA con el mismo informe redactado. Le pide que te ayude a corregir el problema y que nunca añada contenido, nombres ni claves. El mensaje está en inglés.",
+    "diagnostics_report_agent_copied": "Mensaje copiado"
 }

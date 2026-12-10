@@ -1,0 +1,173 @@
+import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
+import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { api, formatApiError } from '@/lib/api'
+import { useLanguage } from '@/lib/i18n'
+import { fetchLatestRelease, isNewerVersion, type LatestRelease } from '@/lib/update-notice'
+import * as m from '@/paraglide/messages.js'
+
+const site = 'https://postdot.app'
+
+/**
+ * A quiet notice for the person who can actually upgrade. The check belongs to this browser, so a
+ * server that cannot reach GitHub and an installation that must not are both silent (ADR-108).
+ */
+export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: boolean }) {
+    useLanguage()
+    const queryClient = useQueryClient()
+    const [pillOpen, setPillOpen] = useState(false)
+    const [iconOpen, setIconOpen] = useState(false)
+    const [dismissed, setDismissed] = useState(false)
+
+    const settings = useQuery({
+        queryKey: ['installation-update-settings'],
+        queryFn: api.getUpdateSettings,
+        enabled: isInstanceAdmin,
+        staleTime: 5 * 60_000,
+    })
+    const running = useQuery({
+        queryKey: ['application-release'],
+        queryFn: api.getReleaseInfo,
+        enabled: isInstanceAdmin,
+        staleTime: 5 * 60_000,
+    })
+    const notices = useQuery({
+        queryKey: ['update-notice'],
+        queryFn: api.getUpdateNotice,
+        enabled: isInstanceAdmin,
+        staleTime: 5 * 60_000,
+    })
+    const latest = useQuery({
+        queryKey: ['latest-release'],
+        queryFn: () => fetchLatestRelease(),
+        enabled: isInstanceAdmin && settings.data?.checkForUpdates === true,
+        staleTime: 6 * 60 * 60_000,
+        retry: false,
+    })
+
+    if (!isInstanceAdmin) return null
+    // Turning the check off in Settings takes the pill with it, without waiting for a reload.
+    if (settings.data?.checkForUpdates === false) return null
+    const current = running.data?.version ?? null
+    const found: LatestRelease | null = latest.data ?? null
+    if (current === null || found === null || dismissed) return null
+    if (!isNewerVersion(found.version, current)) return null
+    if ((notices.data?.dismissedVersions ?? []).includes(found.version)) return null
+
+    async function dismiss(version: string) {
+        try {
+            queryClient.setQueryData(['update-notice'], await api.dismissUpdateNotice(version))
+            setDismissed(true)
+            setPillOpen(false)
+            setIconOpen(false)
+        } catch (error) {
+            // The notice stays: a failed dismissal must not hide the release for this person.
+            console.warn(formatApiError(error))
+        }
+    }
+
+    return (
+        <>
+            {/*
+             * A narrow header has no width to spare, so the notice is an icon there and the
+             * project name keeps its space. The same popover opens from either trigger.
+             */}
+            <Popover open={iconOpen} onOpenChange={setIconOpen}>
+                <PopoverTrigger
+                    render={
+                        <IconButton
+                            label={m.update_notice_available_title({ version: found.version })}
+                            size="icon"
+                            variant="ghost"
+                            className="rounded-full bg-surface-raised text-foreground/75 hover:bg-surface-hover hover:text-foreground sm:hidden"
+                        />
+                    }>
+                    <span aria-hidden="true" className="relative">
+                        <ArrowUpIcon className="size-4" />
+                        <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-muted-foreground" />
+                    </span>
+                </PopoverTrigger>
+                <NoticePopover
+                    current={current}
+                    found={found}
+                    onDismiss={() => void dismiss(found.version)}
+                />
+            </Popover>
+
+            <Popover open={pillOpen} onOpenChange={setPillOpen}>
+                <PopoverTrigger
+                    openOnHover
+                    delay={150}
+                    closeDelay={120}
+                    render={
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 rounded-full bg-surface-raised px-3 text-xs font-medium text-foreground/75 hover:bg-surface-hover hover:text-foreground max-sm:hidden"
+                        />
+                    }>
+                    {m.update_notice_available({ version: found.version })}
+                </PopoverTrigger>
+                <NoticePopover
+                    current={current}
+                    found={found}
+                    onDismiss={() => void dismiss(found.version)}
+                />
+            </Popover>
+        </>
+    )
+}
+
+function NoticePopover({
+    current,
+    found,
+    onDismiss,
+}: {
+    readonly current: string
+    readonly found: LatestRelease
+    readonly onDismiss: () => void
+}) {
+    return (
+        <PopoverContent align="end" className="w-80">
+            <p className="text-sm font-medium">
+                {m.update_notice_jump({ latest: found.version, running: current })}
+            </p>
+            {found.summary === '' ? null : (
+                <p className="mt-1.5 text-sm text-muted-foreground" data-update-summary="true">
+                    {found.summary}
+                </p>
+            )}
+            {/* One column, one row height: every row shares the text left edge and the pitch. */}
+            <div className="mt-3 flex flex-col gap-1">
+                <a
+                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                    href={found.notesUrl}
+                    rel="noreferrer"
+                    target="_blank">
+                    {m.update_notice_notes()}
+                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                </a>
+                <a
+                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                    href={`${site}/docs/releases`}
+                    rel="noreferrer"
+                    target="_blank">
+                    {m.update_notice_guide()}
+                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                </a>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
+                    onClick={onDismiss}>
+                    {m.update_notice_dismiss()}
+                </Button>
+            </div>
+        </PopoverContent>
+    )
+}

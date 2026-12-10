@@ -27,6 +27,7 @@ import {
 } from '@/components/settings-layout'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
+import { buildAgentReportPrompt } from '@/lib/diagnostics-agent-prompt'
 import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -328,6 +329,7 @@ function ProblemsSection() {
 function ReportSection() {
     const [open, setOpen] = useState(false)
     const [copied, setCopied] = useState(false)
+    const [agentCopied, setAgentCopied] = useState(false)
     const report = useQuery({
         queryKey: ['diagnostics', 'report'],
         queryFn: api.getDiagnosticReport,
@@ -355,6 +357,20 @@ function ReportSection() {
             setCopied(true)
             window.setTimeout(() => setCopied(false), 2000)
         })
+    }
+
+    /** The same report, redacted again and wrapped in a prompt an agent can act on. */
+    function copyForAgent() {
+        if (!report.data) return
+        const prompt = buildAgentReportPrompt(report.data)
+        // The report stays on screen, so a browser that refuses the clipboard loses nothing.
+        void navigator.clipboard?.writeText(prompt).then(
+            () => {
+                setAgentCopied(true)
+                window.setTimeout(() => setAgentCopied(false), 2000)
+            },
+            () => undefined
+        )
     }
 
     return (
@@ -388,6 +404,9 @@ function ReportSection() {
                             {report.data}
                         </pre>
                     )}
+                    <p className="text-xs text-muted-foreground">
+                        {m.diagnostics_report_agent_description()}
+                    </p>
                     <DialogFooter>
                         <Button
                             type="button"
@@ -396,6 +415,15 @@ function ReportSection() {
                             onClick={copy}>
                             <CopyIcon aria-hidden="true" />
                             {copied ? m.two_factor_copied() : m.common_copy()}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={!report.data}
+                            onClick={copyForAgent}>
+                            {agentCopied
+                                ? m.diagnostics_report_agent_copied()
+                                : m.diagnostics_report_agent()}
                         </Button>
                         <Button type="button" disabled={!report.data} onClick={download}>
                             <DownloadMinimalisticIcon aria-hidden="true" />
