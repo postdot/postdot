@@ -253,8 +253,10 @@ interface OpenConversation {
     readonly memoryContext: { projectId: string | null }
     /** Re-checks the installation switches for memory and web tools before a message. */
     readonly refreshMemoryTools: () => Promise<void>
-    /** Browser profiles locked by this conversation during an active run. */
+    /** Browser session keys (`projectId:name`) locked by this conversation during an active run. */
     readonly browserProfiles: Set<string>
+    /** Reads and clears whether a due run hit a signed-out project browser this turn. */
+    readonly takeBrowserSignedOut: () => boolean
     /** Releases any browser conversation locks held by this conversation. */
     readonly releaseBrowserLocks: () => Promise<void>
     /** Records a submit the person made in Studio during browser takeover. */
@@ -789,6 +791,8 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                   )
         const browser = options.browser
         const browserProfiles = new Set<string>()
+        let browserSignedOut = false
+        const browserSessionKey = (projectId: string, name: string) => `${projectId}:${name}`
         const lastBrowserPageByProfile = new Map<
             string,
             { readonly url: string | null; readonly origin: string | null }
@@ -801,7 +805,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         const pagesAfterBrowserSubmit = new Set<string>()
         const visitedBrowserUrls = new Set<string>()
         function recordBrowserPage(
-            profileName: string,
+            sessionKey: string,
             result: Record<string, unknown>,
             submitted = false
         ) {
@@ -813,7 +817,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             if (url !== null) visitedBrowserUrls.add(url)
             if (browserSubmitSeen && url !== null) pagesAfterBrowserSubmit.add(url)
             if (url !== null || origin !== null) {
-                lastBrowserPageByProfile.set(profileName, { url, origin })
+                lastBrowserPageByProfile.set(sessionKey, { url, origin })
             }
             return { url, origin }
         }
@@ -864,16 +868,17 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const locked = [...browserProfiles]
             browserProfiles.clear()
             await Promise.all(
-                locked.map(profileName =>
-                    browser(
-                        userId,
-                        profileName,
+                locked.map(sessionKey => {
+                    const separator = sessionKey.indexOf(':')
+                    return browser(
+                        sessionKey.slice(0, separator),
+                        sessionKey.slice(separator + 1),
                         'assistant',
                         'unlock',
                         {},
-                        { conversationId: id }
+                        { conversationId: id, actorUserId: userId }
                     ).catch(() => {})
-                )
+                })
             )
         }
         async function browserState() {
@@ -1164,6 +1169,34 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               const profileName =
                                   due?.browserProfile ??
                                   (typeof profile === 'string' ? profile : 'default')
+                              // A browser session belongs to a project (SPEC-022 PR 2):
+                              // scheduled runs use their publication's project, interactive
+                              // turns use the project open in Studio or first in scope.
+                              let projectId = due?.projectId ?? memoryContext.projectId
+                              if (!due && projectId === null && transcript !== undefined) {
+                                  const userTexts = await storedUserTexts(transcript, context)
+                                  projectId = [...trustedWriteProjects(userTexts)][0] ?? null
+                              }
+                              if (projectId === null) {
+                                  return toolText(
+                                      'Not done: choose a project in Studio to use its browser session.'
+                                  )
+                              }
+                              if (!due) {
+                                  const client = await createAssistantApi(userId)
+                                  if (
+                                      !client ||
+                                      (
+                                          await client.api.call(
+                                              'GET',
+                                              '/api/projects/' + encodeURIComponent(projectId)
+                                          )
+                                      ).status !== 200
+                                  ) {
+                                      return toolText('The assistant has no access.')
+                                  }
+                              }
+                              const sessionKey = browserSessionKey(projectId, profileName)
                               let request: Record<string, unknown>
                               let submittedBrowserAction = false
                               if (action === 'upload') {
@@ -1214,7 +1247,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               }
                               // Everything that waits runs before the boundary, so the
                               // admission below is the last check before the sidecar.
-                              await releaseFinishedBrowserLocks(userId, profileName, id)
+                              await releaseFinishedBrowserLocks(userId, sessionKey, id)
                               // One statement checks that this server still holds the
                               // run's lease, that the lease is live and that the
                               // publication still needs this turn, then records that the
@@ -1235,16 +1268,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                   .replace(/[^A-Za-z0-9_:-]/g, '-')
                                   .slice(0, 128)
                               const result = await browser(
-                                  userId,
+                                  projectId,
                                   profileName,
                                   'assistant',
                                   action,
                                   request,
-                                  { conversationId: id, idempotencyKey }
+                                  {
+                                      conversationId: id,
+                                      idempotencyKey,
+                                      actorUserId: userId,
+                                      ...(due ? { requireExistingSession: true } : {}),
+                                  }
                               )
-                              browserProfiles.add(profileName)
+                              browserProfiles.add(sessionKey)
                               const page = recordBrowserPage(
-                                  profileName,
+                                  sessionKey,
                                   result,
                                   submittedBrowserAction
                               )
@@ -1314,6 +1352,9 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                           } catch (error) {
                               await preparedUpload?.cancel()
                               if (error instanceof AssistantBrowserError) {
+                                  if (due && error.code === 'BROWSER_SIGNED_OUT') {
+                                      browserSignedOut = true
+                                  }
                                   return toolText(error.message)
                               }
                               report(error)
@@ -1553,6 +1594,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             | {
                   readonly kind: 'proceed'
                   readonly profileName: string
+                  readonly projectId: string | null
                   readonly page: { readonly url: string | null; readonly origin: string | null }
                   readonly dueState: Awaited<ReturnType<typeof duePublication>>
               }
@@ -1576,8 +1618,21 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const profileName =
                 due?.browserProfile ??
                 (typeof call.arguments.profile === 'string' ? call.arguments.profile : 'default')
-            const page = lastBrowserPageByProfile.get(profileName) ?? { url: null, origin: null }
-            if (!due) return { kind: 'proceed', profileName, page, dueState: null }
+            const projectId = due?.projectId ?? memoryContext.projectId
+            const page = (projectId !== null
+                ? lastBrowserPageByProfile.get(browserSessionKey(projectId, profileName))
+                : undefined) ?? { url: null, origin: null }
+            if (!due) return { kind: 'proceed', profileName, projectId, page, dueState: null }
+            if (
+                browser?.hasSession !== undefined &&
+                !(await browser.hasSession(due.projectId, profileName))
+            ) {
+                browserSignedOut = true
+                return {
+                    kind: 'block',
+                    message: 'Not done: The project browser is signed out.',
+                }
+            }
             const dueState = await duePublication()
             if (!dueState) {
                 return {
@@ -1600,7 +1655,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 }
             }
             if (dueState.autonomyMode === 'autonomous') return { kind: 'pass' }
-            return { kind: 'proceed', profileName, page, dueState }
+            return { kind: 'proceed', profileName, projectId, page, dueState }
         }
 
         type BrowserApprovalGate =
@@ -1645,6 +1700,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             context: Pi['chord']['BACKGROUND_CONTEXT'],
             fields: {
                 readonly profileName: string
+                readonly projectId: string | null
                 readonly page: { readonly url: string | null; readonly origin: string | null }
                 readonly dueState: Awaited<ReturnType<typeof duePublication>>
                 readonly summary: string
@@ -1686,6 +1742,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             }
 
             let project = { id: 'browser', name: profileName, timeZone: 'UTC' }
+            let snapshotProjectId: string | null = fields.projectId
             const targets: AssistantApprovalTarget[] = []
             if (due && dueState) {
                 const target = extractDueApprovalTarget(dueState.body)
@@ -1700,6 +1757,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 if (client) {
                     const userTexts = await storedUserTexts(api, context)
                     const activeProjectId = [...trustedWriteProjects(userTexts)][0]
+                    snapshotProjectId ??= activeProjectId ?? null
                     if (activeProjectId) {
                         try {
                             project = await resolveAssistantToolProject(client.api, activeProjectId)
@@ -1716,6 +1774,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 ...(page.url ? { url: page.url } : {}),
                 browserSubmit: {
                     profile: profileName,
+                    ...(snapshotProjectId !== null ? { projectId: snapshotProjectId } : {}),
                     url: page.url,
                     origin: page.origin,
                     summary,
@@ -1739,7 +1798,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const gateContext = await browserApprovalContext(call)
             if (gateContext.kind === 'block') return { block: gateContext.message }
             if (gateContext.kind === 'pass') return undefined
-            const { profileName, page, dueState } = gateContext
+            const { profileName, projectId, page, dueState } = gateContext
 
             const summary =
                 typeof call.arguments.summary === 'string' && call.arguments.summary.trim()
@@ -1755,10 +1814,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             // Best effort: name the control on the approval card. The submit
             // parks either way, so a failed probe changes nothing here.
             let probedTarget: ReturnType<typeof readProbeTarget> = {}
-            if (browser) {
+            if (browser && projectId !== null) {
                 try {
                     const result = await browser(
-                        userId,
+                        projectId,
                         profileName,
                         'assistant',
                         'probeSubmit',
@@ -1767,7 +1826,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             ...(x !== undefined ? { x } : {}),
                             ...(y !== undefined ? { y } : {}),
                         },
-                        { conversationId: id }
+                        { conversationId: id, actorUserId: userId }
                     )
                     probedTarget = readProbeTarget(result)
                 } catch {
@@ -1777,6 +1836,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
             return parkBrowserApproval(call, api, context, {
                 profileName,
+                projectId,
                 page,
                 dueState,
                 summary,
@@ -1812,7 +1872,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
             const gateContext = await browserApprovalContext(call)
             if (gateContext.kind === 'block') return { block: gateContext.message }
             if (gateContext.kind === 'pass') return undefined
-            const { profileName, page, dueState } = gateContext
+            const { profileName, projectId, page, dueState } = gateContext
 
             const selector =
                 typeof call.arguments.selector === 'string' && call.arguments.selector.trim()
@@ -1831,7 +1891,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 call,
                 api,
                 context,
-                { profileName, page, dueState, summary, selector, x, y },
+                { profileName, projectId, page, dueState, summary, selector, x, y },
                 async (): Promise<BrowserApprovalGate> => {
                     if (!browser) {
                         return {
@@ -1850,13 +1910,19 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                         ...(x !== undefined ? { x } : {}),
                                         ...(y !== undefined ? { y } : {}),
                                     }
+                        if (projectId === null) {
+                            return {
+                                action: 'park',
+                                summary: 'Submit in browser (could not check the page)',
+                            }
+                        }
                         const result = await browser(
-                            userId,
+                            projectId,
                             profileName,
                             'assistant',
                             'probeSubmit',
                             probeInput,
-                            { conversationId: id }
+                            { conversationId: id, actorUserId: userId }
                         )
                         if (result.wouldSubmit !== true) return { action: 'pass' }
                         return { action: 'park', ...readProbeTarget(result) }
@@ -2241,6 +2307,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 memoryContext,
                 refreshMemoryTools,
                 browserProfiles,
+                takeBrowserSignedOut: () => {
+                    const signedOut = browserSignedOut
+                    browserSignedOut = false
+                    return signedOut
+                },
                 releaseBrowserLocks,
                 noteStudioSubmit,
             }
@@ -2355,7 +2426,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
 
     async function releaseFinishedBrowserLocks(
         targetUserId: string,
-        profileName: string,
+        sessionKey: string,
         excludeConversationId: string
     ): Promise<void> {
         const prefix = `${targetUserId}:`
@@ -2363,7 +2434,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         for (const [key, opened] of openConversations) {
             if (key === excludedKey || !key.startsWith(prefix)) continue
             const other = await opened.catch(() => undefined)
-            if (other === undefined || !other.browserProfiles.has(profileName)) continue
+            if (other === undefined || !other.browserProfiles.has(sessionKey)) continue
             if (!(await isRunning(other, true))) {
                 await other.releaseBrowserLocks().catch(report)
             }
@@ -2605,10 +2676,13 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         if (!current) return
         // Another path already retired the run, such as a recorded publication.
         if (current.state !== 'claiming' && current.state !== 'running') return
+        const opened = openConversations.get(keyFor(userId, conversationId))
+        const assistant = opened === undefined ? undefined : await opened.catch(() => undefined)
         const decision = decideSettledDueRun({
             active: current.active === 1,
             submitStartedAt: current.submitStartedAt,
             status,
+            browserSignedOut: assistant?.takeBrowserSignedOut() ?? false,
         })
         if (decision.kind === 'completed') {
             await options.due.complete(conversationId, owner)
@@ -2747,6 +2821,7 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                 )
             await assistant.refreshMemoryTools()
             assistant.memoryContext.projectId = projectContextId.exec(line)?.[1] ?? null
+            assistant.takeBrowserSignedOut()
             const content = buildAssistantUserContent({
                 context: `${line}\n`,
                 choicePrefix,
@@ -3239,14 +3314,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
          */
         async recordStudioSubmit(
             userId: string,
+            projectId: string,
             profile: string,
             pageUrl: string | null
         ): Promise<void> {
+            const sessionKey = `${projectId}:${profile}`
             for (const [key, opened] of openConversations) {
                 if (!key.startsWith(`${userId}/`)) continue
                 try {
                     const assistant = await opened
-                    if (assistant.browserProfiles.has(profile)) {
+                    if (assistant.browserProfiles.has(sessionKey)) {
                         assistant.noteStudioSubmit(pageUrl)
                     }
                 } catch {

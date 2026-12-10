@@ -31,6 +31,9 @@ export const postdotApiKeyCapabilities = [
     'memory:write',
     'guidelines:read',
     'guidelines:write',
+    'browser:read',
+    'browser:write',
+    'browser:manage',
 ] as const
 
 export type PostdotApiKeyCapability = (typeof postdotApiKeyCapabilities)[number]
@@ -75,6 +78,9 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'memory:write': ['memory', 'write'],
     'guidelines:read': ['guidelines', 'read'],
     'guidelines:write': ['guidelines', 'write'],
+    'browser:read': ['browser', 'read'],
+    'browser:write': ['browser', 'write'],
+    'browser:manage': ['browser', 'manage'],
 }
 
 export function permissionsForCapabilities(
@@ -958,6 +964,20 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:manage'
         }
+        return null
+    }
+
+    // Project browser sessions (SPEC-022 PR 2): a key may read state and sign
+    // out, never frames or control. The stream socket stays session-only.
+    if (resource === 'browser') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'browser:read'
+        if (
+            detail.length === 3 &&
+            detail[0] === 'sessions' &&
+            detail[2] === 'clear' &&
+            normalizedMethod === 'POST'
+        )
+            return 'browser:manage'
         return null
     }
 

@@ -50,6 +50,8 @@ export type AssistantBrowserTargetKind =
 
 export interface AssistantBrowserSubmitSnapshot {
     readonly profile: string
+    /** The project whose browser session the action belongs to (SPEC-022 PR 2). */
+    readonly projectId?: string
     readonly url: string | null
     readonly origin: string | null
     readonly summary: string

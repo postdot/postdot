@@ -58,8 +58,9 @@ interface StreamSession {
 }
 
 export type BrowserStreamTargetResolver = (
-    userId: string,
-    profile: string
+    projectId: string,
+    profile: string,
+    actorUserId?: string
 ) => Promise<BrowserStreamTarget>
 
 function sidecarUrl(origin: string): string {
@@ -395,7 +396,8 @@ export function createBrowserStreamHubs(
     }
 
     async function join(input: {
-        readonly userId: string
+        readonly projectId: string
+        readonly actorUserId?: string
         readonly profile: string
         readonly reauthorize?: () => Promise<boolean>
         readonly bufferedAmount?: () => number
@@ -403,7 +405,7 @@ export function createBrowserStreamHubs(
         readonly sendBinary: (data: Uint8Array) => void
         readonly close: (code?: number, reason?: string) => void
     }): Promise<BrowserStreamViewerHandle> {
-        const target = await resolveTarget(input.userId, input.profile)
+        const target = await resolveTarget(input.projectId, input.profile, input.actorUserId)
         const key = target.archiveId
         let session = sessions.get(key)
         if (session && session.viewers.size >= maxViewersPerSession) {

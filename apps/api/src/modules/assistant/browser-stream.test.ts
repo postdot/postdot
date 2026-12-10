@@ -5,7 +5,7 @@ import { type AddressInfo } from 'node:net'
 import type { PostdotAuth } from '@postdot/auth'
 import {
     createAccessStore,
-    createAssistantBrowserProfilesStore,
+    createProjectBrowserSessionsStore,
     createInstallationLabsSettingsStore,
     createManualStore,
     createSecretCipher,
@@ -195,12 +195,12 @@ async function startFixture(
     const browser = createAssistantBrowser({
         origin: `http://127.0.0.1:${sidecarPort}`,
         token: browserToken,
-        profiles: createAssistantBrowserProfilesStore(
+        sessions: createProjectBrowserSessionsStore(
             database,
             createSecretCipher({
                 keyId: 'v1',
                 key: encryptionKey,
-                domain: 'postdot.assistant-browser-profile',
+                domain: 'postdot.project-browser-session',
             })
         ),
     })

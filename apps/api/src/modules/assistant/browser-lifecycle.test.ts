@@ -7,10 +7,10 @@ import {
 } from '@postdot/auth'
 import {
     createAccessStore,
-    createAssistantBrowserProfilesStore,
+    createManualStore,
+    createProjectBrowserSessionsStore,
     createAssistantDueStore,
     createInstallationLabsSettingsStore,
-    createManualStore,
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
@@ -44,13 +44,20 @@ describe('assistant browser lifecycle and cancellation', () => {
                      values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
                 )
                 .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            const projectId = project.id
 
-            const profileStore = createAssistantBrowserProfilesStore(
+            const profileStore = createProjectBrowserSessionsStore(
                 database,
                 createSecretCipher({
                     keyId: 'v1',
                     key: encryptionKey,
-                    domain: 'postdot.assistant-browser-profile',
+                    domain: 'postdot.project-browser-session',
                 })
             )
 
@@ -74,14 +81,14 @@ describe('assistant browser lifecycle and cancellation', () => {
             const browser = createAssistantBrowser({
                 origin: `http://127.0.0.1:${server.port}`,
                 token: browserToken,
-                profiles: profileStore,
+                sessions: profileStore,
                 timeoutMs: 12_345,
             })
 
-            expect(await browser('user-1', 'my-blog', 'studio', 'screenshot')).toEqual({
+            expect(await browser(projectId, 'my-blog', 'studio', 'screenshot')).toEqual({
                 taken: false,
             })
-            const savedKey = await profileStore.read('user-1', 'my-blog')
+            const savedKey = await profileStore.read(projectId, 'my-blog')
             expect(savedKey).not.toBeNull()
             expect(received[0]).toMatchObject({
                 actor: 'studio',
@@ -95,7 +102,7 @@ describe('assistant browser lifecycle and cancellation', () => {
             // Aborting a command maps to a 504 timeout error on the API client.
             const controller = new AbortController()
             const pending = browser(
-                'user-1',
+                projectId,
                 'my-blog',
                 'assistant',
                 'open',
@@ -109,10 +116,10 @@ describe('assistant browser lifecycle and cancellation', () => {
             openBlocked.resolve()
 
             // Deleting a profile removes the persisted key row after the sidecar confirms.
-            expect(await browser('user-1', 'my-blog', 'studio', 'delete')).toEqual({
+            expect(await browser(projectId, 'my-blog', 'studio', 'delete')).toEqual({
                 deleted: true,
             })
-            expect(await profileStore.read('user-1', 'my-blog')).toBeNull()
+            expect(await profileStore.read(projectId, 'my-blog')).toBeNull()
         } finally {
             await server?.stop(true)
             await closeTestDatabase(database)

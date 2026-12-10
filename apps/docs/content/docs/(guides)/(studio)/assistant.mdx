@@ -92,7 +92,14 @@ where **Assistant browser** reports **Browser service connected**.
 
 1. In **Assistant**, open **Browser**. Enter a session name such as `my-blog` and
    choose **Watch**. Choose **Take control**, open your blog’s editor and sign in.
-   Choose **Return control** when the editor is ready.
+   Choose **Return control** when the editor is ready. A sign-in belongs to the
+   project, not to you: it stays signed in across conversations of the same
+   project, and other projects never see it. Signing in signs in the project,
+   so only people the project admits should use it. A project owner (or an API
+   key with `browser:manage`) ends the sign-in with
+   `postdot browser sign-out --project <id> --session <name> --confirm`; the
+   archive is deleted, and scheduled publishing for that project then stops
+   as signed out until someone signs in again.
 2. In your project’s channel menu, open **Assistant instruction** on a channel you
    publish to by hand. Use the same session name, choose a publishing mode, and enter an
    instruction such as “Publish this post on my blog at https://blog.example.com and record its

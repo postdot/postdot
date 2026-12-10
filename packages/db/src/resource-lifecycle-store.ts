@@ -512,6 +512,34 @@ export function createResourceLifecycleStore(
                     JSON.parse(item.impact_json)
                 )
             else {
+                // Browser session archives live in the sidecar, not the database.
+                // Copy each wrapped key to the purge queue and drop the session
+                // row now; the project row itself stays until the purge job has
+                // deleted every archive, so an interrupted purge cannot strand
+                // an archive behind a deleted project (SPEC-022 PR 2).
+                const purgeNow = Date.now()
+                await run(
+                    `insert into browser_archive_purges (
+                        archive_id, project_id, actor_user_id, name, scheme, encryption_version, encryption_key_id,
+                        nonce, ciphertext, cause, attempts, created_at, updated_at
+                    )
+                    select archive_id, project_id, ?3, name, 'project', encryption_version, encryption_key_id,
+                        nonce, ciphertext, 'project_deleted', 0, ?1, ?1
+                    from project_browser_sessions where project_id = ?2
+                    on conflict (archive_id) do nothing`,
+                    purgeNow,
+                    item.resource_id,
+                    item.actor_id
+                )
+                await run(
+                    'delete from project_browser_sessions where project_id = ?',
+                    item.resource_id
+                )
+                const browserPurgesPending =
+                    (await count(
+                        'select count(*) as n from browser_archive_purges where project_id = ?',
+                        item.resource_id
+                    )) > 0
                 const objects = await rows<{ store_id: string; object_key: string }>(
                     'select distinct store_id, object_key from media_representations where project_id = ?',
                     item.resource_id
@@ -536,9 +564,15 @@ export function createResourceLifecycleStore(
                     )
                 // Original/derived media can cascade in either order. Keep FK enforcement
                 // enabled, but validate the complete graph at the outer transaction commit.
-                await run(deferForeignKeysSql(sql.dialect))
-                await run('delete from projects where id = ?', item.resource_id)
+                // While browser archives still wait for the purge job, the project row
+                // stays: deleting it now would cascade the session rows away before
+                // their archives are gone and lose the audit trail for the purge.
+                if (!browserPurgesPending) {
+                    await run(deferForeignKeysSql(sql.dialect))
+                    await run('delete from projects where id = ?', item.resource_id)
+                }
                 if (
+                    !browserPurgesPending &&
                     !(await count(
                         'select count(*) as n from resource_cleanup_objects where project_id = ?',
                         item.resource_id

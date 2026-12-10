@@ -58,10 +58,14 @@ export function decideSettledDueRun(input: {
     readonly active: boolean
     readonly submitStartedAt: number | null
     readonly status: 'done' | 'unanswered'
+    /** The project browser was signed out, so no site action was attempted. */
+    readonly browserSignedOut?: boolean
 }): AssistantDueSettlement {
     if (!input.active) return { kind: 'completed' }
     if (input.submitStartedAt !== null)
         return { kind: 'needs_attention', reason: 'submit_uncertain' }
+    if (input.browserSignedOut === true)
+        return { kind: 'needs_attention', reason: 'browser_signed_out' }
     return {
         kind: 'failed',
         reason: input.status === 'unanswered' ? 'stopped' : 'not_published',

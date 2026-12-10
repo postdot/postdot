@@ -592,6 +592,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Authorizes the Studio assistant to prepare or publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. autonomyMode defaults to confirm (pauses for user approval before the final submit) and may be set to autonomous with an optional allowedDomains hostname list. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
     },
+    {
+        operationId: 'browserSignOut',
+        destructive: true,
+        confirm: true,
+        rename: { confirm: 'acknowledgeSignOut' },
+        guidance:
+            'Signs out of the project browser session named by name: the archive and its wrapped key are deleted, and scheduled browser publishing for this project then stops as signed out until someone signs in again. Pass confirm:true and acknowledgeSignOut:true. Needs the Labs feature assistant-browser and an API key with browser:manage for this project. Never returns page content.',
+    },
 
     // Posts and publications
     { operationId: 'getSourcePost' },

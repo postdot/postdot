@@ -168,6 +168,11 @@ describe('assistant-browser Labs gate', () => {
                         projects: [{ id: 'p1', name: 'Editorial', timeZone: 'UTC' }],
                     })
                 }
+                if (`${request.method} ${path}` === 'GET /api/projects/p1') {
+                    return Response.json({
+                        project: { id: 'p1', name: 'Editorial', timeZone: 'UTC' },
+                    })
+                }
                 return new Response(null, { status: 404 })
             },
         })
@@ -403,7 +408,11 @@ describe('assistant-browser Labs gate', () => {
                             origin: 'http://localhost',
                             'content-type': 'application/json',
                         },
-                        body: JSON.stringify({ profile: 'my-blog', action: 'screenshot' }),
+                        body: JSON.stringify({
+                            profile: 'my-blog',
+                            projectId: project.id,
+                            action: 'screenshot',
+                        }),
                     })
                 )
 

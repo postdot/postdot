@@ -79,6 +79,8 @@ export type StoredSecretGroup = {
     readonly identity: readonly string[]
     readonly recordId: string
     readonly columns: readonly SecretColumn[]
+    /** Optional extra SQL predicate (no placeholder) limiting the rows this group owns. */
+    readonly only?: string
 }
 
 const column = (prefix: string, ...purpose: string[]): SecretColumn => ({
@@ -176,14 +178,30 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'user_id',
         columns: [column('', 'assistant-api-key')],
     },
+    // Project browser sessions (SPEC-022 PR 2).
     {
-        table: 'assistant_browser_profiles',
-        domain: 'postdot.assistant-browser-profile',
+        table: 'project_browser_sessions',
+        domain: 'postdot.project-browser-session',
         key: 'encryption_key_id',
         version: 'encryption_version',
-        identity: ['user_id', 'profile_name'],
+        identity: ['project_id', 'name'],
         recordId: 'archive_id',
-        columns: [column('', '$user_id', '$profile_name', 'browser-profile-key')],
+        columns: [column('', '$project_id', '$name', 'browser-project-key')],
+    },
+    // The purge queue copies session envelopes verbatim so an interrupted
+    // sign-out or project deletion can still delete the sidecar archive.
+    // Legacy profile rows copied by the 0051 migration use the previous
+    // per-user scheme and are excluded: they carry no project to rewrap for,
+    // and the purge path does not need their data key to delete an archive.
+    {
+        table: 'browser_archive_purges',
+        domain: 'postdot.project-browser-session',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['archive_id'],
+        recordId: 'archive_id',
+        columns: [column('', '$project_id', '$name', 'browser-project-key')],
+        only: "scheme = 'project'",
     },
 ]
 
@@ -223,7 +241,7 @@ export async function verifyStoredSecrets(
     for (const group of [...storedSecretGroups, ...additionalGroups]) {
         const cipher = createSecretCipher({ ...keys, domain: group.domain })
         const select = database.sql.statement<Row>(`
-            select * from ${group.table} where ${group.key} is not null
+            select * from ${group.table} where ${group.key} is not null${group.only ? ` and ${group.only}` : ''}
             order by ${group.identity.join(', ')} limit ${batchSize} offset ?1
         `)
         for (let offset = 0; ; offset += batchSize) {
@@ -274,7 +292,7 @@ export async function rotateStoredSecrets(
     for (const group of [...storedSecretGroups, ...(source.additionalGroups ?? [])]) {
         const cipher = createSecretCipher({ ...target, domain: group.domain })
         const select = database.sql.statement<Row>(`
-            select * from ${group.table} where ${group.key} <> ?1
+            select * from ${group.table} where ${group.key} <> ?1${group.only ? ` and ${group.only}` : ''}
             order by ${group.identity.join(', ')} limit ${batchSize}
         `)
         const updateColumns = [

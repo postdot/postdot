@@ -42,6 +42,7 @@ class BrowserCommandError extends Error {
 }
 
 async function command(
+    projectId: string,
     profile: string,
     action: string,
     input: Record<string, unknown> = {},
@@ -50,7 +51,7 @@ async function command(
     const response = await fetch('/api/assistant/browser', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...input, profile, action }),
+        body: JSON.stringify({ ...input, projectId, profile, action }),
         ...(signal ? { signal } : {}),
     })
     if (!response.ok) {
@@ -77,7 +78,13 @@ function errorCopy(error: unknown): string {
     return m.assistant_browser_error()
 }
 
-export function AssistantBrowser({ conversationId }: { readonly conversationId?: string }) {
+export function AssistantBrowser({
+    conversationId,
+    projectId,
+}: {
+    readonly conversationId?: string
+    readonly projectId: string
+}) {
     const [open, setOpen] = useState(false)
     return (
         <>
@@ -86,7 +93,11 @@ export function AssistantBrowser({ conversationId }: { readonly conversationId?:
                 {m.assistant_browser_title()}
             </Button>
             {open ? (
-                <BrowserDialog conversationId={conversationId} onClose={() => setOpen(false)} />
+                <BrowserDialog
+                    conversationId={conversationId}
+                    projectId={projectId}
+                    onClose={() => setOpen(false)}
+                />
             ) : null}
         </>
     )
@@ -94,9 +105,11 @@ export function AssistantBrowser({ conversationId }: { readonly conversationId?:
 
 function BrowserDialog({
     conversationId,
+    projectId,
     onClose,
 }: {
     readonly conversationId?: string
+    readonly projectId: string
     readonly onClose: () => void
 }) {
     const [profile, setProfile] = useState('default')
@@ -154,7 +167,12 @@ function BrowserDialog({
                         </Button>
                     </form>
                 ) : null}
-                <BrowserViewport key={profile} profile={profile} conversationId={conversationId} />
+                <BrowserViewport
+                    key={`${projectId}:${profile}`}
+                    projectId={projectId}
+                    profile={profile}
+                    conversationId={conversationId}
+                />
             </DialogContent>
         </Dialog>
     )
@@ -166,15 +184,18 @@ interface QueuedBrowserInput {
 }
 
 function BrowserViewport({
+    projectId,
     profile,
     conversationId,
 }: {
+    readonly projectId: string
     readonly profile: string
     readonly conversationId?: string
 }) {
     const clientId = useMemo(() => getBrowserTabClientId(), [])
+    const leaseKey = `${projectId}:${profile}`
     const [leaseToken, setLeaseToken] = useState<string | undefined>(() =>
-        getStoredLeaseToken(profile)
+        getStoredLeaseToken(leaseKey)
     )
     const [url, setUrl] = useState('')
     const [error, setError] = useState<string>()
@@ -188,9 +209,10 @@ function BrowserViewport({
     leaseTokenRef.current = leaseToken
 
     const frame = useQuery({
-        queryKey: ['assistant-browser-frame', profile, clientId, conversationId ?? ''],
+        queryKey: ['assistant-browser-frame', projectId, profile, clientId, conversationId ?? ''],
         queryFn: ({ signal }) =>
             command(
+                projectId,
                 profile,
                 'screenshot',
                 {
@@ -222,7 +244,7 @@ function BrowserViewport({
                 async item => {
                     setError(undefined)
                     const activeToken = leaseTokenRef.current
-                    await command(profile, item.action, {
+                    await command(projectId, profile, item.action, {
                         ...item.input,
                         clientId,
                         ...(activeToken ? { leaseToken: activeToken } : {}),
@@ -234,7 +256,7 @@ function BrowserViewport({
                 }
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- queue resets only when profile or tab changes
-        [profile, clientId]
+        [projectId, profile, clientId]
     )
 
     useEffect(() => {
@@ -250,13 +272,13 @@ function BrowserViewport({
             if (leaseToken !== undefined) {
                 inputQueue.clear()
                 setLeaseToken(undefined)
-                setStoredLeaseToken(profile, undefined)
+                setStoredLeaseToken(leaseKey, undefined)
                 if (document.activeElement === viewportRef.current) {
                     controlButtonRef.current?.focus()
                 }
             }
         }
-    }, [control, inputQueue, leaseToken, profile])
+    }, [control, inputQueue, leaseToken, leaseKey])
 
     // Move focus to the interactive viewport after React enables it on takeover.
     useEffect(() => {
@@ -283,7 +305,7 @@ function BrowserViewport({
     useEffect(() => {
         if (!ownedByCaller || !leaseToken) return
         const interval = window.setInterval(() => {
-            void command(profile, 'heartbeat', { clientId, leaseToken }).catch(() => {
+            void command(projectId, profile, 'heartbeat', { clientId, leaseToken }).catch(() => {
                 void frame.refetch()
             })
         }, heartbeatIntervalMs)
@@ -309,7 +331,7 @@ function BrowserViewport({
             window.removeEventListener('pagehide', releaseOnPageHide)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- heartbeat follows lease ownership
-    }, [ownedByCaller, leaseToken, profile, clientId])
+    }, [ownedByCaller, leaseToken, projectId, profile, clientId])
 
     function enqueueInput(action: QueuedBrowserInput['action'], input: Record<string, unknown>) {
         if (!ownedByCaller) return
@@ -320,14 +342,14 @@ function BrowserViewport({
         setPending(true)
         setError(undefined)
         try {
-            const result = await command(profile, 'take', {
+            const result = await command(projectId, profile, 'take', {
                 clientId,
                 ...(leaseToken ? { leaseToken } : {}),
             })
             if (result.leaseToken) {
                 leaseTokenRef.current = result.leaseToken
                 setLeaseToken(result.leaseToken)
-                setStoredLeaseToken(profile, result.leaseToken)
+                setStoredLeaseToken(leaseKey, result.leaseToken)
             }
             focusViewportOnTakeRef.current = true
             await frame.refetch()
@@ -345,13 +367,13 @@ function BrowserViewport({
         setError(undefined)
         inputQueue.clear()
         try {
-            await command(profile, 'release', {
+            await command(projectId, profile, 'release', {
                 clientId,
                 ...(leaseToken ? { leaseToken } : {}),
             })
             leaseTokenRef.current = undefined
             setLeaseToken(undefined)
-            setStoredLeaseToken(profile, undefined)
+            setStoredLeaseToken(leaseKey, undefined)
             returnFocusOnReleaseRef.current = true
             await frame.refetch()
         } catch (err) {
@@ -367,7 +389,7 @@ function BrowserViewport({
         setPending(true)
         setError(undefined)
         try {
-            await command(profile, 'resume', { clientId })
+            await command(projectId, profile, 'resume', { clientId })
             returnFocusOnReleaseRef.current = true
             await frame.refetch()
         } catch (err) {
