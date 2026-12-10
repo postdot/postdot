@@ -790,6 +790,73 @@ test('agent activity draws a caption in the footer', async ({ page }) => {
     }
 })
 
+test('agent actions refresh the tab list of the conversation selected after the panel mounted', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page, { conversation: true })
+        const fake = await installFakeBrowser(page)
+        let conversationTabGets = 0
+        await page.route(
+            url => url.pathname.endsWith('/browser/tabs') && url.search === '',
+            async route => {
+                const { pathname } = new URL(route.request().url())
+                const conversation = pathname.includes('/conversations/')
+                if (conversation && route.request().method() === 'GET') conversationTabGets++
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify(
+                        conversation
+                            ? {
+                                  conversationId: 'fixture-conversation',
+                                  projectId: project.id,
+                                  sessionName: 'default',
+                                  activeOrdinal: null,
+                                  tabs: [],
+                              }
+                            : {
+                                  projectId: project.id,
+                                  sessionName: 'default',
+                                  activeOrdinal: null,
+                                  tabs: [],
+                              }
+                    ),
+                })
+            }
+        )
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        // Mount the panel before any conversation is selected (project scope).
+        await page.getByRole('button', { name: en.assistant_browser_title, exact: true }).click()
+        await expect(panel(page)).toBeVisible()
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).first().click()
+        await page
+            .getByRole('button', { name: /Launch post/ })
+            .first()
+            .click()
+        await expect.poll(() => conversationTabGets).toBeGreaterThan(0)
+        await page.waitForTimeout(300)
+        const baseline = conversationTabGets
+
+        fake.pushAction({
+            action: 'click',
+            point: { x: 640, y: 400 },
+            target: 'button',
+            host: 'blog.example',
+        })
+
+        // The socket handlers bind once per mount; the refresh must follow
+        // the conversation selected after mount, not the mount-time scope.
+        await expect.poll(() => conversationTabGets).toBeGreaterThan(baseline)
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
 test('typing while the Assistant acts does not take control; the button does, and says so', async ({
     page,
 }) => {
