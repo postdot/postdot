@@ -156,6 +156,19 @@ test('shows one empty-state row on an empty overview after the checklist is dism
     await expect(userPage.getByText(en.overview_status_nothing_next, { exact: true })).toHaveCount(
         0
     )
+
+    // The phone calendar reads as an agenda. It keeps its controls but never
+    // repeats the page's message with an empty illustration of its own.
+    await userPage.setViewportSize({ width: 390, height: 844 })
+    await userPage.goto(`/dashboard/projects/${project.id}/overview?view=agenda`)
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
+    await expect(userPage.getByText(en.calendar_no_events, { exact: true })).toHaveCount(0)
+    await expect(userPage.locator('main [data-empty-state]')).toHaveCount(1)
+
+    // Switching to month keeps the grid, guidance row and all.
+    await userPage.goto(`/dashboard/projects/${project.id}/overview?view=month`)
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
+    await expect(userPage.getByRole('gridcell').first()).toBeVisible()
     await context.close()
 })
 

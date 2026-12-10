@@ -236,6 +236,9 @@ export function PublicationCalendarPage({
         failedCount === 0 &&
         publicationSummary.scheduled === 0 &&
         unscheduledPublications.length === 0
+    // The empty project says one thing once: this row is the page's guidance, so
+    // the calendar below must not repeat the same message in its own frame.
+    const emptyProject = !checklistHidesGuidance && publicationSummary.total === 0
     const noChannels = channels.length === 0
     // Viewers keep every consultation path. The create entry points and the
     // bulk mutation surface are withheld because the API refuses them for this
@@ -314,7 +317,7 @@ export function PublicationCalendarPage({
                             timeZone={project.timeZone}
                         />
                     )}
-                    {!checklistHidesGuidance && publicationSummary.total === 0 ? (
+                    {emptyProject ? (
                         <EmptyState
                             action={
                                 canEditProject ? (
@@ -404,6 +407,7 @@ export function PublicationCalendarPage({
                                             filterChannels.includes(item.channelId)
                                     )}
                                     duePublicationIds={dueIds}
+                                    hideEmptyState={emptyProject}
                                     loading={calendarPublicationsQuery.isFetching}
                                     locale={locale}
                                     calendarDate={calendarDate}
