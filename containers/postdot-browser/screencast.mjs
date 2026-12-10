@@ -139,7 +139,6 @@ const virtualKeyCodes = {
     NumpadEnter: 13,
     Escape: 27,
     Space: 32,
-    Spacebar: 32,
     PageUp: 33,
     PageDown: 34,
     End: 35,
@@ -152,9 +151,9 @@ const virtualKeyCodes = {
 }
 
 // Single-character keys take their virtual code from the character the
-// person produced, not from the physical `code`: on AZERTY and QWERTZ
-// layouts the same physical key labels a different letter, and Chromium
-// acts on the virtual code. Named keys (Enter, arrows, paging) have no
+// person produced, not from the physical `code`: on layouts that label
+// the same physical key with a different letter, Chromium acts on the
+// virtual code. Named keys (Enter, arrows, paging) have no
 // single character to derive from, so they resolve through `code` first
 // and `key` second. Numpad digits are the one carve-out: the character
 // is a digit either way, but only the code says it came from the pad.
