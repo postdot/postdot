@@ -74,6 +74,29 @@ function boundedTimeout(remainingMs, fallbackMs) {
     return Math.max(1, Math.min(remaining, fallbackMs))
 }
 
+// A click whose handler closes its own page (window.close() buttons are the
+// common case) can land and still be reported as a target-closed error by the
+// driver, because the page disappears underneath the click. When the page is
+// gone afterwards, the click that closed it has done its job; only rethrow
+// target-closed errors for pages that are still open. The popup verify step
+// in browser-container-verify failed twice on the generic 422 this produced
+// (runs 48582604888 and 48596619993).
+function isTargetClosedError(error) {
+    return (
+        error instanceof Error &&
+        /target closed|target page, context or browser has been closed/i.test(error.message)
+    )
+}
+
+async function tolerateClickClosingPage(page, click) {
+    try {
+        await click()
+    } catch (error) {
+        if (!isTargetClosedError(error) || typeof page?.isClosed !== 'function' || !page.isClosed())
+            throw error
+    }
+}
+
 function hostMatchesAllowedDomains(urlString, allowedDomains) {
     if (!Array.isArray(allowedDomains) || allowedDomains.length === 0) return true
     let parsed
@@ -386,17 +409,20 @@ const operations = {
     },
     async click(page, input, { remainingMs } = {}) {
         if (input.selector !== undefined) {
-            await page
-                .locator(text(input.selector, 500))
-                .first()
-                .click({
-                    timeout: boundedTimeout(remainingMs, 7500),
-                })
+            const selector = text(input.selector, 500)
+            await tolerateClickClosingPage(page, () =>
+                page
+                    .locator(selector)
+                    .first()
+                    .click({
+                        timeout: boundedTimeout(remainingMs, 7500),
+                    })
+            )
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
             }
-            await page.mouse.click(input.x, input.y)
+            await tolerateClickClosingPage(page, () => page.mouse.click(input.x, input.y))
         }
     },
     async submit(page, input, { remainingMs } = {}) {
@@ -412,17 +438,20 @@ const operations = {
             )
         }
         if (input.selector !== undefined) {
-            await page
-                .locator(text(input.selector, 500))
-                .first()
-                .click({
-                    timeout: boundedTimeout(remainingMs, 7500),
-                })
+            const selector = text(input.selector, 500)
+            await tolerateClickClosingPage(page, () =>
+                page
+                    .locator(selector)
+                    .first()
+                    .click({
+                        timeout: boundedTimeout(remainingMs, 7500),
+                    })
+            )
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
             }
-            await page.mouse.click(input.x, input.y)
+            await tolerateClickClosingPage(page, () => page.mouse.click(input.x, input.y))
         }
         return { submitted: true }
     },
