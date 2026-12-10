@@ -818,16 +818,26 @@ const { chromium } = require("playwright-core");
         { selector: '#close-popup' },
         'assistant'
     )
-    if (clickClose.status !== 200) {
-        throw new Error(`Failed clicking #close-popup: ${JSON.stringify(clickClose)}`)
-    }
+    // The contract is the end state: popup closed, focus back on the opener. A click
+    // whose handler closes its own window can land and still be reported as an error
+    // by the driver (run 48582604888 attempt 1 returned a generic 422), so only fail
+    // here when the opener was not restored; the click result is kept in the message.
+    // The non-200 tolerance below only serves the previous-release image: when upgrade
+    // acceptance runs this same verification against that image, its older sidecar has
+    // no click-closes-page tolerance, while the candidate sidecar tolerates the landed
+    // click itself and returns 200.
     const afterPopup = await sendCommand(controlIp, 'read', {}, 'assistant')
     if (
         afterPopup.status !== 200 ||
         !String(afterPopup.body.text ?? '').includes('Opener Content')
     ) {
         throw new Error(
-            `Expected focus to return to Opener Content, got: ${JSON.stringify(afterPopup)}`
+            `Expected focus to return to Opener Content after close click ${JSON.stringify(clickClose)}, got: ${JSON.stringify(afterPopup)}`
+        )
+    }
+    if (clickClose.status !== 200) {
+        console.log(
+            `[browser-verify] Close click reported ${clickClose.status} but the popup closed and the opener was restored: ${JSON.stringify(clickClose.body)}`
         )
     }
     assertAuthoritativeOrigin('read after popup', afterPopup.body, {

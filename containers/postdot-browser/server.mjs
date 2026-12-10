@@ -74,6 +74,44 @@ function boundedTimeout(remainingMs, fallbackMs) {
     return Math.max(1, Math.min(remaining, fallbackMs))
 }
 
+// A click whose handler closes its own page (window.close() buttons are the
+// common case) can land and still be reported as a target-closed error by the
+// driver, because the page disappears underneath the click. When the page was
+// open before the click, is gone afterwards, the profile is still alive, and
+// the command was not aborted, the click that closed it has done its job, so
+// the error is tolerated and logged once. Every other target-closed error
+// (page still open, page already closed before the click, profile crashed,
+// command aborted) propagates: a crash must still surface as unavailable and
+// evict the profile, never as a completed click. The popup verify step in
+// browser-container-verify failed twice on the generic 422 this produced
+// (runs 48582604888 and 48596619993).
+function isTargetClosedError(error) {
+    return (
+        error instanceof Error &&
+        /target closed|target page, context or browser has been closed/i.test(error.message)
+    )
+}
+
+async function tolerateClickClosingPage(page, click, { isAlive, signal } = {}) {
+    const wasOpen = typeof page?.isClosed === 'function' && !page.isClosed()
+    try {
+        await click()
+        return false
+    } catch (error) {
+        const tolerable =
+            wasOpen &&
+            isTargetClosedError(error) &&
+            page.isClosed() &&
+            isAlive?.() === true &&
+            !signal?.aborted
+        if (!tolerable) throw error
+        logInfo('browser.click.pageClosed', {
+            reason: errorReasonForLog(error.message),
+        })
+        return true
+    }
+}
+
 function hostMatchesAllowedDomains(urlString, allowedDomains) {
     if (!Array.isArray(allowedDomains) || allowedDomains.length === 0) return true
     let parsed
@@ -384,22 +422,31 @@ const operations = {
                 : undefined
         return { image: frame.toString('base64'), ...(size ? { viewport: size } : {}) }
     },
-    async click(page, input, { remainingMs } = {}) {
+    async click(page, input, { remainingMs, isAlive, signal } = {}) {
         if (input.selector !== undefined) {
-            await page
-                .locator(text(input.selector, 500))
-                .first()
-                .click({
-                    timeout: boundedTimeout(remainingMs, 7500),
-                })
+            const selector = text(input.selector, 500)
+            await tolerateClickClosingPage(
+                page,
+                () =>
+                    page
+                        .locator(selector)
+                        .first()
+                        .click({
+                            timeout: boundedTimeout(remainingMs, 7500),
+                        }),
+                { isAlive, signal }
+            )
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
             }
-            await page.mouse.click(input.x, input.y)
+            await tolerateClickClosingPage(page, () => page.mouse.click(input.x, input.y), {
+                isAlive,
+                signal,
+            })
         }
     },
-    async submit(page, input, { remainingMs } = {}) {
+    async submit(page, input, { remainingMs, isAlive, signal } = {}) {
         const currentUrl = page?.url?.() ?? ''
         if (
             input.allowedDomains?.length > 0 &&
@@ -411,20 +458,34 @@ const operations = {
                 'DOMAIN_NOT_ALLOWED'
             )
         }
+        // Submit must never report success when the page is gone: if the click
+        // closed its own page, the submission cannot be counted as landed, so
+        // surface a distinct outcome instead of tolerating it like a plain click.
+        let pageClosed
         if (input.selector !== undefined) {
-            await page
-                .locator(text(input.selector, 500))
-                .first()
-                .click({
-                    timeout: boundedTimeout(remainingMs, 7500),
-                })
+            const selector = text(input.selector, 500)
+            pageClosed = await tolerateClickClosingPage(
+                page,
+                () =>
+                    page
+                        .locator(selector)
+                        .first()
+                        .click({
+                            timeout: boundedTimeout(remainingMs, 7500),
+                        }),
+                { isAlive, signal }
+            )
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
             }
-            await page.mouse.click(input.x, input.y)
+            pageClosed = await tolerateClickClosingPage(
+                page,
+                () => page.mouse.click(input.x, input.y),
+                { isAlive, signal }
+            )
         }
-        return { submitted: true }
+        return pageClosed ? { submitted: false, pageClosed: true } : { submitted: true }
     },
     async type(page, input) {
         await page.keyboard.insertText(text(input.text, 20_000))
@@ -1014,6 +1075,13 @@ export function createBrowserServer({
                                         : new CommandCancelledError()
                                 }
                                 if (!profile.isAlive()) throw error
+                                logError('browser.upload.failed', {
+                                    code: error?.code ?? error?.name ?? 'Error',
+                                    name: error?.name ?? 'Error',
+                                    reason: errorReasonForLog(
+                                        error?.message ?? error?.name ?? 'Error'
+                                    ),
+                                })
                                 throw new RequestError(
                                     422,
                                     'The browser could not complete this action'
@@ -1154,7 +1222,10 @@ export function createBrowserServer({
                                     conversationId
                                 ).catch(() => {})
                             }
-                            const output = await operation(page, input, context)
+                            const output = await operation(page, input, {
+                                ...context,
+                                isAlive: () => profile.isAlive(),
+                            })
                             if (actor === 'assistant') hub.refreshSession(id)
                             const pageInfo = describePageOrigin(page?.url?.())
                             // Pages the site opened during this command become
@@ -1187,6 +1258,19 @@ export function createBrowserServer({
                                     : new CommandCancelledError()
                             }
                             if (!profile.isAlive()) throw error
+                            // Keep the underlying failure visible in container logs:
+                            // the generic 422 alone left a popup-close flake
+                            // (run 48582604888) with no diagnosable cause. The outer
+                            // handler skips exposed errors, so log here exactly once.
+                            logError('browser.command.failed', {
+                                action,
+                                actor,
+                                session: sessionRef(id),
+                                durationMs: Math.max(0, Math.round(now() - startedAt)),
+                                code: error?.code ?? error?.name ?? 'Error',
+                                name: error?.name ?? 'Error',
+                                reason: errorReasonForLog(error?.message ?? error?.name ?? 'Error'),
+                            })
                             throw new RequestError(
                                 422,
                                 'The browser could not complete this action'
