@@ -97,20 +97,19 @@ export interface UsagePulsePreview {
     readonly nonce: string
     readonly versionFamily: string
     readonly os: string
-    readonly arch: string
     readonly databaseKind: string
     readonly deploymentKind: string
     readonly features: {
         readonly email: boolean
-        readonly oidc: boolean
+        readonly sso: boolean
         readonly assistant: boolean
     }
-    readonly labs: Readonly<Record<string, boolean>>
+    readonly labsEnabled: string
     readonly counts: {
         readonly projects: string
         readonly members: string
         readonly publicationsPerWeek: string
-        readonly channelsByPlatform: Readonly<Record<string, string>>
+        readonly platformKinds: string
     }
 }
 
@@ -122,6 +121,9 @@ export interface UsageTelemetrySettings {
     readonly lastSentAt: number | null
     readonly nextPulseAt: number | null
     readonly noticeDismissedAt: number | null
+    readonly noticeShownAt: number | null
+    readonly lastAttemptAt: number | null
+    readonly lastAttemptStatus: 'sent' | 'failed' | 'invalid_pulse' | null
     readonly nextPulse: UsagePulsePreview
 }
 
@@ -251,6 +253,9 @@ export const api = {
     },
     async dismissUsageTelemetryNotice(): Promise<{ readonly noticeDismissedAt: number | null }> {
         return unwrap(await client.api.settings['usage-telemetry']['notice-dismiss'].post({}))
+    },
+    async recordUsageTelemetryNoticeShown(): Promise<{ readonly noticeShownAt: number | null }> {
+        return unwrap(await client.api.settings['usage-telemetry']['notice-shown'].post({}))
     },
     /** Releases this person hid from the update notice, newest first. */
     async getUpdateNotice(): Promise<{ readonly dismissedVersions: readonly string[] }> {

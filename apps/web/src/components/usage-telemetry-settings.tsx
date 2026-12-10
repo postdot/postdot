@@ -115,11 +115,92 @@ export function UsageTelemetrySettings() {
                             </>
                         )}
                     </p>
+                    {settings.data.lastAttemptStatus === 'failed' &&
+                    settings.data.lastAttemptAt !== null ? (
+                        <p className="mt-1 text-sm text-destructive" role="status">
+                            {m.usage_telemetry_last_attempt_failed({
+                                date: formatProjectDate(
+                                    settings.data.lastAttemptAt,
+                                    getBrowserTimeZone()
+                                ),
+                            })}
+                        </p>
+                    ) : settings.data.lastAttemptStatus === 'invalid_pulse' &&
+                      settings.data.lastAttemptAt !== null ? (
+                        <p className="mt-1 text-sm text-destructive" role="status">
+                            {m.usage_telemetry_last_attempt_invalid({
+                                date: formatProjectDate(
+                                    settings.data.lastAttemptAt,
+                                    getBrowserTimeZone()
+                                ),
+                            })}
+                        </p>
+                    ) : null}
                     <div className="mt-4">
                         <h3 className="text-sm font-medium">{m.usage_telemetry_what_is_sent()}</h3>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {m.usage_telemetry_what_is_sent_description()}
                         </p>
+                        <ul className="mt-3 space-y-1 text-sm">
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_week()}
+                                value={settings.data.nextPulse.week}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_version_family()}
+                                value={settings.data.nextPulse.versionFamily}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_system()}
+                                value={settings.data.nextPulse.os}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_database()}
+                                value={settings.data.nextPulse.databaseKind}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_deployment()}
+                                value={settings.data.nextPulse.deploymentKind}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_features_on()}
+                                value={
+                                    (
+                                        [
+                                            ['email', settings.data.nextPulse.features.email],
+                                            ['sso', settings.data.nextPulse.features.sso],
+                                            [
+                                                'assistant',
+                                                settings.data.nextPulse.features.assistant,
+                                            ],
+                                        ] as const
+                                    )
+                                        .filter(([, on]) => on)
+                                        .map(([name]) => name)
+                                        .join(', ') || '-'
+                                }
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_labs_on()}
+                                value={settings.data.nextPulse.labsEnabled}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_projects()}
+                                value={settings.data.nextPulse.counts.projects}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_members()}
+                                value={settings.data.nextPulse.counts.members}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_publications()}
+                                value={settings.data.nextPulse.counts.publicationsPerWeek}
+                            />
+                            <PreviewRow
+                                label={m.usage_telemetry_preview_platform_kinds()}
+                                value={settings.data.nextPulse.counts.platformKinds}
+                            />
+                        </ul>
                         <div className="mt-2 overflow-hidden rounded-lg bg-surface-raised">
                             <pre className="max-h-80 overflow-auto p-4 font-mono text-xs whitespace-pre-wrap break-all">
                                 {JSON.stringify(settings.data.nextPulse, null, 2)}
@@ -139,5 +220,15 @@ export function UsageTelemetrySettings() {
                 </p>
             )}
         </SettingsSection>
+    )
+}
+
+/** One plain-language row of the next count preview, above the exact JSON. */
+function PreviewRow({ label, value }: { readonly label: string; readonly value: string }) {
+    return (
+        <li className="flex items-baseline gap-2">
+            <span className="text-muted-foreground">{label}</span>
+            <span>{value}</span>
+        </li>
     )
 }

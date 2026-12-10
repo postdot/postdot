@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
@@ -31,10 +31,36 @@ export function UsageTelemetryNotice({ isInstanceAdmin }: { readonly isInstanceA
         enabled: isInstanceAdmin,
         staleTime: 5 * 60_000,
     })
+    const recordedShown = useRef(false)
+    const visible =
+        isInstanceAdmin &&
+        settings.data !== undefined &&
+        settings.data.noticeDismissedAt === null &&
+        !dismissed
 
-    if (!isInstanceAdmin) return null
-    if (settings.data === undefined || settings.data.noticeDismissedAt !== null) return null
-    if (dismissed) return null
+    // The first showing is recorded once; nothing sends before it (SPEC-024).
+    useEffect(() => {
+        if (!visible || recordedShown.current) return
+        recordedShown.current = true
+        void api
+            .recordUsageTelemetryNoticeShown()
+            .then(result => {
+                queryClient.setQueryData(queryKey, (current: unknown) =>
+                    current === undefined
+                        ? current
+                        : {
+                              ...(current as Record<string, unknown>),
+                              noticeShownAt: result.noticeShownAt,
+                          }
+                )
+            })
+            .catch((error: unknown) => {
+                recordedShown.current = false
+                console.warn(formatApiError(error))
+            })
+    }, [visible, queryClient])
+
+    if (!visible) return null
 
     async function dismiss() {
         setPending(true)
