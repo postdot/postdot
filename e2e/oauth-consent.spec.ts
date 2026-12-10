@@ -1,3 +1,4 @@
+// cspell:ignore Autoriser
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 
