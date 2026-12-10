@@ -59,6 +59,7 @@ export function createAssistantBrowserRoutes(options: {
     streamTimeouts?: {
         readonly attachTimeoutMs?: number
         readonly viewerAckTimeoutMs?: number
+        readonly reauthorizeIntervalMs?: number
     }
 }) {
     const configuredBrowser = options.browser
@@ -68,12 +69,25 @@ export function createAssistantBrowserRoutes(options: {
                   (userId, profile) =>
                       configuredBrowser.resolveStreamTarget?.(userId, profile) ??
                       Promise.reject(new Error('Browser stream is not configured')),
-                  options.streamTimeouts ?? {}
+                  {
+                      ...options.streamTimeouts,
+                      probeSubmit: async (userId, profile, input) => {
+                          const result = await configuredBrowser(
+                              userId,
+                              profile,
+                              'studio',
+                              'probeSubmit',
+                              input
+                          )
+                          return { wouldSubmit: result.wouldSubmit }
+                      },
+                      onStudioSubmit: options.onStudioSubmit,
+                  }
               )
             : null
     const pendingStreamJoins = new WeakMap<
         Request,
-        { readonly userId: string; readonly profile: string }
+        { readonly userId: string; readonly profile: string; readonly projectId: string }
     >()
     const checkedStreamRequests = new WeakSet<Request>()
     const streamViewers = new Map<string, BrowserStreamViewerHandle>()
@@ -206,7 +220,11 @@ export function createAssistantBrowserRoutes(options: {
                 ) {
                     return new Response(null, { status: 404 })
                 }
-                pendingStreamJoins.set(request, { userId, profile })
+                pendingStreamJoins.set(request, {
+                    userId,
+                    profile,
+                    projectId: params.projectId,
+                })
                 checkedStreamRequests.add(request)
             },
             async open(ws) {
@@ -220,6 +238,35 @@ export function createAssistantBrowserRoutes(options: {
                     const viewer = await streamHubs.join({
                         userId: pending.userId,
                         profile: pending.profile,
+                        reauthorize: async () => {
+                            if (await options.requiresTwoFactorSetup(pending.userId)) {
+                                return false
+                            }
+                            if (
+                                (await requireLabsFeature(
+                                    options.labsSettings,
+                                    'assistant-browser'
+                                )) !== null
+                            ) {
+                                return false
+                            }
+                            return (
+                                (await options.access?.canAccessProject(
+                                    pending.projectId,
+                                    pending.userId,
+                                    'editor'
+                                )) ?? false
+                            )
+                        },
+                        bufferedAmount: () => {
+                            const raw = (
+                                ws as unknown as {
+                                    raw?: { bufferedAmount?: number }
+                                    bufferedAmount?: number
+                                }
+                            ).raw
+                            return raw?.bufferedAmount ?? 0
+                        },
                         sendText: text => {
                             ws.send(text)
                         },
@@ -247,10 +294,10 @@ export function createAssistantBrowserRoutes(options: {
                     ws.close(1011, 'stream unavailable')
                 }
             },
-            message(ws, message) {
+            async message(ws, message) {
                 const viewer = streamViewers.get(ws.id)
                 if (!viewer || !streamHubs) return
-                streamHubs.handleViewerMessage(viewer, message)
+                await streamHubs.handleViewerMessage(viewer, message)
             },
             close(ws) {
                 const viewer = streamViewers.get(ws.id)

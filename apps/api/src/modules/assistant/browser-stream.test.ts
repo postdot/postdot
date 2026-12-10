@@ -11,13 +11,14 @@ import {
     createSecretCipher,
 } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-import WebSocket from 'ws'
+import WebSocket, { WebSocketServer } from 'ws'
 
 import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
 import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
 import { createBrowserServer } from '../../../../../containers/postdot-browser/server.mjs'
 import { createAssistantBrowser } from './browser'
 import { createAssistantBrowserRoutes } from './browser-routes'
+import { createBrowserStreamHubs } from './browser-stream'
 
 const apiOrigin = 'http://localhost'
 const browserToken = 'stream-api-test-token-32-characters!!'
@@ -57,6 +58,7 @@ interface StreamTestClient {
     socket: WebSocket
     texts: Record<string, unknown>[]
     frames: { seq: number; bytes: Buffer }[]
+    closeCode: number | null
     send: (message: Record<string, unknown>) => void
     ack: (seq: number) => void
     close: () => void
@@ -71,7 +73,9 @@ async function waitForCondition(check: () => boolean, label: string, timeoutMs =
     throw new Error(`Timed out waiting for ${label}`)
 }
 
-async function startFixture() {
+async function startFixture(
+    options: { readonly twoFactor?: boolean; readonly reauthorizeIntervalMs?: number } = {}
+) {
     const { database } = await openTestDatabase()
     const labs = createInstallationLabsSettingsStore(database)
     await labs.write([{ id: 'assistant-browser', enabled: true }])
@@ -134,6 +138,7 @@ async function startFixture() {
             currentUrl = url
         },
         screenshot: async () => Buffer.from('jpg'),
+        evaluate: async () => ({ wouldSubmit: true }),
         mouse: { click: async () => {}, wheel: async () => {} },
         keyboard: { press: async () => {}, insertText: async () => {} },
         context: () => ({ newCDPSession: async () => fakeCdp }),
@@ -199,6 +204,7 @@ async function startFixture() {
             })
         ),
     })
+    const studioSubmits: { userId: string; profile: string; pageUrl: string | null }[] = []
     const app = createAssistantBrowserRoutes({
         auth,
         browser,
@@ -206,9 +212,16 @@ async function startFixture() {
         labsSettings: labs,
         access,
         origins: [apiOrigin],
-        requiresTwoFactorSetup: async () => false,
+        requiresTwoFactorSetup: async () => options.twoFactor ?? false,
         initializeAccess: async () => {},
-        streamTimeouts: { attachTimeoutMs: 3_000, viewerAckTimeoutMs: 150 },
+        onStudioSubmit: (userId, profile, pageUrl) => {
+            studioSubmits.push({ userId, profile, pageUrl })
+        },
+        streamTimeouts: {
+            attachTimeoutMs: 3_000,
+            viewerAckTimeoutMs: 150,
+            reauthorizeIntervalMs: options.reauthorizeIntervalMs ?? 150,
+        },
     })
     const server = app.listen({ port: 0, hostname: '127.0.0.1' })
     const port = server.server!.port
@@ -218,8 +231,12 @@ async function startFixture() {
         readonly user?: string
         readonly projectId?: string
         readonly headers?: Record<string, string>
+        readonly omitOrigin?: boolean
     }): Promise<StreamTestClient> {
-        const headers: Record<string, string> = { origin: apiOrigin, ...input.headers }
+        const headers: Record<string, string> = {
+            ...(input.omitOrigin ? {} : { origin: apiOrigin }),
+            ...input.headers,
+        }
         if (input.user) headers.cookie = `session=${input.user}`
         const socket = new WebSocket(
             `ws://127.0.0.1:${port}/api/projects/${input.projectId ?? created.project.id}/browser/stream`,
@@ -230,6 +247,7 @@ async function startFixture() {
             socket,
             texts: [],
             frames: [],
+            closeCode: null,
             send: message => socket.send(JSON.stringify(message)),
             ack: seq => socket.send(JSON.stringify({ type: 'ack', seq })),
             close: () => socket.close(),
@@ -240,6 +258,9 @@ async function startFixture() {
             } else {
                 client.texts.push(JSON.parse(data.toString()) as Record<string, unknown>)
             }
+        })
+        socket.on('close', code => {
+            client.closeCode = code
         })
         return new Promise<StreamTestClient>((resolve, reject) => {
             socket.once('open', () => resolve(client))
@@ -258,8 +279,10 @@ async function startFixture() {
     }
 
     return {
+        database,
         labs,
         access,
+        studioSubmits,
         projectId: created.project.id,
         fakeCdp,
         connectClient,
@@ -552,6 +575,216 @@ describe('assistant browser stream socket', () => {
             fifth.close()
         } finally {
             await fixture.close()
+        }
+    })
+    test('refuses sockets with a wrong or missing Origin', async () => {
+        const fixture = await startFixture()
+        try {
+            expect(
+                await fixture.connectRefused({
+                    user: 'editor',
+                    headers: { origin: 'https://evil.example.com' },
+                })
+            ).toContain('403')
+            expect(await fixture.connectRefused({ user: 'editor', omitOrigin: true })).toContain(
+                '403'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('refuses sockets while two-factor setup is required', async () => {
+        const fixture = await startFixture({ twoFactor: true })
+        try {
+            expect(await fixture.connectRefused({ user: 'editor' })).toContain('403')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('closes the socket when the editor role is revoked mid-stream', async () => {
+        const fixture = await startFixture({ reauthorizeIntervalMs: 120 })
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(editor)?.type === 'state', 'state')
+            fixture.fakeCdp.emitFrame(1, 'before-revoke')
+            await waitForCondition(() => editor.frames.length === 1, 'frame before revoke')
+            editor.ack(1)
+            await fixture.database.sql
+                .statement(
+                    `update project_user_grants set role = 'viewer'
+                     where project_id = ?1 and user_id = 'editor'`
+                )
+                .run(fixture.projectId)
+            await waitForCondition(
+                () => editor.closeCode === 1008,
+                'socket closed after revocation'
+            )
+            expect(editor.texts.some(text => text.code === 'UNAUTHORIZED')).toBe(true)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('rechecks authorization on a control message after Labs is disabled', async () => {
+        const fixture = await startFixture({ reauthorizeIntervalMs: 60_000 })
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(editor)?.type === 'state', 'state')
+            await fixture.labs.write([{ id: 'assistant-browser', enabled: false }])
+            editor.send({ type: 'take' })
+            await waitForCondition(
+                () => editor.closeCode === 1008,
+                'socket closed on control recheck'
+            )
+            expect(editor.texts.some(text => text.code === 'UNAUTHORIZED')).toBe(true)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('anchors a stream submit through the probe like the command path', async () => {
+        const fixture = await startFixture()
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(editor)?.type === 'state', 'state')
+            editor.send({ type: 'take' })
+            await waitForCondition(
+                () =>
+                    editor.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease'
+            )
+            editor.send({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 10,
+                button: 'left',
+            })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Input.dispatchMouseEvent').length === 1,
+                'click forwarded after probe'
+            )
+            await waitForCondition(() => fixture.studioSubmits.length === 1, 'click anchored')
+            expect(fixture.studioSubmits[0]).toEqual({
+                userId: 'editor',
+                profile: 'default',
+                pageUrl: 'https://example.com/start',
+            })
+
+            editor.send({ type: 'key', phase: 'down', key: 'Enter', code: 'Enter' })
+            await waitForCondition(() => fixture.studioSubmits.length === 2, 'Enter anchored')
+        } finally {
+            await fixture.close()
+        }
+    })
+})
+
+describe('browser stream hub flow control', () => {
+    test('bounds forwarded input with a token bucket and drops frames past the buffered cap', async () => {
+        const received: Record<string, unknown>[] = []
+        const sidecarSocketRef: { current: WebSocket | null } = { current: null }
+        const sidecar = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+        await new Promise<void>(resolve => sidecar.once('listening', resolve))
+        const sidecarPort = (sidecar.address() as { port: number }).port
+        sidecar.on('connection', socket => {
+            sidecarSocketRef.current = socket
+            socket.on('message', (data: Buffer) => {
+                const message = JSON.parse(data.toString()) as Record<string, unknown>
+                received.push(message)
+                if (message.type === 'attach') {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'state',
+                            control: { state: 'assistant', epoch: 0 },
+                            url: 'https://example.com/',
+                            origin: 'https://example.com',
+                            security: 'https',
+                            viewport: { width: 1280, height: 800 },
+                            capture: { width: 1280, height: 800, quality: 48 },
+                        })
+                    )
+                }
+            })
+        })
+        const hubs = createBrowserStreamHubs(
+            async () => ({
+                archiveId: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+                ownerId: 'c'.repeat(64),
+                origin: `http://127.0.0.1:${sidecarPort}`,
+                token: 'hub-test-token',
+            }),
+            {
+                attachTimeoutMs: 2_000,
+                inputBurst: 10,
+                inputRatePerSecond: 10,
+                maxBufferedBytes: 1_000,
+                webSocketFactory: (url, token) =>
+                    new WebSocket(url, { headers: { authorization: `Bearer ${token}` } }),
+            }
+        )
+        let buffered = 0
+        const binaries: Buffer[] = []
+        const viewer = await hubs.join({
+            userId: 'editor',
+            profile: 'default',
+            bufferedAmount: () => buffered,
+            sendText: () => {},
+            sendBinary: data => {
+                binaries.push(Buffer.from(data))
+            },
+            close: () => {},
+        })
+        try {
+            for (let index = 0; index < 30; index++) {
+                await hubs.handleViewerMessage(viewer, {
+                    type: 'pointer',
+                    event: 'mouseMoved',
+                    x: 1,
+                    y: 1,
+                })
+            }
+            await new Promise(resolve => setTimeout(resolve, 100))
+            const pointers = received.filter(message => message.type === 'pointer')
+            expect(pointers.length).toBeGreaterThan(0)
+            expect(pointers.length).toBeLessThan(30)
+            expect(viewer.droppedInputs).toBeGreaterThan(0)
+
+            const emitFrame = (seq: number) => {
+                const jpeg = Buffer.from(`frame-${seq}`)
+                const packet = Buffer.alloc(4 + jpeg.length)
+                packet.writeUInt32LE(seq, 0)
+                jpeg.copy(packet, 4)
+                sidecarSocketRef.current?.send(
+                    JSON.stringify({
+                        type: 'frame',
+                        seq,
+                        kind: 'screencast',
+                        width: 1280,
+                        height: 800,
+                    })
+                )
+                sidecarSocketRef.current?.send(packet)
+            }
+            buffered = 2_000
+            emitFrame(1)
+            await new Promise(resolve => setTimeout(resolve, 100))
+            expect(binaries).toHaveLength(0)
+            expect(viewer.droppedFrames).toBeGreaterThan(0)
+
+            buffered = 0
+            emitFrame(2)
+            await waitForCondition(() => binaries.length === 1, 'frame after buffer drains')
+            expect(binaries[0]?.readUInt32LE(0)).toBe(2)
+        } finally {
+            hubs.leave(viewer)
+            hubs.closeAll()
+            sidecarSocketRef.current?.terminate()
+            await new Promise<void>(resolve => sidecar.close(() => resolve()))
         }
     })
 })
