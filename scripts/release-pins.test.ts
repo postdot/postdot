@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 
 import {
     completeReleaseSection,
+    findBunPinMismatches,
     findPackagePinMismatches,
     findPinMismatches,
     formatReleaseDate,
@@ -22,6 +23,11 @@ function read(file: string): string | undefined {
     const path = resolve(ROOT, file)
     return existsSync(path) ? readFileSync(path, 'utf8') : undefined
 }
+
+test('every Bun pin in the tree matches the packageManager pin', () => {
+    const list = (file: string) => resolveRuleFiles(file, ROOT)
+    expect(findBunPinMismatches(read, list).mismatches).toEqual([])
+})
 
 test('every current release pin matches the latest release in releases.mdx', () => {
     const latest = latestPublishedRelease(read(RELEASES_FILE) ?? '')
