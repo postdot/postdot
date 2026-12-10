@@ -68,7 +68,9 @@ docker compose exec postdot cat /data/bootstrap-token
 This account becomes the administrator, sign-up closes and the token stops working. Postdot
 creates that file with owner-only permissions (0600) on first start and prints the token
 once in the startup log with the `[postdot-bootstrap]` label; it is never printed again on
-later starts, and claiming the instance deletes the file. To
+later starts, and claiming the instance deletes the file. That one startup line stays in the
+aggregated container logs until the instance is claimed and the logs rotate away, so treat
+first-start logs as secret material. To
 choose the token yourself, set `POSTDOT_BOOTSTRAP_TOKEN` (or `POSTDOT_BOOTSTRAP_TOKEN_FILE`)
 in `.env` before the first start.
 

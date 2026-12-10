@@ -222,6 +222,23 @@ export function createStreamHub(options = {}) {
     const sessions = new Map()
     const socketSessions = new Map()
 
+    // Rejected stream messages can arrive in a flood; log the first, count
+    // the rest, and report the count with the next line after the window.
+    let lastStreamErrorLogAt = 0
+    let suppressedStreamErrors = 0
+    function logStreamError(sessionId, code) {
+        const at = now()
+        if (lastStreamErrorLogAt && at - lastStreamErrorLogAt < 60_000) {
+            suppressedStreamErrors++
+            return
+        }
+        const fields = { session: sessionRef(sessionId), code }
+        if (suppressedStreamErrors) fields.suppressed = suppressedStreamErrors
+        suppressedStreamErrors = 0
+        lastStreamErrorLogAt = at
+        logError('browser.stream.error', fields)
+    }
+
     function sendText(socket, payload) {
         if (socket && socket.readyState === 1) {
             socket.send(JSON.stringify(payload))
@@ -1367,10 +1384,7 @@ export function createStreamHub(options = {}) {
                     throw new StreamInputError('Unknown stream message')
             }
         } catch (error) {
-            logError('browser.stream.error', {
-                session: sessionRef(socketSessions.get(socket)?.id),
-                code: error?.code ?? 'STREAM_ERROR',
-            })
+            logStreamError(socketSessions.get(socket)?.id, error?.code ?? 'STREAM_ERROR')
             sendError(socket, error, replyTo)
         }
     }

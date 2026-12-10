@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
 
 import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
-import { logError, logInfo, redactForLog, sessionRef } from './log.mjs'
+import { logError, logInfo, errorReasonForLog, sessionRef } from './log.mjs'
 import {
     ArchiveLimitError,
     BrowserLimitError,
@@ -1169,13 +1169,17 @@ export function createBrowserServer({
                 ? runOnce(id, idempotencyCacheKey, executeCommand)
                 : executeCommand())
             if (action === 'take') abortSessionCommands(id)
-            logInfo('browser.command', {
-                action,
-                actor,
-                session: sessionRef(id),
-                durationMs: Math.max(0, Math.round(now() - startedAt)),
-                outcome: 'ok',
-            })
+            // Screenshots stream continuously; a success line per frame
+            // would drown every other diagnostic.
+            if (action !== 'screenshot') {
+                logInfo('browser.command', {
+                    action,
+                    actor,
+                    session: sessionRef(id),
+                    durationMs: Math.max(0, Math.round(now() - startedAt)),
+                    outcome: 'ok',
+                })
+            }
             if (!response.writableEnded) {
                 response.end(JSON.stringify(result))
             }
@@ -1187,7 +1191,8 @@ export function createBrowserServer({
                     session: logSession,
                     durationMs: Math.max(0, Math.round(now() - startedAt)),
                     code: error?.code ?? error?.name ?? 'Error',
-                    message: redactForLog(error?.message ?? error?.name ?? 'Error'),
+                    name: error?.name ?? 'Error',
+                    reason: errorReasonForLog(error?.message ?? error?.name ?? 'Error'),
                 })
             }
             if (response.writableEnded || response.destroyed) return
