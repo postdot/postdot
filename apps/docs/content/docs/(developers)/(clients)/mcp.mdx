@@ -1,16 +1,35 @@
 ---
 title: Connect an agent with MCP
-description: Let an MCP-compatible assistant read and prepare your Postdot work with a scoped API key.
+description: Let an MCP-compatible assistant read and prepare your Postdot work by signing in with OAuth or with a scoped API key.
 ---
 
 Connect your agent to `/mcp` on your Postdot installation so it can read and prepare
 work for you. Postdot serves the Model Context Protocol endpoint directly. Your
-agent can connect to a remote installation with an API key and no companion software.
+agent connects to a remote installation by signing in with OAuth or with an API
+key, and no companion software is involved.
 
-The agent acts as the key's owner within the same project and action limits that
-apply to the key in the [API](/docs/automation).
+The agent acts as your account within the same project and action limits that
+apply to an approved connection or a key in the [API](/docs/automation).
 
 ## Connect
+
+### Sign in with Postdot (OAuth)
+
+Clients that support OAuth sign in from the MCP address alone. Postdot publishes
+discovery documents at your installation origin, so the client finds the sign-in
+flow itself:
+
+1. Add a custom MCP server with the address `https://postdot.example.com/mcp`.
+2. Choose sign-in with OAuth when the client asks how to authenticate.
+3. In the browser window that opens, sign in to Postdot and approve the projects
+   and actions shown. By default the connection can read projects and prepare
+   drafts. Publishing stays off unless you allow it on the approval screen.
+4. Return to the agent. It renews the connection on its own before it expires.
+
+You manage these connections in Studio under **Settings > API keys > Connected
+agents**. Revoking one ends its access at the next call.
+
+### Or connect with an API key
 
 Create a key in Studio under **Settings**, then **API keys**. Limit it to the
 projects the agent needs, and grant only the actions it should have. A key limited
@@ -24,7 +43,7 @@ with your address, and keep the key out of shared configuration files. Revoke it
 Studio when the agent no longer needs it. Postdot rejects the next call made with it.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n']}
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Cursor', 'Grok', 'n8n']}
     className="agent-tabs">
     <Tab value="Claude Code">
         Claude Code keeps the header with the server entry:
@@ -63,9 +82,11 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
     </Tab>
     <Tab value="ChatGPT">
         ChatGPT on the web adds custom MCP servers under
-        [Plugins](https://chatgpt.com/plugins), and its authentication choices are OAuth or
-        no sign-in. It cannot send a Postdot API key yet. Use the ChatGPT desktop app
-        instead, which reads the Codex configuration in the Codex tab.
+        [Plugins](https://chatgpt.com/plugins). Choose OAuth sign-in, enter
+        `https://postdot.example.com/mcp`, and approve the connection in the
+        browser window that opens. No key to copy. The desktop app supports the
+        same OAuth sign-in, or the Codex configuration in the Codex tab when you
+        prefer a key from `POSTDOT_API_KEY`.
 
         Paste this to the desktop app:
 
@@ -81,7 +102,9 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         1. Open **Customize**, then **Connectors**, and choose **Add custom connector**.
            Owners add it under **Organization settings**, then **Connectors**.
         2. Enter `https://postdot.example.com/mcp`.
-        3. Under **Sign-in method**, choose **API key**, paste the key, and set **Send as**
+        3. For **Sign-in method**, choose **OAuth**. Claude opens a browser window:
+           sign in to Postdot and approve the projects and actions shown. Older
+           setups can still choose **API key**, paste the key, and set **Send as**
            to **Authorization: Bearer**.
         4. Choose **Add**, then connect the connector in a conversation from **+**, then
            **Connectors**.
@@ -89,7 +112,26 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         Paste this to Claude:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Cursor">
+        Cursor adds remote MCP servers from its MCP settings. Add this entry, then
+        choose the OAuth sign-in Cursor offers for the server and approve the
+        connection in the browser:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": { "url": "https://postdot.example.com/mcp" }
+            }
+        }
+        ```
+
+        Or paste this to the agent in Cursor:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="Grok">
@@ -141,8 +183,8 @@ A client that reads a JSON configuration uses the same two values:
 
 ## What the agent can do
 
-Postdot shows only the tools allowed by the key's capabilities and its owner's
-current roles. Project-scoped keys exclude workspace and installation administration.
+Postdot shows only the tools allowed by the connection's capabilities (a key's
+limits or an approved sign-in) and the account's current roles. Project-scoped keys exclude workspace and installation administration.
 
 | Area                    | Examples                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
