@@ -19,7 +19,7 @@ restrict access; keep authentication and your network access controls in place.
 
 ## Proxy requirements
 
-A reverse proxy in front of Postdot must satisfy four operational requirements:
+A reverse proxy in front of Postdot must satisfy five operational requirements:
 
 1. **Origin alignment**: Configure both `BETTER_AUTH_URL` and `POSTDOT_WEB_ORIGIN` in
    your `.env` file to match the public canonical HTTPS origin (for example,
@@ -42,6 +42,15 @@ A reverse proxy in front of Postdot must satisfy four operational requirements:
    `POSTDOT_MEDIA_MAX_OBJECT_BYTES`, match that value or allow more at the proxy.
    A proxy limit such as Nginx's default 1 MB can reject uploads with HTTP 413
    before they reach Postdot.
+5. **WebSocket upgrade (browser live view)**: The Labs Assistant browser panel streams
+   page frames over one WebSocket per project at
+   `/api/projects/:projectId/browser/stream`. The proxy must forward the Upgrade
+   handshake and then pass frames without buffering, compression, or a short idle
+   timeout. The Nginx example below already sets the `Upgrade` and `Connection`
+   headers for every path. Caddy `reverse_proxy` and Traefik forward WebSocket
+   upgrades by default, so they need no extra lines beyond the streaming settings
+   shown below. When a proxy refuses the upgrade, the panel falls back to still
+   frames at one frame per second instead of the live stream.
 
 ## Caddy
 
@@ -393,7 +402,26 @@ with an accessible project. See [session provisioning](/docs/studio-hosting#prov
 for the cookie-jar procedure. Events should arrive as work changes; idle streams
 send heartbeats. `/ready` is a JSON readiness probe and does not exercise streaming.
 
-### 4. Test media upload capacity
+### 4. Test the browser live view upgrade
+
+Send a WebSocket upgrade request to the browser stream path without signing in.
+The proxy proves it forwards upgrades when Postdot answers at once (HTTP 401,
+because the request is unauthenticated). A proxy that drops or buffers the
+upgrade hangs, times out, or answers with its own error such as HTTP 502:
+
+```sh
+curl -i --max-time 10 \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+  https://postdot.example.com/api/projects/PROJECT_ID/browser/stream
+```
+
+With the Assistant browser Labs feature enabled and a signed-in editor session,
+the same path upgrades to HTTP 101 in Studio and carries live page frames.
+
+### 5. Test media upload capacity
 
 Upload an image or sample file larger than 1 MB through Postdot Studio. If your reverse
 proxy limits body sizes, you will observe HTTP `413 Request Entity Too Large` in the
