@@ -32,19 +32,19 @@
         "@react-email/html": "0.0.12",
         "@react-email/link": "0.0.13",
         "@react-email/preview": "0.0.14",
-        "@react-email/render": "2.3.1",
+        "@react-email/render": "2.3.2",
         "@react-email/section": "0.0.17",
         "@react-email/text": "0.1.6",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     },
     "devDependencies": {
-        "@react-email/ui": "6.11.19",
+        "@react-email/ui": "6.11.20",
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
-        "react-email": "6.11.19",
+        "react-email": "6.11.20",
         "typescript": "7.0.2"
     },
     "engines": {
