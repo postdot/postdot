@@ -5,6 +5,7 @@ import {
     createAccessStore,
     createInstallationLabsSettingsStore,
     createNotificationStore,
+    createProjectBrowserAccessStore,
     createProjectBrowserSessionsStore,
     createSecretCipher,
 } from '@postdot/db'
@@ -18,6 +19,7 @@ import {
 import { createApp } from '../../app'
 import { createBrowserArchivePurger } from '../assistant/browser-purge'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createBrowserSessionQueue } from './browser-queue'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -153,6 +155,8 @@ describe('project browser routes', () => {
                         updatedAt: session.updatedAt,
                     },
                 ],
+                access: 'editors',
+                queue: { live: 0, waiting: 0, maxLive: 4, maxWaiting: 16, maxWaitMs: 30_000 },
             })
 
             // Destructive confirmation is required in the body.
@@ -258,6 +262,138 @@ describe('project browser routes', () => {
             expect(keyCleared.status).toBe(200)
             expect(await keyCleared.json()).toMatchObject({ wasSignedIn: true })
             expect(await sessions.read(projectId, 'default')).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('Project browser access narrows to owners, and a full server answers the queue with its position', async () => {
+        const testDatabase: TestDatabase = await openTestDatabase()
+        const { database } = testDatabase
+        const publisher = createPublisherRuntime(database, {
+            apiOrigin: baseURL,
+            webOrigin: 'http://localhost:5173',
+            publisherEncryptionKey: new Uint8Array(32).fill(7),
+            publisherEncryptionKeyId: 'test-v1',
+        })
+        const access = createAccessStore(database, { now: () => now })
+        const labs = createInstallationLabsSettingsStore(database, { now: () => now })
+        await labs.write([{ id: 'assistant-browser', enabled: true }])
+        const sessions = createProjectBrowserSessionsStore(
+            database,
+            createSecretCipher({
+                keyId: 'v1',
+                key: new Uint8Array(32).fill(17),
+                domain: 'postdot.project-browser-session',
+            })
+        )
+        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const app = createApp({
+            auth,
+            access,
+            database,
+            publisher,
+            browserSessions: sessions,
+            browserAccessSettings: createProjectBrowserAccessStore(database, { now: () => now }),
+            // One live session, so the second project has to wait in line.
+            browserQueue: createBrowserSessionQueue({ maxLive: 1 }),
+            publisherEncryptionKey: new Uint8Array(32).fill(7),
+            labsSettings: labs,
+            manualStore: { now: () => now },
+            notifications: createNotificationStore(database, { now: () => now + 1_000 }),
+        })
+
+        try {
+            const ownerCookie = await signUp(app, 'access-owner@postdot.local')
+            const editorCookie = await signUp(app, 'access-editor@postdot.local')
+            const viewerCookie = await signUp(app, 'access-viewer@postdot.local')
+
+            const createProject = async (name: string) => {
+                const created = await call(
+                    app,
+                    '/api/projects',
+                    { cookie: ownerCookie },
+                    post({ name })
+                )
+                expect(created.status).toBe(201)
+                return ((await created.json()) as { project: { id: string } }).project.id
+            }
+            const projectId = await createProject('Blog')
+            const otherProjectId = await createProject('Shop')
+
+            const roleId = async (email: string) =>
+                (await database.sql
+                    .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+                    .get(email))!.id
+            const workspaceId = (await access.getProjectWorkspaceId(projectId))!
+            for (const [email, role] of [
+                ['access-editor@postdot.local', 'editor'],
+                ['access-viewer@postdot.local', 'viewer'],
+            ] as const) {
+                const userId = await roleId(email)
+                await seedWorkspaceMember(database, workspaceId, userId)
+                await access.grantProjectUserAccess({ projectId, userId, role })
+            }
+
+            const status = `/api/projects/${projectId}/browser`
+            const startPath = `/api/projects/${projectId}/browser/sessions`
+
+            // Editors and owners open the browser by default; a viewer never
+            // does, and a refusal hides the project like any inaccessible one.
+            expect((await call(app, status, { cookie: ownerCookie })).status).toBe(200)
+            expect((await call(app, status, { cookie: editorCookie })).status).toBe(200)
+            expect((await call(app, status, { cookie: viewerCookie })).status).toBe(404)
+            expect((await call(app, startPath, { cookie: viewerCookie }, post({}))).status).toBe(
+                404
+            )
+
+            // An owner narrows it from the API, and the value reaches every route.
+            const saved = await call(
+                app,
+                '/api/settings/labs',
+                { cookie: ownerCookie },
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ features: [], browserAccess: 'owners' }),
+                }
+            )
+            expect(saved.status).toBe(200)
+            expect(await saved.json()).toMatchObject({
+                browserAccess: { access: 'owners', label: 'Owners only' },
+            })
+            expect((await call(app, status, { cookie: editorCookie })).status).toBe(404)
+            expect((await call(app, startPath, { cookie: editorCookie }, post({}))).status).toBe(
+                404
+            )
+            const ownerStatus = await call(app, status, { cookie: ownerCookie })
+            expect(ownerStatus.status).toBe(200)
+            expect(await ownerStatus.json()).toMatchObject({ access: 'owners' })
+
+            // A start past the live limit waits in line with a position, and
+            // cancelling removes the request.
+            const ready = await call(app, startPath, { cookie: ownerCookie }, post({}))
+            expect(ready.status).toBe(200)
+            expect(await ready.json()).toMatchObject({ projectId, state: 'ready' })
+
+            const secondPath = `/api/projects/${otherProjectId}/browser/sessions`
+            const queued = await call(app, secondPath, { cookie: ownerCookie }, post({}))
+            expect(queued.status).toBe(202)
+            const ticket = (await queued.json()) as {
+                ticket: string
+                state: string
+                position: number
+                maxWaitMs: number
+            }
+            expect(ticket).toMatchObject({ state: 'queued', position: 1, maxWaitMs: 30_000 })
+
+            const cancelled = await call(
+                app,
+                `/api/projects/${otherProjectId}/browser/sessions/queue/cancel`,
+                { cookie: ownerCookie },
+                post({ ticket: ticket.ticket })
+            )
+            expect(cancelled.status).toBe(200)
+            expect(await cancelled.json()).toMatchObject({ state: 'cancelled', waiting: 0 })
         } finally {
             await closeTestDatabase(database)
         }

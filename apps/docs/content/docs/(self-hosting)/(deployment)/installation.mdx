@@ -212,6 +212,14 @@ a reverse proxy in front of Postdot must forward the upgrade handshake. See
 [reverse proxy requirement 5](/docs/reverse-proxy) and its upgrade check. Without
 the upgrade the panel falls back to still frames at one frame per second.
 
+A project browser is a shared credential, so **Settings > General > Labs** offers
+**Project browser access**: **Editors and owners** (the default) or **Owners only**. Change
+it at runtime from Studio, `postdot settings browser-access owners`, MCP or
+`PUT /api/settings/labs`; `POSTDOT_BROWSER_ACCESS` only seeds the first value. Four browser
+sessions run at once per installation, two per project and two per person, with sixteen
+requests waiting thirty seconds at most. See [Browser](/docs/browser) for the limits, what
+is stored and how to sign out.
+
 #### Docker Compose
 
 You need Docker Compose 2.36 or later (the sidecar's named networks need it)

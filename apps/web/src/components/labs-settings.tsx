@@ -97,6 +97,11 @@ export function LabsSettings() {
     )
 }
 
+const browserAccessChoices = [
+    { access: 'editors' as const, label: m.labs_browser_access_editors },
+    { access: 'owners' as const, label: m.labs_browser_access_owners },
+]
+
 function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const client = useQueryClient()
     const router = useRouter()
@@ -104,19 +109,26 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
 
-    async function toggle(featureId: string, enabled: boolean) {
-        if (pendingId !== null) return
-        setPendingId(featureId)
+    async function save(
+        features: readonly { readonly id: string; readonly enabled: boolean }[],
+        browserAccess?: 'editors' | 'owners'
+    ) {
+        const saved = await api.saveLabsSettings(features, browserAccess)
+        await client.cancelQueries({ queryKey })
+        client.setQueryData(queryKey, saved)
+        void client.invalidateQueries({ queryKey: ['assistant-status'] })
+        void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
+        setNotice(m.labs_settings_saved())
+        await router.invalidate()
+    }
+
+    async function chooseBrowserAccess(access: 'editors' | 'owners') {
+        if (pendingId !== null || access === data.browserAccess.access) return
+        setPendingId('browser-access')
         setError(null)
         setNotice(null)
         try {
-            const saved = await api.saveLabsSettings([{ id: featureId, enabled }])
-            await client.cancelQueries({ queryKey })
-            client.setQueryData(queryKey, saved)
-            void client.invalidateQueries({ queryKey: ['assistant-status'] })
-            void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
-            setNotice(m.labs_settings_saved())
-            await router.invalidate()
+            await save([], access)
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
@@ -124,18 +136,73 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         }
     }
 
+    async function toggle(featureId: string, enabled: boolean) {
+        if (pendingId !== null) return
+        setPendingId(featureId)
+        setError(null)
+        setNotice(null)
+        try {
+            await save([{ id: featureId, enabled }])
+            await client.cancelQueries({ queryKey })
+            client.setQueryData(queryKey, saved)
+            void client.invalidateQueries({ queryKey: ['assistant-status'] })
+            void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
+        } catch (cause) {
+            setError(formatApiError(cause))
+        } finally {
+            setPendingId(null)
+        }
+    }
+
+    const browserAccessRow = (
+        <SettingsRow
+            control={
+                <div
+                    aria-label={m.labs_browser_access_label()}
+                    className="flex gap-1 rounded-[10px] bg-surface-inset p-1"
+                    role="radiogroup">
+                    {browserAccessChoices.map(choice => {
+                        const checked = data.browserAccess.access === choice.access
+                        return (
+                            <button
+                                key={choice.access}
+                                aria-checked={checked}
+                                className={
+                                    checked
+                                        ? 'rounded-[8px] bg-surface-raised px-2.5 py-1 text-sm font-medium'
+                                        : 'rounded-[8px] px-2.5 py-1 text-sm text-muted-foreground hover:bg-surface-raised/60'
+                                }
+                                disabled={pendingId !== null}
+                                onClick={() => void chooseBrowserAccess(choice.access)}
+                                role="radio"
+                                type="button">
+                                {choice.label()}
+                            </button>
+                        )
+                    })}
+                </div>
+            }
+            description={m.labs_browser_access_description()}
+            htmlFor="labs-browser-access"
+            icon={<FlaskIcon />}
+            title={m.labs_browser_access_label()}
+        />
+    )
+
     if (data.features.length === 0) {
         return (
             <div data-labs-settings="true">
                 <SettingsCard>
                     <SettingsRow icon={<FlaskIcon />} title={m.labs_settings_empty()} />
                 </SettingsCard>
+                <SettingsCard>{browserAccessRow}</SettingsCard>
             </div>
         )
     }
 
     return (
         <div data-labs-settings="true">
+            <SettingsCard>{browserAccessRow}</SettingsCard>
             <SettingsCard>
                 {data.features.map(feature => {
                     const readiness =

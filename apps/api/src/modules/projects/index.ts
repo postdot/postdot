@@ -8,7 +8,7 @@ import {
     createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
-import type { NotificationEmailStore } from '@postdot/db'
+import type { NotificationEmailStore, ProjectBrowserAccessStore } from '@postdot/db'
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
@@ -94,6 +94,8 @@ import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
 import { canApiKeyAccessRequest, requiredApiKeyCapability } from './api-key-permissions'
 import { registerAuditEventRoutes } from './audit-event-routes'
+import type { ProjectBrowserAccessGate } from './browser-access'
+import type { BrowserSessionQueue } from './browser-queue'
 import { createChannelAccessPolicy } from './channel-access-policy'
 import { registerChannelProfilePresetRoutes } from './channel-profile-preset-routes'
 import { registerChannelProfileRoutes } from './channel-profile-routes'
@@ -265,6 +267,26 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
         tab: BrowserTabRecord,
         actorUserId: string
     ) => void | Promise<void>
+    /** Who may open a project browser (SPEC-022 PR 5), from the installation setting. */
+    readonly browserAccess: ProjectBrowserAccessGate
+    /** The saved Project browser access value; absent in minimal test apps. */
+    readonly browserAccessSettings?: ProjectBrowserAccessStore
+    /** The browser start queue (SPEC-022 PR 5). */
+    readonly browserQueue: BrowserSessionQueue
+    /** Runs a toolbar action on the live page; absent without a browser service. */
+    readonly browserCommand?: (input: {
+        readonly projectId: string
+        readonly sessionName: string
+        readonly actorUserId: string
+        readonly action: 'navigate' | 'back' | 'forward' | 'reload'
+        readonly url?: string
+    }) => Promise<Record<string, unknown>>
+    /** Starts the session the queue admitted; absent without a browser service. */
+    readonly browserStartSession?: (input: {
+        readonly projectId: string
+        readonly sessionName: string
+        readonly actorUserId: string
+    }) => Promise<void>
 }
 
 /**
@@ -443,6 +465,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         labsSettings: options.labsSettings,
         browserReadiness: options.browserReadiness,
+        ...(options.browserAccessSettings === undefined
+            ? {}
+            : { browserAccessSettings: options.browserAccessSettings }),
     })
     const userApiKeyRoutes = registerUserApiKeyRoutes(
         registerErrorReportingRoutes(labsRoutes, options.access, options.errorReporting),
@@ -537,13 +562,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.labsSettings
     )
     const projectBrowserRoutes = registerProjectBrowserRoutes(channelRoutes, {
-        access: options.access,
+        browserAccess: options.browserAccess,
+        queue: options.browserQueue,
         labsSettings: options.labsSettings,
         sessions: options.browserSessions,
         purger: options.browserPurger,
         tabs: options.browserTabs,
         conversations: createAssistantConversationStore(options.database),
-        onTabActivated: options.browserTabActivated,
+        ...(options.browserTabActivated === undefined
+            ? {}
+            : { onTabActivated: options.browserTabActivated }),
+        ...(options.browserCommand === undefined ? {} : { runCommand: options.browserCommand }),
+        ...(options.browserStartSession === undefined
+            ? {}
+            : { startSession: options.browserStartSession }),
     })
     const channelProfileRoutes = registerChannelProfileRoutes(
         projectBrowserRoutes,

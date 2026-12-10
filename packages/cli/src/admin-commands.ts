@@ -1172,6 +1172,37 @@ export function registerAdminCommands(program: Command) {
             output(body, `Labs feature ${featureId} is now off.`, options)
         })
 
+    settings
+        .command('browser-access [level]')
+        .description(
+            'Show or set who may open a project browser: editors (the default, admitting editors and owners) or owners.'
+        )
+        .action(async (level: string | undefined, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const route = connection(options).api.settings.labs
+            if (level === undefined) {
+                const body = await result(route.get())
+                output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+                return
+            }
+            const normalized = level.trim().toLowerCase()
+            const access =
+                normalized === 'editors' || normalized === 'editors-and-owners'
+                    ? ('editors' as const)
+                    : normalized === 'owners' || normalized === 'owners-only'
+                      ? ('owners' as const)
+                      : null
+            if (access === null) {
+                throw new CliError(
+                    'Choose editors or owners for Project browser access.',
+                    'invalid_input',
+                    2
+                )
+            }
+            const body = await result(route.put({ features: [], browserAccess: access }))
+            output(body, `Project browser access: ${body.browserAccess.label}.`, options)
+        })
+
     const singleSignOn = settings
         .command('single-sign-on')
         .description('Inspect and configure the identity provider (OIDC) used to sign in.')

@@ -988,6 +988,9 @@ export function requiredApiKeyCapability(
     // conversation strips follow the same capabilities under the assistant
     // resource above.
     if (resource === 'browser') {
+        // A key reads state and acts on the page, and never receives a frame
+        // or takes control: the stream and the control routes are absent from
+        // this list on purpose, so a key is refused on the socket itself.
         if (detail.length === 0 && normalizedMethod === 'GET') return 'browser:read'
         if (detail.length === 1 && detail[0] === 'tabs') {
             if (normalizedMethod === 'GET') return 'browser:read'
@@ -1009,6 +1012,24 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         )
             return 'browser:manage'
+        // Starting and cancelling a start, plus the toolbar actions: a key
+        // drives the page but never watches it.
+        if (detail.length === 1 && detail[0] === 'sessions' && normalizedMethod === 'POST')
+            return 'browser:write'
+        if (
+            detail.length === 3 &&
+            detail[0] === 'sessions' &&
+            detail[1] === 'queue' &&
+            detail[2] === 'cancel' &&
+            normalizedMethod === 'POST'
+        )
+            return 'browser:write'
+        if (detail.length === 1 && detail[0] === 'navigate' && normalizedMethod === 'POST')
+            return 'browser:write'
+        if (detail.length === 2 && detail[0] === 'history' && normalizedMethod === 'POST')
+            return 'browser:write'
+        if (detail.length === 1 && detail[0] === 'reload' && normalizedMethod === 'POST')
+            return 'browser:write'
         return null
     }
 

@@ -683,6 +683,11 @@ export {
     type InstallationErrorReportingStore,
 } from './installation-error-reporting-store'
 export {
+    createProjectBrowserAccessStore,
+    type CreateProjectBrowserAccessStoreOptions,
+    type ProjectBrowserAccessStore,
+} from './project-browser-access-store'
+export {
     createProjectBrowserSessionsStore,
     maxNamedBrowserSessionsPerProject,
     ProjectBrowserSessionLimitError,

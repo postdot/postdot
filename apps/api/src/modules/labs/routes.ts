@@ -1,7 +1,13 @@
 import {
+    defaultProjectBrowserAccessLevel,
+    projectBrowserAccessLabels,
+    type ProjectBrowserAccessLevel,
+} from '@postdot/core'
+import {
     UnknownLabsFeatureError,
     type AccessStore,
     type InstallationLabsSettingsStore,
+    type ProjectBrowserAccessStore,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -23,9 +29,19 @@ export const labsFeatureStateSchema = Type.Object({
     updatedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })
 
+/**
+ * Who may open a project's browser (SPEC-022 PR 5). An enumerated Labs
+ * setting beside the switches, not a per-project matrix.
+ */
+export const projectBrowserAccessSchema = Type.Object({
+    access: Type.Union([Type.Literal('editors'), Type.Literal('owners')]),
+    label: Type.String(),
+})
+
 export const labsSettingsResponseSchema = Type.Object({
     features: Type.Array(labsFeatureStateSchema),
     browserReadiness: browserReadinessSchema,
+    browserAccess: projectBrowserAccessSchema,
 })
 
 export const saveLabsSettingsBodySchema = Type.Object({
@@ -36,18 +52,31 @@ export const saveLabsSettingsBodySchema = Type.Object({
         }),
         { maxItems: 100 }
     ),
+    /** Who may open a project browser; omitted keeps the saved value. */
+    browserAccess: Type.Optional(Type.Union([Type.Literal('editors'), Type.Literal('owners')])),
 })
 
 export interface LabsRoutesOptions {
     readonly access: AccessStore
     readonly browserReadiness: () => Promise<BrowserReadiness>
     readonly labsSettings: InstallationLabsSettingsStore
+    /** Who may open a project browser; created from the database when absent. */
+    readonly browserAccessSettings?: ProjectBrowserAccessStore
+}
+
+function describeBrowserAccess(access: ProjectBrowserAccessLevel) {
+    return { access, label: projectBrowserAccessLabels[access] }
 }
 
 export function registerLabsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
-    { access, browserReadiness, labsSettings }: LabsRoutesOptions
+    { access, browserReadiness, labsSettings, browserAccessSettings }: LabsRoutesOptions
 ) {
+    async function browserAccessValue(): Promise<ProjectBrowserAccessLevel> {
+        if (browserAccessSettings === undefined) return defaultProjectBrowserAccessLevel
+        return browserAccessSettings.read()
+    }
+
     return app
         .get(
             '/api/settings/labs',
@@ -69,7 +98,11 @@ export function registerLabsRoutes<const Routes extends Record<string, unknown>>
             async ({ user, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 const features = await labsSettings.list()
-                return { features: [...features], browserReadiness: await browserReadiness() }
+                return {
+                    features: [...features],
+                    browserReadiness: await browserReadiness(),
+                    browserAccess: describeBrowserAccess(await browserAccessValue()),
+                }
             }
         )
         .put(
@@ -88,14 +121,21 @@ export function registerLabsRoutes<const Routes extends Record<string, unknown>>
                     summary: 'Turn experimental Labs features on or off',
                     tags: ['Configuration'],
                     description:
-                        'Updates one or more installation-wide Labs switches at runtime without a redeploy. Omitted features keep their current state. Installation administrators only. API keys need instance:admin.',
+                        'Updates one or more installation-wide Labs switches and the Project browser access setting at runtime without a redeploy. Omitted features and an omitted browserAccess keep their current value. Installation administrators only. API keys need instance:admin.',
                 },
             },
             async ({ user, body, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 try {
                     const features = await labsSettings.write(body.features)
-                    return { features: [...features], browserReadiness: await browserReadiness() }
+                    if (body.browserAccess !== undefined) {
+                        await browserAccessSettings?.write(body.browserAccess)
+                    }
+                    return {
+                        features: [...features],
+                        browserReadiness: await browserReadiness(),
+                        browserAccess: describeBrowserAccess(await browserAccessValue()),
+                    }
                 } catch (error) {
                     if (error instanceof UnknownLabsFeatureError) {
                         return status(422, {
