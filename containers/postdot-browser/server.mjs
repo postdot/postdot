@@ -932,6 +932,11 @@ export function createBrowserServer({
                             }
                             const output = await operation(page, input, context)
                             const pageInfo = describePageOrigin(page?.url?.())
+                            // Pages the site opened during this command become
+                            // tab records in the API (SPEC-022 PR 3), reported
+                            // once and then drained.
+                            const openedTabs =
+                                (await profile.drainOpenedTabs?.().catch(() => [])) ?? []
                             const state = control.describe(id, {
                                 clientId,
                                 leaseToken,
@@ -939,6 +944,7 @@ export function createBrowserServer({
                             })
                             return {
                                 ...output,
+                                ...(openedTabs.length > 0 ? { openedTabs } : {}),
                                 ...pageInfo,
                                 taken: state.state === 'taken' && state.ownedByCaller,
                                 control: state,

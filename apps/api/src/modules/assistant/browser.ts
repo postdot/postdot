@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { parseAssistantReferences } from '@postdot/core'
+import type { BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import {
+    createBrowserTabRecorder,
     ProjectBrowserSessionLimitError,
     type ProjectBrowserSessionKey,
-    type ProjectBrowserSessionsStore,
 } from '@postdot/db'
 
 const maxUploadBytes = 10 * 1024 * 1024
@@ -17,7 +18,21 @@ export interface AssistantBrowserConfig {
     readonly token: string
     readonly sessions: ProjectBrowserSessionsStore
     readonly timeoutMs?: number
+    /**
+     * Tab records (SPEC-022 PR 3). When set, commands that carry a
+     * conversation record popup tabs immediately and coalesce navigation
+     * writes for the conversation strip. Best effort: tab bookkeeping must
+     * never fail the browser command itself, but failures are logged.
+     */
+    readonly tabs?: BrowserTabStore
+    /** Clock for the popup rate limiter; tests inject a fixed time. */
+    readonly now?: () => number
 }
+
+/** Popups recorded from one command at most; the sidecar drains the same cap. */
+export const maxBrowserPopupTabsPerCommand = 3
+/** Popups recorded per conversation strip in a rolling minute at most. */
+export const maxBrowserPopupTabsPerMinute = 6
 
 export interface AssistantBrowserCommandOptions {
     readonly signal?: AbortSignal
@@ -145,10 +160,64 @@ export interface AssistantBrowserCommand {
     ): Promise<BrowserStreamTarget>
     /** Whether the project already has a session with this name. Optional for fakes. */
     hasSession?(projectId: string, profile: string): Promise<boolean>
+    /** Writes any coalesced tab navigation now. Optional for fakes. */
+    flushTabs?(): Promise<void>
+}
+
+/** Actions after which the live page URL belongs in the conversation tab strip. */
+const navigationTabActions: ReadonlySet<string> = new Set([
+    'open',
+    'navigate',
+    'back',
+    'forward',
+    'reload',
+    'click',
+    'submit',
+    'type',
+    'press',
+    'upload',
+])
+
+function isRecordableTabUrl(value: unknown): value is string {
+    if (typeof value !== 'string' || value === '' || value === 'about:blank') return false
+    try {
+        const parsed = new URL(value)
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    } catch {
+        return false
+    }
 }
 
 export function createAssistantBrowser(config: AssistantBrowserConfig): AssistantBrowserCommand {
     const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
+    const nowFn = config.now ?? Date.now
+    const popupOpenedAt = new Map<string, number[]>()
+    function popupRateAllows(scopeKey: string): boolean {
+        const cutoff = nowFn() - 60_000
+        const kept = (popupOpenedAt.get(scopeKey) ?? []).filter(timestamp => timestamp > cutoff)
+        popupOpenedAt.set(scopeKey, kept)
+        if (kept.length >= maxBrowserPopupTabsPerMinute) return false
+        kept.push(nowFn())
+        return true
+    }
+    const tabRecorder =
+        config.tabs === undefined
+            ? undefined
+            : createBrowserTabRecorder(config.tabs, {
+                  onRecorded: (scope, tab, write) => {
+                      if (scope.kind !== 'conversation') return undefined
+                      // Metadata only: origin and path, never the query string.
+                      return config.sessions
+                          .auditNavigation({
+                              projectId: write.projectId,
+                              actorUserId: scope.userId,
+                              conversationId: scope.conversationId,
+                              url: tab.url,
+                          })
+                          .then(() => undefined)
+                          .catch(() => {})
+                  },
+              })
 
     async function ensureSession(projectId: string, profile: string) {
         try {
@@ -362,6 +431,75 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                     )
                 }
                 const body = (await response.json()) as Record<string, unknown>
+                // Tab records (SPEC-022 PR 3): a window.open popup becomes a
+                // tab in the conversation strip instead of an orphan page,
+                // and the live page URL coalesces into the tab that was
+                // active when it navigated. Best effort for the command
+                // itself, but every failure is logged, never swallowed.
+                if (
+                    config.tabs !== undefined &&
+                    tabRecorder !== undefined &&
+                    action !== 'delete' &&
+                    options.conversationId !== undefined &&
+                    options.actorUserId !== undefined
+                ) {
+                    const scope = {
+                        kind: 'conversation',
+                        userId: options.actorUserId,
+                        conversationId: options.conversationId,
+                    } as const
+                    const scopeKey = `${scope.userId}:${scope.conversationId}`
+                    const openedTabs = Array.isArray(body.openedTabs) ? body.openedTabs : []
+                    let recordedPopup = false
+                    let popupCount = 0
+                    const seenPopupUrls = new Set<string>()
+                    for (const opened of openedTabs) {
+                        if (popupCount >= maxBrowserPopupTabsPerCommand) break
+                        if (typeof opened !== 'object' || opened === null) continue
+                        const candidate = opened as Record<string, unknown>
+                        if (!isRecordableTabUrl(candidate.url)) continue
+                        if (seenPopupUrls.has(candidate.url)) continue
+                        seenPopupUrls.add(candidate.url)
+                        if (!popupRateAllows(scopeKey)) continue
+                        try {
+                            await config.tabs.openTab(scope, {
+                                projectId,
+                                url: candidate.url,
+                                title:
+                                    typeof candidate.title === 'string'
+                                        ? candidate.title
+                                        : undefined,
+                                sessionName: profile,
+                                source: 'popup',
+                            })
+                            recordedPopup = true
+                            popupCount += 1
+                        } catch (error) {
+                            console.error('[postdot-browser] popup tab recording failed', error)
+                        }
+                    }
+                    if (
+                        !recordedPopup &&
+                        navigationTabActions.has(action) &&
+                        isRecordableTabUrl(body.url)
+                    ) {
+                        try {
+                            const set = await config.tabs.readSet(scope)
+                            if (set.activeOrdinal !== null) {
+                                tabRecorder.scheduleNavigation(scope, {
+                                    ordinal: set.activeOrdinal,
+                                    projectId,
+                                    url: body.url,
+                                })
+                            }
+                        } catch (error) {
+                            console.error(
+                                '[postdot-browser] tab navigation recording failed',
+                                error
+                            )
+                        }
+                    }
+                }
                 return body
             } catch (error) {
                 if (error instanceof AssistantBrowserError) throw error
@@ -374,7 +512,11 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                 throw new AssistantBrowserError(503, 'The browser is unavailable')
             }
         },
-        { resolveStreamTarget, hasSession }
+        {
+            resolveStreamTarget,
+            hasSession,
+            flushTabs: () => tabRecorder?.flush() ?? Promise.resolve(),
+        }
     )
     return command
 }

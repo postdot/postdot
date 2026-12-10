@@ -11,6 +11,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
+    createBrowserTabStore,
     createProjectBrowserSessionsStore,
     createAssistantConnectionsStore,
     createAssistantDueStore,
@@ -594,6 +595,15 @@ async function startServerWithRuntimeLock(
         database,
         createSecretCipher({ ...secretKey, domain: 'postdot.project-browser-session' })
     )
+    const browserTabs = createBrowserTabStore(database)
+    const assistantBrowser =
+        config.assistant.browser === undefined
+            ? undefined
+            : createAssistantBrowser({
+                  ...config.assistant.browser,
+                  sessions: browserSessions,
+                  tabs: browserTabs,
+              })
     const browserPurger =
         config.assistant.browser === undefined
             ? undefined
@@ -813,6 +823,7 @@ async function startServerWithRuntimeLock(
     })
     metrics?.bindScheduler(worker.scheduler)
     dependencies.stopWorker = async () => {
+        await assistantBrowser?.flushTabs?.().catch(() => {})
         await assistantDueRuntime.stop()
         await assistantLeadership?.stop()
         await assistantRuntime?.close()
@@ -847,6 +858,27 @@ async function startServerWithRuntimeLock(
         updateNotice,
         browserService: config.assistant.browser,
         browserSessions,
+        browserTabs,
+        ...(assistantBrowser === undefined
+            ? {}
+            : {
+                  // Phase 1 keeps one live page per project session:
+                  // activating a tab record navigates that page to the tab
+                  // URL in the set's named session. The assistant actor
+                  // needs no Studio lease, so this never fails NOT_TAKEN;
+                  // under an active human lease the sidecar refuses with
+                  // BROWSER_TAKEN, which the route reports as a failed
+                  // materialization instead of swallowing it here.
+                  browserTabActivated: (projectId, sessionName, tab, actorUserId) =>
+                      assistantBrowser(
+                          projectId,
+                          sessionName,
+                          'assistant',
+                          'navigate',
+                          { url: tab.url },
+                          { actorUserId }
+                      ).then(() => undefined),
+              }),
         ...(browserPurger === undefined ? {} : { browserPurger }),
         assistant: {
             settings: assistantSettings,
@@ -855,14 +887,7 @@ async function startServerWithRuntimeLock(
             people: assistantPeople,
             directory: config.assistant.directory,
             instanceId: assistantInstanceId,
-            ...(config.assistant.browser === undefined
-                ? {}
-                : {
-                      browser: createAssistantBrowser({
-                          ...config.assistant.browser,
-                          sessions: browserSessions,
-                      }),
-                  }),
+            ...(assistantBrowser === undefined ? {} : { browser: assistantBrowser }),
             origin: config.auth.baseURL,
             ...(assistantCoordination === undefined
                 ? {}

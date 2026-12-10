@@ -3671,6 +3671,7 @@
     "api_keys_action_read_conversations": "Read your Assistant conversations",
     "api_keys_action_read_memory": "Read your Assistant memory",
     "api_keys_action_read_browser": "Read project browser sign-in state",
+    "api_keys_action_write_browser": "Open, activate, and close project browser tabs",
     "api_keys_action_manage_browser": "Sign out of the project browser",
     "api_keys_action_write_memory": "Change your Assistant memory",
     "webhook_event_post_deleted": "Post deleted",

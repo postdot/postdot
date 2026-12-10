@@ -510,6 +510,11 @@ publishing for that project then stops as signed out until someone signs in agai
 Studio. It needs an API key with `browser:manage` for the project. There is no
 `postdot browser watch`: a terminal cannot show a page.
 
+`postdot browser tabs --project <id>` lists the browser tabs saved for a project, with
+the active tab marked. It is read-only and needs `browser:read`; tabs open, activate, and
+close in Studio. Each conversation keeps its own tab strip, restored when the
+conversation reopens, and a pane opened outside a conversation uses the project's strip.
+
 ## Shared Assistant conversations
 
 When an administrator turns on the `shared-assistant-conversations` Labs feature,

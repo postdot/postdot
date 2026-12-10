@@ -72,6 +72,8 @@ describe('database migrations', () => {
                     'project_browser_sessions',
                     'browser_archive_purges',
                     'assistant_browser_profiles',
+                    'browser_views',
+                    'browser_tabs',
                     'assistant_shared_search_messages',
                     'assistant_shared_mentions',
                     'installation_update_settings',

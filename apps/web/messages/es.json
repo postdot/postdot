@@ -3671,6 +3671,7 @@
     "api_keys_action_read_conversations": "Leer tus conversaciones con el Asistente",
     "api_keys_action_read_memory": "Leer tu memoria del Asistente",
     "api_keys_action_read_browser": "Leer el estado de sesión del navegador del proyecto",
+    "api_keys_action_write_browser": "Abrir, activar y cerrar pestañas del navegador del proyecto",
     "api_keys_action_manage_browser": "Cerrar sesión del navegador del proyecto",
     "api_keys_action_write_memory": "Cambiar tu memoria del Asistente",
     "webhook_event_post_deleted": "Post eliminado",

@@ -291,11 +291,32 @@ export async function restoreProfileArchive({
     }
 }
 
+/** Site-opened pages reported per command at most; the API applies the same cap. */
+export const maxOpenedTabsPerCommand = 3
+
 export async function createPageTracker(context) {
     const pages = []
+    // Pages opened by the site itself (window.open, target=_blank, OAuth
+    // popups). They stay usable exactly as before, but each one is also
+    // reported once so the API can give it a tab record instead of leaving
+    // an orphan page behind (SPEC-022 PR 3). The URL is captured at open
+    // time and refreshed at drain time, because a popup often starts blank
+    // and navigates after the page event fires.
+    const openedTabs = []
     let current
 
-    function attach(page) {
+    function pageUrl(page) {
+        try {
+            return typeof page.url === 'function' ? page.url() : ''
+        } catch {
+            return ''
+        }
+    }
+
+    function attach(page, opened = false) {
+        if (opened) {
+            openedTabs.push({ page, url: pageUrl(page) })
+        }
         if (!pages.includes(page)) {
             pages.push(page)
             page.on?.('download', download => {
@@ -330,12 +351,56 @@ export async function createPageTracker(context) {
     }
 
     context.on('page', newPage => {
-        attach(newPage)
+        attach(newPage, true)
     })
 
     return {
         get current() {
             return current
+        },
+        async drainOpenedTabs(titleTimeoutMs = 500) {
+            const pending = openedTabs.splice(0, openedTabs.length)
+            const drained = []
+            const seenUrls = new Set()
+            for (const entry of pending) {
+                if (drained.length >= maxOpenedTabsPerCommand) break
+                // Only pages a site opened count as popups. Pages this
+                // process created itself (the start page, newPage fallbacks)
+                // have no opener and are never reported as tabs.
+                if (typeof entry.page.opener === 'function') {
+                    let opener = null
+                    try {
+                        opener = await entry.page.opener()
+                    } catch {
+                        opener = null
+                    }
+                    if (opener === null || opener === undefined) continue
+                }
+                const closed = typeof entry.page.isClosed === 'function' && entry.page.isClosed()
+                const url = closed ? entry.url : pageUrl(entry.page) || entry.url
+                if (!url || url === 'about:blank') continue
+                if (seenUrls.has(url)) continue
+                seenUrls.add(url)
+                let title = ''
+                if (!closed && typeof entry.page.title === 'function') {
+                    let timer
+                    try {
+                        title =
+                            (await Promise.race([
+                                entry.page.title(),
+                                new Promise(resolve => {
+                                    timer = setTimeout(() => resolve(''), titleTimeoutMs)
+                                }),
+                            ])) ?? ''
+                    } catch {
+                        title = ''
+                    } finally {
+                        clearTimeout(timer)
+                    }
+                }
+                drained.push({ url: url.slice(0, 2048), title: String(title).slice(0, 500) })
+            }
+            return drained
         },
         async getPage() {
             if (current && !current.isClosed()) return current
@@ -464,6 +529,7 @@ export async function openProfile(
                 return tracker.current
             },
             getPage: () => tracker.getPage(),
+            drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,
             takenUntil: 0,
             lastUsed: Date.now(),

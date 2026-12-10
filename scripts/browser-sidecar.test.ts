@@ -366,6 +366,122 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect((await tracker.getPage()).url()).toBe('about:blank')
     })
 
+    test('reports site-opened pages once as tabs, with the URL and title they reached', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+
+        const tracker = await createPageTracker(context)
+        // The page the browser started with is the opener, never a reported tab.
+        expect(await tracker.drainOpenedTabs()).toEqual([])
+
+        let popupUrl = 'about:blank'
+        const popup = Object.assign(createFakePage('about:blank'), {
+            url: () => popupUrl,
+            title: async () => 'Sign in',
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        // The popup still becomes the current page, as before.
+        expect((await tracker.getPage()).url()).toBe('about:blank')
+        popupUrl = 'https://oauth.example/authorize'
+
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://oauth.example/authorize', title: 'Sign in' },
+        ])
+        expect(await tracker.drainOpenedTabs()).toEqual([])
+
+        // A popup that closes before the next command still reports the
+        // address it was opened with.
+        const shortLived = createFakePage('https://docs.example/help')
+        createdPages.push(shortLived)
+        contextEmitter.emit('page', shortLived)
+        shortLived.simulateClose()
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://docs.example/help', title: '' },
+        ])
+    })
+
+    test('only reports pages a site opened, deduped and capped per drain', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+        const tracker = await createPageTracker(context)
+        const siteOpened = (url: string) => {
+            const page = Object.assign(createFakePage(url), {
+                opener: async () => opener,
+                title: async () => '',
+            })
+            createdPages.push(page)
+            contextEmitter.emit('page', page)
+            return page
+        }
+
+        // A page with no opener is one this process created, not a popup.
+        const ownPage = Object.assign(createFakePage('https://own.example/page'), {
+            opener: async () => null,
+            title: async () => '',
+        })
+        createdPages.push(ownPage)
+        contextEmitter.emit('page', ownPage)
+
+        siteOpened('https://popup.example/one')
+        siteOpened('https://popup.example/two')
+        siteOpened('https://popup.example/one')
+        siteOpened('https://popup.example/three')
+        siteOpened('https://popup.example/four')
+
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://popup.example/one', title: '' },
+            { url: 'https://popup.example/two', title: '' },
+            { url: 'https://popup.example/three', title: '' },
+        ])
+    })
+
+    test('bounds the title wait when draining opened tabs', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+        const tracker = await createPageTracker(context)
+        const slowTitle = Object.assign(createFakePage('https://popup.example/slow'), {
+            opener: async () => opener,
+            title: () =>
+                new Promise<string>(resolveTitle => {
+                    setTimeout(() => resolveTitle('Late title'), 60)
+                }),
+        })
+        createdPages.push(slowTitle)
+        contextEmitter.emit('page', slowTitle)
+
+        expect(await tracker.drainOpenedTabs(10)).toEqual([
+            { url: 'https://popup.example/slow', title: '' },
+        ])
+    })
+
     test('evicts crashed profiles immediately and recovers on next command', async () => {
         let nowMs = 1_000
         let openCount = 0
@@ -1113,6 +1229,21 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
 })
 
 describe('postdot-browser exclusive takeover, conversation lock, and origin bar', () => {
+    test('assistant actions need no lease but respect a human lease, studio actions require one', () => {
+        const control = createProfileControl({ now: () => 1_000_000 })
+        // The old activation path drove the sidecar as studio without a
+        // lease and always failed NOT_TAKEN. The assistant actor is the
+        // lease-free internal path tab activation now uses.
+        expect(() => control.assertStudioAction('profile-1')).toThrow(/Take control/)
+        expect(() => control.assertAssistantAction('profile-1', {})).not.toThrow()
+
+        const { leaseToken } = control.take('profile-1', { clientId: 'tab-1' })
+        expect(() => control.assertAssistantAction('profile-1', {})).toThrow(/Studio has control/)
+        expect(() =>
+            control.assertStudioAction('profile-1', { clientId: 'tab-1', leaseToken })
+        ).not.toThrow()
+    })
+
     test('enforces single-tab exclusive lease, blocks steal/release from another tab, suppresses assistant screenshots, and removes 60s auto-return', async () => {
         const secret = 'e'.repeat(40)
         const id = '1'.repeat(64)

@@ -7,6 +7,8 @@ import {
 } from '@postdot/auth'
 import {
     createAccessStore,
+    createAssistantConversationStore,
+    createBrowserTabStore,
     createManualStore,
     createProjectBrowserSessionsStore,
     createAssistantDueStore,
@@ -581,6 +583,184 @@ describe('revoked API key stops browser grants and standing instructions', () =>
                 })
             ).toBe(false)
         } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})
+
+describe('browser tab recording from commands', () => {
+    test('a site-opened page becomes a conversation tab and navigation lands in the active tab', async () => {
+        const { database } = await openTestDatabase()
+        let server: ReturnType<typeof Bun.serve> | undefined
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            await createAssistantConversationStore(database).create(
+                'user-1',
+                'conversation-1',
+                'model-1',
+                100
+            )
+            const sessions = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            const tabs = createBrowserTabStore(database)
+            const scope = {
+                kind: 'conversation',
+                userId: 'user-1',
+                conversationId: 'conversation-1',
+            } as const
+            await tabs.openTab(scope, {
+                projectId: project.id,
+                url: 'https://blog.example/start',
+            })
+
+            server = Bun.serve({
+                port: 0,
+                hostname: '127.0.0.1',
+                async fetch(request) {
+                    const body = (await request.json()) as Record<string, unknown>
+                    if (body.action === 'click') {
+                        return Response.json({
+                            url: 'https://oauth.example/authorize',
+                            openedTabs: [
+                                { url: 'https://oauth.example/authorize', title: 'Sign in' },
+                            ],
+                        })
+                    }
+                    return Response.json({ url: 'https://blog.example/next?code=secret-code' })
+                },
+            })
+            const browser = createAssistantBrowser({
+                origin: `http://127.0.0.1:${server.port}`,
+                token: browserToken,
+                sessions,
+                tabs,
+            })
+            const options = { conversationId: 'conversation-1', actorUserId: 'user-1' }
+
+            await browser(project.id, 'default', 'assistant', 'navigate', {}, options)
+            // Navigation writes coalesce: nothing lands until the flush.
+            expect((await tabs.readSet(scope)).tabs[0]?.url).toBe('https://blog.example/start')
+            await browser.flushTabs?.()
+            expect((await tabs.readSet(scope)).tabs[0]?.url).toBe('https://blog.example/next')
+
+            await browser(project.id, 'default', 'assistant', 'click', {}, options)
+            const set = await tabs.readSet(scope)
+            expect(set.tabs.map(tab => tab.url)).toEqual([
+                'https://blog.example/next',
+                'https://oauth.example/authorize',
+            ])
+            expect(set.tabs[1]).toMatchObject({ title: 'Sign in' })
+            expect(set.activeOrdinal).toBe(set.tabs[1]!.ordinal)
+            expect(set.projectId).toBe(project.id)
+
+            // The navigation audit keeps origin and path only, never the code.
+            const audits = await database.sql
+                .statement<{ readonly metadataJson: string }, [string]>(
+                    `select metadata_json as "metadataJson" from audit_events
+                     where action = 'browser.navigation' and project_id = ?1`
+                )
+                .all(project.id)
+            expect(audits).toHaveLength(1)
+            expect(audits[0]!.metadataJson).toContain('"origin":"https://blog.example"')
+            expect(audits[0]!.metadataJson).toContain('"path":"/next"')
+            expect(audits[0]!.metadataJson).not.toContain('secret-code')
+        } finally {
+            await server?.stop(true)
+            await closeTestDatabase(database)
+        }
+    })
+
+    test('a popup loop is capped, deduped, and rate limited without evicting the person tab', async () => {
+        const { database } = await openTestDatabase()
+        let server: ReturnType<typeof Bun.serve> | undefined
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('user-1', 'User', 'user@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'user-1',
+                displayName: 'User',
+            })
+            await createAssistantConversationStore(database).create(
+                'user-1',
+                'conversation-1',
+                'model-1',
+                100
+            )
+            const sessions = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            const tabs = createBrowserTabStore(database)
+            const scope = {
+                kind: 'conversation',
+                userId: 'user-1',
+                conversationId: 'conversation-1',
+            } as const
+            await tabs.openTab(scope, {
+                projectId: project.id,
+                url: 'https://blog.example/person-tab',
+            })
+
+            const popup = (name: string) => ({ url: `https://popup.example/${name}`, title: '' })
+            server = Bun.serve({
+                port: 0,
+                hostname: '127.0.0.1',
+                async fetch(request) {
+                    await request.json()
+                    return Response.json({
+                        url: 'https://blog.example/current',
+                        openedTabs: [popup('a'), popup('a'), popup('b'), popup('c'), popup('d')],
+                    })
+                },
+            })
+            const browser = createAssistantBrowser({
+                origin: `http://127.0.0.1:${server.port}`,
+                token: browserToken,
+                sessions,
+                tabs,
+                now: () => 1_000_000,
+            })
+            const options = { conversationId: 'conversation-1', actorUserId: 'user-1' }
+            await browser(project.id, 'default', 'assistant', 'click', {}, options)
+            await browser(project.id, 'default', 'assistant', 'click', {}, options)
+            await browser(project.id, 'default', 'assistant', 'click', {}, options)
+            await browser.flushTabs?.()
+
+            const set = await tabs.readSet(scope)
+            // The person tab survives; each command adds at most three deduped
+            // popups, and the rolling minute caps the loop at six.
+            expect(set.tabs[0]?.url).toBe('https://blog.example/person-tab')
+            expect(set.tabs.filter(tab => tab.source === 'popup')).toHaveLength(6)
+            expect(set.tabs).toHaveLength(7)
+        } finally {
+            await server?.stop(true)
             await closeTestDatabase(database)
         }
     })

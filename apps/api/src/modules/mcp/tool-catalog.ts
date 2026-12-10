@@ -593,6 +593,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Authorizes the Studio assistant to prepare or publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. autonomyMode defaults to confirm (pauses for user approval before the final submit) and may be set to autonomous with an optional allowedDomains hostname list. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
     },
     {
+        operationId: 'browserListTabs',
+        guidance:
+            'Lists the project browser tab strip: ordinals, URLs, titles, and the active tab. URLs and titles only, never page content or frames. This tool is read-only; opening, activating, and closing tabs stays in Studio and over HTTP in this release. Needs the Labs feature assistant-browser and an API key with browser:read for this project.',
+    },
+    {
         operationId: 'browserSignOut',
         destructive: true,
         confirm: true,
