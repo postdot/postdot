@@ -2204,6 +2204,8 @@ describe('postdot-browser screencast stream', () => {
         navigateErrorText: string | undefined
         captureGate: Promise<void> | null = null
         releaseCapture: (() => void) | null = null
+        historyGate: Promise<void> | null = null
+        releaseHistory: (() => void) | null = null
         wheelGate: Promise<void> | null = null
         releaseWheel: (() => void) | null = null
 
@@ -2217,7 +2219,16 @@ describe('postdot-browser screencast stream', () => {
                 return { frameTree: { frame: { id: this.frameTreeId ?? 'main-1' } } }
             }
             if (method === 'Page.getNavigationHistory') {
-                return { entries: this.historyEntries, currentIndex: this.currentIndex }
+                const snapshot = {
+                    entries: this.historyEntries,
+                    currentIndex: this.currentIndex,
+                }
+                if (this.historyGate) {
+                    const gate = this.historyGate
+                    this.historyGate = null
+                    await gate
+                }
+                return snapshot
             }
             if (method === 'Page.navigateToHistoryEntry') {
                 const index = this.historyEntries.findIndex(entry => entry.id === params.entryId)
@@ -3398,6 +3409,53 @@ describe('postdot-browser screencast stream', () => {
             expect(floodStates.length).toBeLessThanOrEqual(3)
             const reads = fixture.fakeCdp.calls('Page.getNavigationHistory').length - readsAtStart
             expect(reads).toBeLessThanOrEqual(3)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('waits for the queued meta follow-up before pushing a navigated state', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            fixture.fakeCdp.currentIndex = 0
+            await fixture.attach(client)
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(lastState(client)?.canBack).toBe(false)
+
+            // Hold the next history read (its snapshot is taken now);
+            // navigate while that refresh is in flight.
+            fixture.fakeCdp.historyGate = new Promise<void>(resolve => {
+                fixture.fakeCdp.releaseHistory = resolve
+            })
+            fixture.setPageUrl('https://example.com/hold-a')
+            fixture.fakeCdp.emit('Page.frameNavigated', {
+                frame: { id: 'main-1', url: 'https://example.com/hold-a' },
+            })
+            // Let the debounce fire so the first flush is blocked inside
+            // the held metadata refresh.
+            await new Promise(resolve => setTimeout(resolve, 250))
+            // History grows, then a second navigation lands mid-flight.
+            fixture.fakeCdp.currentIndex = 1
+            fixture.setPageUrl('https://example.com/hold-b')
+            fixture.fakeCdp.emit('Page.navigatedWithinDocument', {
+                frameId: 'main-1',
+                url: 'https://example.com/hold-b',
+            })
+            await new Promise(resolve => setTimeout(resolve, 250))
+            fixture.fakeCdp.releaseHistory?.()
+            fixture.fakeCdp.releaseHistory = null
+
+            await waitForCondition(
+                () =>
+                    lastState(client)?.url === 'https://example.com/hold-b' &&
+                    lastState(client)?.canBack === true,
+                'hold-b state with refreshed history'
+            )
+            const firstHoldB = client.texts.find(
+                text => text.type === 'state' && text.url === 'https://example.com/hold-b'
+            )
+            expect(firstHoldB?.canBack).toBe(true)
         } finally {
             await fixture.close()
         }

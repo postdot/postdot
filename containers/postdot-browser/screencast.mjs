@@ -333,7 +333,28 @@ export function createStreamHub(options = {}) {
         session.navTimer.unref?.()
     }
 
+    // Flushes serialize: a second flush waits for the first instead of
+    // overlapping it, so suppressMetaBroadcast is never cleared early
+    // and states reach the client in navigation order.
     async function flushNavigationState(session) {
+        if (session.closed) return
+        if (session.navFlushPromise) {
+            await session.navFlushPromise.catch(() => {})
+            return flushNavigationState(session)
+        }
+        let releaseFlush = () => {}
+        session.navFlushPromise = new Promise(resolve => {
+            releaseFlush = resolve
+        })
+        try {
+            await flushNavigationStateInner(session)
+        } finally {
+            session.navFlushPromise = null
+            releaseFlush()
+        }
+    }
+
+    async function flushNavigationStateInner(session) {
         if (session.closed || !session.navPending) return
         const { key } = session.navPending
         session.navPending = null
@@ -343,6 +364,13 @@ export function createStreamHub(options = {}) {
         session.suppressMetaBroadcast = true
         try {
             await refreshSessionMeta(session).catch(() => {})
+            // A newer navigation landed during the refresh: fold it in
+            // and refresh again, so this flush never sends the values
+            // from before that navigation (stale Back/Forward depth).
+            while (session.navPending && !session.closed) {
+                session.navPending = null
+                await refreshSessionMeta(session).catch(() => {})
+            }
         } finally {
             session.suppressMetaBroadcast = false
         }
@@ -356,21 +384,31 @@ export function createStreamHub(options = {}) {
     // are best effort CDP reads; a failure keeps the last known values.
     // One refresh runs at a time per session: callers arriving mid-flight
     // queue a single follow-up instead of stacking parallel CDP reads.
+    // The returned promise settles only after that follow-up has run, so
+    // awaiters (the navigation flush) never read values the in-flight
+    // run applied before the newer navigation landed.
     async function refreshSessionMeta(session) {
         if (session.closed || !session.cdp) return false
         if (session.metaRefreshInFlight) {
             session.metaRefreshQueued = true
-            return false
+            return (session.metaRefreshTail ?? Promise.resolve(false)).then(() =>
+                refreshSessionMeta(session)
+            )
         }
         session.metaRefreshInFlight = true
+        const run = (async () => {
+            let changed = await refreshSessionMetaInner(session)
+            while (session.metaRefreshQueued && !session.closed) {
+                session.metaRefreshQueued = false
+                changed = (await refreshSessionMetaInner(session)) || changed
+            }
+            return changed
+        })()
+        session.metaRefreshTail = run.catch(() => false)
         try {
-            return await refreshSessionMetaInner(session)
+            return await run
         } finally {
             session.metaRefreshInFlight = false
-            if (session.metaRefreshQueued && !session.closed) {
-                session.metaRefreshQueued = false
-                void refreshSessionMeta(session).catch(() => {})
-            }
         }
     }
 
@@ -781,6 +819,8 @@ export function createStreamHub(options = {}) {
             lastPushedNavKey: '',
             metaRefreshInFlight: false,
             metaRefreshQueued: false,
+            metaRefreshTail: null,
+            navFlushPromise: null,
             pageTitle: '',
             loading: false,
             canBack: false,
@@ -1050,7 +1090,8 @@ export function createStreamHub(options = {}) {
         if (session.closed || session.wheelPending !== pending) return
         if (pending.deltaX !== 0 || pending.deltaY !== 0) {
             // Space slices from step start, not from dispatch completion,
-            // so CDP round-trip time does not stretch the cadence.
+            // so round-trip time under the slice interval does not stretch
+            // the cadence; a slower round trip stretches it to that time.
             scheduleWheelSlice(session, wheelSliceMs - (now() - stepStartedAt))
         } else {
             session.wheelPending = null
