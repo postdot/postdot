@@ -859,8 +859,8 @@ export function registerAdminCommands(program: Command) {
         .command('settings')
         .description(
             'Manage installation-level Studio error reporting, SMTP email, sign-in security, ' +
-                'trash retention, media storage, Labs features, single sign-on, recovery, and ' +
-                'OAuth provider apps.'
+                'trash retention, media storage, Labs features, single sign-on, recovery, ' +
+                'weekly usage counts, and OAuth provider apps.'
         )
 
     const errorReporting = settings
@@ -1014,6 +1014,33 @@ export function registerAdminCommands(program: Command) {
                 })
             )
             output(body, 'Update notice setting saved.', options)
+        })
+
+    const usageTelemetry = settings
+        .command('usage-telemetry')
+        .description('Inspect and set the weekly usage count switch for this installation.')
+    usageTelemetry
+        .command('get')
+        .description('Show the weekly usage count setting and the next count preview.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings['usage-telemetry'].get())
+            output(body, JSON.stringify(body, null, 2), options)
+        })
+    usageTelemetry
+        .command('save')
+        .description('Turn weekly usage counts on or off for this installation.')
+        .requiredOption('--enabled <true|false>', 'Whether to send the weekly usage count')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { enabled: string }>()
+            if (options.enabled !== 'true' && options.enabled !== 'false')
+                throw new CliError('--enabled must be true or false.', 'invalid_input', 2)
+            const body = await result(
+                connection(options).api.settings['usage-telemetry'].put({
+                    enabled: options.enabled === 'true',
+                })
+            )
+            output(body, 'Weekly usage count setting saved.', options)
         })
 
     const trash = settings

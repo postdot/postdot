@@ -64,6 +64,7 @@ test('completes SPEC-012 administrative commands and validates capabilities befo
         'single-sign-on',
         'trash',
         'updates',
+        'usage-telemetry',
     ])
     expect(completionCandidates(program, ['postdot', 'settings', 'assistant', ''], 3)).toEqual([
         'connections',
@@ -1386,6 +1387,92 @@ test('settings labs commands list, enable, and disable experimental features', a
                     { features: [{ id: 'assistant-web-search', enabled: true }] },
                     { features: [{ id: 'assistant-web-search', enabled: false }] },
                 ])
+            }
+        )
+    } finally {
+        if (previousKey === undefined) delete process.env.POSTDOT_API_KEY
+        else process.env.POSTDOT_API_KEY = previousKey
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('settings usage-telemetry reads the preview and validates the save flag', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'postdot-cli-usage-telemetry-'))
+    const previousKey = process.env.POSTDOT_API_KEY
+    process.env.POSTDOT_API_KEY = 'postdot_pat_admin'
+    const writes: Array<{ enabled: boolean }> = []
+    let savedEnabled = true
+    const settingsBody = () => ({
+        enabled: savedEnabled,
+        savedEnabled,
+        doNotTrack: false,
+        endpointConfigured: false,
+        lastSentAt: null,
+        nextPulseAt: null,
+        noticeDismissedAt: null,
+        nextPulse: {
+            schemaVersion: 1,
+            week: '2026-W50',
+            nonce: '123e4567-e89b-12d3-a456-426614174000',
+            versionFamily: '0.5',
+            os: 'linux',
+            arch: 'arm64',
+            databaseKind: 'sqlite',
+            deploymentKind: 'docker',
+            features: { email: false, oidc: false, assistant: false },
+            labs: {},
+            counts: {
+                projects: '1-5',
+                members: '6-20',
+                publicationsPerWeek: '0',
+                channelsByPlatform: { manual: '1-5' },
+            },
+        },
+    })
+    try {
+        await withMockServer(
+            async (request, url) => {
+                if (url.pathname === '/api/settings/usage-telemetry' && request.method === 'GET') {
+                    return jsonResponse(settingsBody())
+                }
+                if (url.pathname === '/api/settings/usage-telemetry' && request.method === 'PUT') {
+                    const body = (await request.json()) as { enabled: boolean }
+                    writes.push(body)
+                    savedEnabled = body.enabled
+                    const { nextPulse: _nextPulse, ...saved } = settingsBody()
+                    return jsonResponse(saved)
+                }
+                return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
+            },
+            async origin => {
+                const run = (args: string[], json = true) =>
+                    createProgram({ jsonErrors: true, writeOut: () => {} }).parseAsync(
+                        [
+                            '--config-dir',
+                            dir,
+                            '--base-url',
+                            origin,
+                            ...(json ? ['--json'] : []),
+                            ...args,
+                        ],
+                        { from: 'user' }
+                    )
+                const read = JSON.parse(
+                    await captureStdout(() => run(['settings', 'usage-telemetry', 'get']))
+                ) as { savedEnabled: boolean; nextPulse: { week: string } }
+                expect(read.savedEnabled).toBe(true)
+                expect(read.nextPulse.week).toBe('2026-W50')
+
+                const savedOut = await captureStdout(() =>
+                    run(['settings', 'usage-telemetry', 'save', '--enabled', 'false'], false)
+                )
+                expect(savedOut).toContain('Weekly usage count setting saved.')
+                expect(writes).toEqual([{ enabled: false }])
+
+                await expect(
+                    run(['settings', 'usage-telemetry', 'save', '--enabled', 'maybe'])
+                ).rejects.toMatchObject({ code: 'invalid_input' })
+                expect(writes).toEqual([{ enabled: false }])
             }
         )
     } finally {
