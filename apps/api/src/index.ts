@@ -103,7 +103,7 @@ import {
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
-import { createUsagePulseService, knownUsagePlatformKinds } from './modules/usage-telemetry/pulse'
+import { createUsagePulseService } from './modules/usage-telemetry/pulse'
 import { createUsagePulseRuntime } from './modules/usage-telemetry/runtime'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import {
@@ -113,7 +113,11 @@ import {
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
-import { providerPostPublishCheckFactories, providerWorkerFactories } from './providers/registry'
+import {
+    providerPostPublishCheckFactories,
+    providerWorkerFactories,
+    serverProviders,
+} from './providers/registry'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion, readReleaseInfo } from './release'
 import { registerServingHandle } from './serving'
@@ -665,7 +669,12 @@ async function startServerWithRuntimeLock(
     const usagePulseReleaseInfo = readReleaseInfo()
     const usagePulseService = createUsagePulseService({
         settings: usageTelemetrySettings,
-        counts: createUsageCountsStore(database, knownUsagePlatformKinds),
+        // The composition root knows the shipped providers; the counts store
+        // itself names none (ADR-091) and buckets any other contract as other.
+        counts: createUsageCountsStore(
+            database,
+            new Set(serverProviders.map(provider => provider.id))
+        ),
         labsSettings,
         doNotTrack: config.usageTelemetry.doNotTrack,
         ...(config.usageTelemetry.endpointOverride === undefined

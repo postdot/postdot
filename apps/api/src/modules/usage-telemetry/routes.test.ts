@@ -13,10 +13,11 @@ import {
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
+import { serverProviders } from '../../providers/registry'
 import { buildMcpTools } from '../mcp/openapi-tools'
 import { requiredApiKeyCapability } from '../projects/api-key-permissions'
 import { createPublisherRuntime } from '../publishers/runtime'
-import { createUsagePulseService, knownUsagePlatformKinds } from './pulse'
+import { createUsagePulseService } from './pulse'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -63,7 +64,10 @@ async function createFixture(doNotTrack = false) {
     const settings = createInstallationUsageTelemetryStore(database, { now: () => now })
     const service = createUsagePulseService({
         settings,
-        counts: createUsageCountsStore(database, knownUsagePlatformKinds),
+        counts: createUsageCountsStore(
+            database,
+            new Set(serverProviders.map(provider => provider.id))
+        ),
         labsSettings: createInstallationLabsSettingsStore(database),
         context: () => ({
             version: '0.5.0',
