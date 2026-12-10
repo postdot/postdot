@@ -2289,6 +2289,117 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         }
     })
 
+    test('click tolerates a target-closed error only when the click closed its own page', async () => {
+        const secret = 'p'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+
+        // A click whose handler closes its own page can land while the driver
+        // still reports target-closed. Tolerate exactly that shape (page was
+        // open, is closed now, profile alive); every other failure propagates.
+        let pageClosed = false
+        let alive = true
+        let closeOnClick = false
+        let clickError: Error | null = null
+        const targetClosed = () => new Error('Target page, context or browser has been closed')
+        const failingClick = async () => {
+            if (closeOnClick) pageClosed = true
+            if (clickError) throw clickError
+        }
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => alive,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/post',
+                    isClosed: () => pageClosed,
+                    locator: () => ({ first: () => ({ click: failingClick }) }),
+                    mouse: { click: failingClick },
+                    evaluate: async () => {
+                        throw new Error('unexpected page evaluate')
+                    },
+                }),
+                close: async () => {
+                    alive = false
+                },
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const command = async (action: string) => {
+            const response = await fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action,
+                    conversationId: 'conv-close',
+                    selector: '#close-popup',
+                }),
+            })
+            return {
+                status: response.status,
+                body: (await response.json()) as Record<string, unknown>,
+            }
+        }
+        const reset = () => {
+            pageClosed = false
+            alive = true
+            closeOnClick = false
+            clickError = null
+        }
+
+        try {
+            // Landed click that closed its own page: tolerated.
+            reset()
+            clickError = targetClosed()
+            closeOnClick = true
+            expect((await command('click')).status).toBe(200)
+
+            // Target-closed while the page is still open: a real failure.
+            reset()
+            clickError = targetClosed()
+            expect((await command('click')).status).toBe(422)
+
+            // Timeout (not target-closed) even though the page closed: failure.
+            reset()
+            clickError = new Error('locator.click: Timeout 7500ms exceeded.')
+            closeOnClick = true
+            expect((await command('click')).status).toBe(422)
+
+            // Page already closed before the click: never tolerated.
+            reset()
+            pageClosed = true
+            clickError = targetClosed()
+            expect((await command('click')).status).toBe(422)
+
+            // Crash during the click: still unavailable, never a success.
+            reset()
+            clickError = targetClosed()
+            closeOnClick = true
+            alive = false
+            expect((await command('click')).status).toBe(503)
+
+            // Submit never reports success for a page that is gone: it surfaces
+            // the distinct pageClosed outcome instead of tolerating.
+            reset()
+            clickError = targetClosed()
+            closeOnClick = true
+            const submit = await command('submit')
+            expect(submit.status).toBe(200)
+            expect(submit.body).toMatchObject({ submitted: false, pageClosed: true })
+        } finally {
+            await profiles.stop()
+        }
+    })
+
     test('sets acceptDownloads: false and cancels download events on tracked pages', async () => {
         expect(browserContextOptions).toEqual({ acceptDownloads: false })
 

@@ -822,6 +822,10 @@ const { chromium } = require("playwright-core");
     // whose handler closes its own window can land and still be reported as an error
     // by the driver (run 48582604888 attempt 1 returned a generic 422), so only fail
     // here when the opener was not restored; the click result is kept in the message.
+    // The non-200 tolerance below only serves the previous-release image: when upgrade
+    // acceptance runs this same verification against that image, its older sidecar has
+    // no click-closes-page tolerance, while the candidate sidecar tolerates the landed
+    // click itself and returns 200.
     const afterPopup = await sendCommand(controlIp, 'read', {}, 'assistant')
     if (
         afterPopup.status !== 200 ||
