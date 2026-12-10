@@ -21,6 +21,7 @@ import {
     postdotApiKeyCapabilities,
     type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
+import { capabilitiesWithinProjectRoles } from '../projects/authorization'
 
 const errorResponse = Type.Object({
     error: Type.Object({
@@ -377,6 +378,29 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                     }))
                 ) {
                     return status(403, apiKeyEscalationDeniedResponse())
+                }
+                // Bound new keys by the creator's project roles, as OAuth
+                // consent does: actions beyond reading need an editor role on
+                // every selected project. Explicit lists only; 'all' scopes
+                // keep relying on live intersection at call time.
+                if (
+                    projectIds !== null &&
+                    body.actionAccess !== undefined &&
+                    body.actionAccess !== null &&
+                    !(await capabilitiesWithinProjectRoles({
+                        access,
+                        userId: user.id,
+                        projectIds,
+                        capabilities: body.actionAccess,
+                    }))
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_capabilities',
+                            message:
+                                'Your project role does not allow every action this key requests.',
+                        },
+                    })
                 }
                 // Quick-start keys accumulate when a person reopens the flow or
                 // reloads, and a key's plaintext exists only at creation, so an

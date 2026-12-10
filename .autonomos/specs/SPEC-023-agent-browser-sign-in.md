@@ -211,6 +211,31 @@ present browser sign-in first and the API key second.
 - Registration, token and device-code requests are rate limited per client
   address. Pending authorization and device requests expire and are single
   use; approving twice or after expiry fails closed.
+- The issuer and every discovery document come from server configuration,
+  never from the request Host header.
+- A pending authorization request is bound to the browser that started it
+  with a signed httpOnly cookie. Only that browser may read or decide the
+  request, so a request id learned elsewhere cannot be approved by another
+  signed-in account. Dynamically registered clients are shown as unverified
+  on the consent screen, with the redirect host, and reserved names (the
+  built-in CLI client and well-known brands) cannot be registered.
+- Tokens are issued for one RFC 8707 resource: the MCP endpoint by default,
+  or the whole API when the client explicitly requests the issuer origin.
+  An MCP-scoped token authenticates MCP dispatch only, never direct REST
+  calls. Foreign resources are refused at authorize and token time, and the
+  authorization response carries `iss` (RFC 9207).
+- Capabilities are bounded by the consenting user's project role: reading
+  needs any role, actions beyond reading need editor on every selected
+  project. A viewer therefore cannot consent to publishing. The same bound
+  applies when a signed-in person creates an API key for explicit projects.
+  Keys scoped to all projects keep relying on live intersection at call
+  time, because their future project set cannot be role-checked up front.
+- Expired authorization requests, codes, device requests and tokens, plus
+  abandoned clients, are swept periodically. Authorization, registration,
+  token, revocation and device requests are rate limited, and one user may
+  hold at most five active grants per client.
+- Revocation requires client identification, refuses tokens issued to
+  another client, and revokes only the presented token's family.
 - Grants are scoped to the consenting user. Revoking the user (removal),
   deleting the grant, or revoking a token ends access. A token never outlives
   the owner's live project access (section 5).

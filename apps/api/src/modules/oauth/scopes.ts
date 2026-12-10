@@ -75,6 +75,52 @@ export function capabilitiesFromScope(scope: string): PostdotApiKeyCapability[] 
     return inCanonicalOrder(parseOAuthScope(scope).filter(isOAuthCapabilityScope))
 }
 
+/** Names a dynamically registered client may not claim (built-in and well-known brands). */
+export const reservedOAuthClientNames: ReadonlySet<string> = new Set([
+    'postdot',
+    'postdot cli',
+    'postdot assistant',
+    'anthropic',
+    'claude',
+    'claude code',
+    'chatgpt',
+    'openai',
+    'cursor',
+    'codex',
+    'grok',
+])
+
+export function isReservedOAuthClientName(name: string): boolean {
+    return reservedOAuthClientNames.has(name.trim().toLowerCase().replace(/\s+/gu, ' '))
+}
+
+/** The two RFC 8707 resources an installation issues tokens for. */
+export function oauthMcpResource(issuer: string): string {
+    return `${issuer.replace(/\/+$/u, '')}/mcp`
+}
+
+export function oauthApiResource(issuer: string): string {
+    return issuer.replace(/\/+$/u, '')
+}
+
+/**
+ * Validates a requested resource indicator. Absent means the MCP resource.
+ * Returns null for anything that is not exactly this installation's MCP
+ * endpoint or its whole-API origin.
+ */
+export function resolveRequestedResource(
+    requested: string | null | undefined,
+    issuer: string
+): string | null {
+    if (requested === null || requested === undefined || requested.length === 0) {
+        return oauthMcpResource(issuer)
+    }
+    const normalized = requested.replace(/\/+$/u, '')
+    if (normalized === oauthMcpResource(issuer)) return normalized
+    if (normalized === oauthApiResource(issuer)) return normalized
+    return null
+}
+
 export function scopeStringFor(
     capabilities: readonly PostdotApiKeyCapability[],
     options: { readonly refresh: boolean }

@@ -253,6 +253,10 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly projectOverviews?: ProjectOverviewStore
     /** OAuth 2.1 agent grants (SPEC-023); created from the database when absent. */
     readonly oauth?: OAuthStore
+    /** Configured OAuth issuer origin; discovery never trusts the Host header. */
+    readonly oauthIssuer?: string
+    /** HMAC secret for the OAuth browser-binding cookie. */
+    readonly oauthCookieSecret?: string
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -319,6 +323,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
             : { ...input, access: withMemoryErasure(input.access, input.assistantMemory) }
     const authenticated = createAuthenticatedElysia(options.auth, {
         resourceLifecycle: options.resourceLifecycle,
+        ...(options.oauthCookieSecret === undefined
+            ? {}
+            : { mcpDispatchSecret: options.oauthCookieSecret }),
         isTwoFactorRequired: userId => options.securitySettings.requiresTwoFactorSetup(userId),
         authorizeRetirementReceipt: async (projectId, userId, path) =>
             path === `/api/projects/${projectId}/lifecycle` &&
@@ -490,6 +497,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
         store: options.oauth ?? createOAuthStore(options.database),
         access: options.access,
         now: options.now,
+        ...(options.oauthIssuer === undefined ? {} : { issuer: options.oauthIssuer }),
+        ...(options.oauthCookieSecret === undefined
+            ? {}
+            : { cookieSecret: options.oauthCookieSecret }),
     })
     const workspaceRoutes = registerWorkspaceRoutes(
         oauthConsentRoutes,

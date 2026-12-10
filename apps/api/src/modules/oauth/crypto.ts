@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export function sha256Hex(value: string): string {
     return createHash('sha256').update(value, 'utf8').digest('hex')
@@ -42,6 +42,68 @@ export function generateUserCode(): string {
 
 export function formatUserCode(code: string): string {
     return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code
+}
+
+export const oauthBrowserCookieName = 'postdot_oauth_request'
+
+/**
+ * Binds a pending authorization request to the browser that started it. The
+ * cookie value is `requestId.hmac`: without the server secret a different
+ * signed-in browser cannot approve a request it did not start, even when it
+ * learns the request id (SPEC-023 security model).
+ */
+export function signBrowserBinding(requestId: string, secret: string): string {
+    const signature = createHmac('sha256', secret).update(requestId, 'utf8').digest('base64url')
+    return `${requestId}.${signature}`
+}
+
+export function verifyBrowserBinding(
+    cookieValue: string | null,
+    requestId: string,
+    secret: string
+): boolean {
+    if (cookieValue === null || cookieValue.length === 0) return false
+    const dot = cookieValue.indexOf('.')
+    if (dot < 0) return false
+    if (cookieValue.slice(0, dot) !== requestId) return false
+    const expected = createHmac('sha256', secret).update(requestId, 'utf8').digest('base64url')
+    const presented = cookieValue.slice(dot + 1)
+    const a = Buffer.from(presented, 'utf8')
+    const b = Buffer.from(expected, 'utf8')
+    return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export function readCookieValue(header: string | null, name: string): string | null {
+    if (header === null) return null
+    for (const part of header.split(';')) {
+        const trimmed = part.trim()
+        const eq = trimmed.indexOf('=')
+        if (eq > 0 && trimmed.slice(0, eq) === name) return trimmed.slice(eq + 1)
+    }
+    return null
+}
+
+export const mcpDispatchHeader = 'x-postdot-mcp-dispatch'
+
+/**
+ * Marks an internal MCP dispatch so the REST guard can apply the grant's
+ * resource scope. The value is an HMAC of the Bearer token, so an outside
+ * caller cannot forge the marker for a token it does not hold the secret for.
+ */
+export function mcpDispatchMarker(token: string, secret: string): string {
+    return createHmac('sha256', secret).update(token, 'utf8').digest('hex')
+}
+
+export function verifyMcpDispatchMarker(
+    presented: string | null,
+    token: string,
+    secret: string
+): boolean {
+    if (presented === null || presented.length === 0) return false
+    const expected = mcpDispatchMarker(token, secret)
+    const a = Buffer.from(presented, 'utf8')
+    const b = Buffer.from(expected, 'utf8')
+    return a.length === b.length && timingSafeEqual(a, b)
 }
 
 export function normalizeUserCode(value: string): string {

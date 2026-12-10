@@ -8,6 +8,7 @@ import {
     type ApiKeyFirstUse,
     type AuthenticatedUserApiKey,
 } from '../access/user-api-key-authentication'
+import { mcpDispatchHeader, mcpDispatchMarker } from '../oauth/crypto'
 import {
     apiKeyHasCapability,
     canApiKeyAccessRequest,
@@ -35,8 +36,16 @@ export interface McpRoutesOptions {
     /** Verifies a Bearer token as an API key or a connected agent (SPEC-023). */
     readonly authenticateToken?: (
         token: string,
-        context?: { readonly userAgent?: string | null; readonly recordUsage?: boolean }
+        context?: {
+            readonly userAgent?: string | null
+            readonly recordUsage?: boolean
+            readonly viaMcp?: boolean
+        }
     ) => Promise<AuthenticatedUserApiKey | null>
+    /** Configured issuer origin for discovery headers; never the request Host. */
+    readonly issuer?: string
+    /** Signs the internal dispatch marker for resource-scoped grants. */
+    readonly dispatchSecret?: string
 }
 
 /** The protocol endpoint is documented in the MCP guide, not as an API operation. */
@@ -52,7 +61,7 @@ function bearerToken(request: Request): string | null {
 
 /** Stateless Streamable HTTP MCP endpoint (ADR-096). Disabled deployments simply do not mount it. */
 export function createMcpRoutes(options: McpRoutesOptions) {
-    const authenticate =
+    const authenticate: NonNullable<McpRoutesOptions['authenticateToken']> =
         options.authenticateToken ??
         createUserApiKeyAuthenticator(options.auth, {
             usage: options.usage,
@@ -83,15 +92,18 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                           // The dispatched REST call authenticates again and records
                           // the use there, once, with the forwarded client name.
                           recordUsage: false,
+                          viaMcp: true,
                       })
             if (token === null || key === null) {
-                const resourceMetadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource/mcp`
+                const issuer = options.issuer?.replace(/\/+$/u, '')
                 return problem(
                     401,
                     'A valid Postdot API key or connected-agent token is required',
-                    {
-                        'www-authenticate': `Bearer resource_metadata="${resourceMetadata}"`,
-                    }
+                    issuer === undefined
+                        ? {}
+                        : {
+                              'www-authenticate': `Bearer resource_metadata="${issuer}/.well-known/oauth-protected-resource/mcp"`,
+                          }
                 )
             }
             const body = await request.text()
@@ -152,6 +164,14 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                             method: tool.method,
                             headers: {
                                 authorization: `Bearer ${token}`,
+                                ...(options.dispatchSecret === undefined
+                                    ? {}
+                                    : {
+                                          [mcpDispatchHeader]: mcpDispatchMarker(
+                                              token,
+                                              options.dispatchSecret
+                                          ),
+                                      }),
                                 // The dispatched call authenticates again; carry the caller's
                                 // client so its recorded use names the same client.
                                 'user-agent': request.headers.get('user-agent') ?? 'API client',

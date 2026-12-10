@@ -7,14 +7,18 @@ import {
     hashesEqual,
     isValidCodeVerifier,
     normalizeUserCode,
+    oauthBrowserCookieName,
     pkceS256Challenge,
     randomToken,
     sha256Hex,
+    signBrowserBinding,
 } from './crypto'
 import {
+    isReservedOAuthClientName,
     oauthOfflineAccessScope,
     oauthSupportedScopes,
     parseOAuthScope,
+    resolveRequestedResource,
     scopeStringFor,
     toCapabilityList,
 } from './scopes'
@@ -34,6 +38,13 @@ const supportedTokenAuthMethods = ['none', 'client_secret_basic', 'client_secret
 export interface OAuthRoutesOptions {
     readonly store: OAuthStore
     readonly now?: () => number
+    /**
+     * Issuer origin from server configuration. Discovery, metadata, resource
+     * indicators and `iss` always use it, never the request Host header.
+     */
+    readonly issuer?: string
+    /** HMAC secret for the browser-binding cookie (see `crypto.ts`). */
+    readonly cookieSecret?: string
     /** Studio page the browser lands on for consent (SPEC-023 section 4). */
     readonly consentPath?: string
     /** Studio page where a person approves a device code. */
@@ -47,7 +58,7 @@ export interface OAuthRoutesOptions {
 
 const hidden = () => ({ detail: { hide: true } })
 
-function issuerOf(request: Request): string {
+function requestOrigin(request: Request): string {
     return new URL(request.url).origin
 }
 
@@ -81,6 +92,7 @@ function isValidRegistrationRedirectUri(value: string): boolean {
     try {
         const url = new URL(value)
         if (url.username !== '' || url.password !== '') return false
+        if (url.hostname.includes('*')) return false
         if (url.protocol === 'https:') return true
         return url.protocol === 'http:' && loopbackClass(url.hostname) !== null
     } catch {
@@ -107,7 +119,8 @@ function redirectUriMatches(registered: readonly string[], candidate: string): b
             return (
                 url.protocol === 'http:' &&
                 loopbackClass(url.hostname) !== null &&
-                url.pathname === candidateUrl.pathname
+                url.pathname === candidateUrl.pathname &&
+                url.search === candidateUrl.search
             )
         } catch {
             return false
@@ -307,6 +320,20 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
     const registerLimiter = new FixedWindowRateLimiter(60, 60 * 60 * 1_000)
     const tokenLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
     const deviceLimiter = new FixedWindowRateLimiter(30, 60 * 60 * 1_000)
+    const authorizeIpLimiter = new FixedWindowRateLimiter(30, 60 * 1_000)
+    const authorizeClientLimiter = new FixedWindowRateLimiter(60, 60 * 60 * 1_000)
+    const revokeLimiter = new FixedWindowRateLimiter(60, 60 * 1_000)
+    const configuredIssuer = options.issuer?.replace(/\/+$/u, '')
+    const cookieSecret = options.cookieSecret ?? randomToken(32)
+    const issuerOf = (request: Request) => configuredIssuer ?? requestOrigin(request)
+    let lastSweepAt = 0
+    const maybeSweep = () => {
+        const current = now()
+        if (current - lastSweepAt > 60 * 60 * 1_000) {
+            lastSweepAt = current
+            void store.sweepExpired(current).catch(() => undefined)
+        }
+    }
 
     return new Elysia({ name: 'postdot-oauth' })
         .get('/.well-known/oauth-authorization-server', hidden(), ({ request }) =>
@@ -319,6 +346,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             protectedResourceFor(issuerOf(request))
         )
         .post('/oauth/register', { ...hidden(), parse: 'none' }, async ({ request }) => {
+            maybeSweep()
             if (!registerLimiter.allow(rateLimitKey(request, 'register'), now())) {
                 return oauthError(429, 'invalid_request', 'Too many registration requests')
             }
@@ -381,6 +409,9 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 typeof input.client_name === 'string' && input.client_name.trim().length > 0
                     ? input.client_name.trim().slice(0, 100)
                     : 'Unnamed client'
+            if (isReservedOAuthClientName(clientName)) {
+                return oauthError(400, 'invalid_client_metadata', 'That client name is reserved')
+            }
             const clientId = crypto.randomUUID()
             const clientSecret = authMethod === 'none' ? null : randomToken(32)
             const registrationToken = randomToken(32)
@@ -444,8 +475,22 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             }
         )
         .get('/oauth/authorize', { ...hidden(), parse: 'none' }, async ({ request }) => {
+            maybeSweep()
+            if (!authorizeIpLimiter.allow(rateLimitKey(request, 'authorize-ip'), now())) {
+                return oauthError(429, 'invalid_request', 'Too many authorization requests')
+            }
             const query = new URL(request.url).searchParams
             const clientId = query.get('client_id')
+            if (
+                clientId !== null &&
+                !authorizeClientLimiter.allow(`authorize-client:${clientId}`, now())
+            ) {
+                return oauthError(
+                    429,
+                    'invalid_request',
+                    'Too many authorization requests for this client'
+                )
+            }
             const redirectUri = query.get('redirect_uri')
             const state = query.get('state')
             const client = clientId === null ? null : await store.getClient(clientId)
@@ -465,6 +510,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                     appendParams(redirectUri, {
                         error,
                         error_description: description,
+                        iss: issuerOf(request),
                         ...(state === null ? {} : { state }),
                     }),
                     302
@@ -489,6 +535,13 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             if (scopes.some(scope => !oauthSupportedScopes.includes(scope))) {
                 return redirectError('invalid_scope', 'A requested scope is not supported')
             }
+            const resource = resolveRequestedResource(query.get('resource'), issuerOf(request))
+            if (resource === null) {
+                return redirectError(
+                    'invalid_target',
+                    'The requested resource is not supported by this installation'
+                )
+            }
             const createdAt = now()
             const requestId = crypto.randomUUID()
             await store.createAuthorizationRequest({
@@ -499,16 +552,24 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 state,
                 codeChallenge: challenge,
                 scope: scopes.join(' '),
+                resource,
                 status: 'pending',
                 grantId: null,
                 expiresAt: createdAt + authorizationRequestTtlMs,
                 createdAt,
                 decidedAt: null,
             })
-            return Response.redirect(
-                `${browserOrigin ?? issuerOf(request)}${consentPath}?request_id=${requestId}`,
-                302
+            const secure = issuerOf(request).startsWith('https://')
+            const headers = new Headers()
+            headers.append(
+                'set-cookie',
+                `${oauthBrowserCookieName}=${signBrowserBinding(requestId, cookieSecret)}; HttpOnly; SameSite=Lax; Path=/api/oauth; Max-Age=600${secure ? '; Secure' : ''}`
             )
+            headers.set(
+                'location',
+                `${browserOrigin ?? issuerOf(request)}${consentPath}?request_id=${requestId}`
+            )
+            return new Response(null, { status: 302, headers })
         })
         .post('/oauth/token', { ...hidden(), parse: 'none' }, async ({ request }) => {
             if (!tokenLimiter.allow(rateLimitKey(request, 'token'), now())) {
@@ -534,6 +595,21 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 )
             }
             const current = now()
+            const requestedResource = form.get('resource')
+            const resourceMismatch = (grantResource: string): Response | null => {
+                if (requestedResource === null) return null
+                const resolvedResource = resolveRequestedResource(
+                    requestedResource,
+                    issuerOf(request)
+                )
+                return resolvedResource !== null && resolvedResource === grantResource
+                    ? null
+                    : oauthError(
+                          400,
+                          'invalid_target',
+                          'The token was not issued for the requested resource'
+                      )
+            }
 
             if (grantType === 'authorization_code') {
                 const code = form.get('code')
@@ -580,6 +656,8 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                         'The authorization code is invalid or expired'
                     )
                 }
+                const resourceErrorForCode = resourceMismatch(grant.resource)
+                if (resourceErrorForCode !== null) return resourceErrorForCode
                 const refresh = parseOAuthScope(consumed.scope).includes(oauthOfflineAccessScope)
                 return tokenResponse(await issueTokenPair(store, grant, { refresh, now: current }))
             }
@@ -588,6 +666,14 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 const presented = form.get('refresh_token')
                 if (presented === null || presented.length === 0) {
                     return oauthError(400, 'invalid_request', 'refresh_token is required')
+                }
+                const located = await store.getTokenGrantByAnyHash(sha256Hex(presented))
+                if (located !== null) {
+                    const locatedGrant = await store.getGrant(located.grantId)
+                    if (locatedGrant !== null) {
+                        const resourceErrorForRefresh = resourceMismatch(locatedGrant.resource)
+                        if (resourceErrorForRefresh !== null) return resourceErrorForRefresh
+                    }
                 }
                 const accessToken = `postdot_oat_${randomToken(32)}`
                 const refreshToken = `postdot_ort_${randomToken(32)}`
@@ -633,6 +719,13 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                     'The device code is invalid or already used'
                 )
             }
+            if (deviceRequest.clientId !== resolved.clientId) {
+                return oauthError(
+                    400,
+                    'unauthorized_client',
+                    'The device code was issued to another client'
+                )
+            }
             if (deviceRequest.status === 'denied') {
                 return oauthError(400, 'access_denied', 'The user denied this request')
             }
@@ -664,11 +757,19 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                     'The device code is invalid or already used'
                 )
             }
+            const resourceErrorForDevice = resourceMismatch(grant.resource)
+            if (resourceErrorForDevice !== null) return resourceErrorForDevice
             return tokenResponse(
-                await issueTokenPair(store, grant, { refresh: true, now: current })
+                await issueTokenPair(store, grant, {
+                    refresh: parseOAuthScope(grant.scope).includes(oauthOfflineAccessScope),
+                    now: current,
+                })
             )
         })
         .post('/oauth/revoke', { ...hidden(), parse: 'none' }, async ({ request }) => {
+            if (!revokeLimiter.allow(rateLimitKey(request, 'revoke'), now())) {
+                return oauthError(429, 'invalid_request', 'Too many revocation requests')
+            }
             const formOrError = await readForm(request)
             if (formOrError instanceof Response) return formOrError
             const form = formOrError
@@ -678,9 +779,19 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             }
             const basic = parseBasicCredentials(request)
             const clientId = basic?.id ?? form.get('client_id') ?? undefined
-            if (clientId !== undefined && clientId !== oauthCliClientId) {
+            if (clientId === undefined || clientId.length === 0) {
+                return oauthError(401, 'invalid_client', 'Client identification is required', {
+                    'www-authenticate': 'Basic realm="Postdot"',
+                })
+            }
+            if (clientId !== oauthCliClientId) {
                 const client = await store.getClient(clientId)
-                if (client !== null && client.tokenEndpointAuthMethod !== 'none') {
+                if (client === null) {
+                    return oauthError(401, 'invalid_client', 'Unknown client', {
+                        'www-authenticate': 'Basic realm="Postdot"',
+                    })
+                }
+                if (client.tokenEndpointAuthMethod !== 'none') {
                     const presented = basic?.secret ?? form.get('client_secret') ?? undefined
                     if (
                         presented === undefined ||
@@ -691,7 +802,13 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                     }
                 }
             }
-            await store.revokeTokenByAnyHash(sha256Hex(token), now())
+            const located = await store.getTokenGrantByAnyHash(sha256Hex(token))
+            if (located !== null && located.clientId !== clientId) {
+                return oauthError(401, 'invalid_client', 'The token was not issued to this client')
+            }
+            if (located !== null) {
+                await store.revokeTokenFamily(located.familyId, now())
+            }
             return new Response(null, { status: 200, headers: { 'cache-control': 'no-store' } })
         })
         .post('/oauth/device/code', { ...hidden(), parse: 'none' }, async ({ request }) => {
@@ -726,6 +843,14 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             if (scopes.some(scope => !oauthSupportedScopes.includes(scope))) {
                 return oauthError(400, 'invalid_scope', 'A requested scope is not supported')
             }
+            const resource = resolveRequestedResource(form.get('resource'), issuerOf(request))
+            if (resource === null) {
+                return oauthError(
+                    400,
+                    'invalid_target',
+                    'The requested resource is not supported by this installation'
+                )
+            }
             const issuer = browserOrigin ?? issuerOf(request)
             const createdAt = now()
             const deviceCode = randomToken(32)
@@ -738,6 +863,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                         clientId,
                         clientName,
                         scope: scopes.join(' '),
+                        resource,
                         status: 'pending',
                         userId: null,
                         grantId: null,

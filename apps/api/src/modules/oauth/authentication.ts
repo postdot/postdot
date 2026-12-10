@@ -34,6 +34,8 @@ export function createOAuthTokenAuthenticator(
         context: {
             readonly userAgent?: string | null
             readonly recordUsage?: boolean
+            /** True only for requests dispatched through the MCP endpoint. */
+            readonly viaMcp?: boolean
         } = {}
     ): Promise<AuthenticatedUserApiKey | null> => {
         if (!token.startsWith(oauthAccessTokenPrefix)) return null
@@ -41,6 +43,9 @@ export function createOAuthTokenAuthenticator(
             const resolved = await store.getAccessTokenContext(sha256Hex(token), now())
             if (resolved === null) return null
             const { grant } = resolved
+            // RFC 8707: a grant issued for the MCP resource authenticates MCP
+            // dispatch only. Whole-API grants carry the issuer origin instead.
+            if (grant.resource.endsWith('/mcp') && context.viaMcp !== true) return null
             if (context.recordUsage !== false) {
                 try {
                     await store.touchGrantUse(grant.id, apiKeyClientName(context.userAgent), now())
@@ -76,6 +81,7 @@ export function createAgentTokenAuthenticator(options: AgentTokenAuthenticatorOp
         context: {
             readonly userAgent?: string | null
             readonly recordUsage?: boolean
+            readonly viaMcp?: boolean
         } = {}
     ): Promise<AuthenticatedUserApiKey | null> => {
         if (token.startsWith(oauthAccessTokenPrefix)) return oauthAuthenticate(token, context)

@@ -3,10 +3,20 @@ import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
-import { normalizeUserCode, randomToken, sha256Hex } from './crypto'
+import { capabilitiesWithinProjectRoles } from '../projects/authorization'
+import {
+    normalizeUserCode,
+    oauthBrowserCookieName,
+    randomToken,
+    readCookieValue,
+    sha256Hex,
+    verifyBrowserBinding,
+} from './crypto'
+import { oauthCliClientId } from './routes'
 import {
     defaultConsentCapabilities,
     oauthConsentCapabilities,
+    oauthMcpResource,
     oauthOfflineAccessScope,
     parseOAuthScope,
     scopeStringFor,
@@ -26,6 +36,12 @@ const consentDetailSchema = Type.Object({
     defaultCapabilities: Type.Array(Type.String()),
     consentCapabilities: Type.Array(Type.String()),
     expiresAt: Type.Integer({ minimum: 0 }),
+    /** Host the browser returns to after approval; null for the device flow. */
+    redirectUriHost: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    /** Dynamically registered clients are never vetted by the installation. */
+    unverified: Type.Boolean(),
+    /** RFC 8707 resource the grant will be issued for. */
+    resource: Type.String(),
 })
 
 const decisionBodySchema = Type.Object({
@@ -63,7 +79,13 @@ export interface OAuthConsentRoutesOptions {
     readonly store: OAuthStore
     readonly access: AccessStore
     readonly now?: () => number
+    /** Configured issuer origin for `iss` and the default MCP resource. */
+    readonly issuer?: string
+    /** HMAC secret for the browser-binding cookie set at `/oauth/authorize`. */
+    readonly cookieSecret?: string
 }
+
+const maxActiveGrantsPerClient = 5
 
 const codeTtlMs = 10 * 60 * 1_000
 
@@ -137,6 +159,30 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
         return { ok: true, capabilities, projectIds }
     }
 
+    const issuer = options.issuer?.replace(/\/+$/u, '')
+    const cookieSecret = options.cookieSecret
+    const defaultResource = issuer === undefined ? '' : oauthMcpResource(issuer)
+    const browserBindingOk = (request: Request, requestId: string): boolean =>
+        cookieSecret !== undefined &&
+        verifyBrowserBinding(
+            readCookieValue(request.headers.get('cookie'), oauthBrowserCookieName),
+            requestId,
+            cookieSecret
+        )
+    const bindingRefused = {
+        error: {
+            code: 'oauth_browser_binding_required',
+            message: 'Open this request from the browser that started it.',
+        },
+    } as const
+    const redirectHostOf = (uri: string): string | null => {
+        try {
+            return new URL(uri).host
+        } catch {
+            return null
+        }
+    }
+
     const buildGrant = (input: {
         readonly userId: string
         readonly clientId: string
@@ -144,6 +190,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
         readonly projectIds: readonly string[]
         readonly capabilities: readonly PostdotApiKeyCapability[]
         readonly refresh: boolean
+        readonly resource: string
     }): OAuthGrantRecord => {
         const at = now()
         return {
@@ -154,6 +201,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
             projectIds: [...input.projectIds],
             capabilities: [...input.capabilities],
             scope: scopeStringFor(input.capabilities, { refresh: input.refresh }),
+            resource: input.resource,
             createdAt: at,
             revokedAt: null,
             lastUsedAt: null,
@@ -178,7 +226,10 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     tags: ['Access'],
                 },
             },
-            async ({ params, status }) => {
+            async ({ params, request: httpRequest, status }) => {
+                if (!browserBindingOk(httpRequest, params.requestId)) {
+                    return status(403, bindingRefused)
+                }
                 const request = await store.getAuthorizationRequest(params.requestId)
                 if (
                     request === null ||
@@ -208,6 +259,9 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
                     consentCapabilities: [...oauthConsentCapabilities],
                     expiresAt: request.expiresAt,
+                    redirectUriHost: redirectHostOf(request.redirectUri),
+                    unverified: true,
+                    resource: request.resource ?? defaultResource,
                 }
             }
         )
@@ -230,7 +284,10 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     tags: ['Access'],
                 },
             },
-            async ({ body, params, status, user }) => {
+            async ({ body, params, request: httpRequest, status, user }) => {
+                if (!browserBindingOk(httpRequest, params.requestId)) {
+                    return status(403, bindingRefused)
+                }
                 const pending = await store.getAuthorizationRequest(params.requestId)
                 if (
                     pending === null ||
@@ -259,6 +316,34 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     capabilities: body.capabilities,
                 })
                 if (!decision.ok) return status(400, decision.body)
+                if (
+                    !(await capabilitiesWithinProjectRoles({
+                        access,
+                        userId: user.id,
+                        projectIds: decision.projectIds,
+                        capabilities: decision.capabilities,
+                    }))
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'oauth_capability_exceeds_role',
+                            message:
+                                'Your project role does not allow every action this connection requests.',
+                        },
+                    })
+                }
+                if (
+                    (await store.countActiveGrants(user.id, pending.clientId)) >=
+                    maxActiveGrantsPerClient
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'oauth_grant_limit',
+                            message:
+                                'This agent already has the maximum number of connected accounts. Revoke one in Connected agents first.',
+                        },
+                    })
+                }
                 const requestedScopes = parseOAuthScope(pending.scope)
                 const grant = buildGrant({
                     userId: user.id,
@@ -267,6 +352,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     projectIds: decision.projectIds,
                     capabilities: decision.capabilities,
                     refresh: requestedScopes.includes(oauthOfflineAccessScope),
+                    resource: pending.resource ?? defaultResource,
                 })
                 const code = `postdot_code_${randomToken(32)}`
                 const approved = await store.approveAuthorizationRequest({
@@ -288,6 +374,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                 return {
                     redirectTo: appendParams(pending.redirectUri, {
                         code,
+                        ...(issuer === undefined ? {} : { iss: issuer }),
                         ...(pending.state === null ? {} : { state: pending.state }),
                     }),
                 }
@@ -310,7 +397,10 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     tags: ['Access'],
                 },
             },
-            async ({ params, status, user }) => {
+            async ({ params, request: httpRequest, status, user }) => {
+                if (!browserBindingOk(httpRequest, params.requestId)) {
+                    return status(403, bindingRefused)
+                }
                 const pending = await store.getAuthorizationRequest(params.requestId)
                 if (
                     pending === null ||
@@ -337,6 +427,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     redirectTo: appendParams(pending.redirectUri, {
                         error: 'access_denied',
                         error_description: 'The user denied this request',
+                        ...(issuer === undefined ? {} : { iss: issuer }),
                         ...(pending.state === null ? {} : { state: pending.state }),
                     }),
                 }
@@ -380,6 +471,9 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
                     consentCapabilities: [...oauthConsentCapabilities],
                     expiresAt: request.expiresAt,
+                    redirectUriHost: null,
+                    unverified: request.clientId !== oauthCliClientId,
+                    resource: request.resource ?? defaultResource,
                 }
             }
         )
@@ -424,13 +518,42 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                     capabilities: body.capabilities,
                 })
                 if (!decision.ok) return status(400, decision.body)
+                if (
+                    !(await capabilitiesWithinProjectRoles({
+                        access,
+                        userId: user.id,
+                        projectIds: decision.projectIds,
+                        capabilities: decision.capabilities,
+                    }))
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'oauth_capability_exceeds_role',
+                            message:
+                                'Your project role does not allow every action this connection requests.',
+                        },
+                    })
+                }
+                if (
+                    (await store.countActiveGrants(user.id, pending.clientId)) >=
+                    maxActiveGrantsPerClient
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'oauth_grant_limit',
+                            message:
+                                'This agent already has the maximum number of connected accounts. Revoke one in Connected agents first.',
+                        },
+                    })
+                }
                 const grant = buildGrant({
                     userId: user.id,
                     clientId: pending.clientId,
                     clientName: pending.clientName,
                     projectIds: decision.projectIds,
                     capabilities: decision.capabilities,
-                    refresh: true,
+                    refresh: parseOAuthScope(pending.scope).includes(oauthOfflineAccessScope),
+                    resource: pending.resource ?? defaultResource,
                 })
                 const approved = await store.approveDeviceRequest({
                     userCodeHash,
