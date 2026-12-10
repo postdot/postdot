@@ -340,13 +340,14 @@ const operations = {
         }
     },
     async screenshot(page, _input, { remainingMs } = {}) {
-        const frame = await page.screenshot({
-            type: 'jpeg',
-            quality: 65,
-            timeout: boundedTimeout(remainingMs, 5000),
-        })
+        // Measure before capturing: the reported viewport must describe
+        // the frame being sent, even if the page resizes mid-capture.
         // The still-frame panel letterboxes by the emulated viewport and
         // maps clicks against it, so report the CSS size the shot shows.
+        // On failure send no viewport rather than the context size:
+        // under device emulation the context viewport differs from the
+        // emulated one, and a wrong size breaks click mapping worse
+        // than none (the panel then defaults to the image size).
         let viewport
         try {
             viewport = await page.evaluate(() => ({
@@ -354,8 +355,13 @@ const operations = {
                 height: window.innerHeight,
             }))
         } catch {
-            viewport = page.viewportSize?.() ?? undefined
+            viewport = undefined
         }
+        const frame = await page.screenshot({
+            type: 'jpeg',
+            quality: 65,
+            timeout: boundedTimeout(remainingMs, 5000),
+        })
         const size =
             viewport && viewport.width > 0 && viewport.height > 0
                 ? { width: Math.round(viewport.width), height: Math.round(viewport.height) }

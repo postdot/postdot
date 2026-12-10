@@ -50,6 +50,8 @@ import {
     browserStreamUrl,
     clampBrowserWidth,
     deriveBrowserPhase,
+    effectiveViewportSize,
+    mapFractionToViewport,
     normalizeAddressInput,
     pointerTravelMs,
     resizeMessage,
@@ -349,6 +351,12 @@ export function BrowserPanel({
     const pointerKeyRef = useRef(0)
     const composingRef = useRef(false)
     const draggingRef = useRef(false)
+    const pressFractionRef = useRef<{
+        fx: number
+        fy: number
+        clientX: number
+        clientY: number
+    } | null>(null)
     const lastMoveSentRef = useRef(0)
     const lastTouchYRef = useRef(0)
     const materializedRef = useRef<string | null>(null)
@@ -1107,23 +1115,16 @@ export function BrowserPanel({
         tabsPath,
     ])
 
-    const pagePoint = useCallback(
-        (clientX: number, clientY: number) => {
-            const element = pageWrapRef.current
-            if (!element) return null
-            const rect = element.getBoundingClientRect()
-            if (rect.width === 0 || rect.height === 0) return null
-            const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
-            const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height))
-            const state = streamStateRef.current
-            // Still-frame mode has no stream state: the fallback frame
-            // carries the emulated viewport size to map against.
-            const stillViewport = stillFrames ? fallbackState?.viewport : undefined
-            const vw = stillViewport?.width ?? state?.viewport?.width ?? frameSize.width
-            const vh = stillViewport?.height ?? state?.viewport?.height ?? frameSize.height
-            if (vw <= 0 || vh <= 0) return null
-            return { x: Math.round(fx * vw), y: Math.round(fy * vh) }
-        },
+    const currentViewport = useCallback(
+        () =>
+            effectiveViewportSize({
+                stillFrames,
+                // Still-frame mode has no stream state: the fallback frame
+                // carries the emulated viewport size to map against.
+                stillViewport: fallbackState?.viewport,
+                streamViewport: streamStateRef.current?.viewport,
+                frameSize,
+            }),
         [
             fallbackState?.viewport?.height,
             fallbackState?.viewport?.width,
@@ -1131,6 +1132,33 @@ export function BrowserPanel({
             frameSize.width,
             stillFrames,
         ]
+    )
+
+    const pageFraction = useCallback(
+        (clientX: number, clientY: number) => {
+            const element = pageWrapRef.current
+            if (!element) return null
+            const rect = element.getBoundingClientRect()
+            if (rect.width === 0 || rect.height === 0) return null
+            const viewport = currentViewport()
+            if (!viewport) return null
+            return {
+                fx: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)),
+                fy: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)),
+                viewport,
+            }
+        },
+        [currentViewport]
+    )
+
+    const pagePoint = useCallback(
+        (clientX: number, clientY: number) => {
+            const fraction = pageFraction(clientX, clientY)
+            return fraction
+                ? mapFractionToViewport(fraction.fx, fraction.fy, fraction.viewport)
+                : null
+        },
+        [pageFraction]
     )
 
     const sendPointerAt = useCallback(
@@ -1921,9 +1949,18 @@ export function BrowserPanel({
                                 // client point against the shifted box
                                 // would land the click off target.
                                 const captured = pagePoint(event.clientX, event.clientY)
+                                const capturedFraction = pageFraction(event.clientX, event.clientY)
                                 const press = () => {
                                     pageWrapRef.current?.focus({ preventScroll: true })
                                     draggingRef.current = true
+                                    pressFractionRef.current = capturedFraction
+                                        ? {
+                                              fx: capturedFraction.fx,
+                                              fy: capturedFraction.fy,
+                                              clientX: event.clientX,
+                                              clientY: event.clientY,
+                                          }
+                                        : null
                                     lastTouchYRef.current = event.clientY
                                     const pressExtra = {
                                         button:
@@ -1985,7 +2022,7 @@ export function BrowserPanel({
                             onPointerUp={event => {
                                 if (!owned) return
                                 draggingRef.current = false
-                                sendPointer('mouseReleased', event.clientX, event.clientY, {
+                                const extra = {
                                     button:
                                         event.button === 2
                                             ? 'right'
@@ -1993,10 +2030,33 @@ export function BrowserPanel({
                                               ? 'middle'
                                               : 'left',
                                     clickCount: event.detail || 1,
-                                })
+                                }
+                                // A release at the press position (a
+                                // click, not a drag) rescales the press
+                                // fraction into the current viewport: if
+                                // the viewport changed since the press,
+                                // mapping the release client point fresh
+                                // could land it on another element.
+                                const fraction = pressFractionRef.current
+                                pressFractionRef.current = null
+                                const moved =
+                                    fraction &&
+                                    (Math.abs(event.clientX - fraction.clientX) > 1 ||
+                                        Math.abs(event.clientY - fraction.clientY) > 1)
+                                const viewport = fraction && !moved ? currentViewport() : null
+                                if (fraction && viewport) {
+                                    sendPointerAt(
+                                        'mouseReleased',
+                                        mapFractionToViewport(fraction.fx, fraction.fy, viewport),
+                                        extra
+                                    )
+                                    return
+                                }
+                                sendPointer('mouseReleased', event.clientX, event.clientY, extra)
                             }}
                             onPointerCancel={() => {
                                 draggingRef.current = false
+                                pressFractionRef.current = null
                             }}
                             onContextMenu={event => {
                                 if (owned) event.preventDefault()
