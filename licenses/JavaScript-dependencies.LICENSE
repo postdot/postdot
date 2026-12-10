@@ -1,4 +1,4 @@
-Installed production dependency notices, snapshot 2026-12-09.
+Installed production dependency notices, snapshot 2026-12-10.
 
 Conservative closure of workspace dependencies and installed optional dependencies.
 Individual texts apply only to their respective upstream material.
@@ -6339,7 +6339,7 @@ SOFTWARE.
 
 
 ========================================================================
-@fumadocs/json-schema@0.3.10
+@fumadocs/json-schema@0.3.11
 Declared license: MIT
 
 
@@ -6770,7 +6770,7 @@ SOFTWARE.
 
 
 ========================================================================
-@iconify-icons/flag@2.0.4
+@iconify-icons/flag@2.0.5
 Declared license: MIT
 
 
@@ -11634,36 +11634,6 @@ SOFTWARE.
 
 
 ========================================================================
-@ramka/react@0.1.0
-Declared license: MIT
-
-
---- LICENSE ---
-MIT License
-
-Copyright (c) 2026 Artur Bień
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-
-========================================================================
 @react-email/body@0.3.0
 Declared license: MIT
 
@@ -15918,7 +15888,7 @@ Declared license: MIT
 
 
 ========================================================================
-@types/node@26.6.11
+@types/node@26.6.12
 Declared license: MIT
 
 
@@ -20291,7 +20261,7 @@ SOFTWARE.
 
 
 ========================================================================
-fumadocs-core@16.20.1
+fumadocs-core@16.20.3
 Declared license: MIT
 
 
@@ -22118,7 +22088,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-js-yaml@4.3.2
+js-yaml@4.3.3
 Declared license: MIT
 
 
@@ -26129,7 +26099,7 @@ THE SOFTWARE.
 
 
 ========================================================================
-nodemailer@10.6.5
+nodemailer@10.6.6
 Declared license: MIT-0
 
 
@@ -30672,7 +30642,7 @@ SOFTWARE.
 
 
 ========================================================================
-ws@8.23.1
+ws@8.23.2
 Declared license: MIT
 
 

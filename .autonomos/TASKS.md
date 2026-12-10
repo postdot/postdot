@@ -15,6 +15,9 @@
 
 - [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` #239
 
+- [x] **[DEPS-999]** Refresh the dependency baseline for 0.5.0 `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-10-DEPS-999.md)
+
 ## Current direction
 
 The current published image is `0.4.0` (`3579ca20`, RELEASE-998), with `@postdot/cli`

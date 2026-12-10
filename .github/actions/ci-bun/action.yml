@@ -6,7 +6,7 @@ runs:
         - uses: oven-sh/setup-bun@v2.2.0
           with:
               bun-version-file: package.json
-        - uses: actions/cache@v6
+        - uses: actions/cache@v6.1.0
           with:
               path: ~/.bun/install/cache
               key: bun-install-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', 'bun.lock') }}

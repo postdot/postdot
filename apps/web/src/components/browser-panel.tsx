@@ -125,6 +125,7 @@ type FallbackFrame = {
     readonly url?: string
     readonly origin?: string
     readonly security?: string
+    readonly viewport?: { readonly width: number; readonly height: number }
     readonly leaseToken?: string
     readonly control?: StreamState['control']
 }
@@ -1084,23 +1085,29 @@ export function BrowserPanel({
             const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
             const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height))
             const state = streamStateRef.current
-            const vw = state?.viewport?.width ?? frameSize.width
-            const vh = state?.viewport?.height ?? frameSize.height
+            // Still-frame mode has no stream state: the fallback frame
+            // carries the emulated viewport size to map against.
+            const stillViewport = stillFrames ? fallbackState?.viewport : undefined
+            const vw = stillViewport?.width ?? state?.viewport?.width ?? frameSize.width
+            const vh = stillViewport?.height ?? state?.viewport?.height ?? frameSize.height
             if (vw <= 0 || vh <= 0) return null
             return { x: Math.round(fx * vw), y: Math.round(fy * vh) }
         },
-        [frameSize.height, frameSize.width]
+        [
+            fallbackState?.viewport?.height,
+            fallbackState?.viewport?.width,
+            frameSize.height,
+            frameSize.width,
+            stillFrames,
+        ]
     )
 
-    const sendPointer = useCallback(
+    const sendPointerAt = useCallback(
         (
             eventKind: 'mousePressed' | 'mouseReleased' | 'mouseMoved',
-            clientX: number,
-            clientY: number,
+            point: { x: number; y: number },
             extra: Record<string, unknown> = {}
         ) => {
-            const point = pagePoint(clientX, clientY)
-            if (!point) return
             if (stillFrames) {
                 if (eventKind === 'mousePressed') {
                     void inputQueueRef.current
@@ -1118,7 +1125,21 @@ export function BrowserPanel({
             }
             sendWs({ type: 'pointer', event: eventKind, ...point, ...extra })
         },
-        [pagePoint, sendWs, stillFrames]
+        [sendWs, stillFrames]
+    )
+
+    const sendPointer = useCallback(
+        (
+            eventKind: 'mousePressed' | 'mouseReleased' | 'mouseMoved',
+            clientX: number,
+            clientY: number,
+            extra: Record<string, unknown> = {}
+        ) => {
+            const point = pagePoint(clientX, clientY)
+            if (!point) return
+            sendPointerAt(eventKind, point, extra)
+        },
+        [pagePoint, sendPointerAt]
     )
 
     const phaseRef = useRef(phase)
@@ -1339,8 +1360,8 @@ export function BrowserPanel({
     const showEmpty =
         tabsQuery.isSuccess && tabs.length === 0 && phase !== 'access-lost' && phase !== 'labs-off'
     const displaySize = useMemo(() => {
-        const fw = stillFrames ? 1280 : frameSize.width
-        const fh = stillFrames ? 800 : frameSize.height
+        const fw = stillFrames ? (fallbackState?.viewport?.width ?? 1280) : frameSize.width
+        const fh = stillFrames ? (fallbackState?.viewport?.height ?? 800) : frameSize.height
         if (fw <= 0 || fh <= 0) return { width: containerSize.width, height: containerSize.height }
         const cw = containerSize.width || fw
         const ch = containerSize.height || fh
@@ -1349,7 +1370,15 @@ export function BrowserPanel({
             width: Math.max(1, Math.round(fw * scale)),
             height: Math.max(1, Math.round(fh * scale)),
         }
-    }, [containerSize.height, containerSize.width, frameSize.height, frameSize.width, stillFrames])
+    }, [
+        containerSize.height,
+        containerSize.width,
+        fallbackState?.viewport?.height,
+        fallbackState?.viewport?.width,
+        frameSize.height,
+        frameSize.width,
+        stillFrames,
+    ])
 
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
@@ -1854,11 +1883,18 @@ export function BrowserPanel({
                                 height: displaySize.height || undefined,
                             }}
                             onPointerDown={event => {
+                                // Capture the page point now, from the box
+                                // as it is at press time: focusing the wrap
+                                // (and the async take replay) can shift the
+                                // box a few pixels, and mapping the stale
+                                // client point against the shifted box
+                                // would land the click off target.
+                                const captured = pagePoint(event.clientX, event.clientY)
                                 const press = () => {
                                     pageWrapRef.current?.focus({ preventScroll: true })
                                     draggingRef.current = true
                                     lastTouchYRef.current = event.clientY
-                                    sendPointer('mousePressed', event.clientX, event.clientY, {
+                                    const pressExtra = {
                                         button:
                                             event.button === 2
                                                 ? 'right'
@@ -1866,7 +1902,17 @@ export function BrowserPanel({
                                                   ? 'middle'
                                                   : 'left',
                                         clickCount: event.detail || 1,
-                                    })
+                                    }
+                                    if (captured) {
+                                        sendPointerAt('mousePressed', captured, pressExtra)
+                                    } else {
+                                        sendPointer(
+                                            'mousePressed',
+                                            event.clientX,
+                                            event.clientY,
+                                            pressExtra
+                                        )
+                                    }
                                 }
                                 if (!owned) {
                                     void takeImplicitly(press)

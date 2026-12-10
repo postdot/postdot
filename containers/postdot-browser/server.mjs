@@ -345,7 +345,22 @@ const operations = {
             quality: 65,
             timeout: boundedTimeout(remainingMs, 5000),
         })
-        return { image: frame.toString('base64') }
+        // The still-frame panel letterboxes by the emulated viewport and
+        // maps clicks against it, so report the CSS size the shot shows.
+        let viewport
+        try {
+            viewport = await page.evaluate(() => ({
+                width: window.innerWidth,
+                height: window.innerHeight,
+            }))
+        } catch {
+            viewport = page.viewportSize?.() ?? undefined
+        }
+        const size =
+            viewport && viewport.width > 0 && viewport.height > 0
+                ? { width: Math.round(viewport.width), height: Math.round(viewport.height) }
+                : undefined
+        return { image: frame.toString('base64'), ...(size ? { viewport: size } : {}) }
     },
     async click(page, input, { remainingMs } = {}) {
         if (input.selector !== undefined) {
