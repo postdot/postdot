@@ -2,10 +2,58 @@ import type { DatabaseHandle } from './client'
 
 /** The most tabs one set may hold; opening beyond it evicts the least recently active tab. */
 export const browserTabSetLimit = 12
-/** The most URLs retained per tab, newest first when read back in visit order. */
-export const browserTabUrlLimit = 20
 /** How long navigation writes coalesce before they reach the database. */
 export const browserTabWriteDebounceMs = 1_000
+
+/**
+ * Query parameters that carry credentials or one-time codes. Tab records are
+ * restored days later and shown in a strip, so a saved OAuth callback URL
+ * must never keep its `code`, `state`, tokens, or the fragment after them.
+ */
+export const browserTabSensitiveQueryParams = [
+    'code',
+    'state',
+    'token',
+    'access_token',
+    'id_token',
+    'refresh_token',
+    'session',
+    'key',
+    'sig',
+    'signature',
+    'password',
+    'auth',
+    'otp',
+    'magic',
+] as const
+
+const sensitiveQueryParams = new Set<string>(browserTabSensitiveQueryParams)
+
+/**
+ * The URL form a tab record may keep: no fragment, and no sensitive query
+ * parameters. Applied by the store for every writer (routes, popup capture,
+ * coalesced navigation), so no caller can store a credential-bearing URL.
+ * Values that do not parse as URLs pass through trimmed, as before: route
+ * validation owns scheme checks, and the store stays total rather than
+ * throwing on a page URL the sidecar reported oddly.
+ */
+export function sanitizeBrowserTabUrl(value: string): string {
+    const trimmed = value.trim()
+    if (trimmed === 'about:blank') return trimmed
+    let parsed: URL
+    try {
+        parsed = new URL(trimmed)
+    } catch {
+        return trimmed.slice(0, 2_048)
+    }
+    parsed.hash = ''
+    const keys: string[] = []
+    for (const key of parsed.searchParams.keys()) keys.push(key)
+    for (const key of keys) {
+        if (sensitiveQueryParams.has(key.toLowerCase())) parsed.searchParams.delete(key)
+    }
+    return parsed.href.slice(0, 2_048)
+}
 
 /**
  * One tab strip. A conversation keeps its own strip; a pane opened outside
@@ -16,20 +64,17 @@ export type BrowserTabScope =
     | { readonly kind: 'project'; readonly projectId: string }
     | { readonly kind: 'conversation'; readonly userId: string; readonly conversationId: string }
 
+/** `user` tabs people opened; `popup` tabs a site opened. Popups evict first. */
+export type BrowserTabSource = 'user' | 'popup'
+
 export interface BrowserTabRecord {
     readonly ordinal: number
     readonly url: string
     readonly title: string
+    readonly source: BrowserTabSource
     readonly lastActiveAt: number
     readonly createdAt: number
     readonly updatedAt: number
-}
-
-export interface BrowserTabVisit {
-    readonly position: number
-    readonly url: string
-    readonly title: string
-    readonly createdAt: number
 }
 
 export interface BrowserTabSet {
@@ -41,6 +86,8 @@ export interface BrowserTabSet {
      * conversation can never quietly move to another project's session.
      */
     readonly projectId: string | null
+    /** The project browser session this strip rides on, bound like the project. */
+    readonly sessionName: string
     readonly userId: string | null
     readonly activeOrdinal: number | null
     readonly tabs: readonly BrowserTabRecord[]
@@ -56,10 +103,21 @@ export class BrowserTabProjectMismatchError extends Error {
     }
 }
 
+/** The conversation behind a tab set was deleted before the set could open. */
+export class BrowserTabConversationGoneError extends Error {
+    readonly code = 'BROWSER_TAB_CONVERSATION_GONE'
+
+    constructor() {
+        super('This conversation no longer exists')
+        this.name = 'BrowserTabConversationGoneError'
+    }
+}
+
 interface ViewRow {
     readonly scopeKind: 'conversation' | 'project'
     readonly scopeId: string
     readonly projectId: string | null
+    readonly sessionName: string
     readonly userId: string | null
     readonly activeOrdinal: number | null
     readonly updatedAt: number
@@ -69,19 +127,12 @@ interface TabRow {
     readonly ordinal: number
     readonly url: string
     readonly title: string
+    readonly source: BrowserTabSource
     readonly lastActiveAt: number
     readonly createdAt: number
     readonly updatedAt: number
 }
 
-interface VisitRow {
-    readonly position: number
-    readonly url: string
-    readonly title: string
-    readonly createdAt: number
-}
-
-const maxUrlLength = 2_048
 const maxTitleLength = 500
 
 function scopeParts(scope: BrowserTabScope): {
@@ -99,6 +150,7 @@ function toTab(row: TabRow): BrowserTabRecord {
         ordinal: Number(row.ordinal),
         url: row.url,
         title: row.title,
+        source: row.source,
         lastActiveAt: Number(row.lastActiveAt),
         createdAt: Number(row.createdAt),
         updatedAt: Number(row.updatedAt),
@@ -117,18 +169,26 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
 
     const readView = sql.statement<ViewRow, [string, string]>(`
         select scope_kind as "scopeKind", scope_id as "scopeId", project_id as "projectId",
-               user_id as "userId", active_ordinal as "activeOrdinal", updated_at as "updatedAt"
+               session_name as "sessionName", user_id as "userId",
+               active_ordinal as "activeOrdinal", updated_at as "updatedAt"
         from browser_views
         where scope_kind = ?1 and scope_id = ?2
     `)
-    const insertView = sql.statement<void, [string, string, string | null, string | null, number]>(`
-        insert into browser_views (scope_kind, scope_id, project_id, user_id, active_ordinal, updated_at)
-        values (?1, ?2, ?3, ?4, null, ?5)
+    const insertView = sql.statement<
+        void,
+        [string, string, string | null, string, string | null, number]
+    >(`
+        insert into browser_views
+            (scope_kind, scope_id, project_id, session_name, user_id, active_ordinal, updated_at)
+        values (?1, ?2, ?3, ?4, ?5, null, ?6)
         on conflict (scope_kind, scope_id) do nothing
     `)
     const bindView = sql.statement<void, [string, number, string, string]>(`
         update browser_views set project_id = ?1, updated_at = ?2
         where scope_kind = ?3 and scope_id = ?4 and project_id is null
+    `)
+    const conversationExists = sql.statement<{ readonly id: string }, [string, string]>(`
+        select id from assistant_conversations where user_id = ?1 and id = ?2
     `)
     const setActive = sql.statement<void, [number | null, number, string, string]>(`
         update browser_views set active_ordinal = ?1, updated_at = ?2
@@ -138,7 +198,7 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         update browser_views set updated_at = ?1 where scope_kind = ?2 and scope_id = ?3
     `)
     const readTabs = sql.statement<TabRow, [string, string]>(`
-        select ordinal, url, title, last_active_at as "lastActiveAt",
+        select ordinal, url, title, source, last_active_at as "lastActiveAt",
                created_at as "createdAt", updated_at as "updatedAt"
         from browser_tabs
         where scope_kind = ?1 and scope_id = ?2
@@ -149,11 +209,11 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
     `)
     const insertTab = sql.statement<
         void,
-        [string, string, number, string, string, string, number]
+        [string, string, number, string, string, string, string, number]
     >(`
         insert into browser_tabs
-            (scope_kind, scope_id, ordinal, project_id, url, title, last_active_at, created_at, updated_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?7)
+            (scope_kind, scope_id, ordinal, project_id, url, title, source, last_active_at, created_at, updated_at)
+        values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?8)
     `)
     const updateTabNavigation = sql.statement<
         void,
@@ -173,10 +233,13 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
     const tabCount = sql.statement<{ readonly n: number }, [string, string]>(`
         select count(*) as n from browser_tabs where scope_kind = ?1 and scope_id = ?2
     `)
-    const leastRecentTab = sql.statement<{ readonly ordinal: number }, [string, string]>(`
+    // Popups evict before tabs a person opened: a site looping window.open
+    // must not push out the strip the person built. Within each group the
+    // least recently active tab goes first.
+    const evictionCandidates = sql.statement<{ readonly ordinal: number }, [string, string]>(`
         select ordinal from browser_tabs
         where scope_kind = ?1 and scope_id = ?2
-        order by last_active_at asc, ordinal asc
+        order by case when source = 'popup' then 0 else 1 end, last_active_at asc, ordinal asc
     `)
     const mostRecentTab = sql.statement<{ readonly ordinal: number }, [string, string]>(`
         select ordinal from browser_tabs
@@ -185,37 +248,10 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         limit 1
     `)
     const readTab = sql.statement<TabRow, [string, string, number]>(`
-        select ordinal, url, title, last_active_at as "lastActiveAt",
+        select ordinal, url, title, source, last_active_at as "lastActiveAt",
                created_at as "createdAt", updated_at as "updatedAt"
         from browser_tabs
         where scope_kind = ?1 and scope_id = ?2 and ordinal = ?3
-    `)
-    const maxVisitPosition = sql.statement<
-        { readonly position: number | null },
-        [string, string, number]
-    >(`
-        select max(position) as position from browser_tab_visits
-        where scope_kind = ?1 and scope_id = ?2 and ordinal = ?3
-    `)
-    const insertVisit = sql.statement<
-        void,
-        [string, string, number, number, string, string, number]
-    >(`
-        insert into browser_tab_visits (scope_kind, scope_id, ordinal, position, url, title, created_at)
-        values (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-    `)
-    const trimVisits = sql.statement<void, [number, string, string, number]>(`
-        delete from browser_tab_visits
-        where scope_kind = ?2 and scope_id = ?3 and ordinal = ?4 and position <= ?1
-    `)
-    const readVisits = sql.statement<VisitRow, [string, string, number]>(`
-        select position, url, title, created_at as "createdAt"
-        from browser_tab_visits
-        where scope_kind = ?1 and scope_id = ?2 and ordinal = ?3
-        order by position
-    `)
-    const deleteVisits = sql.statement<void, [string, string]>(`
-        delete from browser_tab_visits where scope_kind = ?1 and scope_id = ?2
     `)
     const deleteTabs = sql.statement<void, [string, string]>(`
         delete from browser_tabs where scope_kind = ?1 and scope_id = ?2
@@ -238,6 +274,7 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                 scopeKind: parts.scopeKind,
                 scopeId: parts.scopeId,
                 projectId: parts.scopeKind === 'project' ? parts.scopeId : null,
+                sessionName: 'default',
                 userId: parts.userId,
                 activeOrdinal: null,
                 tabs: [],
@@ -248,32 +285,12 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
             scopeKind: parts.scopeKind,
             scopeId: parts.scopeId,
             projectId: view.projectId,
+            sessionName: view.sessionName,
             userId: view.userId,
             activeOrdinal: view.activeOrdinal === null ? null : Number(view.activeOrdinal),
             tabs: tabs.map(toTab),
             updatedAt: Number(view.updatedAt),
         }
-    }
-
-    async function recordVisit(
-        parts: ReturnType<typeof scopeParts>,
-        ordinal: number,
-        url: string,
-        title: string,
-        timestamp: number
-    ): Promise<void> {
-        const current = await maxVisitPosition.get(parts.scopeKind, parts.scopeId, ordinal)
-        const position = Number(current?.position ?? 0) + 1
-        await insertVisit.run(
-            parts.scopeKind,
-            parts.scopeId,
-            ordinal,
-            position,
-            url,
-            title,
-            timestamp
-        )
-        await trimVisits.run(position - browserTabUrlLimit, parts.scopeKind, parts.scopeId, ordinal)
     }
 
     async function evictBeyondLimit(
@@ -283,7 +300,7 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         for (;;) {
             const countRow = await tabCount.get(parts.scopeKind, parts.scopeId)
             if (Number(countRow?.n ?? 0) <= browserTabSetLimit) return
-            const candidates = await leastRecentTab.all(parts.scopeKind, parts.scopeId)
+            const candidates = await evictionCandidates.all(parts.scopeKind, parts.scopeId)
             const victim = candidates.find(row => Number(row.ordinal) !== keepOrdinal)
             if (victim === undefined) return
             await deleteTab.run(parts.scopeKind, parts.scopeId, Number(victim.ordinal))
@@ -294,25 +311,42 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         readSet,
         /**
          * Opens a tab and makes it active. The first open binds a conversation
-         * set to its project; opening under a second project fails with
-         * {@link BrowserTabProjectMismatchError} and changes nothing.
+         * set to its project and browser session; opening under a second
+         * project or session fails with {@link BrowserTabProjectMismatchError}
+         * and changes nothing. A conversation deleted mid-flight fails with
+         * {@link BrowserTabConversationGoneError}: existence is checked inside
+         * the same transaction that inserts the set row, so the delete trigger
+         * either runs first (and this fails) or after (and removes the set).
          */
         async openTab(
             scope: BrowserTabScope,
-            input: { readonly projectId: string; readonly url: string; readonly title?: string }
+            input: {
+                readonly projectId: string
+                readonly url: string
+                readonly title?: string
+                readonly sessionName?: string
+                readonly source?: BrowserTabSource
+            }
         ): Promise<{ readonly tab: BrowserTabRecord; readonly set: BrowserTabSet }> {
             const parts = scopeParts(scope)
-            const url = input.url.trim().slice(0, maxUrlLength)
+            const url = sanitizeBrowserTabUrl(input.url)
             const title = (input.title ?? '').trim().slice(0, maxTitleLength)
+            const sessionName = input.sessionName ?? 'default'
+            const source = input.source ?? 'user'
             const timestamp = now()
             const result = await database.sql.transaction(async () => {
                 if (parts.scopeKind === 'project' && input.projectId !== parts.scopeId) {
                     throw new BrowserTabProjectMismatchError()
                 }
+                if (parts.scopeKind === 'conversation') {
+                    const conversation = await conversationExists.get(parts.userId!, parts.scopeId)
+                    if (conversation === null) throw new BrowserTabConversationGoneError()
+                }
                 await insertView.run(
                     parts.scopeKind,
                     parts.scopeId,
                     parts.scopeKind === 'project' ? parts.scopeId : input.projectId,
+                    sessionName,
                     parts.userId,
                     timestamp
                 )
@@ -325,6 +359,9 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                 } else if (view.projectId !== input.projectId) {
                     throw new BrowserTabProjectMismatchError()
                 }
+                if (view.sessionName !== sessionName) {
+                    throw new BrowserTabProjectMismatchError()
+                }
                 const current = await maxOrdinal.get(parts.scopeKind, parts.scopeId)
                 const ordinal = Number(current?.ordinal ?? 0) + 1
                 await insertTab.run(
@@ -334,9 +371,9 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                     input.projectId,
                     url,
                     title,
+                    source,
                     timestamp
                 )
-                await recordVisit(parts, ordinal, url, title, timestamp)
                 await setActive.run(ordinal, timestamp, parts.scopeKind, parts.scopeId)
                 await evictBeyondLimit(parts, ordinal)
                 const row = await readTab.get(parts.scopeKind, parts.scopeId, ordinal)
@@ -346,21 +383,34 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
             return { tab: result, set: await readSet(scope) }
         },
         /**
-         * Records a navigation in an existing tab: the strip URL moves and
-         * the visit joins the tab's retained URLs. The active tab does not
-         * change; navigation writes for the live page go through the recorder.
+         * Records a navigation in an existing tab. The project binding is
+         * enforced here too, not only on open: when the caller names a
+         * project and the set is bound to another one, the write fails with
+         * {@link BrowserTabProjectMismatchError} instead of landing silently.
+         * A tab that no longer exists returns null and writes nothing.
          */
         async recordNavigation(
             scope: BrowserTabScope,
             ordinal: number,
-            input: { readonly url: string; readonly title?: string }
+            input: { readonly url: string; readonly title?: string; readonly projectId?: string }
         ): Promise<BrowserTabRecord | null> {
             const parts = scopeParts(scope)
-            const url = input.url.trim().slice(0, maxUrlLength)
+            const url = sanitizeBrowserTabUrl(input.url)
             const title =
                 input.title === undefined ? null : input.title.trim().slice(0, maxTitleLength)
             const timestamp = now()
             return database.sql.transaction(async () => {
+                if (input.projectId !== undefined) {
+                    const view = await readView.get(parts.scopeKind, parts.scopeId)
+                    if (
+                        view !== null &&
+                        view.projectId !== null &&
+                        view.projectId !== input.projectId
+                    ) {
+                        throw new BrowserTabProjectMismatchError()
+                    }
+                    if (view === null) return null
+                }
                 const existing = await readTab.get(parts.scopeKind, parts.scopeId, ordinal)
                 if (existing === null) return null
                 await updateTabNavigation.run(
@@ -371,7 +421,6 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                     parts.scopeId,
                     ordinal
                 )
-                await recordVisit(parts, ordinal, url, title ?? existing.title, timestamp)
                 await touchView.run(timestamp, parts.scopeKind, parts.scopeId)
                 const row = await readTab.get(parts.scopeKind, parts.scopeId, ordinal)
                 return row === null ? null : toTab(row)
@@ -432,23 +481,9 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         async deleteSet(scope: BrowserTabScope): Promise<void> {
             const parts = scopeParts(scope)
             await database.sql.transaction(async () => {
-                await deleteVisits.run(parts.scopeKind, parts.scopeId)
                 await deleteTabs.run(parts.scopeKind, parts.scopeId)
                 await deleteView.run(parts.scopeKind, parts.scopeId)
             }, 'immediate')
-        },
-        async listVisits(
-            scope: BrowserTabScope,
-            ordinal: number
-        ): Promise<readonly BrowserTabVisit[]> {
-            const parts = scopeParts(scope)
-            const rows = await readVisits.all(parts.scopeKind, parts.scopeId, ordinal)
-            return rows.map(row => ({
-                position: Number(row.position),
-                url: row.url,
-                title: row.title,
-                createdAt: Number(row.createdAt),
-            }))
         },
     }
 }
@@ -472,18 +507,37 @@ const defaultTabWriteScheduler: BrowserTabWriteScheduler = {
 }
 
 /**
- * Coalesces navigation writes for one second: the live page reports every
- * navigation, redirect and history step, and only the latest URL per scope
- * needs to survive. Open, close and activate stay immediate writes in the
- * store, so a closed strip is never resurrected by a late debounced write:
- * a pending navigation for a tab that no longer exists is dropped on flush.
+ * One coalesced navigation: the tab, project binding and URL captured when
+ * the navigation happened. Capturing the ordinal matters: the person may
+ * switch tabs inside the debounce window, and the write must still land in
+ * the tab that navigated, never in whichever tab is active at flush time.
+ */
+export interface BrowserTabNavigationWrite {
+    readonly ordinal: number
+    readonly projectId: string
+    readonly url: string
+    readonly title?: string
+}
+
+/**
+ * Coalesces navigation writes for one second per tab: the live page reports
+ * every navigation, redirect and history step, and only the latest URL per
+ * tab needs to survive. Open, close and activate stay immediate writes in
+ * the store. A pending write whose tab was closed meanwhile is skipped at
+ * flush; any other failure is reported through `onError` (or logged), never
+ * discarded silently.
  */
 export function createBrowserTabRecorder(
-    store: Pick<BrowserTabStore, 'readSet' | 'recordNavigation'>,
+    store: Pick<BrowserTabStore, 'recordNavigation'>,
     options: {
         readonly delayMs?: number
         readonly scheduler?: BrowserTabWriteScheduler
         readonly onError?: (error: unknown) => void
+        readonly onRecorded?: (
+            scope: BrowserTabScope,
+            tab: BrowserTabRecord,
+            write: BrowserTabNavigationWrite
+        ) => void | Promise<void>
     } = {}
 ) {
     const delayMs = options.delayMs ?? browserTabWriteDebounceMs
@@ -492,42 +546,45 @@ export function createBrowserTabRecorder(
         string,
         {
             readonly scope: BrowserTabScope
-            readonly url: string
-            readonly title?: string
+            readonly write: BrowserTabNavigationWrite
             timer: unknown
         }
     >()
 
-    async function write(key: string): Promise<void> {
+    async function flushOne(key: string): Promise<void> {
         const entry = pending.get(key)
         if (entry === undefined) return
         pending.delete(key)
         scheduler.cancel(entry.timer)
         try {
-            const set = await store.readSet(entry.scope)
-            if (set.activeOrdinal === null) return
-            await store.recordNavigation(entry.scope, set.activeOrdinal, {
-                url: entry.url,
-                ...(entry.title !== undefined ? { title: entry.title } : {}),
+            const tab = await store.recordNavigation(entry.scope, entry.write.ordinal, {
+                url: entry.write.url,
+                title: entry.write.title,
+                projectId: entry.write.projectId,
             })
+            if (tab !== null) await options.onRecorded?.(entry.scope, tab, entry.write)
         } catch (error) {
-            options.onError?.(error)
+            if (options.onError !== undefined) {
+                options.onError(error)
+            } else {
+                console.error('[postdot-browser] browser tab navigation write failed', error)
+            }
         }
     }
 
     return {
-        scheduleNavigation(scope: BrowserTabScope, url: string, title?: string): void {
-            const key = `${scope.kind}:${scope.kind === 'project' ? scope.projectId : scope.conversationId}`
+        scheduleNavigation(scope: BrowserTabScope, write: BrowserTabNavigationWrite): void {
+            const scopeId = scope.kind === 'project' ? scope.projectId : scope.conversationId
+            const key = `${scope.kind}:${scopeId}:${write.ordinal}`
             const existing = pending.get(key)
             if (existing !== undefined) scheduler.cancel(existing.timer)
-            const entry: typeof pending extends Map<string, infer T> ? T : never = {
-                scope,
-                url,
-                ...(title !== undefined ? { title } : {}),
-                timer: undefined,
-            }
+            const entry: {
+                readonly scope: BrowserTabScope
+                readonly write: BrowserTabNavigationWrite
+                timer: unknown
+            } = { scope, write, timer: undefined }
             entry.timer = scheduler.schedule(() => {
-                void write(key)
+                void flushOne(key)
             }, delayMs)
             pending.set(key, entry)
         },
@@ -535,7 +592,7 @@ export function createBrowserTabRecorder(
             return pending.size
         },
         async flush(): Promise<void> {
-            await Promise.all([...pending.keys()].map(key => write(key)))
+            await Promise.all([...pending.keys()].map(key => flushOne(key)))
         },
     }
 }

@@ -291,6 +291,9 @@ export async function restoreProfileArchive({
     }
 }
 
+/** Site-opened pages reported per command at most; the API applies the same cap. */
+export const maxOpenedTabsPerCommand = 3
+
 export async function createPageTracker(context) {
     const pages = []
     // Pages opened by the site itself (window.open, target=_blank, OAuth
@@ -355,19 +358,44 @@ export async function createPageTracker(context) {
         get current() {
             return current
         },
-        async drainOpenedTabs() {
+        async drainOpenedTabs(titleTimeoutMs = 500) {
             const pending = openedTabs.splice(0, openedTabs.length)
             const drained = []
+            const seenUrls = new Set()
             for (const entry of pending) {
+                if (drained.length >= maxOpenedTabsPerCommand) break
+                // Only pages a site opened count as popups. Pages this
+                // process created itself (the start page, newPage fallbacks)
+                // have no opener and are never reported as tabs.
+                if (typeof entry.page.opener === 'function') {
+                    let opener = null
+                    try {
+                        opener = await entry.page.opener()
+                    } catch {
+                        opener = null
+                    }
+                    if (opener === null || opener === undefined) continue
+                }
                 const closed = typeof entry.page.isClosed === 'function' && entry.page.isClosed()
                 const url = closed ? entry.url : pageUrl(entry.page) || entry.url
                 if (!url || url === 'about:blank') continue
+                if (seenUrls.has(url)) continue
+                seenUrls.add(url)
                 let title = ''
                 if (!closed && typeof entry.page.title === 'function') {
+                    let timer
                     try {
-                        title = (await entry.page.title()) ?? ''
+                        title =
+                            (await Promise.race([
+                                entry.page.title(),
+                                new Promise(resolve => {
+                                    timer = setTimeout(() => resolve(''), titleTimeoutMs)
+                                }),
+                            ])) ?? ''
                     } catch {
                         title = ''
+                    } finally {
+                        clearTimeout(timer)
                     }
                 }
                 drained.push({ url: url.slice(0, 2048), title: String(title).slice(0, 500) })
