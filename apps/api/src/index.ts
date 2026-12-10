@@ -12,6 +12,7 @@ import {
     createNotificationEmailStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
+    createProjectBrowserAccessStore,
     createProjectBrowserSessionsStore,
     createAssistantConnectionsStore,
     createAssistantDueStore,
@@ -90,6 +91,7 @@ import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
 import { createNotificationEmailRuntime } from './modules/notifications/email-runtime'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
+import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createPublicationFirstCommentService } from './modules/projects/publication-first-comment-service'
 import { createPublicationRepliesService } from './modules/projects/publication-replies-service'
 import {
@@ -596,6 +598,17 @@ async function startServerWithRuntimeLock(
         createSecretCipher({ ...secretKey, domain: 'postdot.project-browser-session' })
     )
     const browserTabs = createBrowserTabStore(database)
+    // Who may open a project browser (SPEC-022 PR 5). The environment only
+    // seeds the first value; administrators change it at runtime.
+    const initialBrowserAccess = config.browserAccess?.initial
+    const browserAccessSettings = createProjectBrowserAccessStore(
+        database,
+        initialBrowserAccess === undefined ? {} : { initial: initialBrowserAccess }
+    )
+    const browserAccess = createProjectBrowserAccessGate({
+        access,
+        settings: browserAccessSettings,
+    })
     const assistantBrowser =
         config.assistant.browser === undefined
             ? undefined
@@ -603,6 +616,9 @@ async function startServerWithRuntimeLock(
                   ...config.assistant.browser,
                   sessions: browserSessions,
                   tabs: browserTabs,
+                  // The Assistant's own tools ask the same gate as the panel.
+                  authorize: (projectId, actorUserId) =>
+                      browserAccess.canAccess(projectId, actorUserId),
               })
     const browserPurger =
         config.assistant.browser === undefined
@@ -835,6 +851,7 @@ async function startServerWithRuntimeLock(
     const assistantInternalUrl = () =>
         config.assistant.internalUrl ?? defaultAssistantInternalUrl(config.server.port)
     const baseApp = createApp({
+        browserAccessSettings,
         trustedProxies: config.network.trustedProxies,
         webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,

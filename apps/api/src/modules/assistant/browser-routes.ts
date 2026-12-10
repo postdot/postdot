@@ -1,12 +1,15 @@
 import type { PostdotAuth } from '@postdot/auth'
-import type { AccessStore, InstallationLabsSettingsStore } from '@postdot/db'
+import type { InstallationLabsSettingsStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 import { websocket } from 'elysia/websocket'
 
 import { requireLabsFeature } from '../labs/gate'
+import type { ProjectBrowserAccessGate } from '../projects/browser-access'
+import type { BrowserSessionQueue } from '../projects/browser-queue'
 import { AssistantBrowserError, browserProfileName, type AssistantBrowser } from './browser'
 import {
     BrowserStreamError,
+    browserQueueMessage,
     createBrowserStreamHubs,
     type BrowserStreamViewerHandle,
 } from './browser-stream'
@@ -50,16 +53,25 @@ export function createAssistantBrowserRoutes(options: {
         pageUrl: string | null
     ) => void | Promise<void>
     /**
-     * Live project access for the stream socket. Viewers need an editor
-     * role; without a store the socket stays closed. API keys never open
-     * the stream because the session check rejects credential headers.
+     * Who may open the project browser (SPEC-022 PR 5). The same gate the
+     * panel, the HTTP routes, MCP and the CLI ask, so the setting cannot admit
+     * someone on one surface and refuse them on another. Without a gate the
+     * socket stays closed.
      */
-    access?: Pick<AccessStore, 'canAccessProject'>
+    browserAccess?: ProjectBrowserAccessGate
+    /**
+     * The browser start queue. A viewer waits in line instead of opening a
+     * fifth session, and the stream carries the position, so the panel can say
+     * `Starting the browser, position 2`.
+     */
+    queue?: BrowserSessionQueue
     /** Test seam for the stream hub clock and timeouts. */
     streamTimeouts?: {
         readonly attachTimeoutMs?: number
         readonly viewerAckTimeoutMs?: number
         readonly reauthorizeIntervalMs?: number
+        /** How often a waiting viewer asks the queue for its new position. */
+        readonly queuePollMs?: number
     }
 }) {
     const configuredBrowser = options.browser
@@ -91,6 +103,74 @@ export function createAssistantBrowserRoutes(options: {
     >()
     const checkedStreamRequests = new WeakSet<Request>()
     const streamViewers = new Map<string, BrowserStreamViewerHandle>()
+
+    const queuePollMs = options.streamTimeouts?.queuePollMs ?? 1_000
+    const liveStreamSockets = new Set<string>()
+
+    /**
+     * Waits for a start slot, sending a queue frame at each change. Returns
+     * undefined when no queue is configured, the ticket when one was taken,
+     * and null when the caller was already told the server is busy.
+     */
+    async function reserveStartSlot(
+        ws: {
+            readonly id: string
+            send: (data: string) => unknown
+            close: (code?: number, reason?: string) => unknown
+        },
+        pending: { readonly userId: string; readonly projectId: string; readonly profile: string }
+    ): Promise<string | undefined | null> {
+        const queue = options.queue
+        if (queue === undefined) return undefined
+        const reserved = queue.request({
+            projectId: pending.projectId,
+            userId: pending.userId,
+            profile: pending.profile,
+        })
+        ws.send(browserQueueMessage(reserved))
+        if (reserved.state === 'busy') {
+            ws.close(1013, 'browser busy')
+            return null
+        }
+        if (reserved.ticket === undefined) return undefined
+        const ticket = reserved.ticket
+        while (reserved.state === 'queued') {
+            await new Promise<void>(resolve => {
+                const timer = setTimeout(resolve, queuePollMs)
+                timer.unref?.()
+            })
+            if (!liveStreamSockets.has(ws.id)) {
+                queue.release(ticket)
+                return null
+            }
+            const status = queue.status(ticket)
+            if (status === null) {
+                ws.send(
+                    browserQueueMessage({
+                        state: 'busy',
+                        position: 0,
+                        waiting: 0,
+                        maxWaitMs: reserved.maxWaitMs,
+                        waitMsRemaining: 0,
+                    })
+                )
+                ws.close(1013, 'browser busy')
+                return null
+            }
+            ws.send(
+                browserQueueMessage({
+                    ...status,
+                    state: status.state === 'live' ? 'ready' : status.state,
+                })
+            )
+            if (status.state === 'busy') {
+                ws.close(1013, 'browser busy')
+                return null
+            }
+            if (status.state === 'ready' || status.state === 'live') return ticket
+        }
+        return ticket
+    }
 
     return new Elysia({ name: 'postdot-assistant-browser' })
         .use(websocket())
@@ -133,8 +213,8 @@ export function createAssistantBrowserRoutes(options: {
             // without an editor role there gets the same hidden not-found as
             // any inaccessible resource, never another project's cookies.
             if (
-                !options.access ||
-                !(await options.access.canAccessProject(projectId, userId, 'editor'))
+                !options.browserAccess ||
+                !(await options.browserAccess.canAccess(projectId, userId))
             ) {
                 return new Response(null, { status: 404 })
             }
@@ -230,8 +310,8 @@ export function createAssistantBrowserRoutes(options: {
                     return new Response(null, { status: 400 })
                 }
                 if (
-                    !options.access ||
-                    !(await options.access.canAccessProject(params.projectId, userId, 'editor'))
+                    !options.browserAccess ||
+                    !(await options.browserAccess.canAccess(params.projectId, userId))
                 ) {
                     return new Response(null, { status: 404 })
                 }
@@ -239,12 +319,18 @@ export function createAssistantBrowserRoutes(options: {
                 checkedStreamRequests.add(request)
             },
             async open(ws) {
+                liveStreamSockets.add(ws.id)
                 const pending = pendingStreamJoins.get(ws.request)
                 pendingStreamJoins.delete(ws.request)
                 if (!pending || !streamHubs) {
                     ws.close(1008, 'unauthorized')
                     return
                 }
+                // The viewer is starting a browser, so it takes a place in the
+                // queue. The position travels ahead of any frame, which is what
+                // the panel turns into `Starting the browser, position 2`.
+                const ticket = await reserveStartSlot(ws, pending)
+                if (ticket === null) return
                 try {
                     const viewer = await streamHubs.join({
                         projectId: pending.projectId,
@@ -262,11 +348,13 @@ export function createAssistantBrowserRoutes(options: {
                             ) {
                                 return false
                             }
+                            // Re-checked on every state-changing message, so an
+                            // owner narrowing access to owners only mid-session
+                            // ends the stream at once.
                             return (
-                                (await options.access?.canAccessProject(
+                                (await options.browserAccess?.canAccess(
                                     pending.projectId,
-                                    pending.userId,
-                                    'editor'
+                                    pending.userId
                                 )) ?? false
                             )
                         },
@@ -290,7 +378,9 @@ export function createAssistantBrowserRoutes(options: {
                         },
                     })
                     streamViewers.set(ws.id, viewer)
+                    if (ticket !== undefined) options.queue?.claim(ticket)
                 } catch (error) {
+                    if (ticket !== undefined) options.queue?.release(ticket)
                     const code = error instanceof BrowserStreamError ? error.code : undefined
                     const message =
                         error instanceof BrowserStreamError
@@ -312,6 +402,7 @@ export function createAssistantBrowserRoutes(options: {
                 await streamHubs.handleViewerMessage(viewer, message)
             },
             close(ws) {
+                liveStreamSockets.delete(ws.id)
                 const viewer = streamViewers.get(ws.id)
                 streamViewers.delete(ws.id)
                 if (viewer && streamHubs) streamHubs.leave(viewer)

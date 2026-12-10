@@ -79,6 +79,34 @@ export function readFrameSequence(packet: Uint8Array): number | null {
     return new DataView(packet.buffer, packet.byteOffset, 4).getUint32(0, true)
 }
 
+/** One queue status frame: `Starting the browser, position 2` comes from here. */
+export interface BrowserQueueMessage {
+    readonly state: 'ready' | 'queued' | 'busy' | 'cancelled'
+    readonly position: number
+    readonly waiting: number
+    readonly maxWaitMs: number
+    readonly waitMsRemaining: number
+    readonly ticket?: string
+}
+
+/**
+ * The stream's queue frame (SPEC-022 PR 5). The panel shows
+ * `Starting the browser, position N` from `position`, offers Cancel while
+ * `state` is `queued`, and shows `The browser is busy on this server` on
+ * `busy`. A `ready` frame means the session is starting now.
+ */
+export function browserQueueMessage(queue: BrowserQueueMessage): string {
+    return JSON.stringify({
+        type: 'queue',
+        state: queue.state,
+        position: queue.position,
+        waiting: queue.waiting,
+        maxWaitMs: queue.maxWaitMs,
+        waitMsRemaining: queue.waitMsRemaining,
+        ...(queue.ticket === undefined ? {} : { ticket: queue.ticket }),
+    })
+}
+
 export function createBrowserStreamHubs(
     resolveTarget: BrowserStreamTargetResolver,
     options: {

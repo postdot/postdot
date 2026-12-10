@@ -27,6 +27,13 @@ export interface AssistantBrowserConfig {
     readonly tabs?: BrowserTabStore
     /** Clock for the popup rate limiter; tests inject a fixed time. */
     readonly now?: () => number
+    /**
+     * Whether this person may use the project's browser (SPEC-022 PR 5).
+     * Every command asks it, so an editor cannot borrow the Assistant's tools
+     * after an owner narrows access to owners only. Absent means allowed, which
+     * keeps lightweight fakes valid.
+     */
+    readonly authorize?: (projectId: string, actorUserId: string) => Promise<boolean>
 }
 
 /** Popups recorded from one command at most; the sidecar drains the same cap. */
@@ -317,6 +324,17 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         ): Promise<Record<string, unknown>> {
             if (!browserProfileName.test(profile)) {
                 throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
+            }
+            if (
+                config.authorize !== undefined &&
+                options.actorUserId !== undefined &&
+                !(await config.authorize(projectId, options.actorUserId))
+            ) {
+                throw new AssistantBrowserError(
+                    403,
+                    'Project browser access is limited to project owners.',
+                    'BROWSER_ACCESS_DENIED'
+                )
             }
             if (action === 'delete') {
                 // Deleting a session is signing the project out: it goes
