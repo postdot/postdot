@@ -536,6 +536,7 @@ export function createBrowserStreamHubs(
         'reload',
         'stop',
         'resize',
+        'visibility',
         'take',
         'release',
         'heartbeat',

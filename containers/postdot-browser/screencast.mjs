@@ -14,6 +14,9 @@ export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
 export const resizeCoalesceMs = 150
 export const resizeMinIntervalMs = 500
+// Moving frames are capped at 30 fps by arrival time (SPEC-022): faster
+// delivery only burns encode and bandwidth a small host does not have.
+export const minFrameIntervalMs = 33
 
 const hex64 = /^[a-f0-9]{64}$/
 const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
@@ -40,10 +43,13 @@ function finiteNumber(value, label) {
 
 /**
  * Derives the Chromium viewport and the screencast capture box from a panel
- * resize. On desktop and tablet widths the viewport follows the panel CSS
- * size, clamped to 800 to 1600 px wide. Below 768 px the viewport stays at
- * the fixed 1280x800 so the agent sees the same page at every panel size,
- * while the capture box still follows the small panel.
+ * resize. Only the phone surface (`mobile: true`) keeps the fixed
+ * 1280x800 viewport, so the Assistant sees the same page at every phone
+ * size. On desktop and tablet the viewport follows the pane, clamped to
+ * 800 to 1600 px wide and 600 to 1000 px high, whatever the pane width.
+ * The capture box is the viewport at the server-chosen scale, capped at
+ * 1600x1200 device pixels, so raster is never upscaled from a smaller
+ * pane and the client's Actual size is exactly viewport CSS pixels.
  */
 export function computeStreamGeometry(input = {}) {
     const width = finiteNumber(input.width, 'panel width')
@@ -52,21 +58,25 @@ export function computeStreamGeometry(input = {}) {
         throw new StreamInputError('Invalid panel size')
     }
     const dprInput = input.dpr === undefined ? 1 : finiteNumber(input.dpr, 'device pixel ratio')
+    const mobile = input.mobile === true
 
-    const smallPanel = width < 768
-    const viewportWidth = smallPanel ? 1280 : Math.round(clamp(width, 800, 1600))
-    const viewportHeight = smallPanel ? 800 : Math.round(clamp(height, 600, 1000))
-    // Cap the effective pixel ratio so device pixels never exceed the
-    // 1600 px frame cap, whatever the panel reports.
-    const deviceScaleFactor = clamp(Math.min(dprInput, 1600 / viewportWidth), 1, 2)
-    const captureWidth = Math.round(clamp(Math.round(width * deviceScaleFactor), 320, 1600))
-    const captureHeight = Math.round(clamp(Math.round(height * deviceScaleFactor), 240, 1200))
-    // Without an explicit ask, large captures move at quality 50 and small
-    // ones at 58. The panel asks for 48 while moving; either way the settled
-    // still (quality 90) is what a person reads.
-    const defaultQuality = captureWidth * captureHeight >= 1_000_000 ? 50 : 58
+    const viewportWidth = mobile ? 1280 : Math.round(clamp(width, 800, 1600))
+    const viewportHeight = mobile ? 800 : Math.round(clamp(height, 600, 1000))
+    // The server picks the scale: the panel dpr, capped so device pixels
+    // stay within the 1600x1200 frame caps.
+    const deviceScaleFactor = clamp(
+        Math.min(dprInput, 1600 / viewportWidth, 1200 / viewportHeight),
+        1,
+        2
+    )
+    const captureWidth = Math.round(clamp(Math.round(viewportWidth * deviceScaleFactor), 320, 1600))
+    const captureHeight = Math.round(
+        clamp(Math.round(viewportHeight * deviceScaleFactor), 240, 1200)
+    )
+    // Moving frames use the spec quality 62; the settled still stays at
+    // 90 so reading text stays crisp.
     const qualityInput =
-        input.quality === undefined ? defaultQuality : finiteNumber(input.quality, 'frame quality')
+        input.quality === undefined ? 62 : finiteNumber(input.quality, 'frame quality')
     const quality = Math.round(clamp(qualityInput, 20, 90))
     return {
         viewportWidth,
@@ -183,6 +193,9 @@ export function createStreamHub(options = {}) {
                 height: session.geometry.captureHeight,
                 quality: session.adaptiveQuality,
             },
+            // The favicon rides along as a data URL fetched inside the
+            // page, so the person's browser never requests the site.
+            ...(session.faviconDataUrl ? { favicon: session.faviconDataUrl } : {}),
         }
     }
 
@@ -243,6 +256,34 @@ export function createStreamHub(options = {}) {
                 }
             }
         } catch {}
+        try {
+            const currentUrl = session.page?.url?.() ?? ''
+            if (currentUrl !== session.faviconUrl) {
+                session.faviconUrl = currentUrl
+                session.faviconDataUrl = ''
+                changed = true
+            }
+            const favicon = await session.page?.evaluate(async () => {
+                const link = document.querySelector(
+                    'link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
+                )
+                const href = link?.href || `${location.origin}/favicon.ico`
+                const response = await fetch(href)
+                if (!response.ok) return null
+                const blob = await response.blob()
+                if (blob.size > 16 * 1024) return null
+                const bytes = new Uint8Array(await blob.arrayBuffer())
+                let binary = ''
+                for (const byte of bytes) binary += String.fromCharCode(byte)
+                return `data:${blob.type || 'image/x-icon'};base64,${btoa(binary)}`
+            })
+            if (typeof favicon === 'string' && favicon.length <= 24 * 1024) {
+                if (favicon !== session.faviconDataUrl) {
+                    session.faviconDataUrl = favicon
+                    changed = true
+                }
+            }
+        } catch {}
         if (changed && !session.closed) broadcastState(session)
     }
 
@@ -263,7 +304,9 @@ export function createStreamHub(options = {}) {
             if (payload.loading !== undefined) session.loading = payload.loading === true
             sendText(session.socket, { type: 'action', ...payload })
         }
-        return true
+        // Only a panel the person can actually see counts as watching:
+        // hidden panels must not slow the Assistant down.
+        return session.clientVisible === true
     }
 
     function refreshSession(id) {
@@ -373,6 +416,19 @@ export function createStreamHub(options = {}) {
     function onScreencastFrame(session, event) {
         if (session.closed || !event?.data) return
         if (session.pending) clearPending(session, true)
+        // 30 fps cap: a frame arriving less than one interval after the
+        // last delivered frame is acknowledged and dropped, never queued.
+        const arrivedAtGate = now()
+        if (
+            session.lastDeliveredAt !== null &&
+            arrivedAtGate - session.lastDeliveredAt < minFrameIntervalMs
+        ) {
+            ackCdpFrame(session, { cdpSessionId: event.sessionId })
+            session.lastFrameAt = arrivedAtGate
+            scheduleSettle(session)
+            return
+        }
+        session.lastDeliveredAt = arrivedAtGate
         const bytes = Buffer.from(event.data, 'base64')
         const frame = {
             seq: ++session.seq,
@@ -465,9 +521,9 @@ export function createStreamHub(options = {}) {
         if (
             average < 60 &&
             currentTime - Math.max(session.lastQualityRaiseAt, session.createdAt) >= 5_000 &&
-            session.adaptiveQuality < 70
+            session.adaptiveQuality < 62
         ) {
-            session.adaptiveQuality = Math.min(70, session.adaptiveQuality + 5)
+            session.adaptiveQuality = Math.min(62, session.adaptiveQuality + 5)
             session.lastQualityRaiseAt = currentTime
             void restartScreencast(session).then(() => broadcastState(session))
         }
@@ -547,7 +603,7 @@ export function createStreamHub(options = {}) {
             stillInFlight: false,
             stillEchoPending: false,
             recentScreencastHashes: [],
-            adaptiveQuality: 48,
+            adaptiveQuality: 62,
             ackLatencies: [],
             lastQualityDropAt: 0,
             lastQualityRaiseAt: 0,
@@ -565,6 +621,10 @@ export function createStreamHub(options = {}) {
             canBack: false,
             canForward: false,
             lastFrameAt: null,
+            lastDeliveredAt: null,
+            clientVisible: false,
+            faviconUrl: '',
+            faviconDataUrl: '',
             lastEpoch: 0,
             closed: false,
         }
@@ -930,7 +990,21 @@ export function createStreamHub(options = {}) {
                     return
                 }
                 case 'resize':
-                    await handleResize(session, message)
+                    try {
+                        await handleResize(session, message)
+                    } catch (error) {
+                        // A watcher tab's resize is ignored silently: its
+                        // pane size is not an error condition.
+                        if (!(
+                            error instanceof ControlConflictError &&
+                            error.code === 'LEASE_HELD_BY_OTHER'
+                        )) {
+                            throw error
+                        }
+                    }
+                    return
+                case 'visibility':
+                    session.clientVisible = message.visible === true
                     return
                 case 'pointer':
                     await handlePointer(session, message)
