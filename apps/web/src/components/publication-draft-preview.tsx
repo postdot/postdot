@@ -406,7 +406,7 @@ export function PublicationDraftPreview({
                                 aria-hidden="true"
                                 data-publication-preview-social-actions
                                 className={cn(
-                                    'flex items-center text-muted-foreground',
+                                    'pointer-events-none flex items-center text-muted-foreground',
                                     definition?.preview.footerClassName ?? 'gap-4 px-3 pt-3'
                                 )}>
                                 {socialActions}
@@ -433,7 +433,7 @@ export function PublicationDraftPreview({
                                 aria-hidden="true"
                                 data-publication-preview-social-actions
                                 className={cn(
-                                    'flex items-center justify-between text-muted-foreground [&_svg]:size-4',
+                                    'pointer-events-none flex items-center justify-between text-muted-foreground [&_svg]:size-4',
                                     definition?.preview.footerClassName ??
                                         (card
                                             ? 'max-w-sm px-4 py-3 [&_svg]:size-5'
@@ -467,13 +467,13 @@ function FeedPreviewGlyph({
     const Glyph = definition?.Glyph
     if (Glyph) return <Glyph action={action} />
     return action === 'reply' ? (
-        <ChatRoundIcon />
+        <ChatRoundIcon aria-hidden="true" />
     ) : action === 'repost' ? (
-        <RepeatIcon />
+        <RepeatIcon aria-hidden="true" />
     ) : action === 'like' ? (
-        <HeartIcon />
+        <HeartIcon aria-hidden="true" />
     ) : (
-        <ShareIcon />
+        <ShareIcon aria-hidden="true" />
     )
 }
 
@@ -512,7 +512,7 @@ function ThreadActions({ children }: { readonly children: ReactNode }) {
         <div
             aria-hidden="true"
             data-publication-preview-social-actions
-            className="mt-3 flex max-w-sm items-center justify-between text-muted-foreground [&_svg]:size-[1.125rem]">
+            className="pointer-events-none mt-3 flex max-w-sm items-center justify-between text-muted-foreground [&_svg]:size-[1.125rem]">
             {children}
         </div>
     )
