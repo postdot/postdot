@@ -873,6 +873,8 @@ async function startServerWithRuntimeLock(
         identityImages,
         identityImageResolver,
         accountOrigins: [config.web.origin, config.auth.baseURL],
+        oauthIssuer: new URL(config.auth.baseURL).origin,
+        oauthCookieSecret: config.auth.secret,
         mcp: { enabled: config.mcp.enabled },
         trashSettings,
         errorReporting,

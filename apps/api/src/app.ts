@@ -47,12 +47,14 @@ import {
     createAccessStore,
     createAgentOnboardingStore,
     createApiKeyUsageStore,
+    createOAuthStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
     type ApiKeyUsageStore,
+    type OAuthStore,
     type OnboardingChecklistStore,
     type ProjectOverviewStore,
     type DatabaseHandle,
@@ -165,6 +167,8 @@ import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
+import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
+import { createOAuthRoutes } from './modules/oauth/routes'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
@@ -366,10 +370,45 @@ export interface PostdotAppOptions {
     readonly agentOnboarding?: AgentOnboardingStore
     /** Aggregates the all-projects home summaries; created from the database when absent. */
     readonly projectOverviews?: ProjectOverviewStore
+    /** OAuth 2.1 agent grants; created from the database when absent. */
+    readonly oauth?: OAuthStore
+    /** Configured OAuth issuer origin; defaults to the auth baseURL origin. */
+    readonly oauthIssuer?: string
+    /** HMAC secret for the OAuth browser-binding cookie; defaults to the auth secret. */
+    readonly oauthCookieSecret?: string
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
+}
+
+function issuerOriginFromAuth(auth: PostdotAuth): string | undefined {
+    const baseURL = (auth as { readonly options?: { readonly baseURL?: unknown } }).options?.baseURL
+    if (typeof baseURL !== 'string' || baseURL.length === 0) return undefined
+    try {
+        return new URL(baseURL).origin
+    } catch {
+        return undefined
+    }
+}
+
+function cookieSecretFromAuth(auth: PostdotAuth): string | undefined {
+    const secret = (auth as { readonly options?: { readonly secret?: unknown } }).options?.secret
+    return typeof secret === 'string' && secret.length > 0 ? secret : undefined
+}
+
+function resolveOAuthSecurity(
+    auth: PostdotAuth,
+    issuer: string | undefined,
+    cookieSecret: string | undefined
+): { readonly issuer: string | undefined; readonly cookieSecret: string } {
+    return {
+        issuer: issuer?.replace(/\/+$/u, '') ?? issuerOriginFromAuth(auth),
+        cookieSecret:
+            cookieSecret ??
+            cookieSecretFromAuth(auth) ??
+            `${crypto.randomUUID()}${crypto.randomUUID()}`,
+    }
 }
 
 function createDomainApp({
@@ -455,6 +494,9 @@ function createDomainApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    oauth,
+    oauthIssuer,
+    oauthCookieSecret,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
@@ -497,6 +539,8 @@ function createDomainApp({
         })
     const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
+    const resolvedOAuth = oauth ?? createOAuthStore(database)
+    const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
     const resolvedOnboardingChecklist =
@@ -874,6 +918,11 @@ function createDomainApp({
                 projectChanges,
                 userChanges,
                 apiKeyUsage: resolvedApiKeyUsage,
+                oauth: resolvedOAuth,
+                ...(oauthSecurity.issuer === undefined
+                    ? {}
+                    : { oauthIssuer: oauthSecurity.issuer }),
+                oauthCookieSecret: oauthSecurity.cookieSecret,
                 agentOnboarding: resolvedAgentOnboarding,
                 projectOverviews: resolvedProjectOverviews,
                 onboardingChecklist: resolvedOnboardingChecklist,
@@ -969,6 +1018,9 @@ export function createApp({
     userChanges,
     apiKeyUsage,
     agentOnboarding,
+    oauth,
+    oauthIssuer,
+    oauthCookieSecret,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
@@ -976,6 +1028,8 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
 }: PostdotAppOptions) {
+    const resolvedOAuth = oauth ?? createOAuthStore(database)
+    const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const resolvedLabsSettings =
@@ -1274,6 +1328,9 @@ export function createApp({
         userChanges,
         apiKeyUsage,
         agentOnboarding,
+        oauth: resolvedOAuth,
+        oauthIssuer: oauthSecurity.issuer,
+        oauthCookieSecret: oauthSecurity.cookieSecret,
         projectOverviews,
         onboardingChecklist,
         onApiKeyFirstUse,
@@ -1288,6 +1345,15 @@ export function createApp({
     }
     return app
         .use(
+            createOAuthRoutes({
+                store: resolvedOAuth,
+                now: manualStoreOptions?.now,
+                ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
+                cookieSecret: oauthSecurity.cookieSecret,
+                ...(accountOrigins?.[0] === undefined ? {} : { webOrigin: accountOrigins[0] }),
+            })
+        )
+        .use(
             createMcpRoutes({
                 auth,
                 enabled: mcp?.enabled ?? true,
@@ -1296,6 +1362,15 @@ export function createApp({
                 allowedOrigins: accountOrigins ?? [],
                 usage: apiKeyUsage ?? createApiKeyUsageStore(database),
                 onFirstUse: onApiKeyFirstUse,
+                ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
+                dispatchSecret: oauthSecurity.cookieSecret,
+                authenticateToken: createAgentTokenAuthenticator({
+                    auth,
+                    oauth: resolvedOAuth,
+                    usage: apiKeyUsage ?? createApiKeyUsageStore(database),
+                    now: manualStoreOptions?.now,
+                    onFirstUse: onApiKeyFirstUse,
+                }),
             })
         )
         .use(

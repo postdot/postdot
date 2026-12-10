@@ -2,6 +2,8 @@ import type { PostdotApiKeyRecord, PostdotAuth } from '@postdot/auth'
 import type { ResourceLifecycleStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
+import { mcpDispatchHeader, verifyMcpDispatchMarker } from '../modules/oauth/crypto'
+
 type PostdotApiKeyPermissions = PostdotApiKeyRecord['permissions']
 export type PostdotAuthenticatedApiKeyPermissions = PostdotApiKeyPermissions
 
@@ -37,8 +39,10 @@ export interface AuthenticatedElysiaOptions {
     ) => Promise<boolean>
     readonly authenticateBetterAuthProjectApiKey?: (
         token: string,
-        context?: { readonly userAgent?: string | null }
+        context?: { readonly userAgent?: string | null; readonly viaMcp?: boolean }
     ) => Promise<UserApiKeyAuthentication | null>
+    /** Verifies the signed MCP dispatch marker for resource-scoped grants. */
+    readonly mcpDispatchSecret?: string
     readonly authorizeUserApiKeyRequest?: (
         method: string,
         requestPath: string,
@@ -186,9 +190,17 @@ export function createAuthenticatedElysia(
                             ? headers.get('x-api-key')
                             : parseBearerToken(authorization)
                     if (token !== null) {
+                        const viaMcp =
+                            options.mcpDispatchSecret !== undefined &&
+                            verifyMcpDispatchMarker(
+                                headers.get(mcpDispatchHeader),
+                                token,
+                                options.mcpDispatchSecret
+                            )
                         const authentication =
                             (await options.authenticateBetterAuthProjectApiKey?.(token, {
                                 userAgent: headers.get('user-agent'),
+                                viaMcp,
                             })) ?? null
                         if (authentication === null) {
                             return status(401, {

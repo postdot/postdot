@@ -21,6 +21,30 @@ export async function canAccessProjectRole({
     return await access.canAccessProject(projectId, userId, minimumRole)
 }
 
+/**
+ * Bounds grantable capabilities by the user's current project role: reading
+ * needs any project role, every action beyond reading needs editor on each
+ * selected project. Applied at OAuth consent and API key creation so a
+ * viewer cannot issue a credential that dispatches work their own session
+ * could not perform. Live route guards still enforce roles at call time.
+ */
+export async function capabilitiesWithinProjectRoles(input: {
+    readonly access: AccessStore
+    readonly userId: string
+    readonly projectIds: readonly string[]
+    readonly capabilities: readonly string[]
+}): Promise<boolean> {
+    for (const capability of input.capabilities) {
+        const minimumRole: ProjectRole = capability === 'project:read' ? 'viewer' : 'editor'
+        for (const projectId of input.projectIds) {
+            if (!(await input.access.canAccessProject(projectId, input.userId, minimumRole))) {
+                return false
+            }
+        }
+    }
+    return true
+}
+
 export function forbiddenProjectMutation() {
     return {
         error: {
