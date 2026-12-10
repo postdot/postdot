@@ -2162,6 +2162,7 @@ describe('postdot-browser screencast stream', () => {
         const fakeCdp = new FakeCdp()
         const fixtureState = {
             titleText: '',
+            titleReads: 0,
             clickStarted: 0,
             clickGate: null as Promise<void> | null,
             releaseClick: null as (() => void) | null,
@@ -2169,7 +2170,10 @@ describe('postdot-browser screencast stream', () => {
         let currentUrl = 'https://example.com/start'
         const page = Object.assign(new EventEmitter(), {
             url: () => currentUrl,
-            title: async () => fixtureState.titleText,
+            title: async () => {
+                fixtureState.titleReads++
+                return fixtureState.titleText
+            },
             isClosed: () => false,
             goto: async (url: string) => {
                 currentUrl = url
@@ -2690,24 +2694,32 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
-    test('refreshes the page title at DOMContentLoaded and ignores provisional Loading titles', async () => {
+    test('enables the Page domain on attach and ignores provisional titles at DOMContentLoaded', async () => {
         const fixture = await startStreamFixture()
         try {
             const client = await fixture.connectClient()
             await fixture.attach(client)
-            fixture.fakeCdp.emit('Page.domContentEventFired', {})
-            await waitForCondition(
-                () => lastState(client)?.title === undefined || lastState(client)?.title === '',
-                'initial empty title'
-            ).catch(() => {})
+            // Without Page.enable, Chromium never delivers the load events
+            // this test emits; the hub must enable the domain at attach.
+            expect(fixture.fakeCdp.calls('Page.enable')).toHaveLength(1)
 
+            const refreshAtDomContentLoaded = async (label: string) => {
+                const reads = fixture.fixtureState.titleReads
+                fixture.fakeCdp.emit('Page.domContentEventFired', {})
+                await waitForCondition(() => fixture.fixtureState.titleReads > reads, label)
+            }
             const setTitle = (value: string) => {
                 fixture.fixtureState.titleText = value
             }
+
             setTitle('Loading https://example.com/next')
-            fixture.fakeCdp.emit('Page.domContentEventFired', {})
-            await new Promise(resolve => setTimeout(resolve, 250))
+            await refreshAtDomContentLoaded('provisional Loading title read')
             expect(lastState(client)?.title).not.toBe('Loading https://example.com/next')
+
+            // Some pages briefly report the bare URL as their title.
+            setTitle('https://example.com/start')
+            await refreshAtDomContentLoaded('bare URL title read')
+            expect(lastState(client)?.title).not.toBe('https://example.com/start')
 
             setTitle('Example Domain')
             fixture.fakeCdp.emit('Page.domContentEventFired', {})
@@ -2744,6 +2756,16 @@ describe('postdot-browser screencast stream', () => {
             await waitForCondition(
                 () => fixture.fakeCdp.calls('Page.navigate').length === 1,
                 'aborted navigate'
+            )
+            await new Promise(resolve => setTimeout(resolve, 300))
+            expect(client.texts.some(text => text.code === 'NAVIGATION_FAILED')).toBe(false)
+
+            // Clearing to about:blank through a superseded navigation is
+            // likewise not a failure; a newer load is already under way.
+            act({ type: 'navigate', url: 'about:blank' })
+            await waitForCondition(
+                () => fixture.fakeCdp.calls('Page.navigate').length === 2,
+                'aborted blank navigate'
             )
             await new Promise(resolve => setTimeout(resolve, 300))
             expect(client.texts.some(text => text.code === 'NAVIGATION_FAILED')).toBe(false)
