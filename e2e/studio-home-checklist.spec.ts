@@ -38,13 +38,31 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const channelId = await createManualChannel(page2, firstProjectId!, channelName)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toBeVisible()
-    // Done steps collapse into the header progress count; the waiting step
-    // is the draft with its action beside the label.
+    // Every step stays listed so the header count matches the visible rows;
+    // the waiting step is the draft with its action at the row's right edge.
     const afterChannel = page2.getByRole('region', { name: en.checklist_title, exact: true })
+    for (const label of [
+        en.checklist_step_project,
+        en.checklist_step_channel,
+        en.checklist_step_draft,
+        en.checklist_step_scheduled,
+        en.agent_connect_title,
+    ]) {
+        await expect(afterChannel.getByText(label, { exact: true })).toBeVisible()
+    }
     await expect(afterChannel.getByText(en.checklist_step_draft, { exact: true })).toBeVisible()
-    await expect(
-        afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true })
-    ).toBeVisible()
+    const draftAction = afterChannel.getByRole('button', {
+        name: en.checklist_action_draft,
+        exact: true,
+    })
+    await expect(draftAction).toBeVisible()
+    const draftActionBox = await draftAction.boundingBox()
+    const checklistBox = await afterChannel.boundingBox()
+    expect(draftActionBox).not.toBeNull()
+    expect(checklistBox).not.toBeNull()
+    expect(draftActionBox!.x + draftActionBox!.width).toBeGreaterThan(
+        checklistBox!.x + checklistBox!.width - 40
+    )
     // With no publications yet, the checklist replaces the empty status guidance.
     await expect(page2.locator('[data-overview-status="true"]')).toHaveCount(0)
 
@@ -101,6 +119,43 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await firstRow.click()
     await expect(page2).toHaveURL(new RegExp(`/dashboard/projects/${firstProjectId}/overview$`))
     await expect(page2.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await context.close()
+})
+
+test('shows one empty-state row on an empty overview after the checklist is dismissed', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    const suffix = randomUUID().slice(0, 8)
+    const { page: userPage, context, workspaceId } = await createIsolatedUserPage(page, suffix)
+
+    const created = await userPage.request.post('/api/projects', {
+        data: { name: `Empty launch ${suffix}`, workspaceId },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    await createManualChannel(userPage, project.id, `Release notes ${suffix}`)
+
+    await userPage.goto(`/dashboard/projects/${project.id}/overview`)
+    const checklist = userPage.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(checklist).toBeVisible()
+    // While the checklist guides, neither empty row duplicates it.
+    await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toHaveCount(0)
+
+    await checklist.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(checklist).toHaveCount(0)
+    // Exactly one guidance row remains: the empty state with its action.
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
+    await expect(
+        userPage
+            .locator('main [data-empty-state]')
+            .getByRole('button', { name: en.overview_new_publication, exact: true })
+    ).toBeVisible()
+    await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
+    await expect(userPage.getByText(en.overview_status_nothing_next, { exact: true })).toHaveCount(
+        0
+    )
     await context.close()
 })
 

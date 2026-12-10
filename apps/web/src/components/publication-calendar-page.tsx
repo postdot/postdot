@@ -227,7 +227,8 @@ export function PublicationCalendarPage({
         isChecklistVisible(checklistQuery.data)
     // While the checklist shows, only an empty status line is redundant. A
     // summary carrying next, due, failed, scheduled, or unscheduled work
-    // always stays.
+    // always stays. An empty project never shows the status strip either:
+    // the empty-state row below is the one guidance row there.
     const checklistHidesGuidance =
         checklistVisible &&
         nextScheduledPublication === null &&
@@ -295,7 +296,7 @@ export function PublicationCalendarPage({
                             workspaceId={project.workspaceId}
                         />
                     </Suspense>
-                    {checklistHidesGuidance ? null : (
+                    {checklistHidesGuidance || publicationSummary.total === 0 ? null : (
                         <PublicationSummaryBar
                             ariaLabel={m.overview_summary_aria()}
                             dueCount={due.length}

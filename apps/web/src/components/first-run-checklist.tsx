@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -22,9 +23,10 @@ function checklistQueryKey(workspaceId: string | null) {
 }
 
 /**
- * The non-modal first-run checklist, kept compact: done steps collapse into
- * the header progress count, the waiting step carries its one action next
- * to its label, and future steps stay listed but muted. Steps tick
+ * The non-modal first-run checklist, kept compact: every step stays
+ * listed, done steps checked and muted so the header count matches the
+ * visible rows, the waiting step carries its one action at the row's
+ * right edge, and future steps stay muted. Steps tick
  * themselves off from real server data (the query refetches on mount and on
  * focus), and the list disappears for good once the user dismisses it or
  * finishes it. Dismissal is stored per user on the server. Viewers get no
@@ -187,21 +189,33 @@ export function FirstRunChecklist({
             </div>
             <ol className="mt-1">
                 {firstRunChecklistStepIds.map(id => {
-                    if (steps[id]) return null
+                    const done = steps[id]
                     const isNext = id === next
+                    const action = stepAction(id)
                     return (
                         <li key={id} className="flex items-center gap-2 py-1.5">
-                            <span
-                                aria-hidden="true"
-                                className="size-4 shrink-0 rounded-full border border-border"
-                            />
+                            {done ? (
+                                <CheckIcon
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-muted-foreground"
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 rounded-full border border-border"
+                                />
+                            )}
                             <span
                                 className={
-                                    isNext ? 'text-sm font-medium' : 'text-sm text-muted-foreground'
+                                    isNext && !done
+                                        ? 'text-sm font-medium'
+                                        : 'text-sm text-muted-foreground'
                                 }>
                                 {labels[id]}
                             </span>
-                            {stepAction(id)}
+                            {action !== null ? (
+                                <span className="ml-auto shrink-0">{action}</span>
+                            ) : null}
                         </li>
                     )
                 })}
