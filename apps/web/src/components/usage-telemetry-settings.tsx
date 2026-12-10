@@ -84,40 +84,18 @@ export function UsageTelemetrySettings() {
                             title={m.usage_telemetry_enable()}
                         />
                     </SettingsCard>
-                    <div className="mt-3 space-y-1">
+                    {/* One status line only: the most relevant reason wins and implies the rest. */}
+                    <div className="mt-3">
                         {settings.data.doNotTrack ? (
                             <p className="text-sm text-muted-foreground" role="status">
                                 {m.usage_telemetry_do_not_track()}
                             </p>
-                        ) : null}
-                        <p className="text-sm text-muted-foreground">
-                            {settings.data.endpointConfigured
-                                ? m.usage_telemetry_endpoint_set()
-                                : m.usage_telemetry_endpoint_unset()}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                            {settings.data.lastSentAt === null
-                                ? m.usage_telemetry_last_sent_never()
-                                : m.usage_telemetry_last_sent({
-                                      date: formatProjectDate(
-                                          settings.data.lastSentAt,
-                                          getBrowserTimeZone()
-                                      ),
-                                  })}
-                            {settings.data.nextPulseAt === null ? null : (
-                                <>
-                                    {' · '}
-                                    {m.usage_telemetry_next_due({
-                                        date: formatProjectDate(
-                                            settings.data.nextPulseAt,
-                                            getBrowserTimeZone()
-                                        ),
-                                    })}
-                                </>
-                            )}
-                        </p>
-                        {settings.data.lastAttemptStatus === 'failed' &&
-                        settings.data.lastAttemptAt !== null ? (
+                        ) : !settings.data.endpointConfigured ? (
+                            <p className="text-sm text-muted-foreground" role="status">
+                                {m.usage_telemetry_endpoint_unset()}
+                            </p>
+                        ) : settings.data.lastAttemptStatus === 'failed' &&
+                          settings.data.lastAttemptAt !== null ? (
                             <p className="text-sm text-destructive" role="status">
                                 {m.usage_telemetry_last_attempt_failed({
                                     date: formatProjectDate(
@@ -136,7 +114,29 @@ export function UsageTelemetrySettings() {
                                     ),
                                 })}
                             </p>
-                        ) : null}
+                        ) : (
+                            <p className="text-sm text-muted-foreground" role="status">
+                                {settings.data.lastSentAt === null
+                                    ? m.usage_telemetry_last_sent_never()
+                                    : m.usage_telemetry_last_sent({
+                                          date: formatProjectDate(
+                                              settings.data.lastSentAt,
+                                              getBrowserTimeZone()
+                                          ),
+                                      })}
+                                {settings.data.nextPulseAt === null ? null : (
+                                    <>
+                                        {' · '}
+                                        {m.usage_telemetry_next_due({
+                                            date: formatProjectDate(
+                                                settings.data.nextPulseAt,
+                                                getBrowserTimeZone()
+                                            ),
+                                        })}
+                                    </>
+                                )}
+                            </p>
+                        )}
                     </div>
                     <div className="mt-6">
                         <h3 className="text-sm font-medium">{m.usage_telemetry_what_is_sent()}</h3>
@@ -151,7 +151,11 @@ export function UsageTelemetrySettings() {
                                 />
                                 <PreviewRow
                                     label={m.usage_telemetry_preview_version_family()}
-                                    value={settings.data.nextPulse.versionFamily}
+                                    value={
+                                        settings.data.nextPulse.versionFamily === 'unknown'
+                                            ? m.usage_telemetry_preview_version_family_unknown()
+                                            : settings.data.nextPulse.versionFamily
+                                    }
                                 />
                                 <PreviewRow
                                     label={m.usage_telemetry_preview_system()}
@@ -180,7 +184,7 @@ export function UsageTelemetrySettings() {
                                         )
                                             .filter(([, on]) => on)
                                             .map(([name]) => name)
-                                            .join(', ') || '-'
+                                            .join(', ') || m.usage_telemetry_preview_none()
                                     }
                                 />
                                 <PreviewRow
