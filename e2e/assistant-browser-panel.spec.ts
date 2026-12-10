@@ -671,3 +671,214 @@ test('frame raster follows the pane at split, maximized, restored and after drag
         })
     }
 })
+
+test('pointer clicks land on the painted point at split, maximized and phone sizes', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/post')
+        await address.press('Enter')
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+
+        async function clickLands(fx: number, fy: number, label: string) {
+            const box = panel(page).locator('[data-browser-page]')
+            const rect = await box.boundingBox()
+            expect(rect, label).toBeTruthy()
+            // Hover can shift the panel box a few pixels; settle the
+            // hover first, then aim from the fresh box.
+            await page.mouse.move(rect!.x + rect!.width * fx, rect!.y + rect!.height * fy)
+            await page.waitForTimeout(150)
+            const settled = await box.boundingBox()
+            expect(settled, label).toBeTruthy()
+            await page.mouse.click(
+                settled!.x + settled!.width * fx,
+                settled!.y + settled!.height * fy
+            )
+            await expect
+                .poll(
+                    async () => {
+                        const presses = fake.received.filter(
+                            m => m.type === 'pointer' && m.event === 'mousePressed'
+                        )
+                        const last = presses[presses.length - 1]
+                        if (!last) return false
+                        return (
+                            Math.abs(Number(last.x) - Math.round(fx * fake.viewport.width)) <= 2 &&
+                            Math.abs(Number(last.y) - Math.round(fy * fake.viewport.height)) <= 2
+                        )
+                    },
+                    { message: label }
+                )
+                .toBe(true)
+        }
+
+        await clickLands(0.75, 0.15, 'split click lands on the painted point')
+        // The first click can land before the opening resize settles, so
+        // compare against a viewport that stayed put across two polls.
+        await expect
+            .poll(
+                async () => {
+                    const first = fake.viewport.width
+                    await page.waitForTimeout(300)
+                    return (
+                        fake.received.some(m => m.type === 'resize') &&
+                        fake.viewport.width === first
+                    )
+                },
+                { message: 'split viewport settled' }
+            )
+            .toBe(true)
+        const splitViewport = { ...fake.viewport }
+        await panel(page).getByRole('button', { name: en.browser_maximize }).click()
+        await expect.poll(() => fake.viewport.width).toBeGreaterThan(splitViewport.width + 200)
+        await clickLands(0.75, 0.15, 'maximized click lands on the painted point')
+
+        await page.setViewportSize({ width: 390, height: 844 })
+        await expect
+            .poll(
+                () =>
+                    fake.received.some(m => m.type === 'resize' && m.mobile === true) &&
+                    fake.viewport.width < 500,
+                { message: 'phone resize applied' }
+            )
+            .toBe(true)
+        await clickLands(0.5, 0.3, 'phone click lands on the painted point')
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('still-frame fallback letterboxes by the real viewport and clicks map to page points', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        // The stream socket never stays up, so the panel falls back to
+        // still frames over the command surface.
+        await page.routeWebSocket(/\/browser\/stream/, ws => {
+            ws.close()
+        })
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        const jpegBase64 = await page.evaluate(async () => {
+            const canvas = document.createElement('canvas')
+            canvas.width = 1200
+            canvas.height = 900
+            const context = canvas.getContext('2d')
+            if (!context) return ''
+            context.fillStyle = '#ffffff'
+            context.fillRect(0, 0, 1200, 900)
+            context.fillStyle = '#111111'
+            context.fillRect(840, 90, 240, 60)
+            const blob = await new Promise<Blob | null>(resolve =>
+                canvas.toBlob(resolve, 'image/jpeg', 0.9)
+            )
+            if (!blob) return ''
+            const bytes = new Uint8Array(await blob.arrayBuffer())
+            let binary = ''
+            for (const byte of bytes) binary += String.fromCharCode(byte)
+            return btoa(binary)
+        })
+        const commands: Record<string, unknown>[] = []
+        await page.route('**/api/assistant/browser', async route => {
+            if (route.request().method() !== 'POST') {
+                await route.fallback()
+                return
+            }
+            const body = route.request().postDataJSON() as Record<string, unknown>
+            commands.push(body)
+            const base = {
+                url: 'https://blog.example/post',
+                origin: 'https://blog.example',
+                security: 'https',
+            }
+            const payload =
+                body.action === 'take'
+                    ? {
+                          ...base,
+                          leaseToken: 'a'.repeat(48),
+                          control: {
+                              state: 'taken',
+                              epoch: 1,
+                              leaseTimeoutMs: 600_000,
+                              leaseExpiresAt: Date.now() + 600_000,
+                          },
+                      }
+                    : body.action === 'screenshot'
+                      ? { ...base, image: jpegBase64, viewport: { width: 1200, height: 900 } }
+                      : base
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify(payload),
+            })
+        })
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        // Create the tab record so the panel leaves its empty state and
+        // paints the page area.
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/post')
+        await address.press('Enter')
+        const stillImage = panel(page).locator('[data-browser-page] img')
+        await expect(stillImage).toBeVisible()
+
+        // The painted box follows the 1200x900 image aspect, not a fixed
+        // assumed size.
+        await expect
+            .poll(
+                async () => {
+                    const rect = await panel(page).locator('[data-browser-page]').boundingBox()
+                    if (!rect) return false
+                    return Math.abs(rect.width / rect.height - 1200 / 900) < 0.02
+                },
+                { message: 'still box follows the image aspect' }
+            )
+            .toBe(true)
+
+        // Hover can shift the panel box a few pixels; settle the hover
+        // first, then aim from the fresh box.
+        const box = panel(page).locator('[data-browser-page]')
+        const aim = await box.boundingBox()
+        expect(aim).toBeTruthy()
+        await page.mouse.move(aim!.x + aim!.width * 0.75, aim!.y + aim!.height * 0.15)
+        await page.waitForTimeout(150)
+        const settled = await box.boundingBox()
+        expect(settled).toBeTruthy()
+        await page.mouse.click(
+            settled!.x + settled!.width * 0.75,
+            settled!.y + settled!.height * 0.15
+        )
+        await expect
+            .poll(
+                () => {
+                    const click = [...commands]
+                        .reverse()
+                        .find(command => command.action === 'click')
+                    return click
+                        ? Math.abs(Number(click.x) - 900) <= 3 &&
+                              Math.abs(Number(click.y) - 135) <= 3
+                        : false
+                },
+                { message: 'still-frame click maps to the page point' }
+            )
+            .toBe(true)
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})

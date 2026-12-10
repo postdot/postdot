@@ -2170,6 +2170,7 @@ describe('postdot-browser screencast stream', () => {
                 currentUrl = url
             },
             screenshot: async () => Buffer.from('fallback-jpeg'),
+            viewportSize: () => ({ width: 1440, height: 900 }),
             mouse: {
                 click: async () => {
                     fixtureState.clickStarted++
@@ -2807,6 +2808,17 @@ describe('postdot-browser screencast stream', () => {
             expect(frameResponse.status).toBe(200)
             const frameBody = (await frameResponse.json()) as { image?: string }
             expect(Buffer.from(frameBody.image ?? '', 'base64').toString()).toBe('fallback-jpeg')
+
+            // The still-frame panel needs the emulated viewport size to
+            // letterbox the image and map clicks back to page points.
+            const shotResponse = await command('screenshot', { actor: 'studio' })
+            expect(shotResponse.status).toBe(200)
+            const shotBody = (await shotResponse.json()) as {
+                image?: string
+                viewport?: { width: number; height: number }
+            }
+            expect(Buffer.from(shotBody.image ?? '', 'base64').toString()).toBe('fallback-jpeg')
+            expect(shotBody.viewport).toEqual({ width: 1440, height: 900 })
 
             const badBack = await command('back', { actor: 'studio', clientId: 'tab-a' })
             // Studio control was never taken, so the studio back is refused
