@@ -2693,6 +2693,55 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
+    test('a slower earlier resize does not overwrite a newer geometry', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+
+            // Hold the first metrics override in flight, then let a second
+            // resize apply. When the first apply resumes it must not
+            // restore its stale geometry over the newer one.
+            let releaseFirst: (() => void) | undefined
+            const firstGate = new Promise<void>(resolve => {
+                releaseFirst = resolve
+            })
+            let gated = false
+            const originalSend = fixture.fakeCdp.send.bind(fixture.fakeCdp)
+            fixture.fakeCdp.send = async (method: string, params: Record<string, unknown> = {}) => {
+                if (method === 'Emulation.setDeviceMetricsOverride' && !gated) {
+                    gated = true
+                    await firstGate
+                }
+                return originalSend(method, params)
+            }
+
+            client.send({ type: 'resize', width: 800, height: 600, dpr: 1 })
+            await waitForCondition(() => gated, 'first override in flight')
+            client.send({ type: 'resize', width: 1000, height: 700, dpr: 1 })
+            // Let the second resize queue behind the gated first apply
+            // (coalesce + minimum interval), then release the gate so both
+            // applies run to completion in order.
+            await new Promise(resolve => setTimeout(resolve, 700))
+            releaseFirst!()
+            await waitForCondition(
+                () =>
+                    (lastState(client)?.capture as { width?: number } | undefined)?.width === 1000,
+                'second geometry applied'
+            )
+            await new Promise(resolve => setTimeout(resolve, 400))
+
+            expect(lastState(client)).toMatchObject({
+                viewport: { width: 1000, height: 700 },
+                capture: { width: 1000, height: 700 },
+            })
+            const overrides = fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')
+            expect(overrides[overrides.length - 1]?.params).toMatchObject({ width: 1000 })
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('forwards pointer, wheel, key and text input only from the lease holder', async () => {
         const fixture = await startStreamFixture({ settleMs: 60_000 })
         try {
@@ -4201,7 +4250,15 @@ describe('postdot-browser screencast stream', () => {
                 text => text.type === 'frame' && text.kind === 'still'
             ) as { width?: number } | undefined
             expect(stillMeta?.width).toBeLessThanOrEqual(1600)
-            const capture = fixture.fakeCdp.calls('Page.captureScreenshot')[0]
+            // The resize repaint (quality 50) precedes the still (quality
+            // 90); index the still by quality instead of position.
+            const captures = fixture.fakeCdp.calls('Page.captureScreenshot')
+            const repaint = captures.find(call => call.params.quality === 50)
+            expect(repaint?.params).toMatchObject({
+                captureBeyondViewport: false,
+                clip: { width: 1440, height: 900 },
+            })
+            const capture = captures.find(call => call.params.quality === 90)
             expect(capture?.params).toMatchObject({
                 clip: { width: 1440, height: 900 },
             })
