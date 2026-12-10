@@ -167,21 +167,47 @@ export function ReadOnlyTargetFields({
     )
 }
 
-function formatReadOnlyValue(value: unknown, field: TargetEditorField): string {
+export function formatReadOnlyValue(value: unknown, field: TargetEditorField): string {
     const extension = providerField(field.kind)
     if (extension) return extension.summarize(value)
     if (field.kind === 'media' && Array.isArray(value)) {
         return m.editor_target_selected({ count: value.length })
     }
+    const scalar = formatReadOnlyScalar(value)
+    if (scalar !== null) return scalar
+    if (Array.isArray(value)) {
+        if (value.length === 0) return m.editor_target_no_values()
+        const parts = value.map(item => formatReadOnlyScalar(item))
+        return parts.every(part => part !== null)
+            ? parts.join(', ')
+            : m.editor_target_selected({ count: value.length })
+    }
+    const entries = Object.entries(value as Record<string, unknown>)
+    if (entries.length === 0) return m.editor_target_no_values()
+    return entries
+        .map(([key, entryValue]) => {
+            const entryScalar = formatReadOnlyScalar(entryValue)
+            if (entryScalar !== null) return `${key}: ${entryScalar}`
+            if (Array.isArray(entryValue)) {
+                if (entryValue.length === 0) return `${key}: ${m.editor_target_no_values()}`
+                const parts = entryValue.map(item => formatReadOnlyScalar(item))
+                return parts.every(part => part !== null)
+                    ? `${key}: ${parts.join(', ')}`
+                    : `${key}: ${m.editor_target_selected({ count: entryValue.length })}`
+            }
+            return `${key}: ${m.editor_target_selected({ count: Object.keys(entryValue as Record<string, unknown>).length })}`
+        })
+        .join('\n')
+}
+
+function formatReadOnlyScalar(value: unknown): string | null {
     if (value === undefined) return m.editor_target_not_set()
     if (value === null) return m.editor_target_null()
     if (value === true) return m.editor_target_yes()
     if (value === false) return m.editor_target_no()
     if (typeof value === 'string') return value || m.editor_target_not_set()
-    if (Array.isArray(value)) {
-        return value.length === 0 ? m.editor_target_no_values() : JSON.stringify(value)
-    }
-    return JSON.stringify(value)
+    if (typeof value === 'number') return String(value)
+    return null
 }
 
 function targetFieldId(field: TargetEditorField, index: number): string {
