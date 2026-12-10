@@ -27,7 +27,9 @@ import {
     createInstallationLabsSettingsStore,
     createInstallationTrashSettingsStore,
     createInstallationUpdateSettingsStore,
+    createInstallationUsageTelemetryStore,
     createUpdateNoticeDismissalsStore,
+    createUsageCountsStore,
     createManualStore,
     createSecretCipher,
     initializeStoredSecretKey,
@@ -101,6 +103,8 @@ import {
 } from './modules/projects/realtime-runtime'
 import { createPublisherRuntime } from './modules/publishers/runtime'
 import { createOidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createUsagePulseService } from './modules/usage-telemetry/pulse'
+import { createUsagePulseRuntime } from './modules/usage-telemetry/runtime'
 import { createWebhookDeliveryRuntime } from './modules/webhooks/runtime'
 import {
     composeConfirmedReceiptReader,
@@ -111,7 +115,7 @@ import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
 import { providerPostPublishCheckFactories, providerWorkerFactories } from './providers/registry'
 import { createRecoveryService } from './recovery'
-import { printReleaseVersion } from './release'
+import { printReleaseVersion, readReleaseInfo } from './release'
 import { registerServingHandle } from './serving'
 import {
     createShutdownDependencies,
@@ -652,6 +656,31 @@ async function startServerWithRuntimeLock(
         initialCheckForUpdates: config.updates.initialCheckForUpdates,
     })
     const updateNotice = createUpdateNoticeDismissalsStore(database)
+    // Weekly usage pulse (SPEC-024): sends nothing until a release sets an endpoint.
+    const usageTelemetrySettings = createInstallationUsageTelemetryStore(database, {
+        initialEnabled: config.usageTelemetry.initialEnabled,
+    })
+    const usagePulseService = createUsagePulseService({
+        settings: usageTelemetrySettings,
+        counts: createUsageCountsStore(database),
+        labsSettings,
+        doNotTrack: config.usageTelemetry.doNotTrack,
+        ...(config.usageTelemetry.endpointOverride === undefined
+            ? {}
+            : { endpointOverride: config.usageTelemetry.endpointOverride }),
+        context: () => ({
+            version: readReleaseInfo().version,
+            databaseKind: config.database.engine,
+            features: {
+                email: emailSettings.current() !== undefined,
+                oidc: oidcSettings.current() !== undefined,
+                assistant: assistantSettings.current() !== undefined,
+            },
+        }),
+    })
+    const usagePulseRuntime = createUsagePulseRuntime(usagePulseService, {
+        onError: error => console.error('[postdot-usage-pulse] check failed', error),
+    })
     const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
@@ -695,6 +724,7 @@ async function startServerWithRuntimeLock(
     dependencies.stopMediaMaintenance = async () => {
         await posterRuntime?.stop()
         await mediaMaintenance.stop()
+        await usagePulseRuntime.stop()
     }
     const email = createPostdotAuthEmailDelivery({
         getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
@@ -880,6 +910,11 @@ async function startServerWithRuntimeLock(
         errorReporting,
         labsSettings,
         updateSettings,
+        usageTelemetry: {
+            settings: usageTelemetrySettings,
+            service: usagePulseService,
+            doNotTrack: config.usageTelemetry.doNotTrack,
+        },
         updateNotice,
         browserService: config.assistant.browser,
         browserSessions,
@@ -1011,6 +1046,7 @@ async function startServerWithRuntimeLock(
     // Start runtimes together, then recheck shutdown after their async setup.
     resumeRuntimes = async () => {
         webhookRuntime?.start()
+        usagePulseRuntime.start()
         assistantDueRuntime.start()
         await Promise.all([
             worker.start(),

@@ -110,6 +110,7 @@ describe('Postdot configuration', () => {
             trash: {},
             labs: { initialEnabledFeatures: [] },
             updates: { initialCheckForUpdates: true },
+            usageTelemetry: { initialEnabled: true, doNotTrack: false },
             // Next to the SQLite database; `:memory:` has no directory of its own.
             assistant: { directory: 'assistant' },
             web: {
@@ -733,4 +734,36 @@ it('validates the optional deployment Instagram configuration ID without changin
         expect(() =>
             createPostdotConfig({ ...base, POSTDOT_INSTAGRAM_CONFIG_ID: configId })
         ).toThrow('POSTDOT_INSTAGRAM_CONFIG_ID must be a positive numeric identifier')
+})
+
+it('seeds the weekly usage pulse from POSTDOT_TELEMETRY and honors DO_NOT_TRACK', () => {
+    const base = {
+        BETTER_AUTH_SECRET: secret,
+        POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,
+        POSTDOT_PUBLISHER_ENCRYPTION_KEY: publisherEncryptionKey,
+    }
+    expect(createPostdotConfig(base).usageTelemetry).toEqual({
+        initialEnabled: true,
+        doNotTrack: false,
+    })
+    expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY: 'false' }).usageTelemetry).toEqual({
+        initialEnabled: false,
+        doNotTrack: false,
+    })
+    expect(createPostdotConfig({ ...base, DO_NOT_TRACK: '1' }).usageTelemetry).toEqual({
+        initialEnabled: true,
+        doNotTrack: true,
+    })
+    expect(
+        createPostdotConfig({ ...base, POSTDOT_TELEMETRY_ENDPOINT: 'https://ingest.example.test' })
+            .usageTelemetry
+    ).toEqual({
+        initialEnabled: true,
+        doNotTrack: false,
+        endpointOverride: 'https://ingest.example.test',
+    })
+    // An empty override is present, so it disables sending for that process.
+    expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY_ENDPOINT: '' }).usageTelemetry).toEqual(
+        { initialEnabled: true, doNotTrack: false, endpointOverride: '' }
+    )
 })

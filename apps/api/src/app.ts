@@ -317,6 +317,12 @@ export interface PostdotAppOptions {
     readonly labsSettings?: InstallationLabsSettingsStore
     /** Whether Studio asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
+    /** Weekly usage pulse settings and sender (SPEC-024); built by the server entrypoint. */
+    readonly usageTelemetry?: {
+        readonly settings: import('@postdot/db').InstallationUsageTelemetryStore
+        readonly service: import('./modules/usage-telemetry/pulse').UsagePulseService
+        readonly doNotTrack: boolean
+    }
     /** Releases each person dismissed from the update notice. */
     readonly updateNotice?: UpdateNoticeDismissalsStore
     readonly installationProblems?: InstallationProblemsStore
@@ -447,6 +453,7 @@ function createDomainApp({
     errorReporting,
     labsSettings,
     updateSettings,
+    usageTelemetry,
     updateNotice,
     installationProblems,
     mediaStore,
@@ -834,6 +841,7 @@ function createDomainApp({
                     createInstallationUpdateSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
                 updateNotice:
                     updateNotice ??
                     createUpdateNoticeDismissalsStore(database, {
@@ -976,6 +984,7 @@ export function createApp({
     errorReporting,
     labsSettings,
     updateSettings,
+    usageTelemetry,
     updateNotice,
     installationProblems,
     mediaStore,
@@ -1275,6 +1284,7 @@ export function createApp({
         errorReporting,
         labsSettings: resolvedLabsSettings,
         updateSettings,
+        ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
         updateNotice,
         browserReadiness,
         installationProblems,
