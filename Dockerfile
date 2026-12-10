@@ -46,7 +46,11 @@ COPY packages/oauth/package.json packages/oauth/package.json
 COPY packages/ui/package.json packages/ui/package.json
 COPY packages/x/package.json packages/x/package.json
 
-RUN HUSKY=0 bun install --frozen-lockfile
+# Install only the root tools and the api and web workspaces the builder
+# compiles. The mobile workspace stays out of the server image entirely:
+# no Expo or React Native install in the builder, and the frozen lockfile
+# still validates because the filter only selects workspaces from it.
+RUN HUSKY=0 bun install --frozen-lockfile --filter postdot --filter @postdot/api --filter @postdot/web
 
 COPY . .
 
@@ -58,6 +62,8 @@ RUN mkdir -p /out/bundle /out/migrations /out/public
 RUN cp -R apps/api/dist/. /out/bundle/ && mv /out/bundle/index.js /out/bundle/postdot.js
 RUN cp -R packages/db/migrations/. /out/migrations/
 RUN cp -R apps/web/dist/. /out/public/
+# Mobile third-party notices ship with the mobile app, not the server image.
+RUN rm -f licenses/JavaScript-mobile-dependencies.LICENSE
 
 FROM oven/bun:1.4.5-slim
 
