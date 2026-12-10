@@ -11,11 +11,26 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
 }, testInfo) => {
     test.setTimeout(120_000)
 
-    await createAuthenticatedProject(page, {
+    const { workspaceId } = await createAuthenticatedProject(page, {
         freshAccount: true,
         navigateToOverview: true,
         name: `E2E agent connect ${randomUUID().slice(0, 8)}`,
     })
+
+    // While the Get started checklist guides this first run, its own Connect
+    // agent row is the one entry point: the sidebar pill stands down.
+    await page.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
+    const checklist = page.getByRole('region', {
+        name: 'Get started',
+        exact: true,
+    })
+    await expect(checklist).toBeVisible()
+    await expect(page.getByRole('button', { name: /Connect (your )?agent/ })).toHaveCount(0)
+
+    // Dismissing the checklist brings the pill back as the standing entry
+    // point, from the same shared checklist state, without a reload.
+    await checklist.getByRole('button', { name: 'Hide this checklist', exact: true }).click()
+    await expect(checklist).toHaveCount(0)
 
     const pill = page.getByRole('button', { name: /Connect (your )?agent/ })
     await expect(pill).toBeVisible()

@@ -3,6 +3,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { useQuery } from '@tanstack/react-query'
 import {
     createContext,
     lazy,
@@ -16,6 +17,8 @@ import {
 
 import { AgentMark } from '@/components/agent-marks'
 import { api, formatApiError } from '@/lib/api'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { shouldShowAgentConnectPill } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -132,13 +135,30 @@ const pillAgents = ['claude-code', 'codex', 'grok', 'n8n'] as const
  * focus; it stays in the tab order either way. When the sidebar is too
  * narrow for the full label, a short one stands in instead of wrapping.
  * In the icon-collapsed sidebar a single icon button with a tooltip
- * stands in, so the entry point never disappears.
+ * stands in, so the entry point never disappears. While the first-run
+ * checklist is visible its own Connect agent row carries the same action,
+ * so the pill stands down until the checklist is dismissed or complete;
+ * the checklist query is the shared one, so dismissing it brings the pill
+ * back without a reload.
  */
 export function AgentConnectPill() {
     const { locale } = useLanguage()
     const { dismissPill, dialogOpen, openAgentConnect, pillDismissed } = useAgentConnect()
     const { setOpenMobile } = useSidebar()
-    if (pillDismissed !== false || dialogOpen) return null
+    const { selectedWorkspaceId } = useDashboardGlobal()
+    const checklistQuery = useQuery({
+        queryKey: ['onboarding-checklist', selectedWorkspaceId] as const,
+        queryFn: () => api.getOnboardingChecklist(selectedWorkspaceId),
+    })
+    if (
+        dialogOpen ||
+        !shouldShowAgentConnectPill({
+            pillDismissed,
+            checklist: checklistQuery.data,
+            checklistUnavailable: checklistQuery.isError,
+        })
+    )
+        return null
     const openFromPill = () => {
         // On mobile the pill sits in the drawer; close it so two modal
         // layers never stack.

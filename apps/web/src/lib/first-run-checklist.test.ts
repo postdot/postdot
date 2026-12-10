@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test'
 
 import type { OnboardingChecklist } from './api'
-import { isChecklistVisible, nextChecklistStep } from './first-run-checklist'
+import {
+    isChecklistVisible,
+    nextChecklistStep,
+    shouldShowAgentConnectPill,
+} from './first-run-checklist'
 
 function state(overrides: {
     readonly steps?: Partial<OnboardingChecklist['steps']>
@@ -61,5 +65,46 @@ describe('first-run checklist derivation', () => {
         expect(isChecklistVisible(state({ steps: { project: true } }))).toBe(true)
         expect(isChecklistVisible(state({ dismissed: true, dismissedAt: 42 }))).toBe(false)
         expect(isChecklistVisible(state({ complete: true }))).toBe(false)
+    })
+})
+
+describe('sidebar agent pill visibility', () => {
+    const pill = (overrides: {
+        readonly pillDismissed?: boolean | null
+        readonly checklist?: OnboardingChecklist | undefined
+        readonly checklistUnavailable?: boolean
+    }) =>
+        shouldShowAgentConnectPill({
+            pillDismissed: overrides.pillDismissed === undefined ? false : overrides.pillDismissed,
+            checklist:
+                'checklist' in overrides
+                    ? overrides.checklist
+                    : state({ dismissed: true, dismissedAt: 42 }),
+            checklistUnavailable: overrides.checklistUnavailable ?? false,
+        })
+
+    it('hides while the checklist is visible, whose row carries the same action', () => {
+        expect(pill({ checklist: state({}) })).toBe(false)
+        expect(pill({ checklist: state({ steps: { project: true, channel: true } }) })).toBe(false)
+    })
+
+    it('shows again once the checklist is dismissed or complete', () => {
+        expect(pill({ checklist: state({ dismissed: true, dismissedAt: 42 }) })).toBe(true)
+        expect(pill({ checklist: state({ complete: true }) })).toBe(true)
+    })
+
+    it('stays hidden after an agent connects, whatever the checklist state', () => {
+        expect(pill({ pillDismissed: true, checklist: state({ dismissed: true }) })).toBe(false)
+        expect(pill({ pillDismissed: true, checklist: state({ complete: true }) })).toBe(false)
+        expect(pill({ pillDismissed: true, checklist: state({}) })).toBe(false)
+    })
+
+    it('waits for both answers instead of flashing the duplicate entry point', () => {
+        expect(pill({ pillDismissed: null })).toBe(false)
+        expect(pill({ checklist: undefined })).toBe(false)
+    })
+
+    it('shows when the checklist state cannot be loaded', () => {
+        expect(pill({ checklist: undefined, checklistUnavailable: true })).toBe(true)
     })
 })
