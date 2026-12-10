@@ -3671,6 +3671,7 @@
     "api_keys_action_read_conversations": "Ihre Gespräche mit dem Assistenten lesen",
     "api_keys_action_read_memory": "Ihr Gedächtnis des Assistenten lesen",
     "api_keys_action_read_browser": "Anmeldestatus des Projektbrowsers lesen",
+    "api_keys_action_write_browser": "Projektbrowser-Tabs öffnen, aktivieren und schließen",
     "api_keys_action_manage_browser": "Vom Projektbrowser abmelden",
     "api_keys_action_write_memory": "Ihr Gedächtnis des Assistenten ändern",
     "webhook_event_post_deleted": "Beitrag gelöscht",
