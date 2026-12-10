@@ -90,7 +90,24 @@ describe('groupByDay and buildMonthGrid', () => {
     it('builds a Monday-first grid that covers the month', () => {
         const cells = buildMonthGrid(2026, 11)
         expect(cells).toHaveLength(42)
-        expect(cells[0]?.date.getDay()).toBe(1)
+        expect(cells[0]?.key).toBe('2026-11-30')
         expect(cells.filter(cell => cell.inMonth)).toHaveLength(31)
+    })
+    it('groups by project-zone day across the UTC midnight line', () => {
+        const earlyUtc = Date.UTC(2026, 0, 1, 4, 30)
+        const groups = groupByDay(
+            [publication({ id: 'early', scheduledAt: earlyUtc })],
+            'America/New_York'
+        )
+        expect([...groups.keys()]).toEqual(['2025-12-31'])
+        expect(dayKey(earlyUtc, 'America/New_York')).toBe('2025-12-31')
+        expect(dayKey(earlyUtc, 'UTC')).toBe('2026-01-01')
+    })
+    it('builds the month grid in the project zone', () => {
+        const cells = buildMonthGrid(2026, 0, 'America/New_York')
+        expect(cells).toHaveLength(42)
+        expect(cells[0]).toMatchObject({ key: '2025-12-29', day: 29, inMonth: false })
+        expect(cells.filter(cell => cell.inMonth)).toHaveLength(31)
+        expect(cells.find(cell => cell.key === '2026-01-01')?.day).toBe(1)
     })
 })

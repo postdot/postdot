@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import {
     AppButton,
+    CadenceConfirm,
     Card,
     EmptyState,
     ErrorBanner,
@@ -13,8 +14,21 @@ import {
     TextField,
     TitleRow,
 } from '../components/ui'
-import { approveRequest, listApprovalRequests, listPublications, rejectRequest } from '../lib/api'
-import { formatDateTime } from '../lib/dates'
+import {
+    approveRequest,
+    isCadenceConflict,
+    listApprovalRequests,
+    listPublications,
+    MobileApiError,
+    rejectRequest,
+    type CadenceConflictError,
+} from '../lib/api'
+import {
+    formatDateTime,
+    parseDateTimeInput,
+    scheduleErrorKey,
+    toDateTimeInputValue,
+} from '../lib/dates'
 import type { QueuePublication } from '../lib/queue'
 import { publicationTitle } from '../lib/queue'
 import { useApp } from '../lib/state'
@@ -98,36 +112,78 @@ function ApprovalCard({
     readonly publication: QueuePublication | undefined
     readonly onDecided: () => void
 }) {
-    const { t, client, projectId, theme, locale } = useApp()
+    const { t, client, projectId, theme, locale, projectTimeZone } = useApp()
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
     const [confirmReject, setConfirmReject] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
+    const [cadence, setCadence] = useState<{
+        readonly conflict: CadenceConflictError
+        readonly input: {
+            readonly scheduledAt?: number
+            readonly publishNow?: boolean
+        }
+    } | null>(null)
+    const [newTime, setNewTime] = useState<string | null>(null)
+    const [scheduleError, setScheduleError] = useState<string | null>(null)
 
     const title = useMemo(
         () => (publication !== undefined ? publicationTitle(publication) : ''),
         [publication]
     )
 
-    async function decide(action: 'approve' | 'publishNow' | 'reject') {
-        if (client === null || projectId === null) return
+    async function performApprove(input: {
+        readonly scheduledAt?: number
+        readonly publishNow?: boolean
+        readonly cadenceConfirmation?: string
+    }): Promise<boolean> {
+        if (client === null || projectId === null) return false
         setBusy(true)
         setFailed(false)
         setMessage(null)
         try {
-            if (action === 'approve') {
-                await approveRequest(client, projectId, request.publicationId, {
-                    scheduledAt: request.proposedScheduledAt,
-                })
-                setMessage(t('approval_done_approved'))
-            } else if (action === 'publishNow') {
-                await approveRequest(client, projectId, request.publicationId, { publishNow: true })
-                setMessage(t('approval_done_approved'))
-            } else {
-                await rejectRequest(client, projectId, request.publicationId, note)
-                setMessage(t('approval_done_rejected'))
+            await approveRequest(client, projectId, request.publicationId, input)
+            setMessage(t('approval_done_approved'))
+            setCadence(null)
+            setNewTime(null)
+            setScheduleError(null)
+            onDecided()
+            return true
+        } catch (caught) {
+            if (isCadenceConflict(caught)) {
+                setCadence({ conflict: caught, input })
+                return false
             }
+            if (caught instanceof MobileApiError && caught.code === 'invalid_time') {
+                const nextHour = Math.ceil((Date.now() + 3_600_000) / 60_000) * 60_000
+                setNewTime(toDateTimeInputValue(nextHour, projectTimeZone))
+                setScheduleError(t('approval_time_invalid'))
+                return false
+            }
+            setFailed(true)
+            return false
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    async function decide(action: 'approve' | 'publishNow' | 'reject') {
+        if (client === null || projectId === null) return
+        if (action === 'approve') {
+            await performApprove({ scheduledAt: request.proposedScheduledAt })
+            return
+        }
+        if (action === 'publishNow') {
+            await performApprove({ publishNow: true })
+            return
+        }
+        setBusy(true)
+        setFailed(false)
+        setMessage(null)
+        try {
+            await rejectRequest(client, projectId, request.publicationId, note)
+            setMessage(t('approval_done_rejected'))
             onDecided()
         } catch {
             setFailed(true)
@@ -135,6 +191,29 @@ function ApprovalCard({
             setBusy(false)
             setConfirmReject(false)
         }
+    }
+
+    async function scheduleWithNewTime() {
+        if (newTime === null) return
+        const parsed = parseDateTimeInput(newTime, projectTimeZone)
+        if (typeof parsed !== 'number') {
+            setScheduleError(t(scheduleErrorKey(parsed)))
+            return
+        }
+        if (parsed <= Date.now()) {
+            setScheduleError(t('schedule_error_past'))
+            return
+        }
+        setScheduleError(null)
+        await performApprove({ scheduledAt: parsed })
+    }
+
+    async function confirmCadence() {
+        if (cadence === null) return
+        await performApprove({
+            ...cadence.input,
+            cadenceConfirmation: cadence.conflict.confirmation,
+        })
     }
 
     return (
@@ -150,7 +229,7 @@ function ApprovalCard({
                 </MutedText>
             ) : null}
             <MutedText>
-                {`${t('approval_proposed_for')} ${formatDateTime(locale, request.proposedScheduledAt)}`}
+                {`${t('approval_proposed_for')} ${formatDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`}
                 {publication !== undefined ? ` · ${publication.channelName}` : ''}
             </MutedText>
             <TextField
@@ -167,6 +246,31 @@ function ApprovalCard({
                 </Text>
             ) : null}
             {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+            {cadence !== null ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy}
+                    onConfirm={() => void confirmCadence()}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
+            {newTime !== null ? (
+                <View style={{ gap: 8 }}>
+                    {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
+                    <TextField
+                        label={t('schedule_date_label')}
+                        value={newTime}
+                        onChangeText={setNewTime}
+                        hint="YYYY-MM-DD HH:mm"
+                        testID="approval-new-time"
+                    />
+                    <AppButton
+                        label={t('approval_schedule_new_time')}
+                        disabled={busy}
+                        onPress={() => void scheduleWithNewTime()}
+                    />
+                </View>
+            ) : null}
             <AppButton
                 label={t('approval_requests_approve')}
                 icon="checkCircle"

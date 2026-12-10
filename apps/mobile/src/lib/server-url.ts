@@ -13,19 +13,48 @@ export function normalizeServerUrl(input: string): string | null {
     }
 }
 
+/**
+ * True for loopback, private-range and `.local` hosts where plain http is a
+ * deliberate local setup. Ranges: 10/8, 172.16/12, 192.168/16, 127/8, `::1`,
+ * fc00::/7. Public lookalikes such as 172.15.x or 192.168.example.com stay
+ * false, so the caller can warn about plain http everywhere else.
+ */
 export function isLocalOrPrivateHost(serverUrl: string): boolean {
     try {
-        const { hostname } = new URL(serverUrl)
-        return (
-            hostname === 'localhost' ||
-            hostname === '127.0.0.1' ||
-            hostname === '10.0.2.2' ||
-            hostname.endsWith('.local') ||
-            hostname.startsWith('192.168.') ||
-            hostname.startsWith('10.') ||
-            hostname.startsWith('172.')
-        )
+        const hostname = new URL(serverUrl).hostname.replace(/^\[|\]$/g, '').toLowerCase()
+        if (hostname === 'localhost' || hostname.endsWith('.localhost')) return true
+        if (hostname.endsWith('.local')) return true
+        if (hostname === '::1') return true
+        if (isUniqueLocalIpv6(hostname)) return true
+        return isPrivateIpv4(hostname)
     } catch {
         return false
     }
+}
+
+function isPrivateIpv4(hostname: string): boolean {
+    const parts = hostname.split('.')
+    if (parts.length !== 4) return false
+    const octets: number[] = []
+    for (const part of parts) {
+        if (!/^\d{1,3}$/.test(part)) return false
+        const value = Number(part)
+        if (value > 255) return false
+        octets.push(value)
+    }
+    const [first, second] = octets as [number, number, number, number]
+    return (
+        first === 10 ||
+        first === 127 ||
+        (first === 172 && second >= 16 && second <= 31) ||
+        (first === 192 && second === 168)
+    )
+}
+
+/** fc00::/7: the first seven bits of the first hextet are `1111110`. */
+function isUniqueLocalIpv6(hostname: string): boolean {
+    if (!hostname.includes(':')) return false
+    const firstHextet = hostname.split(':')[0] ?? ''
+    if (!/^[0-9a-f]{1,4}$/i.test(firstHextet)) return false
+    return (Number.parseInt(firstHextet, 16) & 0xfe00) === 0xfc00
 }

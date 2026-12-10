@@ -1,5 +1,7 @@
 import type { PublicationSummary } from '@postdot/client'
 
+import { dayKeyInTimeZone, deviceTimeZone, isValidTimeZone, parseDateTimeLocal } from './date-time'
+
 export type QueuePublication = Pick<
     PublicationSummary,
     | 'id'
@@ -67,20 +69,19 @@ export function groupQueue(
     return { attention, upcoming, drafts, published }
 }
 
-export function dayKey(timestamp: number): string {
-    const date = new Date(timestamp)
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${date.getFullYear()}-${month}-${day}`
+export function dayKey(timestamp: number, timeZone?: string): string {
+    return dayKeyInTimeZone(timestamp, resolveTimeZone(timeZone))
 }
 
 export function groupByDay(
-    items: readonly QueuePublication[]
+    items: readonly QueuePublication[],
+    timeZone?: string
 ): ReadonlyMap<string, readonly QueuePublication[]> {
+    const zone = resolveTimeZone(timeZone)
     const groups = new Map<string, QueuePublication[]>()
     for (const item of items) {
         if (item.scheduledAt === null) continue
-        const key = dayKey(item.scheduledAt)
+        const key = dayKey(item.scheduledAt, zone)
         const list = groups.get(key) ?? []
         list.push(item)
         groups.set(key, list)
@@ -92,22 +93,44 @@ export function groupByDay(
 }
 
 export interface MonthCell {
-    readonly date: Date
+    /** Midday in the grid zone, so the cell day never shifts across DST edges. */
+    readonly timestamp: number
+    readonly day: number
     readonly inMonth: boolean
     readonly key: string
 }
 
 /** Monday-first month grid, matching the web Calendar contract in DESIGN.md. */
-export function buildMonthGrid(year: number, month: number): readonly MonthCell[] {
-    const first = new Date(year, month, 1)
-    const mondayOffset = (first.getDay() + 6) % 7
-    const start = new Date(year, month, 1 - mondayOffset)
+export function buildMonthGrid(
+    year: number,
+    month: number,
+    timeZone?: string
+): readonly MonthCell[] {
+    const zone = resolveTimeZone(timeZone)
+    const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay()
+    const mondayOffset = (firstWeekday + 6) % 7
     const cells: MonthCell[] = []
     for (let index = 0; index < 42; index += 1) {
-        const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index)
-        cells.push({ date, inMonth: date.getMonth() === month, key: dayKey(date.getTime()) })
+        const civil = new Date(Date.UTC(year, month, 1 - mondayOffset + index))
+        const cellYear = civil.getUTCFullYear()
+        const cellMonth = civil.getUTCMonth()
+        const cellDay = civil.getUTCDate()
+        const pad = (part: number) => String(part).padStart(2, '0')
+        const key = `${cellYear}-${pad(cellMonth + 1)}-${pad(cellDay)}`
+        const parsed = parseDateTimeLocal(`${key}T12:00`, zone)
+        cells.push({
+            timestamp:
+                typeof parsed === 'number' ? parsed : Date.UTC(cellYear, cellMonth, cellDay, 12),
+            day: cellDay,
+            inMonth: cellMonth === month,
+            key,
+        })
     }
     return cells
+}
+
+function resolveTimeZone(timeZone?: string): string {
+    return timeZone !== undefined && isValidTimeZone(timeZone) ? timeZone : deviceTimeZone()
 }
 
 export function publicationTitle(item: QueuePublication): string {

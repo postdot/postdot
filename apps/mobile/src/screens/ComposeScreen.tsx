@@ -6,6 +6,7 @@ import { Image, Pressable, Text, View } from 'react-native'
 import { SolarIcon } from '../components/Icon'
 import {
     AppButton,
+    CadenceConfirm,
     ErrorBanner,
     LoadingRow,
     MutedText,
@@ -14,28 +15,52 @@ import {
     TextField,
     TitleRow,
 } from '../components/ui'
-import { createPost, listChannels, uploadPickedMedia, type PickedMediaFile } from '../lib/api'
-import { parseLocalDateTimeInput, toDateTimeInputValue } from '../lib/dates'
+import {
+    createPost,
+    getChannelProfile,
+    isCadenceConflict,
+    listChannels,
+    MobileApiError,
+    uploadPickedMedia,
+    type CadenceConflictError,
+    type CreateIntent,
+    type PickedMediaFile,
+} from '../lib/api'
+import { parseDateTimeInput, scheduleErrorKey, toDateTimeInputValue } from '../lib/dates'
 import { useApp } from '../lib/state'
+import {
+    countGraphemes,
+    findGraphemeViolation,
+    getBodyTextConstraint,
+    type BodyTextConstraint,
+} from '../lib/text-constraints'
 
 type ScheduleMode = 'now' | 'later'
 
+interface PendingCadence {
+    readonly conflict: CadenceConflictError
+    readonly intent: CreateIntent
+    readonly assetIds: readonly string[]
+}
+
 export function ComposeScreen({ onCreated }: { readonly onCreated: () => void }) {
-    const { t, client, projectId, theme, connection } = useApp()
+    const { t, client, projectId, theme, connection, projectTimeZone } = useApp()
     const [channels, setChannels] = useState<readonly Channel[] | null>(null)
+    const [constraints, setConstraints] = useState<ReadonlyMap<string, BodyTextConstraint | null>>(
+        new Map()
+    )
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
     const [title, setTitle] = useState('')
     const [text, setText] = useState('')
     const [mode, setMode] = useState<ScheduleMode>('now')
-    const [when, setWhen] = useState(() => {
-        const tomorrow = new Date(Date.now() + 24 * 3_600_000)
-        tomorrow.setMinutes(0, 0, 0)
-        return toDateTimeInputValue(tomorrow.getTime())
-    })
+    const [when, setWhen] = useState(() =>
+        toDateTimeInputValue(Date.now() + 24 * 3_600_000, projectTimeZone)
+    )
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [error, setError] = useState<string | null>(null)
-    const [done, setDone] = useState(false)
+    const [done, setDone] = useState<'posted' | 'draft' | null>(null)
     const [busy, setBusy] = useState(false)
+    const [cadence, setCadence] = useState<PendingCadence | null>(null)
 
     const loadChannels = useCallback(async () => {
         if (client === null || projectId === null) return
@@ -44,6 +69,17 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             const active = loaded.filter(channel => channel.state === 'active')
             setChannels(active)
             setSelected(new Set(active.map(channel => channel.id)))
+            const profiles = await Promise.all(
+                active.map(async channel => {
+                    try {
+                        const profile = await getChannelProfile(client, projectId, channel.id)
+                        return [channel.id, getBodyTextConstraint(profile)] as const
+                    } catch {
+                        return [channel.id, null] as const
+                    }
+                })
+            )
+            setConstraints(new Map(profiles))
         } catch {
             setError(t('queue_load_failed'))
         }
@@ -68,6 +104,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 uri: asset.uri,
                 fileName: asset.fileName ?? `photo-${Date.now()}.jpg`,
                 mimeType: asset.mimeType ?? null,
+                ...(asset.fileSize === undefined ? {} : { size: asset.fileSize }),
             },
         ])
     }
@@ -81,10 +118,50 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         })
     }
 
-    async function submit() {
+    function errorMessageFor(caught: unknown): string {
+        if (caught instanceof MobileApiError) {
+            if (caught.code === 'file_too_large') return t('media_file_too_large')
+            if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
+            if (caught.status === 422 && caught.message.length > 0) return caught.message
+        }
+        return t('compose_create_failed')
+    }
+
+    async function attemptCreate(
+        intent: CreateIntent,
+        assetIds: readonly string[],
+        cadenceConfirmation?: string
+    ): Promise<boolean> {
+        if (client === null || projectId === null) return false
+        try {
+            await createPost(client, projectId, {
+                title,
+                text: text.trim(),
+                channelIds: [...selected],
+                intent,
+                cadenceConfirmation,
+                mediaAssetIds: assetIds,
+            })
+            setCadence(null)
+            setDone(intent.kind === 'draft' ? 'draft' : 'posted')
+            setText('')
+            setTitle('')
+            setMedia([])
+            return true
+        } catch (caught) {
+            if (isCadenceConflict(caught)) {
+                setCadence({ conflict: caught, intent, assetIds })
+                return false
+            }
+            setError(errorMessageFor(caught))
+            return false
+        }
+    }
+
+    async function submit(action: 'publish' | 'draft') {
         if (client === null || projectId === null || connection === null) return
         setError(null)
-        setDone(false)
+        setDone(null)
         if (text.trim().length === 0) {
             setError(t('compose_text_required'))
             return
@@ -93,13 +170,33 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             setError(t('compose_select_channel'))
             return
         }
-        let scheduledAt: number | null = null
-        if (mode === 'later') {
-            scheduledAt = parseLocalDateTimeInput(when)
-            if (scheduledAt === null || scheduledAt <= Date.now()) {
-                setError(t('schedule_date_label'))
+        const violation = findGraphemeViolation(
+            text,
+            [...selected].map(channelId => ({
+                channelName: channels?.find(channel => channel.id === channelId)?.name ?? channelId,
+                constraint: constraints.get(channelId) ?? null,
+            }))
+        )
+        if (violation !== null) {
+            setError(t('compose_text_too_long'))
+            return
+        }
+        let intent: CreateIntent
+        if (action === 'draft') {
+            intent = { kind: 'draft' }
+        } else if (mode === 'later') {
+            const parsed = parseDateTimeInput(when, projectTimeZone)
+            if (typeof parsed !== 'number') {
+                setError(t(scheduleErrorKey(parsed)))
                 return
             }
+            if (parsed <= Date.now()) {
+                setError(t('schedule_error_past'))
+                return
+            }
+            intent = { kind: 'later', scheduledAt: parsed }
+        } else {
+            intent = { kind: 'now' }
         }
         setBusy(true)
         try {
@@ -115,24 +212,27 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     )
                 )
             }
-            await createPost(client, projectId, {
-                title,
-                text: text.trim(),
-                channelIds: [...selected],
-                deliveryMode: 'manual',
-                scheduledAt,
-                mediaAssetIds: assetIds,
-            })
-            setDone(true)
-            setText('')
-            setTitle('')
-            setMedia([])
-        } catch {
-            setError(t('queue_load_failed'))
+            await attemptCreate(intent, assetIds)
+        } catch (caught) {
+            setError(errorMessageFor(caught))
         } finally {
             setBusy(false)
         }
     }
+
+    async function confirmCadence() {
+        if (cadence === null) return
+        setBusy(true)
+        await attemptCreate(cadence.intent, cadence.assetIds, cadence.conflict.confirmation)
+        setBusy(false)
+    }
+
+    const graphemeCount = countGraphemes(text)
+    const tightestLimit = [...selected].reduce<number | null>((tightest, channelId) => {
+        const limit = constraints.get(channelId)?.maxGraphemes ?? null
+        if (limit === null) return tightest
+        return tightest === null ? limit : Math.min(tightest, limit)
+    }, null)
 
     return (
         <ScrollScreen>
@@ -147,7 +247,11 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 label={t('compose_text_label')}
                 value={text}
                 onChangeText={setText}
-                hint={t('compose_text_hint')}
+                hint={
+                    tightestLimit === null
+                        ? t('compose_text_hint')
+                        : `${t('compose_text_hint')} ${graphemeCount}/${tightestLimit}`
+                }
                 multiline
                 autoCapitalize="sentences"
                 testID="compose-text"
@@ -282,12 +386,20 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             </View>
 
             {error !== null ? <ErrorBanner message={error} /> : null}
-            {done ? (
+            {cadence !== null ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy}
+                    onConfirm={() => void confirmCadence()}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
+            {done !== null ? (
                 <View style={{ gap: 8 }}>
                     <Text
                         accessibilityLiveRegion="polite"
                         style={{ color: theme.foreground, fontSize: 14 }}>
-                        {t('compose_done')}
+                        {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
                     </Text>
                     <AppButton label={t('nav_queue')} variant="secondary" onPress={onCreated} />
                 </View>
@@ -295,7 +407,13 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             <AppButton
                 label={busy ? t('compose_saving') : t('compose_submit')}
                 disabled={busy}
-                onPress={() => void submit()}
+                onPress={() => void submit('publish')}
+            />
+            <AppButton
+                label={t('compose_save_draft')}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void submit('draft')}
             />
         </ScrollScreen>
     )

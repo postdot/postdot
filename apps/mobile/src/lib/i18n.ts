@@ -32,7 +32,7 @@ const en = {
     password_label: 'Password',
     api_key_label: 'API key',
     api_key_hint:
-        'Create a key in Studio under Settings, then paste it here. It needs project read, publication manage and publication approve access for Approvals.',
+        'Create a key in Studio under Settings, then paste it here. It needs project read, publication manage, publication approve, publication dispatch and media manage access.',
     auth_note:
         'For now the app signs in with your installation session or a personal API key. Sign-in with an identity provider arrives with the server OAuth work.',
     sign_in_button: 'Sign in',
@@ -78,7 +78,7 @@ const en = {
     compose_saving: 'Creating',
     compose_done: 'Post created. It is now in the Queue.',
     compose_hint_delivery:
-        'Posts are created for manual delivery. A scheduled post waits for its time in the Queue.',
+        'Publish now sends at once. Scheduled posts wait for their time in the Queue, and drafts stay unscheduled.',
     compose_title_label: 'Title (optional)',
     compose_select_channel: 'Select at least one channel.',
     compose_text_required: 'Write the post text first.',
@@ -104,7 +104,7 @@ const en = {
     common_loading: 'Loading',
     state_draft: 'Draft',
     state_scheduled: 'Scheduled',
-    state_ready: 'Ready',
+    state_ready: 'Due',
     state_publishing: 'Publishing',
     state_published: 'Published',
     state_failed: 'Failed',
@@ -118,11 +118,36 @@ const en = {
     theme_dark: 'Dark',
     server_insecure_note:
         'This server uses plain HTTP on a local network. Only use it on a network you trust.',
+    server_tls_error:
+        'The server certificate could not be verified. Check the address, and trust the server certificate on this device if the server uses a private authority.',
+    web_memory_note:
+        'Development web preview: sign-in details are kept in memory only for this page and are not stored on this device.',
+    compose_save_draft: 'Save as draft',
+    compose_draft_done: 'Draft saved. It is now in the Queue.',
+    compose_create_failed: 'The post could not be created. Try again.',
+    compose_text_too_long:
+        'The text is too long for one of the selected channels. Shorten it and try again.',
+    schedule_error_invalid: 'Enter a date and time as YYYY-MM-DD HH:mm.',
+    schedule_error_nonexistent:
+        'That time does not exist in the project time zone, because the clocks move forward. Choose another time.',
+    schedule_error_ambiguous:
+        'That time happens twice in the project time zone, because the clocks move back. Choose another time.',
+    schedule_error_past: 'That time is in the past. Choose a future time.',
+    approval_time_invalid: 'That time is no longer available. Choose a new time and approve again.',
+    approval_schedule_new_time: 'Approve at a new time',
+    cadence_title: 'Schedule conflict',
+    cadence_daily_max: 'Daily maximum already reached',
+    cadence_weekly_max: 'Weekly maximum already reached',
+    cadence_confirm: 'Confirm and publish anyway',
+    media_file_too_large: 'This photo is larger than the server allows.',
+    media_file_type_not_allowed: 'This file type is not accepted by the server.',
+    common_load_more: 'Load more',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
 export type MessageKey = keyof Catalog
 
+/* cspell:disable */
 const fr: Catalog = {
     app_title: 'Postdot',
     connect_title: 'Connectez-vous à votre installation',
@@ -144,7 +169,7 @@ const fr: Catalog = {
     password_label: 'Mot de passe',
     api_key_label: 'Clé API',
     api_key_hint:
-        'Créez une clé dans Studio sous Paramètres, puis collez-la ici. Elle doit disposer des accès lecture de projet, gestion et approbation de publication pour les Approbations.',
+        'Créez une clé dans Studio sous Paramètres, puis collez-la ici. Elle doit disposer des accès lecture de projet, gestion des publications, approbation des publications, envoi des publications et gestion des médias.',
     auth_note:
         'Pour le moment, l’application se connecte avec la session de votre installation ou une clé API personnelle. La connexion par fournisseur d’identité arrivera avec le travail OAuth du serveur.',
     sign_in_button: 'Se connecter',
@@ -190,7 +215,7 @@ const fr: Catalog = {
     compose_saving: 'Création',
     compose_done: 'Post créé. Il est maintenant dans la file d’attente.',
     compose_hint_delivery:
-        'Les posts sont créés pour une livraison manuelle. Un post planifié attend son heure dans la file d’attente.',
+        'Publier maintenant envoie immédiatement. Les publications programmées attendent leur heure dans la file, et les brouillons restent sans date.',
     compose_title_label: 'Titre (facultatif)',
     compose_select_channel: 'Sélectionnez au moins un canal.',
     compose_text_required: 'Écrivez d’abord le texte du post.',
@@ -216,7 +241,7 @@ const fr: Catalog = {
     common_loading: 'Chargement',
     state_draft: 'Brouillon',
     state_scheduled: 'Planifiée',
-    state_ready: 'Prête',
+    state_ready: 'À publier',
     state_publishing: 'Publication en cours',
     state_published: 'Publiée',
     state_failed: 'Échec',
@@ -230,6 +255,31 @@ const fr: Catalog = {
     theme_dark: 'Sombre',
     server_insecure_note:
         'Ce serveur utilise HTTP en clair sur un réseau local. Utilisez-le uniquement sur un réseau de confiance.',
+    server_tls_error:
+        'Le certificat du serveur n’a pas pu être vérifié. Vérifiez l’adresse et faites confiance au certificat du serveur sur cet appareil s’il utilise une autorité privée.',
+    web_memory_note:
+        'Aperçu web de développement : les informations de connexion restent en mémoire pour cette page uniquement et ne sont pas stockées sur cet appareil.',
+    compose_save_draft: 'Enregistrer comme brouillon',
+    compose_draft_done: 'Brouillon enregistré. Il se trouve maintenant dans la file.',
+    compose_create_failed: 'La publication n’a pas pu être créée. Réessayez.',
+    compose_text_too_long:
+        'Le texte est trop long pour l’un des canaux sélectionnés. Raccourcissez-le et réessayez.',
+    schedule_error_invalid: 'Saisissez une date et une heure au format AAAA-MM-JJ HH:mm.',
+    schedule_error_nonexistent:
+        'Cette heure n’existe pas dans le fuseau horaire du projet, car les horloges avancent. Choisissez une autre heure.',
+    schedule_error_ambiguous:
+        'Cette heure se produit deux fois dans le fuseau horaire du projet, car les horloges reculent. Choisissez une autre heure.',
+    schedule_error_past: 'Cette heure est dans le passé. Choisissez une heure future.',
+    approval_time_invalid:
+        'Cette heure n’est plus disponible. Choisissez une nouvelle heure et approuvez à nouveau.',
+    approval_schedule_new_time: 'Approuver à une nouvelle heure',
+    cadence_title: 'Conflit de planification',
+    cadence_daily_max: 'Maximum quotidien déjà atteint',
+    cadence_weekly_max: 'Maximum hebdomadaire déjà atteint',
+    cadence_confirm: 'Confirmer et publier quand même',
+    media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
+    media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
+    common_load_more: 'Charger plus',
 }
 
 const de: Catalog = {
@@ -254,7 +304,7 @@ const de: Catalog = {
     password_label: 'Passwort',
     api_key_label: 'API-Schlüssel',
     api_key_hint:
-        'Erstellen Sie einen Schlüssel in Studio unter Einstellungen und fügen Sie ihn hier ein. Für Genehmigungen benötigt er Projekt lesen, Veröffentlichung verwalten und Veröffentlichung genehmigen.',
+        'Erstellen Sie einen Schlüssel in Studio unter Einstellungen und fügen Sie ihn hier ein. Er benötigt die Rechte Projekt lesen, Veröffentlichung verwalten, Veröffentlichung freigeben, Veröffentlichung versenden und Medien verwalten.',
     auth_note:
         'Die App meldet sich derzeit mit Ihrer Installation-Sitzung oder einem persönlichen API-Schlüssel an. Die Anmeldung über einen Identitätsanbieter kommt mit der OAuth-Arbeit des Servers.',
     sign_in_button: 'Anmelden',
@@ -301,7 +351,7 @@ const de: Catalog = {
     compose_saving: 'Wird erstellt',
     compose_done: 'Beitrag erstellt. Er ist jetzt in der Warteschlange.',
     compose_hint_delivery:
-        'Beiträge werden für die manuelle Veröffentlichung erstellt. Ein geplanter Beitrag wartet in der Warteschlange auf seine Zeit.',
+        'Jetzt veröffentlichen sendet sofort. Geplante Beiträge warten in der Warteschlange auf ihre Zeit, und Entwürfe bleiben ohne Termin.',
     compose_title_label: 'Titel (optional)',
     compose_select_channel: 'Wählen Sie mindestens einen Kanal aus.',
     compose_text_required: 'Schreiben Sie zuerst den Beitragstext.',
@@ -328,7 +378,7 @@ const de: Catalog = {
     common_loading: 'Wird geladen',
     state_draft: 'Entwurf',
     state_scheduled: 'Geplant',
-    state_ready: 'Bereit',
+    state_ready: 'Fällig',
     state_publishing: 'Wird veröffentlicht',
     state_published: 'Veröffentlicht',
     state_failed: 'Fehlgeschlagen',
@@ -342,6 +392,32 @@ const de: Catalog = {
     theme_dark: 'Dunkel',
     server_insecure_note:
         'Dieser Server nutzt unverschlüsseltes HTTP in einem lokalen Netzwerk. Verwenden Sie ihn nur in einem vertrauenswürdigen Netzwerk.',
+    server_tls_error:
+        'Das Serverzertifikat konnte nicht überprüft werden. Prüfen Sie die Adresse und vertrauen Sie dem Serverzertifikat auf diesem Gerät, wenn der Server eine private Stelle verwendet.',
+    web_memory_note:
+        'Webvorschau für die Entwicklung: Anmeldedaten bleiben nur für diese Seite im Speicher und werden nicht auf diesem Gerät gespeichert.',
+    compose_save_draft: 'Als Entwurf speichern',
+    compose_draft_done: 'Entwurf gespeichert. Er befindet sich jetzt in der Warteschlange.',
+    compose_create_failed: 'Der Beitrag konnte nicht erstellt werden. Versuchen Sie es erneut.',
+    compose_text_too_long:
+        'Der Text ist für einen der ausgewählten Kanäle zu lang. Kürzen Sie ihn und versuchen Sie es erneut.',
+    schedule_error_invalid: 'Geben Sie ein Datum und eine Uhrzeit als JJJJ-MM-TT HH:mm ein.',
+    schedule_error_nonexistent:
+        'Diese Uhrzeit gibt es in der Zeitzone des Projekts nicht, weil die Uhren vorgestellt werden. Wählen Sie eine andere Uhrzeit.',
+    schedule_error_ambiguous:
+        'Diese Uhrzeit kommt in der Zeitzone des Projekts zweimal vor, weil die Uhren zurückgestellt werden. Wählen Sie eine andere Uhrzeit.',
+    schedule_error_past:
+        'Diese Uhrzeit liegt in der Vergangenheit. Wählen Sie eine zukünftige Uhrzeit.',
+    approval_time_invalid:
+        'Diese Uhrzeit ist nicht mehr verfügbar. Wählen Sie eine neue Uhrzeit und geben Sie erneut frei.',
+    approval_schedule_new_time: 'Zu einer neuen Uhrzeit freigeben',
+    cadence_title: 'Rhythmus-Konflikt',
+    cadence_daily_max: 'Tägliches Maximum bereits erreicht',
+    cadence_weekly_max: 'Wöchentliches Maximum bereits erreicht',
+    cadence_confirm: 'Bestätigen und trotzdem veröffentlichen',
+    media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
+    media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
+    common_load_more: 'Mehr laden',
 }
 
 const es: Catalog = {
@@ -365,7 +441,7 @@ const es: Catalog = {
     password_label: 'Contraseña',
     api_key_label: 'Clave de API',
     api_key_hint:
-        'Crea una clave en Studio en Ajustes y pégala aquí. Necesita acceso de lectura de proyecto, gestión y aprobación de publicaciones para las Aprobaciones.',
+        'Crea una clave en Studio en Configuración y pégala aquí. Necesita acceso de lectura de proyecto, gestión de publicaciones, aprobación de publicaciones, envío de publicaciones y gestión de medios.',
     auth_note:
         'Por ahora la app inicia sesión con la sesión de tu instalación o con una clave de API personal. El inicio de sesión con un proveedor de identidad llegará con el trabajo de OAuth del servidor.',
     sign_in_button: 'Iniciar sesión',
@@ -411,7 +487,7 @@ const es: Catalog = {
     compose_saving: 'Creando',
     compose_done: 'Publicación creada. Ya está en la cola.',
     compose_hint_delivery:
-        'Las publicaciones se crean para entrega manual. Una publicación programada espera su hora en la cola.',
+        'Publicar ahora envía al instante. Las publicaciones programadas esperan su hora en la cola y los borradores quedan sin fecha.',
     compose_title_label: 'Título (opcional)',
     compose_select_channel: 'Selecciona al menos un canal.',
     compose_text_required: 'Escribe primero el texto de la publicación.',
@@ -437,7 +513,7 @@ const es: Catalog = {
     common_loading: 'Cargando',
     state_draft: 'Borrador',
     state_scheduled: 'Programada',
-    state_ready: 'Lista',
+    state_ready: 'Pendiente',
     state_publishing: 'Publicando',
     state_published: 'Publicada',
     state_failed: 'Fallida',
@@ -451,7 +527,34 @@ const es: Catalog = {
     theme_dark: 'Oscura',
     server_insecure_note:
         'Este servidor usa HTTP sin cifrar en una red local. Úsalo solo en una red de confianza.',
+    server_tls_error:
+        'No se pudo verificar el certificado del servidor. Comprueba la dirección y confía en el certificado del servidor en este dispositivo si el servidor usa una autoridad privada.',
+    web_memory_note:
+        'Vista previa web de desarrollo: los datos de inicio de sesión se guardan solo en memoria para esta página y no se almacenan en este dispositivo.',
+    compose_save_draft: 'Guardar como borrador',
+    compose_draft_done: 'Borrador guardado. Ya está en la cola.',
+    compose_create_failed: 'No se pudo crear la publicación. Inténtalo de nuevo.',
+    compose_text_too_long:
+        'El texto es demasiado largo para uno de los canales seleccionados. Acórtalo e inténtalo de nuevo.',
+    schedule_error_invalid: 'Escribe una fecha y una hora como AAAA-MM-DD HH:mm.',
+    schedule_error_nonexistent:
+        'Esa hora no existe en la zona horaria del proyecto porque los relojes se adelantan. Elige otra hora.',
+    schedule_error_ambiguous:
+        'Esa hora ocurre dos veces en la zona horaria del proyecto porque los relojes se retrasan. Elige otra hora.',
+    schedule_error_past: 'Esa hora ya pasó. Elige una hora futura.',
+    approval_time_invalid:
+        'Esa hora ya no está disponible. Elige una hora nueva y aprueba de nuevo.',
+    approval_schedule_new_time: 'Aprobar a una hora nueva',
+    cadence_title: 'Conflicto de programación',
+    cadence_daily_max: 'Máximo diario ya alcanzado',
+    cadence_weekly_max: 'Máximo semanal ya alcanzado',
+    cadence_confirm: 'Confirmar y publicar de todos modos',
+    media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
+    media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
+    common_load_more: 'Cargar más',
 }
+
+/* cspell:enable */
 
 export const catalogs: Record<MobileLocale, Catalog> = { en, fr, de, es }
 

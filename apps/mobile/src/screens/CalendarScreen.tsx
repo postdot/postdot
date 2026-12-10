@@ -11,36 +11,41 @@ import {
     Screen,
     TitleRow,
 } from '../components/ui'
-import { listPublications } from '../lib/api'
+import { listAllPublications } from '../lib/api'
+import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
-import {
-    buildMonthGrid,
-    dayKey,
-    groupByDay,
-    publicationTitle,
-    type QueuePublication,
-} from '../lib/queue'
+import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale } = useApp()
-    const today = useMemo(() => new Date(), [])
+    const { t, client, projectId, theme, locale, projectTimeZone } = useApp()
+    const todayCivil = useMemo(
+        () => getZonedDateTimeParts(Date.now(), projectTimeZone),
+        [projectTimeZone]
+    )
+    const pad = (part: number) => String(part).padStart(2, '0')
+    const todayKey = `${todayCivil.year}-${pad(todayCivil.month)}-${pad(todayCivil.day)}`
     const [monthOffset, setMonthOffset] = useState(0)
-    const [selectedKey, setSelectedKey] = useState<string>(dayKey(today.getTime()))
+    const [pickedKey, setPickedKey] = useState<string | null>(null)
+    const selectedKey = pickedKey ?? todayKey
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
     const [error, setError] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
 
-    const view = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1)
+    const viewCivil = useMemo(() => {
+        const shifted = new Date(Date.UTC(todayCivil.year, todayCivil.month - 1 + monthOffset, 1))
+        return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() }
+    }, [todayCivil, monthOffset])
     const cells = useMemo(
-        () => buildMonthGrid(view.getFullYear(), view.getMonth()),
-        // view is derived from monthOffset and today, both stable within a month
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [monthOffset]
+        () => buildMonthGrid(viewCivil.year, viewCivil.month, projectTimeZone),
+        [viewCivil, projectTimeZone]
     )
     const byDay = useMemo(
-        () => (items === null ? new Map<string, readonly QueuePublication[]>() : groupByDay(items)),
-        [items]
+        () =>
+            items === null
+                ? new Map<string, readonly QueuePublication[]>()
+                : groupByDay(items, projectTimeZone),
+        [items, projectTimeZone]
     )
     const unscheduled = useMemo(
         () =>
@@ -54,20 +59,31 @@ export function CalendarScreen() {
     )
     const selectedItems = byDay.get(selectedKey) ?? []
     const selectedDate = useMemo(() => {
-        const [year, month, day] = selectedKey.split('-').map(Number)
-        return new Date(year!, month! - 1, day!).getTime()
-    }, [selectedKey])
+        const parsed = parseDateTimeLocal(`${selectedKey}T12:00`, projectTimeZone)
+        return typeof parsed === 'number' ? parsed : (cells[0]?.timestamp ?? Date.now())
+    }, [selectedKey, projectTimeZone, cells])
 
     const load = useCallback(async () => {
         if (client === null || projectId === null) return
+        const first = cells[0]?.timestamp ?? Date.now()
+        const last = cells[cells.length - 1]?.timestamp ?? first
         try {
-            const loaded = await listPublications(client, projectId)
-            setItems(loaded)
+            const [ranged, all] = await Promise.all([
+                listAllPublications(client, projectId, {
+                    from: first - 86_400_000,
+                    to: last + 86_400_000,
+                    sort: 'scheduled_asc',
+                }),
+                listAllPublications(client, projectId),
+            ])
+            const merged = new Map<string, QueuePublication>()
+            for (const item of [...ranged, ...all]) merged.set(item.id, item)
+            setItems([...merged.values()])
             setError(false)
         } catch {
             setError(true)
         }
-    }, [client, projectId])
+    }, [client, projectId, cells])
 
     useEffect(() => {
         void load()
@@ -79,8 +95,7 @@ export function CalendarScreen() {
         setRefreshing(false)
     }
 
-    const labels = weekdayLabels(locale)
-    const todayKey = dayKey(today.getTime())
+    const labels = weekdayLabels(locale, projectTimeZone)
 
     return (
         <Screen>
@@ -108,7 +123,7 @@ export function CalendarScreen() {
                             fontSize: 16,
                             fontWeight: '600',
                         }}>
-                        {formatMonth(locale, view.getFullYear(), view.getMonth())}
+                        {formatMonth(locale, viewCivil.year, viewCivil.month)}
                     </Text>
                     <IconButton
                         icon="chevronRight"
@@ -120,7 +135,7 @@ export function CalendarScreen() {
                         accessibilityLabel={t('calendar_today')}
                         onPress={() => {
                             setMonthOffset(0)
-                            setSelectedKey(todayKey)
+                            setPickedKey(null)
                         }}
                         style={{
                             minHeight: 40,
@@ -161,11 +176,11 @@ export function CalendarScreen() {
                             <Pressable
                                 key={cell.key}
                                 accessibilityRole="button"
-                                accessibilityLabel={`${formatDay(locale, cell.date.getTime())}${
+                                accessibilityLabel={`${formatDay(locale, cell.timestamp, projectTimeZone)}${
                                     dayItems.length > 0 ? `, ${dayItems.length}` : ''
                                 }`}
                                 accessibilityState={{ selected }}
-                                onPress={() => setSelectedKey(cell.key)}
+                                onPress={() => setPickedKey(cell.key)}
                                 style={{
                                     width: '14.2857%',
                                     aspectRatio: 0.82,
@@ -182,7 +197,7 @@ export function CalendarScreen() {
                                         fontWeight: isToday ? '700' : '400',
                                         textDecorationLine: isToday ? 'underline' : 'none',
                                     }}>
-                                    {cell.date.getDate()}
+                                    {cell.day}
                                 </Text>
                                 <View style={{ flexDirection: 'row', gap: 2, marginTop: 2 }}>
                                     {dayItems.slice(0, 3).map(item => (
@@ -208,8 +223,10 @@ export function CalendarScreen() {
                 ) : null}
 
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
-                        {formatDay(locale, selectedDate)}
+                    <Text
+                        accessibilityRole="header"
+                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        {formatDay(locale, selectedDate, projectTimeZone)}
                     </Text>
                     {selectedItems.length === 0 ? (
                         <MutedText>{t('calendar_empty_day')}</MutedText>
@@ -220,7 +237,9 @@ export function CalendarScreen() {
 
                 {unscheduled.length > 0 ? (
                     <View style={{ gap: 10 }}>
-                        <Text style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        <Text
+                            accessibilityRole="header"
+                            style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
                             {t('calendar_unscheduled')}
                         </Text>
                         {unscheduled.map(item => (
@@ -242,7 +261,7 @@ export function CalendarScreen() {
 }
 
 function AgendaRow({ item }: { readonly item: QueuePublication }) {
-    const { theme, locale } = useApp()
+    const { theme, locale, projectTimeZone } = useApp()
     return (
         <Card>
             <Text
@@ -252,7 +271,9 @@ function AgendaRow({ item }: { readonly item: QueuePublication }) {
             </Text>
             <MutedText>
                 {item.channelName}
-                {item.scheduledAt !== null ? ` · ${formatDateTime(locale, item.scheduledAt)}` : ''}
+                {item.scheduledAt !== null
+                    ? ` · ${formatDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                    : ''}
             </MutedText>
         </Card>
     )

@@ -24,6 +24,7 @@ import {
 import type { MobileLocale } from '../lib/i18n'
 import { isLocalOrPrivateHost, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
+import { isWebTarget } from '../lib/storage'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
@@ -59,7 +60,11 @@ export function ConnectScreen() {
         setChecking(false)
         if (!result.ok) {
             setServerError(
-                result.reason === 'unreachable' ? t('server_unreachable') : t('not_postdot')
+                result.reason === 'tls'
+                    ? t('server_tls_error')
+                    : result.reason === 'unreachable'
+                      ? t('server_unreachable')
+                      : t('not_postdot')
             )
             return
         }
@@ -105,6 +110,8 @@ export function ConnectScreen() {
             if (error instanceof MobileApiError && error.code === 'cookie_unavailable') {
                 setCookieNote(true)
                 setMethod('apiKey')
+            } else if (error instanceof MobileApiError && error.code === 'tls_error') {
+                setAuthError(t('server_tls_error'))
             } else {
                 setAuthError(t('sign_in_failed'))
             }
@@ -261,6 +268,7 @@ export function ConnectScreen() {
                             />
                         </>
                     )}
+                    {isWebTarget ? <MutedText>{t('web_memory_note')}</MutedText> : null}
                     <MutedText>{t('auth_note')}</MutedText>
                     <AppButton
                         label={t('switch_server')}

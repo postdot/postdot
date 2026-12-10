@@ -3,7 +3,6 @@
     "compilerOptions": {
         "strict": true,
         "skipLibCheck": true,
-        "types": ["bun"],
         "noUncheckedIndexedAccess": false,
         "paths": {
             "@/*": ["./src/*"],
@@ -11,5 +10,5 @@
         }
     },
     "include": ["src/**/*.ts", "src/**/*.tsx", "expo-entry.ts", "scripts/**/*.ts"],
-    "exclude": ["node_modules", ".expo", "dist"]
+    "exclude": ["node_modules", ".expo", "dist", "src/**/*.test.ts", "src/**/*.test.tsx"]
 }

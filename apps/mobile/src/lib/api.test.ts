@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'bun:test'
 
+import type { PostdotClient } from '@postdot/client'
+
 import {
+    assertUploadAllowed,
+    CadenceConflictError,
     checkServer,
+    classifyConnectionError,
     extractSessionCookie,
+    listAllPublications,
+    listPublicationsPage,
     MobileApiError,
     parseApiError,
+    publicationForIntent,
     signInWithEmail,
     unwrap,
+    validateApiKey,
+    type UploadPolicy,
 } from './api'
 
 function headersWith(cookies: readonly string[], getValue: string | null = null): Headers {
@@ -131,5 +141,164 @@ describe('signInWithEmail', () => {
         await expect(
             signInWithEmail('https://example.com', 'owner@example.com', 'wrong', fetcher)
         ).rejects.toMatchObject({ status: 401 })
+    })
+})
+
+describe('validateApiKey', () => {
+    it('accepts a key the server answers 200', async () => {
+        const fetcher = async () => new Response('{}', { status: 200 })
+        await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe('ok')
+    })
+    it('marks 401 and 403 as rejected so stale secrets clear', async () => {
+        const unauthorized = async () => new Response('{}', { status: 401 })
+        const forbidden = async () => new Response('{}', { status: 403 })
+        await expect(validateApiKey('https://example.com', 'old', unauthorized)).resolves.toBe(
+            'rejected'
+        )
+        await expect(validateApiKey('https://example.com', 'old', forbidden)).resolves.toBe(
+            'rejected'
+        )
+    })
+    it('keeps the connection when the server cannot be reached', async () => {
+        const fetcher = async () => {
+            throw new TypeError('Network request failed')
+        }
+        await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe(
+            'unreachable'
+        )
+    })
+})
+
+describe('publicationForIntent', () => {
+    it('publishes now as automatic with an immediate schedule', () => {
+        expect(publicationForIntent({ kind: 'now' }, 1_700_000_000_000)).toEqual({
+            deliveryMode: 'automatic',
+            scheduledAt: 1_700_000_000_000,
+        })
+    })
+    it('keeps scheduled creation manual at the chosen time', () => {
+        expect(publicationForIntent({ kind: 'later', scheduledAt: 42 })).toEqual({
+            deliveryMode: 'manual',
+            scheduledAt: 42,
+        })
+    })
+    it('saves drafts with no schedule', () => {
+        expect(publicationForIntent({ kind: 'draft' })).toEqual({
+            deliveryMode: 'manual',
+            scheduledAt: null,
+        })
+    })
+})
+
+describe('cadence conflicts', () => {
+    it('parses confirmation and warnings into a typed error', () => {
+        const error = parseApiError(409, {
+            value: {
+                error: {
+                    code: 'cadence_conflict',
+                    message: 'Daily maximum reached',
+                    confirmation: 'confirm-token',
+                    warnings: [
+                        {
+                            channelId: 'c1',
+                            rule: 'daily_max',
+                            period: '2026-12-10',
+                            maximum: 2,
+                            count: 2,
+                        },
+                    ],
+                },
+            },
+        })
+        expect(error).toBeInstanceOf(CadenceConflictError)
+        if (!(error instanceof CadenceConflictError)) return
+        expect(error.confirmation).toBe('confirm-token')
+        expect(error.warnings).toHaveLength(1)
+        expect(error.warnings[0]).toMatchObject({ rule: 'daily_max', maximum: 2 })
+    })
+})
+
+describe('connection error classification', () => {
+    it('separates TLS failures from plain network failures', () => {
+        expect(classifyConnectionError(new TypeError('SSL handshake failed'))).toBe('tls')
+        expect(classifyConnectionError(new TypeError('Certificate expired'))).toBe('tls')
+        expect(classifyConnectionError(new TypeError('Network request failed'))).toBe('network')
+    })
+    it('reports a TLS reason from the server check', async () => {
+        const fetcher = async () => {
+            throw new TypeError('ssl handshake failure')
+        }
+        await expect(checkServer('https://example.com', fetcher)).resolves.toEqual({
+            ok: false,
+            reason: 'tls',
+        })
+    })
+})
+
+describe('upload policy enforcement', () => {
+    const policy: UploadPolicy = { allowedContentTypes: ['image/*'], maxFileSize: 1024 }
+    it('accepts an allowed type within the size limit', () => {
+        expect(() =>
+            assertUploadAllowed({ fileName: 'a.jpg', mimeType: 'image/jpeg', size: 1024 }, policy)
+        ).not.toThrow()
+    })
+    it('rejects oversized files', () => {
+        expect(() =>
+            assertUploadAllowed({ fileName: 'a.jpg', mimeType: 'image/jpeg', size: 2048 }, policy)
+        ).toThrow(MobileApiError)
+        try {
+            assertUploadAllowed({ fileName: 'a.jpg', mimeType: 'image/jpeg', size: 2048 }, policy)
+        } catch (error) {
+            expect(error).toMatchObject({ code: 'file_too_large' })
+        }
+    })
+    it('rejects types outside the policy, including unknown types', () => {
+        expect(() =>
+            assertUploadAllowed({ fileName: 'a.mp4', mimeType: 'video/mp4', size: 10 }, policy)
+        ).toThrow(MobileApiError)
+        expect(() =>
+            assertUploadAllowed({ fileName: 'a.jpg', mimeType: null, size: 10 }, policy)
+        ).toThrow(MobileApiError)
+    })
+})
+
+describe('listAllPublications pagination', () => {
+    it('follows cursors and forwards range and sort query', async () => {
+        const calls: unknown[] = []
+        const publication = { id: 'pub-1' }
+        const client = {
+            api: {
+                projects: () => ({
+                    publications: {
+                        get: async (args: unknown) => {
+                            calls.push(args)
+                            const query = (args as { query?: { cursor?: string } }).query
+                            return {
+                                data:
+                                    query?.cursor === undefined
+                                        ? { publications: [publication], nextCursor: 'cur-1' }
+                                        : { publications: [{ id: 'pub-2' }], nextCursor: null },
+                                error: null,
+                                status: 200,
+                            }
+                        },
+                    },
+                }),
+            },
+        } as unknown as PostdotClient
+        const all = await listAllPublications(client, 'project-1', {
+            limit: 1,
+            sort: 'scheduled_asc',
+            from: 100,
+            to: 200,
+        })
+        expect(all.map(item => item.id)).toEqual(['pub-1', 'pub-2'])
+        expect(calls).toEqual([
+            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200 } },
+            { query: { limit: 1, sort: 'scheduled_asc', from: 100, to: 200, cursor: 'cur-1' } },
+        ])
+        const single = await listPublicationsPage(client, 'project-1', { limit: 1 })
+        expect(single.nextCursor).toBe('cur-1')
+        expect(single.publications.map(item => item.id)).toEqual(['pub-1'])
     })
 })

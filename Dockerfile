@@ -22,6 +22,7 @@ WORKDIR /app
 COPY package.json bun.lock turbo.json tsconfig.json bunfig.toml ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/docs/package.json apps/docs/package.json
+COPY apps/mobile/package.json apps/mobile/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/auth/package.json packages/auth/package.json
 COPY packages/browser-errors/package.json packages/browser-errors/package.json

@@ -142,6 +142,7 @@
       "dependencies": {
         "@postdot/client": "workspace:*",
         "expo": "~54.0.13",
+        "expo-file-system": "~19.0.24",
         "expo-image-picker": "~17.0.7",
         "expo-localization": "~17.0.8",
         "expo-secure-store": "~15.0.7",

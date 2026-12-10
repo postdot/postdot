@@ -55,7 +55,7 @@ export function TitleRow({
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
-                    accessible={false}
+                    accessibilityRole="header"
                     style={{
                         fontFamily,
                         color: theme.foreground,
@@ -411,6 +411,46 @@ export function Card({
             ]}>
             {children}
         </View>
+    )
+}
+
+/** Cadence conflict prompt shared by Compose and Approvals, matching the web confirm step. */
+export function CadenceConfirm({
+    warnings,
+    busy,
+    onConfirm,
+    onCancel,
+}: {
+    readonly warnings: readonly {
+        readonly rule: 'daily_max' | 'weekly_max'
+        readonly maximum: number
+        readonly count: number
+    }[]
+    readonly busy: boolean
+    readonly onConfirm: () => void
+    readonly onCancel: () => void
+}) {
+    const { t, theme } = useApp()
+    return (
+        <Card>
+            <Text
+                accessibilityRole="header"
+                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                {t('cadence_title')}
+            </Text>
+            {warnings.map((warning, index) => (
+                <MutedText key={`${warning.rule}-${warning.maximum}-${index}`}>
+                    {`${warning.rule === 'daily_max' ? t('cadence_daily_max') : t('cadence_weekly_max')} (${warning.count}/${warning.maximum})`}
+                </MutedText>
+            ))}
+            <AppButton label={t('cadence_confirm')} disabled={busy} onPress={onConfirm} />
+            <AppButton
+                label={t('common_cancel')}
+                variant="quiet"
+                disabled={busy}
+                onPress={onCancel}
+            />
+        </Card>
     )
 }
 

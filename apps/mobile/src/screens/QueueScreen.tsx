@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import {
+    AppButton,
     Card,
     EmptyState,
     ErrorBanner,
@@ -11,7 +12,7 @@ import {
     StateChip,
     TitleRow,
 } from '../components/ui'
-import { listPublications } from '../lib/api'
+import { listPublicationsPage } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
@@ -45,7 +46,7 @@ function stateColor(state: string, theme: ReturnType<typeof useApp>['theme']): s
 }
 
 function PublicationRow({ item }: { readonly item: QueuePublication }) {
-    const { t, theme, locale } = useApp()
+    const { t, theme, locale, projectTimeZone } = useApp()
     const stateKey = stateKeys[item.state] ?? 'state_draft'
     const when = item.scheduledAt ?? item.publishedAt
     return (
@@ -55,7 +56,9 @@ function PublicationRow({ item }: { readonly item: QueuePublication }) {
                 {item.draftReviewState === 'review_required' ? (
                     <StateChip label={t('review_required')} color={theme.attention} />
                 ) : null}
-                {when !== null ? <MutedText>{formatDateTime(locale, when)}</MutedText> : null}
+                {when !== null ? (
+                    <MutedText>{formatDateTime(locale, when, projectTimeZone)}</MutedText>
+                ) : null}
             </View>
             <Text
                 style={{ color: theme.foreground, fontSize: 16, fontWeight: '600' }}
@@ -82,14 +85,17 @@ function PublicationRow({ item }: { readonly item: QueuePublication }) {
 export function QueueScreen() {
     const { t, client, projectId, theme } = useApp()
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
+    const [nextCursor, setNextCursor] = useState<string | null>(null)
     const [error, setError] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
+    const [loadingMore, setLoadingMore] = useState(false)
 
     const load = useCallback(async () => {
         if (client === null || projectId === null) return false
         try {
-            const loaded = await listPublications(client, projectId)
-            setItems(loaded)
+            const page = await listPublicationsPage(client, projectId)
+            setItems(page.publications)
+            setNextCursor(page.nextCursor)
             setError(false)
             return true
         } catch {
@@ -97,6 +103,21 @@ export function QueueScreen() {
             return false
         }
     }, [client, projectId])
+
+    const loadMore = useCallback(async () => {
+        if (client === null || projectId === null || nextCursor === null || items === null) return
+        setLoadingMore(true)
+        try {
+            const page = await listPublicationsPage(client, projectId, { cursor: nextCursor })
+            const seen = new Set(items.map(item => item.id))
+            setItems([...items, ...page.publications.filter(item => !seen.has(item.id))])
+            setNextCursor(page.nextCursor)
+        } catch {
+            setError(true)
+        } finally {
+            setLoadingMore(false)
+        }
+    }, [client, projectId, nextCursor, items])
 
     useEffect(() => {
         void load()
@@ -153,6 +174,14 @@ export function QueueScreen() {
                         {groups.published.length > 0 ? (
                             <Section title={t('queue_published')} items={groups.published} />
                         ) : null}
+                        {nextCursor !== null ? (
+                            <AppButton
+                                label={loadingMore ? t('common_loading') : t('common_load_more')}
+                                variant="secondary"
+                                disabled={loadingMore}
+                                onPress={() => void loadMore()}
+                            />
+                        ) : null}
                     </>
                 ) : null}
             </ScrollView>
@@ -170,7 +199,9 @@ function Section({
     const { theme } = useApp()
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+            <Text
+                accessibilityRole="header"
+                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
                 {title}
             </Text>
             {items.map(item => (

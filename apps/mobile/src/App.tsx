@@ -1,4 +1,3 @@
-import type { Project } from '@postdot/client'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -6,7 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon, type IconName } from './components/Icon'
 import { AppButton, MutedText, Segmented } from './components/ui'
-import { listApprovalRequests, listProjects } from './lib/api'
+import { listApprovalRequests } from './lib/api'
 import type { MobileLocale } from './lib/i18n'
 import { AppProvider, useApp, type ThemePreference } from './lib/state'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
@@ -35,6 +34,7 @@ function Shell() {
         dark,
         connection,
         projectId,
+        projects,
         client,
         disconnect,
         setProjectId,
@@ -45,17 +45,7 @@ function Shell() {
     } = useApp()
     const [tab, setTab] = useState<Tab>('queue')
     const [settingsOpen, setSettingsOpen] = useState(false)
-    const [projects, setProjects] = useState<readonly Project[]>([])
     const [approvalCount, setApprovalCount] = useState(0)
-
-    const loadProjects = useCallback(async () => {
-        if (client === null) return
-        try {
-            setProjects(await listProjects(client))
-        } catch {
-            // The header falls back to the stored project id.
-        }
-    }, [client])
 
     const loadApprovalCount = useCallback(async () => {
         if (client === null || projectId === null) return
@@ -67,9 +57,8 @@ function Shell() {
     }, [client, projectId])
 
     useEffect(() => {
-        void loadProjects()
         void loadApprovalCount()
-    }, [loadProjects, loadApprovalCount, tab])
+    }, [loadApprovalCount, tab])
 
     const currentProject = projects.find(project => project.id === projectId)
     const serverHost = connection === null ? '' : connection.serverUrl.replace(/^https?:\/\//, '')
@@ -141,7 +130,11 @@ function Shell() {
                         <Pressable
                             key={item.id}
                             accessibilityRole="tab"
-                            accessibilityLabel={t(item.labelKey)}
+                            accessibilityLabel={
+                                item.id === 'approvals' && approvalCount > 0
+                                    ? `${t(item.labelKey)}: ${approvalCount}`
+                                    : t(item.labelKey)
+                            }
                             accessibilityState={{ selected: active }}
                             onPress={() => setTab(item.id)}
                             style={{

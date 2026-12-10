@@ -14,13 +14,14 @@
         "lint:fix": "oxlint --fix .",
         "format": "oxfmt --check .",
         "format:fix": "oxfmt --write .",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
         "test": "bun test src",
         "clean": "rimraf node_modules .expo dist"
     },
     "dependencies": {
         "@postdot/client": "workspace:*",
         "expo": "~54.0.13",
+        "expo-file-system": "~19.0.24",
         "expo-image-picker": "~17.0.7",
         "expo-localization": "~17.0.8",
         "expo-secure-store": "~15.0.7",

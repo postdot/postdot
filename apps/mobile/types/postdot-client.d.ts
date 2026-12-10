@@ -16,6 +16,7 @@
 export interface Project {
     readonly id: string
     readonly name: string
+    readonly timeZone: string
 }
 
 export interface Channel {
@@ -69,23 +70,33 @@ export interface PostdotClientOptions {
     readonly redirect?: RequestRedirect
 }
 
-interface ApproveRequestBody {
+export interface ApproveRequestBody {
     readonly scheduledAt?: number
     readonly publishNow?: boolean
     readonly cadenceConfirmation?: string
 }
 
-interface RejectRequestBody {
+export interface RejectRequestBody {
     readonly rejectionReason?: string
 }
 
-interface CreatePostBody {
+export type PublicationSort =
+    | 'queue'
+    | 'updated_desc'
+    | 'updated_asc'
+    | 'created_desc'
+    | 'created_asc'
+    | 'scheduled_desc'
+    | 'scheduled_asc'
+
+export interface CreatePostBody {
+    readonly cadenceConfirmation?: string
     readonly title?: string
     readonly sourceContent: {
         readonly body: { readonly text: string; readonly format: 'plain_text' }
-        readonly media: readonly { readonly assetId: string }[]
+        readonly media: { readonly assetId: string }[]
     }
-    readonly publications: readonly {
+    readonly publications: {
         readonly channelId: string
         readonly deliveryMode: 'manual' | 'automatic'
         readonly scheduledAt: number | null
@@ -94,8 +105,19 @@ interface CreatePostBody {
 
 interface ProjectPublicationsRoute {
     get(args?: {
-        readonly query?: { readonly limit?: number; readonly sort?: string }
-    }): Promise<TreatyResult<{ readonly publications: readonly PublicationSummary[] }>>
+        readonly query?: {
+            readonly limit?: number
+            readonly sort?: PublicationSort
+            readonly cursor?: string
+            readonly from?: number
+            readonly to?: number
+        }
+    }): Promise<
+        TreatyResult<{
+            readonly publications: readonly PublicationSummary[]
+            readonly nextCursor: string | null
+        }>
+    >
     (args: { readonly publicationId: string }): {
         readonly 'approval-request': {
             readonly approve: {
@@ -114,16 +136,30 @@ interface ProjectPublicationsRoute {
 interface ProjectRoute {
     readonly channels: {
         get(): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
+        (args: { readonly channelId: string }): {
+            readonly profile: {
+                get(): Promise<TreatyResult<{ readonly active: { readonly profile: unknown } }>>
+            }
+        }
     }
     readonly publications: ProjectPublicationsRoute
     readonly posts: {
         post(body: CreatePostBody): Promise<TreatyResult<unknown>>
     }
     readonly media: {
+        readonly 'upload-policy': {
+            get(): Promise<
+                TreatyResult<{
+                    readonly allowedContentTypes: readonly string[]
+                    readonly maxFileSize: number | null
+                }>
+            >
+        }
         readonly uploads: {
             post(body: {
                 readonly originalFilename: string
                 readonly contentType?: string
+                readonly expectedSize?: number
             }): Promise<TreatyResult<{ readonly upload: { readonly intentId: string } }>>
             (args: { readonly intentId: string }): {
                 readonly finalize: {

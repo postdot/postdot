@@ -44,19 +44,31 @@ app to your installation:
 - **Email and password**: the app signs in to the server session and keeps the
   session cookie in the device secure store (SecureStore on iOS and Android).
 - **Personal API key**: create a key in Studio under Settings and paste it in
-  the app. The key needs project read, publication manage and publication
-  approve access for the Approvals screen to work.
+  the app. The key needs all five capabilities the app uses: project read,
+  publication manage, publication approve, publication dispatch and media
+  manage. The app validates a stored key at startup and clears it when the
+  server rejects it.
 
 Some native runtimes do not expose the sign-in cookie to the app. When that
 happens the app says so and offers the API key path instead. Sign-in through
 an identity provider arrives with the server OAuth work, after this prototype.
 
-## Web preview
+## Web preview (development only)
 
 Run `bun run --cwd apps/mobile web` for a browser preview, or export a static
 build with `bunx expo export --platform web` from this directory. The web
-preview uses the same screens; on Expo web the secure store falls back to a
-plain in-memory style store for development only.
+target is for development only: the app never persists credentials on web.
+Sign-in details live in memory for the page session only, and the connect
+screen shows a visible note saying so. Native iOS and Android keep using the
+device secure store (SecureStore).
+
+## Certificates (TLS trust step)
+
+If your server uses https with a private certificate authority, the device
+must trust that authority before the app can connect. Install or trust the
+authority on the device first, then enter the server address. Certificate
+failures get their own message in the app, separate from a server that does
+not answer, so you can tell a trust problem from a network problem.
 
 ## Development
 
@@ -67,6 +79,10 @@ From this directory:
   address handling
 - `bun run lint`: oxlint with warnings denied
 - `bun run format`: oxfmt check
+
+App and test types are split: `tsconfig.json` typechecks the app without Bun
+globals, and `tsconfig.test.json` adds them for the unit tests only. The
+typecheck script runs both programs.
 
 One setup detail: `tsconfig.json` maps `@postdot/client` to
 `types/postdot-client.d.ts`, a mobile-side type contract for the client
@@ -83,3 +99,9 @@ declarations when the mobile app graduates from prototype.
 Phase 1 only. There are no push notifications, no offline queue, no store
 submission, and no OAuth sign-in yet. Screenshots of the real device flow need
 a desktop browser or phone renders, which follow-up work records separately.
+
+Third-party notices for the mobile dependencies are tracked separately from
+the server notices: run `bun run notices --mobile` from the repository root
+to regenerate `THIRD_PARTY_NOTICES.md` in this directory. The default notices
+run covers the shipped server workspaces only, so Expo and React Native never
+enter the server closure.

@@ -24,4 +24,32 @@ describe('normalizeServerUrl', () => {
         expect(isLocalOrPrivateHost('http://10.0.2.2:3000')).toBe(true)
         expect(isLocalOrPrivateHost('https://postdot.example.com')).toBe(false)
     })
+    it('recognizes the real private ranges and loopback forms', () => {
+        const local = [
+            'http://10.255.255.1:3000',
+            'http://172.16.0.1:3000',
+            'http://172.31.255.255:3000',
+            'http://192.168.0.1:3000',
+            'http://127.0.0.2:3000',
+            'http://[::1]:3000',
+            'http://[fd12:3456::1]:3000',
+            'http://[fc00::1]:3000',
+            'http://nas.local:3000',
+            'http://LOCALHOST:3000',
+        ]
+        for (const url of local) expect(isLocalOrPrivateHost(url), url).toBe(true)
+    })
+    it('does not treat public lookalikes as private', () => {
+        const remote = [
+            'http://172.15.0.1:3000',
+            'http://172.32.0.1:3000',
+            'http://192.167.1.1:3000',
+            'http://11.0.0.1:3000',
+            'http://8.8.8.8:3000',
+            'http://192.168.evil.example.com:3000',
+            'http://[2606:4700:4700::1111]:3000',
+            'https://postdot.example.com',
+        ]
+        for (const url of remote) expect(isLocalOrPrivateHost(url), url).toBe(false)
+    })
 })

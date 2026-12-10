@@ -26,14 +26,13 @@
         },
         "plugins": [
             "expo-secure-store",
-            "expo-image-picker",
             [
                 "expo-image-picker",
                 {
-                    "photosPermission": "Postdot uses photos you pick to attach to a post."
+                    "photosPermission": "Postdot uses photos you pick to attach to a post.",
+                    "microphonePermission": false
                 }
             ]
-        ],
-        "androidPreventScreenCapture": false
+        ]
     }
 }

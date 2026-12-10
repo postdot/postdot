@@ -1,4 +1,4 @@
-import type { PostdotClient } from '@postdot/client'
+import type { PostdotClient, Project } from '@postdot/client'
 import * as Localization from 'expo-localization'
 import {
     createContext,
@@ -14,9 +14,12 @@ import { useColorScheme } from 'react-native'
 import {
     createMobileClient,
     fetchSessionUser,
+    listProjects,
     signOut as signOutRequest,
+    validateApiKey,
     type MobileCredentials,
 } from './api'
+import { resolveProjectTimeZone } from './date-time'
 import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
@@ -33,6 +36,8 @@ interface AppState {
     readonly ready: boolean
     readonly connection: Connection | null
     readonly projectId: string | null
+    readonly projects: readonly Project[]
+    readonly projectTimeZone: string
     readonly client: PostdotClient | null
     readonly locale: MobileLocale
     readonly themePreference: ThemePreference
@@ -66,6 +71,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [ready, setReady] = useState(false)
     const [connection, setConnection] = useState<Connection | null>(null)
     const [projectId, setProjectIdState] = useState<string | null>(null)
+    const [projects, setProjects] = useState<readonly Project[]>([])
     const [locale, setLocaleState] = useState<MobileLocale>(() =>
         resolveLocale(Localization.getLocales()[0]?.languageTag)
     )
@@ -88,6 +94,12 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             }
             if (storedProjectId !== null) setProjectIdState(storedProjectId)
             if (storedConnection !== null) {
+                const clearStale = async () => {
+                    await Promise.all([
+                        tokenStorage.removeItem(keys.connection),
+                        tokenStorage.removeItem(keys.projectId),
+                    ])
+                }
                 try {
                     const parsed = JSON.parse(storedConnection) as Connection
                     if (parsed.credentials.kind === 'cookie') {
@@ -95,12 +107,24 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                             parsed.serverUrl,
                             parsed.credentials.cookie
                         )
-                        if (user !== null && !cancelled) setConnection(parsed)
+                        if (user !== null) {
+                            if (!cancelled) setConnection(parsed)
+                        } else if (!cancelled) {
+                            await clearStale()
+                        }
                     } else {
-                        setConnection(parsed)
+                        const validation = await validateApiKey(
+                            parsed.serverUrl,
+                            parsed.credentials.token
+                        )
+                        if (validation === 'rejected') {
+                            if (!cancelled) await clearStale()
+                        } else if (!cancelled) {
+                            setConnection(parsed)
+                        }
                     }
                 } catch {
-                    // A broken stored connection falls back to the connect screen.
+                    if (!cancelled) await clearStale()
                 }
             }
             if (!cancelled) setReady(true)
@@ -119,6 +143,29 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 ? null
                 : createMobileClient(connection.serverUrl, connection.credentials),
         [connection]
+    )
+
+    useEffect(() => {
+        if (client === null) {
+            setProjects([])
+            return
+        }
+        let cancelled = false
+        void (async () => {
+            try {
+                const loaded = await listProjects(client)
+                if (!cancelled) setProjects(loaded)
+            } catch {
+                // The picker falls back to the stored project id.
+            }
+        })()
+        return () => {
+            cancelled = true
+        }
+    }, [client])
+
+    const projectTimeZone = resolveProjectTimeZone(
+        projects.find(project => project.id === projectId)?.timeZone
     )
 
     const setLocale = useCallback((next: MobileLocale) => {
@@ -149,6 +196,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         const current = connection
         setConnection(null)
         setProjectIdState(null)
+        setProjects([])
         await Promise.all([
             tokenStorage.removeItem(keys.connection),
             tokenStorage.removeItem(keys.projectId),
@@ -161,6 +209,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             ready,
             connection,
             projectId,
+            projects,
+            projectTimeZone,
             client,
             locale,
             themePreference,
@@ -181,6 +231,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             disconnect,
             locale,
             projectId,
+            projects,
+            projectTimeZone,
             ready,
             setLocale,
             setThemePreference,
