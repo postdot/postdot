@@ -2,6 +2,7 @@ import type { PostdotAuth } from '@postdot/auth'
 import type { CustomHttpEgressOptions, PrivateDestinationRule } from '@postdot/custom-http'
 import {
     createAgentOnboardingStore,
+    createAssistantConversationStore,
     createAssistantDueStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
@@ -33,6 +34,8 @@ import type {
     SharedAssistantConversationStore,
     SharedAssistantMentionStore,
     SharedAssistantSearchStore,
+    BrowserTabRecord,
+    BrowserTabStore,
     ProjectBrowserSessionsStore,
     SharedAssistantTurnStore,
     TaxonomyStore,
@@ -253,6 +256,13 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly browserSessions?: ProjectBrowserSessionsStore
     /** Deletes queued browser archives in the sidecar; absent without a browser service. */
     readonly browserPurger?: BrowserArchivePurger
+    /** Browser tab records (SPEC-022 PR 3); absent in minimal test apps. */
+    readonly browserTabs?: BrowserTabStore
+    /** Materializes an activated tab on the one live page; absent without a browser service. */
+    readonly browserTabActivated?: (
+        projectId: string,
+        tab: BrowserTabRecord
+    ) => void | Promise<void>
 }
 
 /**
@@ -529,6 +539,9 @@ export function createProjectModule(input: ProjectModuleOptions) {
         labsSettings: options.labsSettings,
         sessions: options.browserSessions,
         purger: options.browserPurger,
+        tabs: options.browserTabs,
+        conversations: createAssistantConversationStore(options.database),
+        onTabActivated: options.browserTabActivated,
     })
     const channelProfileRoutes = registerChannelProfileRoutes(
         projectBrowserRoutes,

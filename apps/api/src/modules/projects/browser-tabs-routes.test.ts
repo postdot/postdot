@@ -1,0 +1,305 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createAuth } from '@postdot/auth'
+import {
+    createAccessStore,
+    createAssistantConversationStore,
+    createBrowserTabStore,
+    createInstallationLabsSettingsStore,
+    createNotificationStore,
+    type BrowserTabRecord,
+} from '@postdot/db'
+import {
+    closeTestDatabase,
+    openTestDatabase,
+    seedWorkspaceMember,
+    type TestDatabase,
+} from '@postdot/db/testing'
+
+import { createApp } from '../../app'
+import { createPublisherRuntime } from '../publishers/runtime'
+
+const baseURL = 'http://localhost:3000'
+const secret = 'postdot-test-secret-with-at-least-32-characters'
+const now = 1_800_000_000_000
+
+type App = ReturnType<typeof createApp>
+
+async function signUp(app: App, email: string) {
+    const response = await app.handle(
+        new Request(`${baseURL}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: baseURL },
+            body: JSON.stringify({
+                email,
+                name: 'Postdot Operator',
+                password: 'correct-horse-battery-staple',
+            }),
+        })
+    )
+    expect(response.status).toBe(200)
+    return response.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
+}
+
+async function call(
+    app: App,
+    path: string,
+    credential: { cookie?: string; token?: string },
+    init: RequestInit = {}
+) {
+    const headers = new Headers(init.headers)
+    if (credential.cookie) headers.set('cookie', credential.cookie)
+    if (credential.token) headers.set('authorization', `Bearer ${credential.token}`)
+    if (init.body !== undefined) headers.set('content-type', 'application/json')
+    return app.handle(new Request(`${baseURL}${path}`, { ...init, headers }))
+}
+
+const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
+
+describe('browser tab routes', () => {
+    test('project and conversation strips follow Labs, roles, capabilities, and project binding', async () => {
+        const testDatabase: TestDatabase = await openTestDatabase()
+        const { database } = testDatabase
+        const publisher = createPublisherRuntime(database, {
+            apiOrigin: baseURL,
+            webOrigin: 'http://localhost:5173',
+            publisherEncryptionKey: new Uint8Array(32).fill(7),
+            publisherEncryptionKeyId: 'test-v1',
+        })
+        const access = createAccessStore(database, { now: () => now })
+        const labs = createInstallationLabsSettingsStore(database, { now: () => now })
+        const tabs = createBrowserTabStore(database, () => now)
+        const materialized: { projectId: string; tab: BrowserTabRecord }[] = []
+        const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+        const app = createApp({
+            auth,
+            access,
+            database,
+            publisher,
+            labsSettings: labs,
+            browserTabs: tabs,
+            browserTabActivated: (projectId, tab) => {
+                materialized.push({ projectId, tab })
+            },
+            manualStore: { now: () => now },
+            notifications: createNotificationStore(database, { now: () => now + 1_000 }),
+        })
+
+        try {
+            const ownerCookie = await signUp(app, 'tabs-owner@postdot.local')
+            const editorCookie = await signUp(app, 'tabs-editor@postdot.local')
+            const viewerCookie = await signUp(app, 'tabs-viewer@postdot.local')
+            const strangerCookie = await signUp(app, 'tabs-stranger@postdot.local')
+            const created = await call(
+                app,
+                '/api/projects',
+                { cookie: ownerCookie },
+                post({ name: 'Blog' })
+            )
+            expect(created.status).toBe(201)
+            const projectId = ((await created.json()) as { project: { id: string } }).project.id
+            const userIdOf = async (email: string) =>
+                (await database.sql
+                    .statement<{ id: string }, [string]>('select id from "user" where email = ?')
+                    .get(email))!.id
+            const ownerId = await userIdOf('tabs-owner@postdot.local')
+            const workspaceId = (await access.getProjectWorkspaceId(projectId))!
+            const editorId = await userIdOf('tabs-editor@postdot.local')
+            const viewerId = await userIdOf('tabs-viewer@postdot.local')
+            await seedWorkspaceMember(database, workspaceId, editorId)
+            await seedWorkspaceMember(database, workspaceId, viewerId)
+            await access.grantProjectUserAccess({ projectId, userId: editorId, role: 'editor' })
+            await access.grantProjectUserAccess({ projectId, userId: viewerId, role: 'viewer' })
+
+            const projectTabs = `/api/projects/${projectId}/browser/tabs`
+
+            // Labs off by default.
+            const off = await call(app, projectTabs, { cookie: ownerCookie })
+            expect(off.status).toBe(403)
+            expect(await off.json()).toMatchObject({
+                error: { code: 'labs_feature_disabled', featureId: 'assistant-browser' },
+            })
+            await labs.write([{ id: 'assistant-browser', enabled: true }])
+
+            // An untouched project strip is empty, and listing creates no page.
+            const empty = await call(app, projectTabs, { cookie: editorCookie })
+            expect(empty.status).toBe(200)
+            expect(await empty.json()).toEqual({ projectId, activeOrdinal: null, tabs: [] })
+            expect(materialized).toEqual([])
+
+            const first = await call(
+                app,
+                projectTabs,
+                { cookie: editorCookie },
+                post({ url: 'https://blog.example/draft', title: 'Draft' })
+            )
+            expect(first.status).toBe(201)
+            const firstBody = (await first.json()) as {
+                tab: BrowserTabRecord
+                activeOrdinal: number
+            }
+            expect(firstBody.tab).toMatchObject({ url: 'https://blog.example/draft' })
+            expect(firstBody.activeOrdinal).toBe(firstBody.tab.ordinal)
+            expect(materialized).toEqual([
+                expect.objectContaining({
+                    projectId,
+                    tab: expect.objectContaining({ url: 'https://blog.example/draft' }),
+                }),
+            ])
+
+            const second = await call(
+                app,
+                projectTabs,
+                { cookie: ownerCookie },
+                post({ url: 'https://mail.example/inbox' })
+            )
+            expect(second.status).toBe(201)
+
+            // Viewers and strangers get the hidden not-found, like the project.
+            expect((await call(app, projectTabs, { cookie: viewerCookie })).status).toBe(404)
+            expect((await call(app, projectTabs, { cookie: strangerCookie })).status).toBe(404)
+
+            const listed = await call(app, projectTabs, { cookie: editorCookie })
+            expect(listed.status).toBe(200)
+            const listedBody = (await listed.json()) as {
+                activeOrdinal: number
+                tabs: BrowserTabRecord[]
+            }
+            expect(listedBody.tabs).toHaveLength(2)
+
+            // Activation moves the active record and materializes that tab only.
+            materialized.length = 0
+            const activated = await call(
+                app,
+                `${projectTabs}/${firstBody.tab.ordinal}/activate`,
+                { cookie: editorCookie },
+                post({})
+            )
+            expect(activated.status).toBe(200)
+            expect(await activated.json()).toMatchObject({
+                activeOrdinal: firstBody.tab.ordinal,
+            })
+            expect(materialized.map(entry => entry.tab.url)).toEqual(['https://blog.example/draft'])
+
+            // Closing the active tab activates the most recent remaining tab.
+            const closed = await call(
+                app,
+                `${projectTabs}/${firstBody.tab.ordinal}`,
+                { cookie: editorCookie },
+                { method: 'DELETE' }
+            )
+            expect(closed.status).toBe(200)
+            const closedBody = (await closed.json()) as { activeOrdinal: number; tabs: unknown[] }
+            expect(closedBody.tabs).toHaveLength(1)
+            expect(closedBody.activeOrdinal).not.toBe(firstBody.tab.ordinal)
+
+            const missing = await call(
+                app,
+                `${projectTabs}/99/activate`,
+                { cookie: editorCookie },
+                post({})
+            )
+            expect(missing.status).toBe(404)
+            expect(await missing.json()).toMatchObject({ error: { code: 'tab_not_found' } })
+
+            const invalid = await call(
+                app,
+                projectTabs,
+                { cookie: editorCookie },
+                post({ url: 'ftp://files.example/x' })
+            )
+            expect(invalid.status).toBe(400)
+            expect(await invalid.json()).toMatchObject({ error: { code: 'invalid_url' } })
+
+            // API keys: browser:read lists, browser:write opens, neither crosses projects.
+            const makeKey = async (actionAccess: string[], name: string) => {
+                const response = await call(
+                    app,
+                    '/api/api-keys',
+                    { cookie: ownerCookie },
+                    post({ name, projectIds: [projectId], actionAccess })
+                )
+                expect(response.status).toBe(201)
+                return ((await response.json()) as { token: string }).token
+            }
+            const readToken = await makeKey(['browser:read'], 'Tab reader')
+            const writeToken = await makeKey(['browser:write'], 'Tab writer')
+            expect((await call(app, projectTabs, { token: readToken })).status).toBe(200)
+            expect(
+                (
+                    await call(
+                        app,
+                        projectTabs,
+                        { token: readToken },
+                        post({ url: 'https://x.example/' })
+                    )
+                ).status
+            ).toBe(403)
+            const keyOpened = await call(
+                app,
+                projectTabs,
+                { token: writeToken },
+                post({ url: 'https://key.example/' })
+            )
+            expect(keyOpened.status).toBe(201)
+
+            // Conversation strips belong to their owner and bind to one project.
+            const conversations = createAssistantConversationStore(database)
+            await conversations.create(ownerId, 'tabs-conversation', 'model-1', now)
+            const secondProject = await call(
+                app,
+                '/api/projects',
+                { cookie: ownerCookie },
+                post({ name: 'Other blog' })
+            )
+            expect(secondProject.status).toBe(201)
+            const otherProjectId = ((await secondProject.json()) as { project: { id: string } })
+                .project.id
+            const conversationTabs = '/api/assistant/conversations/tabs-conversation/browser/tabs'
+
+            const bound = await call(
+                app,
+                conversationTabs,
+                { cookie: ownerCookie },
+                post({ projectId, url: 'https://blog.example/draft' })
+            )
+            expect(bound.status).toBe(201)
+            const boundBody = (await bound.json()) as {
+                conversationId: string
+                projectId: string
+                tab: BrowserTabRecord
+            }
+            expect(boundBody).toMatchObject({ conversationId: 'tabs-conversation', projectId })
+            const boundTab = boundBody.tab
+
+            // Another project member cannot read someone else's conversation strip.
+            expect((await call(app, conversationTabs, { cookie: editorCookie })).status).toBe(404)
+            expect((await call(app, conversationTabs, { token: writeToken })).status).toBe(403)
+
+            const rebound = await call(
+                app,
+                conversationTabs,
+                { cookie: ownerCookie },
+                post({ projectId: otherProjectId, url: 'https://other.example/' })
+            )
+            expect(rebound.status).toBe(409)
+            expect(await rebound.json()).toMatchObject({
+                error: { code: 'browser_tab_project_mismatch' },
+            })
+
+            const conversationList = await call(app, conversationTabs, { cookie: ownerCookie })
+            expect(conversationList.status).toBe(200)
+            expect(await conversationList.json()).toMatchObject({
+                conversationId: 'tabs-conversation',
+                projectId,
+                activeOrdinal: boundTab.ordinal,
+            })
+
+            // Closing the conversation deletes the strip with it.
+            await conversations.remove(ownerId, 'tabs-conversation')
+            expect((await call(app, conversationTabs, { cookie: ownerCookie })).status).toBe(404)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+})

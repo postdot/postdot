@@ -72,7 +72,7 @@ import {
     type UserAvatarStore,
     type WebhookStore,
 } from '@postdot/db'
-import type { ProjectBrowserSessionsStore } from '@postdot/db'
+import type { BrowserTabRecord, BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
@@ -220,6 +220,13 @@ export interface PostdotAppOptions {
     /** Project browser sessions (SPEC-022 PR 2); absent in minimal test apps. */
     readonly browserSessions?: ProjectBrowserSessionsStore
     readonly browserPurger?: BrowserArchivePurger
+    /** Browser tab records (SPEC-022 PR 3); absent in minimal test apps. */
+    readonly browserTabs?: BrowserTabStore
+    /** Materializes an activated tab on the one live page; absent without a browser service. */
+    readonly browserTabActivated?: (
+        projectId: string,
+        tab: BrowserTabRecord
+    ) => void | Promise<void>
     /** The Studio assistant (ADR-104). */
     readonly assistant?: {
         readonly settings: AssistantSettingsService
@@ -350,6 +357,8 @@ export interface PostdotAppOptions {
 function createDomainApp({
     browserSessions,
     browserPurger,
+    browserTabs,
+    browserTabActivated,
     browserReadiness,
     trustedProxies,
     auth,
@@ -746,6 +755,8 @@ function createDomainApp({
                 browserReadiness,
                 ...(browserSessions === undefined ? {} : { browserSessions }),
                 ...(browserPurger === undefined ? {} : { browserPurger }),
+                ...(browserTabs === undefined ? {} : { browserTabs }),
+                ...(browserTabActivated === undefined ? {} : { browserTabActivated }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -836,6 +847,8 @@ export function createApp({
     browserService,
     browserSessions,
     browserPurger,
+    browserTabs,
+    browserTabActivated,
     trustedProxies,
     auth,
     database,
@@ -1076,6 +1089,8 @@ export function createApp({
     const app = createDomainApp({
         ...(browserSessions === undefined ? {} : { browserSessions }),
         ...(browserPurger === undefined ? {} : { browserPurger }),
+        ...(browserTabs === undefined ? {} : { browserTabs }),
+        ...(browserTabActivated === undefined ? {} : { browserTabActivated }),
         trustedProxies,
         auth,
         database,

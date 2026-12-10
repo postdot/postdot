@@ -967,8 +967,23 @@ export function requiredApiKeyCapability(
 
     // Project browser sessions (SPEC-022 PR 2): a key may read state and sign
     // out, never frames or control. The stream socket stays session-only.
+    // Tab records (SPEC-022 PR 3) add read and write on the project strip;
+    // conversation strips stay session-only under the assistant resource.
     if (resource === 'browser') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'browser:read'
+        if (detail.length === 1 && detail[0] === 'tabs') {
+            if (normalizedMethod === 'GET') return 'browser:read'
+            if (normalizedMethod === 'POST') return 'browser:write'
+        }
+        if (detail.length === 2 && detail[0] === 'tabs' && normalizedMethod === 'DELETE')
+            return 'browser:write'
+        if (
+            detail.length === 3 &&
+            detail[0] === 'tabs' &&
+            detail[2] === 'activate' &&
+            normalizedMethod === 'POST'
+        )
+            return 'browser:write'
         if (
             detail.length === 3 &&
             detail[0] === 'sessions' &&
