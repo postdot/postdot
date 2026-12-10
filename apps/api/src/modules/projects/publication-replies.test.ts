@@ -543,8 +543,37 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
 test('keeps older outgoing history reachable through a project-scoped cursor', async () => {
     const f = await fixture()
     try {
-        for (let i = 0; i < 53; i++)
-            expect((await f.request(f.path, f.owner.cookie, f.body())).status).toBe(200)
+        // One real request creates the template row; the other 52 are copies of it with
+        // explicit timestamps in a single transaction. The cursor contract (50 rows,
+        // then the older 3, ordered by created_at then id) does not depend on how rows
+        // were created, and 53 HTTP round trips could outgrow the default test budget
+        // on a loaded PostgreSQL runner (5001ms timeouts in CI).
+        const templateBody = f.body()
+        expect((await f.request(f.path, f.owner.cookie, templateBody)).status).toBe(200)
+        const template = (await f.service.store.get(templateBody.requestId))!
+        await f.database.sql.transaction(async () => {
+            for (let i = 1; i < 53; i++) {
+                const createdAt = template.createdAt + i
+                await f.database.sql
+                    .statement(
+                        `insert into publication_comment_replies (
+                            id, project_id, publication_id, actor_id, root_uri, parent_uri, text,
+                            connection_id, credential_id, account_id, record_key, provider_id,
+                            instance_origin, state, attempts, created_at, updated_at
+                        ) select ?, project_id, publication_id, actor_id, root_uri, parent_uri, text,
+                            connection_id, credential_id, account_id, ?, provider_id, instance_origin,
+                            'pending', 0, ?, ?
+                        from publication_comment_replies where id = ?`
+                    )
+                    .run(
+                        crypto.randomUUID(),
+                        `seeded-${i}`,
+                        createdAt,
+                        createdAt,
+                        templateBody.requestId
+                    )
+            }
+        })
         const first = (await (
             await f.request(f.path, f.owner.cookie)
         ).json()) as PublicationRepliesResponse
