@@ -68,7 +68,7 @@ async function createFixture(doNotTrack = false) {
         context: () => ({
             version: '0.5.0',
             databaseKind: database.sql.dialect === 'postgres' ? 'postgres' : 'sqlite',
-            features: { email: false, oidc: false, assistant: false },
+            features: { email: false, sso: false, assistant: false },
         }),
         doNotTrack,
         now: () => now,
@@ -83,7 +83,7 @@ async function createFixture(doNotTrack = false) {
         taxonomy: createTaxonomyStore(database, { now: () => now }),
         usageTelemetry: { settings, service, doNotTrack },
     })
-    return { app, database }
+    return { app, database, settings }
 }
 
 async function signUp(app: ReturnType<typeof createApp>, email: string) {
@@ -181,6 +181,9 @@ describe('usage telemetry settings routes', () => {
                 lastSentAt: number | null
                 nextPulseAt: number | null
                 noticeDismissedAt: number | null
+                noticeShownAt: number | null
+                lastAttemptAt: number | null
+                lastAttemptStatus: string | null
                 nextPulse: Record<string, unknown>
             }
             expect(body.enabled).toBe(true)
@@ -190,14 +193,21 @@ describe('usage telemetry settings routes', () => {
             expect(body.lastSentAt).toBeNull()
             expect(body.nextPulseAt).toBeNull()
             expect(body.noticeDismissedAt).toBeNull()
+            expect(body.noticeShownAt).toBeNull()
+            expect(body.lastAttemptAt).toBeNull()
+            expect(body.lastAttemptStatus).toBeNull()
             expect(body.nextPulse.schemaVersion).toBe(1)
             expect(body.nextPulse.week).toBe('2026-W50')
+            expect(body.nextPulse.nonce).toBe('<generated-at-send>')
             expect(body.nextPulse.versionFamily).toBe('0.5')
+            expect(body.nextPulse.arch).toBeUndefined()
+            expect(body.nextPulse.labs).toBeUndefined()
             expect(body.nextPulse.features).toEqual({
                 email: false,
-                oidc: false,
+                sso: false,
                 assistant: false,
             })
+            expect(body.nextPulse.counts).toMatchObject({ platformKinds: expect.any(String) })
             const serialized = JSON.stringify(body.nextPulse)
             expect(serialized).not.toContain('@')
             expect(serialized).not.toContain('://')
@@ -324,6 +334,57 @@ describe('usage telemetry settings routes', () => {
         }
     })
 
+    it('records the notice showing once and reports failed attempts', async () => {
+        const { app, database, settings } = await createFixture()
+        try {
+            const { cookie: adminCookie } = await signUp(app, 'admin@postdot.local')
+            const memberCookie = await createMember(app, adminCookie, 'member@postdot.local')
+
+            const memberShown = await app.handle(
+                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', cookie: memberCookie },
+                    body: JSON.stringify({}),
+                })
+            )
+            expect(memberShown.status).toBe(403)
+
+            const shown = await app.handle(
+                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', cookie: adminCookie },
+                    body: JSON.stringify({}),
+                })
+            )
+            expect(shown.status).toBe(200)
+            expect(await shown.json()).toEqual({ noticeShownAt: now })
+
+            const repeated = await app.handle(
+                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', cookie: adminCookie },
+                    body: JSON.stringify({}),
+                })
+            )
+            expect(await repeated.json()).toEqual({ noticeShownAt: now })
+
+            await settings.recordFailure(now, 'invalid_pulse', now + 3_600_000)
+            const read = await app.handle(
+                new Request(`${baseURL}/api/settings/usage-telemetry`, {
+                    headers: { cookie: adminCookie },
+                })
+            )
+            expect(read.status).toBe(200)
+            expect(await read.json()).toMatchObject({
+                noticeShownAt: now,
+                lastAttemptAt: now,
+                lastAttemptStatus: 'invalid_pulse',
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('needs the installation admin capability for API keys', () => {
         expect(requiredApiKeyCapability('GET', '/api/settings/usage-telemetry')).toBe(
             'instance:admin'
@@ -334,6 +395,9 @@ describe('usage telemetry settings routes', () => {
         expect(
             requiredApiKeyCapability('POST', '/api/settings/usage-telemetry/notice-dismiss')
         ).toBe('instance:admin')
+        expect(requiredApiKeyCapability('POST', '/api/settings/usage-telemetry/notice-shown')).toBe(
+            'instance:admin'
+        )
         expect(requiredApiKeyCapability('GET', '/api/settings/updates')).toBe('instance:admin')
     })
 })

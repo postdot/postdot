@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 
 import {
     createPostdotConfig,
@@ -766,4 +766,46 @@ it('seeds the weekly usage pulse from POSTDOT_TELEMETRY and honors DO_NOT_TRACK'
     expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY_ENDPOINT: '' }).usageTelemetry).toEqual(
         { initialEnabled: true, doNotTrack: false, endpointOverride: '' }
     )
+    // Both switches accept any case.
+    expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY: 'FALSE' }).usageTelemetry).toEqual({
+        initialEnabled: false,
+        doNotTrack: false,
+    })
+    expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY: '0' }).usageTelemetry).toEqual({
+        initialEnabled: false,
+        doNotTrack: false,
+    })
+    expect(createPostdotConfig({ ...base, DO_NOT_TRACK: 'TRUE' }).usageTelemetry).toEqual({
+        initialEnabled: true,
+        doNotTrack: true,
+    })
+    expect(createPostdotConfig({ ...base, DO_NOT_TRACK: 'False' }).usageTelemetry).toEqual({
+        initialEnabled: true,
+        doNotTrack: false,
+    })
+})
+
+it('warns on unrecognized telemetry switch values and fails closed for DO_NOT_TRACK', () => {
+    const base = {
+        BETTER_AUTH_SECRET: secret,
+        POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,
+        POSTDOT_PUBLISHER_ENCRYPTION_KEY: publisherEncryptionKey,
+    }
+    const warned: string[] = []
+    const spy = spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
+        warned.push(args.map(String).join(' '))
+    })
+    try {
+        expect(createPostdotConfig({ ...base, POSTDOT_TELEMETRY: 'maybe' }).usageTelemetry).toEqual(
+            { initialEnabled: true, doNotTrack: false }
+        )
+        expect(createPostdotConfig({ ...base, DO_NOT_TRACK: 'yes' }).usageTelemetry).toEqual({
+            initialEnabled: true,
+            doNotTrack: true,
+        })
+    } finally {
+        spy.mockRestore()
+    }
+    expect(warned.some(line => line.includes('POSTDOT_TELEMETRY'))).toBe(true)
+    expect(warned.some(line => line.includes('DO_NOT_TRACK'))).toBe(true)
 })

@@ -397,7 +397,7 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             if (
                 segments.length === 4 &&
-                segments[3] === 'notice-dismiss' &&
+                (segments[3] === 'notice-dismiss' || segments[3] === 'notice-shown') &&
                 normalizedMethod === 'POST'
             )
                 return 'instance:admin'

@@ -660,6 +660,9 @@ async function startServerWithRuntimeLock(
     const usageTelemetrySettings = createInstallationUsageTelemetryStore(database, {
         initialEnabled: config.usageTelemetry.initialEnabled,
     })
+    // The release identity cannot change while the process runs; read it once
+    // instead of on every pulse preview and send.
+    const usagePulseReleaseInfo = readReleaseInfo()
     const usagePulseService = createUsagePulseService({
         settings: usageTelemetrySettings,
         counts: createUsageCountsStore(database),
@@ -669,15 +672,21 @@ async function startServerWithRuntimeLock(
             ? {}
             : { endpointOverride: config.usageTelemetry.endpointOverride }),
         context: () => ({
-            version: readReleaseInfo().version,
+            version: usagePulseReleaseInfo.version,
             databaseKind: config.database.engine,
             features: {
                 email: emailSettings.current() !== undefined,
-                oidc: oidcSettings.current() !== undefined,
+                sso: oidcSettings.current() !== undefined,
                 assistant: assistantSettings.current() !== undefined,
             },
         }),
     })
+    if (usagePulseService.endpointProblem !== null) {
+        console.warn(
+            `[postdot-usage-pulse] The configured weekly usage endpoint ${usagePulseService.endpointProblem}; ` +
+                'nothing will be sent. Set POSTDOT_TELEMETRY_ENDPOINT to an https URL without credentials.'
+        )
+    }
     const usagePulseRuntime = createUsagePulseRuntime(usagePulseService, {
         onError: error => console.error('[postdot-usage-pulse] check failed', error),
     })

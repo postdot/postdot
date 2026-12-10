@@ -122,8 +122,9 @@ const environmentDefinitions = {
     // Initial update notice; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_UPDATE_CHECKS: env.boolean({ defaultValue: true }),
     // Initial weekly usage pulse switch (SPEC-024); Studio, the API, MCP and the CLI replace
-    // it once saved. DO_NOT_TRACK=1 overrides the saved switch at send time.
-    POSTDOT_TELEMETRY: env.boolean({ defaultValue: true }),
+    // it once saved. DO_NOT_TRACK=1 overrides the saved switch at send time. Both values are
+    // parsed case-insensitively in createPostdotConfig, with a warning for unrecognized ones.
+    POSTDOT_TELEMETRY: env.optionalString(),
     DO_NOT_TRACK: env.optionalString(),
     // Optional ingest endpoint override for testing; requires the built-in constant otherwise.
     POSTDOT_TELEMETRY_ENDPOINT: env.optionalString(),
@@ -767,8 +768,8 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
               }),
         updates: { initialCheckForUpdates: environment.POSTDOT_UPDATE_CHECKS },
         usageTelemetry: {
-            initialEnabled: environment.POSTDOT_TELEMETRY,
-            doNotTrack: environment.DO_NOT_TRACK === '1' || environment.DO_NOT_TRACK === 'true',
+            initialEnabled: parseTelemetrySeed(environment.POSTDOT_TELEMETRY),
+            doNotTrack: parseDoNotTrack(environment.DO_NOT_TRACK),
             ...(source.POSTDOT_TELEMETRY_ENDPOINT === undefined
                 ? {}
                 : { endpointOverride: source.POSTDOT_TELEMETRY_ENDPOINT }),
@@ -930,6 +931,38 @@ function validateHttpsUrl(value: string, variableName: string): void {
     if (new URL(value).protocol !== 'https:') {
         throw new Error(`${variableName} must use https`)
     }
+}
+
+/**
+ * Weekly usage pulse seed (SPEC-024): `true`/`1` and `false`/`0` in any case.
+ * Unrecognized values warn and keep the default (on); an empty value is unset.
+ */
+function parseTelemetrySeed(value: string | undefined): boolean {
+    if (value === undefined || value.trim() === '') return true
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'true' || normalized === '1') return true
+    if (normalized === 'false' || normalized === '0') return false
+    console.warn(
+        `[postdot-config] POSTDOT_TELEMETRY="${value}" is not recognized; using true. ` +
+            'Use true or false.'
+    )
+    return true
+}
+
+/**
+ * Hard opt-out (SPEC-024): `1`/`true` in any case. Unrecognized non-empty
+ * values warn and fail closed (treated as set), so a typo cannot enable sends.
+ */
+function parseDoNotTrack(value: string | undefined): boolean {
+    if (value === undefined || value.trim() === '') return false
+    const normalized = value.trim().toLowerCase()
+    if (normalized === '1' || normalized === 'true') return true
+    if (normalized === '0' || normalized === 'false') return false
+    console.warn(
+        `[postdot-config] DO_NOT_TRACK="${value}" is not recognized; treating it as set. ` +
+            'Use 1 to opt out or 0 to allow.'
+    )
+    return true
 }
 
 function parseLabsEnabledList(value: string | undefined): readonly string[] {
