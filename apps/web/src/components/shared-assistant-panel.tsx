@@ -44,6 +44,7 @@ import {
     sharedAssistant,
     sharedAssistantKey,
     sharedConversationRoute,
+    type SharedScope,
 } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
 
@@ -460,14 +461,30 @@ export default function SharedAssistantPanel({
     const titleText = conversation?.title || m.assistant_new_conversation()
     const running = data?.status.running
     const canManage = conversation?.permissions.manage ?? false
-    // The composer pill carries the scope while the composer is present; the header names it
-    // only when no composer is shown (archived, unavailable model, read-only or lost access).
+    // The composer pill carries the scope while the composer is present. When no composer
+    // is shown (archived, unavailable model, read-only or lost access), managers get the
+    // same pill in the header and everyone else gets the quiet scope label there.
     const composerVisible =
         !lost &&
         conversation?.state !== 'archived' &&
         !(conversation && !modelAvailable) &&
         !(conversation && !conversation.permissions.write) &&
         (id === undefined || !!conversation)
+    const applyScope = (nextScope: SharedScope) => {
+        if (!conversation || scope.kind === 'private') {
+            workspace.startConversation(nextScope)
+            return
+        }
+        void change(async () => {
+            unwrap(
+                await route!.patch({
+                    revision: conversation.revision,
+                    ...scopeBody(nextScope),
+                })
+            )
+            workspace.rememberSharedScope(nextScope)
+        })
+    }
 
     return (
         <section aria-label={m.assistant_title()} className="flex h-full min-h-0 min-w-0 flex-col">
@@ -477,9 +494,26 @@ export default function SharedAssistantPanel({
                         {lost ? m.assistant_title() : titleText}
                     </h1>
                     {conversation && !composerVisible ? (
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            <SharedScopeLabel scope={scope} />
-                        </div>
+                        canManage && !lost ? (
+                            <div className="mt-1.5">
+                                <SharedScopePill
+                                    placement="header"
+                                    mode={
+                                        scope.kind === 'private'
+                                            ? 'existing-private'
+                                            : 'existing-shared'
+                                    }
+                                    scope={scope}
+                                    projectId={projectId}
+                                    busy={busy}
+                                    onApply={applyScope}
+                                />
+                            </div>
+                        ) : (
+                            <div className="mt-1 text-xs text-muted-foreground">
+                                <SharedScopeLabel scope={scope} />
+                            </div>
+                        )
                     ) : null}
                 </div>
                 {data ? (
@@ -753,6 +787,7 @@ export default function SharedAssistantPanel({
                     <p className="text-sm text-muted-foreground">{m.shared_viewer()}</p>
                 ) : id === undefined || conversation ? (
                     <form
+                        data-assistant-composer-field="true"
                         className="@container/composer relative rounded-[16px] border border-border/90 bg-surface-raised shadow-[0_1px_4px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] focus-within:border-foreground/20 dark:shadow-[0_2px_12px_rgb(0_0_0/0.24)] dark:focus-within:border-foreground/25"
                         onSubmit={send}>
                         <Textarea
@@ -828,21 +863,7 @@ export default function SharedAssistantPanel({
                                     projectId={projectId}
                                     disabled={!!conversation && !canManage}
                                     busy={busy}
-                                    onApply={nextScope => {
-                                        if (!conversation || scope.kind === 'private') {
-                                            workspace.startConversation(nextScope)
-                                            return
-                                        }
-                                        void change(async () => {
-                                            unwrap(
-                                                await route!.patch({
-                                                    revision: conversation.revision,
-                                                    ...scopeBody(nextScope),
-                                                })
-                                            )
-                                            workspace.rememberSharedScope(nextScope)
-                                        })
-                                    }}
+                                    onApply={applyScope}
                                 />
                                 {conversation && scope.kind !== 'private' ? (
                                     <IconButton

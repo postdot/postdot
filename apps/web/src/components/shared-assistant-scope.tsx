@@ -1,5 +1,6 @@
 import { sharedAssistantMaxProjects } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import {
     Tooltip,
@@ -60,7 +61,10 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                     )
                 ) : scope.kind === 'channel' ? (
                     channel ? (
-                        <bdi>{channel}</bdi>
+                        <bdi>
+                            {channel}
+                            {named[0] ? ` · ${named[0]}` : ''}
+                        </bdi>
                     ) : (
                         label()
                     )
@@ -112,6 +116,7 @@ function scopesEqual(left: SharedScope, right: SharedScope) {
 }
 
 export type SharedScopePillMode = 'draft' | 'existing-private' | 'existing-shared'
+export type SharedScopePillPlacement = 'composer' | 'header'
 
 /**
  * The conversation scope as one more composer dimension, chosen like the model: a quiet pill
@@ -122,6 +127,7 @@ export function SharedScopePill({
     scope,
     projectId,
     mode,
+    placement = 'composer',
     disabled = false,
     busy = false,
     onApply,
@@ -129,6 +135,7 @@ export function SharedScopePill({
     readonly scope: SharedScope
     readonly projectId: string | null
     readonly mode: SharedScopePillMode
+    readonly placement?: SharedScopePillPlacement
     readonly disabled?: boolean
     readonly busy?: boolean
     readonly onApply: (scope: SharedScope) => void
@@ -150,7 +157,10 @@ export function SharedScopePill({
     const [search, setSearch] = useState('')
     const listboxId = useId()
     const optionRefs = useRef(new Map<ScopeKind, HTMLButtonElement>())
+    const projectOptionRefs = useRef(new Map<string, HTMLButtonElement>())
+    const channelOptionRefs = useRef(new Map<string, HTMLButtonElement>())
     const searchRef = useRef<HTMLInputElement>(null)
+    const [composerOffset, setComposerOffset] = useState(8)
 
     const stagedProjectId =
         staged.kind === 'project' || staged.kind === 'channel'
@@ -247,6 +257,25 @@ export function SharedScopePill({
         optionRefs.current.get(next)?.focus()
     }
 
+    function handleListKeyDown(
+        event: KeyboardEvent<HTMLButtonElement>,
+        ids: readonly string[],
+        currentId: string,
+        refs: Map<string, HTMLButtonElement>,
+        select: (id: string) => void
+    ) {
+        const index = ids.indexOf(currentId)
+        let next: string | undefined
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = ids[index + 1]
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = ids[index - 1]
+        else if (event.key === 'Home') next = ids[0]
+        else if (event.key === 'End') next = ids[ids.length - 1]
+        if (next === undefined) return
+        event.preventDefault()
+        select(next)
+        refs.get(next)?.focus()
+    }
+
     function chooseProject(id: string) {
         if (staged.kind === 'project') setStaged({ kind: 'project', projectId: id })
         else if (staged.kind === 'channel')
@@ -280,32 +309,36 @@ export function SharedScopePill({
     if (mode === 'existing-private' && staged.kind !== 'private') {
         infoText = m.shared_private_stays_private()
     } else if (mode === 'existing-shared' && !equal) {
-        infoText = m.shared_audience_intersection()
         const leftBehind = scopeProjects(scope).filter(
             project => !scopeProjects(staged).includes(project)
         )
         if (leftBehind.length > 0)
-            infoText +=
-                ' ' +
-                m.shared_left_behind({
-                    projects: leftBehind
-                        .map(project => projectName(project) ?? m.shared_project_unavailable())
-                        .join(', '),
-                })
+            infoText = m.shared_left_behind({
+                projects: leftBehind
+                    .map(project => projectName(project) ?? m.shared_project_unavailable())
+                    .join(', '),
+            })
     } else if (mode === 'draft' && staged.kind !== 'private') {
         infoText = m.shared_audience_history()
     }
-    const hintLine =
+    const invalidReason =
         staged.kind === 'cross_project' && staged.projectIds.length < 2
             ? m.shared_select_two_projects()
             : staged.kind === 'channel' && staged.channelId === ''
               ? m.shared_pick_channel()
-              : staged.kind === 'cross_project'
-                ? `${visibleLines.cross_project()} ${m.shared_project_cap({
-                      count: staged.projectIds.length,
-                      max: sharedAssistantMaxProjects,
-                  })}`
-                : visibleLines[staged.kind]()
+              : undefined
+    // A changed shared scope only narrows through the stored scope history, so the
+    // primary line states that intersection instead of the staged scope alone.
+    const hintLine =
+        mode === 'existing-shared' && !equal
+            ? m.shared_audience_intersection() + (invalidReason ? ' ' + invalidReason : '')
+            : (invalidReason ??
+              (staged.kind === 'cross_project'
+                  ? `${visibleLines.cross_project()} ${m.shared_project_cap({
+                        count: staged.projectIds.length,
+                        max: sharedAssistantMaxProjects,
+                    })}`
+                  : visibleLines[staged.kind]()))
 
     const applyLabel = equal
         ? m.common_done()
@@ -318,7 +351,7 @@ export function SharedScopePill({
         busy || disabled || !scopeReady(staged) || (mode === 'existing-shared' && equal)
 
     const rowClass =
-        'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
+        'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
 
     return (
         <Popover
@@ -327,6 +360,21 @@ export function SharedScopePill({
                 if (next) {
                     setStaged(scope)
                     setSearch('')
+                    if (placement === 'composer') {
+                        const trigger = document.querySelector<HTMLElement>(
+                            '[data-assistant-scope-trigger="true"]'
+                        )
+                        const field = trigger?.closest<HTMLElement>(
+                            '[data-assistant-composer-field]'
+                        )
+                        if (trigger && field) {
+                            const gap =
+                                trigger.getBoundingClientRect().top -
+                                field.getBoundingClientRect().top +
+                                8
+                            setComposerOffset(Math.min(280, Math.max(8, gap)))
+                        }
+                    }
                 }
                 setOpen(next)
             }}>
@@ -350,9 +398,9 @@ export function SharedScopePill({
                 />
             </PopoverTrigger>
             <PopoverContent
-                side="top"
+                side={placement === 'header' ? 'bottom' : 'top'}
                 align="start"
-                sideOffset={56}
+                sideOffset={placement === 'header' ? 8 : composerOffset}
                 padded={false}
                 aria-label={m.shared_scope_label()}
                 className="flex max-h-[min(30rem,calc(100dvh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[12px]">
@@ -400,23 +448,33 @@ export function SharedScopePill({
                             <input
                                 ref={searchRef}
                                 type="search"
-                                aria-label={m.shared_search_projects()}
-                                placeholder={m.shared_search_projects()}
+                                aria-label={
+                                    staged.kind === 'channel'
+                                        ? m.shared_search_channels()
+                                        : m.shared_search_projects()
+                                }
+                                placeholder={
+                                    staged.kind === 'channel'
+                                        ? m.shared_search_channels()
+                                        : m.shared_search_projects()
+                                }
                                 value={search}
                                 onChange={event => setSearch(event.target.value)}
                                 className="h-6 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-moz-search-clear]:hidden [&::-webkit-search-cancel-button]:hidden"
                             />
                             {search !== '' ? (
-                                <button
+                                <IconButton
                                     type="button"
-                                    aria-label={m.common_clear()}
-                                    className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    label={m.common_clear()}
+                                    className="shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                     onClick={() => {
                                         setSearch('')
                                         searchRef.current?.focus()
                                     }}>
                                     <CloseIcon aria-hidden="true" className="size-3.5" />
-                                </button>
+                                </IconButton>
                             ) : null}
                         </div>
                         <div id={listboxId} className="min-h-0 overflow-y-auto px-1.5 pb-1.5">
@@ -469,16 +527,45 @@ export function SharedScopePill({
                                         role="radiogroup"
                                         aria-label={m.shared_scope_project()}
                                         className="space-y-0.5">
-                                        {visibleProjects.map(project => {
+                                        {visibleProjects.map((project, index) => {
                                             const checked = stagedProjectId === project.id
                                             return (
                                                 <button
                                                     key={project.id}
+                                                    ref={element => {
+                                                        if (element)
+                                                            projectOptionRefs.current.set(
+                                                                project.id,
+                                                                element
+                                                            )
+                                                        else
+                                                            projectOptionRefs.current.delete(
+                                                                project.id
+                                                            )
+                                                    }}
                                                     type="button"
                                                     role="radio"
                                                     aria-checked={checked}
+                                                    tabIndex={
+                                                        checked ||
+                                                        (index === 0 &&
+                                                            !visibleProjects.some(
+                                                                item => item.id === stagedProjectId
+                                                            ))
+                                                            ? 0
+                                                            : -1
+                                                    }
                                                     className={rowClass}
-                                                    onClick={() => chooseProject(project.id)}>
+                                                    onClick={() => chooseProject(project.id)}
+                                                    onKeyDown={event =>
+                                                        handleListKeyDown(
+                                                            event,
+                                                            visibleProjects.map(item => item.id),
+                                                            project.id,
+                                                            projectOptionRefs.current,
+                                                            chooseProject
+                                                        )
+                                                    }>
                                                     <FolderIcon
                                                         aria-hidden="true"
                                                         className="size-4 shrink-0 text-muted-foreground"
@@ -514,14 +601,35 @@ export function SharedScopePill({
                                                     {m.common_loading()}
                                                 </p>
                                             ) : null}
-                                            {visibleChannels.map(channel => {
+                                            {visibleChannels.map((channel, index) => {
                                                 const checked = staged.channelId === channel.id
                                                 return (
                                                     <button
                                                         key={channel.id}
+                                                        ref={element => {
+                                                            if (element)
+                                                                channelOptionRefs.current.set(
+                                                                    channel.id,
+                                                                    element
+                                                                )
+                                                            else
+                                                                channelOptionRefs.current.delete(
+                                                                    channel.id
+                                                                )
+                                                        }}
                                                         type="button"
                                                         role="radio"
                                                         aria-checked={checked}
+                                                        tabIndex={
+                                                            checked ||
+                                                            (index === 0 &&
+                                                                !visibleChannels.some(
+                                                                    item =>
+                                                                        item.id === staged.channelId
+                                                                ))
+                                                                ? 0
+                                                                : -1
+                                                        }
                                                         className={rowClass}
                                                         onClick={() =>
                                                             setStaged({
@@ -529,6 +637,22 @@ export function SharedScopePill({
                                                                 projectId: stagedProjectId,
                                                                 channelId: channel.id,
                                                             })
+                                                        }
+                                                        onKeyDown={event =>
+                                                            handleListKeyDown(
+                                                                event,
+                                                                visibleChannels.map(
+                                                                    item => item.id
+                                                                ),
+                                                                channel.id,
+                                                                channelOptionRefs.current,
+                                                                id =>
+                                                                    setStaged({
+                                                                        kind: 'channel',
+                                                                        projectId: stagedProjectId,
+                                                                        channelId: id,
+                                                                    })
+                                                            )
                                                         }>
                                                         <HashtagIcon
                                                             aria-hidden="true"
@@ -566,10 +690,13 @@ export function SharedScopePill({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <button
+                                        <IconButton
                                             type="button"
-                                            aria-label={m.shared_scope_info()}
-                                            className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            tooltip={false}
+                                            label={m.shared_scope_info()}
+                                            className="shrink-0 rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                         />
                                     }>
                                     <InfoCircleIcon aria-hidden="true" className="size-4" />
