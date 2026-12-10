@@ -57,10 +57,18 @@ export function createProfileControl(options = {}) {
                 paused: false,
                 pauseReason: null,
                 conversationLock: null,
+                epoch: 0,
             }
             states.set(id, state)
         }
         return state
+    }
+
+    // Every control state change bumps the epoch, so an agent command that
+    // carries the epoch of an older read fails instead of acting blind.
+    function bumpEpoch(state) {
+        state.epoch = (state.epoch ?? 0) + 1
+        return state.epoch
     }
 
     function reconcile(id) {
@@ -71,6 +79,7 @@ export function createProfileControl(options = {}) {
             state.lease = null
             state.paused = true
             state.pauseReason = 'lease_expired'
+            bumpEpoch(state)
         }
         if (state.conversationLock && currentTime >= state.conversationLock.expiresAt) {
             state.conversationLock = null
@@ -86,18 +95,19 @@ export function createProfileControl(options = {}) {
         const conversationLock = state?.conversationLock ?? null
         const ownedByCaller = Boolean(
             lease &&
-                caller.clientId &&
-                lease.clientId === caller.clientId &&
-                (caller.leaseToken === undefined || tokensMatch(lease.token, caller.leaseToken))
+            caller.clientId &&
+            lease.clientId === caller.clientId &&
+            (caller.leaseToken === undefined || tokensMatch(lease.token, caller.leaseToken))
         )
         const busyInOtherConversation = Boolean(
             conversationLock &&
-                caller.conversationId &&
-                conversationLock.conversationId !== caller.conversationId
+            caller.conversationId &&
+            conversationLock.conversationId !== caller.conversationId
         )
         return {
             state: lease ? 'taken' : paused ? 'paused' : 'assistant',
             ownedByCaller,
+            epoch: state?.epoch ?? 0,
             leaseTimeoutMs,
             leaseExpiresAt: lease ? lease.expiresAt : null,
             pauseReason,
@@ -168,6 +178,7 @@ export function createProfileControl(options = {}) {
             }
             state.paused = false
             state.pauseReason = null
+            bumpEpoch(state)
             return {
                 leaseToken: token,
                 control: describe(id, { clientId, leaseToken: token }),
@@ -192,6 +203,7 @@ export function createProfileControl(options = {}) {
                 state.lease = null
                 state.paused = false
                 state.pauseReason = null
+                bumpEpoch(state)
                 return {
                     control: describe(id, { clientId }),
                 }
@@ -217,10 +229,23 @@ export function createProfileControl(options = {}) {
                     'LEASE_HELD_BY_OTHER'
                 )
             }
-            state.paused = false
-            state.pauseReason = null
+            if (state.paused) {
+                state.paused = false
+                state.pauseReason = null
+                bumpEpoch(state)
+            }
             return {
                 control: describe(id, { clientId }),
+            }
+        },
+        // A panel resize changes what every actor sees, so it counts as a
+        // state change: the epoch moves and stale agent commands fail.
+        resize(id) {
+            const state = getState(id)
+            reconcile(id)
+            bumpEpoch(state)
+            return {
+                control: describe(id, {}),
             }
         },
         assertStudioAction(id, { clientId, leaseToken } = {}) {
@@ -231,7 +256,7 @@ export function createProfileControl(options = {}) {
             state.lease.lastHeartbeatAt = currentTime
             state.lease.expiresAt = currentTime + leaseTimeoutMs
         },
-        assertAssistantAction(id, { conversationId } = {}) {
+        assertAssistantAction(id, { conversationId, expectedEpoch } = {}) {
             const state = getState(id)
             reconcile(id)
             if (state.lease) {
@@ -257,6 +282,13 @@ export function createProfileControl(options = {}) {
                     409,
                     'The browser is busy in another conversation.',
                     'CONVERSATION_BUSY'
+                )
+            }
+            if (expectedEpoch !== undefined && expectedEpoch !== (state.epoch ?? 0)) {
+                throw new ControlConflictError(
+                    409,
+                    'The browser changed since your last read. Read the page again.',
+                    'STALE_CONTROL'
                 )
             }
             if (conversationId) {
