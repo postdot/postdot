@@ -1365,6 +1365,16 @@ export function createStreamHub(options = {}) {
                     })
                     .catch(() => {})
             }
+            // Force a repaint at the new metrics before capture restarts:
+            // the compositor surface otherwise still holds the old viewport
+            // layout, and the first frames of the restarted screencast can
+            // ship blank regions offset from the layout (live: content
+            // squeezed into a bottom strip right after takeover resizing
+            // the pane, while the person already types into it). The
+            // capture itself is discarded; presenting it is the point.
+            await session.cdp
+                .send('Page.captureScreenshot', { format: 'jpeg', quality: 50 })
+                .catch(() => {})
         }
         session.geometry = geometry
         if (explicitQuality !== null) session.adaptiveQuality = explicitQuality

@@ -2651,6 +2651,48 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
+    test('resize forces a repaint at the new metrics before restarting capture', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+
+            client.send({ type: 'resize', width: 1440, height: 900, dpr: 1 })
+            await waitForCondition(
+                () =>
+                    (lastState(client)?.capture as { width?: number } | undefined)?.width === 1440,
+                'desktop capture state'
+            )
+
+            // After a metrics change the compositor surface still holds the
+            // old viewport layout until repainted; restarting screencast
+            // immediately can ship frames with blank regions offset from
+            // the layout (seen live as content squeezed into a bottom
+            // strip right after takeover resizes the pane). A discarded
+            // capture forces the repaint at the new size first.
+            const sent = fixture.fakeCdp.sent
+            const overrideAt = sent
+                .map((call, index) => ({ call, index }))
+                .filter(({ call }) => call.method === 'Emulation.setDeviceMetricsOverride')
+                .at(-1)?.index
+            const startAt = sent
+                .map((call, index) => ({ call, index }))
+                .filter(({ call }) => call.method === 'Page.startScreencast')
+                .at(-1)?.index
+            expect(overrideAt).toBeDefined()
+            expect(startAt).toBeDefined()
+            const repaintBetween = sent.some(
+                (call, index) =>
+                    index > overrideAt! &&
+                    index < startAt! &&
+                    call.method === 'Page.captureScreenshot'
+            )
+            expect(repaintBetween).toBe(true)
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('forwards pointer, wheel, key and text input only from the lease holder', async () => {
         const fixture = await startStreamFixture({ settleMs: 60_000 })
         try {
