@@ -2100,6 +2100,16 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                                     arg
                                 )
                             },
+                            evaluateAll: async (
+                                fn: (target: unknown, arg: unknown) => unknown,
+                                arg: unknown
+                            ) => {
+                                locatedSelectors.push(selector)
+                                return fn(
+                                    [selector === 'button[type=submit]' ? submitButton : textInput],
+                                    arg
+                                )
+                            },
                         }
                         return { ...locator, first: () => locator }
                     },
@@ -2185,6 +2195,16 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 name === 'href' ? '/wiki/Ada_Lovelace' : name === 'type' ? null : null,
             closest: () => anchor,
         }
+        const submitButton = {
+            nodeType: 1,
+            tagName: 'BUTTON',
+            form: {},
+            innerText: 'Publish',
+            textContent: 'Publish',
+            getAttribute: (name: string) => (name === 'type' ? 'submit' : null),
+            closest: () => submitButton,
+        }
+        let matches: unknown[] = [anchor, anchor]
         const strictError = () => {
             throw new Error('strict mode violation: locator resolved to 2 elements')
         }
@@ -2194,6 +2214,9 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 if (strict) strictError()
                 return fn(anchor, arg)
             },
+            // evaluateAll is not strict: it hands every match to the probe.
+            evaluateAll: async (fn: (target: unknown, arg: unknown) => unknown, arg: unknown) =>
+                fn(matches, arg),
             click: async () => {
                 if (strict) strictError()
             },
@@ -2243,6 +2266,21 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
             })
             expect(probeResponse.status).toBe(200)
             await expect(probeResponse.json()).resolves.toMatchObject({ wouldSubmit: false })
+
+            // Safety: probe and click are separate commands, so a later
+            // submit match must park even when the first match is a link
+            // the click itself would land on.
+            matches = [anchor, submitButton]
+            const ambiguousResponse = await command('probeSubmit', {
+                selector: 'a.result-title',
+            })
+            expect(ambiguousResponse.status).toBe(200)
+            await expect(ambiguousResponse.json()).resolves.toMatchObject({
+                wouldSubmit: true,
+                targetKind: 'submit-button',
+                targetLabel: 'Publish',
+                ambiguous: true,
+            })
 
             expect((await command('click', { selector: 'a.result-title' })).status).toBe(200)
             expect((await command('submit', { selector: 'a.result-title' })).status).toBe(200)

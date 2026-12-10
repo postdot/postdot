@@ -1924,7 +1924,16 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                             { conversationId: id, actorUserId: userId }
                         )
                         if (result.wouldSubmit !== true) return { action: 'pass' }
-                        return { action: 'park', ...readProbeTarget(result) }
+                        return {
+                            action: 'park',
+                            ...readProbeTarget(result),
+                            ...(result.ambiguous === true
+                                ? {
+                                      summary:
+                                          'Submit in browser (selector also matches a submit control)',
+                                  }
+                                : {}),
+                        }
                     } catch {
                         return {
                             action: 'park',
