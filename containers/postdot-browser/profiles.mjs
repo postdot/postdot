@@ -293,9 +293,27 @@ export async function restoreProfileArchive({
 
 export async function createPageTracker(context) {
     const pages = []
+    // Pages opened by the site itself (window.open, target=_blank, OAuth
+    // popups). They stay usable exactly as before, but each one is also
+    // reported once so the API can give it a tab record instead of leaving
+    // an orphan page behind (SPEC-022 PR 3). The URL is captured at open
+    // time and refreshed at drain time, because a popup often starts blank
+    // and navigates after the page event fires.
+    const openedTabs = []
     let current
 
-    function attach(page) {
+    function pageUrl(page) {
+        try {
+            return typeof page.url === 'function' ? page.url() : ''
+        } catch {
+            return ''
+        }
+    }
+
+    function attach(page, opened = false) {
+        if (opened) {
+            openedTabs.push({ page, url: pageUrl(page) })
+        }
         if (!pages.includes(page)) {
             pages.push(page)
             page.on?.('download', download => {
@@ -330,12 +348,31 @@ export async function createPageTracker(context) {
     }
 
     context.on('page', newPage => {
-        attach(newPage)
+        attach(newPage, true)
     })
 
     return {
         get current() {
             return current
+        },
+        async drainOpenedTabs() {
+            const pending = openedTabs.splice(0, openedTabs.length)
+            const drained = []
+            for (const entry of pending) {
+                const closed = typeof entry.page.isClosed === 'function' && entry.page.isClosed()
+                const url = closed ? entry.url : pageUrl(entry.page) || entry.url
+                if (!url || url === 'about:blank') continue
+                let title = ''
+                if (!closed && typeof entry.page.title === 'function') {
+                    try {
+                        title = (await entry.page.title()) ?? ''
+                    } catch {
+                        title = ''
+                    }
+                }
+                drained.push({ url: url.slice(0, 2048), title: String(title).slice(0, 500) })
+            }
+            return drained
         },
         async getPage() {
             if (current && !current.isClosed()) return current
@@ -464,6 +501,7 @@ export async function openProfile(
                 return tracker.current
             },
             getPage: () => tracker.getPage(),
+            drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,
             takenUntil: 0,
             lastUsed: Date.now(),

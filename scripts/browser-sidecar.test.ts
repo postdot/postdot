@@ -366,6 +366,50 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect((await tracker.getPage()).url()).toBe('about:blank')
     })
 
+    test('reports site-opened pages once as tabs, with the URL and title they reached', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+
+        const tracker = await createPageTracker(context)
+        // The page the browser started with is the opener, never a reported tab.
+        expect(await tracker.drainOpenedTabs()).toEqual([])
+
+        let popupUrl = 'about:blank'
+        const popup = Object.assign(createFakePage('about:blank'), {
+            url: () => popupUrl,
+            title: async () => 'Sign in',
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        // The popup still becomes the current page, as before.
+        expect((await tracker.getPage()).url()).toBe('about:blank')
+        popupUrl = 'https://oauth.example/authorize'
+
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://oauth.example/authorize', title: 'Sign in' },
+        ])
+        expect(await tracker.drainOpenedTabs()).toEqual([])
+
+        // A popup that closes before the next command still reports the
+        // address it was opened with.
+        const shortLived = createFakePage('https://docs.example/help')
+        createdPages.push(shortLived)
+        contextEmitter.emit('page', shortLived)
+        shortLived.simulateClose()
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://docs.example/help', title: '' },
+        ])
+    })
+
     test('evicts crashed profiles immediately and recovers on next command', async () => {
         let nowMs = 1_000
         let openCount = 0
