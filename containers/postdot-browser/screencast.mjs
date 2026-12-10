@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto'
 
 import { ControlConflictError } from './control.mjs'
+import { logError, logInfo, sessionRef } from './log.mjs'
 
 export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
@@ -625,6 +626,7 @@ export function createStreamHub(options = {}) {
     function teardownSession(session) {
         if (session.closed) return
         session.closed = true
+        logInfo('browser.stream.detached', { session: sessionRef(session.id) })
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
@@ -789,6 +791,7 @@ export function createStreamHub(options = {}) {
         refreshPageInfo(session)
         refreshSessionMetaSoon(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
+        logInfo('browser.stream.attached', { session: sessionRef(session.id) })
         sendText(socket, sessionState(session))
         return session
     }
@@ -1306,6 +1309,10 @@ export function createStreamHub(options = {}) {
                     const caller = callerFrom(message)
                     const taken = control.take(session.id, caller)
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'taken',
+                    })
                     onTake?.(session.id)
                     sendText(socket, {
                         type: 'control',
@@ -1319,6 +1326,10 @@ export function createStreamHub(options = {}) {
                 case 'release': {
                     control.release(session.id, callerFrom(message))
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'released',
+                    })
                     broadcastState(session)
                     return
                 }
@@ -1335,6 +1346,10 @@ export function createStreamHub(options = {}) {
                     const caller = callerFrom(message)
                     control.resume(session.id, { clientId: caller.clientId })
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'resumed',
+                    })
                     broadcastState(session)
                     return
                 }
@@ -1352,6 +1367,10 @@ export function createStreamHub(options = {}) {
                     throw new StreamInputError('Unknown stream message')
             }
         } catch (error) {
+            logError('browser.stream.error', {
+                session: sessionRef(socketSessions.get(socket)?.id),
+                code: error?.code ?? 'STREAM_ERROR',
+            })
             sendError(socket, error, replyTo)
         }
     }

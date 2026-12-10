@@ -19,6 +19,7 @@ import {
     createAssistantBrowser,
 } from '../apps/api/src/modules/assistant/browser'
 import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
+import { redactForLog } from '../containers/postdot-browser/log.mjs'
 import {
     ArchiveLimitError,
     browserContextOptions,
@@ -3495,6 +3496,78 @@ describe('postdot-browser screencast stream', () => {
             // viewport the frame shows; no viewport beats a wrong one.
             expect(body.viewport).toBeUndefined()
         } finally {
+            await fixture.close()
+        }
+    })
+
+    test('redacts queries and credentials from free-form log text', () => {
+        expect(redactForLog('failed at https://example.com/path/page?token=abc123#frag now')).toBe(
+            'failed at https://example.com/path/page now'
+        )
+        expect(redactForLog('Authorization: Bearer [REDACTED]')).toBe(
+            'Authorization: Bearer [redacted]'
+        )
+        expect(redactForLog('leaseToken=abc123&other=1')).toContain('leaseToken=[redacted]')
+        expect(redactForLog('x'.repeat(400)).length).toBeLessThanOrEqual(303)
+    })
+
+    test('emits structured session, lease and command logs without secrets', async () => {
+        const lines: string[] = []
+        const originalInfo = console.info
+        const originalError = console.error
+        console.info = (...args: unknown[]) => lines.push(args.map(String).join(' '))
+        console.error = (...args: unknown[]) => lines.push(args.map(String).join(' '))
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () => client.texts.some(text => typeof text.leaseToken === 'string'),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => typeof text.leaseToken === 'string')?.leaseToken
+            )
+            const shot = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'studio',
+                    action: 'screenshot',
+                }),
+            })
+            expect(shot.status).toBe(200)
+            await shot.json()
+            const events = lines.flatMap(line => {
+                try {
+                    return [JSON.parse(line) as Record<string, unknown>]
+                } catch {
+                    return []
+                }
+            })
+            expect(events.some(event => event.event === 'browser.stream.attached')).toBe(true)
+            expect(
+                events.some(event => event.event === 'browser.lease' && event.outcome === 'taken')
+            ).toBe(true)
+            const command = events.find(
+                event => event.event === 'browser.command' && event.action === 'screenshot'
+            )
+            expect(command?.outcome).toBe('ok')
+            expect(typeof command?.durationMs).toBe('number')
+            const joined = lines.join('\n')
+            expect(joined).not.toContain(streamToken)
+            expect(joined).not.toContain(sessionKey)
+            expect(joined).not.toContain(leaseToken)
+            expect(joined).not.toContain('fallback-jpeg')
+        } finally {
+            console.info = originalInfo
+            console.error = originalError
             await fixture.close()
         }
     })

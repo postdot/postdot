@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
 
 import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
+import { logError, logInfo, redactForLog, sessionRef } from './log.mjs'
 import {
     ArchiveLimitError,
     BrowserLimitError,
@@ -802,6 +803,10 @@ export function createBrowserServer({
         }
 
         const controller = new AbortController()
+        const startedAt = now()
+        let logAction
+        let logActor
+        let logSession = 'unknown'
         let timeoutHandle
         let uploadDir
         const onClientClose = () => {
@@ -830,6 +835,9 @@ export function createBrowserServer({
                 ...input
             } = payload
             const action = isUpload ? 'upload' : isFrame ? 'screenshot' : rawAction
+            logAction = typeof action === 'string' ? action : 'unknown'
+            logActor = typeof actor === 'string' ? actor : 'unknown'
+            logSession = sessionRef(id)
             const commandSignal = AbortSignal.any([controller.signal, currentSessionSignal(id)])
             if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(profileKey)) {
                 throw new RequestError(400, 'Invalid browser session')
@@ -1161,12 +1169,26 @@ export function createBrowserServer({
                 ? runOnce(id, idempotencyCacheKey, executeCommand)
                 : executeCommand())
             if (action === 'take') abortSessionCommands(id)
+            logInfo('browser.command', {
+                action,
+                actor,
+                session: sessionRef(id),
+                durationMs: Math.max(0, Math.round(now() - startedAt)),
+                outcome: 'ok',
+            })
             if (!response.writableEnded) {
                 response.end(JSON.stringify(result))
             }
         } catch (error) {
             if (!isExposedError(error)) {
-                console.error('Browser command failed:', error.message || error.name)
+                logError('browser.command.failed', {
+                    action: logAction ?? 'unknown',
+                    actor: logActor ?? 'unknown',
+                    session: logSession,
+                    durationMs: Math.max(0, Math.round(now() - startedAt)),
+                    code: error?.code ?? error?.name ?? 'Error',
+                    message: redactForLog(error?.message ?? error?.name ?? 'Error'),
+                })
             }
             if (response.writableEnded || response.destroyed) return
             const message = isExposedError(error)
@@ -1232,7 +1254,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const profiles = createProfiles({ isProtected: id => control.hasActiveLease(id) })
     const proxy = process.env.POSTDOT_BROWSER_EXTERNAL_PROXY === '1' ? undefined : startProxy()
     const server = createBrowserServer({ secret, profiles, control })
-    server.listen(8080, bindHost)
+    server.listen(8080, bindHost, () => {
+        logInfo('browser.server.listening', { host: bindHost, port: 8080 })
+    })
     process.once('SIGTERM', () => {
         server.close()
         proxy?.close()
