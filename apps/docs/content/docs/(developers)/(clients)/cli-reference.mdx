@@ -510,10 +510,24 @@ publishing for that project then stops as signed out until someone signs in agai
 Studio. It needs an API key with `browser:manage` for the project. There is no
 `postdot browser watch`: a terminal cannot show a page.
 
-`postdot browser tabs --project <id>` lists the browser tabs saved for a project, with
-the active tab marked. It is read-only and needs `browser:read`; tabs open, activate, and
-close in Studio. Each conversation keeps its own tab strip, restored when the
-conversation reopens, and a pane opened outside a conversation uses the project's strip.
+`postdot browser status --project <id>` reports whether the project has a browser session,
+who may open it and how many starts are live or waiting. `postdot browser start
+--project <id>` starts the session, or prints its queue ticket and position when
+the server is full; `postdot browser queue status <ticket>` and `postdot browser
+queue cancel <ticket>` read or remove that wait. `postdot browser tabs
+--project <id>` lists the saved tab strip with the active tab marked; status,
+queue status and tabs need `browser:read`.
+
+`postdot browser tab open <url> --project <id> [--title <title>] [--session <name>]`,
+`postdot browser tab activate <ordinal> --project <id>` and `postdot browser tab
+close <ordinal> --project <id>` drive the strip, and `postdot browser open <url>`,
+`postdot
+browser navigate <url>`, `postdot browser back`, `postdot browser forward` and `postdot
+browser reload` drive the live page. Each needs `browser:write` for the project and prints
+the URL it reached. A conversation keeps its own tab strip, restored when the conversation
+reopens, and a pane opened outside a conversation uses the project's strip. An API key never
+receives a frame and never takes control, and there is no `postdot browser watch`: a
+terminal cannot show a page.
 
 ## Shared Assistant conversations
 
@@ -902,6 +916,7 @@ and live roles:
 | `settings assistant transcription get \| set \| test`                                                                        | Configure dictation: `--provider` (`openai` or `openai-compatible`), `--server-url`, `--model`, `--max-seconds`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--enable` / `--disable`; `test` sends one second of silence without saving (`instance:admin`)                      |
 | `settings assistant web-search get \| set \| test`                                                                           | Configure web search (Labs `assistant-web-search`): `--provider` (`tinyfish` or `searxng`), `--searxng-url`, `--api-key-file` / `--api-key-stdin`, `--remove-api-key`, `--searches-per-day`, `--page-reads-per-day`; `test` sends one public query without saving (`instance:admin`)           |
 | `settings labs list \| enable \| disable`                                                                                    | List the Labs features and turn one on or off for the installation, such as `enable assistant-web-search` (`instance:admin`)                                                                                                                                                                   |
+| `settings browser-access [level]`                                                                                            | Print or set who may open a project browser: `editors` (the default, admitting editors and owners) or `owners` (`instance:admin`)                                                                                                                                                              |
 | `settings error-reporting get \| save`                                                                                       | Read or replace Studio error reporting: `--enabled true` or `false` and `--dsn` for a Sentry-compatible tracker; omitting `--dsn` clears it (`instance:admin`)                                                                                                                                 |
 
 For `instance bootstrap`, supply the bootstrap token via `--bootstrap-token-file`,

@@ -1,5 +1,4 @@
 import type {
-    AccessStore,
     AssistantConversationStore,
     BrowserTabRecord,
     BrowserTabScope,
@@ -11,10 +10,13 @@ import type {
 import { BrowserTabConversationGoneError, BrowserTabProjectMismatchError } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { AssistantBrowserError } from '../assistant/browser'
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
 import { requireLabsFeature } from '../labs/gate'
 import { apiKeyHasCapability, type PostdotApiKeyPermissions } from './api-key-permissions'
 import { forbiddenProjectMutation } from './authorization'
+import type { ProjectBrowserAccessGate } from './browser-access'
+import type { BrowserSessionQueue } from './browser-queue'
 import { errorResponse, projectParams } from './models'
 import type { AuthenticatedElysia } from './types'
 
@@ -36,6 +38,13 @@ const labsForbidden = Type.Object({
         featureId: Type.Optional(Type.String()),
     }),
 })
+
+const browserUnavailable = {
+    error: {
+        code: 'browser_unavailable',
+        message: 'The browser service is not configured on this installation.',
+    },
+} as const
 
 const tabNotFound = {
     error: { code: 'tab_not_found', message: 'Browser tab not found' },
@@ -179,7 +188,14 @@ function browserForbidden(capability: 'read' | 'write') {
 export function registerProjectBrowserRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     input: {
-        readonly access: AccessStore
+        /**
+         * Who may open the project browser (SPEC-022 PR 5): editors and owners,
+         * or owners only when the installation setting says so. Every route
+         * below asks this gate instead of naming a role itself.
+         */
+        readonly browserAccess: ProjectBrowserAccessGate
+        /** The start queue: four live sessions, sixteen waiting, thirty seconds. */
+        readonly queue: BrowserSessionQueue
         readonly labsSettings: Pick<InstallationLabsSettingsStore, 'isEnabled'>
         readonly sessions: ProjectBrowserSessionsStore | undefined
         readonly purger: BrowserArchivePurger | undefined
@@ -199,6 +215,24 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
             tab: BrowserTabRecord,
             actorUserId: string
         ) => void | Promise<void>
+        /**
+         * Runs one toolbar action on the live page: navigate, back, forward and
+         * reload. Absent without a browser service, in which case the route
+         * answers 503 instead of pretending the page moved.
+         */
+        readonly runCommand?: (input: {
+            readonly projectId: string
+            readonly sessionName: string
+            readonly actorUserId: string
+            readonly action: 'navigate' | 'back' | 'forward' | 'reload'
+            readonly url?: string
+        }) => Promise<Record<string, unknown>>
+        /** Starts the session the queue admitted; absent without a browser service. */
+        readonly startSession?: (input: {
+            readonly projectId: string
+            readonly sessionName: string
+            readonly actorUserId: string
+        }) => Promise<void>
     }
 ) {
     const keyAllowed = (
@@ -211,6 +245,14 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
         authMethod !== 'user_api_key' ||
         (apiKeyHasCapability(apiKeyPermissions ?? null, capability) &&
             (apiKeyProjectIds == null || apiKeyProjectIds.includes(projectId)))
+
+    const queueSnapshotSchema = Type.Object({
+        live: Type.Integer(),
+        waiting: Type.Integer(),
+        maxLive: Type.Integer(),
+        maxWaiting: Type.Integer(),
+        maxWaitMs: Type.Integer(),
+    })
 
     const tabsDetail = {
         summary: 'Browser tabs are a Labs feature',
@@ -281,6 +323,10 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                                 updatedAt: Type.Integer(),
                             })
                         ),
+                        /** Who may open this project's browser, for the panel and the CLI. */
+                        access: Type.Union([Type.Literal('editors'), Type.Literal('owners')]),
+                        /** Live and waiting starts, with the installation budgets. */
+                        queue: queueSnapshotSchema,
                     }),
                     401: errorResponse,
                     403: labsForbidden,
@@ -290,7 +336,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     operationId: 'browserStatus',
                     summary: 'Read the project browser session state',
                     description:
-                        'Assistant browser sessions are a Labs feature: this route answers 403 `labs_feature_disabled` until an administrator turns on `assistant-browser`. Session names only; archive ids and keys never leave the server.',
+                        'Reads whether the project has a browser session, who may open it, and how many starts are live or waiting. Session names only; archive ids, keys and frames never leave the server. Assistant browser sessions are a Labs feature: this route answers 403 `labs_feature_disabled` until an administrator turns on `assistant-browser`.',
                     tags: ['Assistant browser'],
                 },
             },
@@ -300,6 +346,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -310,7 +359,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, forbiddenProjectMutation())
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 const sessions = await input.sessions.list(projectId)
@@ -321,6 +370,8 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         createdAt: Number(session.createdAt),
                         updatedAt: Number(session.updatedAt),
                     })),
+                    access: await input.browserAccess.level(),
+                    queue: input.queue.snapshot(),
                 }
             }
         )
@@ -364,6 +415,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId, name } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canManage(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -374,7 +428,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, forbiddenProjectMutation())
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'owner'))) {
+                } else if (!(await input.browserAccess.canManage(projectId, user.id))) {
                     // Signing out destroys a shared credential: owners only,
                     // and a refusal hides the project like any inaccessible one.
                     return status(404, notFound)
@@ -410,11 +464,668 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     // out already destroyed the wrapped key row above.
                     await input.purger?.purgePending().catch(() => {})
                 }
+                // The archive is gone, so any live slot for this project can
+                // start a sign-in again instead of counting a dead page.
+                input.queue.releaseProject(projectId)
                 return {
                     projectId,
                     name,
                     signedOut: true as const,
                     wasSignedIn: removed !== null,
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/sessions',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({ name: Type.Optional(sessionNameSchema) }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        state: Type.Literal('ready'),
+                        session: Type.Union([
+                            Type.Object({
+                                name: Type.String(),
+                                createdAt: Type.Integer(),
+                                updatedAt: Type.Integer(),
+                            }),
+                            Type.Null(),
+                        ]),
+                        queue: queueSnapshotSchema,
+                    }),
+                    202: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        state: Type.Literal('queued'),
+                        ticket: Type.String(),
+                        position: Type.Integer(),
+                        waiting: Type.Integer(),
+                        maxWaitMs: Type.Integer(),
+                        waitMsRemaining: Type.Integer(),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                    429: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserStart',
+                    summary:
+                        'Start a project browser session, waiting in line when the server is full',
+                    description:
+                        'Ensures the named project browser session and starts its page. Four sessions run per installation, two per project and two per person: beyond that the request waits in line and answers 202 with its position, then 200 once a slot frees. Sixteen requests may wait, thirty seconds each, and a full queue answers 429 `browser_busy`. Cancel a waiting request with `cancelBrowserStart`. Needs `browser:write` for the project, or an editor session in Studio.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.sessions === undefined) return status(404, notFound)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                const name = body.name ?? 'default'
+                // A session that already holds a slot is only touched, never
+                // queued behind itself: the queue counts starts, not views.
+                const existingTicket = input.queue.liveTicketFor(projectId, name)
+                if (existingTicket !== undefined) {
+                    const existingState = input.queue.status(existingTicket)?.state
+                    input.queue.touch(existingTicket)
+                    try {
+                        await input.startSession?.({
+                            projectId,
+                            sessionName: name,
+                            actorUserId: user.id,
+                        })
+                    } catch (error) {
+                        if (existingState === 'ready') input.queue.release(existingTicket)
+                        if (error instanceof AssistantBrowserError) {
+                            return status(503, {
+                                error: {
+                                    code: error.code ?? 'browser_unavailable',
+                                    message: error.message,
+                                },
+                            })
+                        }
+                        throw error
+                    }
+                    input.queue.claim(existingTicket)
+                    const sessions = await input.sessions.list(projectId)
+                    const session = sessions.find(candidate => candidate.name === name)
+                    return {
+                        projectId,
+                        name,
+                        state: 'ready' as const,
+                        session:
+                            session === undefined
+                                ? null
+                                : {
+                                      name: session.name,
+                                      createdAt: Number(session.createdAt),
+                                      updatedAt: Number(session.updatedAt),
+                                  },
+                        queue: input.queue.snapshot(),
+                    }
+                }
+                const reserved = input.queue.request({ projectId, userId: user.id, profile: name })
+                if (reserved.state === 'busy') {
+                    return status(429, {
+                        error: {
+                            code: 'browser_busy',
+                            message:
+                                'The browser is busy on this server. Try again once another browser finishes.',
+                        },
+                    })
+                }
+                if (reserved.state === 'queued') {
+                    return status(202, {
+                        projectId,
+                        name,
+                        state: 'queued' as const,
+                        ticket: reserved.ticket ?? '',
+                        position: reserved.position,
+                        waiting: reserved.waiting,
+                        maxWaitMs: reserved.maxWaitMs,
+                        waitMsRemaining: reserved.waitMsRemaining,
+                    })
+                }
+                try {
+                    await input.startSession?.({
+                        projectId,
+                        sessionName: name,
+                        actorUserId: user.id,
+                    })
+                } catch (error) {
+                    // The slot was reserved but the page never started: give it
+                    // back to the line before reporting why.
+                    if (reserved.ticket !== undefined) input.queue.release(reserved.ticket)
+                    if (error instanceof AssistantBrowserError) {
+                        return status(503, {
+                            error: {
+                                code: error.code ?? 'browser_unavailable',
+                                message: error.message,
+                            },
+                        })
+                    }
+                    throw error
+                }
+                if (reserved.ticket !== undefined) input.queue.claim(reserved.ticket)
+                const sessions = await input.sessions.list(projectId)
+                const session = sessions.find(candidate => candidate.name === name)
+                return {
+                    projectId,
+                    name,
+                    state: 'ready' as const,
+                    session:
+                        session === undefined
+                            ? null
+                            : {
+                                  name: session.name,
+                                  createdAt: Number(session.createdAt),
+                                  updatedAt: Number(session.updatedAt),
+                              },
+                    queue: input.queue.snapshot(),
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/sessions/queue/cancel',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({ ticket: Type.String({ minLength: 1, maxLength: 128 }) }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        state: Type.Union([
+                            Type.Literal('cancelled'),
+                            Type.Literal('live'),
+                            Type.Literal('busy'),
+                        ]),
+                        position: Type.Integer(),
+                        waiting: Type.Integer(),
+                        maxWaitMs: Type.Integer(),
+                        waitMsRemaining: Type.Integer(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'cancelBrowserStart',
+                    summary: 'Cancel a waiting browser start',
+                    description:
+                        'Removes a queued browser start from the line, so nothing starts. Only the person who requested the start can cancel it, and cancelling a request that already holds a session leaves that session live: sign out instead. Needs `browser:write` for the project, or an editor session in Studio.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                if (input.queue.projectOf(body.ticket) !== projectId) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                const state = input.queue.cancel(body.ticket, { projectId, userId: user.id })
+                if (state === null) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                const snapshot = input.queue.snapshot()
+                return {
+                    projectId,
+                    state:
+                        state === 'cancelled'
+                            ? ('cancelled' as const)
+                            : state === 'live'
+                              ? ('live' as const)
+                              : ('busy' as const),
+                    position: 0,
+                    waiting: snapshot.waiting,
+                    maxWaitMs: snapshot.maxWaitMs,
+                    waitMsRemaining: 0,
+                }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/browser/sessions/queue/:ticket',
+            {
+                auth: true,
+                params: Type.Object({
+                    ...projectParams.properties,
+                    ticket: Type.String({ minLength: 1, maxLength: 128 }),
+                }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        ticket: Type.String(),
+                        state: Type.Union([
+                            Type.Literal('ready'),
+                            Type.Literal('queued'),
+                            Type.Literal('live'),
+                            Type.Literal('busy'),
+                        ]),
+                        position: Type.Integer(),
+                        waiting: Type.Integer(),
+                        maxWaitMs: Type.Integer(),
+                        waitMsRemaining: Type.Integer(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserQueueStatus',
+                    summary: 'Read the position of a waiting browser start',
+                    description:
+                        'Reports where a queued browser start stands: its position in line, or ready, live or busy once the wait ended. Poll this with the ticket from browserStart, which only its requester can read, instead of starting again. Needs `browser:read` for the project, or an editor session in Studio.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                const { projectId, ticket } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:read'
+                        )
+                    )
+                        return status(403, browserForbidden('read'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                if (
+                    input.queue.projectOf(ticket) !== projectId ||
+                    input.queue.requesterOf(ticket) !== user.id
+                ) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                const current = input.queue.status(ticket)
+                if (current === null) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                return {
+                    projectId,
+                    ticket: current.ticket,
+                    state: current.state === 'cancelled' ? ('busy' as const) : current.state,
+                    position: current.position,
+                    waiting: current.waiting,
+                    maxWaitMs: current.maxWaitMs,
+                    waitMsRemaining: current.waitMsRemaining,
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/navigate',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({
+                    url: Type.String({ minLength: 1, maxLength: 2_048 }),
+                    session: Type.Optional(sessionNameSchema),
+                }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        url: Type.String(),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserNavigate',
+                    summary: 'Open an address in the project browser',
+                    description:
+                        'Navigates the project browser page to an http or https address and returns where it landed. Needs `browser:write` for the project, or an editor session in Studio. Never returns page content or a frame.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.runCommand === undefined) return status(503, browserUnavailable)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                if (!isOpenableUrl(body.url) || body.url === 'about:blank') {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_url',
+                            message: 'Use an http or https address.',
+                        },
+                    })
+                }
+                const name = body.session ?? 'default'
+                const result = await input.runCommand({
+                    projectId,
+                    sessionName: name,
+                    actorUserId: user.id,
+                    action: 'navigate',
+                    url: body.url,
+                })
+                return {
+                    projectId,
+                    name,
+                    url: typeof result.url === 'string' ? result.url : body.url,
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/history/back',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({ session: Type.Optional(sessionNameSchema) }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        direction: Type.Literal('back'),
+                        url: Type.String(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserBack',
+                    summary: 'Go back in the project browser history',
+                    description:
+                        'Steps the project browser page back through its own history and returns where it landed. Needs `browser:write` for the project, or an editor session in Studio. Never returns page content or a frame.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.runCommand === undefined) return status(503, browserUnavailable)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                const name = body.session ?? 'default'
+                const result = await input.runCommand({
+                    projectId,
+                    sessionName: name,
+                    actorUserId: user.id,
+                    action: 'back',
+                })
+                return {
+                    projectId,
+                    name,
+                    direction: 'back' as const,
+                    url: typeof result.url === 'string' ? result.url : '',
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/history/forward',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({ session: Type.Optional(sessionNameSchema) }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        direction: Type.Literal('forward'),
+                        url: Type.String(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserForward',
+                    summary: 'Go forward in the project browser history',
+                    description:
+                        'Steps the project browser page forward through its own history and returns where it landed. Needs `browser:write` for the project, or an editor session in Studio. Never returns page content or a frame.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.runCommand === undefined) return status(503, browserUnavailable)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                const name = body.session ?? 'default'
+                const result = await input.runCommand({
+                    projectId,
+                    sessionName: name,
+                    actorUserId: user.id,
+                    action: 'forward',
+                })
+                return {
+                    projectId,
+                    name,
+                    direction: 'forward' as const,
+                    url: typeof result.url === 'string' ? result.url : '',
+                }
+            }
+        )
+        .post(
+            '/api/projects/:projectId/browser/reload',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({ session: Type.Optional(sessionNameSchema) }),
+                response: {
+                    200: Type.Object({
+                        projectId: Type.String(),
+                        name: Type.String(),
+                        url: Type.String(),
+                    }),
+                    401: errorResponse,
+                    403: labsForbidden,
+                    404: errorResponse,
+                    503: errorResponse,
+                },
+                detail: {
+                    operationId: 'browserReload',
+                    summary: 'Reload the project browser page',
+                    description:
+                        'Reloads the current project browser page and returns where it landed. Needs `browser:write` for the project, or an editor session in Studio. Never returns page content or a frame.',
+                    tags: ['Assistant browser'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
+                if (blocked !== null) return status(403, blocked)
+                if (input.runCommand === undefined) return status(503, browserUnavailable)
+                const { projectId } = params
+                if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
+                    if (
+                        !keyAllowed(
+                            authMethod,
+                            apiKeyPermissions,
+                            apiKeyProjectIds,
+                            projectId,
+                            'browser:write'
+                        )
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                    return status(404, notFound)
+                }
+                const name = body.session ?? 'default'
+                const result = await input.runCommand({
+                    projectId,
+                    sessionName: name,
+                    actorUserId: user.id,
+                    action: 'reload',
+                })
+                return {
+                    projectId,
+                    name,
+                    url: typeof result.url === 'string' ? result.url : '',
                 }
             }
         )
@@ -437,6 +1148,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -447,7 +1161,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, browserForbidden('read'))
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 const set = await input.tabs.readSet({ kind: 'project', projectId })
@@ -489,6 +1203,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -499,7 +1216,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, browserForbidden('write'))
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 if (!isOpenableUrl(body.url)) {
@@ -561,6 +1278,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -571,7 +1291,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, browserForbidden('write'))
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 const activated = await input.tabs.activateTab(
@@ -607,6 +1327,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -617,7 +1340,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, browserForbidden('write'))
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 const set = await input.tabs.closeTab(
@@ -657,6 +1380,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -667,7 +1393,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         )
                     )
                         return status(403, forbiddenProjectMutation())
-                } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
+                } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
                 if (!isOpenableUrl(body.url)) {
@@ -711,13 +1437,18 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const set = await input.tabs.readSet(scope)
                 if (authMethod === 'user_api_key') {
                     if (
+                        set.projectId !== null &&
+                        !(await input.browserAccess.canAccess(set.projectId, user.id))
+                    )
+                        return status(404, conversationNotFound)
+                    if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:read') ||
                         !keyProjectAllowed(apiKeyProjectIds, set.projectId)
                     )
                         return status(403, browserForbidden('read'))
                 } else if (
                     set.projectId !== null &&
-                    !(await input.access.canAccessProject(set.projectId, user.id, 'editor'))
+                    !(await input.browserAccess.canAccess(set.projectId, user.id))
                 ) {
                     return status(404, conversationNotFound)
                 }
@@ -761,14 +1492,14 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     return status(404, conversationNotFound)
                 }
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(body.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, body.projectId)
                     )
                         return status(403, browserForbidden('write'))
-                } else if (
-                    !(await input.access.canAccessProject(body.projectId, user.id, 'editor'))
-                ) {
+                } else if (!(await input.browserAccess.canAccess(body.projectId, user.id))) {
                     return status(404, conversationNotFound)
                 }
                 if (!isOpenableUrl(body.url)) {
@@ -839,14 +1570,14 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(existing.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, existing.projectId)
                     )
                         return status(403, browserForbidden('write'))
-                } else if (
-                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
-                ) {
+                } else if (!(await input.browserAccess.canAccess(existing.projectId, user.id))) {
                     return status(404, conversationNotFound)
                 }
                 const activated = await input.tabs.activateTab(scope, Number(params.ordinal))
@@ -884,14 +1615,14 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(existing.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, existing.projectId)
                     )
                         return status(403, browserForbidden('write'))
-                } else if (
-                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
-                ) {
+                } else if (!(await input.browserAccess.canAccess(existing.projectId, user.id))) {
                     return status(404, conversationNotFound)
                 }
                 const set = await input.tabs.closeTab(scope, Number(params.ordinal))
@@ -935,7 +1666,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (
                     existing.projectId !== null &&
-                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
+                    !(await input.browserAccess.canAccess(existing.projectId, user.id))
                 ) {
                     return status(404, conversationNotFound)
                 }

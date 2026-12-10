@@ -162,3 +162,265 @@ test('browser sign-out refuses to run without confirmation', async () => {
     }
     expect(requests).toBe(0)
 })
+
+test('browser status prints the access level and the start queue', async () => {
+    const captured: string[] = []
+    const received = await run(
+        ['browser', 'status', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                access: 'owners',
+                sessions: [{ name: 'default', createdAt: 1, updatedAt: 2 }],
+                queue: { live: 1, waiting: 2, maxLive: 4, maxWaiting: 16, maxWaitMs: 30_000 },
+            }),
+        captured
+    )
+    expect(received).toEqual([{ route: 'GET /api/projects/proj-1/browser', body: null }])
+    const rendered = captured.join('')
+    expect(rendered).toContain('Only project owners open this browser.')
+    expect(rendered).toContain('Sessions: default.')
+    expect(rendered).toContain('Live starts: 1 of 4. Waiting: 2 of 16.')
+})
+
+test('browser tab open writes the project strip and reports where it landed', async () => {
+    const captured: string[] = []
+    const received = await run(
+        [
+            'browser',
+            'tab',
+            'open',
+            'https://blog.example/draft',
+            '--project',
+            'proj-1',
+            '--title',
+            'Draft',
+        ],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                sessionName: 'default',
+                activeOrdinal: 1,
+                tabs: [],
+                tab: {
+                    ordinal: 1,
+                    url: 'https://blog.example/draft',
+                    title: 'Draft',
+                    source: 'user',
+                    lastActiveAt: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+                materialization: 'navigated',
+            }),
+        captured
+    )
+    expect(received).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/tabs',
+            body: { url: 'https://blog.example/draft', session: 'default', title: 'Draft' },
+        },
+    ])
+    expect(captured.join('')).toContain(
+        'Opened https://blog.example/draft as tab 1 of the default browser session.'
+    )
+})
+
+test('browser tab close deletes one ordinal and browser back posts to its own route', async () => {
+    const closed = await run(['browser', 'tab', 'close', '2', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            sessionName: 'default',
+            activeOrdinal: 1,
+            tabs: [
+                {
+                    ordinal: 1,
+                    url: 'https://blog.example/draft',
+                    title: 'Draft',
+                    source: 'user',
+                    lastActiveAt: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+            ],
+        })
+    )
+    expect(closed).toEqual([{ route: 'DELETE /api/projects/proj-1/browser/tabs/2', body: null }])
+
+    const back = await run(['browser', 'back', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            direction: 'back',
+            url: 'https://blog.example/',
+        })
+    )
+    expect(back).toEqual([
+        { route: 'POST /api/projects/proj-1/browser/history/back', body: { session: 'default' } },
+    ])
+})
+
+test('settings browser-access reads and writes the Project browser access value', async () => {
+    const read = await run(['settings', 'browser-access'], () =>
+        Response.json({
+            features: [],
+            browserReadiness: {
+                state: 'not_configured',
+                label: 'Browser not set up',
+                lastError: null,
+                setupUrl: 'https://postdot.app/docs/installation',
+            },
+            browserAccess: { access: 'editors', label: 'Editors and owners' },
+        })
+    )
+    expect(read).toEqual([{ route: 'GET /api/settings/labs', body: null }])
+
+    const written = await run(['settings', 'browser-access', 'owners'], () =>
+        Response.json({
+            features: [],
+            browserReadiness: {
+                state: 'not_configured',
+                label: 'Browser not set up',
+                lastError: null,
+                setupUrl: 'https://postdot.app/docs/installation',
+            },
+            browserAccess: { access: 'owners', label: 'Owners only' },
+        })
+    )
+    expect(written).toEqual([
+        { route: 'PUT /api/settings/labs', body: { features: [], browserAccess: 'owners' } },
+    ])
+})
+
+test('browser open, forward, reload and tab activate each post to their own route', async () => {
+    const opened = await run(
+        ['browser', 'open', 'https://blog.example/', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                name: 'default',
+                url: 'https://blog.example/',
+            })
+    )
+    expect(opened).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/navigate',
+            body: { url: 'https://blog.example/', session: 'default' },
+        },
+    ])
+
+    const forward = await run(['browser', 'forward', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            direction: 'forward',
+            url: 'https://blog.example/next',
+        })
+    )
+    expect(forward).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/history/forward',
+            body: { session: 'default' },
+        },
+    ])
+
+    const reloaded = await run(['browser', 'reload', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            name: 'default',
+            url: 'https://blog.example/next',
+        })
+    )
+    expect(reloaded).toEqual([
+        { route: 'POST /api/projects/proj-1/browser/reload', body: { session: 'default' } },
+    ])
+
+    const activated = await run(['browser', 'tab', 'activate', '2', '--project', 'proj-1'], () =>
+        Response.json({
+            projectId: 'proj-1',
+            sessionName: 'default',
+            tab: {
+                ordinal: 2,
+                url: 'https://mail.example/inbox',
+                title: '',
+                source: 'user',
+                lastActiveAt: 2,
+                createdAt: 2,
+                updatedAt: 2,
+            },
+            materialization: 'live',
+        })
+    )
+    expect(activated).toEqual([
+        { route: 'POST /api/projects/proj-1/browser/tabs/2/activate', body: null },
+    ])
+})
+
+test('browser start reports a queued position and queue commands drive the ticket', async () => {
+    const captured: string[] = []
+    const started = await run(
+        ['browser', 'start', '--project', 'proj-1', '--session', 'blog'],
+        () =>
+            new Response(
+                JSON.stringify({
+                    projectId: 'proj-1',
+                    name: 'blog',
+                    state: 'queued',
+                    ticket: 'ticket-1',
+                    position: 2,
+                    waiting: 3,
+                    maxWaitMs: 30_000,
+                    waitMsRemaining: 29_000,
+                }),
+                { status: 202, headers: { 'content-type': 'application/json' } }
+            ),
+        captured
+    )
+    expect(started).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions',
+            body: { name: 'blog' },
+        },
+    ])
+    expect(captured.join('')).toContain('Starting the browser, position 2')
+    expect(captured.join('')).toContain('ticket-1')
+
+    const statusCaptured: string[] = []
+    const status = await run(
+        ['browser', 'queue', 'status', 'ticket-1', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                ticket: 'ticket-1',
+                state: 'live',
+                position: 0,
+                waiting: 0,
+                maxWaitMs: 30_000,
+                waitMsRemaining: 30_000,
+            }),
+        statusCaptured
+    )
+    expect(status).toEqual([
+        { route: 'GET /api/projects/proj-1/browser/sessions/queue/ticket-1', body: null },
+    ])
+    expect(statusCaptured.join('')).toContain('live')
+
+    const cancelled = await run(
+        ['browser', 'queue', 'cancel', 'ticket-1', '--project', 'proj-1'],
+        () =>
+            Response.json({
+                projectId: 'proj-1',
+                state: 'cancelled',
+                position: 0,
+                waiting: 0,
+                maxWaitMs: 30_000,
+                waitMsRemaining: 0,
+            })
+    )
+    expect(cancelled).toEqual([
+        {
+            route: 'POST /api/projects/proj-1/browser/sessions/queue/cancel',
+            body: { ticket: 'ticket-1' },
+        },
+    ])
+})

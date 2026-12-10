@@ -1,0 +1,177 @@
+---
+title: Browser
+description: Open a project browser in Studio, stay signed in per project, and know what it costs.
+---
+
+{/* cspell:ignore duckduckgo DuckDuckGo screencast */}
+
+The Assistant browser is a real browser running on your Postdot server. You can open it
+yourself, use it beside a conversation, and let the Assistant drive it while you watch. It
+keeps cookies and logins per project, so tomorrow's conversation in the same project is
+still signed in to the same sites.
+
+The browser is a [Labs](/docs/stability) feature and it starts off. An installation
+administrator turns on **Assistant browser** in **Settings → General → Labs** (or seeds
+`POSTDOT_LABS_ENABLED=assistant-browser`), and deploys the browser service described in
+[the installation guide](/docs/installation#assistant-browser-sidecar-labs). Until both
+are done, Studio says **The Assistant browser is turned off**.
+
+## What runs where
+
+Chromium runs in a separate container, `postdot-browser`, next to your Postdot server.
+Postdot keeps the sign-in archive and the tab records; the service keeps the pages. The
+page is streamed to Studio as encoded frames over one WebSocket per viewer, so a still
+page costs no bandwidth. Typing, clicking and scrolling travel back on the same
+connection.
+
+Your Postdot server never stores page pixels, typed text or field values. An audit entry
+records that an action happened, on which site and by whom, never what was shown.
+
+## Open the browser
+
+Open **Browser** in the project's navigation, or the browser control in a conversation
+header. Both work before you write to the Assistant.
+
+The address field takes a full address, or a bare word: type `blog.example.com`, and
+Postdot opens `https://blog.example.com`. Anything that is not an address becomes a web
+search at [DuckDuckGo](https://duckduckgo.com), so a search leaves your server and reaches
+DuckDuckGo the same way it would from your own browser. Type the address yourself when the
+query is about your own work.
+
+Press Enter in the address field to open a site. **Back**, **Forward**, **Reload**, the tab
+strip and **New tab** work as they do in a normal browser. **Maximize** fills the
+application area, and **Restore** returns to the split. **Close** returns to the
+conversation and keeps the tabs, so reopening the panel restores them.
+
+## One sign-in per project
+
+A sign-in belongs to the project, not to you. Sign in to a site once and every
+conversation in that project stays signed in, on every device, until someone signs out.
+Projects never share cookies: two projects that sign in to the same site are two separate
+sessions.
+
+This makes a project browser a shared credential. Anyone who can open the panel can read
+the account it is signed in to, so decide who that is:
+
+- **Project browser access** in **Settings → General → Labs** offers **Editors and
+  owners** (the default) and **Owners only**. An installation administrator narrows it when a
+  project's login must not be handed to editors. Viewers never open the browser.
+- The panel says **Signed in for this project** while a session exists, so nobody mistakes
+  the account for their own.
+- Every action is audited with the person who took it, so a shared login never means
+  anonymous changes.
+
+Change the setting from the API, MCP or the CLI as well:
+
+```sh
+postdot settings browser-access owners
+postdot settings browser-access
+```
+
+The first line keeps editors out of every project's browser; the second prints the current
+value. A saved value wins over `POSTDOT_BROWSER_ACCESS`, which only seeds the first one.
+
+### Sign out
+
+A project owner, or an API key with `browser:manage`, ends the sign-in:
+
+```sh
+postdot browser sign-out --project PROJECT_ID --session default --confirm
+```
+
+Postdot deletes the project's browser archive and its key, then restarts the session
+signed out. Scheduled browser publishing for that project stops as signed out until someone
+signs in again, and the run reports **Needs attention** with **The project browser is
+signed out** instead of clicking through a login page. A restore from backup also starts
+signed out, because backups carry the database and media, not the browser volume.
+
+## Tabs belong to a conversation
+
+A conversation keeps its own tab strip, up to twelve tabs, and restores it when you come
+back, even days later. A browser opened outside a conversation uses the project's strip,
+so you can browse before you talk to the Assistant. Both use the same project sign-in.
+
+A tab is a record until you activate it, so twelve saved tabs do not cost twelve pages.
+Postdot keeps one live page per project session.
+
+Read the strip, or drive it, from a terminal:
+
+```sh
+postdot browser status --project PROJECT_ID
+postdot browser start --project PROJECT_ID
+postdot browser queue status TICKET --project PROJECT_ID
+postdot browser queue cancel TICKET --project PROJECT_ID
+postdot browser tabs --project PROJECT_ID
+postdot browser tab open https://blog.example.com --project PROJECT_ID
+postdot browser tab activate 2 --project PROJECT_ID
+postdot browser tab close 1 --project PROJECT_ID
+postdot browser open https://blog.example.com --project PROJECT_ID
+postdot browser back --project PROJECT_ID
+postdot browser forward --project PROJECT_ID
+postdot browser reload --project PROJECT_ID
+```
+
+Each command prints the URL it reached, or the tabs that are left. Every one of them needs
+an API key with `browser:write` for the project, except `status`, `tabs` and
+`queue status`, which need `browser:read`.
+
+An API key drives the page and never watches it: a key never receives a frame and never
+takes control. Taking control is a person's attestation and stays human only.
+
+## Let the Assistant use it
+
+While you talk, the Assistant opens pages, reads them, clicks, types and submits in the
+same project session, and the panel shows a pointer and a one line caption for each
+action. Captions describe the tool call, never page text. Nothing moves into the page
+itself, so a website cannot tell whether a person is watching.
+
+Choose **Take control** to type yourself. The Assistant pauses, and the conversation says
+**Assistant paused while you hold control**. **Return control** hands back. Every state
+names what happened and keeps one action you can take.
+
+Pages are untrusted. A page can try to steer the Assistant toward the wrong button, site or
+file. **Confirm before publishing** keeps the final submit behind your approval; see
+[Assistant](/docs/assistant#publish-to-your-blog-with-the-browser-labs) for the publishing
+workflow.
+
+## Privacy
+
+- Page pixels and typed text never reach Postdot's database, logs, audit entries, error
+  reports, MCP or the CLI.
+- Diagnostics reports whether the browser service is reachable and how many sessions are
+  live. It shows nothing from a page.
+- The sign-in archive is encrypted with a key Postdot can rotate, and it is deleted when
+  the project is deleted or someone signs out.
+- A search typed in the address field reaches DuckDuckGo as a normal query. Opening an
+  address sends nothing extra.
+
+## Cost and limits
+
+A live Chromium session uses roughly 250 to 450 MB of memory, plus the encode time for
+each frame, so the limits keep a small server responsive:
+
+| Limit          | Value                                                                    |
+| -------------- | ------------------------------------------------------------------------ |
+| Live sessions  | 4 per installation, 2 per project, 2 per person                          |
+| Waiting starts | 16, thirty seconds at most                                               |
+| Viewers        | 3 watching and 1 controlling each session                                |
+| Tabs           | 12 per strip, one live page per project session                          |
+| Idle           | a session closes its page after five minutes without viewers or commands |
+
+A start beyond the live limit waits in line, and Studio shows **Starting the browser,
+position 2** with **Cancel**, which removes the request. A full queue or a wait past thirty
+seconds shows **The browser is busy on this server** with **Retry**, never a spinner with
+no end.
+
+The queue is per API process and counts starts made through Studio, MCP, the CLI and
+the Assistant. The browser service also caps live sessions per project owner, so a second
+limit stays in force if the process restarts.
+
+## Reverse proxy
+
+The live view needs the WebSocket upgrade through your reverse proxy. If the upgrade is
+refused, Studio shows **Live view unavailable, still frames active** and keeps working with
+one still frame per second. Add the two lines in
+[reverse proxy requirement 5](/docs/reverse-proxy#proxy-requirements) and choose the upgrade
+check on the Diagnostics page. Turn the Labs switch off when a project no longer needs the
+browser: the setting hides the panel and stops new sessions.

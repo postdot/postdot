@@ -256,6 +256,36 @@ export function expiresInFrom(
     return expiresIn < 24 * 60 * 60 ? -1 : expiresIn
 }
 
+/**
+ * Explicit browser grants are bound by the creator's project role: a key can
+ * never be minted with `browser:*` power its creator does not hold on every
+ * scoped project (editors read and write, only owners manage signing out).
+ * Keys minted with every permission (no explicit list) keep the legacy flow
+ * agent onboarding depends on; the browser routes' runtime role gate still
+ * refuses them on projects their owner cannot open.
+ */
+async function browserGrantExceedsRole(input: {
+    readonly access: AccessStore
+    readonly userId: string
+    readonly projectIds: readonly string[] | null
+    readonly actionAccess: readonly PostdotApiKeyCapability[] | null | undefined
+}): Promise<boolean> {
+    // No explicit capability list (omitted or null) keeps the legacy
+    // all-permissions flow; only an explicit list can grant browser:*.
+    if (input.actionAccess === undefined || input.actionAccess === null) return false
+    const requested = input.actionAccess.filter(capability =>
+        (capability as string).startsWith('browser:')
+    )
+    if (requested.length === 0) return false
+    if (input.projectIds === null || input.projectIds.length === 0) return true
+    const requiredRole = requested.some(capability => capability === 'browser:manage')
+        ? 'owner'
+        : 'editor'
+    return !(await everySequential(input.projectIds, projectId =>
+        input.access.canAccessProject(projectId, input.userId, requiredRole)
+    ))
+}
+
 async function projectIdsForRequest(
     projectIds: readonly string[] | null | undefined,
     access: AccessStore,
@@ -338,7 +368,13 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         callerPermissions: apiKeyPermissions,
                         targetProjectIds: projectIds,
                         targetActionAccess: body.actionAccess ?? null,
-                    })
+                    }) ||
+                    (await browserGrantExceedsRole({
+                        access,
+                        userId: user.id,
+                        projectIds,
+                        actionAccess: body.actionAccess,
+                    }))
                 ) {
                     return status(403, apiKeyEscalationDeniedResponse())
                 }
@@ -471,6 +507,7 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         error: { code: 'not_found', message: 'API key not found' },
                     })
                 }
+                const currentScope = toUserApiKey(current).projectAccess
                 if (
                     existingKeyExceedsCaller({
                         authMethod,
@@ -484,7 +521,19 @@ export function registerUserApiKeyRoutes<const Routes extends Record<string, unk
                         callerPermissions: apiKeyPermissions,
                         targetProjectIds: body.projectIds === undefined ? undefined : projectIds,
                         targetActionAccess: body.actionAccess,
-                    })
+                    }) ||
+                    (body.actionAccess !== undefined &&
+                        (await browserGrantExceedsRole({
+                            access,
+                            userId: user.id,
+                            projectIds:
+                                body.projectIds === undefined
+                                    ? currentScope === 'all'
+                                        ? null
+                                        : currentScope
+                                    : (projectIds ?? null),
+                            actionAccess: body.actionAccess,
+                        })))
                 ) {
                     return status(403, apiKeyEscalationDeniedResponse())
                 }

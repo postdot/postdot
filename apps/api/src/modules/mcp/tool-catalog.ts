@@ -148,7 +148,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'saveLabsSettings',
         confirm: true,
         guidance:
-            'Turns experimental Labs features on or off for this installation at runtime without a redeploy.',
+            'Turns experimental Labs features on or off for this installation at runtime without a redeploy, and sets Project browser access to editors (the default, admitting editors and owners) or owners only. Changing browser access to owners only takes the panel away from every project editor at once.',
     },
     { operationId: 'getAssistantSettings' },
     {
@@ -593,9 +593,62 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Authorizes the Studio assistant to prepare or publish future due manual publications on this channel through the named browser session; pass settings null to withdraw it. autonomyMode defaults to confirm (pauses for user approval before the final submit) and may be set to autonomous with an optional allowedDomains hostname list. Needs the Labs feature assistant-browser and an API key with publication:dispatch to save an instruction.',
     },
     {
+        operationId: 'browserStatus',
+        guidance:
+            'Reports whether the project has a browser session, who may open it, and how many browser starts are live or waiting. Names and counts only, never a frame or page content. Needs the Labs feature assistant-browser and an API key with browser:read for this project.',
+    },
+    {
+        operationId: 'browserStart',
+        guidance:
+            'Starts the project browser page. Four sessions run per installation, two per project and two per person: beyond that the call answers 202 with a queue position and a ticket. Poll browserQueueStatus with that ticket until it reports ready or live, then start again, or cancel with cancelBrowserStart. An API key drives the page but never receives a frame and never takes control. Needs the Labs feature assistant-browser and an API key with browser:write for this project.',
+    },
+    {
+        operationId: 'browserQueueStatus',
+        guidance:
+            'Reads where a waiting browser start stands: its position in line, or ready, live or busy once the wait ended. Pass the ticket browserStart returned; only its requester can read it. Needs an API key with browser:read for this project.',
+    },
+    {
+        operationId: 'cancelBrowserStart',
+        guidance:
+            'Removes a waiting browser start from the line so nothing starts. Cancelling a request that already holds a session leaves that session live: sign out instead.',
+    },
+    {
+        operationId: 'browserNavigate',
+        guidance:
+            'Opens an http or https address in the project browser page and returns where it landed, never page content or a frame. Needs an API key with browser:write for this project.',
+    },
+    {
+        operationId: 'browserBack',
+        guidance: 'Steps the project browser page back in its own history.',
+    },
+    {
+        operationId: 'browserForward',
+        guidance: 'Steps the project browser page forward in its own history.',
+    },
+    {
+        operationId: 'browserReload',
+        guidance: 'Reloads the current project browser page and returns where it landed.',
+    },
+    {
+        operationId: 'browserOpenTab',
+        guidance:
+            'Adds a tab to the project browser strip and makes it the live page. Twelve tabs per strip at most; the least recently active one drops off. URLs and titles only, never page content or frames.',
+    },
+    {
+        operationId: 'browserActivateTab',
+        guidance:
+            'Makes a saved tab the live page. A tab is a record until it is activated, so this is the call that opens a page.',
+    },
+    {
+        operationId: 'browserCloseTab',
+        destructive: true,
+        guidance:
+            'Closes one tab in the project browser strip. The rest of the strip and the project sign-in stay.',
+    },
+    {
         operationId: 'browserListTabs',
         guidance:
-            'Lists the project browser tab strip: ordinals, URLs, titles, and the active tab. URLs and titles only, never page content or frames. This tool is read-only; opening, activating, and closing tabs stays in Studio and over HTTP in this release. Needs the Labs feature assistant-browser and an API key with browser:read for this project.',
+            'Lists the project browser tab strip: ordinals, URLs, titles, and the active tab. URLs and titles only, never page content or frames. Needs the Labs feature assistant-browser and an API key with browser:read for this project.',
     },
     {
         operationId: 'browserSignOut',

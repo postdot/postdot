@@ -23,6 +23,7 @@ import {
 import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
 import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
 import { createBrowserServer } from '../../../../../containers/postdot-browser/server.mjs'
+import { createProjectBrowserAccessGate } from '../projects/browser-access'
 import { createAssistantBrowser } from './browser'
 import { createAssistantBrowserRoutes } from './browser-routes'
 import { createAssistantRuntime } from './runtime'
@@ -168,7 +169,7 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 browser,
                 enabled: () => true,
                 labsSettings: labs,
-                access,
+                browserAccess: createProjectBrowserAccessGate({ access }),
                 origins: [baseURL],
                 requiresTwoFactorSetup: async () => false,
                 initializeAccess: async () => {},

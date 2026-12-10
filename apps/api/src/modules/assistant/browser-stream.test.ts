@@ -16,6 +16,8 @@ import WebSocket, { WebSocketServer } from 'ws'
 import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
 import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
 import { createBrowserServer } from '../../../../../containers/postdot-browser/server.mjs'
+import { createProjectBrowserAccessGate } from '../projects/browser-access'
+import { createBrowserSessionQueue, type BrowserSessionQueue } from '../projects/browser-queue'
 import { createAssistantBrowser } from './browser'
 import { createAssistantBrowserRoutes } from './browser-routes'
 import {
@@ -78,7 +80,16 @@ async function waitForCondition(check: () => boolean, label: string, timeoutMs =
 }
 
 async function startFixture(
-    options: { readonly twoFactor?: boolean; readonly reauthorizeIntervalMs?: number } = {}
+    options: {
+        readonly twoFactor?: boolean
+        readonly reauthorizeIntervalMs?: number
+        /** Who may open the browser: the decided default admits editors. */
+        readonly accessLevel?: 'editors' | 'owners'
+        /** A start queue the test controls, for the position frame. */
+        readonly queue?: BrowserSessionQueue
+        /** Slot heartbeat for a watching viewer; tests shorten it. */
+        readonly queueHeartbeatMs?: number
+    } = {}
 ) {
     const { database } = await openTestDatabase()
     const labs = createInstallationLabsSettingsStore(database)
@@ -232,7 +243,13 @@ async function startFixture(
         browser,
         enabled: () => true,
         labsSettings: labs,
-        access,
+        browserAccess: createProjectBrowserAccessGate({
+            access,
+            ...(options.accessLevel === undefined
+                ? {}
+                : { settings: { read: async () => options.accessLevel! } }),
+        }),
+        ...(options.queue === undefined ? {} : { queue: options.queue }),
         origins: [apiOrigin],
         requiresTwoFactorSetup: async () => options.twoFactor ?? false,
         initializeAccess: async () => {},
@@ -243,6 +260,10 @@ async function startFixture(
             attachTimeoutMs: 3_000,
             viewerAckTimeoutMs: 150,
             reauthorizeIntervalMs: options.reauthorizeIntervalMs ?? 150,
+            queuePollMs: 10,
+            ...(options.queueHeartbeatMs === undefined
+                ? {}
+                : { queueHeartbeatMs: options.queueHeartbeatMs }),
         },
     })
     const server = app.listen({ port: 0, hostname: '127.0.0.1' })
@@ -347,6 +368,112 @@ describe('assistant browser stream socket', () => {
             expect(
                 await fixture.connectRefused({ headers: { 'x-api-key': 'api-key-value' } })
             ).toContain('401')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('narrows the socket to project owners when the installation setting says so', async () => {
+        const fixture = await startFixture({ accessLevel: 'owners' })
+        try {
+            expect(await fixture.connectRefused({ user: 'editor' })).toContain('404')
+            const owner = await fixture.connectClient({ user: 'owner' })
+            await waitForCondition(
+                () => lastState(owner)?.type === 'state',
+                'initial stream state for the owner'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('sends the queue position before the first frame while the server is full', async () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        const held = queue.request({ projectId: 'other', userId: 'someone', profile: 'default' })
+        expect(held.state).toBe('ready')
+        queue.claim(held.ticket!)
+
+        const fixture = await startFixture({ queue })
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(
+                () => editor.texts.some(text => text.type === 'queue'),
+                'queue position frame'
+            )
+            const frame = editor.texts.find(text => text.type === 'queue')
+            expect(frame).toMatchObject({
+                type: 'queue',
+                state: 'queued',
+                position: 1,
+                maxWaitMs: 30_000,
+            })
+            expect(typeof frame?.ticket).toBe('string')
+
+            // Cancelling the start removes the request: nothing opens.
+            queue.cancel(String(frame?.ticket))
+            expect(queue.snapshot().waiting).toBe(0)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('releases the start slot when the last viewer leaves', async () => {
+        const queue = createBrowserSessionQueue({ maxLive: 1 })
+        const fixture = await startFixture({ queue })
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(
+                () => lastState(editor)?.type === 'state',
+                'initial stream state'
+            )
+            expect(queue.snapshot().live).toBe(1)
+            editor.close()
+            await waitForCondition(
+                () => queue.snapshot().live === 0,
+                'slot released on last viewer close',
+                5_000
+            )
+            // The freed slot admits the next project at once.
+            expect(
+                queue.request({ projectId: 'other', userId: 'someone', profile: 'default' }).state
+            ).toBe('ready')
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('a watching viewer keeps its slot past the idle window', async () => {
+        let at = 1_000_000
+        const queue = createBrowserSessionQueue({
+            maxLive: 1,
+            now: () => at,
+            liveIdleMs: 60_000,
+        })
+        const fixture = await startFixture({ queue, queueHeartbeatMs: 5 })
+        try {
+            const editor = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(
+                () => lastState(editor)?.type === 'state',
+                'initial stream state'
+            )
+            expect(queue.snapshot().live).toBe(1)
+            const ackFrames = () => {
+                for (const frame of editor.frames) editor.ack(frame.seq)
+            }
+            // Advance the queue clock past the idle window in steps, letting
+            // the heartbeat fire between steps: the watched slot survives.
+            for (let step = 0; step < 3; step += 1) {
+                at += 50_000
+                await new Promise(resolve => setTimeout(resolve, 40))
+                ackFrames()
+                expect(queue.snapshot().live).toBe(1)
+            }
+            editor.close()
+            await waitForCondition(
+                () => queue.snapshot().live === 0,
+                'slot released after watching ends',
+                5_000
+            )
         } finally {
             await fixture.close()
         }

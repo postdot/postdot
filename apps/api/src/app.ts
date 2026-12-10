@@ -15,6 +15,8 @@ import {
 import {
     createAssistantConversationStore,
     createAssistantDueStore,
+    createProjectBrowserAccessStore,
+    type ProjectBrowserAccessStore,
     createAssistantSearchStore,
     type AssistantSearchStore,
     createAssistantMemoryStore,
@@ -163,7 +165,11 @@ import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
-import { createProjectModule } from './modules/projects'
+import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
+import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
+import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
+import { createBrowserSessionQueue } from './modules/projects/browser-queue'
+import type { BrowserSessionQueue } from './modules/projects/browser-queue'
 import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
@@ -222,6 +228,16 @@ export interface PostdotAppOptions {
     readonly browserPurger?: BrowserArchivePurger
     /** Browser tab records (SPEC-022 PR 3); absent in minimal test apps. */
     readonly browserTabs?: BrowserTabStore
+    /** Who may open a project browser (SPEC-022 PR 5); created from the database when absent. */
+    readonly browserAccessSettings?: ProjectBrowserAccessStore
+    /** Shared browser access gate (SPEC-022 PR 5); created here when absent. */
+    readonly browserAccess?: ProjectBrowserAccessGate
+    /** Shared browser start queue (SPEC-022 PR 5); created here when absent. */
+    readonly browserQueue?: BrowserSessionQueue
+    /** Runs a toolbar action on the live page; absent without a browser service. */
+    readonly browserCommand?: ProjectModuleOptions['browserCommand']
+    /** Starts the session the queue admitted; absent without a browser service. */
+    readonly browserStartSession?: ProjectModuleOptions['browserStartSession']
     /** Materializes an activated tab on the one live page; absent without a browser service. */
     readonly browserTabActivated?: (
         projectId: string,
@@ -357,6 +373,11 @@ export interface PostdotAppOptions {
 }
 
 function createDomainApp({
+    browserAccess,
+    browserQueue,
+    browserCommand,
+    browserStartSession,
+    browserAccessSettings,
     browserSessions,
     browserPurger,
     browserTabs,
@@ -465,6 +486,16 @@ function createDomainApp({
         },
     })
     const accessStore = access ?? createAccessStore(database)
+    // Every browser surface asks one gate, so the Studio panel, the stream
+    // socket, the HTTP routes, MCP, the CLI and the Assistant's tools cannot
+    // disagree about who may open a project's browser.
+    const resolvedBrowserAccess =
+        browserAccess ??
+        createProjectBrowserAccessGate({
+            access: accessStore,
+            ...(browserAccessSettings === undefined ? {} : { settings: browserAccessSettings }),
+        })
+    const resolvedBrowserQueue = browserQueue ?? createBrowserSessionQueue()
     const resolvedApiKeyUsage = apiKeyUsage ?? createApiKeyUsageStore(database)
     const resolvedAgentOnboarding = agentOnboarding ?? createAgentOnboardingStore(database)
     const resolvedProjectOverviews = projectOverviews ?? createProjectOverviewStore(database)
@@ -490,6 +521,16 @@ function createDomainApp({
             emailSettings,
             oidcSettings,
             assistantState,
+            browser: async () => {
+                const readiness = await browserReadiness()
+                const snapshot = resolvedBrowserQueue.snapshot()
+                return {
+                    ready: readiness.state === 'connected',
+                    state: readiness.state,
+                    liveSessions: snapshot.live,
+                    maxLiveSessions: snapshot.maxLive,
+                }
+            },
             telemetry: telemetryStatus,
             listConfiguredApplicationProviders: () =>
                 publisher.listConfiguredApplicationProviders(),
@@ -755,10 +796,15 @@ function createDomainApp({
                         now: manualStoreOptions?.now,
                     }),
                 browserReadiness,
+                browserAccess: resolvedBrowserAccess,
+                browserQueue: resolvedBrowserQueue,
+                ...(browserAccessSettings === undefined ? {} : { browserAccessSettings }),
                 ...(browserSessions === undefined ? {} : { browserSessions }),
                 ...(browserPurger === undefined ? {} : { browserPurger }),
                 ...(browserTabs === undefined ? {} : { browserTabs }),
                 ...(browserTabActivated === undefined ? {} : { browserTabActivated }),
+                ...(browserCommand === undefined ? {} : { browserCommand }),
+                ...(browserStartSession === undefined ? {} : { browserStartSession }),
                 installationProblems: installationProblemsStore,
                 diagnosticsChecks: resolvedDiagnosticsChecks,
                 diagnosticsReport: resolvedDiagnosticsReport,
@@ -851,6 +897,9 @@ export function createApp({
     browserPurger,
     browserTabs,
     browserTabActivated,
+    browserAccessSettings,
+    browserAccess: providedBrowserAccess,
+    browserQueue: providedBrowserQueue,
     trustedProxies,
     auth,
     database,
@@ -950,6 +999,18 @@ export function createApp({
         securitySettings ??
         createInstallationSecuritySettingsStore(database, { now: manualStoreOptions?.now })
     const assistantAccess = access ?? createAccessStore(database)
+    // Who may open a project browser (SPEC-022 PR 5): one installation setting
+    // narrows editors and owners to owners only. The queue is installation-wide,
+    // so it lives beside the gate rather than inside one route family.
+    const resolvedBrowserAccessSettings =
+        browserAccessSettings ?? createProjectBrowserAccessStore(database)
+    const browserAccessGate =
+        providedBrowserAccess ??
+        createProjectBrowserAccessGate({
+            access: assistantAccess,
+            settings: resolvedBrowserAccessSettings,
+        })
+    const browserQueue = providedBrowserQueue ?? createBrowserSessionQueue()
     const memoryStore = createAssistantMemoryStore(database)
     const guidelines = createProjectGuidelineService({
         store: createProjectGuidelineStore(database),
@@ -1089,6 +1150,48 @@ export function createApp({
         }
     }
     const app = createDomainApp({
+        browserAccess: browserAccessGate,
+        browserQueue,
+        // Always the resolved store: omitting it would make a Labs save
+        // answer editors while the gate kept reading the default.
+        browserAccessSettings: resolvedBrowserAccessSettings,
+        // Toolbar actions and session starts run through the same browser
+        // command as the Assistant, so one access gate covers both.
+        ...(assistant?.browser === undefined
+            ? {}
+            : {
+                  browserCommand: async (command: {
+                      readonly projectId: string
+                      readonly sessionName: string
+                      readonly actorUserId: string
+                      readonly action: 'navigate' | 'back' | 'forward' | 'reload'
+                      readonly url?: string
+                  }) =>
+                      assistant.browser!(
+                          command.projectId,
+                          command.sessionName,
+                          'studio',
+                          command.action,
+                          command.url === undefined ? {} : { url: command.url },
+                          { actorUserId: command.actorUserId }
+                      ),
+                  // A start means the page exists, so a still frame makes the
+                  // sidecar create or attach the session for real.
+                  browserStartSession: async (start: {
+                      readonly projectId: string
+                      readonly sessionName: string
+                      readonly actorUserId: string
+                  }) => {
+                      await assistant.browser!(
+                          start.projectId,
+                          start.sessionName,
+                          'studio',
+                          'screenshot',
+                          {},
+                          { actorUserId: start.actorUserId }
+                      )
+                  },
+              }),
         ...(browserSessions === undefined ? {} : { browserSessions }),
         ...(browserPurger === undefined ? {} : { browserPurger }),
         ...(browserTabs === undefined ? {} : { browserTabs }),
@@ -1217,7 +1320,8 @@ export function createApp({
                 // decides, and the Labs check above gates visibility.
                 enabled: () => assistant?.browser !== undefined,
                 labsSettings: resolvedLabsSettings,
-                access: assistantAccess,
+                browserAccess: browserAccessGate,
+                queue: browserQueue,
                 origins: accountOrigins ?? [],
                 requiresTwoFactorSetup: userId =>
                     assistantSecuritySettings.requiresTwoFactorSetup(userId),

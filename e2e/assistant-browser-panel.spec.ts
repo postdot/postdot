@@ -38,7 +38,10 @@ function clamp(value: number, minimum: number, maximum: number): number {
     return Math.min(maximum, Math.max(minimum, value))
 }
 
-async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
+async function installFakeBrowser(
+    page: Page,
+    options: { readonly queue?: { readonly position: number; readonly ticket: string } } = {}
+): Promise<FakeBrowser> {
     const fake: FakeBrowser = {
         mode: 'assistant',
         owner: null,
@@ -248,6 +251,21 @@ async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
                 await sendFrame(ws)
             }
         })
+        if (options.queue !== undefined) {
+            // A full server: the viewer waits in line and no frame arrives.
+            ws.send(
+                JSON.stringify({
+                    type: 'queue',
+                    state: 'queued',
+                    position: options.queue.position,
+                    waiting: options.queue.position,
+                    maxWaitMs: 30_000,
+                    waitMsRemaining: 30_000,
+                    ticket: options.queue.ticket,
+                })
+            )
+            return
+        }
         ws.send(JSON.stringify(stateMessage()))
         void sendFrame(ws)
     })
@@ -414,6 +432,27 @@ test('person opens the browser alone, navigates from the address bar, and drives
 
         const axe = await new AxeBuilder({ page }).include('[data-browser-panel="true"]').analyze()
         expect(axe.violations).toEqual([])
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('a queued start shows its position and cancel ends it', async ({ page }) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        await installFakeBrowser(page, { queue: { position: 2, ticket: 'fixture-ticket' } })
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+
+        await expect(panel(page).getByText('Starting the browser, position 2')).toBeVisible()
+        await panel(page).getByRole('button', { name: en.common_cancel }).click()
+        await expect(panel(page).getByText(en.browser_state_queue_cancelled)).toBeVisible()
+        await expect(panel(page).getByRole('button', { name: en.browser_start })).toBeVisible()
     } finally {
         await page.request.put('/api/settings/labs', {
             headers: { origin },

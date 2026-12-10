@@ -152,6 +152,8 @@ export interface BrowserActionEvent {
 
 export type BrowserPhase =
     | 'starting'
+    | 'queued'
+    | 'queue-cancelled'
     | 'live-agent'
     | 'live-acting'
     | 'yours'
@@ -181,13 +183,21 @@ export function deriveBrowserPhase(input: {
     readonly accessLost?: boolean
     readonly stillFrames?: boolean
     readonly viewersFull?: boolean
+    /** 1-based place in the start queue while the server is full, else 0. */
+    readonly queuePosition?: number
+    /** The person cancelled a queued start, so nothing is starting. */
+    readonly queueCancelled?: boolean
+    /** The start queue itself was full: show the busy state, not a retry loop. */
+    readonly queueBusy?: boolean
 }): BrowserPhase {
     if (input.accessLost) return 'access-lost'
     if (input.labsOff) return 'labs-off'
     if (input.signedOut) return 'signed-out'
+    if (input.queueCancelled) return 'queue-cancelled'
     if (input.closed) return 'closed-idle'
-    if (input.viewersFull) return 'busy-server'
+    if (input.viewersFull || input.queueBusy) return 'busy-server'
     if (!input.connected && input.hasState) return 'reconnecting'
+    if ((input.queuePosition ?? 0) > 0) return 'queued'
     if (!input.hasState && !input.stillFrames) return 'starting'
     if (input.stillFrames && !input.hasState) return 'still-frames'
     if (input.controlState === 'taken' && !input.owned) return 'other-tab'

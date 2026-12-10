@@ -2202,11 +2202,13 @@ export const api = {
     },
 
     async saveLabsSettings(
-        features: readonly { readonly id: string; readonly enabled: boolean }[]
+        features: readonly { readonly id: string; readonly enabled: boolean }[],
+        browserAccess?: 'editors' | 'owners'
     ) {
         return unwrap(
             await client.api.settings.labs.put({
                 features: features.map(feature => ({ id: feature.id, enabled: feature.enabled })),
+                ...(browserAccess === undefined ? {} : { browserAccess }),
             })
         )
     },

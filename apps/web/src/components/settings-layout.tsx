@@ -110,7 +110,7 @@ function RowText({
     htmlFor,
 }: SettingsRowContent & { readonly htmlFor?: string }) {
     return (
-        <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex min-w-52 flex-1 items-center gap-3">
             {media ? <span className="shrink-0">{media}</span> : null}
             {icon && !media ? (
                 <span

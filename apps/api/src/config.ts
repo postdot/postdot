@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { parseProjectBrowserAccessLevel, type ProjectBrowserAccessLevel } from '@postdot/core'
 import { parsePrivateDestinationRules, type PrivateDestinationRule } from '@postdot/custom-http'
 import type { LevelWithSilent } from 'pino'
 
@@ -124,6 +125,9 @@ const environmentDefinitions = {
     POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
     // Optional comma-separated Labs feature ids to seed on first start; saved runtime toggles always win.
     POSTDOT_LABS_ENABLED: env.optionalString(),
+    // Initial value of the Project browser access Labs setting; a saved value wins.
+    // `editors` (default) admits editors and owners, `owners` narrows it to owners.
+    POSTDOT_BROWSER_ACCESS: env.optionalString(),
     // Initial assistant provider; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_ASSISTANT_PROVIDER: env.optionalEnum([
         'openai-compatible',
@@ -307,6 +311,13 @@ export interface PostdotConfig {
     /** Initial values only: administrators toggle Labs features at runtime. */
     readonly labs: {
         readonly initialEnabledFeatures: readonly string[]
+    }
+    /**
+     * Initial value only: administrators change who may open a project browser
+     * at runtime (SPEC-022 PR 5), from Studio, the API, MCP or the CLI.
+     */
+    readonly browserAccess?: {
+        readonly initial?: ProjectBrowserAccessLevel
     }
     /** Initial value only: an administrator turns the notice off at runtime. */
     readonly updates: {
@@ -735,6 +746,13 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
         labs: {
             initialEnabledFeatures: parseLabsEnabledList(environment.POSTDOT_LABS_ENABLED),
         },
+        ...(parseProjectBrowserAccessLevel(environment.POSTDOT_BROWSER_ACCESS) === undefined
+            ? {}
+            : {
+                  browserAccess: {
+                      initial: parseProjectBrowserAccessLevel(environment.POSTDOT_BROWSER_ACCESS),
+                  },
+              }),
         updates: { initialCheckForUpdates: environment.POSTDOT_UPDATE_CHECKS },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),

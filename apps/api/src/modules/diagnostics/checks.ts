@@ -90,6 +90,12 @@ export interface DiagnosticsChecksServiceOptions {
     readonly emailSettings?: Pick<EmailSettingsService, 'current'>
     readonly oidcSettings?: Pick<OidcSettingsService, 'current' | 'checkDiscovery'>
     readonly assistantState?: () => Promise<AssistantDiagnosticsState>
+    /**
+     * The Assistant browser (SPEC-022 PR 5): readiness and how many sessions
+     * are live. Nothing visual: a frame, a page or an address never reaches
+     * diagnostics.
+     */
+    readonly browser?: () => Promise<BrowserDiagnosticsState>
     /** OpenTelemetry export state read from the standard OTEL_* variables. */
     readonly telemetry?: TelemetryStatusSummary
     readonly listConfiguredApplicationProviders?: () => Promise<readonly string[]>
@@ -99,6 +105,32 @@ export interface DiagnosticsChecksServiceOptions {
     readonly now?: () => number
     readonly createProbeId?: () => string
     readonly timeouts?: DiagnosticsChecksTimeouts
+}
+
+export interface BrowserDiagnosticsState {
+    readonly ready: boolean
+    readonly state: 'connected' | 'not_configured' | 'unreachable'
+    readonly liveSessions: number
+    readonly maxLiveSessions: number
+}
+
+function summarizeBrowser(state: BrowserDiagnosticsState): DiagnosticCheckResult {
+    return {
+        id: 'browser',
+        status:
+            state.state === 'not_configured'
+                ? 'skipped'
+                : state.state === 'connected'
+                  ? 'ok'
+                  : 'failed',
+        summary:
+            state.state === 'connected'
+                ? 'The Assistant browser service is connected.'
+                : state.state === 'not_configured'
+                  ? 'The Assistant browser service is not configured.'
+                  : 'The Assistant browser service is unreachable.',
+        detail: `Live browser sessions: ${state.liveSessions} of ${state.maxLiveSessions}. The start queue is counted per API process.`,
+    }
 }
 
 export interface AssistantDiagnosticsState extends AssistantHostState {
@@ -1043,6 +1075,7 @@ export function createDiagnosticsChecksService(
                 clock,
                 diskSpace,
                 assistant,
+                browser,
             ] = await Promise.all([
                 runDatabaseCheck(),
                 runRuntimesCheck(),
@@ -1062,6 +1095,15 @@ export function createDiagnosticsChecksService(
                               status: 'failed',
                               summary: 'The Assistant runtime could not be checked.',
                           })),
+                options.browser === undefined
+                    ? undefined
+                    : withTimeout(options.browser, remainingBudget(runtimesTimeoutMs))
+                          .then(summarizeBrowser)
+                          .catch((): DiagnosticCheckResult => ({
+                              id: 'browser',
+                              status: 'failed',
+                              summary: 'The Assistant browser could not be checked.',
+                          })),
             ])
 
             return {
@@ -1074,6 +1116,7 @@ export function createDiagnosticsChecksService(
                     email,
                     singleSignOn,
                     ...(assistant === undefined ? [] : [assistant]),
+                    ...(browser === undefined ? [] : [browser]),
                     ...platforms,
                     clock,
                     diskSpace,
