@@ -17,6 +17,7 @@ import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { LinkIcon } from '@solar-icons/react/linear/link'
@@ -49,6 +50,7 @@ import type {
     PublisherConnection,
     WorkspaceListItem,
 } from '@/lib/api'
+import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import {
     installationSettings,
@@ -117,7 +119,9 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
-    const { assistant, enabled, phonePage, sharedEnabled } = useAssistantWorkspace()
+    const { assistant, browserOpen, closeBrowser, enabled, openBrowser, phonePage, sharedEnabled } =
+        useAssistantWorkspace()
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
     // Project administration (tags, access, invitations) belongs to the product navigation; only
     // personal, workspace and installation settings use the settings list (ADR-103 §4).
@@ -486,6 +490,25 @@ export function DashboardSidebar({
                                                 workspaceId={selectedWorkspaceId}
                                                 active={activeSection === 'media'}
                                             />
+                                            {browserLabsEnabled && canEditProject ? (
+                                                <SidebarMenuItem>
+                                                    <SidebarMenuButton
+                                                        isActive={browserOpen}
+                                                        aria-pressed={browserOpen}
+                                                        title={m.assistant_browser_title()}
+                                                        tooltip={m.assistant_browser_title()}
+                                                        onClick={() =>
+                                                            browserOpen
+                                                                ? closeBrowser()
+                                                                : openBrowser('person')
+                                                        }>
+                                                        <GlobalIcon aria-hidden="true" />
+                                                        <span className="group-data-[collapsible=icon]:hidden">
+                                                            {m.assistant_browser_title()}
+                                                        </span>
+                                                    </SidebarMenuButton>
+                                                </SidebarMenuItem>
+                                            ) : null}
                                             <WorkspaceMenuItem
                                                 active={activeSection === 'tags'}
                                                 destination="tags"

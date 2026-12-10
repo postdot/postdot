@@ -11,6 +11,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { MentionCircleIcon } from '@solar-icons/react/linear/mention-circle'
 import { StopIcon } from '@solar-icons/react/linear/stop'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
@@ -24,7 +25,6 @@ import {
 } from '@/components/assistant-activity'
 import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantBlockView, AssistantOpenButton } from '@/components/assistant-block'
-import { AssistantBrowser } from '@/components/assistant-browser'
 import { AssistantContextWidget } from '@/components/assistant-context-widget'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import {
@@ -467,7 +467,60 @@ export function AssistantConversation({
                 {showBrowser || controls ? (
                     <div className="flex shrink-0 items-center gap-1">
                         {showBrowser && visible && projectId !== null ? (
-                            <AssistantBrowser conversationId={active?.id} projectId={projectId} />
+                            workspace.tablet && workspace.assistant ? (
+                                <div
+                                    role="group"
+                                    aria-label={m.browser_tabs_label()}
+                                    className="flex rounded-lg bg-surface-inset p-0.5">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-pressed={
+                                            !workspace.browserOpen ||
+                                            workspace.browserSurface === 'conversation'
+                                        }
+                                        className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
+                                        onClick={() => workspace.setBrowserSurface('conversation')}>
+                                        {m.browser_surface_conversation()}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        aria-pressed={
+                                            workspace.browserOpen &&
+                                            workspace.browserSurface === 'browser'
+                                        }
+                                        className="h-7 rounded-md px-2.5 aria-pressed:bg-surface-raised aria-pressed:shadow-sm"
+                                        onClick={() => {
+                                            workspace.openBrowser('person')
+                                            workspace.setBrowserSurface('browser')
+                                        }}>
+                                        {m.browser_surface_browser()}
+                                    </Button>
+                                </div>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    aria-pressed={workspace.browserOpen}
+                                    onClick={() =>
+                                        workspace.browserOpen
+                                            ? workspace.closeBrowser()
+                                            : workspace.openBrowser('person')
+                                    }>
+                                    <GlobalIcon aria-hidden="true" className="size-4" />
+                                    {m.assistant_browser_title()}
+                                    {workspace.agentBrowserActive && !workspace.browserOpen ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="size-1.5 rounded-full bg-primary"
+                                        />
+                                    ) : null}
+                                </Button>
+                            )
                         ) : null}
                         {controls}
                     </div>
@@ -598,6 +651,24 @@ export function AssistantConversation({
             </div>
 
             <div>
+                {showBrowser &&
+                workspace.mobile &&
+                workspace.agentBrowserActive &&
+                !workspace.browserOpen &&
+                projectId !== null ? (
+                    <div
+                        role="status"
+                        className="mx-auto flex max-w-[46rem] items-center justify-between gap-2 px-4 pb-2 text-sm text-muted-foreground sm:px-6">
+                        <span className="min-w-0 truncate">{m.browser_agent_using()}</span>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => workspace.openBrowser('person')}>
+                            {m.browser_show()}
+                        </Button>
+                    </div>
+                ) : null}
                 <form
                     data-assistant-composer
                     className="mx-auto max-w-[46rem] px-3 pt-1 pb-3 sm:px-6 sm:pb-4"

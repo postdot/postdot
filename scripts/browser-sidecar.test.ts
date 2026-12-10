@@ -2153,6 +2153,7 @@ describe('postdot-browser screencast stream', () => {
         streamOptions: {
             ackTimeoutMs?: number
             settleMs?: number
+            now?: () => number
         } = {}
     ) {
         const fakeCdp = new FakeCdp()
@@ -2192,11 +2193,24 @@ describe('postdot-browser screencast stream', () => {
                 close: async () => {},
             }),
         })
+        // The 30 fps delivery gate reads the hub clock. Without an
+        // explicit clock the fixture advances its own clock on every
+        // emitted frame so sequential frames are not all gated away.
+        let fixtureNow = Date.now()
+        const emitFrame = fakeCdp.emitFrame.bind(fakeCdp)
+        fakeCdp.emitFrame = (...args: Parameters<typeof emitFrame>) => {
+            if (!streamOptions.now) fixtureNow += 40
+            return emitFrame(...args)
+        }
         const server = createBrowserServer({
             secret: streamToken,
             profiles,
             control,
-            stream: { openCdpSession: async () => fakeCdp, ...streamOptions },
+            stream: {
+                openCdpSession: async () => fakeCdp,
+                now: () => fixtureNow,
+                ...streamOptions,
+            },
         })
         const port = await listen(server)
         const clients: WebSocket[] = []
@@ -2266,41 +2280,58 @@ describe('postdot-browser screencast stream', () => {
             | undefined
     }
 
-    test('derives viewport and capture size from the panel, clamped, with a fixed phone viewport', () => {
+    test('derives viewport and capture size from the panel, clamped on desktop and following the screen on mobile', () => {
         expect(computeStreamGeometry({ width: 1440, height: 900, dpr: 1 })).toMatchObject({
             viewportWidth: 1440,
             viewportHeight: 900,
             captureWidth: 1440,
             captureHeight: 900,
         })
+        // A narrow desktop pane still follows the pane (clamped), it does
+        // not jump to the fixed phone viewport.
+        expect(computeStreamGeometry({ width: 640, height: 500, dpr: 1 })).toMatchObject({
+            viewportWidth: 800,
+            viewportHeight: 600,
+            captureWidth: 800,
+            captureHeight: 600,
+        })
         expect(computeStreamGeometry({ width: 900, height: 700, dpr: 2 })).toMatchObject({
             viewportWidth: 900,
             viewportHeight: 700,
-            captureWidth: 1600,
+            captureWidth: Math.round(900 * (1200 / 700)),
             captureHeight: 1200,
         })
-        expect(computeStreamGeometry({ width: 420, height: 320, dpr: 1 })).toMatchObject({
-            viewportWidth: 1280,
-            viewportHeight: 800,
+        // On the phone surface the viewport is the pane CSS size, like a
+        // real mobile browser, so pages render their mobile layout.
+        expect(
+            computeStreamGeometry({ width: 420, height: 320, dpr: 1, mobile: true })
+        ).toMatchObject({
+            viewportWidth: 420,
+            viewportHeight: 320,
             captureWidth: 420,
             captureHeight: 320,
+            mobile: true,
         })
         expect(computeStreamGeometry({ width: 3000, height: 2000, dpr: 1 })).toMatchObject({
             viewportWidth: 1600,
             viewportHeight: 1000,
             captureWidth: 1600,
-            captureHeight: 1200,
+            captureHeight: 1000,
         })
         expect(() => computeStreamGeometry({ width: 0, height: 100 })).toThrow()
-        // Effective pixel ratio is capped so device pixels stay within
-        // the 1600 px frame cap even when the panel reports dpr 2.
+        // Capture is viewport times the server scale, capped, so device
+        // pixels never exceed the 1600 px frame cap and are never upscaled
+        // beyond the viewport the page actually rendered at.
         const retina = computeStreamGeometry({ width: 1440, height: 900, dpr: 2 })
         expect(retina.deviceScaleFactor).toBeCloseTo(1600 / 1440, 6)
         expect(retina.captureWidth).toBe(1600)
-        expect(retina.viewportWidth * retina.deviceScaleFactor).toBeLessThanOrEqual(1600)
-        const phoneRetina = computeStreamGeometry({ width: 420, height: 320, dpr: 2 })
-        expect(phoneRetina.deviceScaleFactor).toBeCloseTo(1.25, 6)
-        expect(phoneRetina.captureWidth).toBe(525)
+        expect(retina.captureWidth).toBe(
+            Math.round(retina.viewportWidth * retina.deviceScaleFactor)
+        )
+        const phoneRetina = computeStreamGeometry({ width: 420, height: 320, dpr: 2, mobile: true })
+        expect(phoneRetina.deviceScaleFactor).toBeCloseTo(2, 6)
+        expect(phoneRetina.captureWidth).toBe(840)
+        expect(phoneRetina.captureHeight).toBe(640)
         expect(computeStreamGeometry({ width: 1440, height: 300, dpr: 1 })).toMatchObject({
             viewportHeight: 600,
         })
@@ -2318,7 +2349,7 @@ describe('postdot-browser screencast stream', () => {
             expect(starts).toHaveLength(1)
             expect(starts[0]?.params).toMatchObject({
                 format: 'jpeg',
-                quality: 48,
+                quality: 62,
                 maxWidth: 1280,
                 maxHeight: 800,
                 everyNthFrame: 1,
@@ -2397,17 +2428,23 @@ describe('postdot-browser screencast stream', () => {
             await fixture.attach(client)
             expect(lastState(client)?.control).toMatchObject({ epoch: 0 })
 
-            client.send({ type: 'resize', width: 420, height: 320, dpr: 1 })
+            client.send({ type: 'resize', width: 420, height: 320, dpr: 1, mobile: true })
             await waitForCondition(
                 () => (lastState(client)?.capture as { width?: number } | undefined)?.width === 420,
                 'small capture state'
             )
             expect(lastState(client)).toMatchObject({
-                viewport: { width: 1280, height: 800 },
+                viewport: { width: 420, height: 320 },
                 capture: { width: 420, height: 320 },
                 control: { epoch: 1 },
             })
-            expect(fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')).toHaveLength(0)
+            const mobileOverrides = fixture.fakeCdp.calls('Emulation.setDeviceMetricsOverride')
+            expect(mobileOverrides[mobileOverrides.length - 1]?.params).toMatchObject({
+                width: 420,
+                height: 320,
+                mobile: true,
+            })
+            expect(fixture.fakeCdp.calls('Emulation.setTouchEmulationEnabled')).toHaveLength(1)
             const startsAfterSmall = fixture.fakeCdp.calls('Page.startScreencast')
             expect(startsAfterSmall[startsAfterSmall.length - 1]?.params).toMatchObject({
                 maxWidth: 420,
@@ -2781,6 +2818,154 @@ describe('postdot-browser screencast stream', () => {
         }
     })
 
+    test('moving quality defaults to the spec value 62', () => {
+        expect(computeStreamGeometry({ width: 1440, height: 900, dpr: 1 }).quality).toBe(62)
+        expect(
+            computeStreamGeometry({ width: 420, height: 320, dpr: 1, mobile: true }).quality
+        ).toBe(62)
+        expect(
+            computeStreamGeometry({ width: 1440, height: 900, dpr: 1, quality: 48 }).quality
+        ).toBe(48)
+    })
+
+    test('adapts moving quality down when frames arrive slowly for a sustained stretch', async () => {
+        let clock = 1_000_000
+        const fixture = await startStreamFixture({ settleMs: 60_000, now: () => clock })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'resize', width: 1440, height: 900, dpr: 1, quality: 54 })
+            await waitForCondition(
+                () =>
+                    (lastState(client)?.capture as { quality?: number } | undefined)?.quality ===
+                    54,
+                'resize quality state'
+            )
+            const startsBefore = fixture.fakeCdp.calls('Page.startScreencast').length
+            for (let seq = 1; seq <= 22; seq++) {
+                fixture.fakeCdp.emitFrame(seq, `slow-${seq}`, 1440, 900)
+                const index = client.frames.length - 1
+                const frame = client.frames[index]
+                clock += 200
+                if (frame) client.send({ type: 'ack', seq: frame.seq })
+            }
+            await waitForCondition(
+                () =>
+                    fixture.fakeCdp.calls('Page.startScreencast').length > startsBefore &&
+                    fixture.fakeCdp.calls('Page.startScreencast').at(-1)?.params.quality === 44,
+                'adaptive quality restart'
+            )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('caps moving frame delivery at 30 fps by arrival time', async () => {
+        let clock = 1_000_000
+        const fixture = await startStreamFixture({ settleMs: 60_000, now: () => clock })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            fixture.fakeCdp.emitFrame(1, 'gate-one', 1280, 800)
+            await waitForCondition(() => client.frames.length === 1, 'first frame delivered')
+            const first = client.frames[0]
+            if (first) client.send({ type: 'ack', seq: first.seq })
+            clock += 10
+            fixture.fakeCdp.emitFrame(2, 'gate-two', 1280, 800)
+            clock += 30
+            fixture.fakeCdp.emitFrame(3, 'gate-three', 1280, 800)
+            await waitForCondition(() => client.frames.length === 2, 'third frame delivered')
+            expect(client.frames.map(frame => frame.bytes.toString())).toEqual([
+                'gate-one',
+                'gate-three',
+            ])
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('delays a watched click only while a visible panel watches', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            const epoch = (lastState(client)?.control as { epoch?: number } | undefined)?.epoch ?? 0
+            async function timedClick() {
+                const startedAt = Date.now()
+                const response = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                    method: 'POST',
+                    headers: {
+                        authorization: `Bearer ${streamToken}`,
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        id: sessionId,
+                        profileKey: sessionKey,
+                        actor: 'assistant',
+                        action: 'click',
+                        x: 120,
+                        y: 240,
+                        conversationId: 'conversation-1',
+                        expectedEpoch: epoch,
+                    }),
+                })
+                expect(response.status).toBe(200)
+                return Date.now() - startedAt
+            }
+            // No visibility report yet: the panel is not known visible, so
+            // the Assistant does not wait for a pointer nobody can see.
+            expect(await timedClick()).toBeLessThan(180)
+            client.send({ type: 'visibility', visible: true })
+            await new Promise(resolve => setTimeout(resolve, 50))
+            expect(await timedClick()).toBeGreaterThanOrEqual(200)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('reports assistant clicks to stream watchers with the target point only', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            const epoch = (lastState(client)?.control as { epoch?: number } | undefined)?.epoch ?? 0
+            const response = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'assistant',
+                    action: 'click',
+                    x: 120,
+                    y: 240,
+                    conversationId: 'conversation-1',
+                    expectedEpoch: epoch,
+                }),
+            })
+            expect(response.status).toBe(200)
+            await waitForCondition(
+                () => client.texts.some(text => text.type === 'action'),
+                'action event'
+            )
+            const action = client.texts.find(text => text.type === 'action') as Record<
+                string,
+                unknown
+            >
+            expect(action).toMatchObject({
+                action: 'click',
+                point: { x: 120, y: 240 },
+                conversationId: 'conversation-1',
+            })
+            expect(JSON.stringify(action)).not.toContain('slow-')
+        } finally {
+            await fixture.close()
+        }
+    })
+
     test('refuses a stream upgrade with the wrong token', async () => {
         const fixture = await startStreamFixture({ settleMs: 60_000 })
         try {
@@ -2820,9 +3005,12 @@ describe('postdot-browser screencast stream', () => {
                 height: 600,
                 clientId: 'tab-b',
             })
-            await waitForCondition(
-                () => client.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER'),
-                'non-holder resize refused'
+            // A watcher tab's resize is ignored silently: its pane size
+            // must never surface as an error in that person's panel.
+            await new Promise(resolve => setTimeout(resolve, 400))
+            expect(client.texts.some(text => text.code === 'LEASE_HELD_BY_OTHER')).toBe(false)
+            expect((lastState(client)?.capture as { width?: number } | undefined)?.width).not.toBe(
+                800
             )
 
             const startsAtLease = fixture.fakeCdp.calls('Page.startScreencast').length

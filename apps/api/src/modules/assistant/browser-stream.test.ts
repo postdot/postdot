@@ -154,11 +154,24 @@ async function startFixture(
             close: async () => {},
         }),
     })
+    // The hub clock drives the 30 fps delivery gate; advance it on every
+    // emitted frame so sequential test frames are not gated away.
+    let fixtureNow = Date.now()
+    const emitFrame = fakeCdp.emitFrame.bind(fakeCdp)
+    fakeCdp.emitFrame = (...args: Parameters<typeof emitFrame>) => {
+        fixtureNow += 40
+        return emitFrame(...args)
+    }
     const sidecar = createBrowserServer({
         secret: browserToken,
         profiles: sidecarProfiles,
         control: sidecarControl,
-        stream: { openCdpSession: async () => fakeCdp, ackTimeoutMs: 5_000, settleMs: 60_000 },
+        stream: {
+            openCdpSession: async () => fakeCdp,
+            ackTimeoutMs: 5_000,
+            settleMs: 60_000,
+            now: () => fixtureNow,
+        },
     })
     await new Promise<void>((resolve, reject) => {
         sidecar.once('error', reject)
@@ -288,6 +301,7 @@ async function startFixture(
         labs,
         access,
         studioSubmits,
+        browser,
         projectId: created.project.id,
         fakeCdp,
         connectClient,
@@ -499,32 +513,32 @@ describe('assistant browser stream socket', () => {
                 await waitForCondition(() => lastState(client)?.type === 'state', 'state')
             }
 
-            first.send({ type: 'resize', width: 420, height: 320, dpr: 1 })
+            first.send({ type: 'resize', width: 420, height: 320, dpr: 2, mobile: true })
             for (const client of [first, second]) {
                 await waitForCondition(
                     () =>
                         (lastState(client)?.capture as { width?: number } | undefined)?.width ===
-                        420,
+                        840,
                     'resized state'
                 )
                 expect(lastState(client)).toMatchObject({
-                    viewport: { width: 1280, height: 800 },
-                    capture: { width: 420, height: 320 },
+                    viewport: { width: 420, height: 320 },
+                    capture: { width: 840, height: 640 },
                     control: { epoch: 1 },
                 })
             }
             const starts = fixture.fakeCdp.calls('Page.startScreencast')
             expect(starts[starts.length - 1]?.params).toMatchObject({
-                maxWidth: 420,
-                maxHeight: 320,
+                maxWidth: 840,
+                maxHeight: 640,
             })
 
-            fixture.fakeCdp.emitFrame(9, 'small-frame', 420, 320)
+            fixture.fakeCdp.emitFrame(9, 'small-frame', 840, 640)
             await waitForCondition(() => first.frames.length === 1, 'small frame')
             const meta = first.texts.find(text => text.type === 'frame' && text.seq === 1) as
                 | { width?: number; height?: number }
                 | undefined
-            expect(meta).toMatchObject({ width: 420, height: 320 })
+            expect(meta).toMatchObject({ width: 840, height: 640 })
             first.ack(1)
             second.ack(1)
         } finally {
@@ -557,6 +571,42 @@ describe('assistant browser stream socket', () => {
                     ),
                 'take after controller disconnect'
             )
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('forwards assistant action events to every viewer', async () => {
+        const fixture = await startFixture()
+        try {
+            const watcher = await fixture.connectClient({ user: 'editor' })
+            await waitForCondition(() => lastState(watcher)?.type === 'state', 'viewer state')
+            const epoch =
+                (lastState(watcher)?.control as { epoch?: number } | undefined)?.epoch ?? 0
+            await fixture.browser(
+                fixture.projectId,
+                'default',
+                'assistant',
+                'click',
+                {
+                    x: 321,
+                    y: 222,
+                },
+                { conversationId: 'conversation-9', actorUserId: 'editor', expectedEpoch: epoch }
+            )
+            await waitForCondition(
+                () => watcher.texts.some(text => text.type === 'action'),
+                'forwarded action'
+            )
+            const action = watcher.texts.find(text => text.type === 'action') as Record<
+                string,
+                unknown
+            >
+            expect(action).toMatchObject({
+                action: 'click',
+                point: { x: 321, y: 222 },
+                conversationId: 'conversation-9',
+            })
         } finally {
             await fixture.close()
         }

@@ -38,6 +38,7 @@ import { Route as DashboardSettingsSecurityRouteImport } from './routes/dashboar
 import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings/workspace'
 import { Route as DashboardWorkspaceChannelsRouteImport } from './routes/dashboard/workspace/channels'
 import { Route as DashboardProjectsProjectIdAccessRouteImport } from './routes/dashboard/projects/$projectId/access'
+import { Route as DashboardProjectsProjectIdBrowserRouteImport } from './routes/dashboard/projects/$projectId/browser'
 import { Route as DashboardProjectsProjectIdChannelsRouteImport } from './routes/dashboard/projects/$projectId/channels'
 import { Route as DashboardProjectsProjectIdInvitationsRouteImport } from './routes/dashboard/projects/$projectId/invitations'
 import { Route as DashboardProjectsProjectIdMediaRouteImport } from './routes/dashboard/projects/$projectId/media'
@@ -212,6 +213,12 @@ const DashboardProjectsProjectIdAccessRoute =
     path: '/access',
     getParentRoute: () => DashboardProjectsProjectIdRoute,
   } as any)
+const DashboardProjectsProjectIdBrowserRoute =
+  DashboardProjectsProjectIdBrowserRouteImport.update({
+    id: '/browser',
+    path: '/browser',
+    getParentRoute: () => DashboardProjectsProjectIdRoute,
+  } as any)
 const DashboardProjectsProjectIdChannelsRoute =
   DashboardProjectsProjectIdChannelsRouteImport.update({
     id: '/channels',
@@ -327,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
+  '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
@@ -370,6 +378,7 @@ export interface FileRoutesByTo {
   '/dashboard/preferences': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
+  '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
@@ -416,6 +425,7 @@ export interface FileRoutesById {
   '/dashboard/preferences/': typeof DashboardPreferencesIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/projects/$projectId/access': typeof DashboardProjectsProjectIdAccessRoute
+  '/dashboard/projects/$projectId/browser': typeof DashboardProjectsProjectIdBrowserRoute
   '/dashboard/projects/$projectId/channels': typeof DashboardProjectsProjectIdChannelsRoute
   '/dashboard/projects/$projectId/invitations': typeof DashboardProjectsProjectIdInvitationsRoute
   '/dashboard/projects/$projectId/media': typeof DashboardProjectsProjectIdMediaRoute
@@ -463,6 +473,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
     | '/dashboard/projects/$projectId/access'
+    | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences'
     | '/dashboard/settings'
     | '/dashboard/projects/$projectId/access'
+    | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
@@ -551,6 +563,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/'
     | '/dashboard/settings/'
     | '/dashboard/projects/$projectId/access'
+    | '/dashboard/projects/$projectId/browser'
     | '/dashboard/projects/$projectId/channels'
     | '/dashboard/projects/$projectId/invitations'
     | '/dashboard/projects/$projectId/media'
@@ -784,6 +797,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsProjectIdAccessRouteImport
       parentRoute: typeof DashboardProjectsProjectIdRoute
     }
+    '/dashboard/projects/$projectId/browser': {
+      id: '/dashboard/projects/$projectId/browser'
+      path: '/browser'
+      fullPath: '/dashboard/projects/$projectId/browser'
+      preLoaderRoute: typeof DashboardProjectsProjectIdBrowserRouteImport
+      parentRoute: typeof DashboardProjectsProjectIdRoute
+    }
     '/dashboard/projects/$projectId/channels': {
       id: '/dashboard/projects/$projectId/channels'
       path: '/channels'
@@ -905,6 +925,7 @@ const DashboardPreferencesRouteWithChildren =
 
 interface DashboardProjectsProjectIdRouteChildren {
   DashboardProjectsProjectIdAccessRoute: typeof DashboardProjectsProjectIdAccessRoute
+  DashboardProjectsProjectIdBrowserRoute: typeof DashboardProjectsProjectIdBrowserRoute
   DashboardProjectsProjectIdChannelsRoute: typeof DashboardProjectsProjectIdChannelsRoute
   DashboardProjectsProjectIdInvitationsRoute: typeof DashboardProjectsProjectIdInvitationsRoute
   DashboardProjectsProjectIdMediaRoute: typeof DashboardProjectsProjectIdMediaRoute
@@ -922,6 +943,8 @@ const DashboardProjectsProjectIdRouteChildren: DashboardProjectsProjectIdRouteCh
   {
     DashboardProjectsProjectIdAccessRoute:
       DashboardProjectsProjectIdAccessRoute,
+    DashboardProjectsProjectIdBrowserRoute:
+      DashboardProjectsProjectIdBrowserRoute,
     DashboardProjectsProjectIdChannelsRoute:
       DashboardProjectsProjectIdChannelsRoute,
     DashboardProjectsProjectIdInvitationsRoute:

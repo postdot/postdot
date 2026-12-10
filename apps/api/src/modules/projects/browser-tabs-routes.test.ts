@@ -408,6 +408,64 @@ describe('browser tab routes', () => {
                 post({ projectId, url: 'https://write-key.example/' })
             )
             expect(writeOpened.status).toBe(201)
+            // Recording a navigation moves the tab URL and title (the panel
+            // restores the live page from these records on reopen).
+            const remaining = (
+                (await (await call(app, projectTabs, { cookie: editorCookie })).json()) as {
+                    tabs: BrowserTabRecord[]
+                }
+            ).tabs[0]!
+            const patched = await call(
+                app,
+                `${projectTabs}/${remaining.ordinal}`,
+                { cookie: editorCookie },
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        url: 'https://blog.example/published',
+                        title: 'Published',
+                    }),
+                }
+            )
+            expect(patched.status).toBe(200)
+            expect(await patched.json()).toMatchObject({
+                ordinal: remaining.ordinal,
+                url: 'https://blog.example/published',
+                title: 'Published',
+            })
+            const patchedConversation = await call(
+                app,
+                `${conversationTabs}/${boundTab.ordinal}`,
+                { cookie: ownerCookie },
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify({ url: 'https://blog.example/final' }),
+                }
+            )
+            expect(patchedConversation.status).toBe(200)
+            expect(await patchedConversation.json()).toMatchObject({
+                url: 'https://blog.example/final',
+            })
+            const badPatch = await call(
+                app,
+                `${projectTabs}/${remaining.ordinal}`,
+                { cookie: editorCookie },
+                { method: 'PATCH', body: JSON.stringify({ url: 'ftp://files.example/x' }) }
+            )
+            expect(badPatch.status).toBe(400)
+            expect(
+                (
+                    await call(
+                        app,
+                        `${projectTabs}/${remaining.ordinal}`,
+                        { cookie: viewerCookie },
+                        {
+                            method: 'PATCH',
+                            body: JSON.stringify({ url: 'https://blog.example/x' }),
+                        }
+                    )
+                ).status
+            ).toBe(404)
 
             // Closing the conversation deletes the strip with it.
             await conversations.remove(ownerId, 'tabs-conversation')

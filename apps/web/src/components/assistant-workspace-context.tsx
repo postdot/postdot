@@ -22,6 +22,11 @@ import {
     savePanePreferences,
     type PanePreferences,
 } from '@/lib/assistant-layout'
+import {
+    readBrowserPanelPreferences,
+    saveBrowserPanelPreferences,
+    type BrowserPanelPreferences,
+} from '@/lib/browser-panel'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import {
     listSharedConversations,
@@ -126,6 +131,25 @@ function useWorkspace(userId: string) {
     }, [])
     const [beside, setBeside] = useState(false)
     const [preferences, setPreferences] = useState(() => readPanePreferences(userId))
+    const [browserOpen, setBrowserOpen] = useState(false)
+    const [browserOpenReason, setBrowserOpenReason] = useState<'person' | 'auto' | 'route'>(
+        'person'
+    )
+    const [browserPreferences, setBrowserPreferences] = useState(() =>
+        readBrowserPanelPreferences(userId)
+    )
+    const [browserSurface, setBrowserSurface] = useState<'conversation' | 'browser'>('conversation')
+    const [tablet, setTablet] = useState(
+        () => window.matchMedia('(width >= 768px) and (width < 1024px)').matches
+    )
+    useEffect(() => {
+        const query = window.matchMedia('(width >= 768px) and (width < 1024px)')
+        const update = () => setTablet(query.matches)
+        query.addEventListener('change', update)
+        return () => query.removeEventListener('change', update)
+    }, [])
+    const browserClosedDuringTurn = useRef(false)
+    const seenBrowserTools = useRef(new Set<string>())
     const studio = useRef({ href: '', scroll: 0 })
     const besidePage = useRef({ href: '', scroll: 0 })
     const restoreScroll = useRef<number | null>(null)
@@ -387,6 +411,52 @@ function useWorkspace(userId: string) {
             ? pendingSend.startedAt
             : null
     const working = isAssistantWorking(state, pendingSendStartedAt !== null)
+    const liveToolList = state.activity?.tools ?? []
+    const agentBrowserActive =
+        state.running && liveToolList.some(tool => tool.name.startsWith('browser_'))
+    const wasRunning = useRef(false)
+    useEffect(() => {
+        if (state.running && !wasRunning.current) {
+            browserClosedDuringTurn.current = false
+            seenBrowserTools.current.clear()
+        }
+        if (!state.running && wasRunning.current) {
+            seenBrowserTools.current.clear()
+        }
+        wasRunning.current = state.running
+    }, [state.running])
+    // The panel opens by itself when the Assistant starts using the browser
+    // in this conversation. It never takes focus, it never reopens after the
+    // person closed it during the same turn, and on a phone it stays a strip
+    // above the composer instead of pushing over the conversation.
+    useEffect(() => {
+        let freshBrowserTool = false
+        for (const tool of liveToolList) {
+            if (!tool.name.startsWith('browser_')) continue
+            const marker = tool.id
+            if (!seenBrowserTools.current.has(marker)) {
+                seenBrowserTools.current.add(marker)
+                freshBrowserTool = true
+            }
+        }
+        if (!freshBrowserTool || !state.running) return
+        if (browserOpen || browserClosedDuringTurn.current) return
+        if (!browserPreferences.autoOpen || mobile) return
+        if (sharedSelection || newConversation) return
+        if (conversationId === undefined) return
+        setBrowserOpenReason('auto')
+        setBrowserOpen(true)
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- tool markers own the trigger
+    }, [
+        liveToolList,
+        state.running,
+        browserOpen,
+        browserPreferences.autoOpen,
+        mobile,
+        sharedSelection,
+        newConversation,
+        conversationId,
+    ])
     const [visited, setVisited] = useState(false)
     const assistant = mode === 'assistant'
     const split = assistant && enabled && beside && !mobile
@@ -563,6 +633,27 @@ function useWorkspace(userId: string) {
         updatePreferences(next: PanePreferences) {
             setPreferences(next)
             savePanePreferences(userId, next)
+        },
+        browserOpen,
+        browserOpenReason,
+        browserPreferences,
+        browserSurface,
+        setBrowserSurface,
+        tablet,
+        agentBrowserActive,
+        openBrowser(reason: 'person' | 'auto' | 'route' = 'person') {
+            browserClosedDuringTurn.current = false
+            setBrowserOpenReason(reason)
+            setBrowserOpen(true)
+            if (reason !== 'auto' && tablet) setBrowserSurface('browser')
+        },
+        closeBrowser() {
+            if (state.running) browserClosedDuringTurn.current = true
+            setBrowserOpen(false)
+        },
+        updateBrowserPreferences(next: BrowserPanelPreferences) {
+            setBrowserPreferences(next)
+            saveBrowserPanelPreferences(userId, next)
         },
         refreshStatus: status.refetch,
         invalidateStatus: () => client.invalidateQueries({ queryKey: statusKey, exact: true }),

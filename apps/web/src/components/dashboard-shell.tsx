@@ -24,6 +24,7 @@ import {
     AssistantWorkspaceStatus,
     useAssistantFrameWidth,
 } from '@/components/assistant-workspace-controls'
+import { BrowserPanel, BrowserPanelSeparator } from '@/components/browser-panel'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
 import { RecoveryNotice } from '@/components/recovery-settings'
@@ -33,7 +34,8 @@ import {
     clampPaneWidth,
     defaultConversationPaneWidth,
 } from '@/lib/assistant-layout'
-import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { clampBrowserWidth } from '@/lib/browser-panel'
+import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
 import { useSectionArrival } from '@/lib/use-section-arrival'
@@ -87,6 +89,7 @@ export function DashboardShell({
     const frame = useRef<HTMLDivElement>(null)
     const column = useRef<HTMLDivElement>(null)
     const separator = useRef<HTMLDivElement>(null)
+    const browserSeparator = useRef<HTMLDivElement>(null)
     const launcher = useRef<HTMLButtonElement>(null)
     const conversation = useRef<HTMLDivElement>(null)
     const paneFocus = useRef<'open' | 'collapse' | null>(null)
@@ -98,21 +101,82 @@ export function DashboardShell({
         workspace.preferences.paneWidth ?? defaultConversationPaneWidth,
         available
     )
-    const showPage = !workspace.assistant || workspace.split || workspace.phonePage
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
+    const sharedActive =
+        workspace.sharedSelection ||
+        (workspace.sharedEnabled &&
+            workspace.newConversation &&
+            workspace.newScope.kind !== 'private')
+    const browserVisible =
+        workspace.browserOpen && browserLabsEnabled && selectedProject !== null && !sharedActive
+    const browserSplit =
+        browserVisible &&
+        !workspace.mobile &&
+        !workspace.tablet &&
+        !workspace.browserPreferences.maximized
+    const browserFullVisible =
+        browserVisible &&
+        (workspace.browserPreferences.maximized ||
+            workspace.mobile ||
+            (workspace.tablet && (!workspace.assistant || workspace.browserSurface === 'browser')))
+    const browserMounted =
+        browserVisible &&
+        (browserSplit ||
+            browserFullVisible ||
+            (workspace.tablet &&
+                workspace.assistant &&
+                workspace.browserSurface === 'conversation'))
+    const browserFrameAvailable = useAssistantFrameWidth(frame, browserSeparator, browserSplit)
+    const browserWidth = clampBrowserWidth(
+        workspace.browserPreferences.width,
+        browserFrameAvailable || available
+    )
+    const hidePageForBrowser =
+        browserVisible &&
+        ((workspace.assistant && browserSplit) ||
+            browserFullVisible ||
+            (workspace.tablet && workspace.assistant))
+    const showPageBase = !workspace.assistant || workspace.split || workspace.phonePage
+    const showPage = showPageBase && !hidePageForBrowser
+    const showConversationEffective =
+        workspace.showConversation &&
+        !browserFullVisible &&
+        !(browserSplit && !workspace.assistant) &&
+        !(
+            browserVisible &&
+            workspace.tablet &&
+            workspace.assistant &&
+            workspace.browserSurface === 'browser'
+        )
+    const boundedEffective = workspace.boundedPage || browserSplit || browserFullVisible
+    const browserSide = workspace.browserPreferences.side
+    const pageOrderClass =
+        browserSplit && browserSide === 'left'
+            ? 'order-2'
+            : workspace.split
+              ? workspace.preferences.side === 'left'
+                  ? 'order-0'
+                  : 'order-2'
+              : ''
+    const browserConversationId =
+        !sharedActive && !workspace.newConversation && (workspace.assistant || paneBeside)
+            ? workspace.conversationId
+            : undefined
     useLayoutEffect(() => {
         const position = workspace.restoreScroll.current
         if (!showPage) {
             window.scrollTo(0, 0)
-        } else if (workspace.boundedPage) {
+        } else if (boundedEffective) {
             window.scrollTo(0, 0)
             if (column.current && position !== null) column.current.scrollTop = position
         } else if (position !== null) {
             window.scrollTo(0, position)
         }
         if (showPage) workspace.restoreScroll.current = null
-    }, [pathname, showPage, workspace.boundedPage, workspace.restoreScroll])
+    }, [pathname, showPage, boundedEffective, workspace.restoreScroll])
 
-    const showLauncher = workspace.enabled && !workspace.assistant && !workspace.showConversation
+    const showLauncher =
+        workspace.enabled && !workspace.assistant && !workspace.showConversation && !browserVisible
     useLayoutEffect(() => {
         const requestedFocus = paneFocus.current
         paneFocus.current = null
@@ -247,10 +311,10 @@ export function DashboardShell({
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
                     className={
                         'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
-                        (workspace.boundedPage && !workspace.assistant
+                        (boundedEffective && !workspace.assistant
                             ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +
-                        (workspace.showConversation
+                        (workspace.showConversation || boundedEffective
                             ? 'h-[calc(100dvh-5.75rem)] min-h-0 flex-none overflow-clip md:h-[calc(100dvh-3.5rem)]'
                             : 'flex-1')
                     }>
@@ -264,11 +328,9 @@ export function DashboardShell({
                         className={
                             'min-w-0 bg-surface-background outline-none ' +
                             (!showPage ? 'hidden ' : '') +
-                            (workspace.boundedPage ? 'overflow-auto overscroll-contain ' : '') +
-                            (workspace.split
-                                ? 'shrink-0 ' +
-                                  (workspace.preferences.side === 'left' ? 'order-0' : 'order-2')
-                                : 'flex-1')
+                            (boundedEffective ? 'overflow-auto overscroll-contain ' : '') +
+                            (workspace.split ? 'shrink-0 ' : 'flex-1 ') +
+                            pageOrderClass
                         }
                         style={workspace.split && available > 0 ? { width: pageWidth } : undefined}>
                         {error ? (
@@ -284,7 +346,7 @@ export function DashboardShell({
                         <RecoveryNotice />
                         {children}
                     </div>
-                    {workspace.split && (
+                    {workspace.split && !browserVisible && (
                         <div ref={separator} className="order-1 flex">
                             <AssistantSeparator
                                 frame={frame}
@@ -293,7 +355,7 @@ export function DashboardShell({
                             />
                         </div>
                     )}
-                    {paneBeside && (
+                    {paneBeside && !browserVisible && (
                         <div ref={separator} className="flex">
                             <AssistantPaneSeparator
                                 frame={frame}
@@ -307,10 +369,10 @@ export function DashboardShell({
                             ref={conversation}
                             id="assistant-conversation-pane"
                             tabIndex={-1}
-                            hidden={!workspace.showConversation}
+                            hidden={!showConversationEffective}
                             className={
                                 'min-w-0 overflow-hidden outline-none ' +
-                                (!workspace.showConversation ? 'hidden ' : '') +
+                                (!showConversationEffective ? 'hidden ' : '') +
                                 (workspace.assistant
                                     ? 'flex-1 ' +
                                       (workspace.preferences.side === 'left'
@@ -330,7 +392,7 @@ export function DashboardShell({
                                     workspace.newConversation &&
                                     workspace.newScope.kind !== 'private') ? (
                                     <SharedAssistantPanel
-                                        visible={workspace.showConversation}
+                                        visible={showConversationEffective}
                                         projectId={isUserPreferences ? null : selectedProjectId}
                                         controls={
                                             <AssistantPaneControls
@@ -343,7 +405,7 @@ export function DashboardShell({
                                     />
                                 ) : (
                                     <AssistantConversation
-                                        visible={workspace.showConversation}
+                                        visible={showConversationEffective}
                                         controls={
                                             <AssistantPaneControls
                                                 onCollapse={() => {
@@ -358,10 +420,54 @@ export function DashboardShell({
                             </Suspense>
                         </div>
                     )}
+                    {browserSplit && (
+                        <div
+                            ref={browserSeparator}
+                            className={browserSide === 'left' ? 'order-1 flex' : 'order-2 flex'}>
+                            <BrowserPanelSeparator
+                                available={browserFrameAvailable}
+                                width={browserWidth}
+                                side={browserSide}
+                            />
+                        </div>
+                    )}
+                    {browserMounted && selectedProjectId !== null && (
+                        <div
+                            hidden={!browserFullVisible && !browserSplit}
+                            className={
+                                workspace.mobile
+                                    ? 'absolute inset-0 z-20 min-h-0 '
+                                    : browserFullVisible
+                                      ? 'flex min-w-0 flex-1 '
+                                      : browserSplit
+                                        ? browserSide === 'left'
+                                            ? 'order-first min-h-0 shrink-0 '
+                                            : 'order-last min-h-0 shrink-0 '
+                                        : 'hidden '
+                            }
+                            style={
+                                browserSplit && browserFrameAvailable > 0
+                                    ? { width: browserWidth }
+                                    : undefined
+                            }>
+                            <BrowserPanel
+                                projectId={selectedProjectId}
+                                projectName={selectedProject?.name ?? ''}
+                                conversationId={browserConversationId}
+                                canSignOut={projectRole === 'owner'}
+                                backTitle={
+                                    workspace.assistant
+                                        ? (workspace.active?.title ?? m.assistant_title())
+                                        : (selectedProject?.name ?? m.assistant_title())
+                                }
+                            />
+                        </div>
+                    )}
                     {workspace.assistant &&
                         !workspace.phonePage &&
                         !workspace.enabled &&
-                        !workspace.sharedSelection && (
+                        !workspace.sharedSelection &&
+                        !browserFullVisible && (
                             <AssistantAvailability
                                 isAdmin={global.isInstanceAdmin}
                                 projectId={selectedProjectId}

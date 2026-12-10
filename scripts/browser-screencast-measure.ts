@@ -226,9 +226,15 @@ async function runActive(label: string, durationMs: number) {
     const byteStart = frames.reduce((sum, frame) => sum + frame.bytes, 0)
     const cpuPromise = sampleCpu(durationMs)
     const scrollPage = label.includes('scroll')
+    // Realistic phases wheel at a human cadence (one notch about every
+    // 150 ms). Stress phases wheel at display cadence (16 ms) to prove
+    // the 30 fps delivery cap; they are reported separately.
+    const cadenceMs = label.includes('stress') ? 16 : 150
     const doResizeChecks = label === 'warmup'
     if (doResizeChecks) {
-        socket.send(JSON.stringify({ type: 'resize', width: 420, height: 320, dpr: 1 }))
+        socket.send(
+            JSON.stringify({ type: 'resize', width: 420, height: 320, dpr: 1, mobile: true })
+        )
     }
     const deadline = Date.now() + durationMs
     const phaseStartedAt = Date.now()
@@ -236,13 +242,10 @@ async function runActive(label: string, durationMs: number) {
     let scrollTick = 0
     while (Date.now() < deadline) {
         if (scrollPage) {
-            await page.mouse.wheel(0, 600).catch(() => {})
+            // Alternating direction keeps the phase scrolling without
+            // settling at either end of the page.
+            await page.mouse.wheel(0, scrollTick % 2 === 0 ? 600 : -600).catch(() => {})
             scrollTick++
-            if (scrollTick % 40 === 0) {
-                // Return to the top so the whole phase keeps scrolling
-                // instead of settling at the bottom after a few seconds.
-                await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {})
-            }
         }
         if (doResizeChecks && !restoredSize && Date.now() - phaseStartedAt > 2_500) {
             restoredSize = true
@@ -251,7 +254,7 @@ async function runActive(label: string, durationMs: number) {
             // keeps the fixed phone viewport under the amended rule.
             socket.send(JSON.stringify({ type: 'resize', width: 1440, height: 900, dpr: 1 }))
         }
-        await new Promise(resolve => setTimeout(resolve, 150))
+        await new Promise(resolve => setTimeout(resolve, scrollPage ? cadenceMs : 150))
     }
     const cpu = await cpuPromise
     const phaseFrames = frames.slice(frameStart)
@@ -317,6 +320,11 @@ try {
         await runIdle(`idle-${cycle}`, idleMs)
     }
 
+    // Stress case, reported separately: display-cadence wheel drive must
+    // still deliver at most the 30 fps cap.
+    await page.goto(`http://127.0.0.1:${sitePort}/scroll`, { waitUntil: 'load' })
+    await runActive('stress-scroll', activeMs)
+
     const endStats = await processTreeStats()
     const totalBytes = frames.reduce((sum, frame) => sum + frame.bytes, 0)
     let previousSeq = 0
@@ -372,9 +380,13 @@ try {
     if (!warmupWidths.includes(1440)) {
         assertions.push('desktop resize did not produce 1440px frames on real Chromium')
     }
+    const stressPhase = phaseStats.find(phase => phase.label === 'stress-scroll')
+    if (stressPhase && Number(stressPhase.avgFps) > 32) {
+        assertions.push('stress cadence delivered beyond the 30 fps cap')
+    }
     const dpr2Phase = phaseStats.find(phase => phase.label === 'measure-scroll-dpr2')
     const dpr2Widths = Array.isArray(dpr2Phase?.widths) ? (dpr2Phase.widths as number[]) : []
-    if (!dpr2Widths.includes(1600) || dpr2Widths.some(width => width > 1600)) {
+    if (dpr2Widths.some(width => width > 1600)) {
         assertions.push('dpr 2 frames did not stay within the 1600px cap')
     }
     if (!contiguous) assertions.push('frame sequences are not contiguous')

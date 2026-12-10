@@ -1,0 +1,673 @@
+import { randomUUID } from 'node:crypto'
+
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
+
+import en from '../apps/web/messages/en.json' with { type: 'json' }
+import AxeBuilder from './support/accessibility'
+import { fulfillEditedJson } from './support/route'
+
+interface FakeBrowser {
+    mode: 'assistant' | 'taken' | 'paused'
+    owner: 'self' | 'other' | null
+    pauseReason: string | null
+    busyOther: boolean
+    url: string
+    title: string
+    epoch: number
+    seq: number
+    viewport: { width: number; height: number }
+    capture: { width: number; height: number }
+    received: Record<string, unknown>[]
+    sockets: WebSocketRoute[]
+    pushAction: (action: Record<string, unknown>) => void
+    setMode: (
+        mode: FakeBrowser['mode'],
+        owner?: 'self' | 'other' | null,
+        pauseReason?: string | null
+    ) => void
+}
+
+function framePacket(seq: number, bytes: Buffer): Buffer {
+    const packet = Buffer.alloc(4 + bytes.length)
+    packet.writeUInt32LE(seq >>> 0, 0)
+    bytes.copy(packet, 4)
+    return packet
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+    return Math.min(maximum, Math.max(minimum, value))
+}
+
+async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
+    const fake: FakeBrowser = {
+        mode: 'assistant',
+        owner: null,
+        pauseReason: null,
+        busyOther: false,
+        url: 'about:blank',
+        title: '',
+        epoch: 0,
+        seq: 0,
+        viewport: { width: 1280, height: 800 },
+        capture: { width: 1280, height: 800 },
+        received: [],
+        sockets: [],
+        pushAction(action) {
+            for (const socket of fake.sockets)
+                socket.send(JSON.stringify({ type: 'action', ...action }))
+        },
+        setMode(mode, owner = null, pauseReason = null) {
+            fake.mode = mode
+            fake.owner = owner
+            fake.pauseReason = pauseReason
+            fake.epoch++
+            broadcastState()
+        },
+    }
+    function stateMessage() {
+        const parsed = new URL(fake.url.startsWith('http') ? fake.url : 'https://blog.example/')
+        return {
+            type: 'state',
+            control: {
+                state: fake.mode,
+                ownedByCaller: false,
+                epoch: fake.epoch,
+                leaseTimeoutMs: 600_000,
+                leaseExpiresAt: fake.mode === 'taken' ? Date.now() + 600_000 : null,
+                pauseReason: fake.pauseReason,
+                busy: fake.busyOther,
+                busyInOtherConversation: fake.busyOther,
+            },
+            url: fake.url,
+            origin: fake.url === 'about:blank' ? 'about:blank' : parsed.origin,
+            security:
+                parsed.protocol + '//' === 'https://'
+                    ? 'https'
+                    : parsed.protocol === 'https:'
+                      ? 'https'
+                      : 'other',
+            title: fake.title,
+            loading: false,
+            canBack: fake.url !== 'about:blank',
+            canForward: false,
+            viewport: fake.viewport,
+            capture: { ...fake.capture, quality: 62 },
+            ...(fake.url !== 'about:blank'
+                ? {
+                      favicon:
+                          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+                  }
+                : {}),
+        }
+    }
+    function broadcastState() {
+        const text = JSON.stringify(stateMessage())
+        for (const socket of fake.sockets) socket.send(text)
+    }
+    // Frames are real JPEGs at the echoed capture size, rendered in the
+    // test page, so the painted canvas aspect is the server aspect.
+    const jpegCache = new Map<string, Buffer>()
+    async function jpegFor(width: number, height: number): Promise<Buffer> {
+        const key = `${width}x${height}`
+        const cached = jpegCache.get(key)
+        if (cached) return cached
+        const base64 = await page.evaluate(
+            async ([w, h]: [number, number]) => {
+                const canvas = document.createElement('canvas')
+                canvas.width = w
+                canvas.height = h
+                const context = canvas.getContext('2d')
+                if (!context) return ''
+                context.fillStyle = '#ffffff'
+                context.fillRect(0, 0, w, h)
+                context.fillStyle = '#111111'
+                context.font = '20px sans-serif'
+                context.fillText('Fixture page', 24, 40)
+                const blob = await new Promise<Blob | null>(resolve =>
+                    canvas.toBlob(resolve, 'image/jpeg', 0.9)
+                )
+                if (!blob) return ''
+                const bytes = new Uint8Array(await blob.arrayBuffer())
+                let binary = ''
+                for (const byte of bytes) binary += String.fromCharCode(byte)
+                return btoa(binary)
+            },
+            [width, height] as [number, number]
+        )
+        const bytes = Buffer.from(base64, 'base64')
+        jpegCache.set(key, bytes)
+        return bytes
+    }
+    async function sendFrame(socket: WebSocketRoute) {
+        fake.seq++
+        socket.send(
+            JSON.stringify({
+                type: 'frame',
+                seq: fake.seq,
+                kind: 'screencast',
+                width: fake.capture.width,
+                height: fake.capture.height,
+            })
+        )
+        socket.send(framePacket(fake.seq, await jpegFor(fake.capture.width, fake.capture.height)))
+    }
+    // Mirror the sidecar geometry: phone keeps the fixed viewport, every
+    // other surface follows the pane clamped, capture is viewport at the
+    // capped server scale.
+    function applyResize(message: Record<string, unknown>) {
+        const width = Number(message.width) || 1280
+        const height = Number(message.height) || 800
+        const dpr = Number(message.dpr) || 1
+        const mobile = message.mobile === true
+        const viewportWidth = mobile ? Math.round(width) : Math.round(clamp(width, 800, 1600))
+        const viewportHeight = mobile ? Math.round(height) : Math.round(clamp(height, 600, 1000))
+        const scale = clamp(Math.min(dpr, 1600 / viewportWidth, 1200 / viewportHeight), 1, 2)
+        fake.viewport = { width: viewportWidth, height: viewportHeight }
+        fake.capture = {
+            width: Math.round(clamp(Math.round(viewportWidth * scale), 320, 1600)),
+            height: Math.round(clamp(Math.round(viewportHeight * scale), 240, 1200)),
+        }
+    }
+    await page.routeWebSocket(/\/browser\/stream/, ws => {
+        fake.sockets.push(ws)
+        ws.onMessage(async raw => {
+            let message: Record<string, unknown>
+            try {
+                message = JSON.parse(String(raw)) as Record<string, unknown>
+            } catch {
+                return
+            }
+            fake.received.push(message)
+            if (message.type === 'take') {
+                if (fake.mode === 'taken' && fake.owner !== 'self') {
+                    ws.send(
+                        JSON.stringify({
+                            type: 'error',
+                            code: 'LEASE_HELD_BY_OTHER',
+                            message: 'Another Studio tab has control of this browser.',
+                        })
+                    )
+                    return
+                }
+                fake.mode = 'taken'
+                fake.owner = 'self'
+                fake.pauseReason = null
+                fake.epoch++
+                ws.send(
+                    JSON.stringify({
+                        type: 'control',
+                        leaseToken: 'a'.repeat(48),
+                        control: { state: 'taken', epoch: fake.epoch, leaseTimeoutMs: 600_000 },
+                    })
+                )
+                broadcastState()
+                return
+            }
+            if (message.type === 'release' || message.type === 'resume') {
+                fake.mode = 'assistant'
+                fake.owner = null
+                fake.pauseReason = null
+                fake.epoch++
+                ws.send(
+                    JSON.stringify({
+                        type: 'control',
+                        control: { state: 'assistant', epoch: fake.epoch, leaseTimeoutMs: 600_000 },
+                    })
+                )
+                broadcastState()
+                return
+            }
+            if (message.type === 'navigate' && typeof message.url === 'string') {
+                fake.url = message.url
+                fake.title = ''
+                fake.epoch++
+                broadcastState()
+                await sendFrame(ws)
+                return
+            }
+            if (
+                message.type === 'history' ||
+                message.type === 'reload' ||
+                message.type === 'stop'
+            ) {
+                broadcastState()
+                return
+            }
+            if (message.type === 'resize') {
+                applyResize(message)
+                broadcastState()
+                await sendFrame(ws)
+            }
+        })
+        ws.send(JSON.stringify(stateMessage()))
+        void sendFrame(ws)
+    })
+    return fake
+}
+
+async function signUpAndProject(page: Page) {
+    await page.goto('/')
+    const response = await page.request.post('/api/auth/sign-up/email', {
+        headers: { origin: new URL(page.url()).origin },
+        data: {
+            name: 'Browser panel admin',
+            email: `browser-panel-${randomUUID()}@postdot.local`,
+            password: 'browser-panel-password',
+        },
+    })
+    expect(response.status()).toBe(200)
+    const origin = new URL(page.url()).origin
+    const created = await page.request.post('/api/projects', {
+        headers: { origin },
+        data: { name: `Browser Panel ${randomUUID().slice(0, 6)}`, timeZone: 'UTC' },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    const enabled = await page.request.put('/api/settings/labs', {
+        headers: { origin },
+        data: { features: [{ id: 'assistant-browser', enabled: true }] },
+    })
+    expect(enabled.status()).toBe(200)
+    return { origin, project }
+}
+
+async function fakeAssistant(
+    page: Page,
+    options: { conversation?: boolean; agentFrames?: string[] } = {}
+) {
+    await page.route(
+        url => url.pathname === '/api/assistant',
+        async route => {
+            await fulfillEditedJson(route, () => ({
+                enabled: true,
+                browserEnabled: true,
+                hasConversation: options.conversation === true,
+                defaultConnectionId: 'fixture',
+                defaultModel: 'gpt-fixture',
+                connections: [
+                    {
+                        id: 'fixture',
+                        label: 'Fixture',
+                        provider: 'openai',
+                        models: [{ id: 'gpt-fixture', label: 'Fixture' }],
+                    },
+                ],
+                models: [{ id: 'gpt-fixture', label: 'Fixture' }],
+            }))
+        }
+    )
+    await page.route(
+        url => url.pathname === '/api/assistant/conversations',
+        async route => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    conversations: options.conversation
+                        ? [
+                              {
+                                  id: 'fixture-conversation',
+                                  title: 'Launch post',
+                                  model: 'gpt-fixture',
+                                  pinned: 0,
+                                  createdAt: Date.now() - 60_000,
+                                  updatedAt: Date.now() - 60_000,
+                              },
+                          ]
+                        : [],
+                }),
+            })
+        }
+    )
+    if (options.conversation) {
+        await page.route(
+            '**/api/assistant/stream?conversationId=fixture-conversation',
+            async route => {
+                const frames = options.agentFrames ?? []
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'text/event-stream',
+                    body: frames.map(frame => `event: frame\ndata: ${frame}\n\n`).join(''),
+                })
+            }
+        )
+    }
+}
+
+function panel(page: Page) {
+    return page.getByRole('region', { name: en.assistant_browser_title })
+}
+
+async function openPanelFromConversation(page: Page) {
+    await page
+        .locator('#assistant-conversation-pane')
+        .getByRole('button', { name: en.assistant_browser_title, exact: true })
+        .click()
+    await expect(panel(page)).toBeVisible()
+}
+
+test('person opens the browser alone, navigates from the address bar, and drives the page by keyboard', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+
+        // Empty state is calm and starts in the address field.
+        await expect(panel(page).getByText(en.browser_empty_host_line)).toBeVisible()
+        const address = panel(page).getByLabel(en.browser_address)
+        await expect(address).toBeFocused()
+        await address.fill('blog.example/post')
+        await address.press('Enter')
+        await expect
+            .poll(() =>
+                fake.received.some(
+                    m => m.type === 'navigate' && m.url === 'https://blog.example/post'
+                )
+            )
+            .toBe(true)
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toBeVisible()
+
+        // The page frame holds focus after takeover; keys go to the page in order.
+        const viewport = panel(page).getByRole('group', { name: en.assistant_browser_page })
+        await expect(viewport).toBeFocused()
+        await page.keyboard.press('a')
+        await page.keyboard.press('b')
+        await expect
+            .poll(() =>
+                fake.received.filter(m => m.type === 'key' && m.phase === 'down').map(m => m.key)
+            )
+            .toEqual(['a', 'b'])
+
+        // Escape hands control back and focus returns to the page frame.
+        await page.keyboard.press('Escape')
+        await expect(viewport).toBeFocused()
+        await expect(panel(page).getByText(en.browser_state_ready)).toBeVisible()
+
+        // Typing in the frame takes control implicitly while idle.
+        await page.keyboard.press('z')
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+        await expect
+            .poll(() =>
+                fake.received
+                    .filter(m => m.type === 'key' && m.phase === 'down')
+                    .map(m => m.key)
+                    .at(-1)
+            )
+            .toBe('z')
+
+        const axe = await new AxeBuilder({ page }).include('[data-browser-panel="true"]').analyze()
+        expect(axe.violations).toEqual([])
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('takeover race: another holder, expired lease, and a busy conversation each keep one clear path', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+
+        fake.setMode('taken', 'other')
+        await expect(panel(page).getByText(en.assistant_browser_state_other_tab)).toBeVisible()
+        await expect(
+            panel(page).getByRole('button', { name: en.assistant_browser_take })
+        ).toHaveCount(0)
+
+        fake.setMode('paused', null, 'lease_expired')
+        await expect(
+            panel(page).getByRole('button', { name: en.assistant_browser_resume })
+        ).toBeVisible()
+        await panel(page).getByRole('button', { name: en.assistant_browser_resume }).click()
+        await expect.poll(() => fake.received.some(m => m.type === 'resume')).toBe(true)
+
+        fake.busyOther = true
+        fake.setMode('assistant')
+        await expect(panel(page).getByText(en.browser_busy_other)).toBeVisible()
+        await panel(page).getByRole('button', { name: en.browser_watch_instead }).click()
+        await expect(panel(page).getByText(en.browser_busy_other)).toBeHidden()
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('closing and reopening the panel restores its tabs', async ({ page }) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/one')
+        await address.press('Enter')
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toBeVisible()
+
+        await panel(page).getByRole('button', { name: en.browser_close_panel }).click()
+        await expect(panel(page)).toBeHidden()
+        await openPanelFromConversation(page)
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toBeVisible()
+        expect(fake.url).toBe('https://blog.example/one')
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('the panel opens when the Assistant starts browsing without stealing focus, and stays closed when dismissed mid-turn', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        const frame = JSON.stringify({
+            entries: [{ id: '1', role: 'user', text: 'Open my blog' }],
+            running: true,
+            approvals: [],
+            failure: null,
+            activity: {
+                phase: 'tools',
+                startedAt: Date.now(),
+                tools: [{ id: 'tool-1', name: 'browser_open', status: 'running' }],
+            },
+        })
+        await fakeAssistant(page, { conversation: true, agentFrames: [frame] })
+        await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        const composer = page.getByRole('textbox', { name: en.assistant_placeholder })
+        await composer.click()
+        await expect(panel(page)).toBeVisible()
+        await expect
+            .poll(async () =>
+                page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+            )
+            .toBe(en.assistant_placeholder)
+
+        await panel(page).getByRole('button', { name: en.browser_close_panel }).click()
+        await expect(panel(page)).toBeHidden()
+        await expect.poll(async () => panel(page).isVisible()).toBe(false)
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('agent activity draws a caption in the footer', async ({ page }) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        fake.pushAction({
+            action: 'click',
+            point: { x: 640, y: 400 },
+            target: 'button',
+            host: 'blog.example',
+        })
+        await expect(panel(page).getByText(en.browser_caption_clicked_button)).toBeVisible()
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('typing while the Assistant acts does not take control; the button does, and says so', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/post')
+        await address.press('Enter')
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(panel(page).getByText(en.browser_state_ready)).toBeVisible()
+
+        fake.pushAction({ action: 'click', point: { x: 10, y: 10 }, target: 'button' })
+        await expect(panel(page).getByText(en.browser_caption_clicked_button)).toBeVisible()
+        const viewport = panel(page).getByRole('group', { name: en.assistant_browser_page })
+        await viewport.focus()
+        await page.keyboard.press('x')
+        await expect
+            .poll(() =>
+                fake.received.some(m => m.type === 'key' && m.key === 'x' && m.phase === 'down')
+            )
+            .toBe(false)
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeHidden()
+
+        await panel(page).getByRole('button', { name: en.assistant_browser_take }).click()
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+        await expect(panel(page).getByText(en.browser_state_paused_you)).toBeVisible()
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('frame raster follows the pane at split, maximized, restored and after drag', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/post')
+        await address.press('Enter')
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+
+        async function frameMatchesPane(label: string) {
+            await expect
+                .poll(
+                    async () => {
+                        const sizes = await page.evaluate(() => {
+                            const canvas = document.querySelector<HTMLCanvasElement>(
+                                '[data-browser-page] canvas'
+                            )
+                            const box = canvas?.parentElement?.parentElement
+                            const boxRect = box?.getBoundingClientRect()
+                            return {
+                                canvasWidth: canvas?.width ?? 0,
+                                canvasHeight: canvas?.height ?? 0,
+                                boxWidth: boxRect?.width ?? 0,
+                                boxHeight: boxRect?.height ?? 0,
+                            }
+                        })
+                        if (sizes.canvasWidth <= 0 || sizes.boxWidth <= 0) return false
+                        const canvasAspect = sizes.canvasWidth / sizes.canvasHeight
+                        const paneAspect = sizes.boxWidth / sizes.boxHeight
+                        return (
+                            Math.abs(canvasAspect - paneAspect) < 0.02 &&
+                            sizes.canvasWidth === fake.capture.width &&
+                            sizes.canvasHeight === fake.capture.height
+                        )
+                    },
+                    { message: label }
+                )
+                .toBe(true)
+            const lastResize = [...fake.received].reverse().find(m => m.type === 'resize')
+            expect(lastResize?.mobile).toBe(false)
+        }
+
+        await frameMatchesPane('split frame follows pane')
+        const splitWidth = fake.capture.width
+        expect(splitWidth).toBeGreaterThan(800)
+        expect(splitWidth).toBeLessThan(1000)
+
+        await panel(page).getByRole('button', { name: en.browser_maximize }).click()
+        await frameMatchesPane('maximized frame follows pane')
+        expect(fake.capture.width).toBeGreaterThan(splitWidth + 200)
+
+        await panel(page).getByRole('button', { name: en.browser_restore }).click()
+        await frameMatchesPane('restored frame follows pane')
+        await expect.poll(() => fake.capture.width).toBe(splitWidth)
+
+        const separator = page.locator('[data-browser-separator]')
+        await separator.focus()
+        const widthNow = async () =>
+            Number(await separator.getAttribute('aria-valuenow')) || splitWidth
+        // The default split already sits at the 70 percent maximum, so
+        // resize one 24 px step narrower (still above the 800 px viewport
+        // floor) and prove the capture follows the pane by the same step.
+        const probeStart = await widthNow()
+        await page.keyboard.press('ArrowRight')
+        const afterProbe = await widthNow()
+        if (afterProbe >= probeStart) {
+            await page.keyboard.press('ArrowLeft')
+            await page.keyboard.press('ArrowLeft')
+        }
+        await expect.poll(widthNow).toBeLessThan(probeStart)
+        const resizedWidth = await widthNow()
+        expect(resizedWidth).toBeGreaterThanOrEqual(800)
+        await frameMatchesPane('resized frame follows pane')
+        await expect.poll(() => fake.capture.width).toBe(resizedWidth)
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})

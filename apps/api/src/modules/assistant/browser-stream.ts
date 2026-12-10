@@ -264,6 +264,14 @@ export function createBrowserStreamHubs(
             }
             return
         }
+        if (type === 'action') {
+            // Agent activity for every watcher: pointer target and caption
+            // material only, never page text. The sidecar already stripped
+            // anything else; forward the packet as sent.
+            const payload = JSON.stringify(message)
+            for (const viewer of session.viewers.values()) viewer.sendText(payload)
+            return
+        }
         if (type === 'control') {
             const targetId = typeof message.for === 'string' ? message.for : null
             const viewer = targetId ? session.viewers.get(targetId) : undefined
@@ -528,6 +536,7 @@ export function createBrowserStreamHubs(
         'reload',
         'stop',
         'resize',
+        'visibility',
         'take',
         'release',
         'heartbeat',
