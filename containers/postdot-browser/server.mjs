@@ -371,9 +371,12 @@ const operations = {
     },
     async click(page, input, { remainingMs } = {}) {
         if (input.selector !== undefined) {
-            await page.locator(text(input.selector, 500)).click({
-                timeout: boundedTimeout(remainingMs, 7500),
-            })
+            await page
+                .locator(text(input.selector, 500))
+                .first()
+                .click({
+                    timeout: boundedTimeout(remainingMs, 7500),
+                })
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
@@ -394,9 +397,12 @@ const operations = {
             )
         }
         if (input.selector !== undefined) {
-            await page.locator(text(input.selector, 500)).click({
-                timeout: boundedTimeout(remainingMs, 7500),
-            })
+            await page
+                .locator(text(input.selector, 500))
+                .first()
+                .click({
+                    timeout: boundedTimeout(remainingMs, 7500),
+                })
         } else {
             if (![input.x, input.y].every(n => Number.isFinite(n) && n >= 0 && n <= 2000)) {
                 throw new Error('Invalid coordinates')
@@ -419,8 +425,13 @@ const operations = {
     // resolve at the point, descending into shadow roots and child frames.
     async probeSubmit(page, input) {
         if (input.selector !== undefined) {
+            // First match only: Playwright locators are strict, and common
+            // selectors (result links) match several elements. Evaluating
+            // the whole locator would throw and park every such click as
+            // unchecked; the click itself targets the first match too.
             const result = await page
                 .locator(text(input.selector, 500))
+                .first()
                 .evaluate(probeWouldSubmitDetail, { mode: 'click' })
             return { ...result, wouldSubmit: result?.wouldSubmit === true }
         }
@@ -481,9 +492,12 @@ const operations = {
         await page.mouse.wheel(0, input.delta)
     },
     async wait(page, input, { remainingMs } = {}) {
-        await page.locator(text(input.selector, 500)).waitFor({
-            timeout: boundedTimeout(remainingMs, 7500),
-        })
+        await page
+            .locator(text(input.selector, 500))
+            .first()
+            .waitFor({
+                timeout: boundedTimeout(remainingMs, 7500),
+            })
     },
 }
 

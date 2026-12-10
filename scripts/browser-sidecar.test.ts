@@ -1864,15 +1864,18 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 isAlive: () => true,
                 getPage: async () => ({
                     url: () => currentUrl,
-                    locator: (selector: string) => ({
-                        setInputFiles: async (filePath: string) => {
-                            uploaded.path = filePath
-                            uploaded.content = await readFile(filePath, 'utf8')
-                        },
-                        click: async () => {
-                            submittedSelectors.push(selector)
-                        },
-                    }),
+                    locator: (selector: string) => {
+                        const locator = {
+                            setInputFiles: async (filePath: string) => {
+                                uploaded.path = filePath
+                                uploaded.content = await readFile(filePath, 'utf8')
+                            },
+                            click: async () => {
+                                submittedSelectors.push(selector)
+                            },
+                        }
+                        return { ...locator, first: () => locator }
+                    },
                 }),
                 close: async () => {},
             }),
@@ -1990,11 +1993,14 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 isAlive: () => true,
                 getPage: async () => ({
                     url: () => 'https://blog.example.com/editor',
-                    locator: (selector: string) => ({
-                        click: async () => {
-                            clicks.push(selector)
-                        },
-                    }),
+                    locator: (selector: string) => {
+                        const locator = {
+                            click: async () => {
+                                clicks.push(selector)
+                            },
+                        }
+                        return { ...locator, first: () => locator }
+                    },
                 }),
                 close: async () => {},
             }),
@@ -2082,18 +2088,21 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
                 isAlive: () => true,
                 getPage: async () => ({
                     url: () => 'https://blog.example.com/editor',
-                    locator: (selector: string) => ({
-                        evaluate: async (
-                            fn: (target: unknown, arg: unknown) => unknown,
-                            arg: unknown
-                        ) => {
-                            locatedSelectors.push(selector)
-                            return fn(
-                                selector === 'button[type=submit]' ? submitButton : textInput,
-                                arg
-                            )
-                        },
-                    }),
+                    locator: (selector: string) => {
+                        const locator = {
+                            evaluate: async (
+                                fn: (target: unknown, arg: unknown) => unknown,
+                                arg: unknown
+                            ) => {
+                                locatedSelectors.push(selector)
+                                return fn(
+                                    selector === 'button[type=submit]' ? submitButton : textInput,
+                                    arg
+                                )
+                            },
+                        }
+                        return { ...locator, first: () => locator }
+                    },
                     evaluate: async (fn: (target: unknown) => unknown, arg: unknown) => {
                         ;(globalThis as { document?: unknown }).document = {
                             activeElement,
@@ -2154,6 +2163,92 @@ describe('postdot-browser streaming uploads, submit policy, and download denial'
         })
         expect(locatedSelectors).toEqual(['button[type=submit]', '#title'])
         await profiles.stop()
+    })
+
+    test('probe and click resolve a multi-match selector to its first element', async () => {
+        const secret = 'p'.repeat(40)
+        const id = 'a'.repeat(64)
+        const key = 'b'.repeat(64)
+
+        // Playwright locators are strict: evaluating or clicking a locator
+        // that resolves to several elements throws. Result links on search
+        // pages commonly match more than one element (title link, thumbnail
+        // link), so probe/click must resolve the first match instead of
+        // failing the check (which parks every such click as unchecked).
+        const anchor = {
+            nodeType: 1,
+            tagName: 'A',
+            form: undefined,
+            innerText: 'Ada Lovelace',
+            textContent: 'Ada Lovelace',
+            getAttribute: (name: string) =>
+                name === 'href' ? '/wiki/Ada_Lovelace' : name === 'type' ? null : null,
+            closest: () => anchor,
+        }
+        const strictError = () => {
+            throw new Error('strict mode violation: locator resolved to 2 elements')
+        }
+        const makeLocator = (strict: boolean) => ({
+            first: () => makeLocator(false),
+            evaluate: async (fn: (target: unknown, arg: unknown) => unknown, arg: unknown) => {
+                if (strict) strictError()
+                return fn(anchor, arg)
+            },
+            click: async () => {
+                if (strict) strictError()
+            },
+        })
+
+        const profiles = createProfiles({
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: Date.now(),
+                isAlive: () => true,
+                getPage: async () => ({
+                    url: () => 'https://blog.example.com/search?q=ada',
+                    locator: () => makeLocator(true),
+                    evaluate: async () => {
+                        throw new Error('unexpected page evaluate')
+                    },
+                    mouse: { click: async () => {} },
+                }),
+                close: async () => {},
+            }),
+        })
+        const server = createBrowserServer({ secret, profiles })
+        const port = await listen(server)
+
+        const command = async (action: string, input: Record<string, unknown>) => {
+            const response = await fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id,
+                    profileKey: key,
+                    actor: 'assistant',
+                    action,
+                    conversationId: 'conv-probe',
+                    ...input,
+                }),
+            })
+            return response
+        }
+
+        try {
+            const probeResponse = await command('probeSubmit', {
+                selector: 'a.result-title',
+            })
+            expect(probeResponse.status).toBe(200)
+            await expect(probeResponse.json()).resolves.toMatchObject({ wouldSubmit: false })
+
+            expect((await command('click', { selector: 'a.result-title' })).status).toBe(200)
+            expect((await command('submit', { selector: 'a.result-title' })).status).toBe(200)
+        } finally {
+            await profiles.stop()
+        }
     })
 
     test('sets acceptDownloads: false and cancels download events on tracked pages', async () => {
