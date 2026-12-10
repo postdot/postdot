@@ -27,7 +27,9 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api } from '@/lib/api'
 import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 type Settings = Awaited<ReturnType<typeof api.getAssistantSettings>>
@@ -62,7 +64,7 @@ export function AssistantMemorySettingsForm() {
 }
 
 function MemoryFields({ settings }: { readonly settings: Settings }) {
-    useLanguage()
+    const { locale } = useLanguage()
     const client = useQueryClient()
     const saved = settings.memory
     const [form, setForm] = useState(() => ({
@@ -85,6 +87,15 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
 
     async function save(event: FormEvent) {
         event.preventDefault()
+        const outOfRange = limitFields.some(
+            field =>
+                form[field.key] < assistantMemoryLimitRanges[field.key].minimum ||
+                form[field.key] > assistantMemoryLimitRanges[field.key].maximum
+        )
+        if (outOfRange) {
+            setError(m.memory_settings_save_failed())
+            return
+        }
         setPending(true)
         setError(null)
         try {
@@ -148,16 +159,19 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                                     </FieldLabel>
                                     <Input
                                         id={`assistant-memory-${field.key}`}
-                                        type="number"
+                                        type="text"
                                         inputMode="numeric"
                                         required
                                         min={assistantMemoryLimitRanges[field.key].minimum}
                                         max={assistantMemoryLimitRanges[field.key].maximum}
-                                        value={form[field.key]}
+                                        value={formatNumber(form[field.key], locale)}
                                         onChange={event => {
-                                            const parsed = Number.parseInt(event.target.value, 10)
-                                            if (!Number.isNaN(parsed))
-                                                update({ [field.key]: parsed })
+                                            const parsed = parseLocalizedNumber(
+                                                event.target.value,
+                                                locale
+                                            )
+                                            if (Number.isFinite(parsed))
+                                                update({ [field.key]: Math.trunc(parsed) })
                                         }}
                                     />
                                 </Field>

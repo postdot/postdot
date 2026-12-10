@@ -11,7 +11,10 @@ import {
     SettingsSection,
 } from '@/components/settings-layout'
 import { client, unwrap } from '@/lib/api-transport'
+import { formatNumber } from '@/lib/format'
+import { useLanguage } from '@/lib/i18n'
 import { lazyClient } from '@/lib/lazy-client'
+import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
 
 const queryKey = ['project-guideline-limits']
@@ -19,17 +22,31 @@ const route = lazyClient(() => client.api.settings.assistant['guideline-limits']
 type Limits = { maxEntries: number; maxCharacters: number }
 
 function LimitsFields({ limits }: { readonly limits: Limits }) {
+    const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const [maxEntries, setMaxEntries] = useState(String(limits.maxEntries))
     const [maxCharacters, setMaxCharacters] = useState(String(limits.maxCharacters))
     const save = useMutation({
-        mutationFn: async () =>
-            unwrap(
+        mutationFn: async () => {
+            const entries = parseLocalizedNumber(maxEntries, locale)
+            const characters = parseLocalizedNumber(maxCharacters, locale)
+            const inRange = (value: number, range: { minimum: number; maximum: number }) =>
+                Number.isFinite(value) &&
+                Math.trunc(value) >= range.minimum &&
+                Math.trunc(value) <= range.maximum
+            if (
+                !inRange(entries, projectGuidelineLimitRanges.maxEntries) ||
+                !inRange(characters, projectGuidelineLimitRanges.maxCharacters)
+            ) {
+                throw new Error('guideline limits out of range')
+            }
+            return unwrap(
                 await route.put({
-                    maxEntries: Number(maxEntries),
-                    maxCharacters: Number(maxCharacters),
+                    maxEntries: Math.trunc(entries),
+                    maxCharacters: Math.trunc(characters),
                 })
-            ),
+            )
+        },
         onSuccess: value => queryClient.setQueryData(queryKey, value),
     })
     const changed =
@@ -49,12 +66,24 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                         <Input
                             id="guideline-max-entries"
                             className="w-24"
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
                             required
                             min={projectGuidelineLimitRanges.maxEntries.minimum}
                             max={projectGuidelineLimitRanges.maxEntries.maximum}
-                            value={maxEntries}
-                            onChange={event => setMaxEntries(event.target.value)}
+                            value={
+                                Number.isFinite(Number(maxEntries))
+                                    ? formatNumber(Number(maxEntries), locale)
+                                    : maxEntries
+                            }
+                            onChange={event => {
+                                const parsed = parseLocalizedNumber(event.target.value, locale)
+                                setMaxEntries(
+                                    Number.isFinite(parsed)
+                                        ? String(Math.trunc(parsed))
+                                        : event.target.value
+                                )
+                            }}
                         />
                     }
                 />
@@ -65,12 +94,24 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                         <Input
                             id="guideline-max-characters"
                             className="w-24"
-                            type="number"
+                            type="text"
+                            inputMode="numeric"
                             required
                             min={projectGuidelineLimitRanges.maxCharacters.minimum}
                             max={projectGuidelineLimitRanges.maxCharacters.maximum}
-                            value={maxCharacters}
-                            onChange={event => setMaxCharacters(event.target.value)}
+                            value={
+                                Number.isFinite(Number(maxCharacters))
+                                    ? formatNumber(Number(maxCharacters), locale)
+                                    : maxCharacters
+                            }
+                            onChange={event => {
+                                const parsed = parseLocalizedNumber(event.target.value, locale)
+                                setMaxCharacters(
+                                    Number.isFinite(parsed)
+                                        ? String(Math.trunc(parsed))
+                                        : event.target.value
+                                )
+                            }}
                         />
                     }
                 />
