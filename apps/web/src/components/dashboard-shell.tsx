@@ -184,8 +184,14 @@ export function DashboardShell({
         if (showPage) workspace.restoreScroll.current = null
     }, [pathname, showPage, boundedEffective, workspace.restoreScroll])
 
+    // Narrow screens already carry the mode switch in the shell header, approvals badge included,
+    // so the floating launcher only opens the desktop split pane.
     const showLauncher =
-        workspace.enabled && !workspace.assistant && !workspace.showConversation && !browserVisible
+        workspace.enabled &&
+        !workspace.mobile &&
+        !workspace.assistant &&
+        !workspace.showConversation &&
+        !browserVisible
     useLayoutEffect(() => {
         const requestedFocus = paneFocus.current
         paneFocus.current = null

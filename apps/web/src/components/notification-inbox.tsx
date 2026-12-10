@@ -609,30 +609,16 @@ function NotificationItem({
                     className={`mt-3 size-1.5 shrink-0 rounded-full ${unread ? 'bg-primary' : 'bg-transparent'}`}
                 />
                 <div className="pointer-events-none mt-0.5 w-14 shrink-0" aria-hidden="true">
-                    <div className="relative flex w-fit items-center -space-x-1.5">
+                    <div className="flex w-fit items-center gap-1.5">
                         {channels.length === 0 ? (
                             <span className="flex size-6 items-center justify-center rounded-md bg-muted">
                                 <BellIcon className="size-4 text-muted-foreground" />
                             </span>
                         ) : (
-                            channels
-                                .slice(0, 3)
-                                .map(channel => (
-                                    <ChannelAvatar
-                                        key={channel.id}
-                                        channel={{ ...channel, profileId: '' }}
-                                        size="sm"
-                                        className="ring-2 ring-popover"
-                                    />
-                                ))
+                            <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
                         )}
-                        {channels.length > 3 ? (
-                            <span className="relative flex size-5 items-center justify-center rounded-full bg-muted text-xs ring-2 ring-popover">
-                                +{channels.length - 3}
-                            </span>
-                        ) : null}
                         <span
-                            className={`absolute -right-2 -bottom-1.5 flex size-3.5 items-center justify-center rounded-full bg-popover ring-2 ring-popover ${severityClass(notification)}`}>
+                            className={`flex size-4 items-center justify-center rounded-full bg-popover ring-1 ring-border ${severityClass(notification)}`}>
                             <StatusIcon className="size-2.5" />
                         </span>
                     </div>
