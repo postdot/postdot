@@ -1,9 +1,10 @@
 import { Button } from '@postdot/ui/components/button'
-import { Checkbox } from '@postdot/ui/components/checkbox'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Switch } from '@postdot/ui/components/switch'
+import { cn } from '@postdot/ui/lib/utils'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import { capabilityLabel } from '@/components/user-api-keys-actions'
@@ -121,11 +122,11 @@ export function OAuthConsentPanel({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    function toggleProject(projectId: string, checked: boolean) {
+    function toggleProject(projectId: string) {
         setSelected(current => {
             const next = new Set(current)
-            if (checked) next.add(projectId)
-            else next.delete(projectId)
+            if (next.has(projectId)) next.delete(projectId)
+            else next.add(projectId)
             return next
         })
     }
@@ -235,18 +236,29 @@ export function OAuthConsentPanel({
                 {m.oauth_consent_title({ client: detail.clientName })}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-                {m.oauth_consent_description({ client: detail.clientName })}
+                {m.oauth_consent_description({ client: detail.clientName })}{' '}
+                {m.oauth_consent_revoke_hint()}{' '}
+                <Link
+                    to="/dashboard/preferences/api-keys"
+                    className="text-link underline-offset-2 hover:underline">
+                    {m.oauth_grants_title()}
+                </Link>
+                .
             </p>
             <div className="mt-3 grid gap-1.5 text-sm text-muted-foreground">
-                {detail.unverified ? (
-                    <p>
-                        <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium">
-                            {m.oauth_consent_unverified()}
-                        </span>
+                {detail.unverified || detail.redirectUriHost !== null ? (
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {detail.unverified ? (
+                            <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium">
+                                {m.oauth_consent_unverified()}
+                            </span>
+                        ) : null}
+                        {detail.redirectUriHost !== null ? (
+                            <span>
+                                {m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}
+                            </span>
+                        ) : null}
                     </p>
-                ) : null}
-                {detail.redirectUriHost !== null ? (
-                    <p>{m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}</p>
                 ) : null}
                 {!detail.resource.endsWith('/mcp') ? <p>{m.oauth_consent_resource_api()}</p> : null}
             </div>
@@ -261,24 +273,37 @@ export function OAuthConsentPanel({
                         {m.oauth_consent_unavailable_description()}
                     </p>
                 ) : (
-                    <ul className="mt-3 divide-y divide-border rounded-md bg-surface-inset">
-                        {projects.map(project => (
-                            <li key={project.id}>
-                                <label
-                                    htmlFor={`oauth-project-${project.id}`}
-                                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-surface-hover">
-                                    <Checkbox
-                                        id={`oauth-project-${project.id}`}
-                                        checked={selected.has(project.id)}
-                                        onCheckedChange={checked =>
-                                            toggleProject(project.id, checked === true)
-                                        }
-                                    />
-                                    <span className="min-w-0 truncate text-sm">{project.name}</span>
-                                </label>
-                            </li>
-                        ))}
-                    </ul>
+                    <div
+                        role="group"
+                        aria-label={m.oauth_consent_projects()}
+                        className="mt-3 space-y-0.5 rounded-md bg-surface-inset p-1.5">
+                        {projects.map(project => {
+                            const checked = selected.has(project.id)
+                            return (
+                                <button
+                                    key={project.id}
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={checked}
+                                    className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:bg-surface-hover"
+                                    onClick={() => toggleProject(project.id)}>
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'flex size-4 shrink-0 items-center justify-center rounded-[4px] border',
+                                            checked
+                                                ? 'border-transparent bg-surface-selected text-foreground'
+                                                : 'border-border bg-transparent'
+                                        )}>
+                                        {checked ? <CheckIcon className="size-3" /> : null}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate">
+                                        <bdi>{project.name}</bdi>
+                                    </span>
+                                </button>
+                            )
+                        })}
+                    </div>
                 )}
             </div>
 
