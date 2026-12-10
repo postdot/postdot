@@ -3219,6 +3219,7 @@
     "assistant_new_conversation": "Neues Gespräch",
     "assistant_untitled_conversation": "Gespräch ohne Titel",
     "assistant_search_conversations": "Gespräche durchsuchen",
+    "assistant_search_conversations_short": "Suchen",
     "assistant_history_pinned": "Angeheftet",
     "assistant_history_today": "Heute",
     "assistant_history_week": "Diese Woche",
@@ -4159,6 +4160,19 @@
     "shared_search_projects": "Projekte suchen",
     "shared_search_no_projects": "Keine Projekte entsprechen Ihrer Suche",
     "shared_search_no_channels": "Keine Kanäle entsprechen Ihrer Suche",
+    "shared_visible_private": "Nur für Sie sichtbar.",
+    "shared_visible_project": "Sichtbar für Mitglieder mit Zugriff auf dieses Projekt.",
+    "shared_visible_channel": "Sichtbar für Mitglieder mit Zugriff auf dieses Projekt, solange der Kanal damit verbunden ist.",
+    "shared_visible_cross": "Sichtbar für Mitglieder mit Zugriff auf diese Projekte.",
+    "shared_select_two_projects": "Wählen Sie mindestens zwei Projekte.",
+    "shared_scope_info": "Wer diese Unterhaltung lesen kann",
+    "shared_pill_project_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": { "countPlural=one": "1 Projekt", "countPlural=other": "{count} Projekte" }
+        }
+    ],
     "shared_scope_project": "Projekt",
     "shared_scope_channel": "Kanal",
     "shared_scope_cross_project": "Mehrere Projekte",

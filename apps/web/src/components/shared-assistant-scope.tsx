@@ -1,11 +1,19 @@
 import { sharedAssistantMaxProjects } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { FolderIcon } from '@solar-icons/react/linear/folder'
 import { HashtagIcon } from '@solar-icons/react/linear/hashtag'
+import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LayersIcon } from '@solar-icons/react/linear/layers'
 import { LockIcon } from '@solar-icons/react/linear/lock'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
@@ -42,21 +50,23 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
         <span className="inline-flex min-w-0 items-center gap-1.5">
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
-                {scope.kind === 'cross_project'
-                    ? m.shared_scope_count({ count: scope.projectIds.length })
-                    : label()}
-                {scope.kind !== 'cross_project' && named[0] ? (
-                    <>
-                        {' '}
-                        · <bdi>{named[0]}</bdi>
-                    </>
-                ) : null}
-                {channel ? (
-                    <>
-                        {' '}
-                        · <bdi>{channel}</bdi>
-                    </>
-                ) : null}
+                {scope.kind === 'private' ? (
+                    label()
+                ) : scope.kind === 'project' ? (
+                    named[0] ? (
+                        <bdi>{named[0]}</bdi>
+                    ) : (
+                        label()
+                    )
+                ) : scope.kind === 'channel' ? (
+                    channel ? (
+                        <bdi>{channel}</bdi>
+                    ) : (
+                        label()
+                    )
+                ) : (
+                    m.shared_pill_project_count({ count: scope.projectIds.length })
+                )}
             </span>
         </span>
     )
@@ -140,6 +150,7 @@ export function SharedScopePill({
     const [search, setSearch] = useState('')
     const listboxId = useId()
     const optionRefs = useRef(new Map<ScopeKind, HTMLButtonElement>())
+    const searchRef = useRef<HTMLInputElement>(null)
 
     const stagedProjectId =
         staged.kind === 'project' || staged.kind === 'channel'
@@ -171,7 +182,7 @@ export function SharedScopePill({
               ? (projectName(scope.projectId) ?? scopes.project.label())
               : scope.kind === 'channel'
                 ? (scopeChannelName ?? scopes.channel.label())
-                : m.shared_scope_count({ count: scope.projectIds.length })
+                : m.shared_pill_project_count({ count: scope.projectIds.length })
     const TriggerIcon = scopes[scope.kind].Icon
 
     const query = search.trim().toLowerCase()
@@ -259,33 +270,42 @@ export function SharedScopePill({
     }
 
     const equal = scopesEqual(staged, scope)
-    const descriptions: Record<ScopeKind, () => string> = {
-        private: m.shared_audience_private,
-        project: m.shared_audience_project,
-        channel: m.shared_audience_channel,
-        cross_project: m.shared_audience_cross,
+    const visibleLines: Record<ScopeKind, () => string> = {
+        private: m.shared_visible_private,
+        project: m.shared_visible_project,
+        channel: m.shared_visible_channel,
+        cross_project: m.shared_visible_cross,
     }
-    const hints: string[] = []
+    let infoText: string | undefined
     if (mode === 'existing-private' && staged.kind !== 'private') {
-        hints.push(m.shared_private_stays_private())
-    } else {
-        hints.push(descriptions[staged.kind]())
-    }
-    if (mode === 'draft' && staged.kind !== 'private') hints.push(m.shared_audience_history())
-    if (mode === 'existing-shared' && !equal) {
-        hints.push(m.shared_audience_intersection())
+        infoText = m.shared_private_stays_private()
+    } else if (mode === 'existing-shared' && !equal) {
+        infoText = m.shared_audience_intersection()
         const leftBehind = scopeProjects(scope).filter(
             project => !scopeProjects(staged).includes(project)
         )
         if (leftBehind.length > 0)
-            hints.push(
+            infoText +=
+                ' ' +
                 m.shared_left_behind({
                     projects: leftBehind
                         .map(project => projectName(project) ?? m.shared_project_unavailable())
                         .join(', '),
                 })
-            )
+    } else if (mode === 'draft' && staged.kind !== 'private') {
+        infoText = m.shared_audience_history()
     }
+    const hintLine =
+        staged.kind === 'cross_project' && staged.projectIds.length < 2
+            ? m.shared_select_two_projects()
+            : staged.kind === 'channel' && staged.channelId === ''
+              ? m.shared_pick_channel()
+              : staged.kind === 'cross_project'
+                ? `${visibleLines.cross_project()} ${m.shared_project_cap({
+                      count: staged.projectIds.length,
+                      max: sharedAssistantMaxProjects,
+                  })}`
+                : visibleLines[staged.kind]()
 
     const applyLabel = equal
         ? m.common_done()
@@ -296,19 +316,6 @@ export function SharedScopePill({
             : m.shared_start_shared()
     const applyDisabled =
         busy || disabled || !scopeReady(staged) || (mode === 'existing-shared' && equal)
-
-    function stagedDetail(kind: ScopeKind) {
-        if (staged.kind !== kind) return undefined
-        if (kind === 'project' && staged.kind === 'project') return projectName(staged.projectId)
-        if (kind === 'channel' && staged.kind === 'channel')
-            return (
-                stagedChannels.find(channel => channel.id === staged.channelId)?.name ??
-                projectName(staged.projectId)
-            )
-        if (kind === 'cross_project' && staged.kind === 'cross_project')
-            return m.shared_scope_count({ count: staged.projectIds.length })
-        return undefined
-    }
 
     const rowClass =
         'flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-surface-hover'
@@ -345,6 +352,7 @@ export function SharedScopePill({
             <PopoverContent
                 side="top"
                 align="start"
+                sideOffset={56}
                 padded={false}
                 aria-label={m.shared_scope_label()}
                 className="flex max-h-[min(30rem,calc(100dvh-5rem))] w-[min(20rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[12px]">
@@ -355,7 +363,6 @@ export function SharedScopePill({
                     {scopeKinds.map(kind => {
                         const { Icon, label } = scopes[kind]
                         const checked = staged.kind === kind
-                        const detail = stagedDetail(kind)
                         return (
                             <button
                                 key={kind}
@@ -376,13 +383,6 @@ export function SharedScopePill({
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
                                 <span className="min-w-0 flex-1 truncate">{label()}</span>
-                                {detail ? (
-                                    <span
-                                        aria-hidden="true"
-                                        className="min-w-0 max-w-32 truncate text-xs text-muted-foreground">
-                                        <bdi>{detail}</bdi>
-                                    </span>
-                                ) : null}
                                 {checked ? (
                                     <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
                                 ) : null}
@@ -391,20 +391,33 @@ export function SharedScopePill({
                     })}
                 </div>
                 {staged.kind !== 'private' ? (
-                    <div className="flex min-h-0 flex-col border-t border-border">
-                        <div className="flex shrink-0 items-center gap-2 px-2.5 py-2">
+                    <div className="mt-1 flex min-h-0 flex-col">
+                        <div className="flex shrink-0 items-center gap-2 px-4 py-2">
                             <MagnifierIcon
                                 aria-hidden="true"
                                 className="size-4 shrink-0 text-muted-foreground"
                             />
                             <input
+                                ref={searchRef}
                                 type="search"
                                 aria-label={m.shared_search_projects()}
                                 placeholder={m.shared_search_projects()}
                                 value={search}
                                 onChange={event => setSearch(event.target.value)}
-                                className="h-6 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                                className="h-6 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-moz-search-clear]:hidden [&::-webkit-search-cancel-button]:hidden"
                             />
+                            {search !== '' ? (
+                                <button
+                                    type="button"
+                                    aria-label={m.common_clear()}
+                                    className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                    onClick={() => {
+                                        setSearch('')
+                                        searchRef.current?.focus()
+                                    }}>
+                                    <CloseIcon aria-hidden="true" className="size-3.5" />
+                                </button>
+                            ) : null}
                         </div>
                         <div id={listboxId} className="min-h-0 overflow-y-auto px-1.5 pb-1.5">
                             {staged.kind === 'cross_project' ? (
@@ -431,7 +444,7 @@ export function SharedScopePill({
                                                     className={cn(
                                                         'flex size-4 shrink-0 items-center justify-center rounded-[4px] border',
                                                         checked
-                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            ? 'border-transparent bg-surface-selected text-foreground'
                                                             : 'border-border bg-transparent'
                                                     )}>
                                                     {checked ? (
@@ -492,7 +505,7 @@ export function SharedScopePill({
                                         <div
                                             role="radiogroup"
                                             aria-label={m.shared_scope_channel()}
-                                            className="mt-1 space-y-0.5 border-t border-border pt-1.5">
+                                            className="mt-2 space-y-0.5">
                                             {stagedChannelsQuery.isPending &&
                                             stagedProjectId !== '' ? (
                                                 <p
@@ -544,22 +557,31 @@ export function SharedScopePill({
                                 </>
                             )}
                         </div>
-                        {staged.kind === 'cross_project' ? (
-                            <p className="shrink-0 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
-                                {m.shared_project_cap({
-                                    count: staged.projectIds.length,
-                                    max: sharedAssistantMaxProjects,
-                                })}
-                            </p>
-                        ) : null}
                     </div>
                 ) : null}
-                <div className="shrink-0 space-y-1 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
-                    {hints.map((hint, index) => (
-                        <p key={index}>{hint}</p>
-                    ))}
+                <div className="flex shrink-0 items-start gap-1 px-4 pt-2 text-xs text-muted-foreground">
+                    <p className="min-w-0 flex-1">{hintLine}</p>
+                    {infoText ? (
+                        <TooltipProvider delay={450}>
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <button
+                                            type="button"
+                                            aria-label={m.shared_scope_info()}
+                                            className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                        />
+                                    }>
+                                    <InfoCircleIcon aria-hidden="true" className="size-4" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-64">
+                                    {infoText}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    ) : null}
                 </div>
-                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-3 py-2">
+                <div className="flex shrink-0 items-center justify-end gap-2 px-1.5 py-2">
                     <Button
                         type="button"
                         variant="ghost"
