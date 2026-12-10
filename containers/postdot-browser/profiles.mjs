@@ -17,6 +17,11 @@ const defaultMaxSlots = 4
 const defaultMaxSlotsPerUser = 2
 const defaultMaxQueueDepth = 16
 const defaultMaxTotalQueued = 32
+// Bounds a running action whose caller sent no deadline. Matches the
+// control server's maxCommandTimeoutMs, so a wedged action without an
+// explicit deadline still cannot hold the profile queue past one minute.
+const defaultActionTimeoutMs = 60_000
+const defaultTimeoutSaveMs = 10_000
 const maxStartupStderrBytes = 8192
 
 export class ChromiumSandboxError extends Error {
@@ -624,6 +629,8 @@ export function createProfiles(options = {}) {
     const maxSlotsPerUser = options.maxSlotsPerUser ?? defaultMaxSlotsPerUser
     const maxQueueDepth = options.maxQueueDepth ?? defaultMaxQueueDepth
     const maxTotalQueued = options.maxTotalQueued ?? defaultMaxTotalQueued
+    const actionTimeoutMs = options.actionTimeoutMs ?? defaultActionTimeoutMs
+    const timeoutSaveMs = options.timeoutSaveMs ?? defaultTimeoutSaveMs
     const profilesDir = options.profilesDir ?? '/profiles'
     const isProtected = options.isProtected ?? (() => false)
 
@@ -811,9 +818,23 @@ export function createProfiles(options = {}) {
                     checkActiveOrQueuedCancellation(signal, deadlineMs)
                     if (cancelled) return
 
+                    let actionTimer
                     try {
                         started = true
-                        const result = await action(profile, { signal, remainingMs })
+                        // A wedged page operation must not hold the profile
+                        // queue forever: bound the action by the command
+                        // deadline (or the default), then close the profile
+                        // so the next command reopens a fresh Chromium.
+                        const boundMs = deadlineMs !== undefined ? remainingMs() : actionTimeoutMs
+                        const result = await Promise.race([
+                            action(profile, { signal, remainingMs }),
+                            new Promise((_resolve, reject) => {
+                                actionTimer = setTimeout(
+                                    () => reject(new CommandTimeoutError()),
+                                    boundMs
+                                )
+                            }),
+                        ])
                         profile.lastUsed = now()
                         if (mutates) profile.dirty = true
                         const shouldCheckpoint =
@@ -833,10 +854,35 @@ export function createProfiles(options = {}) {
                         }
                         return result
                     } catch (error) {
-                        if (!profile.isAlive()) {
+                        if (error instanceof CommandTimeoutError && profile.isAlive()) {
+                            // The profile is live but the action wedged or
+                            // merely ran long. A routine timeout must not
+                            // discard a fresh sign-in, so try to save under
+                            // a short bound first; a dead profile cannot be
+                            // saved and closes without one.
+                            if (typeof profile.save === 'function') {
+                                let saveTimer
+                                try {
+                                    await Promise.race([
+                                        profile.save(),
+                                        new Promise(resolve => {
+                                            saveTimer = setTimeout(resolve, timeoutSaveMs)
+                                        }),
+                                    ])
+                                    profile.dirty = false
+                                } catch {
+                                    // Closing below still discards cleanly.
+                                } finally {
+                                    clearTimeout(saveTimer)
+                                }
+                            }
+                            await close(id, { save: false }).catch(() => {})
+                        } else if (!profile.isAlive()) {
                             await close(id, { save: false }).catch(() => {})
                         }
                         throw error
+                    } finally {
+                        clearTimeout(actionTimer)
                     }
                 } finally {
                     releaseQueueSlot()
