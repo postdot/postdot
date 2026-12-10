@@ -235,6 +235,9 @@ describe('offline administrator bootstrap', () => {
             expect(existsSync(database)).toBe(false)
         })
     })
+    // Three full bootstraps (two in-process, one cold subprocess), each running every
+    // migration on a fresh schema. That inherent work measured about 3.9s in CI against
+    // the 5s default test budget, so it timed out under any machine load.
     it.skipIf(!postgresTestUrl)(
         'bootstraps a clean PostgreSQL database via --database-url and issues an API key',
         async () => {
@@ -324,6 +327,7 @@ describe('offline administrator bootstrap', () => {
                 await closePostgresDatabase(adminDb)
                 await rm(directory, { recursive: true, force: true })
             }
-        }
+        },
+        30_000
     )
 })
