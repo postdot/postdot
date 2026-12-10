@@ -45,6 +45,8 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await expect(
         afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true })
     ).toBeVisible()
+    // With no publications yet, the checklist replaces the empty status guidance.
+    await expect(page2.locator('[data-overview-status="true"]')).toHaveCount(0)
 
     // Writing a draft ticks the draft step; a scheduled post ticks the next one.
     await createDraft(page2, firstProjectId!, channelId, false)
@@ -59,6 +61,8 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
     const afterSchedule = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(afterSchedule.getByText(en.agent_connect_title, { exact: true })).toBeVisible()
+    // Once work is scheduled, the status summary stays beside the checklist.
+    await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
 
     // The optional agent step opens the existing connect dialog from the checklist.
     await afterSchedule
@@ -69,7 +73,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await page2.keyboard.press('Escape')
     await expect(agentDialog).toBeHidden()
 
-    // Dismissing the checklist brings the overview status guidance back.
+    // Dismissing the checklist keeps the overview status guidance.
     await afterSchedule.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
     await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(
         0

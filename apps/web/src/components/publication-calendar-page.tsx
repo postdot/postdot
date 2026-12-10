@@ -225,6 +225,16 @@ export function PublicationCalendarPage({
         canEditProject &&
         checklistQuery.data !== undefined &&
         isChecklistVisible(checklistQuery.data)
+    // While the checklist shows, only an empty status line is redundant. A
+    // summary carrying next, due, failed, scheduled, or unscheduled work
+    // always stays.
+    const checklistHidesGuidance =
+        checklistVisible &&
+        nextScheduledPublication === null &&
+        due.length === 0 &&
+        failedCount === 0 &&
+        publicationSummary.scheduled === 0 &&
+        unscheduledPublications.length === 0
     const noChannels = channels.length === 0
     // Viewers keep every consultation path. The create entry points and the
     // bulk mutation surface are withheld because the API refuses them for this
@@ -285,7 +295,7 @@ export function PublicationCalendarPage({
                             workspaceId={project.workspaceId}
                         />
                     </Suspense>
-                    {checklistVisible ? null : (
+                    {checklistHidesGuidance ? null : (
                         <PublicationSummaryBar
                             ariaLabel={m.overview_summary_aria()}
                             dueCount={due.length}
@@ -303,7 +313,7 @@ export function PublicationCalendarPage({
                             timeZone={project.timeZone}
                         />
                     )}
-                    {!checklistVisible && publicationSummary.total === 0 ? (
+                    {!checklistHidesGuidance && publicationSummary.total === 0 ? (
                         <EmptyState
                             action={
                                 canEditProject ? (
