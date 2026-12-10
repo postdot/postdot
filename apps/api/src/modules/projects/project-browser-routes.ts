@@ -346,6 +346,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -412,6 +415,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId, name } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canManage(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -530,6 +536,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.sessions === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -674,7 +683,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     operationId: 'cancelBrowserStart',
                     summary: 'Cancel a waiting browser start',
                     description:
-                        'Removes a queued browser start from the line, so nothing starts. Cancelling a request that already holds a session leaves that session live: sign out instead. Needs `browser:write` for the project, or an editor session in Studio.',
+                        'Removes a queued browser start from the line, so nothing starts. Only the person who requested the start can cancel it, and cancelling a request that already holds a session leaves that session live: sign out instead. Needs `browser:write` for the project, or an editor session in Studio.',
                     tags: ['Assistant browser'],
                 },
             },
@@ -691,6 +700,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (blocked !== null) return status(403, blocked)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -704,7 +716,15 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
-                const state = input.queue.cancel(body.ticket)
+                if (input.queue.projectOf(body.ticket) !== projectId) {
+                    return status(404, {
+                        error: {
+                            code: 'queue_ticket_not_found',
+                            message: 'This browser start is no longer waiting.',
+                        },
+                    })
+                }
+                const state = input.queue.cancel(body.ticket, { projectId, userId: user.id })
                 if (state === null) {
                     return status(404, {
                         error: {
@@ -745,7 +765,6 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             Type.Literal('ready'),
                             Type.Literal('queued'),
                             Type.Literal('live'),
-                            Type.Literal('cancelled'),
                             Type.Literal('busy'),
                         ]),
                         position: Type.Integer(),
@@ -761,7 +780,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     operationId: 'browserQueueStatus',
                     summary: 'Read the position of a waiting browser start',
                     description:
-                        'Reports where a queued browser start stands: its position in line, or ready, live, cancelled or busy once the wait ended. Poll this with the ticket from browserStart instead of starting again. Needs `browser:write` for the project, or an editor session in Studio.',
+                        'Reports where a queued browser start stands: its position in line, or ready, live or busy once the wait ended. Poll this with the ticket from browserStart, which only its requester can read, instead of starting again. Needs `browser:read` for the project, or an editor session in Studio.',
                     tags: ['Assistant browser'],
                 },
             },
@@ -770,20 +789,26 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (blocked !== null) return status(403, blocked)
                 const { projectId, ticket } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
                             apiKeyPermissions,
                             apiKeyProjectIds,
                             projectId,
-                            'browser:write'
+                            'browser:read'
                         )
                     )
-                        return status(403, browserForbidden('write'))
+                        return status(403, browserForbidden('read'))
                 } else if (!(await input.browserAccess.canAccess(projectId, user.id))) {
                     return status(404, notFound)
                 }
-                if (input.queue.projectOf(ticket) !== projectId) {
+                if (
+                    input.queue.projectOf(ticket) !== projectId ||
+                    input.queue.requesterOf(ticket) !== user.id
+                ) {
                     return status(404, {
                         error: {
                             code: 'queue_ticket_not_found',
@@ -803,7 +828,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 return {
                     projectId,
                     ticket: current.ticket,
-                    state: current.state,
+                    state: current.state === 'cancelled' ? ('busy' as const) : current.state,
                     position: current.position,
                     waiting: current.waiting,
                     maxWaitMs: current.maxWaitMs,
@@ -854,6 +879,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.runCommand === undefined) return status(503, browserUnavailable)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -930,6 +958,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.runCommand === undefined) return status(503, browserUnavailable)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -998,6 +1029,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.runCommand === undefined) return status(503, browserUnavailable)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1065,6 +1099,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.runCommand === undefined) return status(503, browserUnavailable)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1111,6 +1148,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1163,6 +1203,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1235,6 +1278,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1281,6 +1327,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1331,6 +1380,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 if (input.tabs === undefined) return status(404, notFound)
                 const { projectId } = params
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(projectId, user.id))) {
+                        return status(404, notFound)
+                    }
                     if (
                         !keyAllowed(
                             authMethod,
@@ -1385,6 +1437,11 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const set = await input.tabs.readSet(scope)
                 if (authMethod === 'user_api_key') {
                     if (
+                        set.projectId !== null &&
+                        !(await input.browserAccess.canAccess(set.projectId, user.id))
+                    )
+                        return status(404, conversationNotFound)
+                    if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:read') ||
                         !keyProjectAllowed(apiKeyProjectIds, set.projectId)
                     )
@@ -1435,6 +1492,8 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     return status(404, conversationNotFound)
                 }
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(body.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, body.projectId)
@@ -1511,6 +1570,8 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(existing.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, existing.projectId)
@@ -1554,6 +1615,8 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
                 if (authMethod === 'user_api_key') {
+                    if (!(await input.browserAccess.canAccess(existing.projectId, user.id)))
+                        return status(404, conversationNotFound)
                     if (
                         !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
                         !keyProjectAllowed(apiKeyProjectIds, existing.projectId)

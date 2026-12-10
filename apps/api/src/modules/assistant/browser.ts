@@ -338,6 +338,18 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
             if (!browserProfileName.test(profile)) {
                 throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
             }
+            // Fail closed: a configured gate or queue without an identified
+            // actor cannot prove who is reaching the shared sign-in.
+            if (
+                (config.authorize !== undefined || config.queue !== undefined) &&
+                options.actorUserId === undefined
+            ) {
+                throw new AssistantBrowserError(
+                    403,
+                    'Project browser access requires an identified actor.',
+                    'BROWSER_ACCESS_DENIED'
+                )
+            }
             if (
                 config.authorize !== undefined &&
                 options.actorUserId !== undefined &&

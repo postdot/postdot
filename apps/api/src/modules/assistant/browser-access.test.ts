@@ -116,6 +116,36 @@ describe('assistant browser access', () => {
         expect(queue.snapshot().live).toBe(1)
     })
 
+    test('fails closed when a gate or queue is configured but no actor is passed', async () => {
+        const gated = createAssistantBrowser({
+            origin: sidecar.url.origin,
+            token: 'browser-test-token-with-at-least-32-chars',
+            sessions,
+            authorize: async () => true,
+        })
+        const gatedFailure = await gated('project-1', 'default', 'assistant', 'read', {}, {}).catch(
+            error => error
+        )
+        expect(gatedFailure).toMatchObject({ status: 403, code: 'BROWSER_ACCESS_DENIED' })
+
+        const queued = createAssistantBrowser({
+            origin: sidecar.url.origin,
+            token: 'browser-test-token-with-at-least-32-chars',
+            sessions,
+            queue: createBrowserSessionQueue(),
+        })
+        const queuedFailure = await queued(
+            'project-1',
+            'default',
+            'assistant',
+            'read',
+            {},
+            {}
+        ).catch(error => error)
+        expect(queuedFailure).toBeInstanceOf(AssistantBrowserError)
+        expect(queuedFailure).toMatchObject({ status: 403, code: 'BROWSER_ACCESS_DENIED' })
+    })
+
     test('a command on a live session touches its slot instead of taking a new one', async () => {
         const queue = createBrowserSessionQueue({ maxLive: 1 })
         const browser = createAssistantBrowser({

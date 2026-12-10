@@ -331,6 +331,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/browser', 'browser:read'],
         ['POST', '/api/projects/project-1/browser/sessions', 'browser:write'],
         ['POST', '/api/projects/project-1/browser/sessions/queue/cancel', 'browser:write'],
+        ['GET', '/api/projects/project-1/browser/sessions/queue/ticket-1', 'browser:read'],
         ['POST', '/api/projects/project-1/browser/navigate', 'browser:write'],
         ['POST', '/api/projects/project-1/browser/history/back', 'browser:write'],
         ['POST', '/api/projects/project-1/browser/history/forward', 'browser:write'],
