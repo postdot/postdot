@@ -135,6 +135,12 @@ function useWorkspace(userId: string) {
     const [browserOpenReason, setBrowserOpenReason] = useState<'person' | 'auto' | 'route'>(
         'person'
     )
+    // Scope applied by the project browser route: a conversation id from
+    // its ?conversation= address, or null for the project tab set.
+    // Undefined until a route visit applies one.
+    const [routeBrowserConversationId, setRouteBrowserConversationId] = useState<
+        string | null | undefined
+    >(undefined)
     const [browserPreferences, setBrowserPreferences] = useState(() =>
         readBrowserPanelPreferences(userId)
     )
@@ -344,6 +350,10 @@ function useWorkspace(userId: string) {
         if (searching) await results.refetch()
     }
     function selectConversation(id: string, messageId?: string) {
+        // A person choosing a conversation takes the panel with it; any
+        // route-applied browser scope stops applying. The browser route
+        // re-applies its own scope right after calling this.
+        setRouteBrowserConversationId(undefined)
         setSharedSelection(undefined)
         setNewConversation(false)
         setMessageTarget(messageId === undefined ? undefined : { id, messageId })
@@ -636,6 +646,8 @@ function useWorkspace(userId: string) {
         },
         browserOpen,
         browserOpenReason,
+        routeBrowserConversationId,
+        setRouteBrowserConversationId,
         browserPreferences,
         browserSurface,
         setBrowserSurface,
@@ -649,6 +661,7 @@ function useWorkspace(userId: string) {
         },
         closeBrowser() {
             if (state.running) browserClosedDuringTurn.current = true
+            setRouteBrowserConversationId(undefined)
             setBrowserOpen(false)
         },
         updateBrowserPreferences(next: BrowserPanelPreferences) {

@@ -158,10 +158,19 @@ export function DashboardShell({
                   ? 'order-0'
                   : 'order-2'
               : ''
-    const browserConversationId =
-        !sharedActive && !workspace.newConversation && (workspace.assistant || paneBeside)
-            ? workspace.conversationId
-            : undefined
+    // The route scope applies only while it still matches the current
+    // conversation; selecting another conversation (or closing the
+    // panel) clears it and the panel follows the selection instead.
+    const routeScope = workspace.routeBrowserConversationId
+    const routeScopeApplies =
+        workspace.browserOpenReason === 'route' &&
+        routeScope !== undefined &&
+        (routeScope === null || routeScope === workspace.conversationId)
+    const browserConversationId = routeScopeApplies
+        ? (routeScope ?? undefined)
+        : !sharedActive && !workspace.newConversation && (workspace.assistant || paneBeside)
+          ? workspace.conversationId
+          : undefined
     useLayoutEffect(() => {
         const position = workspace.restoreScroll.current
         if (!showPage) {

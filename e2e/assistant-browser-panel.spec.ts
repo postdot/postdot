@@ -111,29 +111,38 @@ async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
         const key = `${width}x${height}`
         const cached = jpegCache.get(key)
         if (cached) return cached
-        const base64 = await page.evaluate(
-            async ([w, h]: [number, number]) => {
-                const canvas = document.createElement('canvas')
-                canvas.width = w
-                canvas.height = h
-                const context = canvas.getContext('2d')
-                if (!context) return ''
-                context.fillStyle = '#ffffff'
-                context.fillRect(0, 0, w, h)
-                context.fillStyle = '#111111'
-                context.font = '20px sans-serif'
-                context.fillText('Fixture page', 24, 40)
-                const blob = await new Promise<Blob | null>(resolve =>
-                    canvas.toBlob(resolve, 'image/jpeg', 0.9)
-                )
-                if (!blob) return ''
-                const bytes = new Uint8Array(await blob.arrayBuffer())
-                let binary = ''
-                for (const byte of bytes) binary += String.fromCharCode(byte)
-                return btoa(binary)
-            },
-            [width, height] as [number, number]
-        )
+        let base64: string
+        try {
+            base64 = await page.evaluate(
+                async ([w, h]: [number, number]) => {
+                    const canvas = document.createElement('canvas')
+                    canvas.width = w
+                    canvas.height = h
+                    const context = canvas.getContext('2d')
+                    if (!context) return ''
+                    context.fillStyle = '#ffffff'
+                    context.fillRect(0, 0, w, h)
+                    context.fillStyle = '#111111'
+                    context.font = '20px sans-serif'
+                    context.fillText('Fixture page', 24, 40)
+                    const blob = await new Promise<Blob | null>(resolve =>
+                        canvas.toBlob(resolve, 'image/jpeg', 0.9)
+                    )
+                    if (!blob) return ''
+                    const bytes = new Uint8Array(await blob.arrayBuffer())
+                    let binary = ''
+                    for (const byte of bytes) binary += String.fromCharCode(byte)
+                    return btoa(binary)
+                },
+                [width, height] as [number, number]
+            )
+        } catch (error) {
+            // The page is navigating (for example a second route visit);
+            // skip this frame and let the next send retry after it settles.
+            // Any other evaluation failure is a real bug and must surface.
+            if (!/Execution context was destroyed|navigation/i.test(String(error))) throw error
+            return Buffer.alloc(0)
+        }
         const bytes = Buffer.from(base64, 'base64')
         jpegCache.set(key, bytes)
         return bytes
@@ -477,6 +486,205 @@ test('closing and reopening the panel restores its tabs', async ({ page }) => {
             headers: { origin },
             data: { features: [{ id: 'assistant-browser', enabled: false }] },
         })
+    }
+})
+
+test('the browser route link restores the conversation tab set, and the bare route the project set', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    let connectionId: string | undefined
+    try {
+        // A real conversation is needed for the conversation tab scope; a
+        // dummy model (never called) makes the runtime healthy enough to
+        // create one.
+        const connection = await page.request.post('/api/settings/assistant/connections', {
+            headers: { origin },
+            data: {
+                provider: 'openai-compatible',
+                label: 'Route fixture',
+                baseUrl: 'http://127.0.0.1:9/v1',
+                models: [{ id: 'dummy' }],
+                defaultModel: 'dummy',
+            },
+        })
+        expect(connection.status()).toBe(201)
+        const connectionBody = (await connection.json()) as {
+            connection?: { id: string }
+            id?: string
+        }
+        connectionId = connectionBody.connection?.id ?? connectionBody.id
+        const current = await page.request.get('/api/settings/assistant', { headers: { origin } })
+        const currentBody = (await current.json()) as {
+            settings?: Record<string, unknown>
+            defaultConnectionId?: string
+            limits?: Record<string, unknown>
+        }
+        const settings = currentBody.settings ?? currentBody
+        const saved = await page.request.put('/api/settings/assistant', {
+            headers: { origin },
+            data: {
+                enabled: true,
+                defaultConnectionId: settings.defaultConnectionId,
+                defaultModel: 'dummy',
+                limits: settings.limits ?? {
+                    maxRunning: 4,
+                    maxTurns: 12,
+                    answerTimeoutSeconds: 120,
+                    retentionDays: 90,
+                },
+            },
+        })
+        expect(saved.status()).toBe(200)
+        const created = await page.request.post('/api/assistant/conversations', {
+            headers: { origin },
+            data: {},
+        })
+        expect(created.status()).toBeLessThan(300)
+        const createdBody = (await created.json()) as {
+            conversation?: { id: string }
+            id?: string
+        }
+        const conversationId = createdBody.conversation?.id ?? createdBody.id
+        expect(conversationId).toBeTruthy()
+
+        // A second conversation, titled so the history list can pick it
+        // out by name when the switch step runs below.
+        const createdSecond = await page.request.post('/api/assistant/conversations', {
+            headers: { origin },
+            data: {},
+        })
+        expect(createdSecond.status()).toBeLessThan(300)
+        const secondBody = (await createdSecond.json()) as {
+            conversation?: { id: string }
+            id?: string
+        }
+        const secondConversationId = secondBody.conversation?.id ?? secondBody.id
+        expect(secondConversationId).toBeTruthy()
+        for (const [id, title] of [
+            [conversationId, 'Route Alpha'],
+            [secondConversationId, 'Route Beta'],
+        ] as const) {
+            const titled = await page.request.patch(`/api/assistant/conversations/${id}`, {
+                headers: { origin },
+                data: { title },
+            })
+            expect(titled.status(), `title ${title}`).toBeLessThan(300)
+        }
+
+        await installFakeBrowser(page)
+        const projectTab = await page.request.post(`/api/projects/${project.id}/browser/tabs`, {
+            headers: { origin },
+            data: { url: 'https://project.example/start', title: 'Project Marker' },
+        })
+        expect(projectTab.status()).toBe(201)
+        const conversationTab = await page.request.post(
+            `/api/assistant/conversations/${conversationId}/browser/tabs`,
+            {
+                headers: { origin },
+                data: {
+                    projectId: project.id,
+                    url: 'https://conversation.example/start',
+                    title: 'Conversation Marker',
+                },
+            }
+        )
+        expect(conversationTab.status()).toBe(201)
+
+        await page.goto(`/dashboard/projects/${project.id}/browser?conversation=${conversationId}`)
+        await expect(page.locator('[data-browser-panel="true"]')).toBeVisible()
+        await expect(
+            page
+                .locator('[data-browser-panel="true"]')
+                .getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeVisible()
+        await expect(
+            page
+                .locator('[data-browser-panel="true"]')
+                .getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeHidden()
+
+        await page.goto(`/dashboard/projects/${project.id}/browser`)
+        await expect(page.locator('[data-browser-panel="true"]')).toBeVisible()
+        await expect(
+            page
+                .locator('[data-browser-panel="true"]')
+                .getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeVisible()
+        await expect(
+            page
+                .locator('[data-browser-panel="true"]')
+                .getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeHidden()
+
+        const panelTabs = page.locator('[data-browser-panel="true"]')
+        const changeConversationParam = async (value: string | undefined) => {
+            await page.evaluate(next => {
+                const url = new URL(window.location.href)
+                if (next === undefined) url.searchParams.delete('conversation')
+                else url.searchParams.set('conversation', next)
+                window.history.pushState(null, '', url.toString())
+                window.dispatchEvent(new PopStateEvent('popstate'))
+            }, value)
+        }
+
+        // An in-app ?conversation= change applies the new scope without a
+        // fresh page load.
+        await changeConversationParam(conversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeVisible()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeHidden()
+
+        // Switching conversation in the pane with the panel open takes
+        // the panel to the new conversation's (empty) tab set; the
+        // route scope no longer applies.
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await page.getByRole('button', { name: 'Route Beta', exact: true }).click()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeHidden()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeHidden()
+
+        // Moving the address to the second conversation and back
+        // re-applies each route scope in turn.
+        await changeConversationParam(secondConversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeHidden()
+        await changeConversationParam(conversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeVisible()
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+        // Restore the installation assistant toggle this test turned on;
+        // the shared test server would otherwise carry it into later tests.
+        await page.request.put('/api/settings/assistant', {
+            headers: { origin },
+            data: {
+                enabled: false,
+                limits: {
+                    maxRunning: 4,
+                    maxTurns: 12,
+                    answerTimeoutSeconds: 120,
+                    retentionDays: 90,
+                },
+            },
+        })
+        // Remove the dummy model connection so later tests start clean.
+        if (connectionId) {
+            await page.request.delete(`/api/settings/assistant/connections/${connectionId}`, {
+                headers: { origin },
+            })
+        }
     }
 })
 

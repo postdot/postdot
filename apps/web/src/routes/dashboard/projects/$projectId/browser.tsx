@@ -18,18 +18,21 @@ function BrowserRoutePage() {
     const { projects } = useDashboardGlobal()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const project = projects.find(entry => entry.id === projectId)
-    const applied = useRef(false)
+    const applied = useRef<{ done: boolean; conversation?: string }>({ done: false })
 
     useEffect(() => {
         if (!browserLabsEnabled) return
-        if (applied.current) return
-        applied.current = true
+        // Apply once per conversation value, but react when an in-app
+        // navigation changes ?conversation= while this page stays mounted.
+        if (applied.current.done && applied.current.conversation === conversation) return
+        applied.current = { done: true, conversation }
         if (conversation && conversation !== workspace.conversationId) {
             workspace.selectConversation(conversation)
         }
+        workspace.setRouteBrowserConversationId(conversation ?? null)
         workspace.openBrowser('route')
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- address entry applies once
-    }, [browserLabsEnabled])
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- workspace is the ambient shell API
+    }, [browserLabsEnabled, conversation])
 
     if (!browserLabsEnabled) {
         return (
