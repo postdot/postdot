@@ -72,8 +72,8 @@ CREATE TABLE "oauth_tokens" (
     "id" text PRIMARY KEY NOT NULL,
     "grant_id" text NOT NULL REFERENCES "oauth_grants"("id") ON DELETE CASCADE,
     "family_id" text NOT NULL,
-    "access_hash" text NOT NULL UNIQUE,
-    "refresh_hash" text UNIQUE,
+    "access_hash" text NOT NULL,
+    "refresh_hash" text,
     "access_expires_at" bigint NOT NULL,
     "refresh_expires_at" bigint,
     "refresh_retired_at" bigint,
@@ -82,10 +82,12 @@ CREATE TABLE "oauth_tokens" (
 );
 CREATE INDEX "oauth_tokens_family_idx" ON "oauth_tokens" ("family_id", "revoked_at");
 CREATE INDEX "oauth_tokens_grant_idx" ON "oauth_tokens" ("grant_id", "revoked_at");
+CREATE UNIQUE INDEX "oauth_tokens_access_hash_uidx" ON "oauth_tokens" ("access_hash");
+CREATE UNIQUE INDEX "oauth_tokens_refresh_hash_uidx" ON "oauth_tokens" ("refresh_hash");
 
 CREATE TABLE "oauth_device_requests" (
     "device_code_hash" text PRIMARY KEY NOT NULL,
-    "user_code_hash" text NOT NULL UNIQUE,
+    "user_code_hash" text NOT NULL,
     "client_id" text NOT NULL,
     "client_name" text NOT NULL,
     "scope" text NOT NULL DEFAULT '',
@@ -98,5 +100,7 @@ CREATE TABLE "oauth_device_requests" (
     "created_at" bigint NOT NULL,
     "decided_at" bigint
 );
+CREATE UNIQUE INDEX "oauth_device_requests_user_code_hash_uidx"
+    ON "oauth_device_requests" ("user_code_hash");
 CREATE INDEX "oauth_device_requests_expiry_idx"
     ON "oauth_device_requests" ("status", "expires_at");
