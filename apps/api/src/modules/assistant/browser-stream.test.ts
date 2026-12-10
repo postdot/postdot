@@ -154,11 +154,24 @@ async function startFixture(
             close: async () => {},
         }),
     })
+    // The hub clock drives the 30 fps delivery gate; advance it on every
+    // emitted frame so sequential test frames are not gated away.
+    let fixtureNow = Date.now()
+    const emitFrame = fakeCdp.emitFrame.bind(fakeCdp)
+    fakeCdp.emitFrame = (...args: Parameters<typeof emitFrame>) => {
+        fixtureNow += 40
+        return emitFrame(...args)
+    }
     const sidecar = createBrowserServer({
         secret: browserToken,
         profiles: sidecarProfiles,
         control: sidecarControl,
-        stream: { openCdpSession: async () => fakeCdp, ackTimeoutMs: 5_000, settleMs: 60_000 },
+        stream: {
+            openCdpSession: async () => fakeCdp,
+            ackTimeoutMs: 5_000,
+            settleMs: 60_000,
+            now: () => fixtureNow,
+        },
     })
     await new Promise<void>((resolve, reject) => {
         sidecar.once('error', reject)
@@ -500,32 +513,32 @@ describe('assistant browser stream socket', () => {
                 await waitForCondition(() => lastState(client)?.type === 'state', 'state')
             }
 
-            first.send({ type: 'resize', width: 420, height: 320, dpr: 1 })
+            first.send({ type: 'resize', width: 420, height: 320, dpr: 2, mobile: true })
             for (const client of [first, second]) {
                 await waitForCondition(
                     () =>
                         (lastState(client)?.capture as { width?: number } | undefined)?.width ===
-                        420,
+                        1600,
                     'resized state'
                 )
                 expect(lastState(client)).toMatchObject({
                     viewport: { width: 1280, height: 800 },
-                    capture: { width: 420, height: 320 },
+                    capture: { width: 1600, height: 1000 },
                     control: { epoch: 1 },
                 })
             }
             const starts = fixture.fakeCdp.calls('Page.startScreencast')
             expect(starts[starts.length - 1]?.params).toMatchObject({
-                maxWidth: 420,
-                maxHeight: 320,
+                maxWidth: 1600,
+                maxHeight: 1000,
             })
 
-            fixture.fakeCdp.emitFrame(9, 'small-frame', 420, 320)
+            fixture.fakeCdp.emitFrame(9, 'small-frame', 1600, 1000)
             await waitForCondition(() => first.frames.length === 1, 'small frame')
             const meta = first.texts.find(text => text.type === 'frame' && text.seq === 1) as
                 | { width?: number; height?: number }
                 | undefined
-            expect(meta).toMatchObject({ width: 420, height: 320 })
+            expect(meta).toMatchObject({ width: 1600, height: 1000 })
             first.ack(1)
             second.ack(1)
         } finally {
