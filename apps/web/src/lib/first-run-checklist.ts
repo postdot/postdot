@@ -20,3 +20,23 @@ export function nextChecklistStep(steps: OnboardingChecklistSteps): FirstRunChec
 export function isChecklistVisible(state: OnboardingChecklist): boolean {
     return !state.dismissed && !state.complete
 }
+
+/**
+ * Whether the sidebar "Connect agent" pill may show. While the checklist is
+ * visible its own Connect agent row is the one entry point, so the pill
+ * stands down; it returns once the checklist is dismissed or complete. The
+ * pill's own permanent dismissal (after an agent connects) always wins.
+ * While the checklist state is still loading the pill stays hidden so the
+ * two entry points never flash together; when the checklist cannot be
+ * loaded the pill shows, since nothing duplicates it then.
+ */
+export function shouldShowAgentConnectPill(args: {
+    readonly pillDismissed: boolean | null
+    readonly checklist: OnboardingChecklist | undefined
+    readonly checklistUnavailable: boolean
+}): boolean {
+    if (args.pillDismissed !== false) return false
+    if (args.checklistUnavailable) return true
+    if (args.checklist === undefined) return false
+    return !isChecklistVisible(args.checklist)
+}
