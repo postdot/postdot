@@ -323,21 +323,42 @@ describe('publisher credential store', () => {
             expect(created.kind).toBe('created')
             if (created.kind !== 'created') return
 
+            // Both writers race from the revision stored at creation. Unconditional
+            // replaces would both succeed whenever one loads after the other commits:
+            // the compare-and-swap on revision is what makes exactly one conflict.
+            const stored = await fixture.database.sql
+                .statement<{ revision: number }, [string]>(
+                    'select revision from publisher_credentials where id = ?1'
+                )
+                .get(created.credential.id)
+            const staleRevision = Number(stored!.revision)
             const updates = await Promise.all([
                 fixture.store.replacePublisherCredentialTokens({
                     projectId: fixture.project.project.id,
                     credentialId: created.credential.id,
                     accessToken: 'access-token-2',
                     expiresAt: now + 120_000,
+                    expectedRevision: staleRevision,
                 }),
                 fixture.store.replacePublisherCredentialTokens({
                     projectId: fixture.project.project.id,
                     credentialId: created.credential.id,
                     accessToken: 'access-token-competing',
                     expiresAt: now + 120_000,
+                    expectedRevision: staleRevision,
                 }),
             ])
             expect(updates.map(result => result.kind).sort()).toEqual(['conflict', 'updated'])
+            // The losing order, forced sequentially: a writer holding the pre-race
+            // revision still conflicts after the winner committed.
+            const stale = await fixture.store.replacePublisherCredentialTokens({
+                projectId: fixture.project.project.id,
+                credentialId: created.credential.id,
+                accessToken: 'access-token-stale',
+                expiresAt: now + 120_000,
+                expectedRevision: staleRevision,
+            })
+            expect(stale.kind).toBe('conflict')
 
             const secrets = await fixture.store.resolvePublisherCredentialSecrets(
                 fixture.project.project.id,
