@@ -2203,6 +2203,8 @@ describe('postdot-browser screencast stream', () => {
         navigateErrorText: string | undefined
         captureGate: Promise<void> | null = null
         releaseCapture: (() => void) | null = null
+        wheelGate: Promise<void> | null = null
+        releaseWheel: (() => void) | null = null
 
         async send(method: string, params: Record<string, unknown> = {}) {
             this.sent.push({ method, params })
@@ -2223,6 +2225,13 @@ describe('postdot-browser screencast stream', () => {
                 return this.navigateErrorText
                     ? { frameId: 'frame-1', errorText: this.navigateErrorText }
                     : { frameId: 'frame-1' }
+            }
+            if (
+                method === 'Input.dispatchMouseEvent' &&
+                params.type === 'mouseWheel' &&
+                this.wheelGate
+            ) {
+                await this.wheelGate
             }
             if (method === 'Page.captureScreenshot') {
                 if (this.captureGate) {
@@ -2271,6 +2280,8 @@ describe('postdot-browser screencast stream', () => {
         streamOptions: {
             ackTimeoutMs?: number
             settleMs?: number
+            wheelSliceMs?: number
+            wheelSendTimeoutMs?: number
             now?: () => number
         } = {}
     ) {
@@ -2383,6 +2394,16 @@ describe('postdot-browser screencast stream', () => {
                 fixtureState.clickGate = new Promise<void>(resolve => {
                     fixtureState.releaseClick = resolve
                 })
+            },
+            blockWheel() {
+                fakeCdp.wheelGate = new Promise<void>(resolve => {
+                    fakeCdp.releaseWheel = resolve
+                })
+            },
+            releaseWheel() {
+                fakeCdp.releaseWheel?.()
+                fakeCdp.wheelGate = null
+                fakeCdp.releaseWheel = null
             },
             releaseClicks() {
                 fixtureState.releaseClick?.()
@@ -2730,6 +2751,225 @@ describe('postdot-browser screencast stream', () => {
                 'wrong token error'
             )
         } finally {
+            await fixture.close()
+        }
+    })
+
+    test('animates one wheel step into timed slices that total the delta', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000, wheelSliceMs: 5 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const wheelSlices = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseWheel')
+            const totalDelta = () =>
+                wheelSlices().reduce((sum, call) => sum + Number(call.params.deltaY ?? 0), 0)
+
+            client.send({
+                type: 'wheel',
+                deltaX: 0,
+                deltaY: 600,
+                x: 400,
+                y: 400,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(() => totalDelta() >= 600, 'wheel slices total the delta')
+            const slices = wheelSlices()
+            expect(slices.length).toBeGreaterThan(1)
+            expect(slices.every(call => Math.abs(Number(call.params.deltaY)) <= 200)).toBe(true)
+            expect(totalDelta()).toBe(600)
+            expect(slices.every(call => call.params.x === 400 && call.params.y === 400)).toBe(true)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('stops wheel slices when the lease changes mid-drain', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000, wheelSliceMs: 30 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const wheelSlices = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseWheel')
+            client.send({
+                type: 'wheel',
+                deltaX: 0,
+                deltaY: 600,
+                x: 400,
+                y: 400,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(() => wheelSlices().length >= 1, 'first wheel slice')
+            client.send({ type: 'release', clientId: 'tab-a', leaseToken })
+            await new Promise(resolve => setTimeout(resolve, 300))
+            expect(wheelSlices().length).toBe(1)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('caps wheel backlog so a drag cannot scroll for seconds after input stops', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000, wheelSliceMs: 5 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const wheelSlices = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseWheel')
+            const totalDelta = () =>
+                wheelSlices().reduce((sum, call) => sum + Number(call.params.deltaY ?? 0), 0)
+            client.send({
+                type: 'wheel',
+                deltaX: 0,
+                deltaY: 1900,
+                x: 400,
+                y: 400,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            // First slice plus at most two backlog slices reach the page;
+            // the excess is dropped instead of draining for seconds.
+            await waitForCondition(() => totalDelta() >= 600, 'capped wheel drain')
+            await new Promise(resolve => setTimeout(resolve, 200))
+            expect(totalDelta()).toBe(600)
+            expect(wheelSlices().length).toBe(3)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('drops wheel remainder on direction reversal and coalesces rapid wheels', async () => {
+        const fixture = await startStreamFixture({ settleMs: 60_000, wheelSliceMs: 40 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            const wheelSlices = () =>
+                fixture.fakeCdp
+                    .calls('Input.dispatchMouseEvent')
+                    .filter(call => call.params.type === 'mouseWheel')
+            const sendWheel = (deltaY: number) =>
+                client.send({
+                    type: 'wheel',
+                    deltaX: 0,
+                    deltaY,
+                    x: 400,
+                    y: 400,
+                    clientId: 'tab-a',
+                    leaseToken,
+                })
+            sendWheel(600)
+            await waitForCondition(() => wheelSlices().length >= 1, 'first slice')
+            sendWheel(-600)
+            await waitForCondition(
+                () =>
+                    wheelSlices().reduce((sum, call) => sum + Number(call.params.deltaY ?? 0), 0) <=
+                    -400,
+                'reversed drain'
+            )
+            const slices = wheelSlices()
+            expect(Number(slices[0]?.params.deltaY)).toBe(200)
+            expect(slices.slice(1).every(call => Number(call.params.deltaY) <= 0)).toBe(true)
+            expect(
+                slices.slice(1).reduce((sum, call) => sum + Number(call.params.deltaY ?? 0), 0)
+            ).toBe(-600)
+        } finally {
+            await fixture.close()
+        }
+    })
+
+    test('times out a hung wheel dispatch and drops the remainder', async () => {
+        const fixture = await startStreamFixture({
+            settleMs: 60_000,
+            wheelSliceMs: 5,
+            wheelSendTimeoutMs: 40,
+        })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () =>
+                    client.texts.some(
+                        text => text.type === 'control' && typeof text.leaseToken === 'string'
+                    ),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => text.type === 'control')?.leaseToken
+            )
+            fixture.blockWheel()
+            client.send({
+                type: 'wheel',
+                deltaX: 0,
+                deltaY: 600,
+                x: 400,
+                y: 400,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+            await waitForCondition(
+                () => client.texts.some(text => text.type === 'error'),
+                'wheel timeout error'
+            )
+            fixture.releaseWheel()
+            await new Promise(resolve => setTimeout(resolve, 200))
+            const slices = fixture.fakeCdp
+                .calls('Input.dispatchMouseEvent')
+                .filter(call => call.params.type === 'mouseWheel')
+            expect(slices).toHaveLength(1)
+        } finally {
+            fixture.releaseWheel()
             await fixture.close()
         }
     })

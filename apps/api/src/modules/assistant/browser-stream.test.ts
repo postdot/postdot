@@ -18,7 +18,11 @@ import { createProfiles } from '../../../../../containers/postdot-browser/profil
 import { createBrowserServer } from '../../../../../containers/postdot-browser/server.mjs'
 import { createAssistantBrowser } from './browser'
 import { createAssistantBrowserRoutes } from './browser-routes'
-import { createBrowserStreamHubs } from './browser-stream'
+import {
+    createBrowserStreamHubs,
+    readFrameSequence,
+    type BrowserStreamViewerHandle,
+} from './browser-stream'
 
 const apiOrigin = 'http://localhost'
 const browserToken = 'stream-api-test-token-32-characters!!'
@@ -837,6 +841,91 @@ describe('browser stream hub flow control', () => {
             emitFrame(2)
             await waitForCondition(() => binaries.length === 1, 'frame after buffer drains')
             expect(binaries[0]?.readUInt32LE(0)).toBe(2)
+        } finally {
+            hubs.leave(viewer)
+            hubs.closeAll()
+            sidecarSocketRef.current?.terminate()
+            await new Promise<void>(resolve => sidecar.close(() => resolve()))
+        }
+    })
+
+    test('does not lose a viewer ack that arrives synchronously with delivery', async () => {
+        const sidecarSocketRef: { current: WebSocket | null } = { current: null }
+        const sidecar = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+        await new Promise<void>(resolve => sidecar.once('listening', resolve))
+        const sidecarPort = (sidecar.address() as { port: number }).port
+        sidecar.on('connection', socket => {
+            sidecarSocketRef.current = socket
+            socket.on('message', (data: Buffer) => {
+                const message = JSON.parse(data.toString()) as Record<string, unknown>
+                if (message.type === 'attach') {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'state',
+                            control: { state: 'assistant', epoch: 0 },
+                            url: 'https://example.com/',
+                            origin: 'https://example.com',
+                            security: 'https',
+                            viewport: { width: 1280, height: 800 },
+                            capture: { width: 1280, height: 800, quality: 62 },
+                        })
+                    )
+                }
+            })
+        })
+        const hubs = createBrowserStreamHubs(
+            async () => ({
+                archiveId: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+                ownerId: 'c'.repeat(64),
+                origin: `http://127.0.0.1:${sidecarPort}`,
+                token: 'hub-test-token',
+            }),
+            {
+                attachTimeoutMs: 2_000,
+                webSocketFactory: (url, token) =>
+                    new WebSocket(url, { headers: { authorization: `Bearer ${token}` } }),
+            }
+        )
+        const binaries: Buffer[] = []
+        let viewer: BrowserStreamViewerHandle | undefined
+        viewer = await hubs.join({
+            projectId: 'project-1',
+            actorUserId: 'editor',
+            profile: 'default',
+            sendText: () => {},
+            sendBinary: data => {
+                binaries.push(Buffer.from(data))
+                const seq = readFrameSequence(data)
+                if (seq !== null && viewer) {
+                    void hubs.handleViewerMessage(viewer, JSON.stringify({ type: 'ack', seq }))
+                }
+            },
+            close: () => {},
+        })
+        try {
+            const emitFrame = (seq: number) => {
+                const jpeg = Buffer.from(`frame-${seq}`)
+                const packet = Buffer.alloc(4 + jpeg.length)
+                packet.writeUInt32LE(seq, 0)
+                jpeg.copy(packet, 4)
+                sidecarSocketRef.current?.send(
+                    JSON.stringify({
+                        type: 'frame',
+                        seq,
+                        kind: 'screencast',
+                        width: 1280,
+                        height: 800,
+                    })
+                )
+                sidecarSocketRef.current?.send(packet)
+            }
+            emitFrame(1)
+            await waitForCondition(() => binaries.length === 1, 'first frame delivered')
+            emitFrame(2)
+            await waitForCondition(() => binaries.length === 2, 'second frame after sync ack')
+            expect(binaries[1]?.readUInt32LE(0)).toBe(2)
+            expect(viewer.droppedFrames).toBe(0)
         } finally {
             hubs.leave(viewer)
             hubs.closeAll()

@@ -187,8 +187,11 @@ session-scoped surface:
 | `POST /command` | Unchanged agent command surface: `open`, `read`, `click`, `type`, `press`, `submit`, `upload`, `screenshot`, `wait`, `probeSubmit`, `delete`. |
 
 The WebSocket carries text control messages and binary frames. A binary frame is a four byte
-little-endian sequence number followed by one JPEG. The viewer acknowledges every frame;
-`maxFramesInFlight` is one, so the sidecar never renders faster than the viewer consumes.
+little-endian sequence number followed by one JPEG. The viewer acknowledges every frame on
+receipt, before decoding, so transport credit never waits on paint; decoding is latest-only
+(a newer arrival replaces the queued frame undecoded while a decode runs, and stale paints are
+dropped by sequence). The sidecar still acks CDP per frame (`maxFramesInFlight` is one) and the
+API gateway holds one credit per viewer, resending the last frame if a viewer never acks.
 
 A resize sends `resize` with the panel's CSS box, device pixel ratio, and surface. On desktop
 and tablet the sidecar applies the box to the Chromium viewport with

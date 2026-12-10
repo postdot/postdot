@@ -333,6 +333,8 @@ export function BrowserPanel({
     const ownedRef = useRef(false)
     const streamStateRef = useRef<StreamState | null>(null)
     const lastPaintedSeqRef = useRef(-1)
+    const queuedFrameRef = useRef<{ seq: number; blob: Blob } | null>(null)
+    const decodingFrameRef = useRef(false)
     const hasFrameRef = useRef(false)
     const mountedRef = useRef(true)
     const intentionalCloseRef = useRef(false)
@@ -594,6 +596,45 @@ export function BrowserPanel({
         ]
     )
 
+    // Decode only the newest queued frame. Frames ack on receipt (see the
+    // socket handler), so transport never waits for decode; while one
+    // decode runs, newer arrivals replace the queued blob undecoded
+    // instead of piling up bitmap work for frames nobody will see.
+    const drainFrames = useCallback(async () => {
+        if (decodingFrameRef.current) return
+        decodingFrameRef.current = true
+        try {
+            while (mountedRef.current && queuedFrameRef.current) {
+                const queued = queuedFrameRef.current
+                queuedFrameRef.current = null
+                if (queued.seq < lastPaintedSeqRef.current) continue
+                try {
+                    const bitmap = await createImageBitmap(queued.blob)
+                    if (!mountedRef.current) {
+                        bitmap.close()
+                        return
+                    }
+                    if (queued.seq >= lastPaintedSeqRef.current) {
+                        lastPaintedSeqRef.current = queued.seq
+                        const canvas = canvasRef.current
+                        if (canvas) {
+                            canvas.width = bitmap.width
+                            canvas.height = bitmap.height
+                            canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
+                        }
+                        setFrameSize({ width: bitmap.width, height: bitmap.height })
+                        setHasFrame(true)
+                        hasFrameRef.current = true
+                        setStillFrames(false)
+                    }
+                    bitmap.close()
+                } catch {}
+            }
+        } finally {
+            decodingFrameRef.current = false
+        }
+    }, [])
+
     const connect = useCallback(() => {
         if (intentionalCloseRef.current) return
         const existing = socketRef.current
@@ -663,27 +704,17 @@ export function BrowserPanel({
                 const buffer = event.data as ArrayBuffer
                 if (buffer.byteLength < 4) return
                 const seq = new DataView(buffer, 0, 4).getUint32(0, true)
-                try {
-                    const blob = new Blob([buffer.slice(4)], { type: 'image/jpeg' })
-                    const bitmap = await createImageBitmap(blob)
-                    if (!mountedRef.current) return
-                    if (seq >= lastPaintedSeqRef.current) {
-                        lastPaintedSeqRef.current = seq
-                        const canvas = canvasRef.current
-                        if (canvas) {
-                            canvas.width = bitmap.width
-                            canvas.height = bitmap.height
-                            const context = canvas.getContext('2d')
-                            context?.drawImage(bitmap, 0, 0)
-                        }
-                        setFrameSize({ width: bitmap.width, height: bitmap.height })
-                        setHasFrame(true)
-                        hasFrameRef.current = true
-                        setStillFrames(false)
-                    }
-                    bitmap.close()
-                } catch {}
+                // Credit on receipt, before decode: paint order stays
+                // seq-guarded below, and decode latency (plus the render
+                // it triggers) must not throttle the next frame.
                 sendWs({ type: 'ack', seq })
+                if (seq >= lastPaintedSeqRef.current) {
+                    queuedFrameRef.current = {
+                        seq,
+                        blob: new Blob([buffer.slice(4)], { type: 'image/jpeg' }),
+                    }
+                    void drainFrames()
+                }
             })()
         }
         let retried = false
