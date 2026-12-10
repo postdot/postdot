@@ -5,7 +5,7 @@
  *
  *   bun run notices            # rewrite the file
  *   bun run notices --check    # exit 1 when the file is out of date
- *   bun run notices --mobile   # rewrite apps/mobile/THIRD_PARTY_NOTICES.md
+ *   bun run notices --mobile   # rewrite licenses/JavaScript-mobile-dependencies.LICENSE
  *
  * The closure starts at the shipped server workspaces' `dependencies`, then walks
  * installed `dependencies` and `optionalDependencies` from the declaring package's
@@ -23,10 +23,10 @@ const ROOT = resolve(import.meta.dir, '..')
 const mobileMode = process.argv.includes('--mobile')
 const MOBILE_ROOT = join(ROOT, 'apps/mobile')
 const OUTPUT = mobileMode
-    ? join(MOBILE_ROOT, 'THIRD_PARTY_NOTICES.md')
+    ? join(ROOT, 'licenses/JavaScript-mobile-dependencies.LICENSE')
     : join(ROOT, 'licenses/JavaScript-dependencies.LICENSE')
 const outputLabel = mobileMode
-    ? 'apps/mobile/THIRD_PARTY_NOTICES.md'
+    ? 'licenses/JavaScript-mobile-dependencies.LICENSE'
     : 'licenses/JavaScript-dependencies.LICENSE'
 // cspell:ignore licen
 const NOTICE = /^(licen[cs]e|copying)/i

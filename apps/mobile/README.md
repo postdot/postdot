@@ -101,7 +101,8 @@ submission, and no OAuth sign-in yet. Screenshots of the real device flow need
 a desktop browser or phone renders, which follow-up work records separately.
 
 Third-party notices for the mobile dependencies are tracked separately from
-the server notices: run `bun run notices --mobile` from the repository root
-to regenerate `THIRD_PARTY_NOTICES.md` in this directory. The default notices
-run covers the shipped server workspaces only, so Expo and React Native never
-enter the server closure.
+the server notices, in `licenses/JavaScript-mobile-dependencies.LICENSE` at
+the repository root: run `bun run notices --mobile` from the repository root
+to regenerate that file (verbatim upstream texts, like the server notices).
+The default notices run covers the shipped server workspaces only, so Expo
+and React Native never enter the server closure.

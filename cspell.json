@@ -12,7 +12,6 @@
         ".turbo/**",
         ".worktrees/**",
         "apps/web/messages/**",
-        "apps/mobile/THIRD_PARTY_NOTICES.md",
         "apps/web/project.inlang/cache/**",
         "apps/web/src/paraglide/**",
         "build/**",
