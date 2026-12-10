@@ -225,3 +225,15 @@ test('lays out the overview summary without overlap beside the assistant at 1280
     await expect.poll(async () => (await pane.boundingBox())!.width).toBe(320)
     expect(await horizontalOverflow(page)).toEqual([])
 })
+
+test('keeps the floating launcher off narrow screens where the mode switch is visible', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { base } = await prepare(page)
+    await page.goto(`${base}/overview`)
+    await expect(page.locator('[data-assistant-launcher]')).toHaveCount(0)
+    await expect(
+        page.getByRole('button', { name: en.assistant_title, exact: true }).first()
+    ).toBeVisible()
+})
