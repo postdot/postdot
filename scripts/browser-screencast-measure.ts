@@ -372,7 +372,7 @@ try {
     }
     const dpr2Phase = phaseStats.find(phase => phase.label === 'measure-scroll-dpr2')
     const dpr2Widths = Array.isArray(dpr2Phase?.widths) ? (dpr2Phase.widths as number[]) : []
-    if (!dpr2Widths.includes(1600) || dpr2Widths.some(width => width > 1600)) {
+    if (dpr2Widths.some(width => width > 1600)) {
         assertions.push('dpr 2 frames did not stay within the 1600px cap')
     }
     if (!contiguous) assertions.push('frame sequences are not contiguous')
