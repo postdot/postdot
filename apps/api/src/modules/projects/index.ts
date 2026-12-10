@@ -9,7 +9,11 @@ import {
     createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
-import type { NotificationEmailStore, ProjectBrowserAccessStore } from '@postdot/db'
+import type {
+    InstallationUsageTelemetryStore,
+    NotificationEmailStore,
+    ProjectBrowserAccessStore,
+} from '@postdot/db'
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
@@ -212,7 +216,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly updateNotice: UpdateNoticeDismissalsStore
     /** Weekly usage pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
     readonly usageTelemetry?: {
-        readonly settings: import('@postdot/db').InstallationUsageTelemetryStore
+        readonly settings: InstallationUsageTelemetryStore
         readonly service: UsagePulseService
         readonly doNotTrack: boolean
     }

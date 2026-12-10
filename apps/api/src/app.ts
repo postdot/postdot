@@ -28,7 +28,11 @@ import {
     createSharedAssistantSearchStore,
     createSharedAssistantTurnStore,
 } from '@postdot/db'
-import type { AssistantPeopleStore, NotificationEmailStore } from '@postdot/db'
+import type {
+    AssistantPeopleStore,
+    InstallationUsageTelemetryStore,
+    NotificationEmailStore,
+} from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -201,6 +205,7 @@ import {
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import type { UsagePulseService } from './modules/usage-telemetry/pulse'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
 import { createClientIpPolicy } from './plugins/client-ip'
@@ -319,8 +324,8 @@ export interface PostdotAppOptions {
     readonly updateSettings?: InstallationUpdateSettingsStore
     /** Weekly usage pulse settings and sender (SPEC-024); built by the server entrypoint. */
     readonly usageTelemetry?: {
-        readonly settings: import('@postdot/db').InstallationUsageTelemetryStore
-        readonly service: import('./modules/usage-telemetry/pulse').UsagePulseService
+        readonly settings: InstallationUsageTelemetryStore
+        readonly service: UsagePulseService
         readonly doNotTrack: boolean
     }
     /** Releases each person dismissed from the update notice. */
