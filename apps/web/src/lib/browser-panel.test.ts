@@ -4,10 +4,10 @@ import {
     browserStreamPath,
     clampBrowserWidth,
     deriveBrowserPhase,
-    faviconUrl,
     normalizeAddressInput,
     pointerTravelMs,
     readBrowserPanelPreferences,
+    resizeMessage,
     saveBrowserPanelPreferences,
     tabTitle,
 } from './browser-panel'
@@ -83,9 +83,19 @@ test('round-trips panel preferences per person', () => {
     expect(readBrowserPanelPreferences('other', () => storage).side).toBe('right')
 })
 
-test('builds favicon and tab titles without inventing pages', () => {
-    expect(faviconUrl('https://blog.example/post')).toBe('https://blog.example/favicon.ico')
-    expect(faviconUrl('about:blank')).toBeNull()
+test('builds resize messages at the spec quality with the surface flag', () => {
+    expect(resizeMessage(880, 700, 2, false)).toEqual({
+        type: 'resize',
+        width: 880,
+        height: 700,
+        dpr: 2,
+        quality: 62,
+        mobile: false,
+    })
+    expect(resizeMessage(390, 700, 3, true).mobile).toBe(true)
+})
+
+test('builds tab titles without inventing pages', () => {
     expect(tabTitle('https://blog.example/post', '')).toBe('blog.example')
     expect(tabTitle('about:blank', '')).toBe('New tab')
     expect(tabTitle('https://blog.example/', 'Launch post')).toBe('Launch post')

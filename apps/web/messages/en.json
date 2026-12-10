@@ -4140,7 +4140,7 @@
     "browser_reload": "Reload",
     "browser_stop": "Stop loading",
     "browser_address": "Address",
-    "browser_address_placeholder": "Search or enter an address",
+    "browser_address_placeholder": "Search with DuckDuckGo or enter an address",
     "browser_empty_actual_hint": "On a phone, choose Actual size in the menu if the page is too small to read.",
     "browser_maximize": "Maximize browser",
     "browser_restore": "Restore browser",
@@ -4161,7 +4161,6 @@
     "browser_keyboard_hint": "Focus the page to type or click. Tab leaves the page. Escape returns control.",
     "browser_loading_page": "Loading the page",
     "browser_state_starting": "Starting the browser",
-    "browser_state_position": "Starting the browser, position {position}",
     "browser_state_ready": "Assistant is ready",
     "browser_state_paused_hold": "Assistant paused while you hold control",
     "browser_state_expired": "Assistant paused",
@@ -4202,7 +4201,6 @@
     "browser_caption_forward": "Assistant went forward",
     "browser_caption_reloaded": "Assistant reloaded the page",
     "browser_caption_uploaded": "Assistant added a file",
-    "browser_caption_approval": "Assistant is waiting for your approval",
     "browser_error_load": "The browser could not start.",
     "browser_stale_control": "The page changed since the Assistant last read it.",
     "assistant_approval_browser_origin": "Site",
@@ -4236,7 +4234,10 @@
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 project", "countPlural=other": "{count} projects" }
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{count} projects"
+            }
         }
     ],
     "shared_scope_project": "Project",
@@ -4327,5 +4328,9 @@
     "installation_updates_load_failed": "The update notice setting could not be loaded.",
     "diagnostics_report_agent": "Copy for your agent",
     "diagnostics_report_agent_description": "A prompt for an AI agent, with the same redacted report below. It asks the agent to help fix the problem and never to add content, names or keys. The prompt is in English.",
-    "diagnostics_report_agent_copied": "Prompt copied"
+    "diagnostics_report_agent_copied": "Prompt copied",
+    "browser_error_lease_held": "Another browser tab has control. Close or release it there first.",
+    "browser_error_take_failed": "Could not take control. Please try again.",
+    "browser_state_paused_you": "Assistant paused while you hold control",
+    "browser_open_last_page": "Open the Assistant's last page"
 }

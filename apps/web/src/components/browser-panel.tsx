@@ -50,7 +50,6 @@ import {
     browserStreamUrl,
     clampBrowserWidth,
     deriveBrowserPhase,
-    faviconUrl,
     normalizeAddressInput,
     pointerTravelMs,
     resizeMessage,
@@ -87,6 +86,7 @@ interface StreamState {
     readonly loading?: boolean
     readonly canBack?: boolean
     readonly canForward?: boolean
+    readonly favicon?: string
     readonly viewport?: { readonly width: number; readonly height: number }
     readonly capture?: {
         readonly width: number
@@ -175,6 +175,7 @@ interface PointerOverlay {
 }
 
 const implicitBlockedPhases = new Set([
+    'live-acting',
     'starting',
     'reconnecting',
     'other-tab',
@@ -318,7 +319,8 @@ export function BrowserPanel({
     const [reducedMotion, setReducedMotion] = useState(
         () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
-    const [dpr, setDpr] = useState(() => window.devicePixelRatio || 1)
+    const [pausedByYou, setPausedByYou] = useState(false)
+    const [, setNowTick] = useState(0)
 
     const socketRef = useRef<WebSocket | null>(null)
     const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -328,7 +330,6 @@ export function BrowserPanel({
     const primaryButtonRef = useRef<HTMLButtonElement>(null)
     const ownedRef = useRef(false)
     const streamStateRef = useRef<StreamState | null>(null)
-    const frameMetaRef = useRef(new Map<number, { width: number; height: number }>())
     const lastPaintedSeqRef = useRef(-1)
     const hasFrameRef = useRef(false)
     const mountedRef = useRef(true)
@@ -360,6 +361,16 @@ export function BrowserPanel({
     ownedRef.current = owned
     const agentActing =
         workspace.agentBrowserActive || (recentActionAt > 0 && Date.now() - recentActionAt < 4_000)
+    const agentActingRef = useRef(agentActing)
+    agentActingRef.current = agentActing
+
+    // The acting window expires on a timer, not on the next render, so
+    // the panel re-renders while an action is still marked recent.
+    useEffect(() => {
+        if (recentActionAt <= 0 || workspace.agentBrowserActive) return
+        const interval = window.setInterval(() => setNowTick(tick => tick + 1), 1_000)
+        return () => window.clearInterval(interval)
+    }, [recentActionAt, workspace.agentBrowserActive])
     const otherConversationActing =
         !busyDismissed && otherActingUntil > Date.now() && conversationId !== undefined
     const phase = deriveBrowserPhase({
@@ -412,6 +423,10 @@ export function BrowserPanel({
             focusViewportOnTakeRef.current = false
             pageWrapRef.current?.focus({ preventScroll: true })
         }
+    }, [owned])
+
+    useEffect(() => {
+        if (!owned) setPausedByYou(false)
     }, [owned])
 
     useEffect(() => {
@@ -580,13 +595,6 @@ export function BrowserPanel({
                     } catch {
                         return
                     }
-                    if (message.type === 'frame' && typeof message.seq === 'number') {
-                        frameMetaRef.current.set(message.seq, {
-                            width: typeof message.width === 'number' ? message.width : 0,
-                            height: typeof message.height === 'number' ? message.height : 0,
-                        })
-                        return
-                    }
                     if (message.type === 'state') {
                         setStreamState(message as StreamState)
                         return
@@ -617,13 +625,17 @@ export function BrowserPanel({
                         const code = typeof message.code === 'string' ? message.code : undefined
                         if (code === 'VIEWERS_FULL') setViewersFull(true)
                         else if (code && code !== 'STREAM_DISCONNECTED') {
-                            setInlineError(
-                                code === 'STALE_CONTROL'
-                                    ? m.browser_stale_control()
-                                    : typeof message.message === 'string'
-                                      ? m.assistant_browser_error()
-                                      : m.assistant_browser_error()
-                            )
+                            if (code === 'LEASE_HELD_BY_OTHER') {
+                                const waiters = takeWaitersRef.current.splice(0)
+                                for (const resolve of waiters) resolve(false)
+                                setInlineError(m.browser_error_lease_held())
+                            } else if (code === 'NAVIGATION_FAILED') {
+                                setInlineError(m.browser_error_load())
+                            } else if (code === 'STALE_CONTROL') {
+                                setInlineError(m.browser_stale_control())
+                            } else {
+                                setInlineError(m.assistant_browser_error())
+                            }
                         }
                     }
                     return
@@ -703,7 +715,6 @@ export function BrowserPanel({
     }, [])
 
     useEffect(() => {
-        setDpr(window.devicePixelRatio || 1)
         if (!connected || stillFrames) return
         if (containerSize.width <= 0 || containerSize.height <= 0) return
         if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current)
@@ -712,14 +723,33 @@ export function BrowserPanel({
                 resizeMessage(
                     containerSize.width,
                     containerSize.height,
-                    window.devicePixelRatio || 1
+                    window.devicePixelRatio || 1,
+                    workspace.mobile
                 )
             )
         }, 150)
         return () => {
             if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current)
         }
-    }, [connected, stillFrames, containerSize.width, containerSize.height, sendWs])
+    }, [
+        connected,
+        stillFrames,
+        containerSize.width,
+        containerSize.height,
+        sendWs,
+        workspace.mobile,
+    ])
+
+    // The sidecar only slows the Assistant for a panel the person can
+    // actually see, so visibility is reported over the stream socket.
+    useEffect(() => {
+        if (!connected || stillFrames) return
+        const report = () =>
+            sendWs({ type: 'visibility', visible: document.visibilityState === 'visible' })
+        report()
+        document.addEventListener('visibilitychange', report)
+        return () => document.removeEventListener('visibilitychange', report)
+    }, [connected, stillFrames, sendWs])
 
     useEffect(() => {
         if (!owned) return
@@ -739,12 +769,14 @@ export function BrowserPanel({
     const takeControl = useCallback((): Promise<boolean> => {
         if (ownedRef.current) return Promise.resolve(true)
         setInlineError(null)
+        const wasActing = agentActingRef.current
         if (stillFrames) {
             return fallbackCommand('take')
                 .then(frame => {
                     if (frame.leaseToken) setOwnedToken(frame.leaseToken)
                     applyFallbackFrame(frame)
                     focusViewportOnTakeRef.current = true
+                    if (wasActing) setPausedByYou(true)
                     return true
                 })
                 .catch(error => {
@@ -759,17 +791,22 @@ export function BrowserPanel({
         return new Promise<boolean>(resolve => {
             const timer = window.setTimeout(() => {
                 takeWaitersRef.current = takeWaitersRef.current.filter(waiter => waiter !== onToken)
+                setInlineError(m.browser_error_take_failed())
                 resolve(false)
             }, 6_000)
             const onToken = (ok: boolean) => {
                 window.clearTimeout(timer)
-                if (ok) focusViewportOnTakeRef.current = true
+                if (ok) {
+                    focusViewportOnTakeRef.current = true
+                    if (wasActing) setPausedByYou(true)
+                }
                 resolve(ok)
             }
             takeWaitersRef.current.push(onToken)
             if (!sendWs({ type: 'take' })) {
                 window.clearTimeout(timer)
                 takeWaitersRef.current = takeWaitersRef.current.filter(waiter => waiter !== onToken)
+                setInlineError(m.browser_error_take_failed())
                 resolve(false)
             }
         })
@@ -895,8 +932,7 @@ export function BrowserPanel({
     )
 
     const activateTab = useCallback(
-        async (tab: BrowserTab, focusAddress = false) => {
-            void focusAddress
+        async (tab: BrowserTab) => {
             try {
                 const set = await fetchJson<BrowserTabSet>(`${tabsPath}/${tab.ordinal}/activate`, {
                     method: 'POST',
@@ -1068,7 +1104,10 @@ export function BrowserPanel({
 
     const phaseRef = useRef(phase)
     phaseRef.current = phase
-    const canImplicitTakeNow = useCallback(() => !implicitBlockedPhases.has(phaseRef.current), [])
+    const canImplicitTakeNow = useCallback(
+        () => !implicitBlockedPhases.has(phaseRef.current) && !agentActingRef.current,
+        []
+    )
     const takeImplicitly = useCallback(
         async (replay: () => void) => {
             if (ownedRef.current) {
@@ -1175,11 +1214,13 @@ export function BrowserPanel({
                 ...(printable ? { text: snapshot.key } : {}),
             })
         }
-        event.preventDefault()
         if (!owned) {
+            if (!canImplicitTakeNow()) return
+            event.preventDefault()
             void takeImplicitly(sendKeyDown)
             return
         }
+        event.preventDefault()
         sendKeyDown()
     }
 
@@ -1194,6 +1235,33 @@ export function BrowserPanel({
             phase: 'up',
         })
     }
+
+    const openLastPage = useCallback(async () => {
+        const url = stillFrames ? fallbackState?.url : streamStateRef.current?.url
+        if (!url || url === 'about:blank') return
+        if (activeOrdinal === null) {
+            try {
+                await fetchJson<BrowserTab>(tabsPath, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(
+                        tabsBody(url, stillFrames ? undefined : streamStateRef.current?.title)
+                    ),
+                })
+                await queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
+            } catch {}
+        }
+        await navigateTo(url)
+    }, [
+        activeOrdinal,
+        fallbackState?.url,
+        navigateTo,
+        queryClient,
+        scopeKey,
+        stillFrames,
+        tabsBody,
+        tabsPath,
+    ])
 
     const submitAddress = async (raw: string) => {
         const url = normalizeAddressInput(raw)
@@ -1252,12 +1320,22 @@ export function BrowserPanel({
     const showEmpty =
         tabsQuery.isSuccess && tabs.length === 0 && phase !== 'access-lost' && phase !== 'labs-off'
     const actualSize = workspace.browserPreferences.actualSize
+    // Actual size divides by the scale the sidecar chose (capture over
+    // viewport), never by this device's pixel ratio, so one CSS pixel
+    // here is exactly one page pixel there.
+    const serverScale =
+        streamState?.capture?.width && streamState?.viewport?.width
+            ? streamState.capture.width / streamState.viewport.width
+            : 1
     const displaySize = useMemo(() => {
         const fw = stillFrames ? 1280 : frameSize.width
         const fh = stillFrames ? 800 : frameSize.height
         if (fw <= 0 || fh <= 0) return { width: containerSize.width, height: containerSize.height }
         if (actualSize && !stillFrames) {
-            return { width: Math.round(fw / dpr), height: Math.round(fh / dpr) }
+            return {
+                width: Math.round(fw / serverScale),
+                height: Math.round(fh / serverScale),
+            }
         }
         const cw = containerSize.width || fw
         const ch = containerSize.height || fh
@@ -1270,7 +1348,7 @@ export function BrowserPanel({
         actualSize,
         containerSize.height,
         containerSize.width,
-        dpr,
+        serverScale,
         frameSize.height,
         frameSize.width,
         stillFrames,
@@ -1395,7 +1473,13 @@ export function BrowserPanel({
                                         aria-label={m.browser_tab_list_label()}></Button>
                                 }>
                                 {activeTab ? (
-                                    <TabFavicon url={activeTab.url} />
+                                    <TabFavicon
+                                        favicon={
+                                            activeTab.url === currentUrl
+                                                ? streamState?.favicon
+                                                : undefined
+                                        }
+                                    />
                                 ) : (
                                     <GlobalIcon aria-hidden="true" className="size-4 shrink-0" />
                                 )}
@@ -1412,14 +1496,20 @@ export function BrowserPanel({
                                         key={tab.ordinal}
                                         aria-current={tab.ordinal === activeOrdinal || undefined}
                                         onClick={() => void activateTab(tab)}>
-                                        <TabFavicon url={tab.url} />
+                                        <TabFavicon
+                                            favicon={
+                                                tab.url === currentUrl
+                                                    ? streamState?.favicon
+                                                    : undefined
+                                            }
+                                        />
                                         <span className="min-w-0 flex-1 truncate">
                                             {tabTitle(tab.url, tab.title)}
                                         </span>
                                         {tab.ordinal === activeOrdinal ? (
                                             <span
                                                 aria-hidden="true"
-                                                className="size-1.5 rounded-full bg-primary"
+                                                className="size-1.5 rounded-full bg-foreground"
                                             />
                                         ) : null}
                                     </DropdownMenuItem>
@@ -1505,7 +1595,13 @@ export function BrowserPanel({
                                             }}
                                             className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pr-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             onClick={() => void activateTab(tab)}>
-                                            <TabFavicon url={tab.url} />
+                                            <TabFavicon
+                                                favicon={
+                                                    tab.url === currentUrl
+                                                        ? streamState?.favicon
+                                                        : undefined
+                                                }
+                                            />
                                             <span className="min-w-0 flex-1 truncate text-left">
                                                 {title}
                                             </span>
@@ -1753,6 +1849,16 @@ export function BrowserPanel({
                         <p className="text-sm text-muted-foreground">
                             {m.browser_empty_signed_in({ project: projectName })}
                         </p>
+                        {currentUrl && currentUrl !== 'about:blank' ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                className="mt-2"
+                                onClick={() => void openLastPage()}>
+                                {m.browser_open_last_page()}
+                            </Button>
+                        ) : null}
                         {workspace.mobile ? (
                             <p className="mt-2 text-xs text-muted-foreground">
                                 {m.browser_empty_actual_hint()}
@@ -1839,6 +1945,7 @@ export function BrowserPanel({
                             onKeyDown={onPageKeyDown}
                             onKeyUp={onPageKeyUp}
                             onPaste={event => {
+                                if (!owned && !canImplicitTakeNow()) return
                                 event.preventDefault()
                                 const text = event.clipboardData.getData('text')
                                 if (!text) return
@@ -1995,26 +2102,34 @@ export function BrowserPanel({
             )}
 
             <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2.5">
-                <div
-                    className="flex min-w-0 flex-1 items-center gap-2"
-                    role="status"
-                    aria-live="polite">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span className="text-muted-foreground">{phaseIcon}</span>
-                    <p className="shrink-0 text-sm font-medium">{phaseText[phase]}</p>
-                    {caption ? (
-                        isPhone ? (
-                            <span className="sr-only">{caption.text}</span>
-                        ) : (
-                            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                                {caption.text}
-                            </p>
-                        )
-                    ) : timeoutHint && !isPhone ? (
+                    <p className="shrink-0 text-sm font-medium" role="status">
+                        {phaseText[phase]}
+                    </p>
+                    {pausedByYou ? (
+                        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                            {m.browser_state_paused_you()}
+                        </p>
+                    ) : caption ? null : timeoutHint && !isPhone ? (
                         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                             {timeoutHint}
                         </p>
                     ) : null}
                 </div>
+                {caption ? (
+                    isPhone ? (
+                        <span className="sr-only" aria-live="polite">
+                            {caption.text}
+                        </span>
+                    ) : (
+                        <p
+                            aria-live="polite"
+                            className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                            {caption.text}
+                        </p>
+                    )
+                ) : null}
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {phase === 'starting' ? (
                         <Button
@@ -2116,7 +2231,7 @@ export function BrowserPanel({
                             onClick={() => setInlineError(m.browser_still_frames())}>
                             {m.browser_details()}
                         </Button>
-                    ) : phase === 'live-agent' && !agentActing ? null : (
+                    ) : phase === 'live-agent' ? null : (
                         <Button
                             ref={primaryButtonRef}
                             type="button"
@@ -2152,20 +2267,21 @@ export function BrowserPanel({
     )
 }
 
-function TabFavicon({ url }: { readonly url: string }) {
+function TabFavicon({ favicon }: { readonly favicon?: string }) {
     const [failed, setFailed] = useState(false)
-    const src = faviconUrl(url)
     useEffect(() => {
         setFailed(false)
-    }, [src])
-    if (!src || failed) {
+    }, [favicon])
+    // Only the data URL the sidecar fetched inside the page is shown; the
+    // person's browser never requests the site for a tab icon.
+    if (!favicon?.startsWith('data:') || failed) {
         return <GlobalIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     }
     return (
         <img
             alt=""
             aria-hidden="true"
-            src={src}
+            src={favicon}
             className="size-3.5 shrink-0"
             loading="lazy"
             onError={() => setFailed(true)}

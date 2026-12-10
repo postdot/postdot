@@ -1,9 +1,9 @@
 import { Button } from '@postdot/ui/components/button'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
-import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import * as m from '@/paraglide/messages.js'
 
 export interface BrowserSearch {
@@ -11,14 +11,17 @@ export interface BrowserSearch {
 }
 
 function BrowserRoutePage() {
+    const navigate = useNavigate()
     const { projectId } = Route.useParams()
     const { conversation } = Route.useSearch()
     const workspace = useAssistantWorkspace()
     const { projects } = useDashboardGlobal()
+    const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
     const project = projects.find(entry => entry.id === projectId)
     const applied = useRef(false)
 
     useEffect(() => {
+        if (!browserLabsEnabled) return
         if (applied.current) return
         applied.current = true
         if (conversation && conversation !== workspace.conversationId) {
@@ -26,7 +29,26 @@ function BrowserRoutePage() {
         }
         workspace.openBrowser('route')
         // eslint-disable-next-line react-hooks/exhaustive-deps -- address entry applies once
-    }, [])
+    }, [browserLabsEnabled])
+
+    if (!browserLabsEnabled) {
+        return (
+            <section className="px-4 py-6 sm:px-6 lg:px-8" aria-label={m.assistant_browser_title()}>
+                <h1 className="text-lg font-semibold">{m.assistant_browser_title()}</h1>
+                <p role="status" className="mt-3 text-sm text-muted-foreground">
+                    {m.browser_labs_off()}
+                </p>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="mt-4"
+                    onClick={() => void navigate({ to: '/dashboard/settings/assistant' })}>
+                    {m.browser_open_settings()}
+                </Button>
+            </section>
+        )
+    }
 
     return (
         <section className="px-4 py-6 sm:px-6 lg:px-8" aria-label={m.assistant_browser_title()}>

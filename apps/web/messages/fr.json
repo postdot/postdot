@@ -4140,7 +4140,7 @@
     "browser_reload": "Recharger",
     "browser_stop": "Arrêter le chargement",
     "browser_address": "Adresse",
-    "browser_address_placeholder": "Rechercher ou entrer une adresse",
+    "browser_address_placeholder": "Rechercher avec DuckDuckGo ou entrer une adresse",
     "browser_empty_actual_hint": "Sur téléphone, choisissez Taille réelle dans le menu si la page est trop petite à lire.",
     "browser_maximize": "Agrandir le navigateur",
     "browser_restore": "Restaurer le navigateur",
@@ -4161,7 +4161,6 @@
     "browser_keyboard_hint": "Cliquez sur la page pour taper ou cliquer. Tab vous fait quitter la page. Échap rend la main.",
     "browser_loading_page": "Chargement de la page",
     "browser_state_starting": "Démarrage du navigateur",
-    "browser_state_position": "Démarrage du navigateur, position {position}",
     "browser_state_ready": "L’assistant est prêt",
     "browser_state_paused_hold": "L’assistant est en pause pendant que vous gardez la main",
     "browser_state_expired": "L’assistant est en pause",
@@ -4202,7 +4201,6 @@
     "browser_caption_forward": "L’assistant est allé en avant",
     "browser_caption_reloaded": "L’assistant a rechargé la page",
     "browser_caption_uploaded": "L’assistant a ajouté un fichier",
-    "browser_caption_approval": "L’assistant attend votre approbation",
     "browser_error_load": "Le navigateur n’a pas pu démarrer.",
     "browser_stale_control": "La page a changé depuis la dernière lecture de l’assistant.",
     "assistant_approval_browser_origin": "Site web",
@@ -4236,7 +4234,10 @@
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 projet", "countPlural=other": "{count} projets" }
+            "match": {
+                "countPlural=one": "1 projet",
+                "countPlural=other": "{count} projets"
+            }
         }
     ],
     "shared_scope_project": "Projet",
@@ -4327,5 +4328,9 @@
     "installation_updates_load_failed": "Le réglage de l’avis n’a pas pu être chargé.",
     "diagnostics_report_agent": "Copier pour votre agent",
     "diagnostics_report_agent_description": "Un prompt pour un agent IA, avec le même rapport expurgé. Il demande à l’agent d’aider à corriger le problème et de ne jamais ajouter de contenu, de noms ni de clés. Le prompt est en anglais.",
-    "diagnostics_report_agent_copied": "Prompt copié"
+    "diagnostics_report_agent_copied": "Prompt copié",
+    "browser_error_lease_held": "Un autre onglet du navigateur a le contrôle. Fermez-le ou libérez-le là-bas d’abord.",
+    "browser_error_take_failed": "Impossible de prendre le contrôle. Veuillez réessayer.",
+    "browser_state_paused_you": "Assistant en pause pendant que vous avez le contrôle",
+    "browser_open_last_page": "Ouvrir la dernière page de l’assistant"
 }

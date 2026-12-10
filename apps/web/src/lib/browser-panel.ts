@@ -7,7 +7,7 @@ export interface BrowserPanelPreferences {
 }
 
 export const defaultBrowserPanelPreferences: BrowserPanelPreferences = {
-    width: 640,
+    width: 880,
     side: 'right',
     maximized: false,
     actualSize: false,
@@ -97,27 +97,6 @@ export function normalizeAddressInput(raw: string): string | null {
         }
     }
     return `https://duckduckgo.com/?q=${encodeURIComponent(value)}`
-}
-
-export function addressHost(url: string | undefined): string {
-    if (!url) return ''
-    try {
-        return new URL(url).host
-    } catch {
-        return ''
-    }
-}
-
-export function faviconUrl(url: string | undefined): string | null {
-    const host = addressHost(url)
-    if (!host) return null
-    try {
-        const parsed = new URL(url as string)
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
-    } catch {
-        return null
-    }
-    return `https://${host}/favicon.ico`
 }
 
 export function tabTitle(url: string | undefined, title: string | undefined): string {
@@ -239,12 +218,13 @@ export function browserStreamUrl(
     return `${scheme}//${locationLike.host}${browserStreamPath(projectId)}`
 }
 
-export function resizeMessage(width: number, height: number, dpr: number) {
+export function resizeMessage(width: number, height: number, dpr: number, mobile: boolean) {
     return {
         type: 'resize',
         width: Math.round(width),
         height: Math.round(height),
         dpr,
-        quality: 48,
+        quality: 62,
+        mobile,
     }
 }

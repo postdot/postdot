@@ -4140,7 +4140,7 @@
     "browser_reload": "Neu laden",
     "browser_stop": "Laden stoppen",
     "browser_address": "Adresse",
-    "browser_address_placeholder": "Suchen oder Adresse eingeben",
+    "browser_address_placeholder": "Mit DuckDuckGo suchen oder Adresse eingeben",
     "browser_empty_actual_hint": "Wählen Sie auf dem Handy im Menü Tatsächliche Größe, wenn die Seite zu klein zum Lesen ist.",
     "browser_maximize": "Browser maximieren",
     "browser_restore": "Browser wiederherstellen",
@@ -4161,7 +4161,6 @@
     "browser_keyboard_hint": "Klicken Sie auf die Seite, um zu tippen oder zu klicken. Mit Tab verlassen Sie die Seite. Mit Escape geben Sie die Steuerung zurück.",
     "browser_loading_page": "Seite wird geladen",
     "browser_state_starting": "Browser wird gestartet",
-    "browser_state_position": "Browser wird gestartet, Position {position}",
     "browser_state_ready": "Assistent ist bereit",
     "browser_state_paused_hold": "Assistent pausiert, während Sie die Steuerung haben",
     "browser_state_expired": "Assistent pausiert",
@@ -4202,7 +4201,6 @@
     "browser_caption_forward": "Assistent ist vorwärts gegangen",
     "browser_caption_reloaded": "Assistent hat die Seite neu geladen",
     "browser_caption_uploaded": "Assistent hat eine Datei hinzugefügt",
-    "browser_caption_approval": "Assistent wartet auf Ihre Zustimmung",
     "browser_error_load": "Der Browser konnte nicht starten.",
     "browser_stale_control": "Die Seite hat sich geändert, seit der Assistent sie zuletzt gelesen hat.",
     "assistant_approval_browser_origin": "Website",
@@ -4236,7 +4234,10 @@
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 Projekt", "countPlural=other": "{count} Projekte" }
+            "match": {
+                "countPlural=one": "1 Projekt",
+                "countPlural=other": "{count} Projekte"
+            }
         }
     ],
     "shared_scope_project": "Projekt",
@@ -4327,5 +4328,9 @@
     "installation_updates_load_failed": "Die Einstellung für den Update-Hinweis konnte nicht geladen werden.",
     "diagnostics_report_agent": "Für Ihren Agenten kopieren",
     "diagnostics_report_agent_description": "Ein Prompt für einen KI-Agenten mit demselben redigierten Bericht. Er bittet den Agenten, das Problem zu beheben, und niemals Inhalte, Namen oder Schlüssel hinzuzufügen. Der Prompt ist auf Englisch.",
-    "diagnostics_report_agent_copied": "Prompt kopiert"
+    "diagnostics_report_agent_copied": "Prompt kopiert",
+    "browser_error_lease_held": "Ein anderer Browser-Tab hat die Steuerung. Schließen oder geben Sie sie zuerst dort frei.",
+    "browser_error_take_failed": "Steuerung konnte nicht übernommen werden. Bitte versuchen Sie es erneut.",
+    "browser_state_paused_you": "Assistent pausiert, während Sie die Steuerung haben",
+    "browser_open_last_page": "Letzte Seite des Assistenten öffnen"
 }

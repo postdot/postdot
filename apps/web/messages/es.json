@@ -4140,7 +4140,7 @@
     "browser_reload": "Recargar",
     "browser_stop": "Detener la carga",
     "browser_address": "Dirección",
-    "browser_address_placeholder": "Busca o escribe una dirección",
+    "browser_address_placeholder": "Busca con DuckDuckGo o escribe una dirección",
     "browser_empty_actual_hint": "En el teléfono, elige Tamaño real en el menú si la página es demasiado pequeña para leerla.",
     "browser_maximize": "Maximizar el navegador",
     "browser_restore": "Restaurar el navegador",
@@ -4161,7 +4161,6 @@
     "browser_keyboard_hint": "Haz clic en la página para escribir o hacer clic. Tab te lleva fuera de la página. Escape devuelve el control.",
     "browser_loading_page": "Cargando la página",
     "browser_state_starting": "Iniciando el navegador",
-    "browser_state_position": "Iniciando el navegador, posición {position}",
     "browser_state_ready": "El asistente está listo",
     "browser_state_paused_hold": "El asistente está en pausa mientras tú tienes el control",
     "browser_state_expired": "El asistente está en pausa",
@@ -4202,7 +4201,6 @@
     "browser_caption_forward": "El asistente fue adelante",
     "browser_caption_reloaded": "El asistente recargó la página",
     "browser_caption_uploaded": "El asistente añadió un archivo",
-    "browser_caption_approval": "El asistente está esperando tu aprobación",
     "browser_error_load": "El navegador no pudo iniciarse.",
     "browser_stale_control": "La página cambió desde que el asistente la leyó por última vez.",
     "assistant_approval_browser_origin": "Sitio",
@@ -4236,7 +4234,10 @@
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 proyecto", "countPlural=other": "{count} proyectos" }
+            "match": {
+                "countPlural=one": "1 proyecto",
+                "countPlural=other": "{count} proyectos"
+            }
         }
     ],
     "shared_scope_project": "Proyecto",
@@ -4327,5 +4328,9 @@
     "installation_updates_load_failed": "No se pudo cargar el ajuste del aviso.",
     "diagnostics_report_agent": "Copiar para tu agente",
     "diagnostics_report_agent_description": "Un mensaje para un agente de IA con el mismo informe redactado. Le pide que te ayude a corregir el problema y que nunca añada contenido, nombres ni claves. El mensaje está en inglés.",
-    "diagnostics_report_agent_copied": "Mensaje copiado"
+    "diagnostics_report_agent_copied": "Mensaje copiado",
+    "browser_error_lease_held": "Otra pestaña del navegador tiene el control. Ciérrala o libera el control allí primero.",
+    "browser_error_take_failed": "No se pudo tomar el control. Inténtalo de nuevo.",
+    "browser_state_paused_you": "Asistente en pausa mientras tienes el control",
+    "browser_open_last_page": "Abrir la última página del asistente"
 }

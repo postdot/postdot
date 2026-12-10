@@ -4140,7 +4140,7 @@
     "browser_reload": "Ricarica",
     "browser_stop": "Interrompi il caricamento",
     "browser_address": "Indirizzo",
-    "browser_address_placeholder": "Cerca o inserisci un indirizzo",
+    "browser_address_placeholder": "Cerca con DuckDuckGo o inserisci un indirizzo",
     "browser_empty_actual_hint": "Sul telefono scegli Dimensioni reali dal menu se la pagina è troppo piccola da leggere.",
     "browser_maximize": "Ingrandisci il browser",
     "browser_restore": "Ripristina il browser",
@@ -4161,7 +4161,6 @@
     "browser_keyboard_hint": "Tocca la pagina per digitare o fare clic. Tab ti porta fuori dalla pagina. Esc restituisce il controllo.",
     "browser_loading_page": "Caricamento della pagina",
     "browser_state_starting": "Avvio del browser",
-    "browser_state_position": "Avvio del browser, posizione {position}",
     "browser_state_ready": "L’assistente è pronto",
     "browser_state_paused_hold": "L’assistente è in pausa mentre hai tu il controllo",
     "browser_state_expired": "L’assistente è in pausa",
@@ -4202,7 +4201,6 @@
     "browser_caption_forward": "L’assistente è andato avanti",
     "browser_caption_reloaded": "L’assistente ha ricaricato la pagina",
     "browser_caption_uploaded": "L’assistente ha aggiunto un file",
-    "browser_caption_approval": "L’assistente sta aspettando la tua approvazione",
     "browser_error_load": "Il browser non si è avviato.",
     "browser_stale_control": "La pagina è cambiata dall’ultima lettura dell’assistente.",
     "assistant_approval_browser_origin": "Sito",
@@ -4236,7 +4234,10 @@
         {
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
-            "match": { "countPlural=one": "1 progetto", "countPlural=other": "{count} progetti" }
+            "match": {
+                "countPlural=one": "1 progetto",
+                "countPlural=other": "{count} progetti"
+            }
         }
     ],
     "shared_scope_project": "Progetto",
@@ -4327,5 +4328,9 @@
     "installation_updates_load_failed": "Non è stato possibile caricare l’impostazione dell’avviso.",
     "diagnostics_report_agent": "Copia per il tuo agente",
     "diagnostics_report_agent_description": "Un prompt per un agente IA con lo stesso report oscurato. Chiede all’agente di aiutarti a correggere il problema e di non aggiungere mai contenuti, nomi o chiavi. Il prompt è in inglese.",
-    "diagnostics_report_agent_copied": "Prompt copiato"
+    "diagnostics_report_agent_copied": "Prompt copiato",
+    "browser_error_lease_held": "Un’altra scheda del browser ha il controllo. Chiudila o rilasciala lì prima.",
+    "browser_error_take_failed": "Impossibile prendere il controllo. Riprova.",
+    "browser_state_paused_you": "Assistente in pausa mentre hai il controllo",
+    "browser_open_last_page": "Apri l’ultima pagina dell’assistente"
 }
