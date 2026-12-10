@@ -250,4 +250,3 @@ present browser sign-in first and the API key second.
   excludes `instance:admin` and `api_key:manage` by construction.
 - A Better Auth plugin upgrade. If a future Better Auth release ships the
   OAuth provider plugin, migration is a separate decision (ADR-111).
-
