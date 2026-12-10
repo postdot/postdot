@@ -1,5 +1,5 @@
--- Project browser sessions (SPEC-022 PR 2; renumbered to 0052 because
--- 0051_onboarding_checklist kept 0051).
+-- Project browser sessions (SPEC-022 PR 2). Numbered 0053: 0051 is the
+-- onboarding checklist and 0052 is the update notice.
 -- A browser sign-in belongs to a project, not a person: two projects never share
 -- cookies, and a new conversation in the same project stays signed in.
 -- The archive format (28 byte header, AES-256-GCM envelope, wrapped data key)

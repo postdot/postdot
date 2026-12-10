@@ -194,6 +194,7 @@ export interface DuePublicationRow extends PublicationRow {
     readonly postTitle: string | null
     readonly channelName: string
     readonly targetContentJson: string
+    readonly dueReason: string | null
 }
 
 export interface PublicationSummaryRow extends PublicationRow {

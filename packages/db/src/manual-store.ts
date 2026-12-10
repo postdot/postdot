@@ -18,6 +18,7 @@ import {
     type Timestamp,
 } from '@postdot/core'
 
+import type { AssistantDueRunReason } from './assistant-due-store'
 import { createChannelCadenceStore } from './channel-cadence'
 import { recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createChannelLifecycleStore } from './manual-store/channel-lifecycle-store'
@@ -363,6 +364,8 @@ export interface DueManualPublication extends Publication {
     readonly postTitle: string | null
     readonly channelName: string
     readonly targetContent: TargetContent
+    /** Latest scheduled-run stop reason, when a browser run already stopped on this publication. */
+    readonly dueReason: AssistantDueRunReason | null
 }
 
 export interface PublicationWorkingDraft {

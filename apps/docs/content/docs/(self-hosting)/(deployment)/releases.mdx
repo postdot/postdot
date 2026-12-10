@@ -10,6 +10,18 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## Unreleased
+
+### Upgrade note: project browser sign-ins
+
+Assistant browser sessions now belong to a project instead of a person
+(migration 0053). Existing per-person browser sign-ins are not moved to any
+project: upgrading signs the browser out once, their archives are purged, and
+you sign in again per project. Scheduled browser publishing reports that the
+project browser is signed out until then. The emptied per-person table stays
+for one release so a rolling upgrade or rollback keeps working, and is
+dropped in the release after this one.
+
 ## 0.4.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.4.0)

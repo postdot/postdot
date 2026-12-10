@@ -32,7 +32,6 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'guidelines:read',
     'guidelines:write',
     'browser:read',
-    'browser:write',
     'browser:manage',
 ]
 
@@ -93,8 +92,6 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.guideline_cap_write()
         case 'browser:read':
             return m.api_keys_action_read_browser()
-        case 'browser:write':
-            return m.api_keys_action_write_browser()
         case 'browser:manage':
             return m.api_keys_action_manage_browser()
         case 'conversation:read':

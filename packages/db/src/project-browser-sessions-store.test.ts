@@ -149,6 +149,78 @@ for (const engine of testEngines) {
             }
         })
 
+        test('at most two named sessions per project', async () => {
+            const { database, close } = await engine.open()
+            try {
+                await runPortableMigrations(database)
+                await database.sql
+                    .statement(
+                        `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                         values ('person', 'Person', 'person@postdot.test', 1, 100, 100)`
+                    )
+                    .run()
+                const project = await createProject(database, 'Autumn', 'person')
+                const store = sessionsStore(database)
+                await store.ensure(project.id, 'default')
+                await store.ensure(project.id, 'my-blog')
+                await store.ensure(project.id, 'shop')
+                await expect(store.ensure(project.id, 'third')).rejects.toThrow(
+                    /two named browser sessions/
+                )
+                // The default session is never counted against the cap.
+                const again = await store.ensure(project.id, 'default')
+                expect(again.created).toBe(false)
+            } finally {
+                await close()
+            }
+        })
+
+        test('a terminally failed purge no longer blocks project deletion', async () => {
+            const { database, close } = await engine.open()
+            const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-terminal-'))
+            try {
+                await runPortableMigrations(database)
+                await database.sql
+                    .statement(
+                        `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                         values ('operator', 'Operator', 'operator@postdot.test', 1, 100, 100)`
+                    )
+                    .run()
+                const project = await createProject(database, 'Disposable', 'operator')
+                const store = sessionsStore(database)
+                const { session } = await store.ensure(project.id, 'default')
+                await store.deleteAndEnqueuePurge(project.id, 'default', 'sign_out', 'operator')
+                // The sidecar is absent: the job caps attempts and records
+                // the failure instead of retrying forever.
+                await store.failPurge(session.archiveId, 'The browser is unavailable')
+                expect(await store.pendingPurges()).toEqual([])
+                expect(await store.pendingPurgesForProject(project.id)).toBe(0)
+
+                const lifecycle = createResourceLifecycleStore(database)
+                const impact = (await lifecycle.impact('project', project.id))!
+                expect(impact.cleanupPending).toBe(0)
+                await lifecycle.mutate({
+                    kind: 'project',
+                    id: project.id,
+                    action: 'delete',
+                    actorId: 'operator',
+                    fingerprint: impact.fingerprint,
+                    confirmName: project.name,
+                    authorize: async () => true,
+                })
+                const storage = createLocalMediaStore({
+                    rootDirectory: join(directory, 'media'),
+                    storeId: 'test-store',
+                    maxObjectBytes: 2_000_000,
+                })
+                await lifecycle.reconcile(storage)
+                expect(await lifecycle.state('project', project.id)).toBe('deleted')
+            } finally {
+                await close()
+                await rm(directory, { recursive: true, force: true })
+            }
+        })
+
         test('project deletion queues the archive purge and holds the project row until it drains', async () => {
             const { database, close } = await engine.open()
             const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-lifecycle-'))

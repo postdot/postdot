@@ -1083,16 +1083,31 @@ describe('postdot-browser profile lifecycle, streaming archives, cancellation, a
         ).toBe(true)
         expect(await readFile(join(restoreDir, 'cookies.txt'), 'utf8')).toBe('session=rotated-ok')
 
-        // Delete removes both DB key and archive file.
+        // The browser command refuses to delete; sign-out destroys the key
+        // row and the purge deletes the archive file by id.
         const afterBrowser = createAssistantBrowser({
             origin: `http://127.0.0.1:${port}`,
             token: secret,
             sessions: afterStore,
         })
-        expect(await afterBrowser(projectId, 'my-blog', 'studio', 'delete')).toEqual({
-            deleted: true,
+        await expect(afterBrowser(projectId, 'my-blog', 'studio', 'delete')).rejects.toMatchObject({
+            code: 'BROWSER_DELETE_UNSUPPORTED',
         })
+        const removed = await afterStore.deleteAndEnqueuePurge(projectId, 'my-blog', 'sign_out')
+        expect(removed?.archiveId).toBe(afterKey!.archiveId)
         expect(await afterStore.read(projectId, 'my-blog')).toBeNull()
+        const purgeResponse = await fetch(`http://127.0.0.1:${port}/command`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                actor: 'studio',
+                action: 'delete',
+                id: removed!.archiveId,
+                profileKey: '0'.repeat(64),
+                ownerId: 'a'.repeat(64),
+            }),
+        })
+        expect(purgeResponse.ok).toBe(true)
         await expect(stat(archivePath)).rejects.toThrow()
     })
 })

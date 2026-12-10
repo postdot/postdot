@@ -471,6 +471,27 @@ describe('assistant-browser Labs gate', () => {
             expect(await browserOn.json()).toEqual({ ok: true })
             expect(browserCalls).toEqual([{ action: 'screenshot', profile: 'my-blog' }])
 
+            // The shim must never sign a project out: deletion goes through
+            // the confirm-gated sign-out route with its audit and purge
+            // queue, not an unconfirmed editor command (review blocker).
+            const deleteRes = await app.handle(
+                new Request('http://localhost/api/assistant/browser', {
+                    method: 'POST',
+                    headers: {
+                        cookie: 'session=test',
+                        origin: 'http://localhost',
+                        'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        profile: 'my-blog',
+                        projectId: project.id,
+                        action: 'delete',
+                    }),
+                })
+            )
+            expect(deleteRes.status).toBe(400)
+            expect(browserCalls).toEqual([{ action: 'screenshot', profile: 'my-blog' }])
+
             const putOn = await app.handle(
                 new Request(instructionUrl, {
                     method: 'PUT',

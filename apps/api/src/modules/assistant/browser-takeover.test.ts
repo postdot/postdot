@@ -6,13 +6,19 @@ import { join } from 'node:path'
 
 import type { PostdotAuth } from '@postdot/auth'
 import {
+    createAccessStore,
     createManualStore,
     createProjectBrowserSessionsStore,
     createAssistantConversationStore,
     createInstallationLabsSettingsStore,
     createSecretCipher,
 } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
+import {
+    closeTestDatabase,
+    openTestDatabase,
+    seedTestWorkspace,
+    seedWorkspaceMember,
+} from '@postdot/db/testing'
 
 import { createProfileControl } from '../../../../../containers/postdot-browser/control.mjs'
 import { createProfiles } from '../../../../../containers/postdot-browser/profiles.mjs'
@@ -90,28 +96,57 @@ describe('assistant browser takeover routes and conversation locks', () => {
             const labs = createInstallationLabsSettingsStore(database)
             await labs.write([{ id: 'assistant-browser', enabled: true }])
             const userId = 'takeover-user-1'
+            const viewerId = 'takeover-viewer-1'
             await database.sql
                 .statement(
                     'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, 100, 100)'
                 )
                 .run(userId, 'Owner', 'takeover@postdot.test')
+            await database.sql
+                .statement(
+                    'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?1, ?2, ?3, 1, 100, 100)'
+                )
+                .run(viewerId, 'Viewer', 'takeover-viewer@postdot.test')
+            const workspaceId = await seedTestWorkspace(database)
+            for (const memberId of [userId, viewerId]) {
+                await database.sql
+                    .statement(
+                        `insert into instance_memberships
+                         (id, user_id, role, state, created_at, updated_at)
+                         values (?1, ?2, 'member', 'enabled', 100, 100)`
+                    )
+                    .run(`instance-membership:${memberId}`, memberId)
+                await seedWorkspaceMember(database, workspaceId, memberId)
+            }
             const { project } = await createManualStore(database).createProject({
-                workspaceId: await seedTestWorkspace(database),
+                workspaceId,
                 name: 'Blog',
                 subjectId: userId,
                 displayName: 'Owner',
             })
+            const access = createAccessStore(database)
+            await access.ensureProjectOwnerMembership({ projectId: project.id, userId })
+            await access.grantProjectUserAccess({
+                projectId: project.id,
+                userId: viewerId,
+                role: 'viewer',
+            })
 
             const auth = {
                 api: {
-                    getSession: async () => ({
-                        user: {
-                            id: userId,
-                            name: 'Owner',
-                            email: 'takeover@postdot.test',
-                        },
-                        session: { id: 'session-1', userId },
-                    }),
+                    getSession: async ({ headers }: { headers: Headers }) => {
+                        const person = headers.get('cookie')?.includes('session=viewer')
+                            ? {
+                                  id: viewerId,
+                                  name: 'Viewer',
+                                  email: 'takeover-viewer@postdot.test',
+                              }
+                            : { id: userId, name: 'Owner', email: 'takeover@postdot.test' }
+                        return {
+                            user: person,
+                            session: { id: `session-${person.id}`, userId: person.id },
+                        }
+                    },
                 },
             } as unknown as PostdotAuth
 
@@ -133,7 +168,7 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 browser,
                 enabled: () => true,
                 labsSettings: labs,
-                access: { canAccessProject: async () => true },
+                access,
                 origins: [baseURL],
                 requiresTwoFactorSetup: async () => false,
                 initializeAccess: async () => {},
@@ -186,6 +221,42 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 leaseToken: takeBody.leaseToken,
             })
             expect(beatA.status).toBe(200)
+
+            // A viewer of this project and a member of no project both get
+            // the hidden 404 from the shim: neither may drive its browser.
+            const viewerCall = (body: Record<string, unknown>) =>
+                app.handle(
+                    new Request(`${baseURL}/api/assistant/browser`, {
+                        method: 'POST',
+                        headers: {
+                            cookie: 'session=viewer',
+                            'content-type': 'application/json',
+                            origin: baseURL,
+                        },
+                        body: JSON.stringify({
+                            profile: 'default',
+                            projectId: project.id,
+                            ...body,
+                        }),
+                    })
+                )
+            expect((await viewerCall({ action: 'screenshot' })).status).toBe(404)
+            const foreignCall = await app.handle(
+                new Request(`${baseURL}/api/assistant/browser`, {
+                    method: 'POST',
+                    headers: {
+                        cookie: 'session=test',
+                        'content-type': 'application/json',
+                        origin: baseURL,
+                    },
+                    body: JSON.stringify({
+                        profile: 'default',
+                        projectId: 'no-such-project',
+                        action: 'screenshot',
+                    }),
+                })
+            )
+            expect(foreignCall.status).toBe(404)
 
             // Abandoning Tab A expires the lease into paused state, then explicit resume clears it.
             clock += 600_000

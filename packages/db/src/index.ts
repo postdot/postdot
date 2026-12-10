@@ -684,6 +684,8 @@ export {
 } from './installation-error-reporting-store'
 export {
     createProjectBrowserSessionsStore,
+    maxNamedBrowserSessionsPerProject,
+    ProjectBrowserSessionLimitError,
     type BrowserArchivePurgeCause,
     type PendingBrowserArchivePurge,
     type ProjectBrowserSessionKey,

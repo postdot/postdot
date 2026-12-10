@@ -6,6 +6,7 @@ import {
     type Publication,
 } from '@postdot/core'
 
+import type { AssistantDueRunReason } from '../assistant-due-store'
 import { defineTransaction, type DatabaseHandle } from '../client'
 import type {
     DueManualPublication,
@@ -190,7 +191,10 @@ export function createPublicationOutcomeStore(
         select ${publicationColumns},
                posts.title as postTitle,
                channels.name as channelName,
-               target_revisions.content_json as targetContentJson
+               target_revisions.content_json as targetContentJson,
+               (select reason from assistant_due_runs
+                 where publication_id = publications.id
+                 order by updated_at desc, event_id desc limit 1) as dueReason
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -534,6 +538,7 @@ export function createPublicationOutcomeStore(
                             row.targetContentJson,
                             'publication target content'
                         ),
+                        dueReason: row.dueReason as AssistantDueRunReason | null,
                     })
                 )
             }, 'deferred')

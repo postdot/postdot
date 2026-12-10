@@ -160,6 +160,15 @@ export function PublicationQueuePage({
         setSelectedPublicationIds(new Set())
     }, [initialTagIdsKey])
     const duePublicationIds = useMemo(() => new Set(due.map(publication => publication.id)), [due])
+    const browserSignedOutPublicationIds = useMemo(
+        () =>
+            new Set(
+                due
+                    .filter(publication => publication.dueReason === 'browser_signed_out')
+                    .map(publication => publication.id)
+            ),
+        [due]
+    )
     const channelsById = useMemo(
         () => new Map(channels.map(channel => [channel.id, channel])),
         [channels]
@@ -780,6 +789,7 @@ export function PublicationQueuePage({
                                 : undefined,
                         }}
                         channelsById={channelsById}
+                        browserSignedOutPublicationIds={browserSignedOutPublicationIds}
                         duePublicationIds={duePublicationIds}
                         onToggleSelection={canEditProject ? changeRowSelection : undefined}
                         pending={pending}

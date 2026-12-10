@@ -817,6 +817,14 @@ export function createProfiles(options = {}) {
                 await rm(`${profilesDir}/${id}.aes`, { force: true }).catch(() => {})
             })
         },
+        async exists(id) {
+            try {
+                await stat(`${profilesDir}/${id}.aes`)
+                return true
+            } catch {
+                return false
+            }
+        },
         async stop() {
             stopping = true
             clearInterval(sweep)

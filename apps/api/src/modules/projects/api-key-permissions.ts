@@ -32,7 +32,6 @@ export const postdotApiKeyCapabilities = [
     'guidelines:read',
     'guidelines:write',
     'browser:read',
-    'browser:write',
     'browser:manage',
 ] as const
 
@@ -79,7 +78,6 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'guidelines:read': ['guidelines', 'read'],
     'guidelines:write': ['guidelines', 'write'],
     'browser:read': ['browser', 'read'],
-    'browser:write': ['browser', 'write'],
     'browser:manage': ['browser', 'manage'],
 }
 

@@ -1,7 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { parseAssistantReferences } from '@postdot/core'
-import type { ProjectBrowserSessionsStore } from '@postdot/db'
+import {
+    ProjectBrowserSessionLimitError,
+    type ProjectBrowserSessionKey,
+    type ProjectBrowserSessionsStore,
+} from '@postdot/db'
 
 const maxUploadBytes = 10 * 1024 * 1024
 const defaultCommandTimeoutMs = 27_000
@@ -146,6 +150,67 @@ export interface AssistantBrowserCommand {
 export function createAssistantBrowser(config: AssistantBrowserConfig): AssistantBrowserCommand {
     const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
 
+    async function ensureSession(projectId: string, profile: string) {
+        try {
+            return await config.sessions.ensure(projectId, profile)
+        } catch (error) {
+            if (error instanceof ProjectBrowserSessionLimitError) {
+                throw new AssistantBrowserError(409, error.message, 'BROWSER_SESSION_LIMIT')
+            }
+            throw error
+        }
+    }
+
+    async function auditOpened(
+        projectId: string,
+        actorUserId: string,
+        profile: string,
+        archiveId: string
+    ) {
+        // Best effort: using the browser must not fail on the audit write,
+        // but a failed audit is logged, never silently swallowed.
+        await config.sessions
+            .auditSessionOpened({ projectId, actorUserId, name: profile, archiveId })
+            .catch(error => {
+                console.error('[postdot-browser] session audit failed', error)
+            })
+    }
+
+    /**
+     * Whether the sidecar still holds the archive. After a restore without
+     * the sidecar volume the database row survives but the archive does
+     * not: scheduled runs must report signed out instead of starting a
+     * fresh signed-out profile and clicking through a login page.
+     */
+    async function archiveExists(session: ProjectBrowserSessionKey): Promise<boolean> {
+        let response: Response
+        try {
+            response = await fetch(new URL('/command', config.origin), {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${config.token}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    actor: 'studio',
+                    action: 'archiveStatus',
+                    id: session.archiveId,
+                    profileKey: session.profileKey,
+                    ownerId: projectDigest(session.projectId),
+                }),
+                redirect: 'error',
+                signal: AbortSignal.timeout(defaultCommandTimeoutMs),
+            })
+        } catch {
+            throw new AssistantBrowserError(503, 'The browser is unavailable')
+        }
+        if (!response.ok) {
+            throw new AssistantBrowserError(503, 'The browser is unavailable')
+        }
+        const body = (await response.json().catch(() => ({}))) as { exists?: unknown }
+        return body.exists === true
+    }
+
     async function resolveStreamTarget(
         projectId: string,
         profile: string,
@@ -154,17 +219,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         if (!browserProfileName.test(profile)) {
             throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
         }
-        const { session: keyRecord, created } = await config.sessions.ensure(projectId, profile)
+        const { session: keyRecord, created } = await ensureSession(projectId, profile)
         if (created && actorUserId !== undefined) {
-            // Best effort: opening the browser must not fail on the audit write.
-            await config.sessions
-                .auditSessionOpened({
-                    projectId,
-                    actorUserId,
-                    name: profile,
-                    archiveId: keyRecord.archiveId,
-                })
-                .catch(() => {})
+            await auditOpened(projectId, actorUserId, profile, keyRecord.archiveId)
         }
         return {
             archiveId: keyRecord.archiveId,
@@ -192,37 +249,35 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
             if (!browserProfileName.test(profile)) {
                 throw new AssistantBrowserError(400, 'Use a browser session name like my-blog')
             }
-            let keyRecord: Awaited<ReturnType<typeof config.sessions.ensure>>['session'] | null
-            let sessionCreated = false
             if (action === 'delete') {
-                keyRecord = await config.sessions.read(projectId, profile)
-            } else if (options.requireExistingSession === true) {
-                keyRecord = await config.sessions.read(projectId, profile)
-                if (keyRecord === null) {
+                // Deleting a session is signing the project out: it goes
+                // through the confirm-gated route with owner check, audit,
+                // and purge queue, never an unconfirmed browser command.
+                throw new AssistantBrowserError(
+                    400,
+                    'Sign out of a project browser session from the project sign-out route',
+                    'BROWSER_DELETE_UNSUPPORTED'
+                )
+            }
+            let keyRecord: ProjectBrowserSessionKey
+            let sessionCreated = false
+            if (options.requireExistingSession === true) {
+                const existing = await config.sessions.read(projectId, profile)
+                if (existing === null || !(await archiveExists(existing))) {
                     throw new AssistantBrowserError(
                         409,
                         'The project browser is signed out',
                         'BROWSER_SIGNED_OUT'
                     )
                 }
+                keyRecord = existing
             } else {
-                const ensured = await config.sessions.ensure(projectId, profile)
+                const ensured = await ensureSession(projectId, profile)
                 keyRecord = ensured.session
                 sessionCreated = ensured.created
             }
-            if (keyRecord === null) {
-                return { deleted: false }
-            }
             if (sessionCreated && options.actorUserId !== undefined) {
-                // Best effort: using the browser must not fail on the audit write.
-                await config.sessions
-                    .auditSessionOpened({
-                        projectId,
-                        actorUserId: options.actorUserId,
-                        name: profile,
-                        archiveId: keyRecord.archiveId,
-                    })
-                    .catch(() => {})
+                await auditOpened(projectId, options.actorUserId, profile, keyRecord.archiveId)
             }
             const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
             // Every side-effecting command carries an idempotency key, so a
@@ -307,9 +362,6 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                     )
                 }
                 const body = (await response.json()) as Record<string, unknown>
-                if (action === 'delete') {
-                    await config.sessions.delete(projectId, profile)
-                }
                 return body
             } catch (error) {
                 if (error instanceof AssistantBrowserError) throw error

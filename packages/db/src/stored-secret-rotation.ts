@@ -186,7 +186,7 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'archive_id',
         columns: [column('', '$project_id', '$name', 'browser-project-key')],
     },
-    // Kept one release after the 0052 migration emptied it, for rolling
+    // Kept one release after the 0053 migration emptied it, for rolling
     // upgrade and rollback; drop with the table next release.
     {
         table: 'assistant_browser_profiles',

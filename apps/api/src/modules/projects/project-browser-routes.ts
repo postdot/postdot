@@ -196,7 +196,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             archiveId: removed.archiveId,
                             reason: 'sign_out',
                         })
-                        .catch(() => {})
+                        .catch(error => {
+                            console.error('[postdot-browser] sign-out audit failed', error)
+                        })
                     // Best effort now; the purge job retries the rest. Signing
                     // out already destroyed the wrapped key row above.
                     await input.purger?.purgePending().catch(() => {})

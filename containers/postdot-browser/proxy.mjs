@@ -7,7 +7,10 @@ const allowedConnectPorts = new Set([80, 443])
 const blockedIpsTtlMs = 30_000
 
 function normalizeHostname(hostname) {
-    return hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase()
+    return hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/, '')
+        .toLowerCase()
 }
 
 function unwrapIpv4(address) {

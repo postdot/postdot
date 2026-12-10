@@ -204,7 +204,12 @@ async function startFixture(
             })
         ),
     })
-    const studioSubmits: { userId: string; profile: string; pageUrl: string | null }[] = []
+    const studioSubmits: {
+        userId: string
+        projectId: string
+        profile: string
+        pageUrl: string | null
+    }[] = []
     const app = createAssistantBrowserRoutes({
         auth,
         browser,
@@ -214,8 +219,8 @@ async function startFixture(
         origins: [apiOrigin],
         requiresTwoFactorSetup: async () => options.twoFactor ?? false,
         initializeAccess: async () => {},
-        onStudioSubmit: (userId, profile, pageUrl) => {
-            studioSubmits.push({ userId, profile, pageUrl })
+        onStudioSubmit: (userId, projectId, profile, pageUrl) => {
+            studioSubmits.push({ userId, projectId, profile, pageUrl })
         },
         streamTimeouts: {
             attachTimeoutMs: 3_000,
@@ -671,6 +676,7 @@ describe('assistant browser stream socket', () => {
             await waitForCondition(() => fixture.studioSubmits.length === 1, 'click anchored')
             expect(fixture.studioSubmits[0]).toEqual({
                 userId: 'editor',
+                projectId: fixture.projectId,
                 profile: 'default',
                 pageUrl: 'https://example.com/start',
             })

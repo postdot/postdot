@@ -22,6 +22,16 @@ export interface ProjectBrowserSessionSummary {
 
 export type BrowserArchivePurgeCause = 'sign_out' | 'project_deleted' | 'profile_migration'
 
+/** The per-project budget: the default session plus at most two named ones. */
+export const maxNamedBrowserSessionsPerProject = 2
+
+export class ProjectBrowserSessionLimitError extends Error {
+    override readonly name = 'ProjectBrowserSessionLimitError'
+    constructor() {
+        super('This project already has two named browser sessions')
+    }
+}
+
 export interface PendingBrowserArchivePurge {
     readonly archiveId: string
     readonly projectId: string | null
@@ -265,6 +275,14 @@ export function createProjectBrowserSessionsStore(
     ): Promise<{ readonly session: ProjectBrowserSessionKey; readonly created: boolean }> {
         const existing = await read(projectId, name)
         if (existing !== null) return { session: existing, created: false }
+        if (name !== 'default') {
+            const named = (await listStatement.all(projectId)).filter(
+                session => session.name !== 'default'
+            ).length
+            if (named >= maxNamedBrowserSessionsPerProject) {
+                throw new ProjectBrowserSessionLimitError()
+            }
+        }
         const archiveId = randomBytes(32).toString('hex')
         const profileKey = randomBytes(32).toString('hex')
         const encrypted = await cipher.encrypt(context(archiveId, projectId, name), profileKey)
