@@ -120,6 +120,12 @@ const environmentDefinitions = {
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
     // Initial update notice; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_UPDATE_CHECKS: env.boolean({ defaultValue: true }),
+    // Initial weekly usage pulse switch (SPEC-023); Studio, the API, MCP and the CLI replace
+    // it once saved. DO_NOT_TRACK=1 overrides the saved switch at send time.
+    POSTDOT_TELEMETRY: env.boolean({ defaultValue: true }),
+    DO_NOT_TRACK: env.optionalString(),
+    // Optional ingest endpoint override for testing; requires the built-in constant otherwise.
+    POSTDOT_TELEMETRY_ENDPOINT: env.optionalString(),
     // Initial trash retention for deleted posts; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_POST_TRASH_RETENTION_DAYS: env.optionalInteger({ minimum: 1, maximum: 3650 }),
     // Optional comma-separated Labs feature ids to seed on first start; saved runtime toggles always win.
@@ -311,6 +317,12 @@ export interface PostdotConfig {
     /** Initial value only: an administrator turns the notice off at runtime. */
     readonly updates: {
         readonly initialCheckForUpdates?: boolean
+    }
+    /** Weekly usage pulse (SPEC-023): seed, hard opt-out and endpoint override. */
+    readonly usageTelemetry: {
+        readonly initialEnabled: boolean
+        readonly doNotTrack: boolean
+        readonly endpointOverride?: string
     }
     readonly assistant: {
         /** Each person's conversation file lives here. */
@@ -736,6 +748,14 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             initialEnabledFeatures: parseLabsEnabledList(environment.POSTDOT_LABS_ENABLED),
         },
         updates: { initialCheckForUpdates: environment.POSTDOT_UPDATE_CHECKS },
+        usageTelemetry: {
+            initialEnabled: environment.POSTDOT_TELEMETRY,
+            doNotTrack:
+                environment.DO_NOT_TRACK === '1' || environment.DO_NOT_TRACK === 'true',
+            ...(source.POSTDOT_TELEMETRY_ENDPOINT === undefined
+                ? {}
+                : { endpointOverride: source.POSTDOT_TELEMETRY_ENDPOINT }),
+        },
         assistant: createAssistantConfig(environment),
         bootstrap: createBootstrapConfig(environment),
     }

@@ -132,6 +132,17 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sets the budget for original media across all projects (null removes it) and how many days a video marked temporary stays after confirmed delivery. A lower budget refuses new uploads; it never deletes files.',
     },
+    {
+        operationId: 'getUsageTelemetrySettings',
+        guidance:
+            'Returns the weekly usage pulse switch (effective and saved), whether an ingest endpoint is configured, the last send, and the exact JSON of the next pulse. Sends nothing.',
+    },
+    {
+        operationId: 'saveUsageTelemetrySettings',
+        confirm: true,
+        guidance:
+            'Turns weekly usage counts on or off for this installation at once. The pulse contains only coarse buckets and booleans, never names, addresses or content. While DO_NOT_TRACK=1 is set the effective switch stays off.',
+    },
     { operationId: 'getErrorReportingSettings' },
     {
         operationId: 'saveErrorReportingSettings',

@@ -110,6 +110,7 @@ describe('Postdot configuration', () => {
             trash: {},
             labs: { initialEnabledFeatures: [] },
             updates: { initialCheckForUpdates: true },
+            usageTelemetry: { initialEnabled: true, doNotTrack: false },
             // Next to the SQLite database; `:memory:` has no directory of its own.
             assistant: { directory: 'assistant' },
             web: {
