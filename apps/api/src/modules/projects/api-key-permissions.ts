@@ -392,6 +392,17 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (segments[2] === 'usage-telemetry') {
+            if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
+                return 'instance:admin'
+            if (
+                segments.length === 4 &&
+                (segments[3] === 'notice-dismiss' || segments[3] === 'notice-shown') &&
+                normalizedMethod === 'POST'
+            )
+                return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'security') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'

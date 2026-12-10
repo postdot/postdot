@@ -700,6 +700,17 @@ export {
     type ProjectBrowserAccessStore,
 } from './project-browser-access-store'
 export {
+    createInstallationUsageTelemetryStore,
+    defaultUsageTelemetryEnabled,
+    type InstallationUsageTelemetry,
+    type InstallationUsageTelemetryStore,
+} from './installation-usage-telemetry-store'
+export {
+    createUsageCountsStore,
+    type UsageCounts,
+    type UsageCountsStore,
+} from './usage-counts-store'
+export {
     createProjectBrowserSessionsStore,
     maxNamedBrowserSessionsPerProject,
     ProjectBrowserSessionLimitError,

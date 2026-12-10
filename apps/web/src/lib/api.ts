@@ -91,6 +91,44 @@ export interface UpdateSettings {
     readonly checkForUpdates: boolean
 }
 
+export interface UsagePulsePreview {
+    readonly schemaVersion: 1
+    readonly week: string
+    readonly nonce: string
+    readonly versionFamily: string
+    readonly os: string
+    readonly databaseKind: string
+    readonly deploymentKind: string
+    readonly features: {
+        readonly email: boolean
+        readonly sso: boolean
+        readonly assistant: boolean
+    }
+    readonly labsEnabled: string
+    readonly counts: {
+        readonly projects: string
+        readonly members: string
+        readonly publicationsPerWeek: string
+        readonly platformKinds: string
+    }
+}
+
+export interface UsageTelemetrySettings {
+    readonly enabled: boolean
+    readonly savedEnabled: boolean
+    readonly doNotTrack: boolean
+    readonly endpointConfigured: boolean
+    readonly lastSentAt: number | null
+    readonly nextPulseAt: number | null
+    readonly noticeDismissedAt: number | null
+    readonly noticeShownAt: number | null
+    readonly lastAttemptAt: number | null
+    readonly lastAttemptStatus: 'sent' | 'failed' | 'invalid_pulse' | null
+    readonly nextPulse: UsagePulsePreview
+}
+
+export type UsageTelemetrySettingsSaved = Omit<UsageTelemetrySettings, 'nextPulse'>
+
 export interface PasskeySummary {
     readonly id: string
     readonly name?: string | null
@@ -204,6 +242,20 @@ export const api = {
     },
     async saveUpdateSettings(input: UpdateSettings): Promise<UpdateSettings> {
         return unwrap(await client.api.settings.updates.put(input))
+    },
+    async getUsageTelemetrySettings(): Promise<UsageTelemetrySettings> {
+        return unwrap(await client.api.settings['usage-telemetry'].get())
+    },
+    async saveUsageTelemetrySettings(input: {
+        enabled: boolean
+    }): Promise<UsageTelemetrySettingsSaved> {
+        return unwrap(await client.api.settings['usage-telemetry'].put(input))
+    },
+    async dismissUsageTelemetryNotice(): Promise<{ readonly noticeDismissedAt: number | null }> {
+        return unwrap(await client.api.settings['usage-telemetry']['notice-dismiss'].post({}))
+    },
+    async recordUsageTelemetryNoticeShown(): Promise<{ readonly noticeShownAt: number | null }> {
+        return unwrap(await client.api.settings['usage-telemetry']['notice-shown'].post({}))
     },
     /** Releases this person hid from the update notice, newest first. */
     async getUpdateNotice(): Promise<{ readonly dismissedVersions: readonly string[] }> {

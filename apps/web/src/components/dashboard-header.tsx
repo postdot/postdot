@@ -27,6 +27,7 @@ import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
 import { selectedThemeOption, themeLabel, themeOptions } from '@/components/theme-toggle'
 import { UpdateNotice } from '@/components/update-notice'
+import { UsageTelemetryNotice } from '@/components/usage-telemetry-notice'
 import type {
     Project,
     ProjectCategory,
@@ -123,6 +124,7 @@ export function DashboardHeader({
 
             <div className="flex shrink-0 items-center gap-1">
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
+                <UsageTelemetryNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
                     projectRole={projectRole}

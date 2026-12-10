@@ -9,7 +9,11 @@ import {
     createProjectOverviewStore,
     type ResourceLifecycleStore,
 } from '@postdot/db'
-import type { NotificationEmailStore, ProjectBrowserAccessStore } from '@postdot/db'
+import type {
+    InstallationUsageTelemetryStore,
+    NotificationEmailStore,
+    ProjectBrowserAccessStore,
+} from '@postdot/db'
 import type {
     AgentOnboardingStore,
     AnalyticsStore,
@@ -90,6 +94,8 @@ import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
+import type { UsagePulseService } from '../usage-telemetry/pulse'
+import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
 import type { WebhookEventSender } from '../webhooks/runtime'
 import { registerProjectAccessGrantRoutes } from './access-grant-routes'
 import { registerAnalyticsRoutes } from './analytics-routes'
@@ -208,6 +214,12 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly labsSettings: InstallationLabsSettingsStore
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
+    /** Weekly usage pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
+    readonly usageTelemetry?: {
+        readonly settings: InstallationUsageTelemetryStore
+        readonly service: UsagePulseService
+        readonly doNotTrack: boolean
+    }
     readonly installationProblems: InstallationProblemsStore
     readonly diagnosticsChecks: DiagnosticsChecksService
     readonly diagnosticsReport: DiagnosticsReportService
@@ -481,8 +493,17 @@ export function createProjectModule(input: ProjectModuleOptions) {
             ? {}
             : { browserAccessSettings: options.browserAccessSettings }),
     })
+    const errorReportingRoutes = registerErrorReportingRoutes(
+        labsRoutes,
+        options.access,
+        options.errorReporting
+    )
+    const usageTelemetryRoutes = registerUsageTelemetryRoutes(errorReportingRoutes, {
+        access: options.access,
+        ...(options.usageTelemetry === undefined ? {} : { usageTelemetry: options.usageTelemetry }),
+    })
     const userApiKeyRoutes = registerUserApiKeyRoutes(
-        registerErrorReportingRoutes(labsRoutes, options.access, options.errorReporting),
+        usageTelemetryRoutes,
         options.auth,
         options.access,
         options.now,

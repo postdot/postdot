@@ -118,6 +118,11 @@ const installationSections: Record<string, readonly SectionDefinition[]> = {
             keywords: m.error_reporting_dsn,
         },
         {
+            anchor: 'usage-telemetry',
+            title: m.usage_telemetry_title,
+            keywords: m.usage_telemetry_title,
+        },
+        {
             anchor: 'release-title',
             title: m.release_title,
             keywords: m.search_aliases_section_release,
