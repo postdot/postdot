@@ -31,6 +31,7 @@ import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HandIcon } from '@solar-icons/react/linear/hand'
 import { LockIcon } from '@solar-icons/react/linear/lock'
 import { LockUnlockedIcon } from '@solar-icons/react/linear/lock-unlocked'
+import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { MaximizeSquareIcon } from '@solar-icons/react/linear/maximize-square'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { MinimizeSquareIcon } from '@solar-icons/react/linear/minimize-square'
@@ -172,6 +173,18 @@ interface PointerOverlay {
     readonly transitionMs: number
     readonly pulse: boolean
 }
+
+const implicitBlockedPhases = new Set([
+    'starting',
+    'reconnecting',
+    'other-tab',
+    'busy-other-conversation',
+    'busy-server',
+    'signed-out',
+    'labs-off',
+    'access-lost',
+    'closed-idle',
+])
 
 interface RectOverlay {
     readonly x: number
@@ -402,9 +415,13 @@ export function BrowserPanel({
     }, [owned])
 
     useEffect(() => {
-        if (!owned && returnFocusRef.current && primaryButtonRef.current) {
+        if (!owned && returnFocusRef.current) {
             returnFocusRef.current = false
-            primaryButtonRef.current.focus({ preventScroll: true })
+            if (primaryButtonRef.current) {
+                primaryButtonRef.current.focus({ preventScroll: true })
+            } else {
+                pageWrapRef.current?.focus({ preventScroll: true })
+            }
         }
     }, [owned, controlState])
 
@@ -1049,11 +1066,42 @@ export function BrowserPanel({
         [pagePoint, sendWs, stillFrames]
     )
 
+    const phaseRef = useRef(phase)
+    phaseRef.current = phase
+    const canImplicitTakeNow = useCallback(() => !implicitBlockedPhases.has(phaseRef.current), [])
+    const takeImplicitly = useCallback(
+        async (replay: () => void) => {
+            if (ownedRef.current) {
+                replay()
+                return
+            }
+            if (!canImplicitTakeNow()) return
+            if (await takeControl()) replay()
+        },
+        [canImplicitTakeNow, takeControl]
+    )
+
     useEffect(() => {
         const element = pageWrapRef.current
         if (!element) return
         const onWheel = (event: WheelEvent) => {
-            if (!ownedRef.current) return
+            if (!ownedRef.current) {
+                if (!canImplicitTakeNow()) return
+                event.preventDefault()
+                const point = pagePoint(event.clientX, event.clientY)
+                if (!point) return
+                const { deltaX, deltaY } = event
+                void takeImplicitly(() => {
+                    if (stillFrames) {
+                        void inputQueueRef.current
+                            ?.enqueue({ action: 'scroll', input: { delta: deltaY } })
+                            .catch(() => {})
+                    } else {
+                        sendWs({ type: 'wheel', ...point, deltaX, deltaY })
+                    }
+                })
+                return
+            }
             event.preventDefault()
             const point = pagePoint(event.clientX, event.clientY)
             if (!point) return
@@ -1067,7 +1115,7 @@ export function BrowserPanel({
         }
         element.addEventListener('wheel', onWheel, { passive: false })
         return () => element.removeEventListener('wheel', onWheel)
-    }, [pagePoint, sendWs, stillFrames, hasFrame])
+    }, [canImplicitTakeNow, pagePoint, sendWs, stillFrames, hasFrame, takeImplicitly])
 
     const modifiersOf = (event: React.KeyboardEvent) =>
         (event.altKey ? 1 : 0) |
@@ -1076,40 +1124,63 @@ export function BrowserPanel({
         (event.shiftKey ? 8 : 0)
 
     const onPageKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (!owned) return
         if (composingRef.current) return
         if (event.key === 'Tab') return
         if (event.key === 'Escape') {
+            if (!owned) return
             event.preventDefault()
             returnControl()
             return
         }
-        event.preventDefault()
-        if (stillFrames) {
-            const printable =
-                event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
-            void inputQueueRef.current
-                ?.enqueue(
-                    printable
-                        ? { action: 'type', input: { text: event.key } }
-                        : {
-                              action: 'press',
-                              input: { key: event.key === ' ' ? 'Space' : event.key },
-                          }
-                )
-                .catch(() => {})
-            return
-        }
-        const printable =
-            event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
-        sendWs({
-            type: 'key',
+        const snapshot = {
             key: event.key,
             code: event.code,
             modifiers: modifiersOf(event),
-            phase: 'down',
-            ...(printable ? { text: event.key } : {}),
-        })
+            ctrlKey: event.ctrlKey,
+            metaKey: event.metaKey,
+            altKey: event.altKey,
+        }
+        const sendKeyDown = () => {
+            if (stillFrames) {
+                const printable =
+                    snapshot.key.length === 1 &&
+                    !snapshot.ctrlKey &&
+                    !snapshot.metaKey &&
+                    !snapshot.altKey
+                void inputQueueRef.current
+                    ?.enqueue(
+                        printable
+                            ? { action: 'type', input: { text: snapshot.key } }
+                            : {
+                                  action: 'press',
+                                  input: {
+                                      key: snapshot.key === ' ' ? 'Space' : snapshot.key,
+                                  },
+                              }
+                    )
+                    .catch(() => {})
+                return
+            }
+            const printable =
+                snapshot.key.length === 1 &&
+                !snapshot.ctrlKey &&
+                !snapshot.metaKey &&
+                !snapshot.altKey
+            sendWs({
+                type: 'key',
+                key: snapshot.key,
+                code: snapshot.code,
+                modifiers: snapshot.modifiers,
+                phase: 'down',
+                ...(printable ? { text: snapshot.key } : {}),
+            })
+        }
+        event.preventDefault()
+        if (!owned) {
+            void takeImplicitly(sendKeyDown)
+            return
+        }
+        sendKeyDown()
     }
 
     const onPageKeyUp = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1238,7 +1309,9 @@ export function BrowserPanel({
             <BotIcon aria-hidden="true" className="size-4 shrink-0" />
         )
     const secureIcon =
-        security === 'https' ? (
+        !currentUrl || currentUrl === 'about:blank' ? (
+            <MagnifierIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+        ) : security === 'https' ? (
             <LockIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         ) : security === 'http' ? (
             <LockUnlockedIcon
@@ -1292,27 +1365,183 @@ export function BrowserPanel({
             aria-label={m.assistant_browser_title()}
             data-browser-panel="true"
             className="flex h-full w-full min-h-0 min-w-0 flex-col bg-surface-raised text-foreground">
-            <div className="flex h-11 shrink-0 items-center gap-1 px-2">
+            <div
+                className={
+                    isPhone
+                        ? 'flex h-11 shrink-0 items-center gap-1 px-2'
+                        : 'flex h-10 shrink-0 items-center gap-1 bg-surface-inset px-2'
+                }>
                 {isPhone ? (
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="min-w-0"
-                        onClick={() => workspace.closeBrowser()}>
-                        <AltArrowLeftIcon aria-hidden="true" className="size-4 shrink-0" />
-                        <span className="truncate">{m.browser_back_to({ title: backTitle })}</span>
-                    </Button>
+                    <>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="min-w-0 shrink-0"
+                            onClick={() => workspace.closeBrowser()}>
+                            <AltArrowLeftIcon aria-hidden="true" className="size-4 shrink-0" />
+                            <span className="truncate">
+                                {m.browser_back_to({ title: backTitle })}
+                            </span>
+                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="min-w-0 flex-1 justify-start gap-2"
+                                        aria-label={m.browser_tab_list_label()}></Button>
+                                }>
+                                {activeTab ? (
+                                    <TabFavicon url={activeTab.url} />
+                                ) : (
+                                    <GlobalIcon aria-hidden="true" className="size-4 shrink-0" />
+                                )}
+                                <span className="min-w-0 flex-1 truncate text-left">
+                                    {activeTab
+                                        ? tabTitle(activeTab.url, activeTab.title)
+                                        : m.browser_new_tab()}
+                                </span>
+                                <AltArrowDownIcon aria-hidden="true" className="size-4 shrink-0" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" className="min-w-56">
+                                {tabs.map(tab => (
+                                    <DropdownMenuItem
+                                        key={tab.ordinal}
+                                        aria-current={tab.ordinal === activeOrdinal || undefined}
+                                        onClick={() => void activateTab(tab)}>
+                                        <TabFavicon url={tab.url} />
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {tabTitle(tab.url, tab.title)}
+                                        </span>
+                                        {tab.ordinal === activeOrdinal ? (
+                                            <span
+                                                aria-hidden="true"
+                                                className="size-1.5 rounded-full bg-primary"
+                                            />
+                                        ) : null}
+                                    </DropdownMenuItem>
+                                ))}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuCheckboxItem
+                                    checked={actualSize}
+                                    onCheckedChange={checked =>
+                                        workspace.updateBrowserPreferences({
+                                            ...workspace.browserPreferences,
+                                            actualSize: checked === true,
+                                        })
+                                    }>
+                                    {m.browser_actual_size()}
+                                </DropdownMenuCheckboxItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => void newTab()}>
+                                    <AddIcon aria-hidden="true" />
+                                    {m.browser_new_tab()}
+                                </DropdownMenuItem>
+                                {activeTab ? (
+                                    <DropdownMenuItem onClick={() => void closeTab(activeTab)}>
+                                        <CloseIcon aria-hidden="true" />
+                                        {m.browser_close_tab({
+                                            title: tabTitle(activeTab.url, activeTab.title),
+                                        })}
+                                    </DropdownMenuItem>
+                                ) : null}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </>
                 ) : (
-                    <h2 className="min-w-0 truncate px-1 text-sm font-medium">
-                        {m.assistant_browser_title()}
-                    </h2>
+                    <>
+                        <div
+                            role="group"
+                            aria-label={m.browser_tab_list_label()}
+                            className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto"
+                            onKeyDown={onTabListKey}>
+                            {tabsQuery.isSuccess && tabs.length === 0 ? (
+                                <div
+                                    role="none"
+                                    className="group flex h-8 shrink-0 items-center rounded-t-md bg-surface-raised text-sm font-medium text-foreground">
+                                    <button
+                                        type="button"
+                                        aria-current="true"
+                                        aria-label={m.browser_new_tab()}
+                                        className="flex h-full items-center gap-1.5 rounded-t-md pr-2 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        onClick={() => addressRef.current?.focus()}>
+                                        <GlobalIcon
+                                            aria-hidden="true"
+                                            className="size-3.5 shrink-0 text-muted-foreground"
+                                        />
+                                        <span>{m.browser_new_tab()}</span>
+                                    </button>
+                                </div>
+                            ) : null}
+                            {tabs.map((tab, index) => {
+                                const selected = tab.ordinal === activeOrdinal
+                                const title = tabTitle(
+                                    tab.ordinal === activeOrdinal && currentUrl
+                                        ? currentUrl
+                                        : tab.url,
+                                    tab.ordinal === activeOrdinal && streamState?.title
+                                        ? streamState.title
+                                        : tab.title
+                                )
+                                return (
+                                    <div
+                                        key={tab.ordinal}
+                                        role="none"
+                                        className={cn(
+                                            'group flex h-8 max-w-44 shrink-0 items-center rounded-t-md text-sm',
+                                            selected
+                                                ? 'bg-surface-raised font-medium text-foreground'
+                                                : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                                        )}>
+                                        <button
+                                            type="button"
+                                            aria-current={selected || undefined}
+                                            aria-label={title}
+                                            ref={element => {
+                                                tabButtonRefs.current[index] = element
+                                            }}
+                                            className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pr-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            onClick={() => void activateTab(tab)}>
+                                            <TabFavicon url={tab.url} />
+                                            <span className="min-w-0 flex-1 truncate text-left">
+                                                {title}
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={m.browser_close_tab({ title })}
+                                            className={cn(
+                                                'mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-surface-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+                                                selected
+                                                    ? 'opacity-70 hover:opacity-100'
+                                                    : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                                            )}
+                                            onClick={() => void closeTab(tab)}>
+                                            <CloseIcon aria-hidden="true" className="size-3.5" />
+                                        </button>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        <IconButton
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            label={m.browser_new_tab()}
+                            className="size-7 shrink-0"
+                            onClick={() => void newTab()}>
+                            <AddIcon aria-hidden="true" className="size-4" />
+                        </IconButton>
+                    </>
                 )}
                 {isTabletAssistant && panelForConversation ? (
                     <div
                         role="group"
                         aria-label={m.browser_tabs_label()}
-                        className="mx-auto flex rounded-lg bg-surface-inset p-0.5">
+                        className="ml-1 flex shrink-0 rounded-lg bg-surface-raised/70 p-0.5">
                         <Button
                             type="button"
                             size="sm"
@@ -1438,131 +1667,6 @@ export function BrowserPanel({
                 </div>
             </div>
 
-            {isPhone ? (
-                <div className="shrink-0 px-2 pb-1">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="w-full justify-start gap-2"
-                                    aria-label={m.browser_tab_list_label()}></Button>
-                            }>
-                            {activeTab ? (
-                                <TabFavicon url={activeTab.url} />
-                            ) : (
-                                <GlobalIcon aria-hidden="true" className="size-4 shrink-0" />
-                            )}
-                            <span className="min-w-0 flex-1 truncate text-left">
-                                {activeTab
-                                    ? tabTitle(activeTab.url, activeTab.title)
-                                    : m.browser_new_tab()}
-                            </span>
-                            <AltArrowDownIcon aria-hidden="true" className="size-4 shrink-0" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="min-w-56">
-                            {tabs.map(tab => (
-                                <DropdownMenuItem
-                                    key={tab.ordinal}
-                                    aria-current={tab.ordinal === activeOrdinal || undefined}
-                                    onClick={() => void activateTab(tab)}>
-                                    <TabFavicon url={tab.url} />
-                                    <span className="min-w-0 flex-1 truncate">
-                                        {tabTitle(tab.url, tab.title)}
-                                    </span>
-                                    {tab.ordinal === activeOrdinal ? (
-                                        <span
-                                            aria-hidden="true"
-                                            className="size-1.5 rounded-full bg-primary"
-                                        />
-                                    ) : null}
-                                </DropdownMenuItem>
-                            ))}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => void newTab()}>
-                                <AddIcon aria-hidden="true" />
-                                {m.browser_new_tab()}
-                            </DropdownMenuItem>
-                            {activeTab ? (
-                                <DropdownMenuItem onClick={() => void closeTab(activeTab)}>
-                                    <CloseIcon aria-hidden="true" />
-                                    {m.browser_close_tab({
-                                        title: tabTitle(activeTab.url, activeTab.title),
-                                    })}
-                                </DropdownMenuItem>
-                            ) : null}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            ) : (
-                <div className="flex shrink-0 items-stretch gap-0.5 overflow-x-auto bg-surface-inset px-2 pt-1.5">
-                    <div
-                        role="group"
-                        aria-label={m.browser_tab_list_label()}
-                        className="flex min-w-0 items-stretch gap-0.5"
-                        onKeyDown={onTabListKey}>
-                        {tabs.map((tab, index) => {
-                            const selected = tab.ordinal === activeOrdinal
-                            const title = tabTitle(
-                                tab.ordinal === activeOrdinal && currentUrl ? currentUrl : tab.url,
-                                tab.ordinal === activeOrdinal && streamState?.title
-                                    ? streamState.title
-                                    : tab.title
-                            )
-                            return (
-                                <div
-                                    key={tab.ordinal}
-                                    role="none"
-                                    className={cn(
-                                        'group flex h-8 max-w-44 shrink-0 items-center rounded-t-md text-sm',
-                                        selected
-                                            ? 'bg-surface-raised font-medium text-foreground'
-                                            : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
-                                    )}>
-                                    <button
-                                        type="button"
-                                        aria-current={selected || undefined}
-                                        aria-label={title}
-                                        ref={element => {
-                                            tabButtonRefs.current[index] = element
-                                        }}
-                                        className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-t-md pr-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        onClick={() => void activateTab(tab)}>
-                                        <TabFavicon url={tab.url} />
-                                        <span className="min-w-0 flex-1 truncate text-left">
-                                            {title}
-                                        </span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label={m.browser_close_tab({ title })}
-                                        className={cn(
-                                            'mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-surface-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
-                                            selected
-                                                ? 'opacity-70 hover:opacity-100'
-                                                : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
-                                        )}
-                                        onClick={() => void closeTab(tab)}>
-                                        <CloseIcon aria-hidden="true" className="size-3.5" />
-                                    </button>
-                                </div>
-                            )
-                        })}
-                    </div>
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        label={m.browser_new_tab()}
-                        className="mb-0.5 size-7 shrink-0 self-end"
-                        onClick={() => void newTab()}>
-                        <AddIcon aria-hidden="true" className="size-4" />
-                    </IconButton>
-                </div>
-            )}
-
             <form
                 className="flex shrink-0 items-center gap-0.5 px-2 py-1.5"
                 onSubmit={event => {
@@ -1592,6 +1696,7 @@ export function BrowserPanel({
                     variant="ghost"
                     size="icon-sm"
                     label={loading ? m.browser_stop() : m.browser_reload()}
+                    disabled={!loading && (!currentUrl || currentUrl === 'about:blank')}
                     onClick={() => void reloadOrStop()}>
                     {loading ? (
                         <CloseCircleIcon aria-hidden="true" className="size-4" />
@@ -1613,6 +1718,7 @@ export function BrowserPanel({
                         autoCorrect="off"
                         spellCheck={false}
                         aria-label={m.browser_address()}
+                        placeholder={m.browser_address_placeholder()}
                         className="h-8 pl-8 text-sm"
                         value={addressDraft}
                         disabled={phase === 'access-lost' || phase === 'labs-off'}
@@ -1643,27 +1749,15 @@ export function BrowserPanel({
                 ) : null}
                 {showEmpty ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-                        <GlobalIcon aria-hidden="true" className="size-8 text-muted-foreground" />
                         <p className="text-sm text-foreground">{m.browser_empty_host_line()}</p>
                         <p className="text-sm text-muted-foreground">
                             {m.browser_empty_signed_in({ project: projectName })}
                         </p>
-                        <Button
-                            type="button"
-                            size="sm"
-                            className="mt-2"
-                            onClick={() => {
-                                addressRef.current?.focus()
-                                addressRef.current?.select()
-                            }}>
-                            {m.browser_empty_open()}
-                        </Button>
-                        <p className="mt-4 text-sm text-muted-foreground">
-                            {m.browser_empty_assistant_line()}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                            {m.browser_empty_takeover_line()}
-                        </p>
+                        {workspace.mobile ? (
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                {m.browser_empty_actual_hint()}
+                            </p>
+                        ) : null}
                     </div>
                 ) : phase === 'access-lost' || phase === 'labs-off' || phase === 'signed-out' ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
@@ -1685,7 +1779,7 @@ export function BrowserPanel({
                         <div
                             ref={pageWrapRef}
                             data-browser-page="true"
-                            tabIndex={owned ? 0 : -1}
+                            tabIndex={0}
                             role="group"
                             aria-label={m.assistant_browser_page()}
                             aria-describedby={`${panelId}-hint`}
@@ -1695,18 +1789,24 @@ export function BrowserPanel({
                                 height: displaySize.height || undefined,
                             }}
                             onPointerDown={event => {
-                                if (!owned) return
-                                pageWrapRef.current?.focus({ preventScroll: true })
-                                draggingRef.current = true
-                                sendPointer('mousePressed', event.clientX, event.clientY, {
-                                    button:
-                                        event.button === 2
-                                            ? 'right'
-                                            : event.button === 1
-                                              ? 'middle'
-                                              : 'left',
-                                    clickCount: event.detail || 1,
-                                })
+                                const press = () => {
+                                    pageWrapRef.current?.focus({ preventScroll: true })
+                                    draggingRef.current = true
+                                    sendPointer('mousePressed', event.clientX, event.clientY, {
+                                        button:
+                                            event.button === 2
+                                                ? 'right'
+                                                : event.button === 1
+                                                  ? 'middle'
+                                                  : 'left',
+                                        clickCount: event.detail || 1,
+                                    })
+                                }
+                                if (!owned) {
+                                    void takeImplicitly(press)
+                                    return
+                                }
+                                press()
                             }}
                             onPointerMove={event => {
                                 if (!owned || event.pointerType === 'touch') return
@@ -1739,17 +1839,23 @@ export function BrowserPanel({
                             onKeyDown={onPageKeyDown}
                             onKeyUp={onPageKeyUp}
                             onPaste={event => {
-                                if (!owned) return
                                 event.preventDefault()
                                 const text = event.clipboardData.getData('text')
                                 if (!text) return
-                                if (stillFrames) {
-                                    void inputQueueRef.current
-                                        ?.enqueue({ action: 'type', input: { text } })
-                                        .catch(() => {})
-                                } else {
-                                    sendWs({ type: 'insert-text', text })
+                                const insert = () => {
+                                    if (stillFrames) {
+                                        void inputQueueRef.current
+                                            ?.enqueue({ action: 'type', input: { text } })
+                                            .catch(() => {})
+                                    } else {
+                                        sendWs({ type: 'insert-text', text })
+                                    }
                                 }
+                                if (!owned) {
+                                    void takeImplicitly(insert)
+                                    return
+                                }
+                                insert()
                             }}
                             onCompositionStart={() => {
                                 composingRef.current = true
@@ -1778,7 +1884,7 @@ export function BrowserPanel({
                                 <div
                                     key={rectOverlay.key}
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute rounded-[4px] border-2 border-primary"
+                                    className="pointer-events-none absolute rounded-[4px] border border-neutral-500/50 bg-neutral-500/10 dark:border-neutral-300/50 dark:bg-neutral-300/10"
                                     style={{
                                         left: `calc(${rectOverlay.x * 100}% - 6px)`,
                                         top: `calc(${rectOverlay.y * 100}% - 6px)`,
@@ -1807,8 +1913,18 @@ export function BrowserPanel({
                                                 ? `left ${pointer.transitionMs}ms ease-out, top ${pointer.transitionMs}ms ease-out`
                                                 : 'none',
                                     }}>
-                                    <span className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-background/20 shadow-[0_1px_4px_rgba(0,0,0,0.35)]" />
-                                    <span className="absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground" />
+                                    <span className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-neutral-700/70 dark:border-neutral-200/70" />
+                                    <svg
+                                        aria-hidden="true"
+                                        viewBox="0 0 12 20"
+                                        className="absolute top-0 left-0 size-5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
+                                        <path
+                                            d="M1 1 L1 15.5 L4.6 12.3 L7 18.6 L9.2 17.6 L6.8 11.4 L10.8 11.4 Z"
+                                            className="fill-neutral-900 stroke-white dark:fill-neutral-100 dark:stroke-neutral-900"
+                                            strokeWidth="1.4"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
                                     {pointer.pulse && !reducedMotion ? (
                                         <span
                                             ref={element => {
@@ -1886,10 +2002,14 @@ export function BrowserPanel({
                     <span className="text-muted-foreground">{phaseIcon}</span>
                     <p className="shrink-0 text-sm font-medium">{phaseText[phase]}</p>
                     {caption ? (
-                        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                            {caption.text}
-                        </p>
-                    ) : timeoutHint ? (
+                        isPhone ? (
+                            <span className="sr-only">{caption.text}</span>
+                        ) : (
+                            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                                {caption.text}
+                            </p>
+                        )
+                    ) : timeoutHint && !isPhone ? (
                         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                             {timeoutHint}
                         </p>
@@ -1996,7 +2116,7 @@ export function BrowserPanel({
                             onClick={() => setInlineError(m.browser_still_frames())}>
                             {m.browser_details()}
                         </Button>
-                    ) : (
+                    ) : phase === 'live-agent' && !agentActing ? null : (
                         <Button
                             ref={primaryButtonRef}
                             type="button"

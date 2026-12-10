@@ -42,8 +42,6 @@ function BrowserRoutePage() {
             <p className="text-sm text-muted-foreground">
                 {m.browser_empty_signed_in({ project: project?.name ?? '' })}
             </p>
-            <p className="mt-4 text-sm text-muted-foreground">{m.browser_empty_assistant_line()}</p>
-            <p className="text-sm text-muted-foreground">{m.browser_empty_takeover_line()}</p>
         </section>
     )
 }

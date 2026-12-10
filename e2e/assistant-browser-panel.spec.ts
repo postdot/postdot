@@ -327,12 +327,22 @@ test('person opens the browser alone, navigates from the address bar, and drives
             )
             .toEqual(['a', 'b'])
 
-        // Escape hands control back and focus returns to the primary control.
+        // Escape hands control back and focus returns to the page frame.
         await page.keyboard.press('Escape')
-        await expect(
-            panel(page).getByRole('button', { name: en.assistant_browser_take })
-        ).toBeFocused()
+        await expect(viewport).toBeFocused()
         await expect(panel(page).getByText(en.browser_state_ready)).toBeVisible()
+
+        // Typing in the frame takes control implicitly while idle.
+        await page.keyboard.press('z')
+        await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
+        await expect
+            .poll(() =>
+                fake.received
+                    .filter(m => m.type === 'key' && m.phase === 'down')
+                    .map(m => m.key)
+                    .at(-1)
+            )
+            .toBe('z')
 
         const axe = await new AxeBuilder({ page }).include('[data-browser-panel="true"]').analyze()
         expect(axe.violations).toEqual([])
