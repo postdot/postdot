@@ -16,7 +16,7 @@ function challengeFor(value: string): string {
 }
 
 /** Registers a client and starts an authorization request, returning the consent URL path. */
-async function startConsent(page: Page): Promise<string> {
+async function startConsent(page: Page, scope?: string): Promise<string> {
     const registered = await page.request.post('/oauth/register', {
         data: {
             client_name: clientName,
@@ -35,7 +35,7 @@ async function startConsent(page: Page): Promise<string> {
         state: 'e2e-state',
         code_challenge: challengeFor(verifier),
         code_challenge_method: 'S256',
-        scope: 'project:read publication:manage offline_access',
+        scope: scope ?? 'project:read publication:manage offline_access',
     })
     const authorize = await page.request.get(`/oauth/authorize?${query}`, { maxRedirects: 0 })
     expect(authorize.status()).toBe(302)
@@ -72,6 +72,28 @@ test('approves a consent request and returns a code to the client', async ({ pag
     expect(page.url()).toContain('localhost:9999/callback')
     expect(page.url()).toContain('code=')
     expect(page.url()).toContain('state=e2e-state')
+})
+
+test('publishing starts off even when the client requests it, and the redirect host is shown', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await createAuthenticatedProject(page, {
+        freshAccount: true,
+        name: `E2E oauth publish default ${randomUUID().slice(0, 8)}`,
+    })
+
+    await page.goto(
+        await startConsent(
+            page,
+            'project:read publication:manage publication:dispatch offline_access'
+        )
+    )
+    await expect(page.getByRole('heading', { name: new RegExp(clientName) })).toBeVisible()
+    await expect(page.getByText('Unverified client')).toBeVisible()
+    await expect(page.getByText(/localhost:9999/)).toBeVisible()
+    const publishSwitch = page.getByRole('switch', { name: /publish/iu })
+    await expect(publishSwitch).toHaveAttribute('aria-checked', 'false')
 })
 
 test('approves a device code on the device page', async ({ page }) => {

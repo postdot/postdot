@@ -37,6 +37,7 @@ function OAuthConsentPage() {
     return (
         <OAuthPageShell>
             <OAuthConsentPanel
+                kind="authorize"
                 loadDetail={async () => {
                     if (requestId === undefined) throw new Error('Missing request_id')
                     return api.getOAuthConsentRequest(requestId)

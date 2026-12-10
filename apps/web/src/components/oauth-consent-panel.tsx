@@ -20,6 +20,7 @@ export interface OAuthConsentDecision {
 }
 
 interface OAuthConsentPanelProps {
+    readonly kind: 'authorize' | 'device'
     readonly loadDetail: () => Promise<ConsentDetail>
     readonly onApprove: (
         decision: OAuthConsentDecision
@@ -77,6 +78,7 @@ export function useOAuthSession() {
 }
 
 export function OAuthConsentPanel({
+    kind,
     loadDetail,
     onApprove,
     onDeny,
@@ -102,9 +104,6 @@ export function OAuthConsentPanel({
                 if (cancelled) return
                 setDetail(loadedDetail)
                 setProjects(projectResponse.projects)
-                setAllowPublishing(
-                    loadedDetail.defaultCapabilities.includes('publication:dispatch')
-                )
                 setState('ready')
             } catch (caughtError) {
                 if (cancelled) return
@@ -208,12 +207,16 @@ export function OAuthConsentPanel({
                     <div className="min-w-0">
                         <h1 className="text-lg font-semibold">
                             {state === 'done'
-                                ? m.oauth_device_done_title()
+                                ? kind === 'device'
+                                    ? m.oauth_device_done_title()
+                                    : m.oauth_consent_done_title()
                                 : m.oauth_consent_denied_title()}
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
                             {state === 'done'
-                                ? m.oauth_device_done_description()
+                                ? kind === 'device'
+                                    ? m.oauth_device_done_description()
+                                    : m.oauth_consent_done_description()
                                 : m.oauth_consent_denied_description()}
                         </p>
                     </div>
@@ -234,6 +237,19 @@ export function OAuthConsentPanel({
             <p className="mt-2 text-sm text-muted-foreground">
                 {m.oauth_consent_description({ client: detail.clientName })}
             </p>
+            <div className="mt-3 grid gap-1.5 text-sm text-muted-foreground">
+                {detail.unverified ? (
+                    <p>
+                        <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium">
+                            {m.oauth_consent_unverified()}
+                        </span>
+                    </p>
+                ) : null}
+                {detail.redirectUriHost !== null ? (
+                    <p>{m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}</p>
+                ) : null}
+                {!detail.resource.endsWith('/mcp') ? <p>{m.oauth_consent_resource_api()}</p> : null}
+            </div>
 
             <div className="mt-6">
                 <h2 className="text-sm font-medium">{m.oauth_consent_projects()}</h2>
@@ -245,7 +261,7 @@ export function OAuthConsentPanel({
                         {m.oauth_consent_unavailable_description()}
                     </p>
                 ) : (
-                    <ul className="mt-3 divide-y divide-border rounded-md border">
+                    <ul className="mt-3 divide-y divide-border rounded-md bg-surface-inset">
                         {projects.map(project => (
                             <li key={project.id}>
                                 <label

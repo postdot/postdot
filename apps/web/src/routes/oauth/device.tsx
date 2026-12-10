@@ -79,6 +79,7 @@ function OAuthDevicePage() {
     return (
         <OAuthPageShell>
             <OAuthConsentPanel
+                kind="device"
                 loadDetail={() => api.getOAuthDeviceRequest(submittedCode)}
                 onApprove={async decision => {
                     await api.approveOAuthDevice(submittedCode, decision)
