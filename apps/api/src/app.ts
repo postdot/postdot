@@ -1201,7 +1201,6 @@ export function createApp({
                 runtime: () => leadership?.current() ?? localAssistant,
                 configured,
                 browserEnabled: async () =>
-                    configured() &&
                     assistant?.browser !== undefined &&
                     (await browserLabsEnabled()) &&
                     (await browserReadiness()).state === 'connected',
@@ -1213,7 +1212,10 @@ export function createApp({
         .use(
             createAssistantBrowserRoutes({
                 auth,
-                enabled: configured,
+                // A person opening the browser themselves needs no model
+                // configured (SPEC-022): the configured browser service
+                // decides, and the Labs check above gates visibility.
+                enabled: () => assistant?.browser !== undefined,
                 labsSettings: resolvedLabsSettings,
                 access: assistantAccess,
                 origins: accountOrigins ?? [],
