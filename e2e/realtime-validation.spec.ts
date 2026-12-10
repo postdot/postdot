@@ -870,8 +870,8 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                 .locator('[data-notification-row]')
                 .filter({ has: page.getByText(title, { exact: true }) })
             await expect(group).toHaveCount(1)
-            await expect(group.locator('[data-channel-avatar]')).toHaveCount(3)
-            await expect(group.getByText('+1', { exact: true })).toBeVisible()
+            await expect(group.locator('[data-channel-avatar]')).toHaveCount(1)
+            await expect(group.getByText('+1', { exact: true })).toHaveCount(0)
             const channels = new Intl.ListFormat(locale, {
                 style: 'long',
                 type: 'conjunction',
