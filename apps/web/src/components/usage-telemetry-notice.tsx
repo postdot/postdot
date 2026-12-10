@@ -87,8 +87,11 @@ export function UsageTelemetryNotice({ isInstanceAdmin }: { readonly isInstanceA
 
     return (
         <>
-            {/* A narrow header has no width to spare, so the notice is an icon
-                there; the same popover opens from either trigger. */}
+            {/* The header already carries the update notice, so this second
+                notice joins it only where width allows: an icon on narrow
+                windows, the pill on wide ones, and nothing on phones, where
+                the settings panel itself carries the disclosure. The same
+                popover opens from either trigger. */}
             <Popover open={iconOpen} onOpenChange={setIconOpen}>
                 <PopoverTrigger
                     render={
@@ -96,7 +99,7 @@ export function UsageTelemetryNotice({ isInstanceAdmin }: { readonly isInstanceA
                             label={m.usage_telemetry_notice_title()}
                             size="icon"
                             variant="ghost"
-                            className="rounded-full bg-surface-raised text-foreground/75 hover:bg-surface-hover hover:text-foreground sm:hidden"
+                            className="rounded-full bg-surface-raised text-foreground/75 hover:bg-surface-hover hover:text-foreground max-sm:hidden lg:hidden"
                         />
                     }>
                     <ChartSquareIcon className="size-4" />
@@ -113,7 +116,7 @@ export function UsageTelemetryNotice({ isInstanceAdmin }: { readonly isInstanceA
                         <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 rounded-full bg-surface-raised px-3 text-xs font-medium text-foreground/75 hover:bg-surface-hover hover:text-foreground max-sm:hidden"
+                            className="h-8 rounded-full bg-surface-raised px-3 text-xs font-medium text-foreground/75 hover:bg-surface-hover hover:text-foreground max-lg:hidden"
                         />
                     }>
                     {m.usage_telemetry_title()}
