@@ -1,0 +1,681 @@
+import {
+    createPostdotClient,
+    type Channel,
+    type PostdotClient,
+    type Project,
+    type PublicationApprovalRequest,
+    type PublicationSummary,
+} from '@postdot/client'
+
+export type MobileCredentials =
+    | { readonly kind: 'cookie'; readonly cookie: string }
+    | { readonly kind: 'apiKey'; readonly token: string }
+
+export class MobileApiError extends Error {
+    readonly status: number
+    readonly code: string
+
+    constructor(status: number, code: string, message: string) {
+        super(message)
+        this.name = 'MobileApiError'
+        this.status = status
+        this.code = code
+    }
+}
+
+export interface CadenceWarning {
+    readonly channelId: string
+    readonly rule: 'daily_max' | 'weekly_max'
+    readonly period: string
+    readonly maximum: number
+    readonly count: number
+}
+
+/**
+ * A cadence conflict (409 `cadence_conflict`). Like the web
+ * `withCadenceConfirmation` flow, the caller shows the warnings, asks the
+ * person to confirm, then retries the same write with `confirmation`.
+ */
+export class CadenceConflictError extends MobileApiError {
+    readonly confirmation: string
+    readonly warnings: readonly CadenceWarning[]
+
+    constructor(
+        status: number,
+        message: string,
+        confirmation: string,
+        warnings: readonly CadenceWarning[]
+    ) {
+        super(status, 'cadence_conflict', message)
+        this.name = 'CadenceConflictError'
+        this.confirmation = confirmation
+        this.warnings = warnings
+    }
+}
+
+export function isCadenceConflict(error: unknown): error is CadenceConflictError {
+    return error instanceof CadenceConflictError
+}
+
+/** TLS failures get their own message so the person checks the trust step, not the network. */
+export type ConnectionErrorKind = 'tls' | 'network'
+
+export function classifyConnectionError(error: unknown): ConnectionErrorKind {
+    const message = error instanceof Error ? error.message : String(error)
+    return /ssl|tls|certificate|cert\b|handshake|trust/i.test(message) ? 'tls' : 'network'
+}
+
+type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+
+interface TreatyLikeResult<T> {
+    readonly data: T | null
+    readonly error: unknown
+    readonly status: number
+}
+
+export function unwrap<T>(result: TreatyLikeResult<T>): T {
+    if (result.error !== null) throw parseApiError(result.status, result.error)
+    if (result.data === null) throw new MobileApiError(result.status, 'empty_response', '')
+    return result.data
+}
+
+export function parseApiError(status: number, value: unknown): MobileApiError {
+    const envelope =
+        typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
+    const payload =
+        envelope?.value !== null && typeof envelope?.value === 'object'
+            ? (envelope.value as Record<string, unknown>)
+            : envelope
+    const details =
+        payload?.error !== null && typeof payload?.error === 'object'
+            ? (payload.error as Record<string, unknown>)
+            : payload
+    const code = typeof details?.code === 'string' ? details.code : 'request_failed'
+    const message = typeof details?.message === 'string' ? details.message : ''
+    if (code === 'cadence_conflict' && typeof details?.confirmation === 'string') {
+        return new CadenceConflictError(
+            status,
+            message,
+            details.confirmation,
+            parseCadenceWarnings(details.warnings)
+        )
+    }
+    return new MobileApiError(status, code, message)
+}
+
+function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
+    if (!Array.isArray(value)) return []
+    const warnings: CadenceWarning[] = []
+    for (const entry of value) {
+        if (typeof entry !== 'object' || entry === null) continue
+        const record = entry as Record<string, unknown>
+        if (
+            typeof record.channelId === 'string' &&
+            (record.rule === 'daily_max' || record.rule === 'weekly_max') &&
+            typeof record.period === 'string' &&
+            typeof record.maximum === 'number' &&
+            typeof record.count === 'number'
+        ) {
+            warnings.push({
+                channelId: record.channelId,
+                rule: record.rule,
+                period: record.period,
+                maximum: record.maximum,
+                count: record.count,
+            })
+        }
+    }
+    return warnings
+}
+
+function authHeaders(credentials: MobileCredentials): Record<string, string> {
+    return credentials.kind === 'cookie'
+        ? { cookie: credentials.cookie }
+        : { authorization: `Bearer ${credentials.token}` }
+}
+
+/**
+ * The shared typed client with explicit native transports: no ambient cookie
+ * jar, redirects are errors, and the session cookie or API key travels in a
+ * header. This is the same pattern packages/client proves in its native
+ * session tests.
+ */
+export function createMobileClient(
+    serverUrl: string,
+    credentials: MobileCredentials
+): PostdotClient {
+    return createPostdotClient(serverUrl, {
+        credentials: 'omit',
+        redirect: 'error',
+        cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
+        token: credentials.kind === 'apiKey' ? credentials.token : undefined,
+    })
+}
+
+export interface ServerCheckOk {
+    readonly ok: true
+    readonly version: string | null
+    readonly revision: string | null
+}
+
+export interface ServerCheckFailed {
+    readonly ok: false
+    readonly reason: 'unreachable' | 'not_postdot' | 'tls'
+}
+
+export async function checkServer(
+    serverUrl: string,
+    fetcher: Fetcher = fetch
+): Promise<ServerCheckOk | ServerCheckFailed> {
+    let response: Response
+    try {
+        response = await fetcher(`${serverUrl}/api/version`, {
+            method: 'GET',
+            credentials: 'omit',
+            redirect: 'error',
+        })
+    } catch (caught) {
+        return {
+            ok: false,
+            reason: classifyConnectionError(caught) === 'tls' ? 'tls' : 'unreachable',
+        }
+    }
+    if (!response.ok) return { ok: false, reason: 'not_postdot' }
+    try {
+        const body = (await response.json()) as { version?: unknown; revision?: unknown }
+        if (typeof body.version !== 'string' && body.version !== null) {
+            return { ok: false, reason: 'not_postdot' }
+        }
+        return {
+            ok: true,
+            version: typeof body.version === 'string' ? body.version : null,
+            revision: typeof body.revision === 'string' ? body.revision : null,
+        }
+    } catch {
+        return { ok: false, reason: 'not_postdot' }
+    }
+}
+
+interface HeaderLike {
+    get(name: string): string | null
+    getSetCookie?: () => string[]
+}
+
+/** Read the Better Auth session cookie pair from a sign-in response, when exposed. */
+export function extractSessionCookie(headers: HeaderLike): string | null {
+    const candidates: string[] = []
+    if (typeof headers.getSetCookie === 'function') candidates.push(...headers.getSetCookie())
+    const combined = headers.get('set-cookie')
+    if (combined !== null) candidates.push(combined)
+    for (const candidate of candidates) {
+        for (const part of candidate.split(/,(?=\s*[^;,=]+=)/)) {
+            const pair = part.split(';', 1)[0]?.trim() ?? ''
+            const name = pair.split('=', 1)[0] ?? ''
+            if (name.endsWith('.session_token') && pair.length > name.length + 1) return pair
+        }
+    }
+    return null
+}
+
+export interface EmailSignInResult {
+    readonly cookie: string
+    readonly email: string
+}
+
+export async function signInWithEmail(
+    serverUrl: string,
+    email: string,
+    password: string,
+    fetcher: Fetcher = fetch
+): Promise<EmailSignInResult> {
+    let response: Response
+    try {
+        response = await fetcher(`${serverUrl}/api/auth/sign-in/email`, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'error',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ email: email.trim(), password }),
+        })
+    } catch (caught) {
+        throw new MobileApiError(
+            0,
+            classifyConnectionError(caught) === 'tls' ? 'tls_error' : 'network_error',
+            ''
+        )
+    }
+    if (!response.ok) {
+        throw parseApiError(response.status, await response.json().catch(() => null))
+    }
+    const body = (await response.json().catch(() => null)) as {
+        user?: { email?: unknown }
+    } | null
+    const cookie = extractSessionCookie(response.headers)
+    if (cookie === null) throw new MobileApiError(200, 'cookie_unavailable', '')
+    return {
+        cookie,
+        email: typeof body?.user?.email === 'string' ? body.user.email : email.trim(),
+    }
+}
+
+export async function fetchSessionUser(
+    serverUrl: string,
+    cookie: string,
+    fetcher: Fetcher = fetch
+): Promise<{ readonly email: string } | null> {
+    try {
+        const response = await fetcher(`${serverUrl}/api/auth/get-session`, {
+            method: 'GET',
+            credentials: 'omit',
+            redirect: 'error',
+            headers: { cookie },
+        })
+        if (!response.ok) return null
+        const body = (await response.json().catch(() => null)) as {
+            user?: { email?: unknown }
+        } | null
+        return typeof body?.user?.email === 'string' ? { email: body.user.email } : null
+    } catch {
+        return null
+    }
+}
+
+export type ApiKeyValidation = 'ok' | 'rejected' | 'unreachable'
+
+/**
+ * Validate a stored personal API key at startup with one projects read.
+ * `rejected` (401/403) means the stored secret is stale and must be cleared;
+ * `unreachable` keeps the connection so an offline start does not sign the
+ * person out.
+ */
+export async function validateApiKey(
+    serverUrl: string,
+    token: string,
+    fetcher: Fetcher = fetch
+): Promise<ApiKeyValidation> {
+    try {
+        const response = await fetcher(`${serverUrl}/api/projects`, {
+            method: 'GET',
+            credentials: 'omit',
+            redirect: 'error',
+            headers: { authorization: `Bearer ${token}` },
+        })
+        if (response.ok) return 'ok'
+        return response.status === 401 || response.status === 403 ? 'rejected' : 'unreachable'
+    } catch {
+        return 'unreachable'
+    }
+}
+
+export async function signOut(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    fetcher: Fetcher = fetch
+): Promise<void> {
+    try {
+        await fetcher(`${serverUrl}/api/auth/sign-out`, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'error',
+            headers: { ...authHeaders(credentials), 'content-type': 'application/json' },
+            body: JSON.stringify({}),
+        })
+    } catch {
+        // The local credential is dropped either way by the caller.
+    }
+}
+
+export async function listProjects(client: PostdotClient): Promise<readonly Project[]> {
+    return unwrap(await client.api.projects.get()).projects
+}
+
+export async function listChannels(
+    client: PostdotClient,
+    projectId: string
+): Promise<readonly Channel[]> {
+    return unwrap(await client.api.projects({ projectId }).channels.get()).channels
+}
+
+export interface PublicationsPage {
+    readonly publications: readonly PublicationSummary[]
+    readonly nextCursor: string | null
+}
+
+export interface ListPublicationsOptions {
+    readonly limit?: number
+    readonly sort?: PublicationSortValue
+    readonly from?: number
+    readonly to?: number
+}
+
+export type PublicationSortValue =
+    | 'queue'
+    | 'updated_desc'
+    | 'updated_asc'
+    | 'created_desc'
+    | 'created_asc'
+    | 'scheduled_desc'
+    | 'scheduled_asc'
+
+export interface ListPublicationsPageOptions extends ListPublicationsOptions {
+    readonly cursor?: string
+}
+
+/** Fetch one cursor page. The queue drives its Load more step from `nextCursor`. */
+export async function listPublicationsPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListPublicationsPageOptions = {}
+): Promise<PublicationsPage> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.get({
+            query: {
+                limit: options.limit ?? 100,
+                sort: options.sort ?? 'queue',
+                ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                ...(options.from === undefined ? {} : { from: options.from }),
+                ...(options.to === undefined ? {} : { to: options.to }),
+            },
+        })
+    )
+}
+
+/**
+ * Load every page for a query by following `nextCursor`. The calendar passes
+ * a `from`/`to` range for the visible month instead of loading the project.
+ */
+export async function listAllPublications(
+    client: PostdotClient,
+    projectId: string,
+    options: ListPublicationsOptions = {}
+): Promise<readonly PublicationSummary[]> {
+    const publications: PublicationSummary[] = []
+    let cursor: string | undefined
+    for (;;) {
+        const page = await listPublicationsPage(client, projectId, {
+            ...options,
+            ...(cursor === undefined ? {} : { cursor }),
+        })
+        publications.push(...page.publications)
+        if (page.nextCursor === null) return publications
+        cursor = page.nextCursor
+    }
+}
+
+export async function listPublications(
+    client: PostdotClient,
+    projectId: string,
+    limit = 100
+): Promise<readonly PublicationSummary[]> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications.get({ query: { limit, sort: 'queue' } })
+    ).publications
+}
+
+export async function getChannelProfile(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string
+): Promise<unknown> {
+    return unwrap(await client.api.projects({ projectId }).channels({ channelId }).profile.get())
+        .active.profile
+}
+
+export async function listApprovalRequests(
+    client: PostdotClient,
+    projectId: string
+): Promise<readonly PublicationApprovalRequest[]> {
+    return unwrap(await client.api.projects({ projectId }).publications['approval-requests'].get())
+        .requests
+}
+
+export async function approveRequest(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    input: {
+        readonly scheduledAt?: number
+        readonly publishNow?: boolean
+        readonly cadenceConfirmation?: string
+    }
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            ['approval-request'].approve.post(input)
+    )
+}
+
+export async function rejectRequest(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    rejectionReason?: string
+): Promise<unknown> {
+    const note = rejectionReason?.trim()
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            ['approval-request'].reject.post(
+                note !== undefined && note.length > 0 ? { rejectionReason: note } : {}
+            )
+    )
+}
+
+/**
+ * Compose intent, mapped to the write the label promises: `now` is a true
+ * immediate publish (automatic delivery at once), `later` is a manual
+ * scheduled publication, and `draft` carries no schedule.
+ */
+export type CreateIntent =
+    | { readonly kind: 'now' }
+    | { readonly kind: 'later'; readonly scheduledAt: number }
+    | { readonly kind: 'draft' }
+
+export function publicationForIntent(
+    intent: CreateIntent,
+    now: number = Date.now()
+): { readonly deliveryMode: 'manual' | 'automatic'; readonly scheduledAt: number | null } {
+    switch (intent.kind) {
+        case 'now':
+            return { deliveryMode: 'automatic', scheduledAt: now }
+        case 'later':
+            return { deliveryMode: 'manual', scheduledAt: intent.scheduledAt }
+        case 'draft':
+            return { deliveryMode: 'manual', scheduledAt: null }
+    }
+}
+
+export interface CreateMobilePostInput {
+    readonly title?: string
+    readonly text: string
+    readonly channelIds: readonly string[]
+    readonly intent: CreateIntent
+    readonly cadenceConfirmation?: string
+    readonly mediaAssetIds?: readonly string[]
+}
+
+export async function createPost(
+    client: PostdotClient,
+    projectId: string,
+    input: CreateMobilePostInput
+) {
+    const title = input.title?.trim()
+    const publication = publicationForIntent(input.intent)
+    return unwrap(
+        await client.api.projects({ projectId }).posts.post({
+            ...(input.cadenceConfirmation === undefined
+                ? {}
+                : { cadenceConfirmation: input.cadenceConfirmation }),
+            ...(title !== undefined && title.length > 0 ? { title } : {}),
+            sourceContent: {
+                body: { text: input.text, format: 'plain_text' as const },
+                media: (input.mediaAssetIds ?? []).map(assetId => ({ assetId })),
+            },
+            publications: input.channelIds.map(channelId => ({
+                channelId,
+                deliveryMode: publication.deliveryMode,
+                scheduledAt: publication.scheduledAt,
+            })),
+        })
+    )
+}
+
+export interface PickedMediaFile {
+    readonly uri: string
+    readonly fileName: string
+    readonly mimeType?: string | null
+    readonly size?: number
+}
+
+export interface UploadPolicy {
+    readonly allowedContentTypes: readonly string[]
+    readonly maxFileSize: number | null
+}
+
+export async function fetchUploadPolicy(
+    client: PostdotClient,
+    projectId: string
+): Promise<UploadPolicy> {
+    return unwrap(await client.api.projects({ projectId }).media['upload-policy'].get())
+}
+
+function contentTypeAllowed(
+    mimeType: string | null | undefined,
+    allowed: readonly string[]
+): boolean {
+    if (mimeType === null || mimeType === undefined || mimeType.length === 0) return false
+    const normalized = mimeType.toLowerCase()
+    return allowed.some(pattern => {
+        const entry = pattern.toLowerCase()
+        if (entry === normalized) return true
+        if (entry.endsWith('/*')) return normalized.startsWith(entry.slice(0, -1))
+        return false
+    })
+}
+
+/** Enforce the server upload policy before reserving or sending any bytes. */
+export function assertUploadAllowed(
+    file: {
+        readonly fileName?: string
+        readonly mimeType?: string | null
+        readonly size?: number
+    },
+    policy: UploadPolicy
+): void {
+    if (policy.maxFileSize !== null && file.size !== undefined && file.size > policy.maxFileSize) {
+        throw new MobileApiError(0, 'file_too_large', '')
+    }
+    if (!contentTypeAllowed(file.mimeType, policy.allowedContentTypes)) {
+        throw new MobileApiError(0, 'file_type_not_allowed', '')
+    }
+}
+
+interface NativeFileSystem {
+    getInfoAsync(fileUri: string): Promise<{ exists: boolean; size?: number }>
+    uploadAsync(
+        url: string,
+        fileUri: string,
+        options: {
+            httpHeaders?: Record<string, string>
+            uploadType?: number
+        }
+    ): Promise<{ status: number; body: string }>
+    FileSystemUploadType: { BINARY_CONTENT: number }
+}
+
+async function loadNativeFileSystem(): Promise<NativeFileSystem | null> {
+    try {
+        const loaded = (await import('expo-file-system')) as unknown as NativeFileSystem
+        return typeof loaded.uploadAsync === 'function' ? loaded : null
+    } catch {
+        return null
+    }
+}
+
+function isLocalFileUri(uri: string): boolean {
+    return uri.startsWith('file://') || uri.startsWith('content://')
+}
+
+/**
+ * Fetch the upload policy, enforce it, then reserve, upload and finalize one
+ * picked photo. Returns the stored asset id.
+ *
+ * The server PUT streams a raw body (`parse: 'none'`), so native uploads use
+ * `expo-file-system` binary upload and web uploads send the blob raw. A
+ * multipart FormData body would store the boundaries as part of the file.
+ */
+export async function uploadPickedMedia(
+    serverUrl: string,
+    client: PostdotClient,
+    credentials: MobileCredentials,
+    projectId: string,
+    file: PickedMediaFile,
+    fetcher: Fetcher = fetch
+): Promise<string> {
+    const policy = await fetchUploadPolicy(client, projectId)
+    const nativeFileSystem = isLocalFileUri(file.uri) ? await loadNativeFileSystem() : null
+
+    let size = file.size
+    if (size === undefined && nativeFileSystem !== null) {
+        const info = await nativeFileSystem.getInfoAsync(file.uri)
+        if (info.exists && typeof info.size === 'number') size = info.size
+    }
+    let blob: Blob | null = null
+    if (size === undefined && nativeFileSystem === null) {
+        blob = await (await fetcher(file.uri)).blob()
+        size = blob.size
+    }
+    assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
+
+    const reservation = unwrap(
+        await client.api.projects({ projectId }).media.uploads.post({
+            originalFilename: file.fileName,
+            ...(file.mimeType ? { contentType: file.mimeType } : {}),
+            ...(size === undefined ? {} : { expectedSize: size }),
+        })
+    )
+    const intentId = reservation.upload.intentId
+    const uploadUrl = `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/uploads/${encodeURIComponent(intentId)}`
+    const headers = {
+        ...authHeaders(credentials),
+        'content-type': file.mimeType ?? blob?.type ?? 'application/octet-stream',
+    }
+
+    if (nativeFileSystem !== null) {
+        const uploaded = await nativeFileSystem.uploadAsync(uploadUrl, file.uri, {
+            httpHeaders: headers,
+            uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
+        })
+        if (uploaded.status < 200 || uploaded.status >= 300) {
+            let details: unknown = null
+            try {
+                details = JSON.parse(uploaded.body) as unknown
+            } catch {
+                details = null
+            }
+            throw parseApiError(uploaded.status, details)
+        }
+    } else {
+        blob ??= await (await fetcher(file.uri)).blob()
+        const uploaded = await fetcher(uploadUrl, {
+            method: 'PUT',
+            credentials: 'omit',
+            redirect: 'error',
+            headers,
+            body: blob,
+        })
+        if (!uploaded.ok) {
+            throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
+        }
+    }
+
+    const finalized = unwrap(
+        await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post()
+    )
+    return finalized.media.asset.id
+}

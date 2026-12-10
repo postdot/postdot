@@ -17,6 +17,10 @@
       "path": "apps/web",
     },
     {
+      "name": "mobile",
+      "path": "apps/mobile",
+    },
+    {
       "name": "ui",
       "path": "packages/ui",
     },

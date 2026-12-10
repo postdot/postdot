@@ -51,6 +51,7 @@ Grainient
 greymalkin
 hardikpandya
 headlessly
+hextet
 highp
 hitboxes
 hostable
@@ -105,6 +106,7 @@ prerenderer
 prerenders
 presign
 presigning
+Pressable
 prevalidated
 previewable
 privkey

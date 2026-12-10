@@ -5,10 +5,14 @@
  *
  *   bun run notices            # rewrite the file
  *   bun run notices --check    # exit 1 when the file is out of date
+ *   bun run notices --mobile   # rewrite licenses/JavaScript-mobile-dependencies.LICENSE
  *
- * The closure starts at every workspace's `dependencies`, then walks installed
- * `dependencies` and `optionalDependencies` from the declaring package's real location.
- * Peer-only and development-only edges are excluded. Run it after `bun install`.
+ * The closure starts at the shipped server workspaces' `dependencies`, then walks
+ * installed `dependencies` and `optionalDependencies` from the declaring package's
+ * real location. Peer-only and development-only edges are excluded. The mobile app
+ * is never a server root: its notices are generated separately with `--mobile`, so
+ * Expo and React Native stay out of the server closure and the server image.
+ * Run it after `bun install`.
  */
 
 import { createHash } from 'node:crypto'
@@ -16,7 +20,14 @@ import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dir, '..')
-const OUTPUT = join(ROOT, 'licenses/JavaScript-dependencies.LICENSE')
+const mobileMode = process.argv.includes('--mobile')
+const MOBILE_ROOT = join(ROOT, 'apps/mobile')
+const OUTPUT = mobileMode
+    ? join(ROOT, 'licenses/JavaScript-mobile-dependencies.LICENSE')
+    : join(ROOT, 'licenses/JavaScript-dependencies.LICENSE')
+const outputLabel = mobileMode
+    ? 'licenses/JavaScript-mobile-dependencies.LICENSE'
+    : 'licenses/JavaScript-dependencies.LICENSE'
 // cspell:ignore licen
 const NOTICE = /^(licen[cs]e|copying)/i
 
@@ -43,13 +54,16 @@ function installed(name: string, from: string): string | undefined {
 }
 
 const workspaces = (readManifest(ROOT) as { workspaces?: string[] }).workspaces ?? []
-const roots = workspaces.flatMap(pattern => {
+const allRoots = workspaces.flatMap(pattern => {
     const base = join(ROOT, pattern.replace(/\/\*$/, ''))
     return readdirSync(base, { withFileTypes: true })
         .filter(entry => entry.isDirectory() && existsSync(join(base, entry.name, 'package.json')))
         .map(entry => join(base, entry.name))
 })
-const workspaceNames = new Set(roots.map(directory => readManifest(directory).name))
+const workspaceNames = new Set(allRoots.map(directory => readManifest(directory).name))
+const roots = mobileMode
+    ? allRoots.filter(directory => directory === MOBILE_ROOT)
+    : allRoots.filter(directory => directory !== MOBILE_ROOT)
 
 const packages = new Map<string, string>()
 const queue: { name: string; from: string; optional: boolean }[] = roots.flatMap(directory =>
@@ -110,7 +124,15 @@ for (const key of [...packages.keys()].sort()) {
     )
 }
 
-const header = `Installed production dependency notices, snapshot ${date}.
+const header = mobileMode
+    ? `Installed production dependency notices for the mobile app, snapshot ${date}.
+
+Separate from the server notices in licenses/JavaScript-dependencies.LICENSE.
+Conservative closure of the mobile workspace dependencies and installed optional dependencies.
+Individual texts apply only to their respective upstream material.
+
+`
+    : `Installed production dependency notices, snapshot ${date}.
 
 Conservative closure of workspace dependencies and installed optional dependencies.
 Individual texts apply only to their respective upstream material.
@@ -127,7 +149,7 @@ if (process.argv.includes('--check')) {
     const strip = (text: string) => text.replace(/snapshot \d{4}-\d{2}-\d{2}/, '')
     if (strip(current) !== strip(content)) {
         console.error(
-            'licenses/JavaScript-dependencies.LICENSE is out of date; run bun run notices'
+            `${outputLabel} is out of date; run bun run notices${mobileMode ? ' --mobile' : ''}`
         )
         process.exit(1)
     }
