@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto'
 
 import { ControlConflictError } from './control.mjs'
+import { logError, logInfo, sessionRef } from './log.mjs'
 
 export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
@@ -220,6 +221,23 @@ export function createStreamHub(options = {}) {
 
     const sessions = new Map()
     const socketSessions = new Map()
+
+    // Rejected stream messages can arrive in a flood; log the first, count
+    // the rest, and report the count with the next line after the window.
+    let lastStreamErrorLogAt = 0
+    let suppressedStreamErrors = 0
+    function logStreamError(sessionId, code) {
+        const at = now()
+        if (lastStreamErrorLogAt && at - lastStreamErrorLogAt < 60_000) {
+            suppressedStreamErrors++
+            return
+        }
+        const fields = { session: sessionRef(sessionId), code }
+        if (suppressedStreamErrors) fields.suppressed = suppressedStreamErrors
+        suppressedStreamErrors = 0
+        lastStreamErrorLogAt = at
+        logError('browser.stream.error', fields)
+    }
 
     function sendText(socket, payload) {
         if (socket && socket.readyState === 1) {
@@ -735,6 +753,7 @@ export function createStreamHub(options = {}) {
     function teardownSession(session) {
         if (session.closed) return
         session.closed = true
+        logInfo('browser.stream.detached', { session: sessionRef(session.id) })
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
@@ -941,6 +960,7 @@ export function createStreamHub(options = {}) {
         refreshPageInfo(session)
         refreshSessionMetaSoon(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
+        logInfo('browser.stream.attached', { session: sessionRef(session.id) })
         sendText(socket, sessionState(session))
         return session
     }
@@ -1459,6 +1479,10 @@ export function createStreamHub(options = {}) {
                     const caller = callerFrom(message)
                     const taken = control.take(session.id, caller)
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'taken',
+                    })
                     onTake?.(session.id)
                     sendText(socket, {
                         type: 'control',
@@ -1472,6 +1496,10 @@ export function createStreamHub(options = {}) {
                 case 'release': {
                     control.release(session.id, callerFrom(message))
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'released',
+                    })
                     broadcastState(session)
                     return
                 }
@@ -1488,6 +1516,10 @@ export function createStreamHub(options = {}) {
                     const caller = callerFrom(message)
                     control.resume(session.id, { clientId: caller.clientId })
                     clearWheel(session)
+                    logInfo('browser.lease', {
+                        session: sessionRef(session.id),
+                        outcome: 'resumed',
+                    })
                     broadcastState(session)
                     return
                 }
@@ -1505,6 +1537,7 @@ export function createStreamHub(options = {}) {
                     throw new StreamInputError('Unknown stream message')
             }
         } catch (error) {
+            logStreamError(socketSessions.get(socket)?.id, error?.code ?? 'STREAM_ERROR')
             sendError(socket, error, replyTo)
         }
     }

@@ -7,6 +7,8 @@ import { mkdir, mkdtemp, open as openFile, readFile, rename, rm, stat } from 'no
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
+import { logError, sessionRef } from './log.mjs'
+
 const runExecFile = promisify(execFile)
 export const defaultMaxArchiveBytes = 200 * 1024 * 1024
 export const browserContextOptions = Object.freeze({ acceptDownloads: false })
@@ -680,7 +682,7 @@ export function createProfiles(options = {}) {
             const dead = !profile.isAlive()
             if (dead || (!isProtected(id) && now() - profile.lastUsed >= idleMs)) {
                 void enqueue(id, () => close(id, { save: !dead })).catch(() => {
-                    console.error('Browser profile could not be saved')
+                    logError('browser.profile.save_failed', { session: sessionRef(id) })
                 })
                 continue
             }
@@ -693,7 +695,7 @@ export function createProfiles(options = {}) {
                     current.lastSaved = now()
                     current.dirty = false
                 }).catch(() => {
-                    console.error('Browser profile checkpoint failed')
+                    logError('browser.profile.checkpoint_failed', { session: sessionRef(id) })
                 })
             }
         }
@@ -849,7 +851,9 @@ export function createProfiles(options = {}) {
                                 profile.dirty = false
                             } catch (saveError) {
                                 if (saveError instanceof ArchiveLimitError) throw saveError
-                                console.error('Browser profile checkpoint failed')
+                                logError('browser.profile.checkpoint_failed', {
+                                    session: sessionRef(id),
+                                })
                             }
                         }
                         return result

@@ -19,6 +19,7 @@ import {
     createAssistantBrowser,
 } from '../apps/api/src/modules/assistant/browser'
 import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
+import { logError, errorReasonForLog, redactForLog } from '../containers/postdot-browser/log.mjs'
 import {
     ArchiveLimitError,
     browserContextOptions,
@@ -3723,6 +3724,158 @@ describe('postdot-browser screencast stream', () => {
             // viewport the frame shows; no viewport beats a wrong one.
             expect(body.viewport).toBeUndefined()
         } finally {
+            await fixture.close()
+        }
+    })
+
+    test('redacts queries and credentials from free-form log text', () => {
+        expect(redactForLog('failed at https://example.com/path/page?token=abc123#frag now')).toBe(
+            'failed at https://example.com now'
+        )
+        expect(redactForLog('Authorization: Bearer [REDACTED]')).toBe(
+            'Authorization: Bearer [redacted]'
+        )
+        expect(redactForLog('leaseToken=abc123&other=1')).toContain('leaseToken=[redacted]')
+        expect(redactForLog('{"token":"abc123","ok":1}')).toContain('"token":"[redacted]"')
+        expect(redactForLog('token: abc123 other')).toContain('token: [redacted]')
+        expect(redactForLog('Cookie: session=abc123; other=1')).not.toContain('abc123')
+        expect(redactForLog('Set-Cookie: id=abc123; Path=/')).not.toContain('abc123')
+        expect(redactForLog('x'.repeat(400)).length).toBeLessThanOrEqual(303)
+    })
+
+    test('strips element text, aka clauses and emails from error reasons', () => {
+        const message = [
+            'locator.click: Timeout 30000ms exceeded.',
+            'Call log:',
+            "  - waiting for getByRole('button', { name: 'alice@example.com' })",
+            '  - locator resolved to <button>Sign in</button> aka "alice@example.com"',
+            '  - text: "alice@example.com"',
+        ].join('\n')
+        const reason = errorReasonForLog(message)
+        expect(reason).toContain('Timeout')
+        expect(reason).not.toContain('alice@example.com')
+        expect(reason).not.toContain('aka "alice')
+        expect(reason.length).toBeLessThanOrEqual(303)
+    })
+
+    test('redacts secrets recursively in log fields', () => {
+        const errors: string[] = []
+        const originalError = console.error
+        console.error = (...args: unknown[]) => errors.push(args.map(String).join(' '))
+        try {
+            logError('test.event', {
+                session: 'abcd1234',
+                meta: {
+                    token: 'hidden-token-value',
+                    nested: {
+                        list: [
+                            'Bearer abcdef',
+                            'see https://example.com/reset/token/path?token=abc123',
+                        ],
+                    },
+                },
+            })
+        } finally {
+            console.error = originalError
+        }
+        const joined = errors.join('\n')
+        expect(joined).not.toContain('hidden-token-value')
+        expect(joined).not.toContain('abcdef')
+        expect(joined).not.toContain('/reset/token/path')
+        expect(joined).not.toContain('abc123')
+        expect(joined).toContain('https://example.com')
+    })
+
+    test('emits structured session, lease and command logs without secrets', async () => {
+        const infoLines: string[] = []
+        const errorLines: string[] = []
+        const originalInfo = console.info
+        const originalError = console.error
+        console.info = (...args: unknown[]) => infoLines.push(args.map(String).join(' '))
+        console.error = (...args: unknown[]) => errorLines.push(args.map(String).join(' '))
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            client.send({ type: 'take', clientId: 'tab-a' })
+            await waitForCondition(
+                () => client.texts.some(text => typeof text.leaseToken === 'string'),
+                'lease token'
+            )
+            const leaseToken = String(
+                client.texts.find(text => typeof text.leaseToken === 'string')?.leaseToken
+            )
+            const shot = await fetch(`http://127.0.0.1:${fixture.port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${streamToken}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: sessionId,
+                    profileKey: sessionKey,
+                    actor: 'studio',
+                    action: 'screenshot',
+                }),
+            })
+            expect(shot.status).toBe(200)
+            await shot.json()
+            client.send({ type: 'bogus' })
+            await waitForCondition(
+                () => errorLines.some(line => line.includes('browser.stream.error')),
+                'stream error log'
+            )
+            const events = infoLines.flatMap(line => {
+                try {
+                    return [JSON.parse(line) as Record<string, unknown>]
+                } catch {
+                    return []
+                }
+            })
+            expect(events.some(event => event.event === 'browser.stream.attached')).toBe(true)
+            expect(
+                events.some(event => event.event === 'browser.lease' && event.outcome === 'taken')
+            ).toBe(true)
+            // Successful screenshots are not logged per command.
+            expect(
+                events.some(
+                    event => event.event === 'browser.command' && event.action === 'screenshot'
+                )
+            ).toBe(false)
+            // Errors go to stderr only; info events never land there.
+            expect(events.some(event => event.event === 'browser.stream.error')).toBe(false)
+            expect(errorLines.some(line => line.includes('browser.stream.error'))).toBe(true)
+            expect(infoLines.some(line => line.includes('browser.stream.error'))).toBe(false)
+            const joined = [...infoLines, ...errorLines].join('\n')
+            expect(joined).not.toContain(streamToken)
+            expect(joined).not.toContain(sessionKey)
+            expect(joined).not.toContain(leaseToken)
+            expect(joined).not.toContain('fallback-jpeg')
+        } finally {
+            console.info = originalInfo
+            console.error = originalError
+            await fixture.close()
+        }
+    })
+
+    test('rate-limits repeated stream error logs', async () => {
+        const errorLines: string[] = []
+        const originalError = console.error
+        console.error = (...args: unknown[]) => errorLines.push(args.map(String).join(' '))
+        const fixture = await startStreamFixture({ settleMs: 60_000 })
+        try {
+            const client = await fixture.connectClient()
+            await fixture.attach(client)
+            for (let i = 0; i < 8; i++) client.send({ type: 'bogus' })
+            await waitForCondition(
+                () => errorLines.some(line => line.includes('browser.stream.error')),
+                'first stream error log'
+            )
+            await new Promise(resolve => setTimeout(resolve, 300))
+            const streamErrors = errorLines.filter(line => line.includes('browser.stream.error'))
+            expect(streamErrors.length).toBe(1)
+        } finally {
+            console.error = originalError
             await fixture.close()
         }
     })
