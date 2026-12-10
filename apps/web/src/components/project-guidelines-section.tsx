@@ -4,6 +4,14 @@ import {
     type ProjectGuidelineTopic,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
@@ -37,7 +45,7 @@ type GuidelineInput = {
     channelIds: string[] | null
 }
 
-function GuidelineForm({
+export function GuidelineForm({
     entry,
     channels,
     onSave,
@@ -76,18 +84,27 @@ function GuidelineForm({
                 <label htmlFor={`${id}-topic`} className="block text-sm font-medium">
                     {m.memory_topic_label()}
                 </label>
-                <select
-                    id={`${id}-topic`}
-                    className="h-9 rounded-md bg-surface-inset px-3 text-sm"
-                    disabled={pending}
+                <Select
                     value={topic}
-                    onChange={event => setTopic(event.target.value as ProjectGuidelineTopic)}>
-                    {projectGuidelineTopics.map(topic => (
-                        <option key={topic} value={topic}>
-                            {guidelineTopicLabel(topic)}
-                        </option>
-                    ))}
-                </select>
+                    disabled={pending}
+                    items={projectGuidelineTopics.map(topic => ({
+                        value: topic,
+                        label: guidelineTopicLabel(topic),
+                    }))}
+                    onValueChange={value => {
+                        if (value !== null) setTopic(value as ProjectGuidelineTopic)
+                    }}>
+                    <SelectTrigger id={`${id}-topic`} aria-label={m.memory_topic_label()}>
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {projectGuidelineTopics.map(topic => (
+                            <SelectItem key={topic} value={topic}>
+                                {guidelineTopicLabel(topic)}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="space-y-1">
                 <label htmlFor={id} className="block text-sm font-medium">
@@ -114,15 +131,14 @@ function GuidelineForm({
                         {options.map(channel => (
                             <li key={channel.id}>
                                 <label className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
+                                    <Checkbox
                                         checked={selected.includes(channel.id)}
                                         disabled={
                                             pending ||
                                             (selected.length >= 10 &&
                                                 !selected.includes(channel.id))
                                         }
-                                        onChange={() =>
+                                        onCheckedChange={() =>
                                             setSelected(current =>
                                                 current.includes(channel.id)
                                                     ? current.filter(id => id !== channel.id)
