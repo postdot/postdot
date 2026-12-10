@@ -107,7 +107,7 @@ export const instagramProvider = {
         card: true,
         mediaFirst: true,
         captionAuthor: true,
-        footerClassName: 'gap-4 px-3 pb-1 pt-3 text-foreground [&_svg]:size-6',
+        footerClassName: 'gap-4 px-3 pb-1 pt-3 text-muted-foreground [&_svg]:size-6',
     },
     comments: {
         textLimit: 2_200,
