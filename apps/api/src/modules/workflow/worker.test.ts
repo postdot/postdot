@@ -758,12 +758,28 @@ describe('publication worker', () => {
 
             const delivered: string[] = []
             let externalId = 0
+            let busyEntries = 0
+            // Hold the first busy delivery at the gate until quiet's first delivery enters
+            // its fetch. Admission is what round-robin promises; completion order between
+            // concurrent projects is not fixed, and a fast busy project used to lap a slow
+            // quiet one and take both of the first two delivery slots (observed in CI).
+            // Which busy job is claimed first is not fixed either (the clock is frozen, so
+            // their timestamps tie), hence the gate keys on entry order, not on the text.
+            let releaseBusy!: () => void
+            const busyGate = new Promise<void>(resolve => {
+                releaseBusy = resolve
+            })
             const publisher = createLinkedInTextPublisher({
                 baseUrl: 'https://linkedin.test',
                 fetcher: async (_input, init) => {
                     const body = JSON.parse(String(init?.body)) as { commentary: string }
                     delivered.push(body.commentary)
                     externalId += 1
+                    if (body.commentary.startsWith('busy-')) {
+                        busyEntries += 1
+                        if (busyEntries === 1) await busyGate
+                    }
+                    if (body.commentary.startsWith('quiet-')) releaseBusy()
                     return new Response(null, {
                         status: 201,
                         headers: { 'x-restli-id': `urn:li:post:fair-${externalId}` },
@@ -787,10 +803,13 @@ describe('publication worker', () => {
             await worker.processDueEvents(now)
 
             expect(delivered).toHaveLength(4)
-            // Both projects enter the first two slots; their network completion order is not fixed.
-            expect(new Set(delivered.slice(0, 2).map(text => text.split('-')[0]))).toEqual(
-                new Set(['busy', 'quiet'])
+            // Busy deliveries stay sequential per project, and the first busy fetch was
+            // gated until quiet entered its fetch, so quiet's delivery must precede
+            // busy's second entry no matter how fast either project's pipeline runs.
+            const busyIndexes = delivered.flatMap((text, index) =>
+                text.startsWith('busy-') ? [index] : []
             )
+            expect(delivered.indexOf('quiet-1')).toBeLessThan(busyIndexes[1]!)
             expect(delivered.filter(text => text.startsWith('busy-'))).toHaveLength(3)
             expect(
                 (
