@@ -350,6 +350,10 @@ function useWorkspace(userId: string) {
         if (searching) await results.refetch()
     }
     function selectConversation(id: string, messageId?: string) {
+        // A person choosing a conversation takes the panel with it; any
+        // route-applied browser scope stops applying. The browser route
+        // re-applies its own scope right after calling this.
+        setRouteBrowserConversationId(undefined)
         setSharedSelection(undefined)
         setNewConversation(false)
         setMessageTarget(messageId === undefined ? undefined : { id, messageId })
@@ -657,6 +661,7 @@ function useWorkspace(userId: string) {
         },
         closeBrowser() {
             if (state.running) browserClosedDuringTurn.current = true
+            setRouteBrowserConversationId(undefined)
             setBrowserOpen(false)
         },
         updateBrowserPreferences(next: BrowserPanelPreferences) {

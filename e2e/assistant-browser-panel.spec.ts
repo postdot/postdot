@@ -136,9 +136,11 @@ async function installFakeBrowser(page: Page): Promise<FakeBrowser> {
                 },
                 [width, height] as [number, number]
             )
-        } catch {
+        } catch (error) {
             // The page is navigating (for example a second route visit);
             // skip this frame and let the next send retry after it settles.
+            // Any other evaluation failure is a real bug and must surface.
+            if (!/Execution context was destroyed|navigation/i.test(String(error))) throw error
             return Buffer.alloc(0)
         }
         const bytes = Buffer.from(base64, 'base64')
@@ -491,6 +493,7 @@ test('the browser route link restores the conversation tab set, and the bare rou
     page,
 }) => {
     const { origin, project } = await signUpAndProject(page)
+    let connectionId: string | undefined
     try {
         // A real conversation is needed for the conversation tab scope; a
         // dummy model (never called) makes the runtime healthy enough to
@@ -506,6 +509,11 @@ test('the browser route link restores the conversation tab set, and the bare rou
             },
         })
         expect(connection.status()).toBe(201)
+        const connectionBody = (await connection.json()) as {
+            connection?: { id: string }
+            id?: string
+        }
+        connectionId = connectionBody.connection?.id ?? connectionBody.id
         const current = await page.request.get('/api/settings/assistant', { headers: { origin } })
         const currentBody = (await current.json()) as {
             settings?: Record<string, unknown>
@@ -539,6 +547,30 @@ test('the browser route link restores the conversation tab set, and the bare rou
         }
         const conversationId = createdBody.conversation?.id ?? createdBody.id
         expect(conversationId).toBeTruthy()
+
+        // A second conversation, titled so the history list can pick it
+        // out by name when the switch step runs below.
+        const createdSecond = await page.request.post('/api/assistant/conversations', {
+            headers: { origin },
+            data: {},
+        })
+        expect(createdSecond.status()).toBeLessThan(300)
+        const secondBody = (await createdSecond.json()) as {
+            conversation?: { id: string }
+            id?: string
+        }
+        const secondConversationId = secondBody.conversation?.id ?? secondBody.id
+        expect(secondConversationId).toBeTruthy()
+        for (const [id, title] of [
+            [conversationId, 'Route Alpha'],
+            [secondConversationId, 'Route Beta'],
+        ] as const) {
+            const titled = await page.request.patch(`/api/assistant/conversations/${id}`, {
+                headers: { origin },
+                data: { title },
+            })
+            expect(titled.status(), `title ${title}`).toBeLessThan(300)
+        }
 
         await installFakeBrowser(page)
         const projectTab = await page.request.post(`/api/projects/${project.id}/browser/tabs`, {
@@ -584,6 +616,50 @@ test('the browser route link restores the conversation tab set, and the bare rou
                 .locator('[data-browser-panel="true"]')
                 .getByRole('button', { name: 'Conversation Marker', exact: true })
         ).toBeHidden()
+
+        const panelTabs = page.locator('[data-browser-panel="true"]')
+        const changeConversationParam = async (value: string | undefined) => {
+            await page.evaluate(next => {
+                const url = new URL(window.location.href)
+                if (next === undefined) url.searchParams.delete('conversation')
+                else url.searchParams.set('conversation', next)
+                window.history.pushState(null, '', url.toString())
+                window.dispatchEvent(new PopStateEvent('popstate'))
+            }, value)
+        }
+
+        // An in-app ?conversation= change applies the new scope without a
+        // fresh page load.
+        await changeConversationParam(conversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeVisible()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeHidden()
+
+        // Switching conversation in the pane with the panel open takes
+        // the panel to the new conversation's (empty) tab set; the
+        // route scope no longer applies.
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await page.getByRole('button', { name: 'Route Beta', exact: true }).click()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeHidden()
+        await expect(
+            panelTabs.getByRole('button', { name: 'Project Marker', exact: true })
+        ).toBeHidden()
+
+        // Moving the address to the second conversation and back
+        // re-applies each route scope in turn.
+        await changeConversationParam(secondConversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeHidden()
+        await changeConversationParam(conversationId)
+        await expect(
+            panelTabs.getByRole('button', { name: 'Conversation Marker', exact: true })
+        ).toBeVisible()
     } finally {
         await page.request.put('/api/settings/labs', {
             headers: { origin },
@@ -603,6 +679,12 @@ test('the browser route link restores the conversation tab set, and the bare rou
                 },
             },
         })
+        // Remove the dummy model connection so later tests start clean.
+        if (connectionId) {
+            await page.request.delete(`/api/settings/assistant/connections/${connectionId}`, {
+                headers: { origin },
+            })
+        }
     }
 })
 
