@@ -8,7 +8,7 @@ import type {
     InstallationLabsSettingsStore,
     ProjectBrowserSessionsStore,
 } from '@postdot/db'
-import { BrowserTabProjectMismatchError } from '@postdot/db'
+import { BrowserTabConversationGoneError, BrowserTabProjectMismatchError } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { BrowserArchivePurger } from '../assistant/browser-purge'
@@ -49,33 +49,58 @@ const tabSchema = Type.Object({
     ordinal: Type.Integer(),
     url: Type.String(),
     title: Type.String(),
+    source: Type.Union([Type.Literal('user'), Type.Literal('popup')]),
     lastActiveAt: Type.Integer(),
     createdAt: Type.Integer(),
     updatedAt: Type.Integer(),
 })
 
+const materializationSchema = Type.Union([
+    Type.Literal('navigated'),
+    Type.Literal('skipped'),
+    Type.Literal('failed'),
+])
+
 const projectTabSetSchema = Type.Object({
     projectId: Type.String(),
+    sessionName: Type.String(),
     activeOrdinal: Type.Union([Type.Integer(), Type.Null()]),
     tabs: Type.Array(tabSchema),
+})
+
+const projectTabSetResultSchema = Type.Object({
+    ...projectTabSetSchema.properties,
+    materialization: materializationSchema,
+    materializeError: Type.Optional(Type.String()),
 })
 
 const conversationTabSetSchema = Type.Object({
     conversationId: Type.String(),
     projectId: Type.Union([Type.String(), Type.Null()]),
+    sessionName: Type.String(),
     activeOrdinal: Type.Union([Type.Integer(), Type.Null()]),
     tabs: Type.Array(tabSchema),
 })
 
+const conversationTabSetResultSchema = Type.Object({
+    ...conversationTabSetSchema.properties,
+    materialization: materializationSchema,
+    materializeError: Type.Optional(Type.String()),
+})
+
+const sessionNameSchema = Type.String({ pattern: '^[a-z0-9][a-z0-9-]{0,39}$' })
+
 const openTabBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
+    session: Type.Optional(sessionNameSchema),
 })
 
 const openConversationTabBody = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
+    session: Type.Optional(sessionNameSchema),
 })
 
 const ordinalParams = Type.Object({
@@ -105,6 +130,7 @@ function isOpenableUrl(value: string): boolean {
 function toTabSet(set: BrowserTabSet) {
     return {
         projectId: set.projectId ?? '',
+        sessionName: set.sessionName,
         activeOrdinal: set.activeOrdinal,
         tabs: set.tabs.map(tab => ({ ...tab })),
     }
@@ -114,9 +140,19 @@ function toConversationTabSet(conversationId: string, set: BrowserTabSet) {
     return {
         conversationId,
         projectId: set.projectId,
+        sessionName: set.sessionName,
         activeOrdinal: set.activeOrdinal,
         tabs: set.tabs.map(tab => ({ ...tab })),
     }
+}
+
+function browserForbidden(capability: 'read' | 'write') {
+    return {
+        error: {
+            code: 'forbidden',
+            message: `This operation needs a browser:${capability} API key for the project, or an editor session in Studio.`,
+        },
+    } as const
 }
 
 /**
@@ -128,9 +164,12 @@ function toConversationTabSet(conversationId: string, set: BrowserTabSet) {
  *
  * Tab records (SPEC-022 PR 3) hang off the same registration: a conversation
  * keeps its own strip, a pane outside any conversation uses the project
- * strip, and both share the project session. Conversation tab routes answer
- * only the owning session (API keys fail closed there); project tab routes
- * follow the `browser:read` and `browser:write` capabilities.
+ * strip, and both share the project session. Both strip route families
+ * follow the spec capabilities: `browser:read` lists, `browser:write` opens,
+ * activates and closes, each scoped to the bound project for API keys. A
+ * conversation strip still answers only its owner (a key acts as its owner).
+ * Opening and activating materialize the tab on the one live page; the
+ * outcome is reported in the response, never swallowed.
  */
 export function registerProjectBrowserRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -144,11 +183,17 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
         /** Reads private conversations for tab ownership; absent in minimal test apps. */
         readonly conversations?: Pick<AssistantConversationStore, 'read'>
         /**
-         * Materializes an activated tab when one is supplied: phase 1 keeps
-         * one live page per project session, so activation navigates that
-         * page to the tab URL. Best effort; the record is already written.
+         * Materializes an opened or activated tab when one is supplied:
+         * phase 1 keeps one live page per project session, so the hook
+         * navigates that page to the tab URL in the set's named session.
+         * A hook failure is reported in the response, never swallowed.
          */
-        readonly onTabActivated?: (projectId: string, tab: BrowserTabRecord) => void | Promise<void>
+        readonly onTabActivated?: (
+            projectId: string,
+            sessionName: string,
+            tab: BrowserTabRecord,
+            actorUserId: string
+        ) => void | Promise<void>
     }
 ) {
     const keyAllowed = (
@@ -169,14 +214,41 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
         tags: ['Assistant browser'],
     }
 
-    async function materialize(projectId: string, tab: BrowserTabRecord): Promise<void> {
-        if (input.onTabActivated === undefined) return
+    type MaterializationOutcome =
+        | { readonly materialization: 'navigated' | 'skipped' }
+        | { readonly materialization: 'failed'; readonly materializeError: string }
+
+    async function materialize(
+        projectId: string,
+        sessionName: string,
+        tab: BrowserTabRecord,
+        actorUserId: string
+    ): Promise<MaterializationOutcome> {
+        if (input.onTabActivated === undefined) return { materialization: 'skipped' }
         try {
-            await input.onTabActivated(projectId, tab)
-        } catch {
-            // The record is durable; a failed materialization retries on the
-            // next activation and must not fail the tab write.
+            await input.onTabActivated(projectId, sessionName, tab, actorUserId)
+            return { materialization: 'navigated' }
+        } catch (error) {
+            // The record is durable and the HTTP write still succeeds, but
+            // the failure is a real error state in the response: the person
+            // sees that the live page did not move, and why.
+            return {
+                materialization: 'failed',
+                materializeError:
+                    error instanceof Error
+                        ? error.message.slice(0, 200)
+                        : 'The browser could not open the tab page.',
+            }
         }
+    }
+
+    function keyProjectAllowed(
+        apiKeyProjectIds: readonly string[] | null | undefined,
+        projectId: string | null
+    ): boolean {
+        return (
+            projectId === null || apiKeyProjectIds == null || apiKeyProjectIds.includes(projectId)
+        )
     }
 
     function conversationScope(userId: string, conversationId: string): BrowserTabScope {
@@ -369,7 +441,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             'browser:read'
                         )
                     )
-                        return status(403, forbiddenProjectMutation())
+                        return status(403, browserForbidden('read'))
                 } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
                     return status(404, notFound)
                 }
@@ -386,9 +458,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 response: {
                     201: Type.Object({
                         tab: tabSchema,
-                        projectId: Type.String(),
-                        activeOrdinal: Type.Union([Type.Integer(), Type.Null()]),
-                        tabs: Type.Array(tabSchema),
+                        ...projectTabSetSchema.properties,
+                        materialization: materializationSchema,
+                        materializeError: Type.Optional(Type.String()),
                     }),
                     400: errorResponse,
                     401: errorResponse,
@@ -421,7 +493,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             'browser:write'
                         )
                     )
-                        return status(403, forbiddenProjectMutation())
+                        return status(403, browserForbidden('write'))
                 } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
                     return status(404, notFound)
                 }
@@ -433,12 +505,36 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         },
                     })
                 }
-                const opened = await input.tabs.openTab(
-                    { kind: 'project', projectId },
-                    { projectId, url: body.url, title: body.title }
+                let opened: Awaited<ReturnType<BrowserTabStore['openTab']>>
+                try {
+                    opened = await input.tabs.openTab(
+                        { kind: 'project', projectId },
+                        {
+                            projectId,
+                            url: body.url,
+                            title: body.title,
+                            sessionName: body.session,
+                        }
+                    )
+                } catch (error) {
+                    if (error instanceof BrowserTabProjectMismatchError) {
+                        return status(409, {
+                            error: {
+                                code: 'browser_tab_project_mismatch',
+                                message:
+                                    'This browser tab set already belongs to another project or session.',
+                            },
+                        })
+                    }
+                    throw error
+                }
+                const outcome = await materialize(
+                    projectId,
+                    opened.set.sessionName,
+                    opened.tab,
+                    user.id
                 )
-                await materialize(projectId, opened.tab)
-                return status(201, { tab: opened.tab, ...toTabSet(opened.set) })
+                return status(201, { tab: opened.tab, ...toTabSet(opened.set), ...outcome })
             }
         )
         .post(
@@ -447,7 +543,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 auth: true,
                 params: ordinalParams,
                 response: {
-                    200: projectTabSetSchema,
+                    200: projectTabSetResultSchema,
                     401: errorResponse,
                     403: labsForbidden,
                     404: errorResponse,
@@ -469,7 +565,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             'browser:write'
                         )
                     )
-                        return status(403, forbiddenProjectMutation())
+                        return status(403, browserForbidden('write'))
                 } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
                     return status(404, notFound)
                 }
@@ -478,8 +574,13 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     Number(params.ordinal)
                 )
                 if (activated === null) return status(404, tabNotFound)
-                await materialize(projectId, activated.tab)
-                return toTabSet(activated.set)
+                const outcome = await materialize(
+                    projectId,
+                    activated.set.sessionName,
+                    activated.tab,
+                    user.id
+                )
+                return { ...toTabSet(activated.set), ...outcome }
             }
         )
         .delete(
@@ -510,7 +611,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             'browser:write'
                         )
                     )
-                        return status(403, forbiddenProjectMutation())
+                        return status(403, browserForbidden('write'))
                 } else if (!(await input.access.canAccessProject(projectId, user.id, 'editor'))) {
                     return status(404, notFound)
                 }
@@ -535,18 +636,22 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 },
                 detail: { ...tabsDetail, operationId: 'browserListConversationTabs' },
             },
-            async ({ params, status, user, authMethod }) => {
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
                 const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
                 if (blocked !== null) return status(403, blocked)
-                if (input.tabs === undefined || authMethod === 'user_api_key') {
-                    return status(403, forbiddenProjectMutation())
-                }
+                if (input.tabs === undefined) return status(404, conversationNotFound)
                 if (!(await ownedConversation(user.id, params.id))) {
                     return status(404, conversationNotFound)
                 }
                 const scope = conversationScope(user.id, params.id)
                 const set = await input.tabs.readSet(scope)
-                if (
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:read') ||
+                        !keyProjectAllowed(apiKeyProjectIds, set.projectId)
+                    )
+                        return status(403, browserForbidden('read'))
+                } else if (
                     set.projectId !== null &&
                     !(await input.access.canAccessProject(set.projectId, user.id, 'editor'))
                 ) {
@@ -564,10 +669,9 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 response: {
                     201: Type.Object({
                         tab: tabSchema,
-                        conversationId: Type.String(),
-                        projectId: Type.Union([Type.String(), Type.Null()]),
-                        activeOrdinal: Type.Union([Type.Integer(), Type.Null()]),
-                        tabs: Type.Array(tabSchema),
+                        ...conversationTabSetSchema.properties,
+                        materialization: materializationSchema,
+                        materializeError: Type.Optional(Type.String()),
                     }),
                     400: errorResponse,
                     401: errorResponse,
@@ -577,16 +681,30 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 },
                 detail: { ...tabsDetail, operationId: 'browserOpenConversationTab' },
             },
-            async ({ params, body, status, user, authMethod }) => {
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
                 const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
                 if (blocked !== null) return status(403, blocked)
-                if (input.tabs === undefined || authMethod === 'user_api_key') {
-                    return status(403, forbiddenProjectMutation())
-                }
+                if (input.tabs === undefined) return status(404, conversationNotFound)
                 if (!(await ownedConversation(user.id, params.id))) {
                     return status(404, conversationNotFound)
                 }
-                if (!(await input.access.canAccessProject(body.projectId, user.id, 'editor'))) {
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
+                        !keyProjectAllowed(apiKeyProjectIds, body.projectId)
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (
+                    !(await input.access.canAccessProject(body.projectId, user.id, 'editor'))
+                ) {
                     return status(404, conversationNotFound)
                 }
                 if (!isOpenableUrl(body.url)) {
@@ -603,23 +721,33 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         projectId: body.projectId,
                         url: body.url,
                         title: body.title,
+                        sessionName: body.session,
                     })
                 } catch (error) {
+                    if (error instanceof BrowserTabConversationGoneError) {
+                        return status(404, conversationNotFound)
+                    }
                     if (error instanceof BrowserTabProjectMismatchError) {
                         return status(409, {
                             error: {
                                 code: 'browser_tab_project_mismatch',
                                 message:
-                                    'This conversation browser tab set already belongs to another project.',
+                                    'This conversation browser tab set already belongs to another project or session.',
                             },
                         })
                     }
                     throw error
                 }
-                await materialize(body.projectId, opened.tab)
+                const outcome = await materialize(
+                    body.projectId,
+                    opened.set.sessionName,
+                    opened.tab,
+                    user.id
+                )
                 return status(201, {
                     tab: opened.tab,
                     ...toConversationTabSet(params.id, opened.set),
+                    ...outcome,
                 })
             }
         )
@@ -629,32 +757,43 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 auth: true,
                 params: conversationOrdinalParams,
                 response: {
-                    200: conversationTabSetSchema,
+                    200: conversationTabSetResultSchema,
                     401: errorResponse,
                     403: labsForbidden,
                     404: errorResponse,
                 },
                 detail: { ...tabsDetail, operationId: 'browserActivateConversationTab' },
             },
-            async ({ params, status, user, authMethod }) => {
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
                 const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
                 if (blocked !== null) return status(403, blocked)
-                if (input.tabs === undefined || authMethod === 'user_api_key') {
-                    return status(403, forbiddenProjectMutation())
-                }
+                if (input.tabs === undefined) return status(404, conversationNotFound)
                 if (!(await ownedConversation(user.id, params.id))) {
                     return status(404, conversationNotFound)
                 }
                 const scope = conversationScope(user.id, params.id)
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
-                if (!(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))) {
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
+                        !keyProjectAllowed(apiKeyProjectIds, existing.projectId)
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (
+                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
+                ) {
                     return status(404, conversationNotFound)
                 }
                 const activated = await input.tabs.activateTab(scope, Number(params.ordinal))
                 if (activated === null) return status(404, tabNotFound)
-                await materialize(existing.projectId, activated.tab)
-                return toConversationTabSet(params.id, activated.set)
+                const outcome = await materialize(
+                    existing.projectId,
+                    activated.set.sessionName,
+                    activated.tab,
+                    user.id
+                )
+                return { ...toConversationTabSet(params.id, activated.set), ...outcome }
             }
         )
         .delete(
@@ -670,19 +809,25 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                 },
                 detail: { ...tabsDetail, operationId: 'browserCloseConversationTab' },
             },
-            async ({ params, status, user, authMethod }) => {
+            async ({ params, status, user, authMethod, apiKeyPermissions, apiKeyProjectIds }) => {
                 const blocked = await requireLabsFeature(input.labsSettings, 'assistant-browser')
                 if (blocked !== null) return status(403, blocked)
-                if (input.tabs === undefined || authMethod === 'user_api_key') {
-                    return status(403, forbiddenProjectMutation())
-                }
+                if (input.tabs === undefined) return status(404, conversationNotFound)
                 if (!(await ownedConversation(user.id, params.id))) {
                     return status(404, conversationNotFound)
                 }
                 const scope = conversationScope(user.id, params.id)
                 const existing = await input.tabs.readSet(scope)
                 if (existing.projectId === null) return status(404, tabNotFound)
-                if (!(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))) {
+                if (authMethod === 'user_api_key') {
+                    if (
+                        !apiKeyHasCapability(apiKeyPermissions ?? null, 'browser:write') ||
+                        !keyProjectAllowed(apiKeyProjectIds, existing.projectId)
+                    )
+                        return status(403, browserForbidden('write'))
+                } else if (
+                    !(await input.access.canAccessProject(existing.projectId, user.id, 'editor'))
+                ) {
                     return status(404, conversationNotFound)
                 }
                 const set = await input.tabs.closeTab(scope, Number(params.ordinal))

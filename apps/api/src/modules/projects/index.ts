@@ -261,7 +261,9 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     /** Materializes an activated tab on the one live page; absent without a browser service. */
     readonly browserTabActivated?: (
         projectId: string,
-        tab: BrowserTabRecord
+        sessionName: string,
+        tab: BrowserTabRecord,
+        actorUserId: string
     ) => void | Promise<void>
 }
 

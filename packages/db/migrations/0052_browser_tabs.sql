@@ -6,23 +6,25 @@
 -- costs no Chromium pages.
 --
 -- Conversations carry no project id, so a conversation tab set binds to one
--- project the first time a tab is opened in it: browser_views.project_id is
--- null until then and immutable afterwards, and the store refuses to open a
--- tab for a second project in the same set. The project cascade deletes a
--- set with its project; the conversation triggers below delete a set with
--- its private conversation. A conversation removed through its owner's
--- cascade hits browser_views.user_id instead, because foreign key cascades
--- do not fire the trigger on assistant_conversations in SQLite.
+-- project and one browser session the first time a tab is opened in it:
+-- browser_views.project_id is null until then and immutable afterwards, and
+-- the store refuses to open a tab for a second project or session in the same
+-- set. The project cascade deletes a set with its project; the conversation
+-- triggers below delete a set with its private conversation. A conversation
+-- removed through its owner's cascade hits browser_views.user_id instead,
+-- because foreign key cascades do not fire the trigger on
+-- assistant_conversations in SQLite.
 --
--- browser_tabs holds at most 12 rows per set (enforced by the store, which
--- evicts the least recently active tab) and browser_tab_visits retains the
--- most recent 20 URLs per tab.
+-- At most 12 tabs per set (enforced by the store, which evicts popups first
+-- and then the least recently active tab). URLs are stored sanitized: no
+-- fragment and no credential-bearing query parameters.
 
 -- postdot:common
 CREATE TABLE browser_views (
     scope_kind text NOT NULL CHECK (scope_kind IN ('conversation', 'project')),
     scope_id text NOT NULL,
     project_id text REFERENCES projects(id) ON DELETE CASCADE,
+    session_name text NOT NULL DEFAULT 'default',
     user_id text REFERENCES "user"(id) ON DELETE CASCADE,
     active_ordinal integer,
     updated_at bigint NOT NULL,
@@ -43,6 +45,7 @@ CREATE TABLE browser_tabs (
     project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     url text NOT NULL,
     title text NOT NULL DEFAULT '',
+    source text NOT NULL DEFAULT 'user' CHECK (source IN ('user', 'popup')),
     last_active_at bigint NOT NULL,
     created_at bigint NOT NULL,
     updated_at bigint NOT NULL,
@@ -51,19 +54,6 @@ CREATE TABLE browser_tabs (
 );
 
 CREATE INDEX browser_tabs_recency_idx ON browser_tabs (scope_kind, scope_id, last_active_at, ordinal);
-
-CREATE TABLE browser_tab_visits (
-    scope_kind text NOT NULL,
-    scope_id text NOT NULL,
-    ordinal integer NOT NULL,
-    position integer NOT NULL CHECK (position > 0),
-    url text NOT NULL,
-    title text NOT NULL DEFAULT '',
-    created_at bigint NOT NULL,
-    PRIMARY KEY (scope_kind, scope_id, ordinal, position),
-    FOREIGN KEY (scope_kind, scope_id, ordinal)
-        REFERENCES browser_tabs (scope_kind, scope_id, ordinal) ON DELETE CASCADE
-);
 
 -- postdot:sqlite
 CREATE TRIGGER browser_views_conversation_delete BEFORE DELETE ON assistant_conversations

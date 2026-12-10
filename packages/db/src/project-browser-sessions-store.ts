@@ -370,6 +370,32 @@ export function createProjectBrowserSessionsStore(
             const row = await pendingForProjectStatement.get(projectId)
             return Number(row?.n ?? 0)
         },
+        /**
+         * Records one browser navigation as metadata only: the conversation,
+         * the origin and the path. Never the query string, page text, or
+         * typed input, so an OAuth callback in the audit trail carries no code.
+         */
+        auditNavigation: (input: {
+            readonly projectId: string
+            readonly actorUserId: string
+            readonly conversationId: string
+            readonly url: string
+        }) => {
+            let origin = 'about:blank'
+            let path = ''
+            try {
+                const parsed = new URL(input.url)
+                origin = parsed.origin
+                path = parsed.pathname
+            } catch {
+                // Keep the blank origin; the path stays empty.
+            }
+            return appendAudit(input.projectId, input.actorUserId, 'browser.navigation', {
+                conversationId: input.conversationId,
+                origin,
+                path,
+            })
+        },
         auditSessionOpened: (input: {
             readonly projectId: string
             readonly actorUserId: string

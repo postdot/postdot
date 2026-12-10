@@ -69,7 +69,12 @@ describe('browser tab routes', () => {
         const access = createAccessStore(database, { now: () => now })
         const labs = createInstallationLabsSettingsStore(database, { now: () => now })
         const tabs = createBrowserTabStore(database, () => now)
-        const materialized: { projectId: string; tab: BrowserTabRecord }[] = []
+        const materialized: {
+            projectId: string
+            sessionName: string
+            tab: BrowserTabRecord
+            actorUserId: string
+        }[] = []
         const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
         const app = createApp({
             auth,
@@ -78,8 +83,11 @@ describe('browser tab routes', () => {
             publisher,
             labsSettings: labs,
             browserTabs: tabs,
-            browserTabActivated: (projectId, tab) => {
-                materialized.push({ projectId, tab })
+            browserTabActivated: (projectId, sessionName, tab, actorUserId) => {
+                materialized.push({ projectId, sessionName, tab, actorUserId })
+                if (tab.url.startsWith('https://fail.example')) {
+                    throw new Error('BROWSER_TAKEN: A person is driving this browser')
+                }
             },
             manualStore: { now: () => now },
             notifications: createNotificationStore(database, { now: () => now + 1_000 }),
@@ -124,7 +132,12 @@ describe('browser tab routes', () => {
             // An untouched project strip is empty, and listing creates no page.
             const empty = await call(app, projectTabs, { cookie: editorCookie })
             expect(empty.status).toBe(200)
-            expect(await empty.json()).toEqual({ projectId, activeOrdinal: null, tabs: [] })
+            expect(await empty.json()).toEqual({
+                projectId,
+                sessionName: 'default',
+                activeOrdinal: null,
+                tabs: [],
+            })
             expect(materialized).toEqual([])
 
             const first = await call(
@@ -180,6 +193,7 @@ describe('browser tab routes', () => {
                 activeOrdinal: firstBody.tab.ordinal,
             })
             expect(materialized.map(entry => entry.tab.url)).toEqual(['https://blog.example/draft'])
+            expect(materialized[0]).toMatchObject({ sessionName: 'default', actorUserId: editorId })
 
             // Closing the active tab activates the most recent remaining tab.
             const closed = await call(
@@ -243,6 +257,24 @@ describe('browser tab routes', () => {
             )
             expect(keyOpened.status).toBe(201)
 
+            // A materialization failure is a real error state in the response:
+            // the tab record exists, but the live page did not move.
+            const failed = await call(
+                app,
+                projectTabs,
+                { cookie: editorCookie },
+                post({ url: 'https://fail.example/blocked' })
+            )
+            expect(failed.status).toBe(201)
+            const failedBody = (await failed.json()) as {
+                materialization: string
+                materializeError?: string
+                tabs: BrowserTabRecord[]
+            }
+            expect(failedBody.materialization).toBe('failed')
+            expect(failedBody.materializeError).toContain('BROWSER_TAKEN')
+            expect(failedBody.tabs.map(tab => tab.url)).toContain('https://fail.example/blocked')
+
             // Conversation strips belong to their owner and bind to one project.
             const conversations = createAssistantConversationStore(database)
             await conversations.create(ownerId, 'tabs-conversation', 'model-1', now)
@@ -274,7 +306,14 @@ describe('browser tab routes', () => {
 
             // Another project member cannot read someone else's conversation strip.
             expect((await call(app, conversationTabs, { cookie: editorCookie })).status).toBe(404)
+            // Keys follow the spec capabilities: browser:write alone cannot
+            // list, browser:read can, scoped to the bound project.
             expect((await call(app, conversationTabs, { token: writeToken })).status).toBe(403)
+            expect((await call(app, conversationTabs, { token: readToken })).status).toBe(200)
+            const refused = await call(app, conversationTabs, { token: writeToken })
+            expect(await refused.json()).toMatchObject({
+                error: { code: 'insufficient_api_key_permissions' },
+            })
 
             const rebound = await call(
                 app,

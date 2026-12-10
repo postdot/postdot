@@ -292,6 +292,21 @@ export function requiredApiKeyCapability(
             if (normalizedMethod === 'GET') return 'memory:read'
             if (normalizedMethod === 'PUT') return 'memory:write'
         }
+        // Private conversation tab strips (SPEC-022 PR 3) follow the spec
+        // capabilities; the handler still enforces ownership and project
+        // scope. Other private conversation routes stay closed to keys.
+        if (
+            segments[2] === 'conversations' &&
+            segments[4] === 'browser' &&
+            segments[5] === 'tabs'
+        ) {
+            if (segments.length === 6 && normalizedMethod === 'GET') return 'browser:read'
+            if (segments.length === 6 && normalizedMethod === 'POST') return 'browser:write'
+            if (segments.length === 7 && normalizedMethod === 'DELETE') return 'browser:write'
+            if (segments.length === 8 && segments[7] === 'activate' && normalizedMethod === 'POST')
+                return 'browser:write'
+            return null
+        }
         return null
     }
 
@@ -968,7 +983,8 @@ export function requiredApiKeyCapability(
     // Project browser sessions (SPEC-022 PR 2): a key may read state and sign
     // out, never frames or control. The stream socket stays session-only.
     // Tab records (SPEC-022 PR 3) add read and write on the project strip;
-    // conversation strips stay session-only under the assistant resource.
+    // conversation strips follow the same capabilities under the assistant
+    // resource above.
     if (resource === 'browser') {
         if (detail.length === 0 && normalizedMethod === 'GET') return 'browser:read'
         if (detail.length === 1 && detail[0] === 'tabs') {

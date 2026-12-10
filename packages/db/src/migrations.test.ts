@@ -74,7 +74,6 @@ describe('database migrations', () => {
                     'assistant_browser_profiles',
                     'browser_views',
                     'browser_tabs',
-                    'browser_tab_visits',
                     'assistant_shared_search_messages',
                     'assistant_shared_mentions',
                     'installation_update_settings',

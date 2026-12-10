@@ -694,17 +694,20 @@ export {
 } from './project-browser-sessions-store'
 export {
     browserTabSetLimit,
-    browserTabUrlLimit,
+    browserTabSensitiveQueryParams,
     browserTabWriteDebounceMs,
+    BrowserTabConversationGoneError,
     BrowserTabProjectMismatchError,
     createBrowserTabRecorder,
     createBrowserTabStore,
+    sanitizeBrowserTabUrl,
+    type BrowserTabNavigationWrite,
     type BrowserTabRecorder,
     type BrowserTabRecord,
     type BrowserTabScope,
     type BrowserTabSet,
+    type BrowserTabSource,
     type BrowserTabStore,
-    type BrowserTabVisit,
     type BrowserTabWriteScheduler,
 } from './browser-tabs-store'
 export {

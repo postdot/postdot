@@ -864,14 +864,20 @@ async function startServerWithRuntimeLock(
             : {
                   // Phase 1 keeps one live page per project session:
                   // activating a tab record navigates that page to the tab
-                  // URL. Best effort; the record is already durable.
-                  browserTabActivated: (projectId, tab) =>
-                      assistantBrowser(projectId, 'default', 'studio', 'navigate', {
-                          url: tab.url,
-                      }).then(
-                          () => undefined,
-                          () => undefined
-                      ),
+                  // URL in the set's named session. The assistant actor
+                  // needs no Studio lease, so this never fails NOT_TAKEN;
+                  // under an active human lease the sidecar refuses with
+                  // BROWSER_TAKEN, which the route reports as a failed
+                  // materialization instead of swallowing it here.
+                  browserTabActivated: (projectId, sessionName, tab, actorUserId) =>
+                      assistantBrowser(
+                          projectId,
+                          sessionName,
+                          'assistant',
+                          'navigate',
+                          { url: tab.url },
+                          { actorUserId }
+                      ).then(() => undefined),
               }),
         ...(browserPurger === undefined ? {} : { browserPurger }),
         assistant: {
