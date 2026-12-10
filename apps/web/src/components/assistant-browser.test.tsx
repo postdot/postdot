@@ -96,8 +96,8 @@ test('classifies authoritative origins and security states from sidecar frames',
         origin: 'about:blank',
         security: 'other',
     })
-    expect(formatLeaseTimeoutMinutes(600_000)).toBe(10)
-    expect(formatLeaseTimeoutMinutes(undefined)).toBe(10)
+    expect(formatLeaseTimeoutMinutes(120_000)).toBe(2)
+    expect(formatLeaseTimeoutMinutes(undefined)).toBe(2)
 })
 
 test('assigns distinct persistent client IDs and lease tokens per tab storage', () => {

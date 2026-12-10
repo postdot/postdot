@@ -30,7 +30,7 @@ import {
 } from '@/lib/assistant-browser-queue'
 import * as m from '@/paraglide/messages.js'
 
-const heartbeatIntervalMs = 30_000
+const heartbeatIntervalMs = 20_000
 
 class BrowserCommandError extends Error {
     constructor(
@@ -287,7 +287,27 @@ function BrowserViewport({
                 void frame.refetch()
             })
         }, heartbeatIntervalMs)
-        return () => window.clearInterval(interval)
+        const releaseOnPageHide = () => {
+            navigator.sendBeacon(
+                '/api/assistant/browser',
+                new Blob(
+                    [
+                        JSON.stringify({
+                            profile,
+                            action: 'release',
+                            clientId,
+                            leaseToken,
+                        }),
+                    ],
+                    { type: 'application/json' }
+                )
+            )
+        }
+        window.addEventListener('pagehide', releaseOnPageHide)
+        return () => {
+            window.clearInterval(interval)
+            window.removeEventListener('pagehide', releaseOnPageHide)
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- heartbeat follows lease ownership
     }, [ownedByCaller, leaseToken, profile, clientId])
 
