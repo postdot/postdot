@@ -900,6 +900,9 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
         }
     )
     await page.reload()
+    const viewerTimeZone =
+        (await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)) || 'UTC'
+    const zoneSuffix = timeZone !== viewerTimeZone ? ` · ${timeZone}` : ''
     const catalogs = { en, fr, es, de }
     for (const locale of ['en', 'fr', 'es', 'de'] as const) {
         if (locale !== 'en') {
@@ -982,7 +985,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                     hour: locale === 'en' ? 'numeric' : '2-digit',
                     minute: '2-digit',
                     timeZone,
-                }).format(timestamp)
+                }).format(timestamp) + zoneSuffix
             )
             expect(await group.getByRole('link').getAttribute('href')).toBe(
                 `/dashboard/projects/${projectId}/posts/${post.id}`
