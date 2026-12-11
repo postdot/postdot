@@ -179,17 +179,6 @@ function EmailSettingsFields({
                                         />
                                     </Field>
                                 </div>
-                                <Field orientation="horizontal">
-                                    <Switch
-                                        id="smtp-secure"
-                                        checked={form.secure}
-                                        onCheckedChange={secure => update({ secure })}
-                                    />
-                                    <FieldLabel htmlFor="smtp-secure">{m.smtp_secure()}</FieldLabel>
-                                </Field>
-                                <p className="text-sm text-muted-foreground">
-                                    {m.smtp_secure_hint()}
-                                </p>
                                 <Field>
                                     <FieldLabel htmlFor="smtp-from">{m.smtp_from()}</FieldLabel>
                                     <Input
@@ -246,6 +235,20 @@ function EmailSettingsFields({
                                     </Button>
                                 )}
                             </div>
+                        ) : null}
+                        {form.enabled ? (
+                            <SettingsRow
+                                control={
+                                    <Switch
+                                        id="smtp-secure"
+                                        checked={form.secure}
+                                        onCheckedChange={secure => update({ secure })}
+                                    />
+                                }
+                                description={m.smtp_secure_hint()}
+                                htmlFor="smtp-secure"
+                                title={m.smtp_secure()}
+                            />
                         ) : null}
                     </fieldset>
                 </SettingsCard>

@@ -225,10 +225,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             }
                             description={
                                 <>
-                                    <span>{copy?.description() ?? feature.description}</span>{' '}
-                                    <span className="text-muted-foreground/80">
-                                        {m.labs_settings_experimental_note()}
-                                    </span>
+                                    <span>{copy?.description() ?? feature.description}</span>
                                     {readiness ? (
                                         <span className="mt-2 block space-y-1">
                                             <span className="block" role="status">
