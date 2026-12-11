@@ -116,10 +116,14 @@ test('creates and edits user-owned API keys with bounded project and action acce
     )
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     if (limitedKeyName === undefined) throw new Error('The limited API key name was not rendered')
-    await expect(page.getByText(/1 project\(s\): .*E2E-137 project/)).toBeVisible()
-    await expect(page.locator('li').filter({ hasText: limitedKeyName })).toContainText(
-        'Limited to: Read project data, Manage channels and profiles'
-    )
+    const limitedRow = page.locator('li').filter({ hasText: limitedKeyName })
+    await expect(limitedRow.getByText('1 project(s)', { exact: true })).toBeVisible()
+    await expect(limitedRow.getByText('2 action(s)', { exact: true })).toBeVisible()
+    await expect(
+        limitedRow.getByRole('button', {
+            name: /Limited to: Read project data, Manage channels and profiles/,
+        })
+    ).toBeVisible()
 
     const limitedKey = page.locator('li').filter({ hasText: limitedKeyName })
     // Rare key actions live in the row menu.
@@ -134,9 +138,12 @@ test('creates and edits user-owned API keys with bounded project and action acce
         .getByRole('checkbox', { name: 'Prepare and manage publications' })
         .check()
     await editActionsDialog.getByRole('button', { name: 'Save actions' }).click()
-    await expect(limitedKey).toContainText(
-        'Limited to: Prepare and manage publications, Manage channels and profiles'
-    )
+    await expect(limitedKey.getByText('2 action(s)', { exact: true })).toBeVisible()
+    await expect(
+        limitedKey.getByRole('button', {
+            name: /Limited to: Prepare and manage publications, Manage channels and profiles/,
+        })
+    ).toBeVisible()
 
     for (const theme of ['light', 'dark'] as const) {
         if (!(await page.locator('html').getAttribute('class'))?.split(' ').includes(theme)) {
