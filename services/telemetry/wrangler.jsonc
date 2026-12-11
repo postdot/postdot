@@ -14,6 +14,7 @@
         {
             "binding": "DB",
             "database_name": "postdot-telemetry",
+            "database_id": "bc162bec-6beb-425e-bf1d-5a4b2fa812fd",
             "migrations_dir": "migrations",
         },
     ],
