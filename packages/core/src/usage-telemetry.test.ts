@@ -128,6 +128,25 @@ describe('buildUsagePulse and validateUsagePulse', () => {
         ).toThrow()
     })
 
+    it('bounds the nonce and version family strings', () => {
+        const pulse = buildUsagePulse(validInput)
+        expect(() => validateUsagePulse({ ...pulse, nonce: 'a'.repeat(1000) })).toThrow()
+        expect(() =>
+            validateUsagePulse({
+                ...pulse,
+                nonce: '123e4567-e89b-12d3-a456-426614174000' + 'a'.repeat(29),
+            })
+        ).toThrow()
+        expect(() => validateUsagePulse({ ...pulse, versionFamily: '12345.6.7' })).toThrow()
+        expect(() =>
+            validateUsagePulse({ ...pulse, versionFamily: `${'1'.repeat(100)}.2` })
+        ).toThrow()
+        expect(validateUsagePulse({ ...pulse, versionFamily: '1234.5678' })).toEqual({
+            ...pulse,
+            versionFamily: '1234.5678',
+        })
+    })
+
     it('rejects raw numbers and free text where buckets belong', () => {
         const pulse = buildUsagePulse(validInput)
         expect(() =>
