@@ -1,3 +1,5 @@
+import { getBrowserTimeZone } from './date-time.js'
+
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
 const dateOnlyFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -39,8 +41,9 @@ export function formatBytes(bytes: number, locale: string) {
 
 export function formatDateTime(timestamp: number, timeZone: string, locale: string) {
     const key = `${locale}:${timeZone}`
+    const suffix = timeZone !== getBrowserTimeZone() ? ` · ${timeZone}` : ''
     const cached = dateFormatters.get(key)
-    if (cached !== undefined) return cached.format(new Date(timestamp))
+    if (cached !== undefined) return cached.format(new Date(timestamp)) + suffix
 
     const formatter = new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
@@ -48,7 +51,7 @@ export function formatDateTime(timestamp: number, timeZone: string, locale: stri
         timeZone,
     })
     dateFormatters.set(key, formatter)
-    return formatter.format(new Date(timestamp))
+    return formatter.format(new Date(timestamp)) + suffix
 }
 
 export function formatDate(timestamp: number, timeZone: string, locale: string) {

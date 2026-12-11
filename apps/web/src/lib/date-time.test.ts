@@ -8,6 +8,8 @@ import {
     moveProjectSchedule,
     formatCivilSchedule,
     formatProjectDateTime,
+    formatProjectTime,
+    getBrowserTimeZone,
     listSupportedProjectTimeZones,
     parseDateTimeLocal,
     toDateTimeLocal,
@@ -35,6 +37,17 @@ describe('local date-time helpers', () => {
             thisYear ? 'Jan 2' : 'Jan 2, 2026'
         )
         expect(formatProjectDateTime(timestamp, 'America/New_York')).toContain('12:34 AM')
+    })
+
+    it('names the zone only when it differs from the viewer zone', () => {
+        const timestamp = Date.UTC(2026, 0, 2, 5, 34)
+        const browserZone = getBrowserTimeZone()
+
+        if (browserZone !== 'UTC') {
+            expect(formatProjectDateTime(timestamp, 'UTC')).toContain('· UTC')
+        }
+        expect(formatProjectDateTime(timestamp, browserZone)).not.toContain(`· ${browserZone}`)
+        expect(formatProjectTime(timestamp, 'America/New_York')).toContain('· America/New_York')
     })
 
     it('omits the current year and keeps other years', () => {

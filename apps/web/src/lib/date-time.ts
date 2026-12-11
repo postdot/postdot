@@ -96,7 +96,16 @@ export function formatProjectDateTime(
     const sameYear =
         getZonedDateTimeParts(timestamp, timeZone).year ===
         getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear).format(date)
+    return getDisplayFormatter(timeZone, locale, sameYear).format(date) + zoneSuffix(timeZone)
+}
+
+/**
+ * A scheduled time is read in the project's zone. When that is not the viewer's own zone,
+ * the wall time alone would silently change meaning with the project zone, so it carries
+ * its zone (PUB-05).
+ */
+function zoneSuffix(timeZone: string): string {
+    return timeZone !== getBrowserTimeZone() ? ` · ${timeZone}` : ''
 }
 
 export function formatProjectDate(
@@ -308,12 +317,14 @@ export function formatProjectTime(
     locale: string = getLocale(),
     { weekday = false }: { readonly weekday?: boolean } = {}
 ): string {
-    return new Intl.DateTimeFormat(locale, {
-        ...(weekday ? { weekday: 'short' as const } : {}),
-        hour: hourStyle(locale),
-        minute: '2-digit',
-        timeZone,
-    }).format(new Date(timestamp))
+    return (
+        new Intl.DateTimeFormat(locale, {
+            ...(weekday ? { weekday: 'short' as const } : {}),
+            hour: hourStyle(locale),
+            minute: '2-digit',
+            timeZone,
+        }).format(new Date(timestamp)) + zoneSuffix(timeZone)
+    )
 }
 
 /** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */
