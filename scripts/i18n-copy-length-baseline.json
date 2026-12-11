@@ -2,8 +2,6 @@
     "en": {
         "access_member_disable_description": 139,
         "agent_connect_allow_publishing_description": 156,
-        "agent_connect_description": 152,
-        "agent_connect_oauth_note": 153,
         "agent_connect_waiting_description": 177,
         "api_server_failed": 104,
         "approval_requests_active_profile_mismatch": 119,
@@ -87,8 +85,6 @@
     },
     "fr": {
         "agent_connect_allow_publishing_description": 201,
-        "agent_connect_description": 189,
-        "agent_connect_oauth_note": 198,
         "agent_connect_waiting_description": 211,
         "assistant_connection_disable_confirm": 155,
         "assistant_connection_remove_confirm_used": 176,
@@ -144,7 +140,6 @@
     },
     "es": {
         "agent_connect_allow_publishing_description": 188,
-        "agent_connect_oauth_note": 164,
         "agent_connect_waiting_description": 190,
         "assistant_connection_disable_confirm": 140,
         "assistant_connection_remove_confirm_used": 154,
@@ -193,9 +188,7 @@
     "de": {
         "account_password_failed": 136,
         "agent_connect_allow_publishing_description": 216,
-        "agent_connect_description": 192,
         "agent_connect_fix_full_prompt": 148,
-        "agent_connect_oauth_note": 178,
         "agent_connect_waiting_description": 222,
         "approval_requests_active_profile_mismatch": 148,
         "assistant_connection_disable_confirm": 165,

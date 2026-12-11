@@ -13,6 +13,7 @@ import { Kbd, KbdGroup } from '@postdot/ui/components/kbd'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
@@ -26,6 +27,7 @@ import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
+import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyIllustration } from '@/components/empty-state'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
@@ -97,6 +99,22 @@ function getShortcutIcon(category: ShortcutCategory) {
     }
 }
 
+/** Whether the connect action matches a palette query, by word prefix. */
+export function connectAgentMatches(query: string): boolean {
+    const words = foldSearchText(
+        `${m.agent_connect_title()} ${m.search_action_connect_agent()} ${m.search_aliases_connect_agent()}`
+    )
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    const needle = foldSearchText(query)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    return (
+        needle.length > 0 &&
+        needle.every(word => words.some(candidate => candidate.startsWith(word)))
+    )
+}
+
 export function DashboardSearch({
     projectId,
     projectRole,
@@ -107,6 +125,7 @@ export function DashboardSearch({
     workspaceId: string | null
 }) {
     const navigate = useNavigate()
+    const { openAgentConnect } = useAgentConnect()
     const { enabledLabsFeatures, isInstanceAdmin, onWorkspaceChange, projects, workspaces } =
         useDashboardGlobal()
     const [open, setOpen] = useState(false)
@@ -286,11 +305,13 @@ export function DashboardSearch({
     ]
 
     const showActions = scope === 'all' && !searching && !isShortcutsMode
+    const showConnectAction = searching && scope === 'all' && connectAgentMatches(needle)
     const hasAnyContent =
         settingsResults.length > 0 ||
         contentResults.length > 0 ||
         workspaceResults.length > 0 ||
         matchingShortcuts.length > 0 ||
+        showConnectAction ||
         isShortcutsMode ||
         showActions
     const showProjectSwitch = projectId !== null && !isShortcutsMode && scope !== 'settings'
@@ -416,6 +437,49 @@ export function DashboardSearch({
                                     <KbdGroup className="shrink-0">
                                         <Kbd>?</Kbd>
                                     </KbdGroup>
+                                </CommandItem>
+                                <CommandItem
+                                    value="action:connect_agent"
+                                    onSelect={() => {
+                                        setOpen(false)
+                                        openAgentConnect()
+                                    }}>
+                                    <BotIcon
+                                        aria-hidden="true"
+                                        className="size-5 shrink-0 text-muted-foreground"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-medium">
+                                            {m.search_action_connect_agent()}
+                                        </div>
+                                        <div className="text-xs text-muted-foreground">
+                                            {m.search_action_connect_agent_desc()}
+                                        </div>
+                                    </div>
+                                </CommandItem>
+                            </CommandGroup>
+                        )}
+
+                        {showConnectAction && (
+                            <CommandGroup heading={m.search_actions()}>
+                                <CommandItem
+                                    value="matching:connect_agent"
+                                    onSelect={() => {
+                                        setOpen(false)
+                                        openAgentConnect()
+                                    }}>
+                                    <BotIcon
+                                        aria-hidden="true"
+                                        className="size-5 shrink-0 text-muted-foreground"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-medium">
+                                            {m.search_action_connect_agent()}
+                                        </div>
+                                        <div className="text-xs text-muted-foreground">
+                                            {m.search_action_connect_agent_desc()}
+                                        </div>
+                                    </div>
                                 </CommandItem>
                             </CommandGroup>
                         )}
