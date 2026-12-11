@@ -112,17 +112,24 @@ error data, and the CLI, MCP server and n8n node send no pulses of their own.
 
 ## Receiving telemetry
 
-`tools/usage-ingest/` in the repository is a small reference service you can
-deploy later. This change does not deploy it, and no release points at it. It
-accepts one pulse at `POST /pulse`, rejects anything outside the schema above,
-and drops the source address at the edge: it never reads the remote address or
-forwarded headers into storage or logs. It deduplicates retries by `nonce`,
-then keeps only weekly aggregates. Raw pulses are kept at most 14 days, then
-only weekly totals remain, for at most 12 months. Small groups are suppressed
-in any public report, and reports sit behind a token or your reverse proxy.
-Pulses are unauthenticated and best-effort: anyone who can reach the service
-can submit a forged one, so read the totals as a rough signal, never as an
-exact record.
+The project receiver lives in `services/telemetry/` in the repository: a
+Cloudflare Worker with a D1 database that the project owner deploys at
+`telemetry.postdot.app`. This change adds the code only. The owner deploys it
+after review, and no release points at it until a later release sets the
+built-in receiving address to `https://telemetry.postdot.app/v1/pulse`. Until
+then, shipped builds send nothing.
+
+The receiver accepts one pulse at `POST /v1/pulse` over https (JSON, at most
+4 KiB), rejects anything outside the schema above, and never stores or logs
+the source address, user agent or headers: its schema has no column for them.
+It deduplicates retries by `nonce` and week, caps pulses per edge location
+with a rate limiting binding under one constant key, and keeps raw pulses
+for at most 400 days before a daily cron deletes them. Weekly totals are
+computed from the stored pulses when someone reads them, and small groups
+are suppressed in the stats read. That read, `GET /stats`, sits behind a
+Cloudflare Access policy rather than in public. Pulses are unauthenticated
+and best-effort: anyone who can reach the service can submit a forged one,
+so read the totals as a rough signal, never as an exact record.
 
 The receiver still sees the source address at the transport layer for the
 connection itself. That is a property of HTTP, not a field Postdot sends.

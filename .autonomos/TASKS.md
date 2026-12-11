@@ -5,6 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
+  [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
+
 - [/] **[RELEASE-1000]** Prepare Postdot 0.5.0 (PR #274) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-10-RELEASE-1000.md)
 
