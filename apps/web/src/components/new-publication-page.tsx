@@ -113,6 +113,7 @@ export function NewPublicationPage({
     const [serverDraftLoadAttempt, setServerDraftLoadAttempt] = useState(0)
     const [discardingRecovery, setDiscardingRecovery] = useState(false)
     const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
+    const [discardError, setDiscardError] = useState<string | null>(null)
     const [autosaveState, setAutosaveState] = useState<
         'idle' | 'saving' | 'saved' | 'error' | 'conflict' | 'account' | 'session'
     >('idle')
@@ -268,7 +269,14 @@ export function NewPublicationPage({
     }
 
     async function startOver(): Promise<boolean> {
-        if (!serverDraftReady || discardingRecovery) return false
+        if (discardingRecovery) return false
+        if (!serverDraftReady) {
+            // The saved draft could not be loaded, so discarding is refused out loud
+            // instead of silently doing nothing behind the button that was pressed.
+            setDiscardError(m.publication_new_draft_read_failed())
+            return false
+        }
+        setDiscardError(null)
         setDiscardingRecovery(true)
         try {
             if (!(await discardServerDraft())) return false
@@ -787,6 +795,7 @@ export function NewPublicationPage({
                             onClick={() => {
                                 setRestoredNotice(false)
                                 setScheduleMovedNotice(false)
+                                setDiscardError(null)
                             }}
                             size="sm"
                             type="button"
@@ -800,6 +809,14 @@ export function NewPublicationPage({
                             data-new-publication-schedule-moved="true">
                             {m.publication_new_schedule_moved()}
                         </span>
+                    ) : null}
+                    {discardError !== null ? (
+                        <p
+                            role="alert"
+                            className="w-full break-words text-sm text-state-failed"
+                            data-discard-error="true">
+                            {discardError} {m.publication_new_draft_read_retry()}
+                        </p>
                     ) : null}
                     {error || autosaveError ? (
                         <p role="alert" className="w-full break-words text-sm text-state-failed">
@@ -905,7 +922,7 @@ export function NewPublicationPage({
                     if (
                         target instanceof HTMLElement &&
                         target.closest(
-                            '[data-slot="popover-content"], [data-slot="dialog-content"], [role="dialog"]'
+                            '[data-slot="popover-content"], [data-slot="dialog-content"], [role="dialog"], [data-slot="select-content"], [data-slot="combobox-popup"], [role="listbox"]'
                         )
                     )
                         return
@@ -1074,7 +1091,12 @@ export function NewPublicationPage({
                     />
                 </section>
             </form>
-            <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+            <Dialog
+                open={discardConfirmOpen}
+                onOpenChange={open => {
+                    setDiscardConfirmOpen(open)
+                    if (!open) setDiscardError(null)
+                }}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.publication_new_discard_title()}</DialogTitle>
@@ -1082,6 +1104,14 @@ export function NewPublicationPage({
                             {m.publication_new_discard_description()}
                         </DialogDescription>
                     </DialogHeader>
+                    {discardError !== null ? (
+                        <p
+                            role="alert"
+                            className="text-sm text-state-failed"
+                            data-discard-error="true">
+                            {discardError} {m.publication_new_draft_read_retry()}
+                        </p>
+                    ) : null}
                     <DialogFooter>
                         <Button
                             type="button"
