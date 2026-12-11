@@ -7,7 +7,11 @@ import type {
     InstallationLabsSettingsStore,
     ProjectBrowserSessionsStore,
 } from '@postdot/db'
-import { BrowserTabConversationGoneError, BrowserTabProjectMismatchError } from '@postdot/db'
+import {
+    BrowserTabConversationGoneError,
+    BrowserTabPopupRateLimitedError,
+    BrowserTabProjectMismatchError,
+} from '@postdot/db'
 import { Type } from 'typebox'
 
 import { AssistantBrowserError } from '../assistant/browser'
@@ -104,6 +108,7 @@ const openTabBody = Type.Object({
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
     activate: Type.Optional(Type.Boolean()),
+    source: Type.Optional(Type.Union([Type.Literal('user'), Type.Literal('popup')])),
 })
 
 const openConversationTabBody = Type.Object({
@@ -112,6 +117,7 @@ const openConversationTabBody = Type.Object({
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
     activate: Type.Optional(Type.Boolean()),
+    source: Type.Optional(Type.Union([Type.Literal('user'), Type.Literal('popup')])),
 })
 
 const recordNavigationBody = Type.Object({
@@ -1239,9 +1245,18 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             title: body.title,
                             sessionName: body.session,
                             activate: body.activate,
+                            source: body.source,
                         }
                     )
                 } catch (error) {
+                    if (error instanceof BrowserTabPopupRateLimitedError) {
+                        return status(409, {
+                            error: {
+                                code: 'browser_popup_rate_limited',
+                                message: 'Too many popup tabs opened in a short time.',
+                            },
+                        })
+                    }
                     if (error instanceof BrowserTabProjectMismatchError) {
                         return status(409, {
                             error: {
@@ -1519,8 +1534,17 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         title: body.title,
                         sessionName: body.session,
                         activate: body.activate,
+                        source: body.source,
                     })
                 } catch (error) {
+                    if (error instanceof BrowserTabPopupRateLimitedError) {
+                        return status(409, {
+                            error: {
+                                code: 'browser_popup_rate_limited',
+                                message: 'Too many popup tabs opened in a short time.',
+                            },
+                        })
+                    }
                     if (error instanceof BrowserTabConversationGoneError) {
                         return status(404, conversationNotFound)
                     }

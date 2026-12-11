@@ -8,6 +8,7 @@ import { createLocalMediaStore } from '@postdot/media'
 import { createAssistantConversationStore } from './assistant-conversation-store'
 import {
     BrowserTabConversationGoneError,
+    BrowserTabPopupRateLimitedError,
     BrowserTabProjectMismatchError,
     browserTabSetLimit,
     createBrowserTabRecorder,
@@ -172,7 +173,9 @@ for (const engine of testEngines) {
                     })
                 }
                 for (let index = 1; index <= browserTabSetLimit - 4; index++) {
-                    current += 10
+                    // Past the popup rate window each time: this test is
+                    // about eviction, not the per-minute cap.
+                    current += 61_000
                     await store.openTab(scope, {
                         projectId: project.id,
                         url: `https://popup.example/${index}`,
@@ -181,7 +184,7 @@ for (const engine of testEngines) {
                 }
                 // One more popup than the cap holds: the oldest popup goes,
                 // every person tab stays.
-                current += 10
+                current += 61_000
                 const overflow = await store.openTab(scope, {
                     projectId: project.id,
                     url: 'https://popup.example/overflow',
@@ -192,6 +195,106 @@ for (const engine of testEngines) {
                 expect(set.tabs.filter(tab => tab.source === 'user')).toHaveLength(4)
                 expect(set.tabs.map(tab => tab.url)).not.toContain('https://popup.example/1')
                 expect(set.tabs.map(tab => tab.ordinal)).toContain(overflow.tab.ordinal)
+            } finally {
+                await close()
+            }
+        })
+
+        test('one popup reported twice collapses to one tab, whatever the credential parameters', async () => {
+            const { database, close } = await engine.open()
+            try {
+                await runPortableMigrations(database)
+                await seedUser(database)
+                const project = await createProject(database, 'Autumn')
+                await createConversation(database, 'conversation-1')
+                let current = 1_000
+                const store = createBrowserTabStore(database, () => current)
+                const scope: BrowserTabScope = {
+                    kind: 'conversation',
+                    userId: 'person',
+                    conversationId: 'conversation-1',
+                }
+                // The command drain reports the popup first, raw address
+                // and all; the panel announce reports it again after.
+                const first = await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://oauth.example/authorize?code=one-time#frag',
+                    source: 'popup',
+                })
+                current += 10
+                const second = await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://oauth.example/authorize?code=one-time&state=xyz',
+                    title: 'Sign in',
+                    source: 'popup',
+                })
+                expect(second.tab.ordinal).toBe(first.tab.ordinal)
+                const set = await store.readSet(scope)
+                expect(set.tabs).toHaveLength(1)
+                expect(set.tabs[0]).toMatchObject({
+                    url: 'https://oauth.example/authorize',
+                    title: 'Sign in',
+                    source: 'popup',
+                })
+                expect(set.activeOrdinal).toBe(first.tab.ordinal)
+
+                // A person opening the same address still gets their own tab.
+                const person = await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://oauth.example/authorize',
+                })
+                expect(person.tab.ordinal).not.toBe(first.tab.ordinal)
+                expect((await store.readSet(scope)).tabs).toHaveLength(2)
+            } finally {
+                await close()
+            }
+        })
+
+        test('popup opens are capped per rolling minute in the write path', async () => {
+            const { database, close } = await engine.open()
+            try {
+                await runPortableMigrations(database)
+                await seedUser(database)
+                const project = await createProject(database, 'Autumn')
+                let current = 1_000
+                const store = createBrowserTabStore(database, () => current)
+                const scope: BrowserTabScope = { kind: 'project', projectId: project.id }
+                for (let index = 1; index <= 6; index++) {
+                    current += 10
+                    await store.openTab(scope, {
+                        projectId: project.id,
+                        url: `https://popup.example/${index}`,
+                        source: 'popup',
+                    })
+                }
+                // A repeat of an existing popup is dedupe, not a new open.
+                await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://popup.example/1',
+                    source: 'popup',
+                })
+                await expect(
+                    store.openTab(scope, {
+                        projectId: project.id,
+                        url: 'https://popup.example/seventh',
+                        source: 'popup',
+                    })
+                ).rejects.toBeInstanceOf(BrowserTabPopupRateLimitedError)
+                // Person-opened tabs are not popups and never count.
+                await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://person.example/tab',
+                })
+                // Past the window the cap resets.
+                current += 61_000
+                await store.openTab(scope, {
+                    projectId: project.id,
+                    url: 'https://popup.example/seventh',
+                    source: 'popup',
+                })
+                const set = await store.readSet(scope)
+                expect(set.tabs.map(tab => tab.url)).toContain('https://popup.example/seventh')
+                expect(set.tabs.map(tab => tab.url)).toContain('https://person.example/tab')
             } finally {
                 await close()
             }

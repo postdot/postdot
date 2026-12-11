@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { parseAssistantReferences } from '@postdot/core'
 import type { BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import {
+    BrowserTabPopupRateLimitedError,
     createBrowserTabRecorder,
     ProjectBrowserSessionLimitError,
     type ProjectBrowserSessionKey,
@@ -33,7 +34,7 @@ export interface AssistantBrowserConfig {
      * the installation. Optional; failures keep the sidecar default zone.
      */
     readonly projectTimeZone?: (projectId: string) => Promise<string | null>
-    /** Clock for the popup rate limiter; tests inject a fixed time. */
+    /** Clock for presentation zone caching; tests inject a fixed time. */
     readonly now?: () => number
     /**
      * Whether this person may use the project's browser (SPEC-022 PR 5).
@@ -57,8 +58,8 @@ export interface AssistantBrowserConfig {
 
 /** Popups recorded from one command at most; the sidecar drains the same cap. */
 export const maxBrowserPopupTabsPerCommand = 3
-/** Popups recorded per conversation strip in a rolling minute at most. */
-export const maxBrowserPopupTabsPerMinute = 6
+// The per-minute popup cap lives in the tab store write path now, so the
+// command drain and the panel announce share one budget (review).
 
 export interface AssistantBrowserCommandOptions {
     readonly signal?: AbortSignal
@@ -219,7 +220,6 @@ function isRecordableTabUrl(value: unknown): value is string {
 export function createAssistantBrowser(config: AssistantBrowserConfig): AssistantBrowserCommand {
     const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
     const nowFn = config.now ?? Date.now
-    const popupOpenedAt = new Map<string, number[]>()
     // Project zones change rarely and every command would otherwise pay a
     // read for presentation alone. A stale zone for a few minutes only
     // shifts displayed times, never scheduling, which reads the project.
@@ -236,16 +236,15 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         } catch {
             zone = null
         }
+        // Bounded: a long-lived process must not grow one entry per
+        // project ever seen. Oldest entries drop out first; a dropped
+        // zone just costs one re-read next command.
+        if (zoneCache.size >= 256 && !zoneCache.has(projectId)) {
+            const oldest = zoneCache.keys().next().value
+            if (oldest !== undefined) zoneCache.delete(oldest)
+        }
         zoneCache.set(projectId, { zone, at: nowFn() })
         return zone
-    }
-    function popupRateAllows(scopeKey: string): boolean {
-        const cutoff = nowFn() - 60_000
-        const kept = (popupOpenedAt.get(scopeKey) ?? []).filter(timestamp => timestamp > cutoff)
-        popupOpenedAt.set(scopeKey, kept)
-        if (kept.length >= maxBrowserPopupTabsPerMinute) return false
-        kept.push(nowFn())
-        return true
     }
     const tabRecorder =
         config.tabs === undefined
@@ -560,7 +559,6 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                         userId: options.actorUserId,
                         conversationId: options.conversationId,
                     } as const
-                    const scopeKey = `${scope.userId}:${scope.conversationId}`
                     const openedTabs = Array.isArray(body.openedTabs) ? body.openedTabs : []
                     let recordedPopup = false
                     let popupCount = 0
@@ -572,7 +570,6 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                         if (!isRecordableTabUrl(candidate.url)) continue
                         if (seenPopupUrls.has(candidate.url)) continue
                         seenPopupUrls.add(candidate.url)
-                        if (!popupRateAllows(scopeKey)) continue
                         try {
                             await config.tabs.openTab(scope, {
                                 projectId,
@@ -587,6 +584,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                             recordedPopup = true
                             popupCount += 1
                         } catch (error) {
+                            // The store rate limit is the designed cap, not
+                            // a failure: skip quietly like the old limiter.
+                            if (error instanceof BrowserTabPopupRateLimitedError) continue
                             console.error('[postdot-browser] popup tab recording failed', error)
                         }
                     }

@@ -53,6 +53,7 @@ import {
     mapFractionToViewport,
     normalizeAddressInput,
     pointerTravelMs,
+    sanitizeBrowserTabUrl,
     resizeMessage,
     tabTitle,
     type BrowserActionEvent,
@@ -700,13 +701,17 @@ export function BrowserPanel({
     // recording failure stays visible, never silent.
     const recordPopup = useCallback(
         async (url: string, title?: string, background = false) => {
-            const key = `${scopeKey}:${url}`
+            // Compare and dedupe on the stored form: the store strips
+            // fragments and credential parameters before persisting, so a
+            // raw announced address would never match its tab (review).
+            const sanitizedUrl = sanitizeBrowserTabUrl(url)
+            const key = `${scopeKey}:${sanitizedUrl}`
             if (recordedPopupsRef.current.has(key)) return
             recordedPopupsRef.current.add(key)
             popupSyncRef.current++
             try {
                 const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
-                const existing = cached?.tabs.find(tab => tab.url === url)
+                const existing = cached?.tabs.find(tab => tab.url === sanitizedUrl)
                 if (existing) {
                     if (background) {
                         if (cached?.activeOrdinal !== existing.ordinal) {
@@ -730,6 +735,9 @@ export function BrowserPanel({
                         headers: { 'content-type': 'application/json' },
                         body: JSON.stringify({
                             ...tabsBodyRef.current(url, title),
+                            // Popup source so the store write path dedupes
+                            // and rate-limits announce-path popups too.
+                            source: 'popup',
                             ...(background ? { activate: false } : {}),
                         }),
                     }
@@ -755,9 +763,9 @@ export function BrowserPanel({
         (url: string, openerUrl?: string) => {
             // Prune dedupe and indicator state for the closed popup so a
             // later popup to the same address records fresh (review).
-            recordedPopupsRef.current.delete(`${scopeKey}:${url}`)
+            recordedPopupsRef.current.delete(`${scopeKey}:${sanitizeBrowserTabUrl(url)}`)
             const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
-            const closed = cached?.tabs.find(tab => tab.url === url)
+            const closed = cached?.tabs.find(tab => tab.url === sanitizeBrowserTabUrl(url))
             if (closed) {
                 setBackgroundTabOrdinals(previous => {
                     if (!previous.has(closed.ordinal)) return previous
@@ -766,7 +774,9 @@ export function BrowserPanel({
                     return next
                 })
             }
-            const opener = openerUrl ? cached?.tabs.find(tab => tab.url === openerUrl) : undefined
+            const opener = openerUrl
+                ? cached?.tabs.find(tab => tab.url === sanitizeBrowserTabUrl(openerUrl))
+                : undefined
             if (opener && closed && cached?.activeOrdinal === closed.ordinal) {
                 popupSyncRef.current++
                 void activateTabRef.current(opener).finally(() => {

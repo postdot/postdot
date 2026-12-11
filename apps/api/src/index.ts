@@ -621,10 +621,9 @@ async function startServerWithRuntimeLock(
     // One queue for the whole process: the assistant tools, the panel socket
     // and the HTTP routes count the same starts.
     const browserQueue = createBrowserSessionQueue()
-    // The browser presents in the project scheduling zone (SPEC-022). A
-    // dedicated store over the same database keeps this read off the
-    // routes manual store instance; the browser service caches the zone.
-    const browserPresentationStore = createManualStore(database)
+    // The browser presents in the project scheduling zone (SPEC-022); the
+    // shared manual store reads it and the browser service caches the zone.
+    const postTrash = createManualStore(database)
     const assistantBrowser =
         config.assistant.browser === undefined
             ? undefined
@@ -637,7 +636,7 @@ async function startServerWithRuntimeLock(
                       browserAccess.canAccess(projectId, actorUserId),
                   queue: browserQueue,
                   projectTimeZone: async projectId =>
-                      (await browserPresentationStore.getProject(projectId))?.timeZone ?? null,
+                      (await postTrash.getProject(projectId))?.timeZone ?? null,
               })
     const browserPurger =
         config.assistant.browser === undefined
@@ -705,7 +704,6 @@ async function startServerWithRuntimeLock(
     const usagePulseRuntime = createUsagePulseRuntime(usagePulseService, {
         onError: error => console.error('[postdot-usage-pulse] check failed', error),
     })
-    const postTrash = createManualStore(database)
     const mediaMaintenance = createMediaReconciliationRuntime(
         {
             reconcile: async () => {

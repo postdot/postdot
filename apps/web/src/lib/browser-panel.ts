@@ -96,6 +96,46 @@ export function normalizeAddressInput(raw: string): string | null {
     return `https://duckduckgo.com/?q=${encodeURIComponent(value)}`
 }
 
+// Query parameters the tab store strips before persisting (kept in sync
+// with browserTabSensitiveQueryParams in the db store). The panel compares
+// announced popup addresses against stored tab URLs, so both sides must
+// sanitize identically or one popup looks like two different tabs.
+const sensitiveTabQueryParams = new Set([
+    'code',
+    'state',
+    'token',
+    'access_token',
+    'id_token',
+    'refresh_token',
+    'session',
+    'key',
+    'sig',
+    'signature',
+    'password',
+    'auth',
+    'otp',
+    'magic',
+])
+
+/** The form a stored tab URL takes: no fragment, no sensitive parameters. */
+export function sanitizeBrowserTabUrl(value: string): string {
+    const trimmed = value.trim()
+    if (trimmed === 'about:blank') return trimmed
+    let parsed: URL
+    try {
+        parsed = new URL(trimmed)
+    } catch {
+        return trimmed.slice(0, 2_048)
+    }
+    parsed.hash = ''
+    const keys: string[] = []
+    for (const key of parsed.searchParams.keys()) keys.push(key)
+    for (const key of keys) {
+        if (sensitiveTabQueryParams.has(key.toLowerCase())) parsed.searchParams.delete(key)
+    }
+    return parsed.href.slice(0, 2_048)
+}
+
 export function tabTitle(url: string | undefined, title: string | undefined): string {
     const trimmed = title?.trim()
     if (trimmed) return trimmed
