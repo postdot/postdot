@@ -160,6 +160,38 @@ export function PromptPreview({
     )
 }
 
+/** What already counted as connected when the waiting step first opened. */
+export interface ConnectionBaseline {
+    readonly keyUsed: boolean
+    readonly usedGrantIds: ReadonlySet<string>
+}
+
+/**
+ * Finds a connection that is new since the baseline: the minted key first
+ * used after the baseline, or a grant first used after it. A grant used last
+ * month never counts.
+ */
+export function findNewConnection(args: {
+    readonly baseline: ConnectionBaseline
+    readonly grants: readonly {
+        readonly id: string
+        readonly lastClient: string | null
+        readonly lastUsedAt: number | null
+    }[]
+    readonly key: {
+        readonly firstUsedAt: number | null
+        readonly lastClient: string | null
+    } | null
+}): { readonly lastClient: string | null } | null {
+    if (args.key !== null && args.key.firstUsedAt !== null && !args.baseline.keyUsed) {
+        return args.key
+    }
+    const grant = args.grants.find(
+        candidate => candidate.lastUsedAt !== null && !args.baseline.usedGrantIds.has(candidate.id)
+    )
+    return grant ?? null
+}
+
 interface AgentConnectDialogProps {
     readonly onConnected: () => void
     readonly onOpenChange: (open: boolean) => void
@@ -196,6 +228,8 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
     const mintingRef = useRef(false)
     const allowPublishingRef = useRef(false)
     const connectedRef = useRef(false)
+    const baselineRef = useRef<ConnectionBaseline | null>(null)
+    const baselinePromiseRef = useRef<Promise<ConnectionBaseline | null> | null>(null)
     const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const stepHeadingRef = useRef<HTMLHeadingElement | null>(null)
     const firstStepRenderRef = useRef(true)
@@ -239,9 +273,6 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
     async function enterStep2(selected: AgentId) {
         setAgent(selected)
         setStep(2)
-        // Agents that sign in with OAuth need no key. Mint one only when the
-        // person opens the API key path, so no unused key is left behind.
-        if (agentSupportsOAuthSignIn(selected)) return
         if (minted !== null) {
             // The same key now serves the newly picked agent; keep its name honest.
             try {
@@ -251,6 +282,9 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
             }
             return
         }
+        // Agents that sign in with OAuth need no key. Mint one only when the
+        // person opens the API key path, so no unused key is left behind.
+        if (agentSupportsOAuthSignIn(selected)) return
         if (!mintingRef.current) {
             mintingRef.current = true
             void mint(selected)
@@ -280,11 +314,15 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
 
     async function handleCopyMcpUrl() {
         if (agent === null) return
+        const paste = oauthPasteText(agent, baseUrl)
+        const isCommand = paste.instruction !== paste.address
         try {
-            await navigator.clipboard.writeText(oauthPasteText(agent, baseUrl))
+            await navigator.clipboard.writeText(paste.instruction)
             toast.add({
                 id: 'agent-connect-oauth-copied',
-                title: m.agent_connect_oauth_copied(),
+                title: isCommand
+                    ? m.agent_connect_oauth_command_copied()
+                    : m.agent_connect_oauth_copied(),
                 type: 'success',
             })
         } catch {
@@ -321,6 +359,17 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
         []
     )
 
+    // Leaving step 2 cancels the pending auto-advance, so Back or Change
+    // never jumps forward again moments later.
+    useEffect(() => {
+        if (step === 2) return
+        if (copiedTimerRef.current !== null) {
+            clearTimeout(copiedTimerRef.current)
+            copiedTimerRef.current = null
+        }
+        setCopied(false)
+    }, [step])
+
     // Move focus to the new step heading so keyboard order matches the visual
     // order after each transition, including the automatic step after copying.
     useEffect(() => {
@@ -338,24 +387,69 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
         onConnected()
     }
 
+    /**
+     * Records which grants and whether the minted key already counted as
+     * connected, the first time the waiting step checks. Only a connection
+     * that is new since then can complete the flow, so an earlier grant for
+     * another agent never counts here.
+     */
+    async function captureBaseline(): Promise<ConnectionBaseline | null> {
+        if (baselineRef.current !== null) return baselineRef.current
+        if (baselinePromiseRef.current === null) {
+            const mintedAtCapture = minted
+            baselinePromiseRef.current = (async () => {
+                try {
+                    const grantsResponse = await api.listOAuthGrants()
+                    let keyUsed = false
+                    if (mintedAtCapture !== null) {
+                        const keysResponse = await api.listUserApiKeys()
+                        keyUsed =
+                            keysResponse.keys.find(candidate => candidate.id === mintedAtCapture.id)
+                                ?.firstUsedAt != null
+                    }
+                    const baseline: ConnectionBaseline = {
+                        keyUsed,
+                        usedGrantIds: new Set(
+                            grantsResponse.grants
+                                .filter(candidate => candidate.lastUsedAt != null)
+                                .map(candidate => candidate.id)
+                        ),
+                    }
+                    baselineRef.current = baseline
+                    return baseline
+                } catch {
+                    baselinePromiseRef.current = null
+                    return null
+                }
+            })()
+        }
+        return baselinePromiseRef.current
+    }
+
     async function checkConnected() {
         setChecking(true)
         try {
+            const baseline = await captureBaseline()
+            if (baseline === null) return
+            const grantsResponse = await api.listOAuthGrants()
+            let key: {
+                readonly firstUsedAt: number | null
+                readonly lastClient: string | null
+            } | null = null
             if (minted !== null) {
-                const response = await api.listUserApiKeys()
-                const key = response.keys.find(candidate => candidate.id === minted.id)
-                if (key?.firstUsedAt != null) {
-                    markConnected(key.lastClient ?? m.agent_connect_your_agent())
-                    return
+                const keysResponse = await api.listUserApiKeys()
+                const found = keysResponse.keys.find(candidate => candidate.id === minted.id)
+                if (found !== undefined) {
+                    key = { firstUsedAt: found.firstUsedAt, lastClient: found.lastClient }
                 }
-            } else {
-                // The sign-in path has no key to watch. A grant that was used
-                // proves the connection instead.
-                const response = await api.listOAuthGrants()
-                const grant = response.grants.find(candidate => candidate.lastUsedAt != null)
-                if (grant !== undefined) {
-                    markConnected(grant.lastClient ?? m.agent_connect_your_agent())
-                }
+            }
+            const connection = findNewConnection({
+                baseline,
+                grants: grantsResponse.grants,
+                key,
+            })
+            if (connection !== null) {
+                markConnected(connection.lastClient ?? m.agent_connect_your_agent())
             }
         } catch {
             // The live signal may still arrive; the waiting view stays honest.
@@ -374,7 +468,11 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                     minted !== null &&
                     signal.use.keyId === minted.id
                 ) {
-                    markConnected(signal.use.clientName)
+                    if (baselineRef.current !== null && !baselineRef.current.keyUsed) {
+                        markConnected(signal.use.clientName)
+                    } else {
+                        void checkConnected()
+                    }
                 }
             },
             // A proof call can land before this stream is subscribed on the
@@ -404,6 +502,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
               : maskedAgentPrompt(promptInput)
     const oauthFirst = agent !== null && agentSupportsOAuthSignIn(agent)
     const apiKeyPathOpen = !oauthFirst || showApiKeyPath
+    const pasteText = agent !== null ? oauthPasteText(agent, baseUrl) : null
 
     function oauthStepOne(): string {
         switch (agent) {
@@ -542,7 +641,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                 </div>
                                 <div className="flex min-w-0 items-start gap-2">
                                     <code className="min-w-0 flex-1 rounded-md bg-surface-field px-3 py-2 text-xs break-words [overflow-wrap:anywhere]">
-                                        {oauthPasteText(agent, baseUrl)}
+                                        {pasteText?.instruction}
                                     </code>
                                     <Button
                                         type="button"
@@ -551,16 +650,16 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                         className="shrink-0"
                                         onClick={() => void handleCopyMcpUrl()}>
                                         <CopyIcon aria-hidden="true" />
-                                        {m.agent_connect_oauth_copy_url()}
+                                        {pasteText !== null &&
+                                        pasteText.instruction === pasteText.address
+                                            ? m.agent_connect_oauth_copy_url()
+                                            : m.agent_connect_oauth_copy_command()}
                                     </Button>
                                 </div>
                                 <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
                                     <li>{oauthStepOne()}</li>
                                     <li>{m.agent_connect_oauth_step_signin()}</li>
                                 </ol>
-                                <p className="text-xs text-muted-foreground">
-                                    {m.agent_connect_oauth_same_signin()}
-                                </p>
                             </div>
                         ) : null}
                         {oauthFirst ? (
@@ -668,7 +767,6 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                         type="button"
                                         className="w-full sm:w-auto"
                                         disabled={minted === null || minting || copied}
-                                        aria-live="polite"
                                         onClick={() => void handleCopy()}>
                                         {copied ? (
                                             <CheckIcon aria-hidden="true" />
@@ -680,6 +778,9 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                             : m.agent_connect_copy_prompt()}
                                     </Button>
                                 ) : null}
+                                <span role="status" className="sr-only">
+                                    {copied ? m.agent_connect_copied_button() : ''}
+                                </span>
                             </div>
                         </DialogFooter>
                     </div>

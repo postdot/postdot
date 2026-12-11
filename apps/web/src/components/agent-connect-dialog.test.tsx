@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { AgentChoiceTile, PromptPreview } from './agent-connect-dialog'
+import { AgentChoiceTile, findNewConnection, PromptPreview } from './agent-connect-dialog'
 
 test('selected tile shows a ring, a check and pressed radio state', () => {
     const html = renderToStaticMarkup(
@@ -47,4 +47,43 @@ test('masked prompt keeps the bounded short height and fade', () => {
     )
     expect(html).toContain('max-h-32')
     expect(html).toContain('bg-gradient-to-t')
+})
+
+test('a grant used before the baseline never counts as a new connection', () => {
+    const baseline = { keyUsed: false, usedGrantIds: new Set(['claude-grant']) }
+    const grants = [{ id: 'claude-grant', lastClient: 'Claude', lastUsedAt: 1_700_000_000_000 }]
+    expect(findNewConnection({ baseline, grants, key: null })).toBeNull()
+})
+
+test('a grant first used after the baseline counts, even if created earlier', () => {
+    const baseline = { keyUsed: false, usedGrantIds: new Set(['claude-grant']) }
+    const grants = [
+        { id: 'claude-grant', lastClient: 'Claude', lastUsedAt: 1_700_000_000_000 },
+        { id: 'codex-grant', lastClient: 'Codex', lastUsedAt: 1_800_000_000_000 },
+    ]
+    const found = findNewConnection({ baseline, grants, key: null })
+    expect(found?.lastClient).toBe('Codex')
+})
+
+test('the minted key counts only when it was unused at the baseline', () => {
+    const key = { firstUsedAt: 1_800_000_000_000, lastClient: 'Claude Code' }
+    const foundKey = findNewConnection({
+        baseline: { keyUsed: false, usedGrantIds: new Set() },
+        grants: [],
+        key,
+    })
+    expect(foundKey?.lastClient).toBe('Claude Code')
+    expect(
+        findNewConnection({ baseline: { keyUsed: true, usedGrantIds: new Set() }, grants: [], key })
+    ).toBeNull()
+})
+
+test('no connection is new when nothing was used', () => {
+    expect(
+        findNewConnection({
+            baseline: { keyUsed: false, usedGrantIds: new Set() },
+            grants: [{ id: 'g1', lastClient: null, lastUsedAt: null }],
+            key: { firstUsedAt: null, lastClient: null },
+        })
+    ).toBeNull()
 })
