@@ -155,11 +155,6 @@ export function createUsagePulseService(options: UsagePulseServiceOptions) {
         return buildPulseWith(createNonce(), isoWeekOf(new Date(now())))
     }
 
-    async function effectiveEnabled(): Promise<boolean> {
-        if (options.doNotTrack === true) return false
-        return (await options.settings.read()).enabled
-    }
-
     async function attemptSend(): Promise<UsagePulseAttempt> {
         const settings = await options.settings.read()
         if (options.doNotTrack === true) return { sent: false, reason: 'do_not_track' }
@@ -212,7 +207,6 @@ export function createUsagePulseService(options: UsagePulseServiceOptions) {
     return {
         buildNextPulse,
         attemptSend,
-        effectiveEnabled,
         endpointConfigured: endpoint !== '',
         endpoint,
         endpointProblem,

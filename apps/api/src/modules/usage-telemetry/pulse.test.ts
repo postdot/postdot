@@ -184,7 +184,6 @@ describe('usage pulse sending gates', () => {
         })
         try {
             expect((await harness.settings.read()).enabled).toBe(true)
-            expect(await harness.service.effectiveEnabled()).toBe(false)
             expect(await harness.service.attemptSend()).toEqual({
                 sent: false,
                 reason: 'do_not_track',

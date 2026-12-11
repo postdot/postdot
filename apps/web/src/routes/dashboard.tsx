@@ -163,7 +163,7 @@ export const Route = createFileRoute('/dashboard')({
                 ? projects
                 : projects.filter(project => project.workspaceId === scope.workspaceId)
         // A bare landing restores the last selected project (in any tab);
-        // the picker shows only when no valid last project remains.
+        // this shell renders only when no valid last project remains.
         const rootProjectId = resolveDashboardRootProjectId({
             isDashboardIndex,
             searchProjectId: deps.projectId,
@@ -181,22 +181,12 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
-        // The explicit no-project context keeps the project picker; only the
-        // bare landing becomes the all-projects home.
-        const projectSelectionMode: 'picker' | 'home' =
-            deps.projectId === 'none' ||
-            (deps.projectId === undefined &&
-                remembered?.workspaceId === scope.workspaceId &&
-                remembered?.projectId === null)
-                ? 'picker'
-                : 'home'
         return {
             canCreateWorkspace,
             categories,
             enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
             errorReportingDsn: instanceAccess.errorReportingDsn,
             isInstanceAdmin: instanceAccess.isAdmin,
-            projectSelectionMode,
             session,
             projects,
             workspaces,
@@ -460,7 +450,7 @@ function DashboardSession() {
                         projects.length === 0 ? (
                             <EmptyProjectShell global={value} />
                         ) : (
-                            <ProjectSelectionShell mode={initialData.projectSelectionMode} />
+                            <ProjectSelectionShell />
                         )
                     ) : (
                         <Outlet />
@@ -758,7 +748,7 @@ function ProjectDirectoryList({
     )
 }
 
-function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
+function ProjectSelectionShell() {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
@@ -766,7 +756,12 @@ function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
         global.selectedWorkspaceId === null
             ? global.projects
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
-    const allProjectsHome = mode === 'home' && projects.length >= 2
+    // Every entry that reaches this shell (a bare landing with nothing to
+    // restore, a workspace link, or the explicit projectId=none the links
+    // back to the project list send) shows the all-projects home rows when
+    // the workspace holds several projects. A bare landing with a valid
+    // last project never reaches here: the loader redirects it above.
+    const allProjectsHome = projects.length >= 2
 
     return (
         <ProjectRealtimeProvider projectId={null}>
