@@ -342,25 +342,37 @@ const AgendaRow = memo(function AgendaRow({
                     <span className="block w-0" />
                 )}
             </div>
-            <span
-                title={time || undefined}
-                className={cn(
-                    'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
-                    item.attention && !showEdited && 'text-state-attention'
-                )}>
-                {time}
-            </span>
+            <Tooltip disabled={!time}>
+                <TooltipTrigger
+                    render={
+                        <span
+                            className={cn(
+                                'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
+                                item.attention && !showEdited && 'text-state-attention'
+                            )}
+                        />
+                    }>
+                    {time}
+                </TooltipTrigger>
+                <TooltipContent>{time}</TooltipContent>
+            </Tooltip>
             <div className="[grid-area:thumb] max-page-sm:ms-3">
                 {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
             </div>
             <div className="min-w-0 [grid-area:main]">
-                <Link
-                    {...linkProps}
-                    data-queue-row-link
-                    title={title}
-                    className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
-                    {title}
-                </Link>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Link
+                                {...linkProps}
+                                data-queue-row-link
+                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>{title}</TooltipContent>
+                </Tooltip>
                 {excerpt || reviewRequired || browserSignedOut ? (
                     <p className="truncate text-xs text-muted-foreground">
                         {browserSignedOut ? (
