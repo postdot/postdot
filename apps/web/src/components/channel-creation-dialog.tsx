@@ -146,8 +146,9 @@ export function ChannelCreationDialog({
         }
         setChoice(nextChoice)
         // The manual name starts empty; its suggestion is only a placeholder,
-        // so typing never appends to a prefilled value.
-        if (nextChoice === 'manual-message') setName('')
+        // so typing never appends to a prefilled value. A name the person
+        // already typed survives switching profiles and back.
+        if (nextChoice === 'manual-message' && !nameEdited) setName('')
         else if (!nameEdited) setName(suggestedName(nextChoice))
         if (nextChoice === 'custom' && (profileText === '' || nextChoice !== choice)) {
             const profile = profileForTemplate(templateId, templates)

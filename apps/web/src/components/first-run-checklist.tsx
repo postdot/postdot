@@ -472,21 +472,19 @@ export function FirstRunChecklist({
 }
 
 /**
- * The guide inside projects: a small floating launcher with a progress
- * ring. It stays mounted across navigation so the account menu and the
- * command palette can reopen the guide after dismissal; opening it
- * restores the server dismissal first. Hidden while the inline card
- * already shows on the Projects page.
+ * The guide inside projects: a small header launcher with a progress
+ * ring, in the page flow so it never covers a control. It stays mounted
+ * across navigation so the account menu and the command palette can
+ * reopen the guide after dismissal; opening it restores the server
+ * dismissal first. Hidden while the inline card already shows on the
+ * Projects page.
  */
 export function FirstRunChecklistLauncher({
     interactive = true,
-    lifted = false,
     selectedProjectId,
     workspaceId,
 }: {
     readonly interactive?: boolean
-    /** Sits above the assistant launcher when that launcher is on screen. */
-    readonly lifted?: boolean
     readonly selectedProjectId?: string | null
     readonly workspaceId?: string | null
 }) {
@@ -536,17 +534,12 @@ export function FirstRunChecklistLauncher({
                     <Button
                         type="button"
                         variant="ghost"
-                        aria-label={`${m.checklist_title()}. ${progressLabel}. ${doneCount}/${total}`}
+                        aria-label={`${m.checklist_title()}. ${progressLabel}`}
                         aria-expanded={open}
-                        className={cn(
-                            'fixed right-[max(1rem,env(safe-area-inset-right))] z-20 size-11 rounded-full bg-surface-raised p-0 text-foreground shadow-overlay ring-1 ring-border hover:bg-surface-hover',
-                            lifted
-                                ? 'bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+3.75rem))]'
-                                : 'bottom-[max(1rem,env(safe-area-inset-bottom))]'
-                        )}>
+                        className="size-9 shrink-0 rounded-full bg-surface-raised p-0 text-foreground ring-1 ring-border hover:bg-surface-hover">
                         <span
                             aria-hidden="true"
-                            className="relative grid size-10 place-items-center">
+                            className="relative grid size-8 place-items-center">
                             <svg
                                 viewBox="0 0 40 40"
                                 className="absolute inset-0 size-full -rotate-90">
@@ -571,16 +564,13 @@ export function FirstRunChecklistLauncher({
                                     strokeDashoffset={circumference * (1 - doneCount / total)}
                                 />
                             </svg>
-                            <span className="text-[10px] leading-none font-medium tabular-nums">
-                                {doneCount}/{total}
-                            </span>
                         </span>
                     </Button>
                 }
             />
             <PopoverContent
                 align="end"
-                side="top"
+                side="bottom"
                 sideOffset={8}
                 className="w-[min(22rem,calc(100vw-2rem))] p-4"
                 aria-label={m.checklist_title()}>

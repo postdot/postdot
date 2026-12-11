@@ -49,12 +49,6 @@ const AssistantConversation = lazy(() =>
 
 const SharedAssistantPanel = lazy(() => import('./shared-assistant-panel'))
 
-const FirstRunChecklistLauncher = lazy(() =>
-    import('./first-run-checklist').then(module => ({
-        default: module.FirstRunChecklistLauncher,
-    }))
-)
-
 interface DashboardShellProps {
     readonly children: ReactNode
     readonly channels: readonly Channel[]
@@ -503,23 +497,6 @@ export function DashboardShell({
                             />
                         )}
                 </div>
-                {/* The first-run guide follows the user until it is done or
-                    dismissed; on the Projects page the inline card is the
-                    guide instead, so the launcher stands down there. */}
-                {pathname !== '/dashboard' && pathname !== '/dashboard/' ? (
-                    <Suspense fallback={null}>
-                        <FirstRunChecklistLauncher
-                            interactive={
-                                selectedProject === null ||
-                                projectRole === 'owner' ||
-                                projectRole === 'editor'
-                            }
-                            lifted={showLauncher}
-                            selectedProjectId={selectedProjectId}
-                            workspaceId={selectedWorkspaceId}
-                        />
-                    </Suspense>
-                ) : null}
                 {showLauncher && (
                     <AssistantLauncher
                         ref={launcher}

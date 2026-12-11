@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
+import { authenticateAsAdmin } from './support/session'
 
 test('walks the first-run checklist, then lands on the all-projects home', async ({ page }) => {
     test.setTimeout(90_000)
@@ -173,27 +173,46 @@ test('shows one empty-state row on an empty overview after the checklist is dism
     await context.close()
 })
 
-test('walks all five steps in My workspace without jumping context', async ({ page }) => {
+test('walks all five steps in My workspace without jumping context', async ({
+    page: adminPage,
+}) => {
     test.setTimeout(240_000)
     const suffix = randomUUID().slice(0, 8)
     const projectName = `First launch ${suffix}`
     const channelName = `Release notes ${suffix}`
-    const account = await signUpFreshAccount(page, {
+    const account = {
         email: `fresh-walk-${suffix}@postdot.local`,
         name: `Fresh walk ${suffix}`,
         password: 'fresh-walk-password',
-    })
-
-    const workspacesResponse = await page.request.get('/api/workspaces')
-    expect(workspacesResponse.status()).toBe(200)
-    const workspacesBody = (await workspacesResponse.json()) as {
-        workspaces: Array<{ id: string; name: string }>
     }
-    const myWorkspace = workspacesBody.workspaces.find(
-        workspace => workspace.name === 'My workspace'
-    )
-    expect(myWorkspace).toBeTruthy()
-    const myWorkspaceId = myWorkspace!.id
+
+    // A fresh signup joins the shared default workspace, whose steps would
+    // read other tests' data. Create the account outside it instead, then
+    // let it own a fresh workspace named "My workspace" plus a second one.
+    await authenticateAsAdmin(adminPage)
+    const member = await adminPage.request.post('/api/access/members', {
+        data: {
+            email: account.email,
+            name: account.name,
+            password: account.password,
+            joinDefaultWorkspace: false,
+        },
+    })
+    expect(member.status()).toBeLessThan(300)
+    const context = await adminPage.context().browser()!.newContext()
+    const page = await context.newPage()
+    const initialSignIn = await page.request.post('/api/auth/sign-in/email', {
+        data: { email: account.email, password: account.password },
+    })
+    expect(initialSignIn.status()).toBe(200)
+
+    const mineResponse = await page.request.post('/api/workspaces', {
+        data: { name: 'My workspace' },
+    })
+    expect(mineResponse.status()).toBe(201)
+    const mineBody = (await mineResponse.json()) as { workspace: { id: string; name: string } }
+    expect(mineBody.workspace.name).toBe('My workspace')
+    const myWorkspaceId = mineBody.workspace.id
 
     // A second workspace sits beside My workspace the whole walk; nothing
     // may ever land there or borrow its projects.
@@ -218,6 +237,9 @@ test('walks all five steps in My workspace without jumping context', async ({ pa
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
     const projectId = page.url().match(/\/projects\/([^/]+)\/overview/)?.[1]
     expect(projectId).toBeTruthy()
+    // Let the new project shell settle before opening the guide popover.
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await expect(page.getByText('Add your first channel', { exact: true })).toBeVisible()
 
     // The guide followed into the new project even before any channel exists.
     const afterProject = await openGettingStarted(page, 1)
@@ -368,6 +390,7 @@ test('walks all five steps in My workspace without jumping context', async ({ pa
     await page.goto(`/dashboard?workspaceId=${secondWorkspaceId}&projectId=none`)
     await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
     await expect(page.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(0)
+    await context.close()
 })
 
 function gettingStartedLauncher(page: Page) {
@@ -378,9 +401,24 @@ async function openGettingStarted(page: Page, done: number) {
     const launcher = gettingStartedLauncher(page)
     await expect(launcher).toBeVisible()
     await expect(launcher).toHaveAccessibleName(new RegExp(`${done} of 5 done`))
-    await launcher.click()
     const popover = page.getByRole('dialog', { name: en.checklist_title, exact: true })
-    await expect(popover).toBeVisible()
+    // A shell remount right after navigation, or the popover's own exit
+    // animation after Escape, can close a just-opened popover under the
+    // test; reopen it until the steps actually show. The trigger's
+    // aria-expanded flips false as soon as closing starts, unlike the
+    // still-visible exiting popup.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+        if ((await launcher.getAttribute('aria-expanded').catch(() => null)) !== 'true')
+            await launcher.click()
+        try {
+            await expect(popover.getByText(en.checklist_step_project, { exact: true })).toBeVisible(
+                { timeout: 3000 }
+            )
+            return popover
+        } catch (error) {
+            if (attempt === 3) throw error
+        }
+    }
     return popover
 }
 

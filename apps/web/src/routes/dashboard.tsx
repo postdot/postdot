@@ -553,6 +553,10 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
         queryKey: ['onboarding-checklist', global.selectedWorkspaceId],
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
     })
+    // The empty state shows only once the checklist state is settled and
+    // says the guide is not showing; while it loads, neither block renders
+    // so the two never stack.
+    const checklistSettled = checklistQuery.data !== undefined || checklistQuery.isError
     const checklistShown =
         checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
@@ -595,7 +599,7 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                                     workspaceId={global.selectedWorkspaceId}
                                 />
                             </Suspense>
-                            {checklistShown ? null : (
+                            {checklistShown || !checklistSettled ? null : (
                                 <EmptyState
                                     description={m.overview_create_first_project_description()}
                                     illustration="data"
@@ -778,6 +782,15 @@ function ProjectSelectionShell() {
     // the workspace holds several projects. A bare landing with a valid
     // last project never reaches here: the loader redirects it above.
     const allProjectsHome = projects.length >= 2
+    const checklistQuery = useQuery({
+        queryKey: ['onboarding-checklist', global.selectedWorkspaceId],
+        queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+    })
+    // With no projects in this workspace the guide is the page's primary
+    // content; the directory's own empty state must not stack under it.
+    const checklistSettled = checklistQuery.data !== undefined || checklistQuery.isError
+    const checklistShown =
+        checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -827,7 +840,8 @@ function ProjectSelectionShell() {
                             <Suspense fallback={null}>
                                 <AllProjectsHome projects={projects} />
                             </Suspense>
-                        ) : (
+                        ) : projects.length === 0 &&
+                          (checklistShown || !checklistSettled) ? null : (
                             <ProjectDirectoryList projects={projects} />
                         )}
                         <ProjectCreationDialog

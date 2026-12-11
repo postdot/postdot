@@ -18,13 +18,16 @@ import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
-import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
+import {
+    FirstRunChecklistLauncher,
+    reopenFirstRunChecklist,
+} from '@/components/first-run-checklist'
 import { UserAvatar } from '@/components/identity-visuals'
 import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
@@ -94,6 +97,10 @@ export function DashboardHeader({
     const { locale, setLocale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
     const queryClient = useQueryClient()
+    const { pathname } = useLocation()
+    // On the Projects page the inline guide card is the guide; the header
+    // launcher stands down there so the two never show together.
+    const showGettingStartedLauncher = pathname !== '/dashboard' && pathname !== '/dashboard/'
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
@@ -126,6 +133,17 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+                {showGettingStartedLauncher ? (
+                    <FirstRunChecklistLauncher
+                        interactive={
+                            projectId === null ||
+                            projectRole === 'owner' ||
+                            projectRole === 'editor'
+                        }
+                        selectedProjectId={projectId}
+                        workspaceId={workspaceId}
+                    />
+                ) : null}
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
