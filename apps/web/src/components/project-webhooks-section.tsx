@@ -155,13 +155,13 @@ export function ProjectWebhooksSection({
                     type: 'success',
                 })
             } else {
-                const detail = delivery.responseExcerpt?.trim() || undefined
+                // Status only: the response body stays in the deliveries
+                // dialog, never dumped into a toast.
                 toast.add({
                     title:
                         delivery.responseStatus !== null
                             ? m.webhooks_test_failed_status({ status: delivery.responseStatus })
                             : m.webhooks_test_failed(),
-                    description: detail,
                     type: 'error',
                 })
             }
@@ -362,11 +362,25 @@ function CreateWebhookDialog({
             <DialogContent className="sm:max-w-lg">
                 <form
                     className="grid gap-4"
+                    noValidate
                     onSubmit={event => {
                         event.preventDefault()
-                        setPending(true)
                         setError(null)
-                        onCreate(url.trim(), [...events])
+                        const target = url.trim()
+                        let valid = target.length > 0
+                        if (valid) {
+                            try {
+                                new URL(target)
+                            } catch {
+                                valid = false
+                            }
+                        }
+                        if (!valid) {
+                            setError(m.api_invalid_webhook_url())
+                            return
+                        }
+                        setPending(true)
+                        onCreate(target, [...events])
                             .then(() => {
                                 setUrl('')
                                 setEvents(DEFAULT_EVENTS)
@@ -382,8 +396,7 @@ function CreateWebhookDialog({
                         <FieldLabel htmlFor="webhook-url">{m.webhooks_url()}</FieldLabel>
                         <Input
                             id="webhook-url"
-                            type="url"
-                            required
+                            type="text"
                             inputMode="url"
                             placeholder="https://"
                             value={url}
@@ -417,9 +430,7 @@ function CreateWebhookDialog({
                         <Button type="button" variant="ghost" onClick={() => reset(false)}>
                             {m.common_cancel()}
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={pending || url.trim() === '' || events.length === 0}>
+                        <Button type="submit" disabled={pending || events.length === 0}>
                             {m.webhooks_create()}
                         </Button>
                     </DialogFooter>

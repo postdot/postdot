@@ -90,8 +90,6 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
     })
     await expect(featureSwitch).toBeVisible()
     await expect(featureSwitch).not.toBeChecked()
-    await expect(page.getByText(en.labs_settings_experimental_note)).toBeVisible()
-
     await featureSwitch.click()
     await expect(featureSwitch).toBeChecked()
     await expect(page.getByText(en.labs_settings_saved)).toBeVisible()

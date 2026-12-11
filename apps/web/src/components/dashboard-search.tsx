@@ -136,8 +136,12 @@ export function DashboardSearch({
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
     const wasOpen = useRef(false)
+    const queryRef = useRef(query)
+    queryRef.current = query
     useEffect(() => {
-        setQuery(current => paletteQueryOnOpen(open, wasOpen.current, current))
+        // Eager on purpose: a functional updater would read wasOpen only
+        // after this effect has already recorded the new open state.
+        setQuery(paletteQueryOnOpen(open, wasOpen.current, queryRef.current))
         wasOpen.current = open
     }, [open])
     const [scope, setScope] = useState<SearchScope>('all')

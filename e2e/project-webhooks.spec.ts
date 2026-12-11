@@ -129,7 +129,7 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await expect.poll(() => created).toMatchObject({ url: webhook.url })
 
     const secret = page.getByRole('dialog', { name: 'Signing secret' })
-    await expect(secret.getByRole('textbox')).toHaveValue('whsec_once')
+    await expect(secret).toContainText('whsec_once')
     await expect(secret).toContainText(en.webhooks_secret_hint)
     await secret.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(secret).toHaveCount(0)

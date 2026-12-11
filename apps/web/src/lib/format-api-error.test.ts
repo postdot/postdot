@@ -20,6 +20,17 @@ test('shows the server explanation for a code Studio has no sentence for', () =>
     )
 })
 
+test('webhook address failures read as plain words, never a raw code', () => {
+    expect(
+        formatApiError(
+            new ApiError(422, 'network_resolution_failed', 'The hostname could not be resolved')
+        )
+    ).toBe(m.api_network_resolution_failed())
+    expect(formatApiError(new ApiError(400, 'invalid_webhook_url', 'bad url'))).toBe(
+        m.api_invalid_webhook_url()
+    )
+})
+
 test('separates declared outages from unexpected failures on the server side', () => {
     expect(formatApiError(new ApiError(503, 'avatar_unavailable', 'Storage unavailable'))).toBe(
         m.api_unavailable_with_detail({ detail: 'Storage unavailable', code: 'avatar_unavailable' })
