@@ -45,13 +45,16 @@ function notification(id: string, offset = 0, overrides: Partial<Notification> =
 }
 
 describe('notification groups', () => {
-    test('supersedes a published notice once the publication is back to scheduled', () => {
+    test('groups what the API returns without filtering on publication state', () => {
+        // Supersede-after-undo is server-side (per member, in the query and counts);
+        // the renderer must not hide groups on its own, or badge counts drift (PUB-03).
         const published = notification('published')
         const undone = notification('undone', 0, {
             context: { ...published.context!, state: 'scheduled' },
         })
         expect(groupNotifications([published])).toHaveLength(1)
-        expect(groupNotifications([undone])).toHaveLength(0)
+        expect(groupNotifications([undone])).toHaveLength(1)
+        expect(groupNotifications([undone])[0]?.members).toHaveLength(1)
     })
 
     test('groups the loaded post outcomes inside a bounded ten minute window', () => {

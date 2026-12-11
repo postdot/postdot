@@ -28,16 +28,9 @@ export function groupNotifications(notifications: readonly Notification[]): Noti
         if (group) group.members.push(notification)
         else groups.push({ notification, members: [notification] })
     }
-    // Undoing a manual publication puts it back to scheduled: its delivered notice is
-    // superseded with it, so the panel stops saying it was published (PUB-03).
-    return groups.filter(
-        group =>
-            !(
-                group.notification.kind === 'publication_published' &&
-                (group.notification.context?.state === 'scheduled' ||
-                    group.notification.context?.state === 'draft')
-            )
-    )
+    // Superseding undone publications happens server-side, per member, in the query
+    // and the unread counts — the renderer groups exactly what the API returns.
+    return groups
 }
 
 export function notificationChannels(group: NotificationGroup) {
