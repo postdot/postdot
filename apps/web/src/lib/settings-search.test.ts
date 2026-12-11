@@ -82,6 +82,15 @@ describe('settings search', () => {
         expect(anchors(noProject, 'time zone')).toEqual([])
     })
 
+    test('finds the API keys page for connecting an agent', () => {
+        expect(hrefs(member, 'connect agent')).toContain(
+            '/dashboard/preferences/api-keys?projectId=project-1&workspaceId=workspace-1'
+        )
+        expect(hrefs(member, 'mcp oauth')).toContain(
+            '/dashboard/preferences/api-keys?projectId=project-1&workspaceId=workspace-1'
+        )
+    })
+
     test('keeps product pages out of the settings scope', () => {
         const settingsOnly = listSettingsPages(member, { settingsOnly: true })
         expect(settingsOnly.every(result => result.settings)).toBe(true)

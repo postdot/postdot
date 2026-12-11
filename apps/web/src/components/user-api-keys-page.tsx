@@ -1,4 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Badge } from '@postdot/ui/components/badge'
 import { Button } from '@postdot/ui/components/button'
 import {
     Combobox,
@@ -40,8 +41,11 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { BotIcon } from '@solar-icons/react/linear/bot'
+import { CalendarIcon } from '@solar-icons/react/linear/calendar'
+import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
@@ -79,6 +83,134 @@ import * as m from '@/paraglide/messages.js'
 
 const keyExpirationDays = [30, 90, 180, 365] as const
 const millisecondsPerDay = 24 * 60 * 60 * 1_000
+
+function ChipWithTip({ label, tip }: { readonly label: string; readonly tip?: string }) {
+    const badge = (
+        <Badge variant="secondary" className="max-w-full">
+            <span className="truncate">{label}</span>
+        </Badge>
+    )
+    if (tip === undefined) return badge
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <button
+                        type="button"
+                        aria-label={tip}
+                        className="min-w-0 cursor-help rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {badge}
+                    </button>
+                }
+            />
+            <TooltipContent className="max-w-72 whitespace-normal">{tip}</TooltipContent>
+        </Tooltip>
+    )
+}
+
+/**
+ * The scannable facts under a key name: a scope chip, an actions chip whose
+ * tooltip holds the full list, then expiry and last use as labelled meta.
+ */
+export function ApiKeyDetails({
+    apiKey,
+    locale,
+    projectNames,
+}: {
+    readonly apiKey: UserApiKey
+    readonly locale: string
+    readonly projectNames: ReadonlyMap<string, string>
+}) {
+    const scopeChip =
+        apiKey.projectAccess === 'all' ? (
+            <ChipWithTip label={m.api_keys_scope_all()} />
+        ) : (
+            <ChipWithTip
+                label={m.api_keys_scope_selected_chip({ count: apiKey.projectAccess.length })}
+                tip={m.api_keys_scope_selected({
+                    count: apiKey.projectAccess.length,
+                    projects: apiKey.projectAccess.map(id => projectNames.get(id) ?? id).join(', '),
+                })}
+            />
+        )
+    const actionsChip =
+        apiKey.actionAccess === 'all' ? (
+            <ChipWithTip label={m.api_keys_capability_all_chip()} />
+        ) : (
+            <ChipWithTip
+                label={m.api_keys_capability_limited_chip({ count: apiKey.actionAccess.length })}
+                tip={m.api_keys_action_access_summary({
+                    actions: apiKey.actionAccess.map(capabilityLabel).join(', '),
+                })}
+            />
+        )
+    return (
+        <span className="grid gap-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+                {scopeChip}
+                {actionsChip}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span className="inline-flex items-center gap-1">
+                    <CalendarIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    {apiKey.expiresAt === null
+                        ? m.common_never_expires()
+                        : m.common_expires_on({
+                              date: formatDateTime(apiKey.expiresAt, 'UTC', locale),
+                          })}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                    <ClockCircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                    {apiKey.lastUsedAt === null
+                        ? m.api_keys_never_used()
+                        : m.api_keys_last_used({
+                              date: formatDateTime(apiKey.lastUsedAt, 'UTC', locale),
+                          })}
+                    {apiKey.lastClient !== null ? <span>{apiKey.lastClient}</span> : null}
+                </span>
+            </span>
+        </span>
+    )
+}
+
+/** The same calm facts for a connected agent row. */
+export function GrantDetails({
+    grant,
+    locale,
+    projectNames,
+}: {
+    readonly grant: OAuthGrant
+    readonly locale: string
+    readonly projectNames: ReadonlyMap<string, string>
+}) {
+    return (
+        <span className="grid gap-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+                <ChipWithTip
+                    label={m.api_keys_scope_selected_chip({ count: grant.projectIds.length })}
+                    tip={grant.projectIds.map(id => projectNames.get(id) ?? id).join(', ')}
+                />
+                <ChipWithTip
+                    label={m.api_keys_capability_limited_chip({
+                        count: grant.capabilities.length,
+                    })}
+                    tip={grant.capabilities
+                        .map(capability => capabilityLabel(capability as UserApiKeyCapability))
+                        .join(', ')}
+                />
+            </span>
+            <span className="inline-flex items-center gap-1">
+                <ClockCircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                {grant.lastUsedAt === null
+                    ? m.api_keys_never_used()
+                    : m.api_keys_last_used({
+                          date: formatDateTime(grant.lastUsedAt, 'UTC', locale),
+                      })}
+                {grant.lastClient !== null ? <span>{grant.lastClient}</span> : null}
+            </span>
+        </span>
+    )
+}
 
 export function UserApiKeysPage() {
     const { locale } = useLanguage()
@@ -332,55 +464,28 @@ export function UserApiKeysPage() {
                     />
                 ) : (
                     <SettingsCard>
-                        <ul aria-label={m.api_keys_title()} className="divide-y divide-border">
+                        <ul aria-label={m.api_keys_title()} className="grid">
                             {keys.map(key => (
                                 <li key={key.id}>
                                     <SettingsRow
                                         icon={<KeyMinimalisticIcon />}
-                                        title={<span className="block truncate">{key.name}</span>}
-                                        description={[
-                                            key.projectAccess === 'all'
-                                                ? m.api_keys_scope_all()
-                                                : m.api_keys_scope_selected({
-                                                      count: key.projectAccess.length,
-                                                      projects: key.projectAccess
-                                                          .map(id => projectNames.get(id) ?? id)
-                                                          .join(', '),
-                                                  }),
-                                            key.actionAccess === 'all'
-                                                ? m.api_keys_action_access_all_summary()
-                                                : m.api_keys_action_access_summary({
-                                                      actions: key.actionAccess
-                                                          .map(capabilityLabel)
-                                                          .join(', '),
-                                                  }),
-                                            key.expiresAt === null
-                                                ? m.common_never_expires()
-                                                : m.common_expires_on({
-                                                      date: formatDateTime(
-                                                          key.expiresAt,
-                                                          'UTC',
-                                                          locale
-                                                      ),
-                                                  }),
-                                            ...(key.lastUsedAt === null
-                                                ? [m.api_keys_never_used()]
-                                                : [
-                                                      m.api_keys_last_used({
-                                                          date: formatDateTime(
-                                                              key.lastUsedAt,
-                                                              'UTC',
-                                                              locale
-                                                          ),
-                                                      }),
-                                                      ...(key.lastClient === null
-                                                          ? []
-                                                          : [key.lastClient]),
-                                                  ]),
-                                            ...(key.origin === 'quick-start'
-                                                ? [m.api_keys_origin_quick_start()]
-                                                : []),
-                                        ].join(' · ')}
+                                        title={
+                                            <span className="flex min-w-0 items-center gap-2">
+                                                <span className="truncate">{key.name}</span>
+                                                {key.origin === 'quick-start' ? (
+                                                    <Badge variant="secondary" className="shrink-0">
+                                                        {m.api_keys_origin_quick_start()}
+                                                    </Badge>
+                                                ) : null}
+                                            </span>
+                                        }
+                                        description={
+                                            <ApiKeyDetails
+                                                apiKey={key}
+                                                locale={locale}
+                                                projectNames={projectNames}
+                                            />
+                                        }
                                         control={
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger
@@ -431,9 +536,7 @@ export function UserApiKeysPage() {
                                     {m.oauth_grants_empty()}
                                 </p>
                             ) : (
-                                <ul
-                                    aria-label={m.oauth_grants_title()}
-                                    className="divide-y divide-border">
+                                <ul aria-label={m.oauth_grants_title()} className="grid">
                                     {grants.map(grant => (
                                         <li key={grant.id}>
                                             <SettingsRow
@@ -443,32 +546,13 @@ export function UserApiKeysPage() {
                                                         {grant.clientName}
                                                     </span>
                                                 }
-                                                description={[
-                                                    grant.projectIds
-                                                        .map(id => projectNames.get(id) ?? id)
-                                                        .join(', '),
-                                                    grant.capabilities
-                                                        .map(capability =>
-                                                            capabilityLabel(
-                                                                capability as UserApiKeyCapability
-                                                            )
-                                                        )
-                                                        .join(', '),
-                                                    ...(grant.lastUsedAt === null
-                                                        ? [m.api_keys_never_used()]
-                                                        : [
-                                                              m.api_keys_last_used({
-                                                                  date: formatDateTime(
-                                                                      grant.lastUsedAt,
-                                                                      'UTC',
-                                                                      locale
-                                                                  ),
-                                                              }),
-                                                              ...(grant.lastClient === null
-                                                                  ? []
-                                                                  : [grant.lastClient]),
-                                                          ]),
-                                                ].join(' · ')}
+                                                description={
+                                                    <GrantDetails
+                                                        grant={grant}
+                                                        locale={locale}
+                                                        projectNames={projectNames}
+                                                    />
+                                                }
                                                 control={
                                                     <Button
                                                         type="button"

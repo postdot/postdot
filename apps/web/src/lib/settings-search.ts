@@ -339,7 +339,7 @@ const pages: readonly PageDefinition[] = [
         area: 'personal',
         icon: KeyMinimalisticIcon,
         title: m.nav_preferences_api_keys,
-        keywords: m.search_aliases_api_keys,
+        keywords: () => `${m.search_aliases_api_keys()} ${m.search_aliases_connect_agent()}`,
         path: globalPath('/dashboard/preferences/api-keys'),
         visible: always,
     },

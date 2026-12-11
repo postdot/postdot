@@ -2,9 +2,11 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     agentIds,
+    agentSupportsOAuthSignIn,
     buildAgentPrompt,
     maskApiKey,
     maskedAgentPrompt,
+    oauthPasteText,
     quickStartKeyName,
 } from './agent-connect-prompts'
 
@@ -60,5 +62,22 @@ describe('agent setup prompts', () => {
     it('names quick-start keys after their agent', () => {
         expect(quickStartKeyName('claude-code')).toBe('Claude Code (quick start)')
         expect(quickStartKeyName('n8n')).toBe('n8n (quick start)')
+    })
+})
+
+describe('sign-in path classification', () => {
+    it('leads with OAuth for hosted and CLI agents, not Grok or n8n', () => {
+        expect(agentSupportsOAuthSignIn('claude')).toBe(true)
+        expect(agentSupportsOAuthSignIn('chatgpt')).toBe(true)
+        expect(agentSupportsOAuthSignIn('claude-code')).toBe(true)
+        expect(agentSupportsOAuthSignIn('codex')).toBe(true)
+        expect(agentSupportsOAuthSignIn('other')).toBe(true)
+        expect(agentSupportsOAuthSignIn('grok')).toBe(false)
+        expect(agentSupportsOAuthSignIn('n8n')).toBe(false)
+        expect(oauthPasteText('claude', baseUrl)).toBe(`${baseUrl}/mcp`)
+        expect(oauthPasteText('claude-code', baseUrl)).toBe(
+            `claude mcp add --transport http postdot ${baseUrl}/mcp`
+        )
+        expect(oauthPasteText('codex', baseUrl)).toBe(`codex mcp add postdot --url ${baseUrl}/mcp`)
     })
 })

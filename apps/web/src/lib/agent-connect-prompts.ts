@@ -35,6 +35,28 @@ export function agentDisplayName(agent: AgentId): string {
     return agentNames[agent]
 }
 
+/**
+ * Agents that can sign in with OAuth against the MCP address, so the dialog
+ * leads with the address and no key. Grok Bot and the n8n node authenticate
+ * with a header or credential, so they keep the key prompt first.
+ */
+export function agentSupportsOAuthSignIn(agent: AgentId): boolean {
+    return agent !== 'grok' && agent !== 'n8n'
+}
+
+/** The text the OAuth path asks the person to paste or run. */
+export function oauthPasteText(agent: AgentId, baseUrl: string): string {
+    const mcpUrl = `${baseUrl.replace(/\/+$/u, '')}/mcp`
+    switch (agent) {
+        case 'claude-code':
+            return `claude mcp add --transport http postdot ${mcpUrl}`
+        case 'codex':
+            return `codex mcp add postdot --url ${mcpUrl}`
+        default:
+            return mcpUrl
+    }
+}
+
 /** The name a quick-start key carries in Settings > API keys. */
 export function quickStartKeyName(agent: AgentId): string {
     return `${agentDisplayName(agent)} (quick start)`
