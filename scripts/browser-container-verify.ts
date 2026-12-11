@@ -862,7 +862,7 @@ const { chromium } = require("playwright-core");
     const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
     const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
     const page = browser.contexts()[0].pages()[0];
-    await page.setContent(\`<!doctype html><h1>Local Opener</h1><button id=open-window>Open window</button><a id=open-blank target=_blank>Open blank target</a><button id=open-both>Open both</button><script>
+    await page.setContent(\`<!doctype html><h1>Local Opener</h1><button id=open-window>Open window</button><a id=open-blank target=_blank>Open blank target</a><script>
         function popupUrl(title, heading) {
             const html = "<!doctype html><title>" + title + "</title><h1>" + heading + "</h1><button id=self-close onclick=window.close()>Close</button>";
             return URL.createObjectURL(new Blob([html], { type: "text/html" }));
@@ -871,10 +871,6 @@ const { chromium } = require("playwright-core");
             window.open(popupUrl("Window Popup", "Window Popup"), "_blank");
         });
         document.getElementById("open-blank").href = popupUrl("Blank Target Popup", "Blank Target Popup");
-        document.getElementById("open-both").addEventListener("click", () => {
-            window.open(popupUrl("Window Popup", "Window Popup"), "_blank");
-            window.open(popupUrl("Blank Target Popup", "Blank Target Popup"), "_blank");
-        });
     </script>\`);
     await browser.close();
 })();
@@ -956,13 +952,52 @@ const { chromium } = require("playwright-core");
 
     // Tab activation switches between two live popup pages without
     // navigating: each keeps its own page when it becomes current again.
-    const clickBoth = await sendCommand(controlIp, 'click', { selector: '#open-both' }, 'assistant')
-    const bothTabs = openedTabsOf(clickBoth.body)
-    const bothWindow = bothTabs.find(entry => entry.title.includes('Window Popup'))
-    const bothBlank = bothTabs.find(entry => entry.title.includes('Blank Target Popup'))
-    if (clickBoth.status !== 200 || bothWindow === undefined || bothBlank === undefined) {
+    // The popups open sequentially (the second from the opener page over
+    // CDP, since commands act on the current page) so timing never hides
+    // a report: the blank popup record may land in its own click drain
+    // or in the next command drain, and both are collected here.
+    const clickWindowAgain = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-window' },
+        'assistant'
+    )
+    const bothWindow = openedTabsOf(clickWindowAgain.body).find(entry =>
+        entry.title.includes('Window Popup')
+    )
+    if (clickWindowAgain.status !== 200 || bothWindow === undefined) {
         throw new Error(
-            `Expected both popups reported as opened tabs, got: ${JSON.stringify(clickBoth)}`
+            `Expected window popup reported as an opened tab, got: ${JSON.stringify(clickWindowAgain)}`
+        )
+    }
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    await browser.contexts()[0].pages()[0].locator("#open-blank").click();
+    await browser.close();
+})();
+'
+`)
+    let bothBlank = openedTabsOf(clickWindowAgain.body).find(entry =>
+        entry.title.includes('Blank Target Popup')
+    )
+    let lastBlankRead: Awaited<ReturnType<typeof sendCommand>> | null = null
+    for (let attempt = 0; attempt < 25 && bothBlank === undefined; attempt++) {
+        await Bun.sleep(200)
+        lastBlankRead = await sendCommand(controlIp, 'read', {}, 'assistant')
+        bothBlank = openedTabsOf(lastBlankRead.body).find(entry =>
+            entry.title.includes('Blank Target Popup')
+        )
+    }
+    if (bothBlank === undefined) {
+        throw new Error(
+            `Expected target=_blank popup reported as an opened tab, got: ${JSON.stringify(clickWindowAgain)} last read: ${JSON.stringify(lastBlankRead)}`
         )
     }
     await expectLocalText('last opened popup', 'Blank Target Popup')

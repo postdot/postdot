@@ -386,6 +386,11 @@ export function BrowserPanel({
     // page once; these refs dedupe the tab record across re-announces and
     // reach the tab callbacks defined lower in the component.
     const recordedPopupsRef = useRef<Set<string>>(new Set())
+    // While a popup tab record or activation is in flight, the debounced
+    // state patch must not rewrite the currently active tab with the
+    // popup address: the record lands first, then the patch re-evaluates
+    // against the settled strip and finds nothing to do.
+    const popupSyncRef = useRef(0)
     const tabsPathRef = useRef(tabsPath)
     tabsPathRef.current = tabsPath
     const tabsBodyRef = useRef<(url: string, title?: string) => Record<string, unknown>>(
@@ -684,6 +689,7 @@ export function BrowserPanel({
             const key = `${scopeKey}:${url}`
             if (recordedPopupsRef.current.has(key)) return
             recordedPopupsRef.current.add(key)
+            popupSyncRef.current++
             try {
                 const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
                 const existing = cached?.tabs.find(tab => tab.url === url)
@@ -702,6 +708,9 @@ export function BrowserPanel({
             } catch {
                 recordedPopupsRef.current.delete(key)
                 setInlineError(m.assistant_browser_error())
+                void queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
+            } finally {
+                popupSyncRef.current--
             }
         },
         [queryClient, scopeKey]
@@ -714,7 +723,10 @@ export function BrowserPanel({
             const closed = cached?.tabs.find(tab => tab.url === url)
             const opener = openerUrl ? cached?.tabs.find(tab => tab.url === openerUrl) : undefined
             if (opener && closed && cached?.activeOrdinal === closed.ordinal) {
-                void activateTabRef.current(opener)
+                popupSyncRef.current++
+                void activateTabRef.current(opener).finally(() => {
+                    popupSyncRef.current--
+                })
                 return
             }
             void queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
@@ -1210,6 +1222,7 @@ export function BrowserPanel({
     useEffect(() => {
         const url = stillFrames ? fallbackState?.url : streamState?.url
         if (!url || activeOrdinal === null) return
+        if (popupSyncRef.current > 0) return
         const record = tabs.find(tab => tab.ordinal === activeOrdinal)
         const title = stillFrames ? undefined : streamState?.title
         if (record?.url === url && (!title || record.title === title)) return

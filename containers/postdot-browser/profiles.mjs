@@ -680,8 +680,8 @@ export async function createPageTracker(context, options = {}) {
             const settleStart = Date.now()
             while (
                 lastOpenedAt > 0 &&
-                Date.now() - lastOpenedAt < 120 &&
-                Date.now() - settleStart < 1000
+                Date.now() - lastOpenedAt < 250 &&
+                Date.now() - settleStart < 1500
             ) {
                 await new Promise(resolve => setTimeout(resolve, 25))
             }
