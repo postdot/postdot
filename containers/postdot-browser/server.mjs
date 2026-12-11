@@ -1283,11 +1283,23 @@ export function createBrowserServer({
                                     conversationId
                                 ).catch(() => {})
                             }
+                            const openedEventsBefore =
+                                action === 'click' || action === 'submit'
+                                    ? (profile.pageTracker?.openedEventCount ?? 0)
+                                    : null
                             const output = await operation(page, input, {
                                 ...context,
                                 isAlive: () => profile.isAlive(),
                             })
                             if (actor === 'assistant') hub.refreshSession(id)
+                            // A popup target can be reported just after the
+                            // click returns; give it a brief chance to land
+                            // so its tab record joins this command (SPEC-022).
+                            if (openedEventsBefore !== null) {
+                                await profile.pageTracker?.waitForOpenedEventAfter?.(
+                                    openedEventsBefore
+                                )
+                            }
                             const pageInfo = describePageOrigin(page?.url?.())
                             // Pages the site opened during this command become
                             // tab records in the API (SPEC-022 PR 3), reported

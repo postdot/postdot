@@ -468,6 +468,10 @@ export async function createPageTracker(context, options = {}) {
     const blockedListeners = new Set()
     const maxLive = options.maxLivePages ?? maxLivePages
     let current
+    // Page-event clock for the drain settle below: a click can return
+    // before the browser has reported the popup target it just opened.
+    let lastOpenedAt = 0
+    let openedEventCount = 0
 
     function notifyCurrent(page, previous, reason) {
         for (const listener of currentListeners) {
@@ -530,6 +534,8 @@ export async function createPageTracker(context, options = {}) {
         }
         if (opened) {
             openedTabs.push({ page, url: pageUrl(page) })
+            lastOpenedAt = Date.now()
+            openedEventCount++
         }
         if (!alreadyTracked) {
             pages.push(page)
@@ -666,6 +672,19 @@ export async function createPageTracker(context, options = {}) {
             return current
         },
         async drainOpenedTabs(titleTimeoutMs = 500) {
+            // Settle first: popup targets can land just after the click
+            // that opened them returns. Wait for a short quiet window
+            // after the latest page event (bounded), so a late target
+            // still joins this drain instead of the next command. With
+            // no recent event there is nothing to wait for.
+            const settleStart = Date.now()
+            while (
+                lastOpenedAt > 0 &&
+                Date.now() - lastOpenedAt < 120 &&
+                Date.now() - settleStart < 1000
+            ) {
+                await new Promise(resolve => setTimeout(resolve, 25))
+            }
             const pending = openedTabs.splice(0, openedTabs.length)
             const drained = []
             const seenUrls = new Set()
@@ -741,6 +760,23 @@ export async function createPageTracker(context, options = {}) {
         /** Live tracked pages, oldest first. */
         listPages() {
             return pages.filter(page => !page.isClosed())
+        },
+        /** Site-opened page events seen so far (late-popup waits key on this). */
+        get openedEventCount() {
+            return openedEventCount
+        },
+        /**
+         * Waits until a site-opened page event lands after `count`, or the
+         * timeout passes. A click can return before the browser reports
+         * the popup target it opened; the drain that follows must not
+         * snapshot before that event arrives.
+         */
+        async waitForOpenedEventAfter(count, timeoutMs = 350) {
+            const start = Date.now()
+            while (openedEventCount <= count && Date.now() - start < timeoutMs) {
+                await new Promise(resolve => setTimeout(resolve, 25))
+            }
+            return openedEventCount > count
         },
         isSiteOpened,
         openerOf,

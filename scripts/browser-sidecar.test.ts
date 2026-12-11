@@ -675,6 +675,39 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize?state=1')
     })
 
+    test('drain waits for a late popup event instead of snapshotting early', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = Object.assign(createFakePage('https://app.example/start'), {
+            opener: async () => null,
+        })
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+        const first = Object.assign(createFakePage('https://popup.example/one'), {
+            opener: async () => opener,
+        })
+        createdPages.push(first)
+        contextEmitter.emit('page', first)
+        const eventsBefore = tracker.openedEventCount
+        const drained = tracker.drainOpenedTabs()
+        await new Promise(resolve => setTimeout(resolve, 60))
+        const late = Object.assign(createFakePage('https://popup.example/two'), {
+            opener: async () => opener,
+        })
+        createdPages.push(late)
+        contextEmitter.emit('page', late)
+        const tabs = await drained
+        expect(tracker.openedEventCount).toBe(eventsBefore + 1)
+        expect(tabs.map(tab => tab.url).sort()).toEqual([
+            'https://popup.example/one',
+            'https://popup.example/two',
+        ])
+        expect(await tracker.waitForOpenedEventAfter(tracker.openedEventCount, 10)).toBe(false)
+    })
+
     test('activatePage switches to a live popup page and falls back to navigation', async () => {
         const secret = 'x'.repeat(32)
         let navigatedTo = ''
