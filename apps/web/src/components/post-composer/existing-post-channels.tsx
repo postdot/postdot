@@ -202,6 +202,11 @@ export function ExistingPostChannels({
                                                 {m.publication_new_delivery_mode()}
                                             </FieldLabel>
                                             <Select
+                                                items={{
+                                                    manual: m.publication_new_manual_publication(),
+                                                    automatic:
+                                                        m.publication_new_automatic_publication(),
+                                                }}
                                                 value={target.deliveryMode}
                                                 onValueChange={mode => {
                                                     if (mode === 'manual' || mode === 'automatic')

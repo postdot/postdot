@@ -119,7 +119,13 @@ function PublicationActivityDetails({
     const externalUrl = safeExternalUrl(readText(metadata.externalUrl))
 
     if (attempt !== null) summary.push(m.publication_activity_attempt({ attempt }))
-    if (provider !== null) summary.push(m.publication_activity_provider({ provider }))
+    if (provider !== null)
+        summary.push(
+            m.publication_activity_provider({
+                // The stored provider name for a hand-published channel is the raw enum (PUB-04).
+                provider: provider === 'manual' ? m.publication_manual() : provider,
+            })
+        )
     if (event.action === 'publication.reconciled' && toState !== null) {
         const stateLabel = publicationActivityStateLabel(toState)
         if (stateLabel !== null) {

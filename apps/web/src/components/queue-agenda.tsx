@@ -138,8 +138,15 @@ export function QueueAgenda({
                                     section.id === 'attention' && 'text-state-attention'
                                 )}>
                                 {sectionLabel(section.id)}
+                                {/* Publications, like the tab counts above: a post row can carry several channels (PUB-09). */}
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(section.items.length, locale)}
+                                    {formatNumber(
+                                        section.items.reduce(
+                                            (count, item) => count + item.publications.length,
+                                            0
+                                        ),
+                                        locale
+                                    )}
                                 </span>
                             </h2>
                         )}
@@ -300,7 +307,7 @@ const AgendaRow = memo(function AgendaRow({
                 // Phones read time and menu, then title and thumbnail, then channels and the
                 // one action; wider pages read one line from time to menu.
                 'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_8.75rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
@@ -331,6 +338,7 @@ const AgendaRow = memo(function AgendaRow({
                 )}
             </div>
             <span
+                title={time || undefined}
                 className={cn(
                     'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
                     item.attention && !showEdited && 'text-state-attention'
@@ -344,6 +352,7 @@ const AgendaRow = memo(function AgendaRow({
                 <Link
                     {...linkProps}
                     data-queue-row-link
+                    title={title}
                     className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
                     {title}
                 </Link>
