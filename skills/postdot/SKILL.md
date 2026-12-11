@@ -3,8 +3,8 @@ name: postdot
 description: Use Postdot to inspect projects and channels, prepare publication drafts and media, request review, schedule authorized publications and inspect their outcomes. For installing Postdot use postdot-self-host; for investigating failures use postdot-troubleshoot. This skill covers the HTTP API and points to MCP and CLI equivalents, including webhooks, channel rule upgrades, Diagnostics, assistant provider connections, dictation settings and platform application usage. Includes HTTP helpers; the CLI is distributed separately as @postdot/cli.
 metadata:
   version: "0.1.1"
-  application-version: "0.4.0"
-  source-compatibility: "0.4.0"
+  application-version: "0.5.0"
+  source-compatibility: "0.5.0"
 ---
 
 # Use Postdot

@@ -5,18 +5,10 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
-- [x] **[RELEASE-998]** Publish Postdot 0.4.0 (PR #242) `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-09-RELEASE-998.md)
+- [/] **[RELEASE-1000]** Prepare Postdot 0.5.0 (PR #274) `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-10-RELEASE-1000.md)
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
-
-- [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-06-RELEASE-996.md)
-
-- [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` #239
-
-- [x] **[DEPS-999]** Refresh the dependency baseline for 0.5.0 `Priority: 🟠` `Complexity: M`
-  [Worklog](worklogs/2026-12-10-DEPS-999.md)
 
 ## Current direction
 
