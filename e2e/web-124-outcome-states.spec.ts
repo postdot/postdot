@@ -931,7 +931,9 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
             exact: true,
         })
         .click()
-    await expect(first.getByRole('alert')).toHaveText(en.performance_refresh_failed)
+    await expect(first.getByRole('alert')).toHaveText(
+        `${en.performance_refresh_failed} ${en.api_provider_unavailable}`
+    )
     await expect(second.getByRole('alert')).toHaveCount(0)
     await expect(first.getByText('123', { exact: true })).toBeVisible()
     await second
@@ -940,7 +942,9 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
             exact: true,
         })
         .click()
-    await expect(second.getByRole('alert')).toHaveText(en.performance_refresh_failed)
+    await expect(second.getByRole('alert')).toHaveText(
+        `${en.performance_refresh_failed} ${en.api_provider_unavailable}`
+    )
     await expect(first.getByRole('alert')).toBeVisible()
     collectSucceeds = true
     await first
@@ -977,7 +981,9 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     }
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
-    await expect(second.getByRole('alert')).toHaveText(fr.performance_refresh_failed)
+    await expect(second.getByRole('alert')).toHaveText(
+        `${fr.performance_refresh_failed} ${en.api_provider_unavailable}`
+    )
 })
 
 async function createAccountAndProject(page: Page, suffix: string): Promise<string> {
