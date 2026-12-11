@@ -58,18 +58,56 @@ function startsWithBytes(bytes: Uint8Array, prefix: readonly number[], offset = 
     return true
 }
 
-function looksLikeSvgOrXml(bytes: Uint8Array): boolean {
-    const sample = new TextDecoder('utf-8', { fatal: false })
-        .decode(bytes.subarray(0, Math.min(bytes.byteLength, 1_024)))
+function hasRasterMagic(bytes: Uint8Array): boolean {
+    return (
+        startsWithBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+        startsWithBytes(bytes, [0xff, 0xd8, 0xff]) ||
+        (startsWithBytes(bytes, [0x52, 0x49, 0x46, 0x46]) &&
+            startsWithBytes(bytes, [0x57, 0x45, 0x42, 0x50], 8)) ||
+        startsWithBytes(bytes, [0x47, 0x49, 0x46, 0x38, 0x37, 0x61]) ||
+        startsWithBytes(bytes, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]) ||
+        startsWithBytes(bytes, [0x00, 0x00, 0x01, 0x00])
+    )
+}
+
+/**
+ * True when the bytes are an SVG document rather than a raster image.
+ * Raster magic bytes always win, so SVG text inside PNG or JPEG metadata
+ * cannot turn a raster image into SVG. Otherwise only an XML prolog that leads
+ * to an `<svg>` root (after an XML declaration, comments or a doctype)
+ * counts as SVG.
+ */
+export function isSvgImageBytes(bytes: Uint8Array): boolean {
+    if (bytes.byteLength === 0 || hasRasterMagic(bytes)) return false
+    let sample = new TextDecoder('utf-8', { fatal: false })
+        .decode(bytes.subarray(0, Math.min(bytes.byteLength, 4_096)))
         .replace(/^\uFEFF/, '')
         .trimStart()
         .toLowerCase()
-    return (
-        sample.startsWith('<svg') ||
-        sample.startsWith('<?xml') ||
-        sample.startsWith('<!doctype svg') ||
-        sample.includes('<svg')
-    )
+    for (let step = 0; step < 8; step += 1) {
+        if (sample.startsWith('<svg')) return true
+        if (sample.startsWith('<!doctype svg')) return true
+        if (sample.startsWith('<?xml')) {
+            const end = sample.indexOf('?>')
+            if (end < 0) return false
+            sample = sample.slice(end + 2).trimStart()
+            continue
+        }
+        if (sample.startsWith('<!--')) {
+            const end = sample.indexOf('-->')
+            if (end < 0) return false
+            sample = sample.slice(end + 3).trimStart()
+            continue
+        }
+        if (sample.startsWith('<!doctype')) {
+            const end = sample.indexOf('>')
+            if (end < 0) return false
+            sample = sample.slice(end + 1).trimStart()
+            continue
+        }
+        return false
+    }
+    return false
 }
 
 interface IcoEntry {
@@ -135,7 +173,7 @@ export function sniffIdentityImageFormat(bytes: Uint8Array): SniffedIdentityImag
             'Image exceeds the 2 MB limit'
         )
     }
-    if (looksLikeSvgOrXml(bytes)) {
+    if (isSvgImageBytes(bytes)) {
         throw new IdentityImageValidationError(
             'identity_image_format',
             'SVG images are not supported; upload a PNG, JPEG, WebP, GIF, or ICO image'

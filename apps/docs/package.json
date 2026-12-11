@@ -11,7 +11,7 @@
         "format": "oxfmt --check .",
         "format:fix": "oxfmt --write .",
         "typecheck": "bun run sync:content && tsc --noEmit",
-        "clean": "rimraf dist .source .tanstack .wrangler public/og public/_headers public/_redirects public/robots.txt .turbo",
+        "clean": "rimraf dist .source .tanstack .wrangler public/og public/_headers public/_redirects public/favicon.ico public/icon-192.png public/apple-touch-icon.png public/robots.txt .turbo",
         "preview": "wrangler dev --ip 127.0.0.1 --port 5174",
         "deploy": "bun run build && wrangler deploy",
         "deploy:dry": "bun run build && wrangler deploy --dry-run",

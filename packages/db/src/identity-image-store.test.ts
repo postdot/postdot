@@ -8,6 +8,7 @@ import {
     IdentityImageValidationError,
     identityImageMaxBytes,
     identityImageMaxDimension,
+    isSvgImageBytes,
     normalizeIdentityWebsiteUrl,
     processIdentityImage,
     sniffIdentityImageFormat,
@@ -255,6 +256,45 @@ describe('identity image migration and store', () => {
         } catch (error) {
             expect((error as IdentityImageValidationError).code).toBe('identity_image_size')
         }
+    })
+
+    it('detects SVG by document prolog and ignores raster metadata', () => {
+        const encode = (text: string) => new TextEncoder().encode(text)
+        // Raster magic wins even when SVG markup appears in metadata text.
+        const pngWithSvgText = new Uint8Array(onePixelPng.length + 32)
+        pngWithSvgText.set(onePixelPng, 0)
+        pngWithSvgText.set(encode('<svg xmlns="x"></svg>'), onePixelPng.length)
+        expect(isSvgImageBytes(pngWithSvgText)).toBe(false)
+        expect(sniffIdentityImageFormat(pngWithSvgText)).toBe('image/png')
+        const jpegWithSvgText = Uint8Array.from(
+            Buffer.concat([
+                Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+                Buffer.from('<svg xmlns="x"></svg>'),
+            ])
+        )
+        expect(isSvgImageBytes(jpegWithSvgText)).toBe(false)
+        expect(sniffIdentityImageFormat(jpegWithSvgText)).toBe('image/jpeg')
+
+        // SVG documents may open with an XML declaration, comments or a doctype.
+        expect(isSvgImageBytes(encode('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBe(true)
+        expect(
+            isSvgImageBytes(
+                encode('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>')
+            )
+        ).toBe(true)
+        expect(
+            isSvgImageBytes(encode('<!-- icon -->\n<svg xmlns="http://www.w3.org/2000/svg"/>'))
+        ).toBe(true)
+        expect(
+            isSvgImageBytes(
+                encode(
+                    '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" ' +
+                        '"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg/>'
+                )
+            )
+        ).toBe(true)
+        expect(isSvgImageBytes(encode('<?xml version="1.0"?><html></html>'))).toBe(false)
+        expect(isSvgImageBytes(encode('plain text mentioning <svg later'))).toBe(false)
     })
 
     it('normalizes website URLs and rejects non-HTTP(S) schemes or credentials', () => {
