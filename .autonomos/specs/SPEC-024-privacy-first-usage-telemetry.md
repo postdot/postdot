@@ -158,9 +158,9 @@ until a later release sets the build-time constant.
   Received times are stored at day granularity only.
 - `GET /stats` returns the weekly aggregates as JSON, or a minimal HTML table when
   asked. It sits behind a Cloudflare Access policy on `/stats*` configured outside
-  code, and the Worker also requires the `Cf-Access-Jwt-Assertion` header to be
-  present as defense in depth. Without the Access policy that header check alone
-  proves nothing, because anyone can send a fake header.
+  code, and the Worker verifies the `Cf-Access-Jwt-Assertion` it sets (RS256
+  signature against the team JWKS, issuer, audience, expiry). While the Access
+  vars are unset it answers `503` and serves nothing.
 - Counts are unauthenticated and best-effort: anyone can submit a forged pulse, so
   totals are a rough signal, never a billing record.
 - The receiver still sees the source address at the transport layer for the

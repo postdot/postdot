@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -73,14 +73,85 @@ function validPulse(overrides: Record<string, unknown> = {}): UsagePulse {
     return validateUsagePulse(pulseBody(overrides))
 }
 
+const accessTeam = 'team'
+const accessAud = 'test-aud'
+const accessKid = 'test-key-1'
+const certsUrl = `https://${accessTeam}.cloudflareaccess.com/cdn-cgi/access/certs`
+
+const accessKeyPair = await crypto.subtle.generateKey(
+    {
+        name: 'RSASSA-PKCS1-v1_5',
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+)
+const accessPublicJwk = {
+    ...(await crypto.subtle.exportKey('jwk', accessKeyPair.publicKey)),
+    kid: accessKid,
+    alg: 'RS256',
+    use: 'sig',
+}
+const originalFetch = globalThis.fetch
+
+function base64Url(bytes: Uint8Array): string {
+    return Buffer.from(bytes).toString('base64url')
+}
+
+async function accessToken(claims: Record<string, unknown> = {}): Promise<string> {
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    const header = base64Url(
+        new TextEncoder().encode(JSON.stringify({ alg: 'RS256', kid: accessKid, typ: 'JWT' }))
+    )
+    const payload = base64Url(
+        new TextEncoder().encode(
+            JSON.stringify({
+                iss: `https://${accessTeam}.cloudflareaccess.com`,
+                aud: accessAud,
+                exp: nowSeconds + 3600,
+                ...claims,
+            })
+        )
+    )
+    const signature = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        accessKeyPair.privateKey,
+        new TextEncoder().encode(`${header}.${payload}`)
+    )
+    return `${header}.${payload}.${base64Url(new Uint8Array(signature))}`
+}
+
+beforeEach(() => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url =
+            typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        if (url === certsUrl) return Response.json({ keys: [accessPublicJwk] })
+        throw new Error(`unexpected fetch ${url}`)
+    }) as typeof fetch
+})
+
+afterEach(() => {
+    globalThis.fetch = originalFetch
+})
+
 function createHarness(envExtra: Partial<Env> = {}) {
     const database = new Database(':memory:')
     database.exec(readFileSync(join(import.meta.dir, '../migrations/0001_pulses.sql'), 'utf8'))
     const env: Env = {
         DB: new FakeDatabase(database) as unknown as D1Database,
+        CF_ACCESS_TEAM_DOMAIN: accessTeam,
+        CF_ACCESS_AUD: accessAud,
         ...envExtra,
     }
     return { database, env }
+}
+
+async function accessHeaders(claims: Record<string, unknown> = {}): Promise<{
+    'cf-access-jwt-assertion': string
+}> {
+    return { 'cf-access-jwt-assertion': await accessToken(claims) }
 }
 
 function post(env: Env, body: unknown, headers: Record<string, string> = {}): Promise<Response> {
@@ -104,8 +175,6 @@ function storedRows(database: Database): Record<string, unknown>[] {
 function statsRequest(env: Env, path: string, headers: Record<string, string> = {}) {
     return handleFetch(new Request(`https://telemetry.test${path}`, { headers }), env)
 }
-
-const access = { 'cf-access-jwt-assertion': 'test-assertion' }
 
 describe('telemetry pulse receiver', () => {
     it('stores a valid pulse with only the validated fields', async () => {
@@ -218,8 +287,28 @@ describe('telemetry pulse receiver', () => {
 
         const denied = await statsRequest(env, `/stats?week=${weekOffsetDays(0)}`)
         expect(denied.status).toBe(401)
+        const garbage = await statsRequest(env, `/stats?week=${weekOffsetDays(0)}`, {
+            'cf-access-jwt-assertion': 'garbage.token.value',
+        })
+        expect(garbage.status).toBe(401)
+        const expired = await statsRequest(
+            env,
+            `/stats?week=${weekOffsetDays(0)}`,
+            await accessHeaders({ exp: Math.floor(Date.now() / 1000) - 60 })
+        )
+        expect(expired.status).toBe(401)
+        const wrongAudience = await statsRequest(
+            env,
+            `/stats?week=${weekOffsetDays(0)}`,
+            await accessHeaders({ aud: 'someone-else' })
+        )
+        expect(wrongAudience.status).toBe(401)
 
-        const response = await statsRequest(env, `/stats?week=${weekOffsetDays(0)}`, access)
+        const response = await statsRequest(
+            env,
+            `/stats?week=${weekOffsetDays(0)}`,
+            await accessHeaders()
+        )
         expect(response.status).toBe(200)
         const body = (await response.json()) as {
             weeks: Array<{
@@ -253,7 +342,7 @@ describe('telemetry pulse receiver', () => {
         const { database, env } = createHarness()
         await post(env, pulseBody())
         const response = await statsRequest(env, '/stats', {
-            ...access,
+            ...(await accessHeaders()),
             accept: 'text/html',
         })
         expect(response.status).toBe(200)
@@ -288,7 +377,7 @@ describe('telemetry pulse receiver', () => {
 
         // The stats read serves the rolled-up week from the totals table.
         const stats = (await (
-            await statsRequest(env, `/stats?week=${oldWeek}`, access)
+            await statsRequest(env, `/stats?week=${oldWeek}`, await accessHeaders())
         ).json()) as {
             weeks: Array<{ groups: Array<{ installations: number | null }> }>
         }
@@ -336,7 +425,20 @@ describe('telemetry pulse receiver', () => {
         expect(await health.json()).toEqual({ ok: true })
         expect((await statsRequest(env, '/v1/pulse')).status).toBe(405)
         expect((await statsRequest(env, '/missing')).status).toBe(404)
-        expect((await statsRequest(env, '/stats?week=next-week', access)).status).toBe(400)
+        expect(
+            (await statsRequest(env, '/stats?week=next-week', await accessHeaders())).status
+        ).toBe(400)
+        database.close()
+    })
+
+    it('fails closed with 503 when the Access vars are unset', async () => {
+        const { database, env } = createHarness({
+            CF_ACCESS_TEAM_DOMAIN: undefined,
+            CF_ACCESS_AUD: undefined,
+        })
+        const response = await statsRequest(env, '/stats', await accessHeaders())
+        expect(response.status).toBe(503)
+        expect(await response.json()).toEqual({ error: 'access_not_configured' })
         database.close()
     })
 })

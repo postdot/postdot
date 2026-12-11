@@ -19,10 +19,12 @@ this service alone makes nothing send.
   `?week=2026-W50` picks one week; without it the most recent weeks with
   pulses come back. Groups with fewer than 5 installations are suppressed:
   no count and no tallies. `/stats` is not public. Put a Cloudflare Access
-  self-hosted application on `/stats*` first (see below); the Worker also
-  requires the `Cf-Access-Jwt-Assertion` header to be present and answers
-  `401` without it. The header check alone proves nothing without Access,
-  because anyone can send a fake header to an unprotected route.
+  self-hosted application on `/stats*` first (see below). The Worker then
+  verifies the `Cf-Access-Jwt-Assertion` header it sets: RS256 signature
+  against the team JWKS (cached per isolate), plus issuer, audience and
+  expiry. A missing or invalid assertion answers `401`. While either
+  `CF_ACCESS_TEAM_DOMAIN` or `CF_ACCESS_AUD` is unset the route answers
+  `503` and serves nothing, so a deploy that forgets the vars fails closed.
 
 Counts are unauthenticated, best-effort, and inflatable: anyone who can
 reach `POST /v1/pulse` can submit a forged pulse, and the service cannot
@@ -73,8 +75,10 @@ id into `wrangler.jsonc` before deploying.
 Then protect the stats read in the Cloudflare dashboard: Zero Trust,
 Access, Applications, add a self-hosted application for
 `telemetry.postdot.app` with path `/stats*`, and allow only the owner
-account or group. Do this before relying on `/stats`; until the policy
-exists, only the header presence check stands in front of it.
+account or group. Set `CF_ACCESS_TEAM_DOMAIN` (the team subdomain) and
+`CF_ACCESS_AUD` (the application audience tag from that Access
+application) in the `vars` section of `wrangler.jsonc` and redeploy.
+Until both are set, `/stats` answers `503`.
 
 Local development:
 

@@ -18,6 +18,14 @@
     // key, never a client address, so no address is stored or logged. The
     // namespace id must be unique in the Cloudflare account; change it only
     // to move the limiter to a fresh namespace.
+    // Cloudflare Access settings for /stats. The Worker verifies the
+    // Cf-Access-Jwt-Assertion against the team JWKS and fails closed (503)
+    // while either value is empty. Set them at deploy time; they are
+    // identifiers, not secrets.
+    "vars": {
+        "CF_ACCESS_TEAM_DOMAIN": "",
+        "CF_ACCESS_AUD": "",
+    },
     "ratelimits": [
         {
             "name": "PULSE_RATE_LIMIT",

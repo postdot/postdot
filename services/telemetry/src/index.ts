@@ -5,6 +5,10 @@ import { recordPulse, runRetention, weeklyStats, type WeekStats } from './store.
 export interface Env {
     readonly DB: D1Database
     readonly PULSE_RATE_LIMIT?: RateLimit
+    /** Cloudflare Access team subdomain: certs and issuer are derived from it. */
+    readonly CF_ACCESS_TEAM_DOMAIN?: string
+    /** Expected Access application audience tag. */
+    readonly CF_ACCESS_AUD?: string
 }
 
 /** Largest accepted pulse body: a valid pulse is a few hundred bytes. */
@@ -195,14 +199,144 @@ function statsHtml(stats: readonly WeekStats[]): string {
     ].join('\n')
 }
 
+interface AccessJwk {
+    readonly kty?: string
+    readonly n?: string
+    readonly e?: string
+    readonly kid?: string
+}
+
+interface JwksCache {
+    readonly fetchedAt: number
+    readonly keys: ReadonlyMap<string, AccessJwk>
+}
+
+const jwksCache = new Map<string, JwksCache>()
+const jwksCacheMs = 60 * 60 * 1000
+
+function base64UrlDecode(segment: string): Uint8Array {
+    const padded = segment
+        .replaceAll('-', '+')
+        .replaceAll('_', '/')
+        .padEnd(Math.ceil(segment.length / 4) * 4, '=')
+    const binary = atob(padded)
+    const bytes = new Uint8Array(binary.length)
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+    return bytes
+}
+
+async function loadJwks(certsUrl: string, force: boolean): Promise<ReadonlyMap<string, AccessJwk>> {
+    const cached = jwksCache.get(certsUrl)
+    if (!force && cached !== undefined && Date.now() - cached.fetchedAt < jwksCacheMs) {
+        return cached.keys
+    }
+    const response = await fetch(certsUrl)
+    if (!response.ok) throw new Error('access certs unavailable')
+    const body = (await response.json()) as { keys?: AccessJwk[] }
+    const keys = new Map<string, AccessJwk>()
+    for (const key of body.keys ?? []) {
+        if (typeof key.kid === 'string') keys.set(key.kid, key)
+    }
+    jwksCache.set(certsUrl, { fetchedAt: Date.now(), keys })
+    return keys
+}
+
+/**
+ * Verifies a Cf-Access-Jwt-Assertion RS256 token against the team JWKS:
+ * signature, issuer, audience and expiry. The assertion value itself is
+ * never stored or logged.
+ */
+export async function verifyAccessAssertion(
+    token: string,
+    teamDomain: string,
+    expectedAud: string,
+    nowSeconds: number
+): Promise<boolean> {
+    try {
+        const parts = token.split('.')
+        if (parts.length !== 3) return false
+        const [headerSegment, payloadSegment, signatureSegment] = parts as [string, string, string]
+        const header = JSON.parse(new TextDecoder().decode(base64UrlDecode(headerSegment))) as {
+            alg?: unknown
+            kid?: unknown
+        }
+        if (header.alg !== 'RS256' || typeof header.kid !== 'string') return false
+        const certsUrl = `https://${teamDomain}.cloudflareaccess.com/cdn-cgi/access/certs`
+        let keys = await loadJwks(certsUrl, false)
+        let jwk = keys.get(header.kid)
+        if (jwk === undefined) {
+            keys = await loadJwks(certsUrl, true)
+            jwk = keys.get(header.kid)
+        }
+        if (
+            jwk === undefined ||
+            jwk.kty === undefined ||
+            jwk.n === undefined ||
+            jwk.e === undefined
+        )
+            return false
+        const key = await crypto.subtle.importKey(
+            'jwk',
+            { kty: jwk.kty, n: jwk.n, e: jwk.e },
+            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+            false,
+            ['verify']
+        )
+        const signingInput = new TextEncoder().encode(`${headerSegment}.${payloadSegment}`)
+        const signature = base64UrlDecode(signatureSegment)
+        const valid = await crypto.subtle.verify(
+            'RSASSA-PKCS1-v1_5',
+            key,
+            signature.buffer.slice(
+                signature.byteOffset,
+                signature.byteOffset + signature.byteLength
+            ) as ArrayBuffer,
+            signingInput.buffer.slice(
+                signingInput.byteOffset,
+                signingInput.byteOffset + signingInput.byteLength
+            ) as ArrayBuffer
+        )
+        if (!valid) return false
+        const claims = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadSegment))) as {
+            iss?: unknown
+            aud?: unknown
+            exp?: unknown
+            nbf?: unknown
+        }
+        if (claims.iss !== `https://${teamDomain}.cloudflareaccess.com`) return false
+        const audienceOk =
+            claims.aud === expectedAud ||
+            (Array.isArray(claims.aud) && claims.aud.includes(expectedAud))
+        if (!audienceOk) return false
+        if (typeof claims.exp !== 'number' || claims.exp <= nowSeconds) return false
+        if (typeof claims.nbf === 'number' && claims.nbf > nowSeconds) return false
+        return true
+    } catch {
+        return false
+    }
+}
+
 async function handleStats(request: Request, env: Env, url: URL): Promise<Response> {
-    // Presence check only, as defense in depth: Cloudflare Access in front
-    // of /stats* authenticates the person and sets this header. Without an
-    // Access policy the header proves nothing, so deployment must put the
-    // policy in place first (see README.md). The value is never read,
-    // stored or logged beyond this check.
-    const assertion = request.headers.get('cf-access-jwt-assertion')
-    if (assertion === null || assertion.trim() === '') {
+    // Cloudflare Access in front of /stats* authenticates the person and
+    // sets Cf-Access-Jwt-Assertion; the Worker verifies it here (signature
+    // via the team JWKS, issuer, audience, expiry). Without the team
+    // domain and audience vars the read fails closed with 503, so a deploy
+    // that forgets them never serves stats publicly.
+    const teamDomain = env.CF_ACCESS_TEAM_DOMAIN?.trim() ?? ''
+    const expectedAud = env.CF_ACCESS_AUD?.trim() ?? ''
+    if (teamDomain === '' || expectedAud === '') {
+        return json({ error: 'access_not_configured' }, 503)
+    }
+    const assertion = request.headers.get('cf-access-jwt-assertion')?.trim() ?? ''
+    const verified =
+        assertion !== '' &&
+        (await verifyAccessAssertion(
+            assertion,
+            teamDomain,
+            expectedAud,
+            Math.floor(Date.now() / 1000)
+        ))
+    if (!verified) {
         return json({ error: 'unauthorized' }, 401)
     }
     const week = url.searchParams.get('week') ?? undefined
