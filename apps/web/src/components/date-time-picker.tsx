@@ -37,6 +37,8 @@ export interface DateTimePickerProps {
     readonly id: string
     readonly locale?: Locale
     readonly onChange: (value: string) => void
+    /** Which side of the trigger the calendar opens on. Dialogs open it upward so the footer stays reachable (PUB-07). */
+    readonly popoverSide?: 'bottom' | 'top'
     readonly placeholder: string
     readonly required?: boolean
     readonly timeLabel: string
@@ -55,6 +57,7 @@ export function DateTimePicker({
     id,
     locale = 'en',
     onChange,
+    popoverSide = 'bottom',
     placeholder,
     required = false,
     timeLabel,
@@ -162,6 +165,7 @@ export function DateTimePicker({
             />
             <PopoverContent
                 align="start"
+                side={popoverSide}
                 className="w-fit max-w-[calc(100vw-1rem)] bg-popover"
                 role="dialog"
                 aria-label={dateLabel}>
@@ -204,7 +208,22 @@ export function DateTimePicker({
                         value={timeInput}
                         onChange={event => handleTimeInputChange(event.target.value)}
                         onBlur={commitTimeInput}
+                        onFocus={event => event.currentTarget.select()}
                         onKeyDown={event => {
+                            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                                // Like a native time field: arrows step the minute, so the
+                                // field stays editable from the keyboard alone (PUB-06).
+                                event.preventDefault()
+                                const current = parseClockTime(timeInput) ?? draftTime
+                                const [hour = 0, minute = 0] = current.split(':').map(Number)
+                                const stepped =
+                                    hour * 60 + minute + (event.key === 'ArrowUp' ? 1 : -1)
+                                const wrapped = ((stepped % 1440) + 1440) % 1440
+                                updateTime(
+                                    `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
+                                )
+                                return
+                            }
                             if (commitTimeOnBlur && event.key === 'Enter') {
                                 event.preventDefault()
                                 event.currentTarget.blur()

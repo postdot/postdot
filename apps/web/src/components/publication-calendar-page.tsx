@@ -35,6 +35,7 @@ import {
     toPublicationCalendarEvents,
     type PublicationCalendarView,
 } from '@/lib/publication-calendar-events'
+import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
 
@@ -455,6 +456,7 @@ export function PublicationCalendarPage({
                 onOpenChange={setScheduleDialogOpen}
                 onSchedule={rescheduleSelection}
                 pending={pending}
+                currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
                 selectedCount={selectedCount}
                 timeZone={project.timeZone}
             />

@@ -16,6 +16,7 @@ import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationBulkScheduleDialog({
+    currentScheduledAt,
     onOpenChange,
     onSchedule,
     open,
@@ -23,6 +24,8 @@ export function PublicationBulkScheduleDialog({
     selectedCount,
     timeZone,
 }: {
+    /** The selection's current time, when every selected publication shares one (PUB-07). */
+    readonly currentScheduledAt?: number | null
     readonly onOpenChange: (open: boolean) => void
     readonly onSchedule: (scheduledAt: number) => Promise<boolean>
     readonly open: boolean
@@ -36,10 +39,14 @@ export function PublicationBulkScheduleDialog({
 
     useEffect(() => {
         if (!open) return
-        const nextHour = Math.ceil((Date.now() + 60 * 60 * 1_000) / 60_000) * 60_000
-        setScheduleValue(toDateTimeLocal(nextHour, timeZone))
+        // Rescheduling starts from where the work already sits, not from today (PUB-07).
+        const seed =
+            currentScheduledAt != null
+                ? currentScheduledAt
+                : Math.ceil((Date.now() + 60 * 60 * 1_000) / 60_000) * 60_000
+        setScheduleValue(toDateTimeLocal(seed, timeZone))
         setScheduleError(null)
-    }, [open, timeZone])
+    }, [open, timeZone, currentScheduledAt])
 
     function handleSchedule() {
         const parsed = parseDateTimeLocal(scheduleValue, timeZone)
@@ -87,6 +94,7 @@ export function PublicationBulkScheduleDialog({
                         placeholder={m.date_time_picker_placeholder()}
                         timeLabel={m.date_time_picker_time()}
                         timeZone={timeZone}
+                        popoverSide="top"
                     />
                     {scheduleError !== null ? (
                         <p className="text-sm text-destructive" role="alert">

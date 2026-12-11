@@ -41,6 +41,7 @@ import {
     isQueueFilter,
     isPublicationQueueSort,
     prioritizeQueuePublications,
+    uniformScheduledAt,
     type PublicationQueueSort,
     type QueueFilter,
 } from '@/lib/publication-queue'
@@ -833,6 +834,7 @@ export function PublicationQueuePage({
                 onOpenChange={setScheduleDialogOpen}
                 onSchedule={rescheduleSelection}
                 pending={pending}
+                currentScheduledAt={uniformScheduledAt(selectedPublications)}
                 selectedCount={selectedCount}
                 timeZone={project.timeZone}
             />
