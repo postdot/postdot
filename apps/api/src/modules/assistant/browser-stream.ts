@@ -43,6 +43,7 @@ export interface BrowserStreamViewerHandle {
 interface StreamSession {
     readonly key: string
     readonly target: BrowserStreamTarget
+    locale: string | null
     socket: WebSocket | null
     connecting: Promise<void> | null
     readonly viewers: Map<string, BrowserStreamViewerHandle>
@@ -294,10 +295,11 @@ export function createBrowserStreamHubs(
             }
             return
         }
-        if (type === 'action') {
+        if (type === 'action' || type === 'popup' || type === 'notice') {
             // Agent activity for every watcher: pointer target and caption
-            // material only, never page text. The sidecar already stripped
-            // anything else; forward the packet as sent.
+            // material only, never page text. Popup and notice packets
+            // carry addresses and a message code only (SPEC-022); the
+            // sidecar already stripped anything else, so forward as sent.
             const payload = JSON.stringify(message)
             for (const viewer of session.viewers.values()) viewer.sendText(payload)
             return
@@ -413,6 +415,10 @@ export function createBrowserStreamHubs(
                             id: session.target.archiveId,
                             profileKey: session.target.profileKey,
                             ownerId: session.target.ownerId,
+                            ...(session.locale ? { locale: session.locale } : {}),
+                            ...(session.target.timeZone
+                                ? { timeZone: session.target.timeZone }
+                                : {}),
                         })
                     )
                 })
@@ -440,6 +446,8 @@ export function createBrowserStreamHubs(
         readonly projectId: string
         readonly actorUserId?: string
         readonly profile: string
+        /** Studio locale of the viewer (`fr` or `fr-FR`); the sidecar validates it again. */
+        readonly locale?: string
         readonly reauthorize?: () => Promise<boolean>
         readonly bufferedAmount?: () => number
         readonly sendText: (text: string) => void
@@ -448,6 +456,10 @@ export function createBrowserStreamHubs(
     }): Promise<BrowserStreamViewerHandle> {
         const target = await resolveTarget(input.projectId, input.profile, input.actorUserId)
         const key = target.archiveId
+        const viewerLocale =
+            typeof input.locale === 'string' && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(input.locale)
+                ? input.locale
+                : null
         let session = sessions.get(key)
         if (session && session.viewers.size >= maxViewersPerSession) {
             throw new BrowserStreamError(503, 'Too many viewers for this browser', 'VIEWERS_FULL')
@@ -456,6 +468,7 @@ export function createBrowserStreamHubs(
             session = {
                 key,
                 target,
+                locale: viewerLocale,
                 socket: null,
                 connecting: null,
                 viewers: new Map(),
@@ -468,6 +481,19 @@ export function createBrowserStreamHubs(
                 closed: false,
             }
             sessions.set(key, session)
+        } else if (viewerLocale && viewerLocale !== session.locale) {
+            // A later viewer with another Studio locale re-presents the
+            // shared page in that language (SPEC-022 presentation).
+            session.locale = viewerLocale
+            if (session.socket && session.socket.readyState === WebSocket.OPEN) {
+                session.socket.send(
+                    JSON.stringify({
+                        type: 'presentation',
+                        locale: viewerLocale,
+                        ...(session.target.timeZone ? { timeZone: session.target.timeZone } : {}),
+                    })
+                )
+            }
         }
         const viewer: BrowserStreamViewerHandle = {
             viewerId: randomUUID(),

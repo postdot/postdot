@@ -21,9 +21,11 @@ import {
 import { createProfileControl, describePageOrigin } from '../containers/postdot-browser/control.mjs'
 import { logError, errorReasonForLog, redactForLog } from '../containers/postdot-browser/log.mjs'
 import {
+    applyBrowserPresentation,
     ArchiveLimitError,
     browserContextOptions,
     BrowserLimitError,
+    buildBrowserPresentation,
     buildChromiumArgs,
     ChromiumSandboxError,
     CommandCancelledError,
@@ -32,6 +34,8 @@ import {
     createProfiles,
     isSandboxFailureMessage,
     isUnsandboxedAllowed,
+    normalizeBrowserLocale,
+    normalizeBrowserTimeZone,
     restoreProfileArchive,
     saveProfileArchive,
 } from '../containers/postdot-browser/profiles.mjs'
@@ -41,7 +45,10 @@ import {
     isPublicUnicastIpv4,
     parseBlockedOrigins,
 } from '../containers/postdot-browser/proxy.mjs'
-import { computeStreamGeometry } from '../containers/postdot-browser/screencast.mjs'
+import {
+    computeStreamGeometry,
+    createStreamHub,
+} from '../containers/postdot-browser/screencast.mjs'
 import { createBrowserServer, resolveBindHost } from '../containers/postdot-browser/server.mjs'
 import {
     createManualStore,
@@ -291,6 +298,96 @@ describe('postdot-browser control server and launch flags', () => {
         expect(optOutArgs).not.toContain('--disable-setuid-sandbox')
     })
 
+    test('launches windowed without automation telltales', () => {
+        const args = buildChromiumArgs('/run/chromium/profile-test', 0)
+        // Windowed under Xvfb: no headless switch and no automation
+        // switches. AutomationControlled stays disabled because the
+        // container fingerprint check saw navigator.webdriver=true on
+        // this launch path without it.
+        expect(args.some(arg => arg.startsWith('--headless'))).toBe(false)
+        expect(args).not.toContain('--enable-automation')
+        expect(args).toContain('--disable-blink-features=AutomationControlled')
+        expect(args).not.toContain('--enable-webgl')
+        expect(args).not.toContain('--ignore-gpu-blocklist')
+        expect(args).toContain('--window-size=1280,800')
+    })
+
+    test('leaves the real UA alone when windowed and derives one only for a Headless product', async () => {
+        const presentation = buildBrowserPresentation({
+            product: 'Chrome/131.0.6778.204',
+            arch: 'x64',
+            locale: 'fr',
+            timeZone: 'Europe/Paris',
+        })
+        // Windowed Chromium already reports its real UA and client hints.
+        expect(presentation.userAgent).toBeNull()
+        expect(presentation.userAgentMetadata).toBeNull()
+        expect(presentation.locale).toBe('fr-FR')
+        expect(presentation.acceptLanguage).toContain('fr-FR')
+        expect(presentation.timeZone).toBe('Europe/Paris')
+
+        // A product that reports itself Headless gets a derived UA and
+        // brands from the same version, so the three agree.
+        const headless = buildBrowserPresentation({
+            product: 'HeadlessChrome/131.0.6778.204',
+            arch: 'x64',
+            locale: 'fr',
+            timeZone: 'Europe/Paris',
+        })
+        expect(headless.userAgent).toContain('Chrome/131.0.6778.204')
+        expect(headless.userAgent).not.toContain('Headless')
+        expect(headless.userAgentMetadata?.brands).toEqual([
+            { brand: 'Chromium', version: '131' },
+            { brand: 'Google Chrome', version: '131' },
+            { brand: 'Not=A?Brand', version: '24' },
+        ])
+
+        expect(normalizeBrowserLocale('de')).toBe('de-DE')
+        expect(normalizeBrowserLocale('es-ES')).toBe('es-ES')
+        expect(normalizeBrowserLocale('xx')).toBeNull()
+        expect(normalizeBrowserLocale('not a locale!!')).toBeNull()
+        expect(normalizeBrowserTimeZone('Europe/Paris')).toBe('Europe/Paris')
+        expect(normalizeBrowserTimeZone('Nowhere/Place')).toBeNull()
+
+        // An unreadable version keeps the browser UA instead of inventing one.
+        const unknown = buildBrowserPresentation({ product: null, locale: 'en' })
+        expect(unknown.userAgent).toBeNull()
+        expect(unknown.acceptLanguage).toContain('en-US')
+
+        const sent: { method: string; params: Record<string, unknown> }[] = []
+        const cdp = {
+            send: async (method: string, params: Record<string, unknown> = {}) => {
+                sent.push({ method, params })
+                return {}
+            },
+        }
+        // Normal presentation: no UA override at all; the language rides
+        // the header on every path, locale and zone use emulation.
+        await applyBrowserPresentation(cdp, presentation)
+        expect(sent.map(call => call.method)).toEqual([
+            'Network.enable',
+            'Network.setExtraHTTPHeaders',
+            'Emulation.setLocaleOverride',
+            'Emulation.setTimezoneOverride',
+        ])
+        expect(sent[1]?.params).toEqual({
+            headers: { 'Accept-Language': presentation.acceptLanguage },
+        })
+        expect(sent[3]?.params).toEqual({ timezoneId: 'Europe/Paris' })
+
+        // Headless-derived presentation: UA override with brands attached.
+        sent.length = 0
+        await applyBrowserPresentation(cdp, headless)
+        expect(sent.map(call => call.method)).toEqual([
+            'Emulation.setUserAgentOverride',
+            'Emulation.setLocaleOverride',
+            'Emulation.setTimezoneOverride',
+        ])
+        const override = sent[0]?.params ?? {}
+        expect(String(override.userAgent)).toContain('Chrome/131.0.6778.204')
+        expect(String(override.acceptLanguage)).toContain('fr-FR')
+    })
+
     test('detects Chromium sandbox launch errors and reports actionable 503 status', async () => {
         expect(
             isSandboxFailureMessage(
@@ -378,6 +475,53 @@ describe('postdot-browser crash recovery and popup tracking', () => {
 
         opener.simulateClose()
         expect((await tracker.getPage()).url()).toBe('about:blank')
+    })
+
+    test('a popup the auto-activation policy denies stays a background tab but still drains', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+
+        const tracker = await createPageTracker(context, {
+            shouldAutoActivate: () => false,
+        })
+        const openedSeen: string[] = []
+        tracker.onPopupOpened((page: { url: () => string }) => openedSeen.push(page.url()))
+
+        const popup = Object.assign(createFakePage('https://oauth.example/authorize'), {
+            opener: async () => opener,
+            title: async () => 'Sign in',
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+
+        // No takeover and no jump to front, but the hub is notified and
+        // the command drain still reports the tab (review).
+        expect((await tracker.getPage()).url()).toBe('https://app.example/start')
+        expect(popup.frontCallCount()).toBe(0)
+        expect(openedSeen).toEqual(['https://oauth.example/authorize'])
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://oauth.example/authorize', title: 'Sign in' },
+        ])
+
+        // Once the policy allows, the next popup takes over again.
+        tracker.setAutoActivatePolicy(() => true)
+        const allowed = Object.assign(createFakePage('https://docs.example/help'), {
+            opener: async () => opener,
+            title: async () => 'Help',
+        })
+        createdPages.push(allowed)
+        contextEmitter.emit('page', allowed)
+        expect((await tracker.getPage()).url()).toBe('https://docs.example/help')
+        expect(allowed.frontCallCount()).toBe(1)
     })
 
     test('reports site-opened pages once as tabs, with the URL and title they reached', async () => {
@@ -494,6 +638,241 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect(await tracker.drainOpenedTabs(10)).toEqual([
             { url: 'https://popup.example/slow', title: '' },
         ])
+    })
+
+    test('returns a self-closing popup to its opener, not the last page', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = Object.assign(createFakePage('https://app.example/start'), {
+            opener: async () => null,
+        })
+        const other = Object.assign(createFakePage('https://other.example/page'), {
+            opener: async () => null,
+        })
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener, other]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+        const changes: { url: string; reason: string }[] = []
+        const tracker = await createPageTracker(context, {
+            onCurrentChange: (page, _previous, reason) => {
+                changes.push({ url: page.url(), reason })
+            },
+        })
+        const popup = Object.assign(createFakePage('https://oauth.example/authorize'), {
+            opener: async () => opener,
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        // Let the tracker resolve the opener link.
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(tracker.isSiteOpened(popup)).toBe(true)
+        expect(tracker.isSiteOpened(opener)).toBe(false)
+        expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize')
+
+        popup.simulateClose()
+        expect((await tracker.getPage()).url()).toBe('https://app.example/start')
+        expect(tracker.isSiteOpened(popup)).toBe(true)
+        expect(changes).toEqual([
+            { url: 'https://app.example/start', reason: 'attached' },
+            { url: 'https://other.example/page', reason: 'attached' },
+            { url: 'https://oauth.example/authorize', reason: 'opened' },
+            { url: 'https://app.example/start', reason: 'closed' },
+        ])
+    })
+
+    test('blocks popups beyond the live page bound instead of orphaning them', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+        const blocked: string[] = []
+        const tracker = await createPageTracker(context, {
+            maxLivePages: 2,
+            onPopupBlocked: page => blocked.push(page.url()),
+        })
+        const popup = Object.assign(createFakePage('https://popup.example/one'), {
+            opener: async () => opener,
+            closeCalls: 0,
+            close: async function (this: { closeCalls: number }) {
+                this.closeCalls++
+            },
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        const excess = Object.assign(createFakePage('https://popup.example/two'), {
+            opener: async () => opener,
+            closeCalls: 0,
+            close: async function (this: { closeCalls: number }) {
+                this.closeCalls++
+            },
+        })
+        createdPages.push(excess)
+        contextEmitter.emit('page', excess)
+
+        expect(blocked).toEqual(['https://popup.example/two'])
+        expect(excess.closeCalls).toBe(1)
+        expect((await tracker.getPage()).url()).toBe('https://popup.example/one')
+        expect(tracker.listPages().map(page => page.url())).toEqual([
+            'https://app.example/start',
+            'https://popup.example/one',
+        ])
+    })
+
+    test('activates a live page by tab URL without navigating', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+        const popup = Object.assign(createFakePage('https://oauth.example/authorize?state=1'), {
+            opener: async () => opener,
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        tracker.setCurrent(opener)
+
+        const activated = tracker.activateByUrl('https://oauth.example/authorize?state=2')
+        expect(activated?.url()).toBe('https://oauth.example/authorize?state=1')
+        expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize?state=1')
+        expect(tracker.activateByUrl('https://missing.example/page')).toBeNull()
+        expect((await tracker.getPage()).url()).toBe('https://oauth.example/authorize?state=1')
+    })
+
+    test('drain waits for a late popup event instead of snapshotting early', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = Object.assign(createFakePage('https://app.example/start'), {
+            opener: async () => null,
+        })
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+        const first = Object.assign(createFakePage('https://popup.example/one'), {
+            opener: async () => opener,
+        })
+        createdPages.push(first)
+        contextEmitter.emit('page', first)
+        const eventsBefore = tracker.openedEventCount
+        const drained = tracker.drainOpenedTabs()
+        await new Promise(resolve => setTimeout(resolve, 60))
+        const late = Object.assign(createFakePage('https://popup.example/two'), {
+            opener: async () => opener,
+        })
+        createdPages.push(late)
+        contextEmitter.emit('page', late)
+        const tabs = await drained
+        expect(tracker.openedEventCount).toBe(eventsBefore + 1)
+        expect(tabs.map(tab => tab.url).sort()).toEqual([
+            'https://popup.example/one',
+            'https://popup.example/two',
+        ])
+        expect(await tracker.waitForOpenedEventAfter(tracker.openedEventCount, 10)).toBe(false)
+    })
+
+    test('activatePage switches to a live popup page and falls back to navigation', async () => {
+        const secret = 'x'.repeat(32)
+        let navigatedTo = ''
+        const openerPage = Object.assign(createFakePage('https://app.example/start'), {
+            goto: async (url: string) => {
+                navigatedTo = url
+            },
+        })
+        const popupPage = createFakePage('https://popup.example/one')
+        const profile = {
+            pageTracker: {
+                activateByUrl: (url: string) =>
+                    url === popupPage.url() || url.startsWith('blob:') ? popupPage : null,
+            },
+            getPage: async () => openerPage,
+            drainOpenedTabs: async () => [],
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            lastUsed: Date.now(),
+            lastSaved: Date.now(),
+            dirty: false,
+            slot: 0,
+        }
+        const profiles = {
+            run: async (
+                _id: string,
+                _key: Buffer,
+                action: (profile: unknown, context: unknown) => Promise<unknown>
+            ) => action(profile, { signal: undefined, remainingMs: undefined }),
+            exists: async () => true,
+            delete: async () => {},
+        }
+        const server = createBrowserServer({
+            secret,
+            profiles: profiles as never,
+            control: createProfileControl(),
+        })
+        const port = await listen(server)
+        closers.push(
+            async () =>
+                new Promise<void>(resolve => {
+                    server.close(() => resolve())
+                })
+        )
+        async function activate(url: string) {
+            const response = await fetch(`http://127.0.0.1:${port}/command`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${secret}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    id: 'a'.repeat(64),
+                    profileKey: 'b'.repeat(64),
+                    actor: 'assistant',
+                    action: 'activatePage',
+                    url,
+                }),
+            })
+            return {
+                status: response.status,
+                body: (await response.json()) as Record<string, unknown>,
+            }
+        }
+
+        const switched = await activate('https://popup.example/one')
+        expect(switched.status).toBe(200)
+        expect(switched.body).toMatchObject({ activated: true, switched: true })
+        expect(navigatedTo).toBe('')
+
+        const fallback = await activate('https://records.example/tab')
+        expect(fallback.status).toBe(200)
+        expect(fallback.body).toMatchObject({ activated: true, switched: false })
+        expect(navigatedTo).toBe('https://records.example/tab')
+
+        // Blob tab addresses switch to their live page instead of failing
+        // navigation validation.
+        const blob = await activate('blob:https://app.example/12345678-1234-1234-1234-123456789012')
+        expect(blob.status).toBe(200)
+        expect(blob.body).toMatchObject({ activated: true, switched: true })
+
+        // An address with no live page and no valid navigation target is a
+        // 400 for this command, never a whole-browser outage.
+        const invalid = await activate('javascript:alert(1)')
+        expect(invalid.status).toBe(400)
+        expect(String(invalid.body.error)).toContain('HTTP or HTTPS')
     })
 
     test('evicts crashed profiles immediately and recovers on next command', async () => {
@@ -4645,6 +5024,397 @@ describe('postdot-browser screencast stream', () => {
         } finally {
             await fixture.close()
         }
+    })
+
+    test('switches the screencast to a popup, announces it, and returns to the opener on close', async () => {
+        class PageCdp extends EventEmitter {
+            sent: { method: string; params: Record<string, unknown> }[] = []
+            async send(method: string, params: Record<string, unknown> = {}) {
+                this.sent.push({ method, params })
+                return {}
+            }
+            detach() {}
+            calls(method: string) {
+                return this.sent.filter(call => call.method === method)
+            }
+        }
+        function fakeHubPage(initialUrl: string, titleText: string) {
+            const emitter = new EventEmitter()
+            const state = { url: initialUrl, closed: false }
+            const page = Object.assign(emitter, {
+                url: () => state.url,
+                title: async () => titleText,
+                isClosed: () => state.closed,
+                bringToFront: async () => {},
+                simulateClose() {
+                    state.closed = true
+                    emitter.emit('close')
+                },
+            })
+            return { page, state }
+        }
+        type HubFakePage = ReturnType<typeof fakeHubPage>['page'] & {
+            opener: () => Promise<unknown>
+        }
+        const openerFake = fakeHubPage('https://app.example/start', 'Start')
+        const openerPage: HubFakePage = Object.assign(openerFake.page, {
+            opener: async (): Promise<unknown> => null,
+        })
+        const popupFake = fakeHubPage('about:blank', 'Sign in')
+        const popupPage: HubFakePage = Object.assign(popupFake.page, {
+            opener: async (): Promise<unknown> => openerPage,
+        })
+        const contextEmitter = new EventEmitter()
+        const createdPages: HubFakePage[] = [openerPage]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => openerPage,
+        })
+        const tracker = await createPageTracker(context)
+        const sessionsByPage = new Map<unknown, PageCdp[]>()
+        const control = createProfileControl()
+        const profile = {
+            pageTracker: tracker,
+            presentation: buildBrowserPresentation({
+                product: 'Chrome/131.0.6778.204',
+                locale: 'fr',
+                timeZone: 'Europe/Paris',
+            }),
+            getPage: () => tracker.getPage(),
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: {
+                run: async (
+                    _id: string,
+                    _key: Buffer,
+                    action: (profileArg: typeof profile) => Promise<unknown>
+                ) => action(profile),
+            },
+            control,
+            openCdpSession: async (page: unknown) => {
+                const cdp = new PageCdp()
+                sessionsByPage.set(page, [...(sessionsByPage.get(page) ?? []), cdp])
+                return cdp
+            },
+        })
+        const socket = {
+            readyState: 1,
+            texts: [] as Record<string, unknown>[],
+            send(data: string) {
+                this.texts.push(JSON.parse(data) as Record<string, unknown>)
+            },
+            close() {
+                this.readyState = 3
+            },
+        }
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+                locale: 'de',
+                timeZone: 'UTC',
+            })
+        )
+        const openerCdp = sessionsByPage.get(openerPage)?.at(-1)
+        // Windowed product: no UA override at all; the attach locale wins
+        // over the profile default on both the header and emulation paths.
+        expect(openerCdp?.calls('Emulation.setUserAgentOverride')).toHaveLength(0)
+        const headerParams = openerCdp?.calls('Network.setExtraHTTPHeaders')[0]?.params ?? {}
+        expect(JSON.stringify(headerParams)).toContain('de-DE')
+        expect(openerCdp?.calls('Emulation.setLocaleOverride')[0]?.params).toEqual({
+            locale: 'de-DE',
+        })
+        expect(openerCdp?.calls('Emulation.setTimezoneOverride')[0]?.params).toEqual({
+            timezoneId: 'UTC',
+        })
+        // The shared profile object itself carries the merged values, so
+        // command-path pages presenting later see the same presentation.
+        expect(profile.presentation.locale).toBe('de-DE')
+        expect(profile.presentation.timeZone).toBe('UTC')
+        expect(openerCdp?.calls('Page.startScreencast')).toHaveLength(1)
+
+        // A popup may take over only right after holder input (the click
+        // on "Sign in"): take control and press once before it opens.
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'take', clientId: 'tab-a' })
+        )
+        const leaseToken = String(socket.texts.find(text => text.type === 'control')?.leaseToken)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 20,
+                button: 'left',
+                clickCount: 1,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+        )
+        await waitForCondition(
+            () =>
+                (
+                    sessionsByPage.get(openerPage)?.at(-1)?.calls('Input.dispatchMouseEvent') ?? []
+                ).some(call => call.params.type === 'mousePressed'),
+            'holder pointer forwarded'
+        )
+
+        createdPages.push(popupPage)
+        contextEmitter.emit('page', popupPage)
+        await waitForCondition(
+            () =>
+                (sessionsByPage.get(popupPage)?.at(-1)?.calls('Page.startScreencast').length ??
+                    0) === 1,
+            'popup screencast'
+        )
+        const popupCdp = sessionsByPage.get(popupPage)?.at(-1)
+        expect(popupCdp?.calls('Page.enable')).toHaveLength(1)
+
+        const longAuthorizeUrl = `https://oauth.example/authorize?next=${'a'.repeat(2100)}`
+        popupFake.state.url = longAuthorizeUrl
+        popupCdp?.emit('Page.loadEventFired')
+        await waitForCondition(
+            () => socket.texts.some(text => text.type === 'popup' && text.phase === 'opened'),
+            'popup announcement'
+        )
+        const opened = socket.texts.find(text => text.type === 'popup' && text.phase === 'opened')
+        expect(opened).toMatchObject({
+            title: 'Sign in',
+            openerUrl: 'https://app.example/start',
+        })
+        // Announced addresses carry the drain's 2048 bound.
+        expect(String(opened?.url)).toHaveLength(2048)
+        expect(String(opened?.url).startsWith('https://oauth.example/authorize?next=')).toBe(true)
+
+        popupFake.page.simulateClose()
+        await waitForCondition(
+            () => (sessionsByPage.get(openerPage)?.length ?? 0) >= 2,
+            'opener screencast'
+        )
+        await waitForCondition(
+            () => socket.texts.some(text => text.type === 'popup' && text.phase === 'closed'),
+            'popup closed announcement'
+        )
+        const closedAnnouncement = socket.texts.find(
+            text => text.type === 'popup' && text.phase === 'closed'
+        )
+        expect(closedAnnouncement).toMatchObject({
+            openerUrl: 'https://app.example/start',
+        })
+        expect(String(closedAnnouncement?.url)).toHaveLength(2048)
+        const latestState = [...socket.texts].reverse().find(text => text.type === 'state')
+        expect(latestState?.url).toBe('https://app.example/start')
+
+        // A frame arriving on the switched-away session is acked there and
+        // never delivered as the current page's frame.
+        const framesBefore = socket.texts.filter(text => text.type === 'frame').length
+        popupCdp?.emit('Page.screencastFrame', {
+            sessionId: 'stale-1',
+            data: Buffer.from('stale').toString('base64'),
+        })
+        expect(popupCdp?.calls('Page.screencastFrameAck')).toHaveLength(1)
+        expect(socket.texts.filter(text => text.type === 'frame')).toHaveLength(framesBefore)
+
+        // A presentation change from a non-holder is gated like resize.
+        control.release('a'.repeat(64), { clientId: 'tab-a', leaseToken })
+        const taken = control.take('a'.repeat(64), { clientId: 'other-tab' })
+        const openerCdpNow = sessionsByPage.get(openerPage)?.at(-1)
+        const localeCallsBefore = openerCdpNow?.calls('Emulation.setLocaleOverride').length ?? 0
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'presentation', locale: 'fr' })
+        )
+        expect(
+            socket.texts.some(text => text.type === 'error' && text.code === 'LEASE_HELD_BY_OTHER')
+        ).toBe(true)
+        expect(openerCdpNow?.calls('Emulation.setLocaleOverride')).toHaveLength(localeCallsBefore)
+        control.release('a'.repeat(64), {
+            clientId: 'other-tab',
+            leaseToken: taken.leaseToken,
+        })
+        hub.closeAll()
+    })
+
+    test('announces a popup with no recent holder input as a background tab without switching', async () => {
+        class PageCdp extends EventEmitter {
+            sent: { method: string; params: Record<string, unknown> }[] = []
+            async send(method: string, params: Record<string, unknown> = {}) {
+                this.sent.push({ method, params })
+                return {}
+            }
+            detach() {}
+            calls(method: string) {
+                return this.sent.filter(call => call.method === method)
+            }
+        }
+        function fakeHubPage(initialUrl: string, titleText: string) {
+            const emitter = new EventEmitter()
+            const state = { url: initialUrl, closed: false }
+            const page = Object.assign(emitter, {
+                url: () => state.url,
+                title: async () => titleText,
+                isClosed: () => state.closed,
+                bringToFront: async () => {},
+                simulateClose() {
+                    state.closed = true
+                    emitter.emit('close')
+                },
+            })
+            return { page, state }
+        }
+        type HubFakePage = ReturnType<typeof fakeHubPage>['page'] & {
+            opener: () => Promise<unknown>
+        }
+        const openerFake = fakeHubPage('https://app.example/start', 'Start')
+        const openerPage: HubFakePage = Object.assign(openerFake.page, {
+            opener: async (): Promise<unknown> => null,
+        })
+        const backgroundFake = fakeHubPage('https://oauth.example/authorize', 'Sign in')
+        const backgroundPage: HubFakePage = Object.assign(backgroundFake.page, {
+            opener: async (): Promise<unknown> => openerPage,
+        })
+        const foregroundFake = fakeHubPage('https://docs.example/help', 'Help')
+        const foregroundPage: HubFakePage = Object.assign(foregroundFake.page, {
+            opener: async (): Promise<unknown> => openerPage,
+        })
+        const contextEmitter = new EventEmitter()
+        const createdPages: HubFakePage[] = [openerPage]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => openerPage,
+        })
+        const tracker = await createPageTracker(context)
+        const sessionsByPage = new Map<unknown, PageCdp[]>()
+        const control = createProfileControl()
+        const profile = {
+            pageTracker: tracker,
+            presentation: buildBrowserPresentation({
+                product: 'Chrome/131.0.6778.204',
+                locale: 'en',
+                timeZone: 'UTC',
+            }),
+            getPage: () => tracker.getPage(),
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: {
+                run: async (
+                    _id: string,
+                    _key: Buffer,
+                    action: (profileArg: typeof profile) => Promise<unknown>
+                ) => action(profile),
+            },
+            control,
+            openCdpSession: async (page: unknown) => {
+                const cdp = new PageCdp()
+                sessionsByPage.set(page, [...(sessionsByPage.get(page) ?? []), cdp])
+                return cdp
+            },
+        })
+        const socket = {
+            readyState: 1,
+            texts: [] as Record<string, unknown>[],
+            send(data: string) {
+                this.texts.push(JSON.parse(data) as Record<string, unknown>)
+            },
+            close() {
+                this.readyState = 3
+            },
+        }
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+            })
+        )
+
+        // No holder input yet: the popup lands in the background, the
+        // screencast stays on the opener, and the strip announcement
+        // carries the background flag (review).
+        createdPages.push(backgroundPage)
+        contextEmitter.emit('page', backgroundPage)
+        await waitForCondition(
+            () => socket.texts.some(text => text.type === 'popup' && text.phase === 'opened'),
+            'background popup announcement'
+        )
+        const backgroundAnnouncement = socket.texts.find(
+            text => text.type === 'popup' && text.phase === 'opened'
+        )
+        expect(backgroundAnnouncement).toMatchObject({
+            url: 'https://oauth.example/authorize',
+            title: 'Sign in',
+            background: true,
+            openerUrl: 'https://app.example/start',
+        })
+        expect((await tracker.getPage()).url()).toBe('https://app.example/start')
+        expect(sessionsByPage.get(backgroundPage)).toBeUndefined()
+
+        // Holder input (the click that opens the next window) lets the
+        // following popup take over the stream.
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'take', clientId: 'tab-a' })
+        )
+        const leaseToken = String(socket.texts.find(text => text.type === 'control')?.leaseToken)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 20,
+                button: 'left',
+                clickCount: 1,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+        )
+        await waitForCondition(
+            () =>
+                (
+                    sessionsByPage.get(openerPage)?.at(-1)?.calls('Input.dispatchMouseEvent') ?? []
+                ).some(call => call.params.type === 'mousePressed'),
+            'holder pointer forwarded'
+        )
+
+        createdPages.push(foregroundPage)
+        contextEmitter.emit('page', foregroundPage)
+        await waitForCondition(
+            () =>
+                (sessionsByPage.get(foregroundPage)?.at(-1)?.calls('Page.startScreencast').length ??
+                    0) === 1,
+            'foreground popup screencast'
+        )
+        await waitForCondition(
+            () =>
+                socket.texts.some(
+                    text =>
+                        text.type === 'popup' &&
+                        text.phase === 'opened' &&
+                        text.url === 'https://docs.example/help'
+                ),
+            'foreground popup announcement'
+        )
+        const foregroundAnnouncement = socket.texts.find(
+            text => text.type === 'popup' && text.url === 'https://docs.example/help'
+        )
+        expect(foregroundAnnouncement?.background).toBeUndefined()
+        hub.closeAll()
     })
 
     test('the default lease lasts 120 seconds and a heartbeat extends it', () => {

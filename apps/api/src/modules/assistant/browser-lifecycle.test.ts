@@ -767,7 +767,7 @@ describe('browser tab recording from commands', () => {
         }
     })
 
-    test('a popup loop is capped, deduped, and rate limited without evicting the person tab', async () => {
+    test('a popup loop is capped and deduped without evicting the person tab', async () => {
         const { database } = await openTestDatabase()
         let server: ReturnType<typeof Bun.serve> | undefined
         try {
@@ -834,11 +834,30 @@ describe('browser tab recording from commands', () => {
             await browser.flushTabs?.()
 
             const set = await tabs.readSet(scope)
-            // The person tab survives; each command adds at most three deduped
-            // popups, and the rolling minute caps the loop at six.
+            // The person tab survives. Repeats of one popup across commands
+            // collapse onto one record in the store write path, so the loop
+            // leaves one tab per distinct popup address (a, b, c).
             expect(set.tabs[0]?.url).toBe('https://blog.example/person-tab')
-            expect(set.tabs.filter(tab => tab.source === 'popup')).toHaveLength(6)
-            expect(set.tabs).toHaveLength(7)
+            expect(set.tabs.filter(tab => tab.source === 'popup')).toHaveLength(3)
+            expect(set.tabs).toHaveLength(4)
+
+            // The panel announce reports the same popup again through the
+            // routes write path (credential parameters and all): still one
+            // record, and the announced title fills the empty one.
+            const announced = await tabs.openTab(scope, {
+                projectId: project.id,
+                url: 'https://popup.example/a?code=one-time',
+                title: 'Popup A',
+                source: 'popup',
+            })
+            const afterAnnounce = await tabs.readSet(scope)
+            expect(afterAnnounce.tabs).toHaveLength(4)
+            expect(
+                afterAnnounce.tabs.find(tab => tab.ordinal === announced.tab.ordinal)
+            ).toMatchObject({
+                url: 'https://popup.example/a',
+                title: 'Popup A',
+            })
         } finally {
             await server?.stop(true)
             await closeTestDatabase(database)

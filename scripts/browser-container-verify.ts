@@ -846,6 +846,261 @@ const { chromium } = require("playwright-core");
     })
     console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
 
+    // 4b. Local page popups (window.open and target=_blank): each popup is
+    // reported as an opened tab, becomes the current page, and a
+    // self-close returns focus to the opener. Popups serve blob pages
+    // from the local opener itself, so this stays offline: the egress
+    // proxy rightly refuses loopback and private targets. The check
+    // page then reports the browser presentation.
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const page = browser.contexts()[0].pages()[0];
+    await page.setContent(\`<!doctype html><h1>Local Opener</h1><button id=open-window>Open window</button><a id=open-blank target=_blank>Open blank target</a><script>
+        function popupUrl(title, heading) {
+            const html = "<!doctype html><title>" + title + "</title><h1>" + heading + "</h1><button id=self-close onclick=window.close()>Close</button>";
+            return URL.createObjectURL(new Blob([html], { type: "text/html" }));
+        }
+        document.getElementById("open-window").addEventListener("click", () => {
+            window.open(popupUrl("Window Popup", "Window Popup"), "_blank");
+        });
+        document.getElementById("open-blank").href = popupUrl("Blank Target Popup", "Blank Target Popup");
+    </script>\`);
+    await browser.close();
+})();
+'
+`)
+    async function expectLocalText(label: string, expected: string) {
+        const read = await sendCommand(controlIp, 'read', {}, 'assistant')
+        if (read.status !== 200 || !String(read.body.text ?? '').includes(expected)) {
+            throw new Error(`Expected ${label} to show ${expected}, got: ${JSON.stringify(read)}`)
+        }
+        return read
+    }
+    function openedTabsOf(body: Record<string, unknown>): { url: string; title: string }[] {
+        const opened = Array.isArray(body.openedTabs) ? body.openedTabs : []
+        return opened
+            .filter(
+                (entry): entry is Record<string, unknown> =>
+                    entry !== null && typeof entry === 'object'
+            )
+            .map(entry => ({
+                url: String(entry.url ?? ''),
+                title: String(entry.title ?? ''),
+            }))
+            .filter(entry => entry.url.length > 0)
+    }
+    await expectLocalText('local opener', 'Local Opener')
+
+    const clickWindow = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-window' },
+        'assistant'
+    )
+    const windowPopup = openedTabsOf(clickWindow.body).find(entry =>
+        entry.title.includes('Window Popup')
+    )
+    if (clickWindow.status !== 200 || windowPopup === undefined) {
+        throw new Error(
+            `Expected window.open popup reported as an opened tab, got: ${JSON.stringify(clickWindow)}`
+        )
+    }
+    await expectLocalText('window popup', 'Window Popup')
+    const closeWindow = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeWindow.status !== 200) {
+        throw new Error(`Failed closing window popup: ${JSON.stringify(closeWindow)}`)
+    }
+    await expectLocalText('opener after window popup close', 'Local Opener')
+
+    const clickBlank = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-blank' },
+        'assistant'
+    )
+    const blankPopup = openedTabsOf(clickBlank.body).find(entry =>
+        entry.title.includes('Blank Target Popup')
+    )
+    if (clickBlank.status !== 200 || blankPopup === undefined) {
+        throw new Error(
+            `Expected target=_blank popup reported as an opened tab, got: ${JSON.stringify(clickBlank)}`
+        )
+    }
+    await expectLocalText('blank target popup', 'Blank Target Popup')
+    const closeBlank = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeBlank.status !== 200) {
+        throw new Error(`Failed closing blank target popup: ${JSON.stringify(closeBlank)}`)
+    }
+    await expectLocalText('opener after blank target close', 'Local Opener')
+
+    // Tab activation switches between two live popup pages without
+    // navigating: each keeps its own page when it becomes current again.
+    // The popups open sequentially (the second from the opener page over
+    // CDP, since commands act on the current page) so timing never hides
+    // a report: the blank popup record may land in its own click drain
+    // or in the next command drain, and both are collected here.
+    const clickWindowAgain = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-window' },
+        'assistant'
+    )
+    const bothWindow = openedTabsOf(clickWindowAgain.body).find(entry =>
+        entry.title.includes('Window Popup')
+    )
+    if (clickWindowAgain.status !== 200 || bothWindow === undefined) {
+        throw new Error(
+            `Expected window popup reported as an opened tab, got: ${JSON.stringify(clickWindowAgain)}`
+        )
+    }
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const pages = browser.contexts()[0].pages();
+    const opener = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
+    await opener.locator("#open-blank").click();
+    await browser.close();
+})();
+'
+`)
+    let bothBlank = openedTabsOf(clickWindowAgain.body).find(entry =>
+        entry.title.includes('Blank Target Popup')
+    )
+    let lastBlankRead: Awaited<ReturnType<typeof sendCommand>> | null = null
+    for (let attempt = 0; attempt < 25 && bothBlank === undefined; attempt++) {
+        await Bun.sleep(200)
+        lastBlankRead = await sendCommand(controlIp, 'read', {}, 'assistant')
+        bothBlank = openedTabsOf(lastBlankRead.body).find(entry =>
+            entry.title.includes('Blank Target Popup')
+        )
+    }
+    if (bothBlank === undefined) {
+        throw new Error(
+            `Expected target=_blank popup reported as an opened tab, got: ${JSON.stringify(clickWindowAgain)} last read: ${JSON.stringify(lastBlankRead)}`
+        )
+    }
+    await expectLocalText('last opened popup', 'Blank Target Popup')
+    const activateWindow = await sendCommand(
+        controlIp,
+        'activatePage',
+        { url: bothWindow.url },
+        'assistant'
+    )
+    if (activateWindow.status !== 200 || activateWindow.body.switched !== true) {
+        throw new Error(
+            `Expected activatePage to switch to the live window popup, got: ${JSON.stringify(activateWindow)}`
+        )
+    }
+    await expectLocalText('window popup after activation switch', 'Window Popup')
+    const activateBlank = await sendCommand(
+        controlIp,
+        'activatePage',
+        { url: bothBlank.url },
+        'assistant'
+    )
+    if (activateBlank.status !== 200 || activateBlank.body.switched !== true) {
+        throw new Error(
+            `Expected activatePage to switch to the live blank popup, got: ${JSON.stringify(activateBlank)}`
+        )
+    }
+    await expectLocalText('blank popup after activation switch', 'Blank Target Popup')
+    const closeSwitched = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeSwitched.status !== 200) {
+        throw new Error(`Failed closing switched popup: ${JSON.stringify(closeSwitched)}`)
+    }
+    await expectLocalText('opener after switched popup close', 'Local Opener')
+    console.log(
+        '[browser-verify] Local window.open and target=_blank popups, opener return and activation switching verified'
+    )
+
+    // Fingerprint check page: a normal desktop presentation, no bot flags.
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    const pages = browser.contexts()[0].pages();
+    const page = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
+    await page.setContent(\`<!doctype html><pre id=out></pre><script>var gl = document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl"); var renderer = "none"; if (gl) { var ext = gl.getExtension("WEBGL_debug_renderer_info"); renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER)); } document.getElementById("out").textContent = "webdriver=" + navigator.webdriver + " ua=" + navigator.userAgent + " languages=" + navigator.languages.join(",") + " language=" + navigator.language + " webgl=" + (gl ? "ok" : "failed") + " renderer=" + renderer</script>\`);
+    await browser.close();
+})();
+'
+`)
+    const checkRead = await expectLocalText('fingerprint check page', 'webdriver=')
+    const checkText = String(checkRead.body.text ?? '')
+    if (!checkText.includes('webdriver=false')) {
+        throw new Error(`Expected navigator.webdriver=false, got: ${checkText}`)
+    }
+    if (checkText.includes('HeadlessChrome') || checkText.includes('Headless')) {
+        throw new Error(`Expected no Headless marker in the UA, got: ${checkText}`)
+    }
+    if (!checkText.includes('ua=Mozilla/5.0') || !checkText.includes('Chrome/')) {
+        throw new Error(`Expected a Chrome user agent, got: ${checkText}`)
+    }
+    const languagesMatch = /languages=([^ ]*)/.exec(checkText)
+    if (!languagesMatch || !languagesMatch[1]?.includes('en')) {
+        throw new Error(`Expected languages to be set, got: ${checkText}`)
+    }
+    // WebGL is informational only: under Xvfb without a GPU the context
+    // reports failed (renderer=none) with or without WebGL flags, so the
+    // dropped flags change no observable value here (review). The check
+    // page still prints the outcome for the log.
+    if (!checkText.includes('webgl=ok') && !checkText.includes('webgl=failed')) {
+        throw new Error(`Expected the check page to report a WebGL outcome, got: ${checkText}`)
+    }
+    console.log(`[browser-verify] Browser presentation check passed: ${checkText.slice(0, 180)}`)
+
+    // Close the still-open window popup from the activation sequence so
+    // later sections see only the opener page, as they did before.
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    for (const candidate of browser.contexts()[0].pages()) {
+        if (candidate.url().startsWith("blob:")) await candidate.close();
+    }
+    await browser.close();
+})();
+'
+`)
+
     // Confirm-mode probe against a real form page, shadow root and iframe:
     // submitting targets park, ordinary form filling never does.
     const probePage = execInContainer(`

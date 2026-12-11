@@ -4200,6 +4200,7 @@
     "browser_move_left": "Déplacer le navigateur à gauche",
     "browser_move_right": "Déplacer le navigateur à droite",
     "browser_options": "Options du navigateur",
+    "browser_popup_blocked": "Ce site a ouvert une fenêtre qui n’a pas pu être affichée.",
     "browser_resize": "Redimensionner le panneau du navigateur",
     "browser_close_panel": "Fermer le navigateur",
     "browser_tabs_label": "Onglets",

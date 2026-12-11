@@ -4200,6 +4200,7 @@
     "browser_move_left": "Browser nach links verschieben",
     "browser_move_right": "Browser nach rechts verschieben",
     "browser_options": "Browser-Optionen",
+    "browser_popup_blocked": "Diese Seite hat ein Fenster geöffnet, das nicht angezeigt werden konnte.",
     "browser_resize": "Größe des Browser-Bereichs ändern",
     "browser_close_panel": "Browser schließen",
     "browser_tabs_label": "Tabs",

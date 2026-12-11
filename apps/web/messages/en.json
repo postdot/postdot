@@ -4200,6 +4200,7 @@
     "browser_move_left": "Move browser to the left",
     "browser_move_right": "Move browser to the right",
     "browser_options": "Browser options",
+    "browser_popup_blocked": "This site opened a window that could not be shown.",
     "browser_resize": "Resize browser panel",
     "browser_close_panel": "Close browser",
     "browser_tabs_label": "Tabs",

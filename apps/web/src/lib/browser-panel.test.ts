@@ -10,6 +10,7 @@ import {
     pointerTravelMs,
     readBrowserPanelPreferences,
     resizeMessage,
+    sanitizeBrowserTabUrl,
     saveBrowserPanelPreferences,
     tabTitle,
 } from './browser-panel'
@@ -139,6 +140,17 @@ test('builds resize messages at the spec quality with the surface flag', () => {
         mobile: false,
     })
     expect(resizeMessage(390, 700, 3, true).mobile).toBe(true)
+})
+
+test('sanitizes tab urls exactly like the store so popup comparisons match', () => {
+    expect(sanitizeBrowserTabUrl(' https://oauth.example/cb?code=one&next=/home#frag ')).toBe(
+        'https://oauth.example/cb?next=%2Fhome'
+    )
+    expect(sanitizeBrowserTabUrl('https://oauth.example/cb?State=x&TOKEN=y&ok=1')).toBe(
+        'https://oauth.example/cb?ok=1'
+    )
+    expect(sanitizeBrowserTabUrl('about:blank')).toBe('about:blank')
+    expect(sanitizeBrowserTabUrl('not a url')).toBe('not a url')
 })
 
 test('builds tab titles without inventing pages', () => {

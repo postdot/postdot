@@ -103,6 +103,16 @@ export class BrowserTabProjectMismatchError extends Error {
     }
 }
 
+/** New popup tabs in one scope hit the per-minute cap (review). */
+export class BrowserTabPopupRateLimitedError extends Error {
+    readonly code = 'BROWSER_TAB_POPUP_RATE_LIMITED'
+
+    constructor() {
+        super('Too many popup tabs opened in a short time')
+        this.name = 'BrowserTabPopupRateLimitedError'
+    }
+}
+
 /** The conversation behind a tab set was deleted before the set could open. */
 export class BrowserTabConversationGoneError extends Error {
     readonly code = 'BROWSER_TAB_CONVERSATION_GONE'
@@ -164,8 +174,34 @@ function toTab(row: TabRow): BrowserTabRecord {
  * and activate; high-frequency navigation writes coalesce through
  * {@link createBrowserTabRecorder} so a typing burst costs one write.
  */
+/** Popup opens one scope may record per rolling minute; the write path owns the cap so every caller counts (review). */
+export const browserTabPopupRateLimitPerMinute = 6
+const popupRateWindowMs = 60_000
+/** Bounds the in-memory limiter map: scopes idle past the window drop out. */
+const maxPopupRateScopes = 1_024
+
 export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) {
     const sql = database.sql
+    // Rolling popup-open timestamps per scope. Lives in the write path so
+    // the command drain and the panel announce POST share one budget.
+    const popupOpenedAt = new Map<string, number[]>()
+
+    function popupRateAllows(scopeKey: string, timestamp: number): boolean {
+        const cutoff = timestamp - popupRateWindowMs
+        for (const [key, stamps] of popupOpenedAt) {
+            const kept = stamps.filter(stamp => stamp > cutoff)
+            if (kept.length === 0) popupOpenedAt.delete(key)
+            else if (kept.length !== stamps.length) popupOpenedAt.set(key, kept)
+        }
+        if (!popupOpenedAt.has(scopeKey) && popupOpenedAt.size >= maxPopupRateScopes) {
+            popupOpenedAt.delete(popupOpenedAt.keys().next().value as string)
+        }
+        const kept = popupOpenedAt.get(scopeKey) ?? []
+        if (kept.length >= browserTabPopupRateLimitPerMinute) return false
+        kept.push(timestamp)
+        popupOpenedAt.set(scopeKey, kept)
+        return true
+    }
 
     const readView = sql.statement<ViewRow, [string, string]>(`
         select scope_kind as "scopeKind", scope_id as "scopeId", project_id as "projectId",
@@ -247,6 +283,18 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
         order by last_active_at desc, ordinal desc
         limit 1
     `)
+    const findTabByUrl = sql.statement<TabRow, [string, string, string]>(`
+        select ordinal, url, title, source, last_active_at as "lastActiveAt",
+               created_at as "createdAt", updated_at as "updatedAt"
+        from browser_tabs
+        where scope_kind = ?1 and scope_id = ?2 and url = ?3
+        order by ordinal asc
+        limit 1
+    `)
+    const fillTabTitle = sql.statement<void, [string, number, string, string, number]>(`
+        update browser_tabs set title = ?1, updated_at = ?2
+        where scope_kind = ?3 and scope_id = ?4 and ordinal = ?5 and title = ''
+    `)
     const readTab = sql.statement<TabRow, [string, string, number]>(`
         select ordinal, url, title, source, last_active_at as "lastActiveAt",
                created_at as "createdAt", updated_at as "updatedAt"
@@ -326,6 +374,11 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                 readonly title?: string
                 readonly sessionName?: string
                 readonly source?: BrowserTabSource
+                /**
+                 * False records the tab without making it active (a popup
+                 * that opened in the background, review). Default true.
+                 */
+                readonly activate?: boolean
             }
         ): Promise<{ readonly tab: BrowserTabRecord; readonly set: BrowserTabSet }> {
             const parts = scopeParts(scope)
@@ -362,6 +415,49 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                 if (view.sessionName !== sessionName) {
                     throw new BrowserTabProjectMismatchError()
                 }
+                // Popup dedupe and rate limit live in the write path
+                // (review): the command drain and the panel announce can
+                // both report one popup, so repeats collapse onto the
+                // existing record and every genuinely new popup counts
+                // against the per-minute cap here.
+                if (source === 'popup') {
+                    const existing = await findTabByUrl.get(parts.scopeKind, parts.scopeId, url)
+                    if (existing !== null) {
+                        const existingOrdinal = Number(existing.ordinal)
+                        if (title) {
+                            await fillTabTitle.run(
+                                title,
+                                timestamp,
+                                parts.scopeKind,
+                                parts.scopeId,
+                                existingOrdinal
+                            )
+                        }
+                        await touchTab.run(
+                            timestamp,
+                            parts.scopeKind,
+                            parts.scopeId,
+                            existingOrdinal
+                        )
+                        if (input.activate !== false) {
+                            await setActive.run(
+                                existingOrdinal,
+                                timestamp,
+                                parts.scopeKind,
+                                parts.scopeId
+                            )
+                        }
+                        const row = await readTab.get(
+                            parts.scopeKind,
+                            parts.scopeId,
+                            existingOrdinal
+                        )
+                        return row === null ? null : toTab(row)
+                    }
+                    if (!popupRateAllows(`${parts.scopeKind}:${parts.scopeId}`, timestamp)) {
+                        throw new BrowserTabPopupRateLimitedError()
+                    }
+                }
                 const current = await maxOrdinal.get(parts.scopeKind, parts.scopeId)
                 const ordinal = Number(current?.ordinal ?? 0) + 1
                 await insertTab.run(
@@ -374,7 +470,9 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                     source,
                     timestamp
                 )
-                await setActive.run(ordinal, timestamp, parts.scopeKind, parts.scopeId)
+                if (input.activate !== false) {
+                    await setActive.run(ordinal, timestamp, parts.scopeKind, parts.scopeId)
+                }
                 await evictBeyondLimit(parts, ordinal)
                 const row = await readTab.get(parts.scopeKind, parts.scopeId, ordinal)
                 return row === null ? null : toTab(row)

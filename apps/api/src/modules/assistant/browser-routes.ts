@@ -101,7 +101,12 @@ export function createAssistantBrowserRoutes(options: {
             : null
     const pendingStreamJoins = new WeakMap<
         Request,
-        { readonly userId: string; readonly projectId: string; readonly profile: string }
+        {
+            readonly userId: string
+            readonly projectId: string
+            readonly profile: string
+            readonly locale?: string
+        }
     >()
     const checkedStreamRequests = new WeakSet<Request>()
     const streamViewers = new Map<string, BrowserStreamViewerHandle>()
@@ -367,7 +372,20 @@ export function createAssistantBrowserRoutes(options: {
                 ) {
                     return new Response(null, { status: 404 })
                 }
-                pendingStreamJoins.set(request, { userId, projectId: params.projectId, profile })
+                // The viewer's Studio locale presents the browser in their
+                // language (SPEC-022). Only known locale shapes pass; the
+                // sidecar normalizes and validates again.
+                const locale =
+                    typeof query?.locale === 'string' &&
+                    /^[a-z]{2}(-[A-Za-z]{2})?$/.test(query.locale)
+                        ? query.locale
+                        : undefined
+                pendingStreamJoins.set(request, {
+                    userId,
+                    projectId: params.projectId,
+                    profile,
+                    ...(locale ? { locale } : {}),
+                })
                 checkedStreamRequests.add(request)
             },
             async open(ws) {
@@ -388,6 +406,7 @@ export function createAssistantBrowserRoutes(options: {
                         projectId: pending.projectId,
                         actorUserId: pending.userId,
                         profile: pending.profile,
+                        ...(pending.locale ? { locale: pending.locale } : {}),
                         reauthorize: async () => {
                             if (await options.requiresTwoFactorSetup(pending.userId)) {
                                 return false

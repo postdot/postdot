@@ -10,6 +10,12 @@ import { createHash } from 'node:crypto'
 
 import { ControlConflictError } from './control.mjs'
 import { logError, logInfo, sessionRef } from './log.mjs'
+import {
+    acceptLanguageForLocale,
+    applyBrowserPresentation,
+    normalizeBrowserLocale,
+    normalizeBrowserTimeZone,
+} from './profiles.mjs'
 
 export const defaultAckTimeoutMs = 2_000
 export const defaultSettleMs = 350
@@ -491,12 +497,151 @@ export function createStreamHub(options = {}) {
                 }
             }
         } catch {}
+        // A popup that started blank announces when its first real address
+        // is observed here, even if no load event fired for it.
+        announcePopupSoon(session, session.page, null, 'opened')
         if (changed && !session.closed && !session.suppressMetaBroadcast) broadcastState(session)
         return changed
     }
 
     function refreshSessionMetaSoon(session) {
         void refreshSessionMeta(session).catch(() => {})
+    }
+
+    function safePageUrl(page) {
+        try {
+            return typeof page?.url === 'function' ? page.url() : ''
+        } catch {
+            return ''
+        }
+    }
+
+    // One presentation object per profile, shared by the tracker, the hub
+    // and command merges: every writer mutates this object's fields in
+    // place, so no path can strand another on a stale copy (review). The
+    // attach merge folds viewer overrides (Studio locale, project time
+    // zone) into the profile default (sidecar env); invalid overrides
+    // keep the profile values instead of failing the attach.
+    function mergePresentationFields(target, { locale, timeZone }) {
+        const nextLocale = normalizeBrowserLocale(locale) ?? target.locale ?? null
+        const nextTimeZone = normalizeBrowserTimeZone(timeZone) ?? target.timeZone ?? null
+        target.locale = nextLocale
+        target.timeZone = nextTimeZone
+        target.acceptLanguage = acceptLanguageForLocale(nextLocale)
+        return target
+    }
+
+    function presentationFor(profile, attach = {}) {
+        const base = profile?.presentation ?? {}
+        mergePresentationFields(base, attach)
+        if (profile && profile.presentation !== base) profile.presentation = base
+        return base
+    }
+
+    async function applySessionPresentation(session) {
+        if (!session.cdp || !session.presentation) return
+        if (session.geometry.mobile) {
+            // The mobile UA rides the device metrics override; locale and
+            // zone still apply through the header and emulation domains.
+            await applyBrowserPresentation(session.cdp, {
+                locale: session.presentation.locale,
+                timeZone: session.presentation.timeZone,
+                acceptLanguage: session.presentation.acceptLanguage,
+            })
+            return
+        }
+        await applyBrowserPresentation(session.cdp, session.presentation)
+    }
+
+    async function applySessionGeometry(session) {
+        if (!session.cdp || !session.geometryApplied) return
+        const geometry = session.geometry
+        await session.cdp.send('Emulation.setDeviceMetricsOverride', {
+            width: geometry.viewportWidth,
+            height: geometry.viewportHeight,
+            deviceScaleFactor: geometry.deviceScaleFactor,
+            mobile: geometry.mobile,
+            ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
+        })
+        if (geometry.mobile !== session.touchEnabled) {
+            session.touchEnabled = geometry.mobile
+            await session.cdp
+                .send('Emulation.setTouchEmulationEnabled', {
+                    enabled: geometry.mobile,
+                    maxTouchPoints: geometry.mobile ? 1 : 0,
+                })
+                .catch(() => {})
+        }
+    }
+
+    // A site-opened page becomes a tab in the panel (SPEC-022). The hub
+    // announces each popup once, when its URL first becomes a real address,
+    // and announces the close with the opener address so the panel can
+    // return to the opener tab. Announcements carry addresses only, never
+    // page text beyond the title the strip already shows.
+    async function maybeAnnouncePopup(session, page, previous, reason, previousUrl) {
+        if (session.closed || !session.socket || session.socket.readyState !== 1) return
+        const tracker = session.profile?.pageTracker
+        if (reason === 'closed') {
+            if (previous && tracker?.isSiteOpened?.(previous)) {
+                sendText(session.socket, {
+                    type: 'popup',
+                    phase: 'closed',
+                    // Same 2048 bound the tab drain applies, so announce and
+                    // record can never disagree on length (review).
+                    url: String(previousUrl || safePageUrl(previous)).slice(0, 2048),
+                    openerUrl: String(safePageUrl(page)).slice(0, 2048),
+                })
+            }
+            return
+        }
+        if (!page || !tracker || session.announcedPopups.has(page)) return
+        let url = safePageUrl(page)
+        // A popup starts blank and navigates right after opening, and its
+        // opener link resolves a tick after the page event. A background
+        // popup has no bound CDP session to announce its load, so wait
+        // briefly for both here.
+        for (
+            let attempt = 0;
+            attempt < 40 &&
+            (!/^https?:\/\//.test(url) ||
+                (typeof page.opener === 'function' && !tracker.isSiteOpened(page)));
+            attempt++
+        ) {
+            if (session.closed || page.isClosed?.()) return
+            await new Promise(resolve => setTimeout(resolve, 50))
+            url = safePageUrl(page)
+        }
+        if (!tracker.isSiteOpened(page)) return
+        if (!/^https?:\/\//.test(url)) return
+        if (session.closed || session.announcedPopups.has(page)) return
+        session.announcedPopups.add(page)
+        let title = ''
+        try {
+            title = (await page.title?.()) ?? ''
+        } catch {}
+        if (session.closed) return
+        let openerUrl = ''
+        try {
+            const opener = await tracker.openerOf?.(page)
+            openerUrl = safePageUrl(opener)
+        } catch {}
+        sendText(session.socket, {
+            type: 'popup',
+            phase: 'opened',
+            url: url.slice(0, 2048),
+            title: String(title).slice(0, 500),
+            // A popup that did not take over (no recent holder input) is
+            // announced as a background tab for the strip. The tracker's
+            // current page, not the hub binding, decides: the rebind to a
+            // foreground popup lags this announcement.
+            ...((tracker.current ?? session.page) !== page ? { background: true } : {}),
+            ...(openerUrl && openerUrl !== url ? { openerUrl: openerUrl.slice(0, 2048) } : {}),
+        })
+    }
+
+    function announcePopupSoon(session, page, previous, reason, previousUrl) {
+        void maybeAnnouncePopup(session, page, previous, reason, previousUrl).catch(() => {})
     }
 
     // Agent activity for watching people (SPEC-022): the sidecar command
@@ -531,9 +676,11 @@ export function createStreamHub(options = {}) {
 
     function ackCdpFrame(session, pending) {
         if (!pending) return
-        session.cdp
-            ?.send('Page.screencastFrameAck', { sessionId: pending.cdpSessionId })
-            .catch(() => {})
+        // Ack on the session the frame arrived from, never the current
+        // page's session: after a popup switch the stale ack must not
+        // release a frame on the new page (review).
+        const target = pending.cdp ?? session.cdp
+        target?.send('Page.screencastFrameAck', { sessionId: pending.cdpSessionId }).catch(() => {})
     }
 
     function clearPending(session, ack) {
@@ -687,6 +834,7 @@ export function createStreamHub(options = {}) {
         const pending = {
             seq: frame.seq,
             cdpSessionId: event.sessionId,
+            cdp: session.cdp,
             timer: null,
             frameAt: now(),
         }
@@ -760,6 +908,21 @@ export function createStreamHub(options = {}) {
         if (session.closed) return
         session.closed = true
         logInfo('browser.stream.detached', { session: sessionRef(session.id) })
+        try {
+            session.unsubscribeCurrent?.()
+        } catch {}
+        try {
+            session.unsubscribeBlocked?.()
+        } catch {}
+        try {
+            session.unsubscribeOpened?.()
+        } catch {}
+        session.unsubscribeCurrent = null
+        session.unsubscribeBlocked = null
+        session.unsubscribeOpened = null
+        try {
+            session.profile?.pageTracker?.setAutoActivatePolicy?.(null)
+        } catch {}
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
@@ -782,6 +945,186 @@ export function createStreamHub(options = {}) {
         }
     }
 
+    function attachBoundPageHandlers(session, cdp, page) {
+        cdp.on('Page.screencastFrame', event => {
+            // Frames from a page the screencast already switched away from
+            // are acked on their own session and dropped, never delivered
+            // as the new page's frame (review).
+            if (session.cdp !== cdp) {
+                cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
+                return
+            }
+            onScreencastFrame(session, event)
+        })
+        if (typeof cdp.on === 'function') {
+            cdp.on('Page.loadEventFired', () => {
+                if (session.closed || session.cdp !== cdp) return
+                session.loading = false
+                broadcastState(session)
+                refreshSessionMetaSoon(session)
+                announcePopupSoon(session, page, null, 'opened')
+            })
+            // Heavy pages fire window load late (or not at all while
+            // resources pend); the real title is already readable at
+            // DOMContentLoaded, and the page can be used then, so
+            // refresh metadata and end the loading state here too instead
+            // of leaving the provisional title and spinner in the panel.
+            cdp.on('Page.domContentEventFired', () => {
+                if (session.closed || session.cdp !== cdp) return
+                session.loading = false
+                broadcastState(session)
+                refreshSessionMetaSoon(session)
+                announcePopupSoon(session, page, null, 'opened')
+            })
+            // Address bar and history availability must track the page,
+            // not the last command: main-frame commits and SPA document
+            // changes (pushState) push state as they happen. Iframe
+            // changes never move the address bar.
+            cdp.on('Page.frameNavigated', event => {
+                if (session.closed || session.cdp !== cdp) return
+                const frame = event?.frame
+                if (!frame || frame.parentId) return
+                if (typeof frame.id === 'string') session.mainFrameId = frame.id
+                session.loading = true
+                pushNavigationState(session, frame.url)
+            })
+            cdp.on('Page.navigatedWithinDocument', event => {
+                if (session.closed || session.cdp !== cdp) return
+                if (typeof event?.url !== 'string' || !event.url) return
+                if (session.mainFrameId) {
+                    if (event.frameId !== session.mainFrameId) return
+                } else if (event.url !== (session.page?.url?.() ?? '')) {
+                    return
+                }
+                pushNavigationState(session, event.url)
+            })
+        }
+        if (typeof cdp.on === 'function') {
+            cdp.on('disconnected', () => {
+                if (session.cdp !== cdp) return
+                const wasReplaced = session.socket && socketSessions.get(session.socket) !== session
+                if (!wasReplaced) teardownSession(session)
+            })
+        }
+        if (page && typeof page.once === 'function' && !session.closeWatchedPages.has(page)) {
+            session.closeWatchedPages.add(page)
+            page.once('close', () => {
+                if (session.closed || session.page !== page) return
+                // With a page tracker the current-change subscription moves
+                // the screencast to the fallback page (the opener for a
+                // self-closing popup). Without one, keep the legacy close.
+                if (session.profile?.pageTracker) return
+                const socketToClose = session.socket
+                teardownSession(session)
+                if (socketToClose) {
+                    sendText(socketToClose, { type: 'closed', reason: 'page_closed' })
+                    socketToClose.close(1001, 'page closed')
+                }
+            })
+        }
+    }
+
+    // Opens (or reopens) the CDP session for one page: Page domain, the
+    // resized geometry and presentation when already chosen, handlers, and
+    // the screencast. Used for the first attach and for every page switch.
+    async function bindSessionPage(session, page) {
+        session.page = page
+        session.cdp = await openCdpSession(page)
+        // Chromium delivers Page.loadEventFired and Page.domContentEventFired
+        // only to sessions that enabled the Page domain; without this the
+        // handlers above never run on a real page.
+        await session.cdp.send('Page.enable')
+        // The root frame id from the frame tree is the authority for
+        // within-document changes; inferring it later from frameNavigated
+        // events (or the page url) misses frames that never re-commit.
+        try {
+            const tree = await session.cdp.send('Page.getFrameTree')
+            const rootId = tree?.frameTree?.frame?.id
+            session.mainFrameId = typeof rootId === 'string' ? rootId : null
+        } catch {
+            session.mainFrameId = null
+        }
+        await applySessionGeometry(session)
+        await applySessionPresentation(session)
+        attachBoundPageHandlers(session, session.cdp, page)
+        await startScreencast(session)
+    }
+
+    // Moves the screencast to another live page of the same profile (a
+    // popup opened, a popup closed back to its opener, a tab activated).
+    // Serialized with screencast restarts so stop and start pairs never
+    // interleave across page generations.
+    function rebindSessionPage(session, page, previous, reason, previousUrl) {
+        // Input dispatch pauses while the screencast moves between pages:
+        // a keystroke or click must never land on the wrong page (review).
+        session.pageSwitchInProgress = true
+        const run = session.restartChain.then(async () => {
+            if (session.closed || !page || session.page === page) return
+            const oldCdp = session.cdp
+            clearPending(session, false)
+            if (session.settleTimer) {
+                clearTimeout(session.settleTimer)
+                session.settleTimer = null
+            }
+            session.stillSent = false
+            session.stillEchoPending = false
+            session.recentScreencastHashes = []
+            session.lastDeliveredAt = null
+            session.touchEnabled = false
+            session.mainFrameId = null
+            session.lastPushedNavKey = ''
+            clearWheel(session)
+            if (session.navTimer) clearTimeout(session.navTimer)
+            session.navTimer = null
+            session.navPending = null
+            if (oldCdp) {
+                oldCdp.send('Page.stopScreencast').catch(() => {})
+                const detached = oldCdp.detach?.()
+                detached?.catch?.(() => {})
+            }
+            session.cdp = null
+            let bound = false
+            try {
+                await bindSessionPage(session, page)
+                bound = true
+            } catch {
+                // The page went away during the switch: fall back to the
+                // tracker's current page, or close the stream honestly.
+                let fallback = null
+                try {
+                    fallback = await session.profile?.getPage?.()
+                } catch {}
+                if (fallback && fallback !== page && !session.closed) {
+                    try {
+                        await bindSessionPage(session, fallback)
+                        page = fallback
+                        bound = true
+                    } catch {}
+                }
+            }
+            if (!bound) {
+                teardownSession(session)
+                return
+            }
+            if (session.closed) return
+            // A page switch changes what every actor sees, like a resize:
+            // the epoch moves and stale agent commands fail.
+            try {
+                control.resize(session.id)
+            } catch {}
+            session.lastFrame = null
+            refreshPageInfo(session)
+            broadcastState(session)
+            refreshSessionMetaSoon(session)
+            announcePopupSoon(session, page, previous, reason, previousUrl)
+        })
+        session.restartChain = run.catch(() => {})
+        void run.finally(() => {
+            session.pageSwitchInProgress = false
+        })
+        return run
+    }
+
     async function ensureSession(socket, message) {
         const { id, profileKey, ownerId } = message
         if (typeof id !== 'string' || !hex64.test(id)) {
@@ -801,6 +1144,15 @@ export function createStreamHub(options = {}) {
             }
             existing.socket = socket
             socketSessions.set(socket, existing)
+            const reattachLocale = normalizeBrowserLocale(message.locale)
+            const reattachTimeZone = normalizeBrowserTimeZone(message.timeZone)
+            if ((reattachLocale || reattachTimeZone) && existing.presentation) {
+                mergePresentationFields(existing.presentation, {
+                    locale: reattachLocale,
+                    timeZone: reattachTimeZone,
+                })
+                void applySessionPresentation(existing).catch(() => {})
+            }
             touch(existing)
             if (existing.lastFrame) deliverFrame(existing, existing.lastFrame)
             sendText(socket, sessionState(existing))
@@ -861,6 +1213,16 @@ export function createStreamHub(options = {}) {
             faviconDataUrl: '',
             lastEpoch: 0,
             closed: false,
+            presentation: null,
+            lastInputAt: 0,
+            lastInputFromHolder: false,
+            pageSwitchInProgress: false,
+            announcedPopups: new WeakSet(),
+            closeWatchedPages: new WeakSet(),
+            geometryApplied: false,
+            unsubscribeCurrent: null,
+            unsubscribeBlocked: null,
+            unsubscribeOpened: null,
         }
         sessions.set(id, session)
         socketSessions.set(socket, session)
@@ -870,23 +1232,9 @@ export function createStreamHub(options = {}) {
                 Buffer.from(profileKey, 'hex'),
                 async profile => {
                     session.profile = profile
+                    session.presentation = presentationFor(profile, message)
                     const page = await profile.getPage()
-                    session.page = page
-                    session.cdp = await openCdpSession(page)
-                    // Chromium delivers Page.loadEventFired and
-                    // Page.domContentEventFired only to sessions that
-                    // enabled the Page domain; without this the handlers
-                    // below never run on a real page.
-                    await session.cdp.send('Page.enable')
-                    // The root frame id from the frame tree is the
-                    // authority for within-document changes; inferring
-                    // it later from frameNavigated events (or the page url)
-                    // misses frames that never re-commit.
-                    try {
-                        const tree = await session.cdp.send('Page.getFrameTree')
-                        const rootId = tree?.frameTree?.frame?.id
-                        if (typeof rootId === 'string') session.mainFrameId = rootId
-                    } catch {}
+                    await bindSessionPage(session, page)
                 },
                 { ownerId, mutates: false, checkpoint: false }
             )
@@ -895,63 +1243,44 @@ export function createStreamHub(options = {}) {
             throw error
         }
 
-        session.cdp.on('Page.screencastFrame', event => onScreencastFrame(session, event))
-        if (typeof session.cdp.on === 'function') {
-            session.cdp.on('Page.loadEventFired', () => {
-                if (session.closed) return
-                session.loading = false
-                broadcastState(session)
-                refreshSessionMetaSoon(session)
-            })
-            // Heavy pages fire window load late (or not at all while
-            // resources pend); the real title is already readable at
-            // DOMContentLoaded, and the page can be used then, so
-            // refresh metadata and end the loading state here too instead
-            // of leaving the provisional title and spinner in the panel.
-            session.cdp.on('Page.domContentEventFired', () => {
-                if (session.closed) return
-                session.loading = false
-                broadcastState(session)
-                refreshSessionMetaSoon(session)
-            })
-            // Address bar and history availability must track the page,
-            // not the last command: main-frame commits and SPA document
-            // changes (pushState) push state as they happen. Iframe
-            // changes never move the address bar.
-            session.cdp.on('Page.frameNavigated', event => {
-                if (session.closed) return
-                const frame = event?.frame
-                if (!frame || frame.parentId) return
-                if (typeof frame.id === 'string') session.mainFrameId = frame.id
-                session.loading = true
-                pushNavigationState(session, frame.url)
-            })
-            session.cdp.on('Page.navigatedWithinDocument', event => {
-                if (session.closed) return
-                if (typeof event?.url !== 'string' || !event.url) return
-                if (session.mainFrameId) {
-                    if (event.frameId !== session.mainFrameId) return
-                } else if (event.url !== (session.page?.url?.() ?? '')) {
-                    return
-                }
-                pushNavigationState(session, event.url)
+        // Follow the tracker's current page: a popup opening switches the
+        // screencast to it, a self-closing popup switches back to its
+        // opener, and a tab activation switches without navigating.
+        const tracker = session.profile?.pageTracker
+        if (typeof tracker?.onCurrentChange === 'function') {
+            session.unsubscribeCurrent = tracker.onCurrentChange((page, previous, reason) => {
+                if (session.closed || !page || session.page === page) return
+                const previousUrl = safePageUrl(previous)
+                void rebindSessionPage(session, page, previous, reason, previousUrl).catch(() => {})
             })
         }
-        if (typeof session.cdp.on === 'function') {
-            session.cdp.on('disconnected', () => {
-                const wasReplaced = session.socket && socketSessions.get(session.socket) !== session
-                if (!wasReplaced) teardownSession(session)
+        if (typeof tracker?.onPopupOpened === 'function') {
+            session.unsubscribeOpened = tracker.onPopupOpened(page => {
+                announcePopupSoon(session, page, null, 'opened')
             })
         }
-        session.page?.once?.('close', () => {
-            if (session.closed) return
-            const socketToClose = session.socket
-            teardownSession(session)
-            if (socketToClose) {
-                sendText(socketToClose, { type: 'closed', reason: 'page_closed' })
-                socketToClose.close(1001, 'page closed')
-            }
-        })
+        if (typeof tracker?.onPopupBlocked === 'function') {
+            session.unsubscribeBlocked = tracker.onPopupBlocked(() => {
+                if (session.closed || !session.socket || session.socket.readyState !== 1) return
+                sendText(session.socket, {
+                    type: 'notice',
+                    code: 'POPUP_BLOCKED',
+                    message: 'This site opened a window that could not be shown.',
+                })
+            })
+        }
+        // Popup takeover consent: only input from whoever holds control,
+        // within the last second, may switch the page under the viewer.
+        // Anything else lands as a background tab (review).
+        if (typeof tracker?.setAutoActivatePolicy === 'function') {
+            tracker.setAutoActivatePolicy(
+                () =>
+                    session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
+            )
+        }
+        // Attaching to a profile whose current page is already a popup
+        // (opened while nobody watched) announces it like a fresh popup.
+        announcePopupSoon(session, session.page, null, 'opened')
         session.touchTimer = setInterval(() => {
             if (session.closed) return
             touch(session)
@@ -960,12 +1289,6 @@ export function createStreamHub(options = {}) {
         }, 5_000)
         session.touchTimer.unref?.()
 
-        try {
-            await startScreencast(session)
-        } catch (error) {
-            teardownSession(session)
-            throw error
-        }
         refreshPageInfo(session)
         refreshSessionMetaSoon(session)
         session.lastEpoch = control.describe(session.id, {}).epoch
@@ -1357,6 +1680,13 @@ export function createStreamHub(options = {}) {
         const qualityChanged =
             explicitQuality !== null && explicitQuality !== session.adaptiveQuality
         if (!viewportChanged && !captureChanged && !qualityChanged) return
+        if (!session.cdp) {
+            // Mid page-switch there is no CDP session to resize. Remember
+            // the geometry so the bind that follows applies it (review).
+            session.geometry = geometry
+            session.geometryApplied = true
+            return
+        }
         // Resizes can overlap (a slow apply still awaiting CDP while a newer
         // one starts). A generation token stops the older apply from
         // restoring stale geometry over the newer one when it resumes.
@@ -1364,23 +1694,16 @@ export function createStreamHub(options = {}) {
         session.resizeInFlight = true
         try {
             if (viewportChanged) {
-                await session.cdp.send('Emulation.setDeviceMetricsOverride', {
-                    width: geometry.viewportWidth,
-                    height: geometry.viewportHeight,
-                    deviceScaleFactor: geometry.deviceScaleFactor,
-                    mobile: geometry.mobile,
-                    ...(geometry.mobile ? { userAgent: mobileUserAgent } : {}),
-                })
+                session.geometry = geometry
+                session.geometryApplied = true
+                await applySessionGeometry(session)
                 if (generation !== session.resizeGeneration) return
-                if (geometry.mobile !== session.touchEnabled) {
-                    session.touchEnabled = geometry.mobile
-                    await session.cdp
-                        .send('Emulation.setTouchEmulationEnabled', {
-                            enabled: geometry.mobile,
-                            maxTouchPoints: geometry.mobile ? 1 : 0,
-                        })
-                        .catch(() => {})
+                if (!geometry.mobile) {
+                    // Leaving the phone surface restores the desktop UA that
+                    // the mobile metrics override replaced.
+                    await applySessionPresentation(session).catch(() => {})
                 }
+                if (generation !== session.resizeGeneration) return
                 // Force a repaint at the new metrics before capture
                 // restarts: the compositor surface otherwise still holds
                 // the old viewport layout, and the first frames of the
@@ -1499,17 +1822,46 @@ export function createStreamHub(options = {}) {
                 case 'visibility':
                     session.clientVisible = message.visible === true
                     return
+                case 'presentation': {
+                    // Same gate as resize: a watcher without control may
+                    // not re-present the shared page (review).
+                    assertResizeAllowed(session, message)
+                    // A later viewer brings its own Studio locale or the
+                    // project zone changed: merge over the session values.
+                    const locale = normalizeBrowserLocale(message.locale)
+                    const timeZone = normalizeBrowserTimeZone(message.timeZone)
+                    if ((locale || timeZone) && session.presentation) {
+                        mergePresentationFields(session.presentation, { locale, timeZone })
+                        await applySessionPresentation(session).catch(() => {})
+                    }
+                    return
+                }
                 case 'pointer':
+                    // Never dispatch into a page switch in progress, and
+                    // remember holder input: a popup opening right after
+                    // it (a click on "Sign in") may take over the stream.
+                    if (session.pageSwitchInProgress) return
                     await handlePointer(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'wheel':
+                    if (session.pageSwitchInProgress) return
                     await handleWheel(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'key':
+                    if (session.pageSwitchInProgress) return
                     await handleKey(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'insert-text':
+                    if (session.pageSwitchInProgress) return
                     await handleInsertText(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'navigate':
                     await handleNavigate(session, message)
