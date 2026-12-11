@@ -93,12 +93,10 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         '--no-first-run',
         '--no-default-browser-check',
         // Headful under Xvfb (never --headless) with no automation switches:
-        // a normal desktop launch keeps navigator.webdriver false and the
-        // default user agent free of HeadlessChrome (SPEC-022).
-        '--disable-blink-features=AutomationControlled',
+        // a normal desktop launch already keeps navigator.webdriver false
+        // and reports the real Chrome user agent (SPEC-022). No marker
+        // switches: anything a site can read as a tell stays absent.
         '--disable-infobars',
-        '--enable-webgl',
-        '--ignore-gpu-blocklist',
         '--disable-quic',
         '--disable-background-networking',
         '--proxy-server=http://127.0.0.1:3128',
@@ -156,16 +154,20 @@ function parseChromiumVersion(product) {
 }
 
 /**
- * Builds the desktop presentation for one profile: a Chrome user agent and
- * UA-CH brands derived from the actual Chromium version, so the UA, the
- * client hints and the binary agree. Returns userAgent null when the
- * version cannot be read; callers then keep the browser default UA and
- * still apply locale and timezone.
+ * Builds the desktop presentation for one profile. Headful Chromium already
+ * reports its real user agent and client hints, so those stay untouched
+ * (userAgent null). Only a product that itself reports Headless gets a
+ * derived Chrome UA and UA-CH brands from the actual Chromium version, so
+ * the UA, the client hints and the binary agree. Locale and timezone always
+ * apply when known, with Accept-Language carried on every path.
  *
  * @param {{product?: string | null, arch?: string, locale?: string | null, timeZone?: string | null}} [input]
  */
 export function buildBrowserPresentation({ product, arch = process.arch, locale, timeZone } = {}) {
-    const version = parseChromiumVersion(product)
+    const version =
+        typeof product === 'string' && product.includes('Headless')
+            ? parseChromiumVersion(product)
+            : null
     const normalizedLocale = normalizeBrowserLocale(locale)
     const normalizedTimeZone = normalizeBrowserTimeZone(timeZone)
     const platformArch = arch === 'arm64' ? 'aarch64' : 'x86_64'
@@ -899,16 +901,21 @@ export async function openProfile(
         } catch {
             // Continue if the browser does not expose the Browser domain.
         }
-        const presentation = {
-            ...buildBrowserPresentation({
-                product: browserProduct,
-                ...browserPresentationFromEnv(),
-            }),
+        // One presentation object per profile (review): the tracker, the
+        // stream hub and command merges all read and update this holder,
+        // so no writer can strand another on a stale copy.
+        const presentationHolder = {
+            current: {
+                ...buildBrowserPresentation({
+                    product: browserProduct,
+                    ...browserPresentationFromEnv(),
+                }),
+            },
         }
         const context = browser.contexts()[0] ?? (await browser.newContext(browserContextOptions))
         context.setDefaultTimeout(7500)
         const tracker = await createPageTracker(context, {
-            presentation: () => presentation,
+            presentation: () => presentationHolder.current,
         })
         // CDP target discovery as the second net under Playwright's page
         // event (SPEC-022): with flatten auto-attach every new page target
@@ -968,7 +975,12 @@ export async function openProfile(
                 return tracker.current
             },
             pageTracker: tracker,
-            presentation,
+            get presentation() {
+                return presentationHolder.current
+            },
+            set presentation(next) {
+                presentationHolder.current = next
+            },
             getPage: () => tracker.getPage(),
             drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,

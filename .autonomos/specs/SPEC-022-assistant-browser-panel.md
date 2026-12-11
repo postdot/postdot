@@ -301,15 +301,17 @@ reconciles any page target the page event has not tracked yet. Non-page targets
 The browser presents as a normal desktop Chrome for its own user, with flags and
 CDP overrides only. No third-party stealth code ships.
 
-- Headful under Xvfb (1366x900, window 1280x800), never `--headless`. No
-  `--enable-automation` anywhere, and `--disable-blink-features=AutomationControlled`
-  keeps the blink automation tell off, so `navigator.webdriver` is false.
-- The user agent and UA-CH brands derive from the shipped Chromium version
-  (`Browser.getVersion`): `Chrome/<full version>` with Chromium and Google
-  Chrome brands at that major and `Not=A?Brand` 24, platform Linux, architecture
-  from the host. When the version cannot be read, the browser keeps its own UA
-  and only the language header is overridden; a mismatched invented UA is worse
-  than an honest one.
+- Headful under Xvfb (1366x900, window 1280x800), never `--headless` and no
+  automation switches anywhere: a normal desktop launch already keeps
+  `navigator.webdriver` false, so no marker switch ships either.
+- The user agent is the browser's own: headful Chromium reports its real UA
+  and UA-CH, and overrides would only fight the binary. Only a product that
+  reports itself Headless (`Browser.getVersion`) gets a derived
+  `Chrome/<full version>` UA with Chromium and Google Chrome brands at that
+  major and `Not=A?Brand` 24, platform Linux, architecture from the host; a
+  mismatched invented UA is worse than an honest one. One presentation object
+  per profile carries locale, zone and (only then) that UA to the tracker,
+  the stream hub and command merges alike.
 - Locale comes from the viewer's Studio locale (sent on the stream connect,
   normalized like `fr` to `fr-FR`) through `Emulation.setLocaleOverride` and
   `Accept-Language`; the sidecar env `POSTDOT_BROWSER_LOCALE` is the default.
@@ -322,9 +324,9 @@ CDP overrides only. No third-party stealth code ships.
 - Screen, window size and device pixel ratio follow the existing panel geometry:
   the Xvfb display for the window, and the resized viewport override per surface.
 - WebGL stays honest software rendering: under Xvfb there is no GPU, so Mesa
-  llvmpipe may still name itself. `--enable-webgl` and `--ignore-gpu-blocklist`
-  only enable it; nothing fakes a renderer string. Fonts are unchanged (the
-  shipped Noto and Liberation families).
+  llvmpipe may still name itself. No WebGL flags ship (the container check
+  page proves a context creates with defaults); nothing fakes a renderer
+  string. Fonts are unchanged (the shipped Noto and Liberation families).
 - Image impact: none. No package is added; Xvfb, Chromium and fonts already
   ship, and the launch adds flags only, so image size and startup time stand.
   Compose gains two optional environment entries with empty defaults.

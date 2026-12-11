@@ -516,20 +516,26 @@ export function createStreamHub(options = {}) {
         }
     }
 
-    // The session presentation merges the profile default (Chromium version
-    // UA, sidecar env locale and zone) with the viewer attach overrides
-    // (Studio locale, project time zone). Invalid overrides keep the
-    // profile values instead of failing the attach.
+    // One presentation object per profile, shared by the tracker, the hub
+    // and command merges: every writer mutates this object's fields in
+    // place, so no path can strand another on a stale copy (review). The
+    // attach merge folds viewer overrides (Studio locale, project time
+    // zone) into the profile default (sidecar env); invalid overrides
+    // keep the profile values instead of failing the attach.
+    function mergePresentationFields(target, { locale, timeZone }) {
+        const nextLocale = normalizeBrowserLocale(locale) ?? target.locale ?? null
+        const nextTimeZone = normalizeBrowserTimeZone(timeZone) ?? target.timeZone ?? null
+        target.locale = nextLocale
+        target.timeZone = nextTimeZone
+        target.acceptLanguage = acceptLanguageForLocale(nextLocale)
+        return target
+    }
+
     function presentationFor(profile, attach = {}) {
         const base = profile?.presentation ?? {}
-        const locale = normalizeBrowserLocale(attach.locale) ?? base.locale ?? null
-        const timeZone = normalizeBrowserTimeZone(attach.timeZone) ?? base.timeZone ?? null
-        return {
-            ...base,
-            locale,
-            timeZone,
-            acceptLanguage: acceptLanguageForLocale(locale),
-        }
+        mergePresentationFields(base, attach)
+        if (profile && profile.presentation !== base) profile.presentation = base
+        return base
     }
 
     async function applySessionPresentation(session) {
@@ -1091,14 +1097,11 @@ export function createStreamHub(options = {}) {
             socketSessions.set(socket, existing)
             const reattachLocale = normalizeBrowserLocale(message.locale)
             const reattachTimeZone = normalizeBrowserTimeZone(message.timeZone)
-            if (reattachLocale || reattachTimeZone) {
-                const locale = reattachLocale ?? existing.presentation?.locale ?? null
-                existing.presentation = {
-                    ...(existing.presentation ?? {}),
-                    locale,
-                    timeZone: reattachTimeZone ?? existing.presentation?.timeZone ?? null,
-                    acceptLanguage: acceptLanguageForLocale(locale),
-                }
+            if ((reattachLocale || reattachTimeZone) && existing.presentation) {
+                mergePresentationFields(existing.presentation, {
+                    locale: reattachLocale,
+                    timeZone: reattachTimeZone,
+                })
                 void applySessionPresentation(existing).catch(() => {})
             }
             touch(existing)
@@ -1750,14 +1753,8 @@ export function createStreamHub(options = {}) {
                     // project zone changed: merge over the session values.
                     const locale = normalizeBrowserLocale(message.locale)
                     const timeZone = normalizeBrowserTimeZone(message.timeZone)
-                    if (locale || timeZone) {
-                        const mergedLocale = locale ?? session.presentation?.locale ?? null
-                        session.presentation = {
-                            ...(session.presentation ?? {}),
-                            locale: mergedLocale,
-                            timeZone: timeZone ?? session.presentation?.timeZone ?? null,
-                            acceptLanguage: acceptLanguageForLocale(mergedLocale),
-                        }
+                    if ((locale || timeZone) && session.presentation) {
+                        mergePresentationFields(session.presentation, { locale, timeZone })
                         await applySessionPresentation(session).catch(() => {})
                     }
                     return

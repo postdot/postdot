@@ -300,31 +300,45 @@ describe('postdot-browser control server and launch flags', () => {
 
     test('launches windowed without automation telltales', () => {
         const args = buildChromiumArgs('/run/chromium/profile-test', 0)
-        // Windowed under Xvfb: no headless switch, no automation switch, and
-        // the blink feature that flips navigator.webdriver stays off.
+        // Windowed under Xvfb: no headless switch and no marker switches at
+        // all (a normal launch already reports webdriver false).
         expect(args.some(arg => arg.startsWith('--headless'))).toBe(false)
         expect(args).not.toContain('--enable-automation')
-        expect(args).toContain('--disable-blink-features=AutomationControlled')
+        expect(args.some(arg => arg.includes('AutomationControlled'))).toBe(false)
+        expect(args).not.toContain('--enable-webgl')
+        expect(args).not.toContain('--ignore-gpu-blocklist')
         expect(args).toContain('--window-size=1280,800')
     })
 
-    test('derives a consistent Chrome UA, client hints, locale and zone from the real version', async () => {
+    test('leaves the real UA alone when windowed and derives one only for a Headless product', async () => {
         const presentation = buildBrowserPresentation({
             product: 'Chrome/131.0.6778.204',
             arch: 'x64',
             locale: 'fr',
             timeZone: 'Europe/Paris',
         })
-        expect(presentation.userAgent).toContain('Chrome/131.0.6778.204')
-        expect(presentation.userAgent).not.toContain('Headless')
-        expect(presentation.userAgentMetadata?.brands).toEqual([
+        // Windowed Chromium already reports its real UA and client hints.
+        expect(presentation.userAgent).toBeNull()
+        expect(presentation.userAgentMetadata).toBeNull()
+        expect(presentation.locale).toBe('fr-FR')
+        expect(presentation.acceptLanguage).toContain('fr-FR')
+        expect(presentation.timeZone).toBe('Europe/Paris')
+
+        // A product that reports itself Headless gets a derived UA and
+        // brands from the same version, so the three agree.
+        const headless = buildBrowserPresentation({
+            product: 'HeadlessChrome/131.0.6778.204',
+            arch: 'x64',
+            locale: 'fr',
+            timeZone: 'Europe/Paris',
+        })
+        expect(headless.userAgent).toContain('Chrome/131.0.6778.204')
+        expect(headless.userAgent).not.toContain('Headless')
+        expect(headless.userAgentMetadata?.brands).toEqual([
             { brand: 'Chromium', version: '131' },
             { brand: 'Google Chrome', version: '131' },
             { brand: 'Not=A?Brand', version: '24' },
         ])
-        expect(presentation.locale).toBe('fr-FR')
-        expect(presentation.acceptLanguage).toContain('fr-FR')
-        expect(presentation.timeZone).toBe('Europe/Paris')
 
         expect(normalizeBrowserLocale('de')).toBe('de-DE')
         expect(normalizeBrowserLocale('es-ES')).toBe('es-ES')
@@ -345,7 +359,23 @@ describe('postdot-browser control server and launch flags', () => {
                 return {}
             },
         }
+        // Normal presentation: no UA override at all; the language rides
+        // the header on every path, locale and zone use emulation.
         await applyBrowserPresentation(cdp, presentation)
+        expect(sent.map(call => call.method)).toEqual([
+            'Network.enable',
+            'Network.setExtraHTTPHeaders',
+            'Emulation.setLocaleOverride',
+            'Emulation.setTimezoneOverride',
+        ])
+        expect(sent[1]?.params).toEqual({
+            headers: { 'Accept-Language': presentation.acceptLanguage },
+        })
+        expect(sent[3]?.params).toEqual({ timezoneId: 'Europe/Paris' })
+
+        // Headless-derived presentation: UA override with brands attached.
+        sent.length = 0
+        await applyBrowserPresentation(cdp, headless)
         expect(sent.map(call => call.method)).toEqual([
             'Emulation.setUserAgentOverride',
             'Emulation.setLocaleOverride',
@@ -354,7 +384,6 @@ describe('postdot-browser control server and launch flags', () => {
         const override = sent[0]?.params ?? {}
         expect(String(override.userAgent)).toContain('Chrome/131.0.6778.204')
         expect(String(override.acceptLanguage)).toContain('fr-FR')
-        expect(sent[2]?.params).toEqual({ timezoneId: 'Europe/Paris' })
     })
 
     test('detects Chromium sandbox launch errors and reports actionable 503 status', async () => {
@@ -5045,13 +5074,21 @@ describe('postdot-browser screencast stream', () => {
             })
         )
         const openerCdp = sessionsByPage.get(openerPage)?.at(-1)
-        const uaOverride = openerCdp?.calls('Emulation.setUserAgentOverride')[0]?.params ?? {}
-        expect(String(uaOverride.userAgent)).toContain('Chrome/131.0.6778.204')
-        expect(String(uaOverride.userAgent)).not.toContain('Headless')
-        expect(String(uaOverride.acceptLanguage)).toContain('de-DE')
+        // Windowed product: no UA override at all; the attach locale wins
+        // over the profile default on both the header and emulation paths.
+        expect(openerCdp?.calls('Emulation.setUserAgentOverride')).toHaveLength(0)
+        const headerParams = openerCdp?.calls('Network.setExtraHTTPHeaders')[0]?.params ?? {}
+        expect(JSON.stringify(headerParams)).toContain('de-DE')
+        expect(openerCdp?.calls('Emulation.setLocaleOverride')[0]?.params).toEqual({
+            locale: 'de-DE',
+        })
         expect(openerCdp?.calls('Emulation.setTimezoneOverride')[0]?.params).toEqual({
             timezoneId: 'UTC',
         })
+        // The shared profile object itself carries the merged values, so
+        // command-path pages presenting later see the same presentation.
+        expect(profile.presentation.locale).toBe('de-DE')
+        expect(profile.presentation.timeZone).toBe('UTC')
         expect(openerCdp?.calls('Page.startScreencast')).toHaveLength(1)
 
         createdPages.push(popupPage)

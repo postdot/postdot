@@ -1268,15 +1268,16 @@ export function createBrowserServer({
                             const commandLocale = normalizeBrowserLocale(rawLocale)
                             const commandTimeZone = normalizeBrowserTimeZone(rawTimeZone)
                             if (commandLocale || commandTimeZone) {
-                                const mergedLocale =
-                                    commandLocale ?? profile.presentation?.locale ?? null
-                                profile.presentation = {
-                                    ...(profile.presentation ?? {}),
-                                    locale: mergedLocale,
-                                    timeZone:
-                                        commandTimeZone ?? profile.presentation?.timeZone ?? null,
-                                    acceptLanguage: acceptLanguageForLocale(mergedLocale),
-                                }
+                                // Mutate the one shared presentation object
+                                // in place: the tracker and any attached
+                                // stream session hold this same reference.
+                                const presentation = profile.presentation ?? {}
+                                const mergedLocale = commandLocale ?? presentation.locale ?? null
+                                presentation.locale = mergedLocale
+                                presentation.timeZone =
+                                    commandTimeZone ?? presentation.timeZone ?? null
+                                presentation.acceptLanguage = acceptLanguageForLocale(mergedLocale)
+                                profile.presentation = presentation
                                 await withPageCdp(page, cdp =>
                                     applyBrowserPresentation(cdp, profile.presentation)
                                 ).catch(() => {})

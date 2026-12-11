@@ -1053,7 +1053,7 @@ const { chromium } = require("playwright-core");
     const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
     const pages = browser.contexts()[0].pages();
     const page = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
-    await page.setContent(\`<!doctype html><pre id=out></pre><script>document.getElementById("out").textContent = "webdriver=" + navigator.webdriver + " ua=" + navigator.userAgent + " languages=" + navigator.languages.join(",") + " language=" + navigator.language</script>\`);
+    await page.setContent(\`<!doctype html><pre id=out></pre><script>var gl = document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl"); var renderer = "none"; if (gl) { var ext = gl.getExtension("WEBGL_debug_renderer_info"); renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER)); } document.getElementById("out").textContent = "webdriver=" + navigator.webdriver + " ua=" + navigator.userAgent + " languages=" + navigator.languages.join(",") + " language=" + navigator.language + " webgl=" + (gl ? "ok" : "failed") + " renderer=" + renderer</script>\`);
     await browser.close();
 })();
 '
@@ -1072,6 +1072,9 @@ const { chromium } = require("playwright-core");
     const languagesMatch = /languages=([^ ]*)/.exec(checkText)
     if (!languagesMatch || !languagesMatch[1]?.includes('en')) {
         throw new Error(`Expected languages to be set, got: ${checkText}`)
+    }
+    if (!checkText.includes('webgl=ok')) {
+        throw new Error(`Expected a working WebGL context with no special flags, got: ${checkText}`)
     }
     console.log(`[browser-verify] Browser presentation check passed: ${checkText.slice(0, 180)}`)
 
