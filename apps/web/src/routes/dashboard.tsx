@@ -19,6 +19,7 @@ import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-con
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { EmptyState } from '@/components/empty-state'
+import { GettingStartedProvider } from '@/components/first-run-checklist'
 import { ChannelAvatar, ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
@@ -39,6 +40,7 @@ import {
     resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
+import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
@@ -439,25 +441,29 @@ function DashboardSession() {
                 {/* Above every shell variant so an in-flight connection and its
                     minted key survive navigation between dashboard sections. */}
                 <AgentConnectProvider>
-                    {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
-                        <GlobalSettingsShell
-                            global={value}
-                            selectedProject={selectedSettingsProject}
-                        />
-                    ) : isPreferences ? (
-                        <GlobalSettingsShell
-                            global={value}
-                            selectedProject={selectedSettingsProject}
-                        />
-                    ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
-                        projects.length === 0 ? (
-                            <EmptyProjectShell global={value} />
+                    {/* Above every shell variant for the same reason: the
+                        guide popover's open state survives shell swaps. */}
+                    <GettingStartedProvider>
+                        {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                            <GlobalSettingsShell
+                                global={value}
+                                selectedProject={selectedSettingsProject}
+                            />
+                        ) : isPreferences ? (
+                            <GlobalSettingsShell
+                                global={value}
+                                selectedProject={selectedSettingsProject}
+                            />
+                        ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
+                            projects.length === 0 ? (
+                                <EmptyProjectShell global={value} />
+                            ) : (
+                                <ProjectSelectionShell />
+                            )
                         ) : (
-                            <ProjectSelectionShell />
-                        )
-                    ) : (
-                        <Outlet />
-                    )}
+                            <Outlet />
+                        )}
+                    </GettingStartedProvider>
                 </AgentConnectProvider>
             </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
@@ -548,6 +554,16 @@ function GlobalSettingsShell({
 function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContextValue }) {
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
+    const checklistQuery = useQuery({
+        queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
+        queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+    })
+    // The empty state shows only once the checklist state is settled and
+    // says the guide is not showing; while it loads, neither block renders
+    // so the two never stack.
+    const checklistSettled = checklistQuery.data !== undefined || checklistQuery.isError
+    const checklistShown =
+        checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -580,15 +596,21 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                             }
                             title={m.nav_projects()}
                         />
-                        <Suspense fallback={null}>
-                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
-                        </Suspense>
                         <PageColumn variant="management">
-                            <EmptyState
-                                description={m.overview_create_first_project_description()}
-                                illustration="data"
-                                title={m.overview_no_projects()}
-                            />
+                            <Suspense fallback={null}>
+                                <FirstRunChecklist
+                                    onCreateProject={() => setCreateProjectOpen(true)}
+                                    state={checklistQuery.data}
+                                    workspaceId={global.selectedWorkspaceId}
+                                />
+                            </Suspense>
+                            {checklistShown || !checklistSettled ? null : (
+                                <EmptyState
+                                    description={m.overview_create_first_project_description()}
+                                    illustration="data"
+                                    title={m.overview_no_projects()}
+                                />
+                            )}
                         </PageColumn>
                         <ProjectCreationDialog
                             finalFocusRef={createProjectTriggerRef}
@@ -765,6 +787,15 @@ function ProjectSelectionShell() {
     // the workspace holds several projects. A bare landing with a valid
     // last project never reaches here: the loader redirects it above.
     const allProjectsHome = projects.length >= 2
+    const checklistQuery = useQuery({
+        queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
+        queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+    })
+    // With no projects in this workspace the guide is the page's primary
+    // content; the directory's own empty state must not stack under it.
+    const checklistSettled = checklistQuery.data !== undefined || checklistQuery.isError
+    const checklistShown =
+        checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -802,14 +833,20 @@ function ProjectSelectionShell() {
                             }
                             title={allProjectsHome ? m.nav_all_projects() : m.nav_projects()}
                         />
-                        <Suspense fallback={null}>
-                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
-                        </Suspense>
+                        <PageColumn variant="management">
+                            <Suspense fallback={null}>
+                                <FirstRunChecklist
+                                    onCreateProject={() => setCreateProjectOpen(true)}
+                                    workspaceId={global.selectedWorkspaceId}
+                                />
+                            </Suspense>
+                        </PageColumn>
                         {allProjectsHome ? (
                             <Suspense fallback={null}>
                                 <AllProjectsHome projects={projects} />
                             </Suspense>
-                        ) : (
+                        ) : projects.length === 0 &&
+                          (checklistShown || !checklistSettled) ? null : (
                             <ProjectDirectoryList projects={projects} />
                         )}
                         <ProjectCreationDialog

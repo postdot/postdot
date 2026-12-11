@@ -307,7 +307,8 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await page.getByRole('button', { name: 'Show menu', exact: true }).click()
     await page.getByRole('link', { name: 'Queue', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/queue$/)
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    // Navigation from the drawer closes it (onboarding-13/PUB-12 fix).
+    await expect(page.locator('[data-slot="sidebar"][data-mobile="true"]')).toBeHidden()
     await expectNoHorizontalOverflow(page)
     const publicationLinks = page.locator('a[data-publication-edit-link="true"]')
     await expect(publicationLinks).toHaveCount(2)

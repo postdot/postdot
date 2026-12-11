@@ -2,6 +2,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import {
     Sidebar,
     SidebarContent,
+    useSidebar,
     SidebarFooter,
     SidebarGroup,
     SidebarGroupContent,
@@ -31,8 +32,8 @@ import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Link, useLocation } from '@tanstack/react-router'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import { AgentConnectPill } from '@/components/agent-connect'
 import { AssistantHistory } from '@/components/assistant-history'
@@ -119,6 +120,16 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
+    const { pathname } = useLocation()
+    const { setOpenMobile } = useSidebar()
+    const previousPathname = useRef(pathname)
+    // The phone drawer closes itself on navigation; the sheet's own close
+    // button and scrim keep their usual behavior.
+    useEffect(() => {
+        if (previousPathname.current === pathname) return
+        previousPathname.current = pathname
+        setOpenMobile(false)
+    }, [pathname, setOpenMobile])
     const { assistant, browserOpen, closeBrowser, enabled, openBrowser, phonePage, sharedEnabled } =
         useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')

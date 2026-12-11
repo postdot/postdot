@@ -657,6 +657,7 @@
     "channel_provider_connection_help": "After adding this channel, connect your account to publish automatically.",
     "channel_add": "Add channel",
     "channel_create_title": "Add a channel",
+    "channel_create_in_project": "New channel in {project}",
     "channel_creation_description": "A channel defines the content rules used by each publication.",
     "channel_creation_profile_description": "Choose built-in content rules or a validated custom set.",
     "channel_name": "Channel name",
