@@ -1154,7 +1154,8 @@
     display: grid;
 }
 
-.dark .home-provider-x svg {
+.dark .home-provider-x svg,
+.dark .home-provider-instagram svg {
     filter: invert(1);
 }
 .home-dev-mark {

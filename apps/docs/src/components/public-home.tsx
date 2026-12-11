@@ -125,12 +125,19 @@ export function PublicHome() {
                                     Explore the docs
                                 </Action>
                             </div>
-                            <ul className="home-platforms" aria-label="Supported channels">
+                            <ul
+                                className="home-platforms"
+                                role="list"
+                                aria-label="Supported channels">
                                 {platforms.map(provider => (
                                     <li
                                         key={provider.name}
                                         className={
-                                            provider.name === 'X' ? 'home-provider-x' : undefined
+                                            provider.name === 'X'
+                                                ? 'home-provider-x'
+                                                : provider.name === 'Instagram'
+                                                  ? 'home-provider-instagram'
+                                                  : undefined
                                         }>
                                         <provider.Icon width={20} height={20} aria-hidden="true" />
                                         <span>{provider.name}</span>
@@ -148,7 +155,7 @@ export function PublicHome() {
                     </section>
                     <section className="home-start" aria-labelledby="start-title">
                         <h2 id="start-title">Start with Postdot.</h2>
-                        <ol className="home-steps">
+                        <ol className="home-steps" role="list">
                             {steps.map(step => (
                                 <li key={step.title}>
                                     <article className="home-step">
@@ -163,7 +170,10 @@ export function PublicHome() {
                     <section className="home-agent-band" aria-labelledby="agent-title">
                         <div className="home-agent-panel">
                             <h2 id="agent-title">Bring your agent.</h2>
-                            <ul className="home-agent-logos" aria-label="Agents you can connect">
+                            <ul
+                                className="home-agent-logos"
+                                role="list"
+                                aria-label="Agents you can connect">
                                 <li>
                                     <ClaudeIcon width={26} height={26} aria-hidden="true" />
                                     <span>Claude</span>
