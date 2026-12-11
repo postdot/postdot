@@ -20,6 +20,7 @@ import {
     SettingsLoadingState,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -159,13 +160,12 @@ function TranscriptionFields({
         (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, saved.baseUrl))
     return (
         <SettingsSection
-            info={
-                saved.source === 'deployment'
-                    ? `${m.transcription_settings_description()} ${m.assistant_settings_deployment()}`
-                    : m.transcription_settings_description()
-            }
+            info={m.transcription_settings_description()}
             id="transcription-settings-title"
             title={m.transcription_settings_title()}>
+            {saved.source === 'deployment' ? (
+                <SettingsStatusLine>{m.assistant_settings_deployment()}</SettingsStatusLine>
+            ) : null}
             <form
                 id="transcription-settings-form"
                 className="space-y-4"

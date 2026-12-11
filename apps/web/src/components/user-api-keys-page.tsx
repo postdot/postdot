@@ -57,6 +57,7 @@ import {
     SettingsPage,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import {
     ApiKeyActionAccessFieldset,
@@ -288,11 +289,13 @@ export function UserApiKeysPage() {
 
                 {createdKey ? (
                     <SettingsSection
-                        info={m.api_keys_show_once()}
                         id="api-key-created"
                         title={m.api_keys_created_for({ name: createdKey.name })}>
                         <SettingsCard>
                             <div className="space-y-3 p-4">
+                                <SettingsStatusLine warning>
+                                    {m.api_keys_show_once()}
+                                </SettingsStatusLine>
                                 <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
                                     {createdKey.token}
                                 </code>

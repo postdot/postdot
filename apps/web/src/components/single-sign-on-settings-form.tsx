@@ -22,6 +22,7 @@ import {
     SettingsLoadingState,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -122,14 +123,10 @@ function SingleSignOnFields({
     }
 
     return (
-        <SettingsSection
-            info={
-                saved.source === 'deployment'
-                    ? `${m.sso_description()} ${m.sso_deployment()}`
-                    : m.sso_description()
-            }
-            id="sso-title"
-            title={m.sso_title()}>
+        <SettingsSection info={m.sso_description()} id="sso-title" title={m.sso_title()}>
+            {saved.source === 'deployment' ? (
+                <SettingsStatusLine>{m.sso_deployment()}</SettingsStatusLine>
+            ) : null}
             <form id="single-sign-on-settings-form" className="space-y-4" onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending}>

@@ -36,6 +36,7 @@ import {
     SettingsPage,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import {
     api,
@@ -325,15 +326,15 @@ export function InstanceAccessSettingsPage({
 
                     {!access?.isAdmin ? (
                         <SettingsSection
-                            info={
-                                access
-                                    ? access.instance.state === 'claimed'
-                                        ? m.access_instance_claimed()
-                                        : m.access_instance_claimable()
-                                    : undefined
-                            }
                             id="installation-membership"
                             title={m.access_membership_title()}>
+                            {access ? (
+                                <SettingsStatusLine>
+                                    {access.instance.state === 'claimed'
+                                        ? m.access_instance_claimed()
+                                        : m.access_instance_claimable()}
+                                </SettingsStatusLine>
+                            ) : null}
                             {access === null ? (
                                 <SettingsLoadingState label={m.access_instance_loading()} />
                             ) : access.membership === null ? (

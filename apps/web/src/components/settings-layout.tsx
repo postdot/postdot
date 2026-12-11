@@ -3,6 +3,7 @@ import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
@@ -104,6 +105,37 @@ export function SettingsCard({
             data-settings-card="true">
             {children}
         </div>
+    )
+}
+
+/**
+ * A short visible status or warning line for a section. Tooltips are only
+ * for optional explanation: current state and source, warnings, irreversible
+ * consequences and anything the person must act on stay visible here.
+ */
+export function SettingsStatusLine({
+    children,
+    warning = false,
+}: {
+    readonly children: ReactNode
+    readonly warning?: boolean
+}) {
+    return (
+        <p
+            className={cn(
+                'flex items-start gap-1.5 text-sm',
+                warning ? 'font-medium' : 'text-muted-foreground'
+            )}>
+            {warning ? (
+                <DangerTriangleIcon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-state-attention"
+                />
+            ) : (
+                <InfoCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            )}
+            <span>{children}</span>
+        </p>
     )
 }
 
