@@ -704,7 +704,11 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                             </div>
                             <div className="grid gap-1 text-sm text-muted-foreground">
                                 <p>{m.agent_connect_next_draft()}</p>
-                                <p>{m.agent_connect_next_review()}</p>
+                                <p>
+                                    {minted === null
+                                        ? m.oauth_grants_description()
+                                        : m.agent_connect_next_review()}
+                                </p>
                             </div>
                             <DialogFooter>
                                 <a
@@ -739,37 +743,41 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                     : m.agent_connect_steps_connected()}
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                                {m.agent_connect_waiting_description()}
+                                {minted === null && oauthFirst
+                                    ? m.agent_connect_oauth_step_signin()
+                                    : m.agent_connect_waiting_description()}
                             </p>
-                            <div className="grid gap-2">
-                                <button
-                                    type="button"
-                                    aria-expanded={showFixes}
-                                    onClick={() => setShowFixes(current => !current)}
-                                    className="flex w-fit items-center gap-1 rounded-md text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
-                                    {m.agent_connect_not_connecting()}
-                                    <AltArrowDownIcon
-                                        aria-hidden="true"
-                                        className={`size-4 transition-transform motion-reduce:transition-none ${showFixes ? 'rotate-180' : ''}`}
-                                    />
-                                </button>
-                                {showFixes ? (
-                                    <div className="grid gap-2">
-                                        <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
-                                            <li>{m.agent_connect_fix_full_prompt()}</li>
-                                            <li>{m.agent_connect_fix_store_key()}</li>
-                                            <li>{m.agent_connect_fix_address()}</li>
-                                        </ul>
-                                        <a
-                                            className="w-fit text-sm text-link hover:underline"
-                                            href={guideUrl}
-                                            rel="noreferrer"
-                                            target="_blank">
-                                            {m.agent_connect_read_guide()}
-                                        </a>
-                                    </div>
-                                ) : null}
-                            </div>
+                            {minted !== null ? (
+                                <div className="grid gap-2">
+                                    <button
+                                        type="button"
+                                        aria-expanded={showFixes}
+                                        onClick={() => setShowFixes(current => !current)}
+                                        className="flex w-fit items-center gap-1 rounded-md text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
+                                        {m.agent_connect_not_connecting()}
+                                        <AltArrowDownIcon
+                                            aria-hidden="true"
+                                            className={`size-4 transition-transform motion-reduce:transition-none ${showFixes ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+                                    {showFixes ? (
+                                        <div className="grid gap-2">
+                                            <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
+                                                <li>{m.agent_connect_fix_full_prompt()}</li>
+                                                <li>{m.agent_connect_fix_store_key()}</li>
+                                                <li>{m.agent_connect_fix_address()}</li>
+                                            </ul>
+                                            <a
+                                                className="w-fit text-sm text-link hover:underline"
+                                                href={guideUrl}
+                                                rel="noreferrer"
+                                                target="_blank">
+                                                {m.agent_connect_read_guide()}
+                                            </a>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            ) : null}
                             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
                                 <a
                                     className="text-sm text-link hover:underline"
