@@ -21,7 +21,15 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { api, formatApiError, type OnboardingChecklist } from '@/lib/api'
@@ -39,6 +47,27 @@ import * as m from '@/paraglide/messages.js'
 
 /** Window event the account menu and command palette use to reopen the guide. */
 export const gettingStartedOpenEvent = 'postdot:getting-started-open'
+
+const GettingStartedOpenContext = createContext<{
+    readonly open: boolean
+    readonly setOpen: (open: boolean) => void
+} | null>(null)
+
+/**
+ * Holds the launcher popover's open state above the dashboard shells.
+ * The shells swap (empty, selection, project) on navigation and remount
+ * the header with them; without this, a popover opened just before the
+ * swap would close under the person who opened it.
+ */
+export function GettingStartedProvider({ children }: { readonly children: ReactNode }) {
+    const [open, setOpen] = useState(false)
+    const value = useMemo(() => ({ open, setOpen }), [open])
+    return (
+        <GettingStartedOpenContext.Provider value={value}>
+            {children}
+        </GettingStartedOpenContext.Provider>
+    )
+}
 
 /**
  * Restores a dismissed guide on the server, then asks the shell launcher to
@@ -104,8 +133,10 @@ function useChecklistModel(args: {
     const routeProjectId = pathname.match(/^\/dashboard\/projects\/([^/]+)/)?.[1] ?? null
     const selectedProjectId =
         args.selectedProjectId !== undefined ? args.selectedProjectId : routeProjectId
+    // An unknown workspace (no id resolved) yields no projects at all:
+    // never every project the user can see anywhere.
     const workspaceProjects = global.projects.filter(
-        project => effectiveWorkspaceId === null || project.workspaceId === effectiveWorkspaceId
+        project => project.workspaceId === effectiveWorkspaceId
     )
     return {
         state,
@@ -491,7 +522,10 @@ export function FirstRunChecklistLauncher({
     readonly selectedProjectId?: string | null
     readonly workspaceId?: string | null
 }) {
-    const [open, setOpen] = useState(false)
+    const externalOpen = useContext(GettingStartedOpenContext)
+    const [localOpen, setLocalOpen] = useState(false)
+    const open = externalOpen?.open ?? localOpen
+    const setOpen = externalOpen?.setOpen ?? setLocalOpen
     const queryClient = useQueryClient()
     const { dialogOpen } = useAgentConnect()
     const model = useChecklistModel({ selectedProjectId, workspaceId })

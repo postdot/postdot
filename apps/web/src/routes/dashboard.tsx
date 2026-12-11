@@ -19,6 +19,7 @@ import { AssistantWorkspaceProvider } from '@/components/assistant-workspace-con
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { DashboardShell } from '@/components/dashboard-shell'
 import { EmptyState } from '@/components/empty-state'
+import { GettingStartedProvider } from '@/components/first-run-checklist'
 import { ChannelAvatar, ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
@@ -440,25 +441,29 @@ function DashboardSession() {
                 {/* Above every shell variant so an in-flight connection and its
                     minted key survive navigation between dashboard sections. */}
                 <AgentConnectProvider>
-                    {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
-                        <GlobalSettingsShell
-                            global={value}
-                            selectedProject={selectedSettingsProject}
-                        />
-                    ) : isPreferences ? (
-                        <GlobalSettingsShell
-                            global={value}
-                            selectedProject={selectedSettingsProject}
-                        />
-                    ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
-                        projects.length === 0 ? (
-                            <EmptyProjectShell global={value} />
+                    {/* Above every shell variant for the same reason: the
+                        guide popover's open state survives shell swaps. */}
+                    <GettingStartedProvider>
+                        {isSettingsPath(pathname) || pathname === '/dashboard/channels' ? (
+                            <GlobalSettingsShell
+                                global={value}
+                                selectedProject={selectedSettingsProject}
+                            />
+                        ) : isPreferences ? (
+                            <GlobalSettingsShell
+                                global={value}
+                                selectedProject={selectedSettingsProject}
+                            />
+                        ) : pathname === '/dashboard' || pathname === '/dashboard/' ? (
+                            projects.length === 0 ? (
+                                <EmptyProjectShell global={value} />
+                            ) : (
+                                <ProjectSelectionShell />
+                            )
                         ) : (
-                            <ProjectSelectionShell />
-                        )
-                    ) : (
-                        <Outlet />
-                    )}
+                            <Outlet />
+                        )}
+                    </GettingStartedProvider>
                 </AgentConnectProvider>
             </AssistantWorkspaceProvider>
         </DashboardGlobalProvider>
