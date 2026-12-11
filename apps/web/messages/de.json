@@ -1515,7 +1515,7 @@
     "access_workspace_group_delete_title": "Diese Gruppe löschen?",
     "access_workspace_group_delete_description": "„{name}“ und seine Mitgliedschaften werden entfernt. Personen bleiben im Arbeitsbereich.",
     "access_workspace_group_delete_label": "{name} löschen",
-    "access_workspace_group_delete_invitations": [
+    "access_workspace_group_delete_invitations_description": [
         {
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
@@ -4168,7 +4168,7 @@
     "labs_browser_access_editors": "Bearbeiter und Eigentümer",
     "labs_browser_access_owners": "Nur Eigentümer",
     "labs_settings_description": "Schalten Sie experimentelle Funktionen für diese Installation ohne erneutes Ausrollen ein.",
-    "labs_settings_experimental_note": "Experimentell, kann sich ändern oder entfallen.",
+    "labs_settings_experimental_badge": "Experimentell",
     "labs_settings_empty": "In diesem Build stehen keine experimentellen Funktionen bereit.",
     "labs_settings_load_failed": "Die Labs-Funktionen konnten nicht geladen werden.",
     "labs_settings_saved": "Labs-Einstellungen gespeichert.",

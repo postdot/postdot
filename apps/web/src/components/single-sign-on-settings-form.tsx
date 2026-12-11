@@ -143,9 +143,13 @@ function SingleSignOnFields({
                         {form.enabled ? (
                             <div className="space-y-5 border-t border-border p-4">
                                 <Field>
-                                    <FieldLabel>{m.sso_callback_url()}</FieldLabel>
+                                    <FieldLabel id="sso-callback-label">
+                                        {m.sso_callback_url()}
+                                    </FieldLabel>
                                     <div className="flex items-start gap-2">
-                                        <SecretBox className="flex-1">
+                                        <SecretBox
+                                            aria-labelledby="sso-callback-label"
+                                            className="flex-1">
                                             {saved.callbackUrl}
                                         </SecretBox>
                                         <CopyButton text={saved.callbackUrl} variant="outline" />

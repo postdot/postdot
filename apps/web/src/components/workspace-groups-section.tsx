@@ -1205,7 +1205,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                         invitations.filter(invitation => invitation.teamId === teamToDelete.id)
                             .length > 0 ? (
                             <p className="text-sm text-muted-foreground">
-                                {m.access_workspace_group_delete_invitations({
+                                {m.access_workspace_group_delete_invitations_description({
                                     count: invitations.filter(
                                         invitation => invitation.teamId === teamToDelete.id
                                     ).length,

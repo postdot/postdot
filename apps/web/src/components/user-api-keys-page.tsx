@@ -40,6 +40,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
+import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { BotIcon } from '@solar-icons/react/linear/bot'
@@ -460,6 +461,13 @@ export function UserApiKeysPage() {
                                         copiedLabel={m.api_keys_copy_success()}
                                         failedLabel={m.api_keys_copy_unavailable()}
                                         label={m.api_keys_copy()}
+                                        onCopied={() =>
+                                            toast.add({
+                                                id: 'api-key-copied',
+                                                title: m.api_keys_copy_success(),
+                                                type: 'success',
+                                            })
+                                        }
                                         size="sm"
                                         text={createdKey.token}
                                     />

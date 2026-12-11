@@ -126,6 +126,11 @@ export function CopyButton({
                     {failedLabel ?? m.common_copy_unavailable()}
                 </span>
             ) : null}
+            {state === 'copied' ? (
+                <span role="status" className="sr-only">
+                    {copiedLabel ?? m.two_factor_copied()}
+                </span>
+            ) : null}
         </>
     )
 }

@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
@@ -880,6 +881,11 @@ export function AgentConnectDialog({
                                         failedLabel={m.agent_connect_copy_unavailable()}
                                         label={m.agent_connect_copy_prompt()}
                                         onCopied={() => {
+                                            toast.add({
+                                                id: 'agent-connect-copied',
+                                                title: m.agent_connect_copied(),
+                                                type: 'success',
+                                            })
                                             if (copiedTimerRef.current !== null) {
                                                 clearTimeout(copiedTimerRef.current)
                                             }

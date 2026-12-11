@@ -234,8 +234,11 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     // the open menu regardless of animation, and reopen it if it closed in between.
     const activateMenuItem = async (name: string) => {
         const item = page.getByRole('menuitem', { name, exact: true })
-        await expect(item).toBeVisible()
-        for (let attempt = 0; attempt < 6; attempt++) {
+        for (let attempt = 0; attempt < 10; attempt++) {
+            if ((await item.count()) === 0) {
+                await changeImage.click()
+            }
+            await expect(item).toBeVisible()
             await page.keyboard.press('ArrowDown')
             if (
                 await item

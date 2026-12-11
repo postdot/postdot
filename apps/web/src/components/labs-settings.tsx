@@ -1,3 +1,4 @@
+import { Badge } from '@postdot/ui/components/badge'
 import { Switch } from '@postdot/ui/components/switch'
 import { FlaskIcon } from '@solar-icons/react/linear/flask'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -225,7 +226,10 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             }
                             description={
                                 <>
-                                    <span>{copy?.description() ?? feature.description}</span>
+                                    <span>{copy?.description() ?? feature.description}</span>{' '}
+                                    <Badge variant="outline">
+                                        {m.labs_settings_experimental_badge()}
+                                    </Badge>
                                     {readiness ? (
                                         <span className="mt-2 block space-y-1">
                                             <span className="block" role="status">

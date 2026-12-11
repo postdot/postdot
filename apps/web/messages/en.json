@@ -1515,7 +1515,7 @@
     "access_workspace_group_delete_title": "Delete this group?",
     "access_workspace_group_delete_description": "“{name}” and its memberships will be removed. People stay in the workspace.",
     "access_workspace_group_delete_label": "Delete {name}",
-    "access_workspace_group_delete_invitations": [
+    "access_workspace_group_delete_invitations_description": [
         {
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
@@ -4168,7 +4168,7 @@
     "labs_browser_access_editors": "Editors and owners",
     "labs_browser_access_owners": "Owners only",
     "labs_settings_description": "Turn on experimental features for this installation without redeploying.",
-    "labs_settings_experimental_note": "Experimental, may change or disappear.",
+    "labs_settings_experimental_badge": "Experimental",
     "labs_settings_empty": "No experimental features are available in this build.",
     "labs_settings_load_failed": "Labs features could not be loaded.",
     "labs_settings_saved": "Labs settings saved.",
