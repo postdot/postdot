@@ -1,6 +1,6 @@
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
-import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
@@ -10,7 +10,7 @@ import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmar
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
-import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
+import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
@@ -218,7 +218,7 @@ const pages: readonly PageDefinition[] = [
     {
         id: 'performance',
         area: 'work',
-        icon: ChartSquareIcon,
+        icon: ChartIcon,
         title: m.nav_performance,
         keywords: m.search_aliases_performance,
         path: projectPath('performance'),
@@ -316,7 +316,7 @@ const pages: readonly PageDefinition[] = [
     {
         id: 'account',
         area: 'personal',
-        icon: UserCircleIcon,
+        icon: UserIcon,
         title: m.nav_preferences_account,
         keywords: m.search_aliases_account,
         path: globalPath('/dashboard/preferences/account'),

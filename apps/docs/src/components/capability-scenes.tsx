@@ -1,6 +1,6 @@
 // cspell:words playhead
 import { CloudIcon } from '@solar-icons/react/linear/cloud'
-import { CodeSquareIcon } from '@solar-icons/react/linear/code-square'
+import { CodeIcon } from '@solar-icons/react/linear/code'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { PlayIcon } from '@solar-icons/react/linear/play'
 import { UsersGroupRoundedIcon } from '@solar-icons/react/linear/users-group-rounded'
@@ -196,7 +196,7 @@ export function MediaScene() {
 const channelModules = [
     { name: 'LinkedIn', mark: <LinkedIn />, kind: 'native' },
     { name: 'Bluesky', mark: <Bluesky />, kind: 'native' },
-    { name: 'Custom', mark: <CodeSquareIcon size={34} strokeWidth={1.25} />, kind: 'custom' },
+    { name: 'Custom', mark: <CodeIcon size={34} strokeWidth={1.25} />, kind: 'custom' },
 ]
 
 export function ChannelsScene() {

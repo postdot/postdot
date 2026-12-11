@@ -115,6 +115,17 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await expect(firstRow).toBeVisible()
     await expect(page2.getByRole('link', { name: new RegExp(secondProjectName) })).toBeVisible()
 
+    // The explicit all-projects entry the links back to the project list
+    // send (projectId=none) shows the same home rows, not the plain picker.
+    await page2.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
+    await expect(
+        page2.getByRole('heading', { name: en.nav_all_projects, exact: true })
+    ).toBeVisible()
+    await expect(
+        page2.getByText(en.projects_home_next_label, { exact: false }).first()
+    ).toBeVisible()
+    await expect(page2.getByRole('link', { name: new RegExp(firstProjectName) })).toBeVisible()
+
     // A row opens that project's usual calendar view.
     await firstRow.click()
     await expect(page2).toHaveURL(new RegExp(`/dashboard/projects/${firstProjectId}/overview$`))

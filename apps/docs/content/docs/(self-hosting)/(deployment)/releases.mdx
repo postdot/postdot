@@ -45,7 +45,7 @@ start:
 - 0056 adds the OAuth tables behind agent sign-in: registered clients,
   grants, authorization requests and codes. Only hashes of codes and tokens
   are stored.
-- 0057 adds the weekly usage count switch and its send record.
+- 0057 adds the telemetry switch and its send record.
 
 Migrations 0050, 0051, 0052, 0054, 0055, 0056 and 0057 only add tables,
 indexes and triggers. Migration 0053 empties the per-person browser table
@@ -71,19 +71,19 @@ value until an administrator saves one:
   The default admits project editors and owners. Set it to owners to admit
   only project owners. Change it later in Studio, through the API or MCP,
   or with `postdot settings browser-access owners`.
-- Weekly usage counts, seeded by `POSTDOT_TELEMETRY` (on by default). The
+- Telemetry, seeded by `POSTDOT_TELEMETRY` (on by default). The
   switch is on in a new installation, and shipped builds still send
   nothing: no receiving service is set up in this build, and the switch
   alone never sends. Turn it off in **Settings > Installation > General >
-  Weekly usage counts**, through the API or MCP, or with
+  Telemetry**, through the API or MCP, or with
   `postdot settings usage-telemetry save --enabled false`. Two environment
   variables bound it further: `POSTDOT_TELEMETRY=false` starts a new
   installation with it off, and `DO_NOT_TRACK=1` stops every send.
   `POSTDOT_TELEMETRY_ENDPOINT` exists only to test against your own
   receiving service, and never changes the shipped empty default. See
-  [Weekly usage counts](/docs/usage-telemetry).
+  [Telemetry](/docs/usage-telemetry).
 
-The API, MCP and CLI only gain operations in this release: 41 operations
+The API, MCP and CLI only gain operations in this release: 39 operations
 join the 349 from 0.4.0, none is removed, and no existing request gains a
 required field. Project browser
 sessions add the `browser:read`, `browser:write` and `browser:manage` API
@@ -196,19 +196,17 @@ the line again. Sixteen requests wait at most thirty seconds each. The
 queue is counted per API process, so a deployment with several API
 processes keeps one line per process.
 
-### Weekly usage counts
+### Telemetry
 
-Installations can send one small usage count a week: broad buckets for
+Installations can send one small telemetry pulse a week: broad buckets for
 projects, members and recent publications, the release family, and on or
-off states for email, single sign-on and the assistant. The count never
+off states for email, single sign-on and the assistant. The pulse never
 carries names, links, host names, identifiers or content, and there is no
 installation identifier. The switch is on by default, and shipped builds
 send nothing today because no receiving service is set up in this build.
-Each week at most one count sends, and only after an administrator has seen
-the one-time notice. The settings panel shows exactly what would be sent,
-as a plain-language list beside its JSON. See
-[Weekly usage counts](/docs/usage-telemetry) for the fields and the off
-switches.
+At most one pulse sends each week, and only while the switch is on. The
+settings row shows exactly what would be sent, behind **See what is sent**.
+See [Telemetry](/docs/usage-telemetry) for the fields and the off switches.
 
 ### Mobile prototype
 

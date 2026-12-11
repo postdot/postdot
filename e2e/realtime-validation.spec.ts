@@ -19,11 +19,32 @@ type TestEventSourceController = {
 
 test('returns an invalid project URL to the explicit no-project context', async ({ page }) => {
     const suffix = randomUUID().slice(0, 8)
-    await createAccountAndProject(page, suffix)
+    // A fresh workspace with two projects: the explicit no-project context
+    // shows the all-projects home, whose rows still pick a project. (With
+    // 0-1 projects the same context shows the plain picker instead; the
+    // design-121 shell spec covers that branch.)
+    const { projectId, projectName, workspaceId } = await createAuthenticatedProject(page, {
+        freshAccount: true,
+        freshWorkspaceName: `E2E realtime home ${suffix}`,
+        name: `E2E realtime project ${suffix}`,
+        navigateToOverview: true,
+    })
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    const second = await page.request.post('/api/projects', {
+        data: { name: `E2E realtime second ${suffix}`, workspaceId },
+    })
+    expect(second.status()).toBe(201)
 
     await page.goto('/dashboard/projects/not-a-project/overview')
     await expect(page).toHaveURL(/\/dashboard\?projectId=none$/)
-    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
+    await expect(
+        page.getByRole('heading', { name: en.nav_all_projects, exact: true })
+    ).toBeVisible()
+    const projectRow = page.getByRole('link', { name: new RegExp(projectName) })
+    await expect(projectRow).toBeVisible()
+    await projectRow.click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/overview$`))
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
 })
 
 test('refreshes project data after realtime reconnect and project events', async ({ page }) => {

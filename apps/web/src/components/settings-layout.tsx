@@ -3,10 +3,10 @@ import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import type { ReactNode } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
@@ -209,7 +209,7 @@ export function SettingsLinkRow({
             {...(external ? { rel: 'noreferrer', target: '_blank' } : {})}>
             <RowText {...content} />
             {external ? (
-                <SquareArrowRightUpIcon
+                <ArrowRightUpIcon
                     aria-hidden="true"
                     className="size-4 shrink-0 text-muted-foreground"
                 />

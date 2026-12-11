@@ -2,8 +2,8 @@
 'use client'
 
 import { Toast as ToastPrimitive } from '@base-ui/react/toast'
-import { CloseCircleIcon } from '@solar-icons/react/bold/close-circle'
-import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { CloseIcon as BoldCloseIcon } from '@solar-icons/react/bold/close'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
@@ -131,7 +131,7 @@ function ToastClose({
                 className
             )}
             {...props}>
-            {children ?? <CloseIcon aria-hidden="true" />}
+            {children ?? <BoldCloseIcon aria-hidden="true" />}
         </ToastPrimitive.Close>
     )
 }
@@ -140,7 +140,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
     let icon: React.ReactNode = null
 
     if (type === 'success') {
-        icon = <CheckCircleIcon aria-hidden="true" />
+        icon = <CheckIcon aria-hidden="true" />
     }
 
     if (type === 'info') {
@@ -152,7 +152,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
     }
 
     if (type === 'error') {
-        icon = <CloseCircleIcon aria-hidden="true" />
+        icon = <CloseIcon aria-hidden="true" />
     }
 
     if (!icon) {

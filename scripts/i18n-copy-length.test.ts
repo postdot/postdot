@@ -28,7 +28,7 @@ describe('i18n copy length guard', () => {
         expect(classifyCopyRole('webhooks_url_hint')).toBe('long')
         expect(classifyCopyRole('telegram_token_help')).toBe('long')
         expect(classifyCopyRole('project_access_unconfirmed_note')).toBe('long')
-        expect(classifyCopyRole('usage_telemetry_notice_body')).toBe('long')
+        expect(classifyCopyRole('usage_telemetry_description')).toBe('long')
         expect(classifyCopyRole('memory_explanation')).toBe('long')
         expect(classifyCopyRole('guideline_empty')).toBe('long')
         expect(classifyCopyRole('memory_settings_notice')).toBe('long')
@@ -40,7 +40,7 @@ describe('i18n copy length guard', () => {
         expect(classifyCopyRole('common_save')).toBe('default')
         expect(classifyCopyRole('webhooks_secret_rotated')).toBe('default')
         expect(copyLengthBudget('update_notice_available_title')).toBe(50)
-        expect(copyLengthBudget('usage_telemetry_notice_body')).toBe(120)
+        expect(copyLengthBudget('usage_telemetry_description')).toBe(120)
         expect(copyLengthBudget('webhooks_secret_rotated')).toBe(100)
     })
 

@@ -17,7 +17,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
-import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
+import { UserIcon } from '@solar-icons/react/linear/user'
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
@@ -114,7 +114,7 @@ export function UserAccountPage() {
                         <SettingsRow
                             title={m.account_name()}
                             htmlFor="account-name"
-                            icon={<UserCircleIcon />}
+                            icon={<UserIcon />}
                             control={
                                 <Input
                                     autoComplete="name"

@@ -33,7 +33,10 @@ import {
 import {
     readDashboardScope,
     rememberDashboardScope,
+    resolveDashboardRootProjectId,
     resolveDashboardScope,
+    resolveDashboardScopeToRemember,
+    resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -106,6 +109,8 @@ export const Route = createFileRoute('/dashboard')({
             projects,
             workspaces,
         })
+        const staleScope = resolveStaleRememberedScope({ remembered, projects, scope })
+        if (staleScope !== null) rememberDashboardScope(session.user.id, staleScope)
         const returnToScope = () =>
             scope.projectId === null
                 ? redirect({
@@ -156,51 +161,35 @@ export const Route = createFileRoute('/dashboard')({
                 throw redirect({ href: `${location.pathname}?${search}${hash}`, replace: true })
             }
         }
-        const firstProject =
-            projects.find(project => project.id === scope.projectId) ??
-            projects.find(project => project.workspaceId === scope.workspaceId)
-        const workspaceProjectCount =
+        const workspaceProjects =
             scope.workspaceId === null
-                ? projects.length
-                : projects.filter(project => project.workspaceId === scope.workspaceId).length
-        if (
-            isDashboardIndex &&
-            // With 2+ projects in the workspace, a bare /dashboard is the
-            // all-projects home instead of an arbitrary first project calendar.
-            // An explicit projectId still wins, and one click (a row, or the
-            // project switcher) reaches any project Overview.
-            (workspaceProjectCount < 2 || deps.projectId !== undefined) &&
-            deps.projectId !== 'none' &&
-            !(
-                deps.projectId === undefined &&
-                remembered?.workspaceId === scope.workspaceId &&
-                remembered?.projectId === null
-            ) &&
-            firstProject !== undefined
-        ) {
+                ? projects
+                : projects.filter(project => project.workspaceId === scope.workspaceId)
+        // A bare landing restores the last selected project (in any tab);
+        // this shell renders only when no valid last project remains.
+        const rootProjectId = resolveDashboardRootProjectId({
+            isDashboardIndex,
+            searchProjectId: deps.projectId,
+            searchWorkspaceId: deps.workspaceId,
+            remembered,
+            resolvedProjectId: scope.projectId,
+            workspaceProjectId: workspaceProjects[0]?.id,
+            workspaceProjectCount: workspaceProjects.length,
+        })
+        if (rootProjectId !== null) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/overview',
-                params: { projectId: firstProject.id },
+                params: { projectId: rootProjectId },
                 replace: true,
             })
         }
 
-        // The explicit no-project context keeps the project picker; only the
-        // bare landing becomes the all-projects home.
-        const projectSelectionMode: 'picker' | 'home' =
-            deps.projectId === 'none' ||
-            (deps.projectId === undefined &&
-                remembered?.workspaceId === scope.workspaceId &&
-                remembered?.projectId === null)
-                ? 'picker'
-                : 'home'
         return {
             canCreateWorkspace,
             categories,
             enabledLabsFeatures: instanceAccess.enabledLabsFeatures,
             errorReportingDsn: instanceAccess.errorReportingDsn,
             isInstanceAdmin: instanceAccess.isAdmin,
-            projectSelectionMode,
             session,
             projects,
             workspaces,
@@ -267,20 +256,18 @@ function DashboardSession() {
         }
     }, [reportingDsn])
 
+    const explicitNoProject = routeProjectId === undefined && routeSearch.projectId === 'none'
     useEffect(() => {
-        // The all-projects landing is not a picker choice: remembering its
-        // null project would turn the next bare landing into the picker.
-        if (initialData.projectSelectionMode === 'home' && scope.projectId === null) return
-        rememberDashboardScope(initialData.session.user.id, {
-            workspaceId: scope.workspaceId,
-            projectId: scope.projectId,
+        // A picker or home visit without a project never overwrites the last
+        // selected project, but an explicit `projectId=none` choice does:
+        // switching workspace on a settings page must survive a bare link.
+        const scopeToRemember = resolveDashboardScopeToRemember({
+            scope,
+            explicitNoProject,
         })
-    }, [
-        initialData.projectSelectionMode,
-        initialData.session.user.id,
-        scope.workspaceId,
-        scope.projectId,
-    ])
+        if (scopeToRemember === null) return
+        rememberDashboardScope(initialData.session.user.id, scopeToRemember)
+    }, [explicitNoProject, initialData.session.user.id, scope.projectId, scope.workspaceId])
 
     useEffect(() => {
         setProjects(initialData.projects)
@@ -370,7 +357,7 @@ function DashboardSession() {
             return
         }
 
-        await navigate({ to: '/dashboard', search: { workspaceId } })
+        await navigate({ to: '/dashboard', search: { workspaceId, projectId: 'none' } })
     }
 
     async function handleProjectCategoryChange(projectId: string, categoryId: string | null) {
@@ -466,7 +453,7 @@ function DashboardSession() {
                         projects.length === 0 ? (
                             <EmptyProjectShell global={value} />
                         ) : (
-                            <ProjectSelectionShell mode={initialData.projectSelectionMode} />
+                            <ProjectSelectionShell />
                         )
                     ) : (
                         <Outlet />
@@ -764,7 +751,7 @@ function ProjectDirectoryList({
     )
 }
 
-function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
+function ProjectSelectionShell() {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
@@ -772,7 +759,12 @@ function ProjectSelectionShell({ mode }: { readonly mode: 'picker' | 'home' }) {
         global.selectedWorkspaceId === null
             ? global.projects
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
-    const allProjectsHome = mode === 'home' && projects.length >= 2
+    // Every entry that reaches this shell (a bare landing with nothing to
+    // restore, a workspace link, or the explicit projectId=none the links
+    // back to the project list send) shows the all-projects home rows when
+    // the workspace holds several projects. A bare landing with a valid
+    // last project never reaches here: the loader redirects it above.
+    const allProjectsHome = projects.length >= 2
 
     return (
         <ProjectRealtimeProvider projectId={null}>

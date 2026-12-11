@@ -5,13 +5,13 @@ import {
 } from '@postdot/ui/components/context-menu'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@postdot/ui/components/dropdown-menu'
 import { cn } from '@postdot/ui/lib/utils'
-import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
-import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import type { ReactNode } from 'react'
 
 import { PublicationStatus, publicationStateLabel } from '@/components/dashboard-publication-parts'
@@ -64,11 +64,7 @@ export function CalendarStatusGlyph({
 }) {
     if (status === null) return null
     const Icon =
-        status === 'failed'
-            ? DangerTriangleIcon
-            : status === 'due'
-              ? ClipboardCheckIcon
-              : CheckCircleIcon
+        status === 'failed' ? DangerTriangleIcon : status === 'due' ? ClipboardCheckIcon : CheckIcon
     return (
         <span
             className={cn(
@@ -184,7 +180,7 @@ export function PublicationEntryMenu({
                     {m.calendar_menu_preview()}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onOpen(lead.id)}>
-                    <SquareArrowRightUpIcon aria-hidden="true" />
+                    <ArrowRightUpIcon aria-hidden="true" />
                     {m.post_view()}
                 </DropdownMenuItem>
                 {due.length > 0 || failed.length > 0 ? <DropdownMenuSeparator /> : null}

@@ -22,7 +22,7 @@ import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
-import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
+import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
@@ -672,7 +672,7 @@ function RowMenu({
                             data-queue-cancel-post={item.postId}
                             disabled={pending}
                             onClick={() => actions.onCancelPost?.(item.postId, scheduled)}>
-                            <ForbiddenCircleIcon aria-hidden="true" />
+                            <ForbiddenIcon aria-hidden="true" />
                             {m.post_cancel_all()}
                         </DropdownMenuItem>
                     ) : null}

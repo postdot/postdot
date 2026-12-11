@@ -58,6 +58,8 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
   WAY-01, accepted after owner review on 2026-10-28). Section labels identify
   scope; icon colour is not the active-state signal. Keep labels, action fills
   and selected surfaces neutral.
+- Solar linear icons stay bare: never a glyph wrapped in a circle or square
+  (no `*Circle` or `*Square` imports), except where the shape is the meaning.
 - Field focus stays against the edge: a one-pixel inset ring, a lighter version
   of the same blue in light mode and #647897 in dark mode. Invalid fields retain
   their destructive indication.

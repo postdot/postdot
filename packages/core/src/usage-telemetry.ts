@@ -1,5 +1,5 @@
 /**
- * The weekly usage pulse (SPEC-024): one small JSON object with coarse buckets and
+ * The telemetry pulse (SPEC-024): one small JSON object with coarse buckets and
  * booleans only. There is deliberately no room for names, addresses, URLs, content
  * or identifiers, so the permitted shape is checked field by field.
  */

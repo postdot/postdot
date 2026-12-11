@@ -121,7 +121,7 @@ const environmentDefinitions = {
     POSTDOT_MCP_ENABLED: env.boolean({ defaultValue: true }),
     // Initial update notice; Studio, the API, MCP and the CLI replace it once saved.
     POSTDOT_UPDATE_CHECKS: env.boolean({ defaultValue: true }),
-    // Initial weekly usage pulse switch (SPEC-024); Studio, the API, MCP and the CLI replace
+    // Initial telemetry switch (SPEC-024); Studio, the API, MCP and the CLI replace
     // it once saved. DO_NOT_TRACK=1 overrides the saved switch at send time. Both values are
     // parsed case-insensitively in createPostdotConfig, with a warning for unrecognized ones.
     POSTDOT_TELEMETRY: env.optionalString(),
@@ -330,7 +330,7 @@ export interface PostdotConfig {
     readonly updates: {
         readonly initialCheckForUpdates?: boolean
     }
-    /** Weekly usage pulse (SPEC-024): seed, hard opt-out and endpoint override. */
+    /** Telemetry (SPEC-024): seed, hard opt-out and endpoint override. */
     readonly usageTelemetry: {
         readonly initialEnabled: boolean
         readonly doNotTrack: boolean
@@ -934,7 +934,7 @@ function validateHttpsUrl(value: string, variableName: string): void {
 }
 
 /**
- * Weekly usage pulse seed (SPEC-024): `true`/`1` and `false`/`0` in any case.
+ * Telemetry seed (SPEC-024): `true`/`1` and `false`/`0` in any case.
  * Unrecognized values warn and keep the default (on); an empty value is unset.
  */
 function parseTelemetrySeed(value: string | undefined): boolean {

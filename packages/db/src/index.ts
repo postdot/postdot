@@ -705,6 +705,7 @@ export {
     defaultUsageTelemetryEnabled,
     type InstallationUsageTelemetry,
     type InstallationUsageTelemetryStore,
+    type UsageAttemptStatus,
 } from './installation-usage-telemetry-store'
 export {
     createUsageCountsStore,

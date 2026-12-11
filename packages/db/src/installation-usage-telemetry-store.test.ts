@@ -6,7 +6,7 @@ import { testEngines } from './sql/test-engines'
 
 describe('installation usage telemetry store', () => {
     for (const engine of testEngines) {
-        test(`is on by default, saves the switch, and dismisses the notice once on ${engine.name}`, async () => {
+        test(`is on by default and saves the switch on ${engine.name}`, async () => {
             const opened = await engine.open()
             try {
                 await runMigrations(opened.database)
@@ -17,10 +17,6 @@ describe('installation usage telemetry store', () => {
 
                 expect(await store.read()).toEqual({
                     enabled: true,
-                    noticeDismissedAt: null,
-                    noticeDismissedWithEndpoint: false,
-                    noticeShownAt: null,
-                    noticeShownWithEndpoint: false,
                     lastSentAt: null,
                     pendingNonce: null,
                     pendingWeek: null,
@@ -40,10 +36,6 @@ describe('installation usage telemetry store', () => {
                     initialEnabled: true,
                 })
                 expect((await reopened.read()).enabled).toBe(false)
-
-                expect(await store.dismissNotice(false)).toBe(true)
-                expect(await store.dismissNotice(false)).toBe(false)
-                expect((await store.read()).noticeDismissedAt).not.toBeNull()
 
                 await store.recordSent(1_700_000_100_000)
                 expect(await store.read()).toMatchObject({
@@ -73,7 +65,7 @@ describe('installation usage telemetry store', () => {
             }
         })
 
-        test(`tracks the notice shown cycle, the endpoint era, pending and failures on ${engine.name}`, async () => {
+        test(`tracks pending pulses and failures on ${engine.name}`, async () => {
             const opened = await engine.open()
             try {
                 await runMigrations(opened.database)
@@ -81,20 +73,6 @@ describe('installation usage telemetry store', () => {
                 const store = createInstallationUsageTelemetryStore(opened.database, {
                     now: () => ++tick,
                 })
-
-                expect(await store.recordNoticeShown(false)).toBe(true)
-                expect(await store.recordNoticeShown(false)).toBe(false)
-                expect(await store.dismissNotice(false)).toBe(true)
-                expect(await store.dismissNotice(false)).toBe(false)
-
-                // A release that configures an endpoint starts a new cycle.
-                expect(await store.recordNoticeShown(true)).toBe(true)
-                expect(await store.recordNoticeShown(true)).toBe(false)
-                expect(await store.dismissNotice(true)).toBe(true)
-                const shown = await store.read()
-                expect(shown.noticeShownWithEndpoint).toBe(true)
-                expect(shown.noticeDismissedWithEndpoint).toBe(true)
-                expect(shown.noticeShownAt).not.toBeNull()
 
                 await store.recordPending('nonce-1', '2026-W50')
                 expect(await store.read()).toMatchObject({
@@ -143,10 +121,8 @@ describe('installation usage telemetry store', () => {
                     lastSentAt: 1_700_000_100_000,
                 })
 
-                // Interleaved dismiss, shown, pending and failure writes all land.
+                // Interleaved pending and failure writes all land.
                 await Promise.all([
-                    first.dismissNotice(false),
-                    second.recordNoticeShown(false),
                     first.recordPending('nonce-9', '2026-W50'),
                     second.recordFailure(1_700_000_200_000, 'failed', 1_700_000_300_000),
                     first.write({ enabled: false }),
@@ -159,9 +135,6 @@ describe('installation usage telemetry store', () => {
                     nextAttemptAt: 1_700_000_300_000,
                     lastAttemptStatus: 'failed',
                 })
-                const settled = await second.read()
-                expect(settled.noticeDismissedAt).not.toBeNull()
-                expect(settled.noticeShownAt).not.toBeNull()
             } finally {
                 await opened.close()
             }

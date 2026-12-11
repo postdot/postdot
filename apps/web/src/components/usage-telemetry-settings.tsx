@@ -1,5 +1,7 @@
+import { Button } from '@postdot/ui/components/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
-import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -19,9 +21,8 @@ import * as m from '@/paraglide/messages.js'
 const queryKey = ['installation-usage-telemetry'] as const
 
 /**
- * The weekly usage count switch, its sending state, and the exact next count
- * (SPEC-024). The preview is rebuilt on each load, so it always shows the values
- * a send would carry now.
+ * The telemetry switch (SPEC-024): one quiet row deep in the installation
+ * settings. The exact next pulse stays behind "See what is sent".
  */
 export function UsageTelemetrySettings() {
     useLanguage()
@@ -30,6 +31,7 @@ export function UsageTelemetrySettings() {
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
+    const [payloadOpen, setPayloadOpen] = useState(false)
     const settings = useQuery({
         queryKey,
         queryFn: api.getUsageTelemetrySettings,
@@ -42,7 +44,7 @@ export function UsageTelemetrySettings() {
         try {
             await api.saveUsageTelemetrySettings({ enabled })
             // The save response carries no preview; reload the read so the
-            // switch, the sending state and the next count stay in step.
+            // switch and the sending state stay in step.
             await queryClient.invalidateQueries({ queryKey })
             await router.invalidate()
             setNotice(m.usage_telemetry_saved())
@@ -80,7 +82,7 @@ export function UsageTelemetrySettings() {
                             }
                             description={m.usage_telemetry_enable_description()}
                             htmlFor="usage-telemetry-enabled"
-                            icon={<ChartSquareIcon />}
+                            icon={<ChartIcon />}
                             title={m.usage_telemetry_enable()}
                         />
                     </SettingsCard>
@@ -138,83 +140,27 @@ export function UsageTelemetrySettings() {
                             </p>
                         )}
                     </div>
-                    <div className="mt-6">
-                        <h3 className="text-sm font-medium">{m.usage_telemetry_what_is_sent()}</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {m.usage_telemetry_what_is_sent_description()}
-                        </p>
-                        <div className="mt-3 grid items-start gap-4 sm:grid-cols-[2fr_3fr]">
-                            <ul className="space-y-1 text-sm">
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_week()}
-                                    value={settings.data.nextPulse.week}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_version_family()}
-                                    value={
-                                        settings.data.nextPulse.versionFamily === 'unknown'
-                                            ? m.usage_telemetry_preview_version_family_unknown()
-                                            : settings.data.nextPulse.versionFamily
-                                    }
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_system()}
-                                    value={settings.data.nextPulse.os}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_database()}
-                                    value={settings.data.nextPulse.databaseKind}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_deployment()}
-                                    value={settings.data.nextPulse.deploymentKind}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_features_on()}
-                                    value={
-                                        (
-                                            [
-                                                ['email', settings.data.nextPulse.features.email],
-                                                ['sso', settings.data.nextPulse.features.sso],
-                                                [
-                                                    'assistant',
-                                                    settings.data.nextPulse.features.assistant,
-                                                ],
-                                            ] as const
-                                        )
-                                            .filter(([, on]) => on)
-                                            .map(([name]) => name)
-                                            .join(', ') || m.usage_telemetry_preview_none()
-                                    }
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_labs_on()}
-                                    value={settings.data.nextPulse.labsEnabled}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_projects()}
-                                    value={settings.data.nextPulse.counts.projects}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_members()}
-                                    value={settings.data.nextPulse.counts.members}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_publications()}
-                                    value={settings.data.nextPulse.counts.publicationsPerWeek}
-                                />
-                                <PreviewRow
-                                    label={m.usage_telemetry_preview_platform_kinds()}
-                                    value={settings.data.nextPulse.counts.platformKinds}
-                                />
-                            </ul>
+                    <div className="mt-1">
+                        <Button
+                            onClick={() => setPayloadOpen(true)}
+                            size="sm"
+                            type="button"
+                            variant="ghost">
+                            {m.usage_telemetry_see_what_is_sent()}
+                        </Button>
+                    </div>
+                    <Dialog open={payloadOpen} onOpenChange={setPayloadOpen}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle>{m.usage_telemetry_see_what_is_sent()}</DialogTitle>
+                            </DialogHeader>
                             <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface-raised">
                                 <pre className="max-h-80 overflow-auto p-4 font-mono text-xs whitespace-pre">
                                     {JSON.stringify(settings.data.nextPulse, null, 2)}
                                 </pre>
                             </div>
-                        </div>
-                    </div>
+                        </DialogContent>
+                    </Dialog>
                 </>
             )}
             {notice === null ? null : (
@@ -228,15 +174,5 @@ export function UsageTelemetrySettings() {
                 </p>
             )}
         </SettingsSection>
-    )
-}
-
-/** One plain-language row of the next count preview, above the exact JSON. */
-function PreviewRow({ label, value }: { readonly label: string; readonly value: string }) {
-    return (
-        <li className="flex items-baseline gap-x-2">
-            <span className="min-w-0 text-muted-foreground">{label}</span>
-            <span className="shrink-0">{value}</span>
-        </li>
     )
 }

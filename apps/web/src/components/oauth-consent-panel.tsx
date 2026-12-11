@@ -3,7 +3,6 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Switch } from '@postdot/ui/components/switch'
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
@@ -201,7 +200,7 @@ export function OAuthConsentPanel({
         return (
             <section className="rounded-md border bg-surface-raised p-6">
                 <div className="flex items-start gap-3">
-                    <CheckCircleIcon
+                    <CheckIcon
                         aria-hidden="true"
                         className="mt-0.5 size-6 shrink-0 text-state-published"
                     />
