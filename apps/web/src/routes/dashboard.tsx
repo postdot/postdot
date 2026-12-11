@@ -35,6 +35,7 @@ import {
     rememberDashboardScope,
     resolveDashboardRootProjectId,
     resolveDashboardScope,
+    resolveDashboardScopeToRemember,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -166,6 +167,7 @@ export const Route = createFileRoute('/dashboard')({
         const rootProjectId = resolveDashboardRootProjectId({
             isDashboardIndex,
             searchProjectId: deps.projectId,
+            searchWorkspaceId: deps.workspaceId,
             remembered,
             resolvedProjectId: scope.projectId,
             workspaceProjectId: workspaceProjects[0]?.id,
@@ -261,15 +263,18 @@ function DashboardSession() {
         }
     }, [reportingDsn])
 
+    const explicitNoProject = routeProjectId === undefined && routeSearch.projectId === 'none'
     useEffect(() => {
         // A picker or home visit without a project never overwrites the last
-        // selected project: the next bare landing restores it in any tab.
-        if (scope.projectId === null) return
-        rememberDashboardScope(initialData.session.user.id, {
-            workspaceId: scope.workspaceId,
-            projectId: scope.projectId,
+        // selected project, but an explicit `projectId=none` choice does:
+        // switching workspace on a settings page must survive a bare link.
+        const scopeToRemember = resolveDashboardScopeToRemember({
+            scope,
+            explicitNoProject,
         })
-    }, [initialData.session.user.id, scope.workspaceId, scope.projectId])
+        if (scopeToRemember === null) return
+        rememberDashboardScope(initialData.session.user.id, scopeToRemember)
+    }, [explicitNoProject, initialData.session.user.id, scope.projectId, scope.workspaceId])
 
     useEffect(() => {
         setProjects(initialData.projects)

@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { resolveDashboardRootProjectId, resolveDashboardScope } from './dashboard-scope'
+import {
+    resolveDashboardRootProjectId,
+    resolveDashboardScope,
+    resolveDashboardScopeToRemember,
+} from './dashboard-scope'
 
 const projects = [
     { id: 'a', workspaceId: 'one' },
@@ -106,6 +110,61 @@ describe('dashboard scope restoration', () => {
                 resolvedProjectId: scope.projectId,
                 workspaceProjectId: 'a',
                 workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+    })
+    test('an explicit workspace-only link shows the home instead of the remembered project', () => {
+        const remembered = { workspaceId: 'one', projectId: 'a' }
+        const scope = resolveDashboardScope({
+            projects,
+            workspaces,
+            remembered,
+            workspaceId: 'one',
+        })
+        expect(scope.projectId).toBe('a')
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                searchWorkspaceId: 'one',
+                remembered,
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+        // The single-project shortcut still applies to such a link.
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                searchWorkspaceId: 'one',
+                remembered,
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 1,
+            })
+        ).toBe('a')
+    })
+    test('only an explicit selection is remembered, never a plain home visit', () => {
+        expect(
+            resolveDashboardScopeToRemember({
+                scope: { workspaceId: 'one', projectId: 'a' },
+                explicitNoProject: false,
+            })
+        ).toEqual({ workspaceId: 'one', projectId: 'a' })
+        // Switching workspace on a settings page lands on `projectId=none`:
+        // that explicit choice replaces the stale remembered project.
+        expect(
+            resolveDashboardScopeToRemember({
+                scope: { workspaceId: 'two', projectId: null },
+                explicitNoProject: true,
+            })
+        ).toEqual({ workspaceId: 'two', projectId: null })
+        // A home or picker visit without the explicit choice keeps the
+        // last selected project for the next bare landing.
+        expect(
+            resolveDashboardScopeToRemember({
+                scope: { workspaceId: 'one', projectId: null },
+                explicitNoProject: false,
             })
         ).toBeNull()
     })

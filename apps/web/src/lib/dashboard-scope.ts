@@ -71,8 +71,10 @@ export function resolveDashboardScope({
 
 export interface DashboardRootRedirectInput {
     readonly isDashboardIndex: boolean
-    /** The `projectId` search param on the bare landing, when present. */
+    /** The `projectId` search param on the landing, when present. */
     readonly searchProjectId?: string
+    /** The `workspaceId` search param on the landing, when present. */
+    readonly searchWorkspaceId?: string
     readonly remembered?: DashboardScope
     /** The project `resolveDashboardScope` settled on, already access-checked. */
     readonly resolvedProjectId: string | null
@@ -82,14 +84,18 @@ export interface DashboardRootRedirectInput {
 }
 
 /**
- * Where a bare dashboard landing goes. A valid last-selected project always
- * wins, so a fresh tab restores it; the picker shows only when there is no
- * valid last project. An explicit project still wins, and `projectId=none`
- * keeps the picker for that visit.
+ * Where a dashboard landing goes. Only a bare landing (no search params)
+ * restores the last explicitly selected project, so a fresh tab round-trips
+ * without overriding an explicit link: an explicit project embeds its own
+ * redirect, `projectId=none` keeps the picker, and a workspace-only link
+ * shows that workspace's home instead of resurrecting a remembered project.
+ * A first-run user who never selected a project has nothing to restore and
+ * also gets the home. The single-project shortcut still applies.
  */
 export function resolveDashboardRootProjectId({
     isDashboardIndex,
     searchProjectId,
+    searchWorkspaceId,
     remembered,
     resolvedProjectId,
     workspaceProjectId,
@@ -97,9 +103,32 @@ export function resolveDashboardRootProjectId({
 }: DashboardRootRedirectInput): string | null {
     if (!isDashboardIndex || searchProjectId === 'none') return null
     if (resolvedProjectId !== null && searchProjectId !== undefined) return resolvedProjectId
-    if (resolvedProjectId !== null && remembered?.projectId === resolvedProjectId) {
+    if (
+        resolvedProjectId !== null &&
+        searchWorkspaceId === undefined &&
+        remembered?.projectId === resolvedProjectId
+    ) {
         return resolvedProjectId
     }
     if (workspaceProjectCount < 2) return workspaceProjectId ?? null
+    return null
+}
+
+/**
+ * The scope worth persisting after a render. A resolved project is an
+ * explicit selection (the project switcher, a project row, or a project
+ * URL) and is remembered. An explicit `projectId=none` choice is remembered
+ * too, so switching workspace on a settings page survives a later bare
+ * link. A no-project home or picker reached without that explicit choice
+ * never overwrites the last selected project.
+ */
+export function resolveDashboardScopeToRemember({
+    scope,
+    explicitNoProject,
+}: {
+    readonly scope: DashboardScope
+    readonly explicitNoProject: boolean
+}): DashboardScope | null {
+    if (scope.projectId !== null || explicitNoProject) return scope
     return null
 }
