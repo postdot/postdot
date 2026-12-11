@@ -38,12 +38,22 @@ function notification(id: string, offset = 0, overrides: Partial<Notification> =
             projectId: 'project',
             projectName: 'Studio',
             scheduledAt: null,
+            state: 'published',
         },
         ...overrides,
     }
 }
 
 describe('notification groups', () => {
+    test('supersedes a published notice once the publication is back to scheduled', () => {
+        const published = notification('published')
+        const undone = notification('undone', 0, {
+            context: { ...published.context!, state: 'scheduled' },
+        })
+        expect(groupNotifications([published])).toHaveLength(1)
+        expect(groupNotifications([undone])).toHaveLength(0)
+    })
+
     test('groups the loaded post outcomes inside a bounded ten minute window', () => {
         const groups = groupNotifications([
             notification('old', 1_200_000),

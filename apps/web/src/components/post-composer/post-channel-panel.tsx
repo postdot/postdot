@@ -164,7 +164,10 @@ export function PostChannelPanel({
                             : undefined
                     }
                     onPublish={
-                        blocked ? undefined : () => run(() => actions.onPublish(publication.id))
+                        blocked
+                            ? undefined
+                            : externalUrl =>
+                                  run(() => actions.onPublish(publication.id, externalUrl))
                     }
                     onRetry={
                         blocked

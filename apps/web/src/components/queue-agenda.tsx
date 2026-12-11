@@ -31,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 
 import {
     SelectionCheckbox,
@@ -41,13 +41,18 @@ import {
     useCopyPublicationLink,
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import { statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
-import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canEditPublication,
+    canRecordManualPublication,
+    needsManualPublishConfirmation,
+} from '@/lib/publication-lifecycle'
 import {
     agendaSections,
     deliveredAt,
@@ -61,7 +66,7 @@ import * as m from '@/paraglide/messages.js'
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
 
 export interface QueueAgendaActions {
-    readonly onPublish?: (publicationId: string) => Promise<boolean>
+    readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
     readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
     readonly onRetry?: (publicationId: string) => Promise<boolean>
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
@@ -407,6 +412,7 @@ const AgendaRow = memo(function AgendaRow({
                     lead={work?.publication.id}
                     pending={pending}
                     readOnly={readOnly}
+                    timeZone={timeZone}
                     title={title}
                     view={view}
                 />
@@ -602,6 +608,7 @@ function RowMenu({
     lead,
     pending,
     readOnly,
+    timeZone,
     title,
     view,
 }: {
@@ -611,10 +618,13 @@ function RowMenu({
     readonly lead: string | undefined
     readonly pending: boolean
     readonly readOnly: boolean
+    readonly timeZone: string
     readonly title: string
     readonly view: 'posts' | 'queue'
 }) {
     const [copyLink, copyDialog] = useCopyPublicationLink()
+    // Lives outside the menu content, which unmounts when the menu closes (PUB-22).
+    const [confirmPublication, setConfirmPublication] = useState<PublicationSummary | null>(null)
     const first = item.publications[0]!
     const scheduled = item.publications.filter(publication => publication.state === 'scheduled')
     const channelItems = (publication: PublicationSummary) => (
@@ -622,6 +632,10 @@ function RowMenu({
             actions={actions}
             copyLink={copyLink}
             lead={lead}
+            onRequestPublish={target => {
+                if (needsManualPublishConfirmation(target)) setConfirmPublication(target)
+                else void actions.onPublish?.(target.id)
+            }}
             pending={pending}
             publication={publication}
             readOnly={readOnly}
@@ -698,6 +712,19 @@ function RowMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
             {copyDialog}
+            {confirmPublication !== null && actions.onPublish ? (
+                <ManualPublishConfirmDialog
+                    open={confirmPublication !== null}
+                    onOpenChange={open => {
+                        if (!open) setConfirmPublication(null)
+                    }}
+                    publication={confirmPublication}
+                    timeZone={timeZone}
+                    onConfirm={externalUrl =>
+                        actions.onPublish!(confirmPublication.id, externalUrl)
+                    }
+                />
+            ) : null}
         </>
     )
 }
@@ -707,6 +734,7 @@ function ChannelItems({
     actions,
     copyLink,
     lead,
+    onRequestPublish,
     pending,
     publication,
     readOnly,
@@ -714,6 +742,7 @@ function ChannelItems({
     readonly actions: QueueAgendaActions
     readonly copyLink: (publication: PublicationSummary) => void
     readonly lead: string | undefined
+    readonly onRequestPublish: (publication: PublicationSummary) => void
     readonly pending: boolean
     readonly publication: PublicationSummary
     readonly readOnly: boolean
@@ -744,7 +773,7 @@ function ChannelItems({
                 <DropdownMenuItem
                     data-publication-action="record-published"
                     disabled={pending}
-                    onClick={() => void actions.onPublish?.(publication.id)}>
+                    onClick={() => onRequestPublish(publication)}>
                     <CheckIcon aria-hidden="true" />
                     {m.publication_record_published()}
                 </DropdownMenuItem>

@@ -21,6 +21,7 @@ export const notificationContextSchema = Type.Object({
     projectId: Type.String(),
     projectName: Type.String(),
     scheduledAt: Type.Union([Type.Integer(), Type.Null()]),
+    state: Type.String(),
 })
 
 export const notificationSchema = Type.Object({

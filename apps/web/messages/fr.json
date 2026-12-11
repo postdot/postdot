@@ -570,6 +570,7 @@
     "publication_draft_dates": "Modifiée le {edited} · Créée le {created}",
     "publication_automatic": "Automatique",
     "publication_manual": "Manuel",
+    "publication_manual_publish_future_description": "Prévu le {date}. Le marquer comme publié maintenant l’enregistre comme publié aujourd’hui.",
     "publication_due_manual": "À publier à la main",
     "publication_draft_changes_pending": "Modifications du brouillon en attente",
     "publication_state_queued": "Planifiée",

@@ -570,6 +570,7 @@
     "publication_draft_dates": "Bearbeitet am {edited} · Erstellt am {created}",
     "publication_automatic": "Automatisch",
     "publication_manual": "Manuell",
+    "publication_manual_publish_future_description": "Geplant für {date}. Als veröffentlicht zu markieren speichert es als heute veröffentlicht.",
     "publication_due_manual": "Von Hand veröffentlichen",
     "publication_draft_changes_pending": "Ausstehende Entwurfsänderungen",
     "publication_state_queued": "Geplant",

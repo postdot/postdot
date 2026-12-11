@@ -69,6 +69,7 @@ export interface NotificationPublicationContext {
     readonly projectId: string
     readonly projectName: string
     readonly scheduledAt: number | null
+    readonly state: string
 }
 
 interface NotificationContextRow {
@@ -83,6 +84,7 @@ interface NotificationContextRow {
     readonly projectId: string
     readonly projectName: string
     readonly scheduledAt: number | null
+    readonly state: string
 }
 
 export interface NotificationPreference {
@@ -150,7 +152,7 @@ export function createNotificationStore(
                posts.source_content as sourceContent, channels.id as channelId,
                channels.name as channelName, channels.image_url as imageUrl,
                projects.id as projectId, projects.name as projectName,
-               publications.scheduled_at as scheduledAt,
+               publications.scheduled_at as scheduledAt, publications.state as state,
                case when publications.state = 'failed' and publications.delivery_mode = 'automatic'
                    and publications.review_state = 'compatible'
                    and publications.confirmed_destination_revision = channels.destination_revision
@@ -530,6 +532,7 @@ export function createNotificationStore(
                         projectId: row.projectId,
                         projectName: row.projectName,
                         scheduledAt: row.scheduledAt,
+                        state: row.state,
                     })
                 }
                 return result

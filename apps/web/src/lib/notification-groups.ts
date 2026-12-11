@@ -28,7 +28,16 @@ export function groupNotifications(notifications: readonly Notification[]): Noti
         if (group) group.members.push(notification)
         else groups.push({ notification, members: [notification] })
     }
-    return groups
+    // Undoing a manual publication puts it back to scheduled: its delivered notice is
+    // superseded with it, so the panel stops saying it was published (PUB-03).
+    return groups.filter(
+        group =>
+            !(
+                group.notification.kind === 'publication_published' &&
+                (group.notification.context?.state === 'scheduled' ||
+                    group.notification.context?.state === 'draft')
+            )
+    )
 }
 
 export function notificationChannels(group: NotificationGroup) {

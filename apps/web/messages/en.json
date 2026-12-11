@@ -570,6 +570,7 @@
     "publication_draft_dates": "Edited {edited} · Created {created}",
     "publication_automatic": "Automatic",
     "publication_manual": "Manual",
+    "publication_manual_publish_future_description": "Scheduled for {date}. Marking it published now records it as published today.",
     "publication_due_manual": "Publish by hand",
     "publication_draft_changes_pending": "Draft changes pending",
     "publication_state_queued": "Scheduled",

@@ -2,12 +2,16 @@ import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { formatSchedule } from '@/components/dashboard-publication-parts'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import type { Publication, PublisherConnection } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
-import { canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canRecordManualPublication,
+    needsManualPublishConfirmation,
+} from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
@@ -38,7 +42,7 @@ export function PublicationLifecyclePanel({
     /** A quiet fact about the published post, such as "Pinned on Mastodon". */
     readonly note?: ReactNode
     readonly readOnly?: boolean
-    readonly onPublish?: () => Promise<boolean>
+    readonly onPublish?: (externalUrl?: string) => Promise<boolean>
     readonly onRetry?: () => void | Promise<unknown>
     readonly pending?: boolean
     readonly publication: Publication
@@ -52,7 +56,9 @@ export function PublicationLifecyclePanel({
     readonly trailing?: ReactNode
 }) {
     const { locale } = useLanguage()
+    const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const showManualAction = canRecordManualPublication(publication) && onPublish !== undefined
+    const confirmFuturePublish = needsManualPublishConfirmation(publication)
     const showRetryAction =
         publication.state === 'failed' &&
         publication.deliveryMode === 'automatic' &&
@@ -225,13 +231,25 @@ export function PublicationLifecyclePanel({
                     <Button
                         data-publication-action="record-published"
                         disabled={pending}
-                        onClick={() => void onPublish()}
+                        onClick={() => {
+                            if (confirmFuturePublish) setPublishConfirmOpen(true)
+                            else void onPublish()
+                        }}
                         size="sm">
                         <CheckIcon aria-hidden="true" />
                         {m.publication_record_published()}
                     </Button>
                 ) : null}
             </div>
+            {showManualAction && confirmFuturePublish ? (
+                <ManualPublishConfirmDialog
+                    open={publishConfirmOpen}
+                    onOpenChange={setPublishConfirmOpen}
+                    publication={publication}
+                    timeZone={timeZone}
+                    onConfirm={externalUrl => onPublish(externalUrl)}
+                />
+            ) : null}
         </div>
     )
 }

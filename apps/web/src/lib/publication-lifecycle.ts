@@ -27,3 +27,19 @@ export function canRecordManualPublication(
 ): boolean {
     return publication.deliveryMode === 'manual' && publication.state === 'scheduled'
 }
+
+/**
+ * Recording a future-scheduled manual publication as published now is a deliberate
+ * override: it needs one confirmation naming the scheduled time (PUB-22). One that is
+ * already due publishes straight away, as the queue's due work does.
+ */
+export function needsManualPublishConfirmation(
+    publication: Pick<Publication, 'deliveryMode' | 'scheduledAt' | 'state'>,
+    now = Date.now()
+): boolean {
+    return (
+        canRecordManualPublication(publication) &&
+        publication.scheduledAt !== null &&
+        publication.scheduledAt > now
+    )
+}
