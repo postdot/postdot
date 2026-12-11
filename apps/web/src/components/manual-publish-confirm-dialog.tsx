@@ -12,7 +12,7 @@ import { Input } from '@postdot/ui/components/input'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useState } from 'react'
 
-import type { PublicationSummary } from '@/lib/api'
+import { formatApiError, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -23,12 +23,16 @@ import * as m from '@/paraglide/messages.js'
  * never sees it; it publishes in one click from wherever it waits.
  */
 export function ManualPublishConfirmDialog({
+    error,
     onConfirm,
     onOpenChange,
     open,
     publication,
     timeZone,
 }: {
+    /** The invoking surface's action error; shown inside the dialog so a refusal is
+     *  never invisible behind it. */
+    readonly error?: string | null
     readonly onConfirm: (externalUrl?: string) => Promise<boolean>
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
@@ -38,19 +42,25 @@ export function ManualPublishConfirmDialog({
     const { locale } = useLanguage()
     const [externalUrl, setExternalUrl] = useState('')
     const [pending, setPending] = useState(false)
+    const [thrownError, setThrownError] = useState<string | null>(null)
 
     async function confirm() {
         setPending(true)
+        setThrownError(null)
         try {
             const url = externalUrl.trim()
             if (await onConfirm(url.length > 0 ? url : undefined)) {
                 setExternalUrl('')
                 onOpenChange(false)
             }
+        } catch (caughtError) {
+            setThrownError(formatApiError(caughtError))
         } finally {
             setPending(false)
         }
     }
+
+    const alertText = error ?? thrownError
 
     return (
         <Dialog
@@ -89,6 +99,11 @@ export function ManualPublishConfirmDialog({
                         disabled={pending}
                     />
                 </Field>
+                {alertText !== null && alertText !== undefined ? (
+                    <p role="alert" className="text-sm text-state-failed">
+                        {alertText}
+                    </p>
+                ) : null}
                 <DialogFooter>
                     <Button
                         type="button"

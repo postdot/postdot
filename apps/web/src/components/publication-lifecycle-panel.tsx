@@ -24,6 +24,7 @@ const REMOTE_REMOVAL_STALE_AFTER_MS = 2 * 60_000
  */
 export function PublicationLifecyclePanel({
     connection,
+    error,
     note,
     readOnly = false,
     onPublish,
@@ -39,6 +40,8 @@ export function PublicationLifecyclePanel({
     trailing,
 }: {
     readonly connection?: PublisherConnection | null
+    /** The invoking surface's action error, shown inside the publish confirmation. */
+    readonly error?: string | null
     /** A quiet fact about the published post, such as "Pinned on Mastodon". */
     readonly note?: ReactNode
     readonly readOnly?: boolean
@@ -243,6 +246,7 @@ export function PublicationLifecyclePanel({
             </div>
             {showManualAction && confirmFuturePublish ? (
                 <ManualPublishConfirmDialog
+                    error={error}
                     open={publishConfirmOpen}
                     onOpenChange={setPublishConfirmOpen}
                     publication={publication}

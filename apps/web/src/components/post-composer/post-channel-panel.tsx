@@ -144,6 +144,7 @@ export function PostChannelPanel({
                 <PublicationLifecyclePanel
                     publication={publication}
                     timeZone={timeZone}
+                    error={error ?? actions.error}
                     connection={channelConnection}
                     note={
                         pin.pinned && publishedOnPlatform ? (

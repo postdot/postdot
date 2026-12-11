@@ -94,6 +94,7 @@ export function QueueAgenda({
     browserSignedOutPublicationIds,
     channelsById,
     duePublicationIds,
+    error,
     pending,
     publications,
     readOnly,
@@ -107,6 +108,8 @@ export function QueueAgenda({
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly duePublicationIds: ReadonlySet<string>
+    /** The page's action error, surfaced inside the manual-publish confirmation. */
+    readonly error?: string | null
     readonly pending: boolean
     readonly publications: readonly PublicationSummary[]
     readonly readOnly: boolean
@@ -161,6 +164,7 @@ export function QueueAgenda({
                                     key={item.key}
                                     actions={actions}
                                     channelsById={channelsById}
+                                    error={error}
                                     timeStyle={
                                         clockSections.has(section.id)
                                             ? 'clock'
@@ -232,6 +236,7 @@ const AgendaRow = memo(function AgendaRow({
     actions,
     browserSignedOutPublicationIds,
     channelsById,
+    error,
     timeStyle,
     duePublicationIds,
     item,
@@ -249,6 +254,7 @@ const AgendaRow = memo(function AgendaRow({
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly error?: string | null
     readonly timeStyle: 'clock' | 'weekday' | 'date'
     readonly duePublicationIds: ReadonlySet<string>
     readonly item: AgendaItem
@@ -420,6 +426,7 @@ const AgendaRow = memo(function AgendaRow({
             <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
                 <RowMenu
                     actions={actions}
+                    error={error}
                     item={item}
                     lead={work?.publication.id}
                     pending={pending}
@@ -616,6 +623,7 @@ function RowWork({
 
 function RowMenu({
     actions,
+    error,
     item,
     lead,
     pending,
@@ -625,6 +633,7 @@ function RowMenu({
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly error?: string | null
     readonly item: AgendaItem
     /** The publication whose action is already in view. */
     readonly lead: string | undefined
@@ -726,6 +735,7 @@ function RowMenu({
             {copyDialog}
             {confirmPublication !== null && actions.onPublish ? (
                 <ManualPublishConfirmDialog
+                    error={error}
                     open={confirmPublication !== null}
                     onOpenChange={open => {
                         if (!open) setConfirmPublication(null)

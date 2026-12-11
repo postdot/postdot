@@ -772,6 +772,7 @@ export function PublicationQueuePage({
                     />
                 ) : (
                     <QueueAgenda
+                        error={actionError}
                         actions={{
                             onPublish: canEditProject ? onPublish : undefined,
                             onUndoPublish: canEditProject ? onUndoPublish : undefined,

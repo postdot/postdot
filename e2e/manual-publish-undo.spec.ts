@@ -133,9 +133,28 @@ test('confirms a future manual publication and undoes it on the detail page and 
     await expect(dialog).toHaveCount(0)
     await expect(pill).toContainText('Scheduled')
 
+    // A refused publish is told inside the dialog, not behind it, and changes nothing.
+    let failPublish = true
+    await page.route(
+        `**/api/projects/${project.id}/publications/${publicationId}/publish`,
+        route => {
+            if (failPublish)
+                return route.fulfill({
+                    status: 409,
+                    json: { error: { code: 'write_conflict', message: 'State changed' } },
+                })
+            return route.continue()
+        }
+    )
     await page.locator('[data-publication-action="record-published"]').click()
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Mark published', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(pill).toContainText('Scheduled')
+
+    failPublish = false
+    await dialog.getByRole('button', { name: 'Mark published', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
     await expect(pill).toContainText('Published')
 
     // Undo from the toast reverts the pill on this page, without reopening it.
