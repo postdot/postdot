@@ -2,7 +2,7 @@
     "name": "usage-ingest",
     "version": "0.0.0",
     "private": true,
-    "description": "Reference receiving service for weekly usage counts (SPEC-024). Not deployed by the Postdot release.",
+    "description": "Reference receiving service for telemetry pulses (SPEC-024). Not deployed by the Postdot release.",
     "type": "module",
     "scripts": {
         "start": "bun run server.ts",

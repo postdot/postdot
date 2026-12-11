@@ -15,7 +15,7 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
-import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
+import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
@@ -26,7 +26,7 @@ import { NotebookBookmarkIcon } from '@solar-icons/react/linear/notebook-bookmar
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { SettingsMinimalisticIcon } from '@solar-icons/react/linear/settings-minimalistic'
 import { TagIcon } from '@solar-icons/react/linear/tag'
-import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
+import { UserIcon } from '@solar-icons/react/linear/user'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
@@ -276,7 +276,7 @@ export function DashboardSidebar({
                                         <WorkspaceMenuItem
                                             active={activeSection === 'preferences-account'}
                                             destination="preferences-account"
-                                            icon={<UserCircleIcon aria-hidden="true" />}
+                                            icon={<UserIcon aria-hidden="true" />}
                                             label={m.nav_preferences_account()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
@@ -449,7 +449,7 @@ export function DashboardSidebar({
                                         <WorkspaceMenuItem
                                             active={activeSection === 'performance'}
                                             destination="performance"
-                                            icon={<ChartSquareIcon aria-hidden="true" />}
+                                            icon={<ChartIcon aria-hidden="true" />}
                                             label={m.nav_performance()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}

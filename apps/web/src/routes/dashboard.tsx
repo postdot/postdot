@@ -33,6 +33,7 @@ import {
 import {
     readDashboardScope,
     rememberDashboardScope,
+    resolveDashboardRootProjectId,
     resolveDashboardScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
@@ -156,31 +157,24 @@ export const Route = createFileRoute('/dashboard')({
                 throw redirect({ href: `${location.pathname}?${search}${hash}`, replace: true })
             }
         }
-        const firstProject =
-            projects.find(project => project.id === scope.projectId) ??
-            projects.find(project => project.workspaceId === scope.workspaceId)
-        const workspaceProjectCount =
+        const workspaceProjects =
             scope.workspaceId === null
-                ? projects.length
-                : projects.filter(project => project.workspaceId === scope.workspaceId).length
-        if (
-            isDashboardIndex &&
-            // With 2+ projects in the workspace, a bare /dashboard is the
-            // all-projects home instead of an arbitrary first project calendar.
-            // An explicit projectId still wins, and one click (a row, or the
-            // project switcher) reaches any project Overview.
-            (workspaceProjectCount < 2 || deps.projectId !== undefined) &&
-            deps.projectId !== 'none' &&
-            !(
-                deps.projectId === undefined &&
-                remembered?.workspaceId === scope.workspaceId &&
-                remembered?.projectId === null
-            ) &&
-            firstProject !== undefined
-        ) {
+                ? projects
+                : projects.filter(project => project.workspaceId === scope.workspaceId)
+        // A bare landing restores the last selected project (in any tab);
+        // the picker shows only when no valid last project remains.
+        const rootProjectId = resolveDashboardRootProjectId({
+            isDashboardIndex,
+            searchProjectId: deps.projectId,
+            remembered,
+            resolvedProjectId: scope.projectId,
+            workspaceProjectId: workspaceProjects[0]?.id,
+            workspaceProjectCount: workspaceProjects.length,
+        })
+        if (rootProjectId !== null) {
             throw redirect({
                 to: '/dashboard/projects/$projectId/overview',
-                params: { projectId: firstProject.id },
+                params: { projectId: rootProjectId },
                 replace: true,
             })
         }
@@ -268,19 +262,14 @@ function DashboardSession() {
     }, [reportingDsn])
 
     useEffect(() => {
-        // The all-projects landing is not a picker choice: remembering its
-        // null project would turn the next bare landing into the picker.
-        if (initialData.projectSelectionMode === 'home' && scope.projectId === null) return
+        // A picker or home visit without a project never overwrites the last
+        // selected project: the next bare landing restores it in any tab.
+        if (scope.projectId === null) return
         rememberDashboardScope(initialData.session.user.id, {
             workspaceId: scope.workspaceId,
             projectId: scope.projectId,
         })
-    }, [
-        initialData.projectSelectionMode,
-        initialData.session.user.id,
-        scope.workspaceId,
-        scope.projectId,
-    ])
+    }, [initialData.session.user.id, scope.workspaceId, scope.projectId])
 
     useEffect(() => {
         setProjects(initialData.projects)

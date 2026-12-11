@@ -7,7 +7,7 @@ import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { CameraRotateIcon } from '@solar-icons/react/linear/camera-rotate'
-import { RefreshCircleIcon } from '@solar-icons/react/linear/refresh-circle'
+import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import type {
     AspectGroupProps,
     AspectItemProps,
@@ -182,7 +182,7 @@ export function CropperReset(props: ResetProps) {
         <CropperPrimitive.Reset
             render={<Button className={iconButton} type="button" size="sm" variant="ghost" />}
             {...props}>
-            <RefreshCircleIcon aria-hidden="true" />
+            <RefreshIcon aria-hidden="true" />
             {m.media_editor_reset()}
         </CropperPrimitive.Reset>
     )

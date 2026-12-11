@@ -12,7 +12,6 @@ import { Switch } from '@postdot/ui/components/switch'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
@@ -790,7 +789,7 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                     connectedClient !== null ? (
                         <div className="grid gap-4">
                             <div className="flex items-start gap-3">
-                                <CheckCircleIcon
+                                <CheckIcon
                                     aria-hidden="true"
                                     className="mt-0.5 size-6 shrink-0 text-state-published"
                                 />

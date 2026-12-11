@@ -322,7 +322,7 @@ export interface PostdotAppOptions {
     readonly labsSettings?: InstallationLabsSettingsStore
     /** Whether Studio asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
-    /** Weekly usage pulse settings and sender (SPEC-024); built by the server entrypoint. */
+    /** Telemetry settings and sender (SPEC-024); built by the server entrypoint. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
         readonly service: UsagePulseService

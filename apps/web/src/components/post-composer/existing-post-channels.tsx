@@ -11,7 +11,7 @@ import {
 } from '@postdot/ui/components/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
-import { PenNewSquareIcon } from '@solar-icons/react/linear/pen-new-square'
+import { PenNewRoundIcon } from '@solar-icons/react/linear/pen-new-round'
 import { useState } from 'react'
 
 import { AddPostDestination } from '@/components/add-post-destination'
@@ -158,7 +158,7 @@ export function ExistingPostChannels({
                                                 aria-label={m.editor_channel_customized()}
                                                 className="hidden size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 page-sm:inline-flex"
                                                 data-channel-own-text>
-                                                <PenNewSquareIcon
+                                                <PenNewRoundIcon
                                                     aria-hidden="true"
                                                     className="size-3.5"
                                                 />

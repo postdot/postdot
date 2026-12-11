@@ -1,6 +1,6 @@
-# Weekly usage count ingest (reference)
+# Telemetry ingest (reference)
 
-A small Bun service that receives the weekly usage count described in
+A small Bun service that receives the telemetry pulse described in
 [SPEC-024](../../.autonomos/specs/SPEC-024-privacy-first-usage-telemetry.md).
 It is a reference implementation for the project owner to deploy later. No
 Postdot release points at it: shipped builds carry an empty receiving address

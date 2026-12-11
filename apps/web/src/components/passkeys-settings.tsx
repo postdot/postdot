@@ -17,7 +17,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/com
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
-import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
+import { FingerprintIcon } from '@solar-icons/react/linear/fingerprint'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -58,7 +58,7 @@ export function PasskeysSettingsRows() {
                 description={
                     supported ? m.passkeys_description() : m.passkeys_unsupported_description()
                 }
-                icon={<FaceScanSquareIcon />}
+                icon={<FingerprintIcon />}
                 title={m.passkeys_title()}
                 control={supported ? <AddPasskeyDialog onAdded={refresh} /> : undefined}
             />

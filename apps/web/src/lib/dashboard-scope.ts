@@ -68,3 +68,38 @@ export function resolveDashboardScope({
         projectId: selectedProject?.id ?? null,
     }
 }
+
+export interface DashboardRootRedirectInput {
+    readonly isDashboardIndex: boolean
+    /** The `projectId` search param on the bare landing, when present. */
+    readonly searchProjectId?: string
+    readonly remembered?: DashboardScope
+    /** The project `resolveDashboardScope` settled on, already access-checked. */
+    readonly resolvedProjectId: string | null
+    /** First project in the selected workspace, for the single-project landing. */
+    readonly workspaceProjectId?: string
+    readonly workspaceProjectCount: number
+}
+
+/**
+ * Where a bare dashboard landing goes. A valid last-selected project always
+ * wins, so a fresh tab restores it; the picker shows only when there is no
+ * valid last project. An explicit project still wins, and `projectId=none`
+ * keeps the picker for that visit.
+ */
+export function resolveDashboardRootProjectId({
+    isDashboardIndex,
+    searchProjectId,
+    remembered,
+    resolvedProjectId,
+    workspaceProjectId,
+    workspaceProjectCount,
+}: DashboardRootRedirectInput): string | null {
+    if (!isDashboardIndex || searchProjectId === 'none') return null
+    if (resolvedProjectId !== null && searchProjectId !== undefined) return resolvedProjectId
+    if (resolvedProjectId !== null && remembered?.projectId === resolvedProjectId) {
+        return resolvedProjectId
+    }
+    if (workspaceProjectCount < 2) return workspaceProjectId ?? null
+    return null
+}

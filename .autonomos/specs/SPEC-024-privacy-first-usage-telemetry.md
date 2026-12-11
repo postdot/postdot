@@ -1,4 +1,4 @@
-# SPEC-024 Privacy-first usage telemetry
+# SPEC-024 Privacy-first telemetry
 
 - Status: accepted (owner, 2026-12-10). Owner: Operations.
 - Builds on [the usage signals study](../reviews/2026-12-05-usage-signals-study.md),
@@ -16,7 +16,7 @@
 The maintainers cannot tell which release families, databases and platforms real
 installations use, so compatibility and deprecation choices rest on download counts.
 Registry totals include automation and cannot be added together. The owner approved a
-weekly usage pulse with strict data limits instead of a general analytics system.
+weekly telemetry pulse with strict data limits instead of a general analytics system.
 
 ## Decision
 
@@ -62,9 +62,8 @@ of individual installations.
 - The sender runs in the API process through the same leader-started runtime pattern
   as media reconciliation. It checks hourly and sends at most once per seven days,
   recording the last successful send in the database.
-- Sending requires all of: the setting enabled, an endpoint configured, the
-  disclosure notice shown to an administrator in the current endpoint cycle
-  (see Disclosure), and no environment opt-out. If the endpoint is unset,
+- Sending requires all of: the setting enabled, an endpoint configured, and
+  no environment opt-out. If the endpoint is unset,
   nothing is sent and no failure is recorded. This is the state of every build
   until the owner sets the constant.
 - The endpoint is a build-time constant in
@@ -85,7 +84,7 @@ of individual installations.
 
 ### Control
 
-One installation switch, **Share weekly usage counts**, editable at runtime by an
+One installation switch, **Send anonymous telemetry**, editable at runtime by an
 installation administrator in Studio (Settings, Installation, General), through the
 API (`GET` and `PUT /api/settings/usage-telemetry`, API keys need `instance:admin`),
 through MCP (`get_usage_telemetry_settings` reads, `save_usage_telemetry_settings`
@@ -102,31 +101,33 @@ Environment seeds and overrides:
   effective value and name the override.
 
 Error reporting stays separate and off by default. It reuses the existing
-`installation_error_reporting` setting and tracker DSN unchanged; the weekly pulse
-never carries error data.
+`installation_error_reporting` setting and tracker DSN unchanged; the telemetry
+pulse never carries error data.
 
 ### Disclosure
 
-- A calm one-time notice shows to installation administrators in Studio until one of
-  them dismisses it. Dismissal is stored once per installation, so the notice does
-  not return for other administrators. It links to the settings panel. The first
-  showing records `notice_shown_at`, and nothing sends before it. The notice is
-  keyed to the first release where an endpoint is configured: if an older notice
-  was dismissed while no endpoint existed, the first sending release shows it
-  again (and gates sending again) until an administrator sees it in that cycle.
-- The settings panel shows **What is sent**: a plain-language list of the next
-  pulse beside its exact JSON, rebuilt on each load, plus the endpoint state
-  (configured or not, never the address of a private ingest is needed here
-  because the build constant is public), the date of the last successful send,
-  and the outcome of the last attempt when it failed. The preview shows the
-  `nonce` as a literal placeholder, since a real nonce is generated at send
-  time. Showing the exact JSON is a deliberate, owner-approved exception to
-  ADR-103's no-JSON rule for Studio: disclosure of the exact bytes sent is the
-  point of this panel, and everything around the JSON stays in plain words.
-- A documentation page under self-hosting operations explains the pulse, the
-  controls, and the ingest contract. The public privacy statement gains a short
-  section stating the same facts as a draft for the owner to finalize before any
-  endpoint is enabled.
+There is no in-app notice: no header pill, popover or one-time banner
+(owner feedback, 2026-12-11). Disclosure lives where administrators already
+look:
+
+- The public privacy statement (Application data and privacy) states what a
+  pulse contains, that current builds send nothing, and where to switch it
+  off.
+- The self-hosting operations page (Telemetry) gives the full field list,
+  the sending conditions and the ingest contract.
+- The settings row itself: **Send anonymous telemetry** with one short hint,
+  and **See what is sent**, which opens the exact JSON of the next pulse in a
+  compact dialog. The preview shows the `nonce` as a literal placeholder,
+  since a real nonce is generated at send time. Showing the exact JSON is a
+  deliberate, owner-approved exception to ADR-103's no-JSON rule for Studio:
+  disclosure of the exact bytes sent is the point, and everything around the
+  JSON stays in plain words.
+- The release notes of the first version that sets an endpoint disclose
+  that sending starts, with the same controls named.
+
+Sending needs no notice state. The `notice_*` columns from migration 0057
+stay in the tables, unused, rather than a destructive migration; the
+notice-dismiss and notice-shown endpoints are removed.
 
 ## Ingest contract (reference implementation)
 
@@ -162,9 +163,9 @@ It is not deployed by this change and no release points at it.
   and a successful send records its time so the next pulse waits. The first send
   waits a random delay inside the first week; failures back off 1 h, 6 h, then
   24 h, reusing the pending nonce and week until acknowledged.
-- Notice: dismissing the notice persists once per installation and the settings
-  read reports it dismissed afterwards. Nothing sends before the notice is shown
-  in the current endpoint cycle, and a configured endpoint starts a new cycle.
+- No notice gate: with the switch on and an endpoint configured, a pulse
+  sends with no notice state recorded, and the settings read exposes no
+  notice fields.
 - Store: concurrent writers update one column at a time, so a send racing an
   opt-out never reverts the switch.
 - Surfaces: API routes require an installation administrator, the MCP save tool

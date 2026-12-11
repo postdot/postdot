@@ -18,7 +18,7 @@ import { BellIcon } from '@solar-icons/react/linear/bell'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
-import { QuestionCircleIcon } from '@solar-icons/react/linear/question-circle'
+import { QuestionMarkIcon } from '@solar-icons/react/linear/question-mark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -548,7 +548,7 @@ function NotificationItem({
         notification.severity === 'error'
             ? DangerTriangleIcon
             : notification.severity === 'warning'
-              ? QuestionCircleIcon
+              ? QuestionMarkIcon
               : CheckIcon
     const sectionLabels = {
         today: m.notifications_today,

@@ -736,7 +736,7 @@ it('validates the optional deployment Instagram configuration ID without changin
         ).toThrow('POSTDOT_INSTAGRAM_CONFIG_ID must be a positive numeric identifier')
 })
 
-it('seeds the weekly usage pulse from POSTDOT_TELEMETRY and honors DO_NOT_TRACK', () => {
+it('seeds telemetry from POSTDOT_TELEMETRY and honors DO_NOT_TRACK', () => {
     const base = {
         BETTER_AUTH_SECRET: secret,
         POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,

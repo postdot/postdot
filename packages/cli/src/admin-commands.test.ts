@@ -1409,8 +1409,6 @@ test('settings usage-telemetry reads the preview and validates the save flag', a
         endpointConfigured: false,
         lastSentAt: null,
         nextPulseAt: null,
-        noticeDismissedAt: null,
-        noticeShownAt: null,
         lastAttemptAt: null,
         lastAttemptStatus: null,
         nextPulse: {
@@ -1468,7 +1466,7 @@ test('settings usage-telemetry reads the preview and validates the save flag', a
                 const savedOut = await captureStdout(() =>
                     run(['settings', 'usage-telemetry', 'save', '--enabled', 'false'], false)
                 )
-                expect(savedOut).toContain('Weekly usage count setting saved.')
+                expect(savedOut).toContain('Telemetry setting saved.')
                 expect(writes).toEqual([{ enabled: false }])
 
                 await expect(

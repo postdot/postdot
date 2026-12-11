@@ -162,15 +162,6 @@ describe('usage telemetry settings routes', () => {
             )
             expect(memberWrite.status).toBe(403)
 
-            const memberDismiss = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-dismiss`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: memberCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(memberDismiss.status).toBe(403)
-
             const initial = await app.handle(
                 new Request(`${baseURL}/api/settings/usage-telemetry`, {
                     headers: { cookie: adminCookie },
@@ -184,8 +175,6 @@ describe('usage telemetry settings routes', () => {
                 endpointConfigured: boolean
                 lastSentAt: number | null
                 nextPulseAt: number | null
-                noticeDismissedAt: number | null
-                noticeShownAt: number | null
                 lastAttemptAt: number | null
                 lastAttemptStatus: string | null
                 nextPulse: Record<string, unknown>
@@ -196,8 +185,6 @@ describe('usage telemetry settings routes', () => {
             expect(body.endpointConfigured).toBe(false)
             expect(body.lastSentAt).toBeNull()
             expect(body.nextPulseAt).toBeNull()
-            expect(body.noticeDismissedAt).toBeNull()
-            expect(body.noticeShownAt).toBeNull()
             expect(body.lastAttemptAt).toBeNull()
             expect(body.lastAttemptStatus).toBeNull()
             expect(body.nextPulse.schemaVersion).toBe(1)
@@ -228,37 +215,14 @@ describe('usage telemetry settings routes', () => {
             expect(savedBody).toMatchObject({ enabled: false, savedEnabled: false })
             expect(savedBody.nextPulse).toBeUndefined()
 
-            const dismissed = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-dismiss`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(dismissed.status).toBe(200)
-            expect(await dismissed.json()).toEqual({ noticeDismissedAt: now })
-
-            // Dismissing again keeps the first dismissal time.
-            const repeated = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-dismiss`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(await repeated.json()).toEqual({ noticeDismissedAt: now })
-
+            // The saved choice survives a later read.
             const after = await app.handle(
                 new Request(`${baseURL}/api/settings/usage-telemetry`, {
                     headers: { cookie: adminCookie },
                 })
             )
-            const afterBody = (await after.json()) as {
-                savedEnabled: boolean
-                noticeDismissedAt: number | null
-            }
+            const afterBody = (await after.json()) as { savedEnabled: boolean }
             expect(afterBody.savedEnabled).toBe(false)
-            expect(afterBody.noticeDismissedAt).toBe(now)
         } finally {
             await closeTestDatabase(database)
         }
@@ -338,39 +302,10 @@ describe('usage telemetry settings routes', () => {
         }
     })
 
-    it('records the notice showing once and reports failed attempts', async () => {
+    it('reports failed attempts', async () => {
         const { app, database, settings } = await createFixture()
         try {
             const { cookie: adminCookie } = await signUp(app, 'admin@postdot.local')
-            const memberCookie = await createMember(app, adminCookie, 'member@postdot.local')
-
-            const memberShown = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: memberCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(memberShown.status).toBe(403)
-
-            const shown = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(shown.status).toBe(200)
-            expect(await shown.json()).toEqual({ noticeShownAt: now })
-
-            const repeated = await app.handle(
-                new Request(`${baseURL}/api/settings/usage-telemetry/notice-shown`, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json', cookie: adminCookie },
-                    body: JSON.stringify({}),
-                })
-            )
-            expect(await repeated.json()).toEqual({ noticeShownAt: now })
 
             await settings.recordFailure(now, 'invalid_pulse', now + 3_600_000)
             const read = await app.handle(
@@ -380,7 +315,6 @@ describe('usage telemetry settings routes', () => {
             )
             expect(read.status).toBe(200)
             expect(await read.json()).toMatchObject({
-                noticeShownAt: now,
                 lastAttemptAt: now,
                 lastAttemptStatus: 'invalid_pulse',
             })
@@ -398,10 +332,7 @@ describe('usage telemetry settings routes', () => {
         )
         expect(
             requiredApiKeyCapability('POST', '/api/settings/usage-telemetry/notice-dismiss')
-        ).toBe('instance:admin')
-        expect(requiredApiKeyCapability('POST', '/api/settings/usage-telemetry/notice-shown')).toBe(
-            'instance:admin'
-        )
+        ).toBeNull()
         expect(requiredApiKeyCapability('GET', '/api/settings/updates')).toBe('instance:admin')
     })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { resolveDashboardScope } from './dashboard-scope'
+import { resolveDashboardRootProjectId, resolveDashboardScope } from './dashboard-scope'
 
 const projects = [
     { id: 'a', workspaceId: 'one' },
@@ -39,6 +39,94 @@ describe('dashboard scope restoration', () => {
         expect(
             resolveDashboardScope({ projects, workspaces, remembered, workspaceId: 'one' })
         ).toEqual({ workspaceId: 'one', projectId: null })
+    })
+    test('a bare landing restores the last selected project in a fresh tab', () => {
+        const remembered = { workspaceId: 'one', projectId: 'a' }
+        const scope = resolveDashboardScope({ projects, workspaces, remembered })
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                remembered,
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBe('a')
+    })
+    test('an explicit project wins over the remembered one at the root', () => {
+        const remembered = { workspaceId: 'two', projectId: 'b' }
+        const scope = resolveDashboardScope({
+            projects,
+            workspaces,
+            remembered,
+            projectId: 'a',
+        })
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                searchProjectId: 'a',
+                remembered,
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBe('a')
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                searchProjectId: 'none',
+                remembered,
+                resolvedProjectId: null,
+                workspaceProjectId: 'b',
+                workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+    })
+    test('the picker shows only when no valid last project remains', () => {
+        // Never selected one.
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                resolvedProjectId: null,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+        // The remembered project was deleted or archived, so resolution drops it.
+        const scope = resolveDashboardScope({
+            projects,
+            workspaces,
+            remembered: { workspaceId: 'one', projectId: 'deleted' },
+        })
+        expect(scope.projectId).toBeNull()
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                remembered: { workspaceId: 'one', projectId: 'deleted' },
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+    })
+    test('a single-project workspace still lands on its only project', () => {
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                resolvedProjectId: null,
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 1,
+            })
+        ).toBe('a')
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: false,
+                remembered: { workspaceId: 'one', projectId: 'a' },
+                resolvedProjectId: 'a',
+                workspaceProjectId: 'a',
+                workspaceProjectCount: 3,
+            })
+        ).toBeNull()
     })
     test('removed or inaccessible identities fall back to a current workspace', () => {
         expect(

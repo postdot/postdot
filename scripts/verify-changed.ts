@@ -350,14 +350,23 @@ export function planVerification(input: PlanInput): Plan {
             ],
         })
         const touchesUi = touchedNames.some(name =>
-            ['apps/web', 'packages/ui'].includes(workspaceByName.get(name)!.directory)
+            ['apps/web', 'packages/ui', 'apps/docs', 'apps/mobile'].includes(
+                workspaceByName.get(name)!.directory
+            )
         )
         if (touchesUi)
-            steps.push({
-                title: 'Icon buttons carry accessible names',
-                command: ['bun', 'run', 'scripts/check-icon-buttons.ts'],
-                reasons: ['Studio or UI components changed (part of check:quick)'],
-            })
+            steps.push(
+                {
+                    title: 'Icon buttons carry accessible names',
+                    command: ['bun', 'run', 'scripts/check-icon-buttons.ts'],
+                    reasons: ['Studio or UI components changed (part of check:quick)'],
+                },
+                {
+                    title: 'Solar icons stay bare',
+                    command: ['bun', 'run', 'scripts/check-solar-icon-shapes.ts'],
+                    reasons: ['Studio or UI components changed (part of check:quick)'],
+                }
+            )
     }
 
     const rootSources = present.filter(

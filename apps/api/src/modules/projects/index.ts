@@ -214,7 +214,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly labsSettings: InstallationLabsSettingsStore
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
-    /** Weekly usage pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
+    /** Telemetry pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
         readonly service: UsagePulseService
