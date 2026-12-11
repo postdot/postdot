@@ -1047,6 +1047,10 @@ export const api = {
         )
     },
 
+    async deleteWorkspaceTeam(workspaceId: string, teamId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).teams({ teamId }).delete())
+    },
+
     async listWorkspaceTeamMembers(workspaceId: string, teamId: string) {
         return unwrap(await client.api.workspaces({ workspaceId }).teams({ teamId }).members.get())
     },

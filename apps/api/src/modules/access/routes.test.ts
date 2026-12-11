@@ -1536,6 +1536,48 @@ describe('access HTTP routes', () => {
             expect(memberReadAfterRemovalResponse.status).toBe(200)
             expect(await memberReadAfterRemovalResponse.json()).toEqual({ members: [] })
 
+            // Deleting a group removes its memberships; members stay in the workspace.
+            const reAddForDeleteResponse = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/teams/${createdTeamBody.team.id}/members`,
+                adminCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ userId: inviteeId?.id }),
+                }
+            )
+            expect(reAddForDeleteResponse.status).toBe(200)
+
+            const forbiddenTeamDelete = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/teams/${createdTeamBody.team.id}`,
+                inviteeCookie,
+                { method: 'DELETE' }
+            )
+            expect(forbiddenTeamDelete.status).toBe(403)
+
+            const deleteTeamResponse = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/teams/${createdTeamBody.team.id}`,
+                adminCookie,
+                { method: 'DELETE' }
+            )
+            expect(deleteTeamResponse.status).toBe(200)
+            expect(await deleteTeamResponse.json()).toEqual({ deleted: true })
+
+            const teamsAfterDelete = await database.sql
+                .statement<{ readonly count: number }, [string]>(
+                    'select count(*) as count from team where id = ?1'
+                )
+                .get(createdTeamBody.team.id)
+            expect(teamsAfterDelete).toEqual({ count: 0 })
+            const membershipsAfterDelete = await database.sql
+                .statement<{ readonly count: number }, [string]>(
+                    'select count(*) as count from team_member where team_id = ?1'
+                )
+                .get(createdTeamBody.team.id)
+            expect(membershipsAfterDelete).toEqual({ count: 0 })
+
             const forbiddenTeamCreate = await jsonRequest(
                 app,
                 `/api/workspaces/${workspace.id}/teams`,

@@ -743,6 +743,55 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                 }
             }
         )
+        .delete(
+            '/api/workspaces/:workspaceId/teams/:teamId',
+            {
+                auth: true,
+                params: workspaceTeamParams,
+                response: {
+                    200: Type.Object({ deleted: Type.Boolean() }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'deleteWorkspaceTeam',
+                    summary: 'Delete a workspace group',
+                    tags: ['Access'],
+                },
+            },
+            async ({ params, status, user }) => {
+                const workspace = await access.getWorkspace(params.workspaceId)
+                if (workspace === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Workspace not found' },
+                    })
+                }
+                if (!(await hasWorkspaceRole(access, workspace.id, user.id, 'admin'))) {
+                    return status(403, workspaceAdminForbiddenResponse())
+                }
+                try {
+                    const existing = await findWorkspaceTeam(
+                        serverActions,
+                        workspace,
+                        params.teamId
+                    )
+                    if (existing === null) {
+                        return status(404, {
+                            error: { code: 'not_found', message: 'Workspace group not found' },
+                        })
+                    }
+                    await serverActions.deleteOrganizationTeam({
+                        teamId: existing.id,
+                        organizationId: workspace.organizationId,
+                    })
+                    return { deleted: true }
+                } catch {
+                    return status(409, workspaceOperationFailedResponse())
+                }
+            }
+        )
         .get(
             '/api/workspaces/:workspaceId/teams/:teamId/members',
             {

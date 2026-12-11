@@ -313,6 +313,10 @@ export interface PostdotAuthServerActions {
         readonly teamId: string
         readonly name: string
     }): Promise<PostdotOrganizationTeam>
+    deleteOrganizationTeam(input: {
+        readonly organizationId: string
+        readonly teamId: string
+    }): Promise<void>
     addOrganizationTeamMember(input: {
         readonly organizationId: string
         readonly teamId: string
@@ -674,6 +678,28 @@ export function createPostdotAuthServerActions(auth: PostdotAuth): PostdotAuthSe
                 throw new Error('Organization team not found')
             }
             return toOrganizationTeam(updated)
+        },
+
+        async deleteOrganizationTeam({ organizationId, teamId }) {
+            const ctx = await getContext(auth)
+            const existing = await ctx.adapter.findOne({
+                model: 'team',
+                where: [
+                    { field: 'id', value: teamId },
+                    { field: 'organizationId', value: organizationId },
+                ],
+            })
+            if (existing === null) {
+                throw new Error('Organization team not found')
+            }
+            await ctx.adapter.deleteMany({
+                model: 'teamMember',
+                where: [{ field: 'teamId', value: teamId }],
+            })
+            await ctx.adapter.delete({
+                model: 'team',
+                where: [{ field: 'id', value: teamId }],
+            })
         },
 
         async addOrganizationTeamMember({ organizationId, teamId, userId }) {

@@ -32,6 +32,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UserCrossRoundedIcon } from '@solar-icons/react/linear/user-cross-rounded'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -89,6 +90,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     const [activeForm, setActiveForm] = useState<'invite' | 'group' | null>(null)
     const [newTeamName, setNewTeamName] = useState('')
     const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
+    const [teamToDelete, setTeamToDelete] = useState<WorkspaceSummary['teams'][number] | null>(null)
     const [editingTeamName, setEditingTeamName] = useState('')
     const [selectedMemberByTeam, setSelectedMemberByTeam] = useState<Record<string, string>>({})
     const [inviteEmail, setInviteEmail] = useState('')
@@ -250,6 +252,20 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             )
             cancelRename()
             setNotice(m.access_workspace_group_updated())
+        })
+    }
+
+    async function handleDeleteTeam(teamId: string) {
+        if (!canManage || pendingAction !== null) return
+
+        await runAction(`delete:${teamId}`, async () => {
+            await api.deleteWorkspaceTeam(workspaceId, teamId)
+            setWorkspace(current =>
+                current === null
+                    ? current
+                    : { ...current, teams: current.teams.filter(team => team.id !== teamId) }
+            )
+            setNotice(m.access_workspace_group_deleted())
         })
     }
 
@@ -702,16 +718,30 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                                 }
                                                 control={
                                                     canManage && !isRenaming ? (
-                                                        <GroupIconButton
-                                                            disabled={pendingAction !== null}
-                                                            label={m.access_workspace_group_rename_label(
-                                                                { name }
+                                                        <div className="flex items-center gap-1">
+                                                            <GroupIconButton
+                                                                disabled={pendingAction !== null}
+                                                                label={m.access_workspace_group_rename_label(
+                                                                    { name }
+                                                                )}
+                                                                onClick={() =>
+                                                                    beginRename(team.id, team.name)
+                                                                }>
+                                                                <PenIcon aria-hidden="true" />
+                                                            </GroupIconButton>
+                                                            {team.isDefault ? null : (
+                                                                <GroupIconButton
+                                                                    disabled={
+                                                                        pendingAction !== null
+                                                                    }
+                                                                    label={m.access_workspace_group_delete_title()}
+                                                                    onClick={() =>
+                                                                        setTeamToDelete(team)
+                                                                    }>
+                                                                    <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                                </GroupIconButton>
                                                             )}
-                                                            onClick={() =>
-                                                                beginRename(team.id, team.name)
-                                                            }>
-                                                            <PenIcon aria-hidden="true" />
-                                                        </GroupIconButton>
+                                                        </div>
                                                     ) : undefined
                                                 }
                                             />
@@ -1131,6 +1161,50 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                             type="button"
                             variant="destructive">
                             {m.access_invitation_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={teamToDelete !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setTeamToDelete(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {teamToDelete ? m.access_workspace_group_delete_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {teamToDelete
+                                ? m.access_workspace_group_delete_description({
+                                      name: teamToDelete.name,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setTeamToDelete(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (teamToDelete === null) return
+                                const teamId = teamToDelete.id
+                                void handleDeleteTeam(teamId).finally(() => setTeamToDelete(null))
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_workspace_group_delete()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
