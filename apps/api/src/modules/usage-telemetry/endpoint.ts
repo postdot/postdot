@@ -1,5 +1,5 @@
 /**
- * Build-time ingest endpoint for the weekly usage pulse (SPEC-024).
+ * Build-time ingest endpoint for the telemetry pulse (SPEC-024).
  *
  * Empty on purpose: the project ingest service does not exist yet, so released
  * builds send nothing. Set this constant in a release build once the owner

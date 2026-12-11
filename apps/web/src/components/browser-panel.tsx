@@ -25,20 +25,19 @@ import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { ArrowRightIcon } from '@solar-icons/react/linear/arrow-right'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { CloseCircleIcon } from '@solar-icons/react/linear/close-circle'
 import { CursorIcon } from '@solar-icons/react/linear/cursor'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HandIcon } from '@solar-icons/react/linear/hand'
 import { LockIcon } from '@solar-icons/react/linear/lock'
 import { LockUnlockedIcon } from '@solar-icons/react/linear/lock-unlocked'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
-import { MaximizeSquareIcon } from '@solar-icons/react/linear/maximize-square'
+import { MaximizeIcon } from '@solar-icons/react/linear/maximize'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { MinimizeSquareIcon } from '@solar-icons/react/linear/minimize-square'
-import { PauseCircleIcon } from '@solar-icons/react/linear/pause-circle'
-import { RefreshCircleIcon } from '@solar-icons/react/linear/refresh-circle'
+import { MinimizeIcon } from '@solar-icons/react/linear/minimize'
+import { PauseIcon } from '@solar-icons/react/linear/pause'
+import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { SidebarIcon } from '@solar-icons/react/linear/sidebar'
-import { UserCircleIcon } from '@solar-icons/react/linear/user-circle'
+import { UserIcon } from '@solar-icons/react/linear/user'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -1639,11 +1638,11 @@ export function BrowserPanel({
     }
     const phaseIcon =
         phase === 'yours' || phase === 'paused-hold' ? (
-            <UserCircleIcon aria-hidden="true" className="size-4 shrink-0" />
+            <UserIcon aria-hidden="true" className="size-4 shrink-0" />
         ) : phase === 'other-tab' ? (
             <LockIcon aria-hidden="true" className="size-4 shrink-0" />
         ) : phase === 'paused-expired' ? (
-            <PauseCircleIcon
+            <PauseIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 text-[var(--state-attention)]"
             />
@@ -1948,9 +1947,9 @@ export function BrowserPanel({
                                 })
                             }>
                             {workspace.browserPreferences.maximized ? (
-                                <MinimizeSquareIcon aria-hidden="true" className="size-4" />
+                                <MinimizeIcon aria-hidden="true" className="size-4" />
                             ) : (
-                                <MaximizeSquareIcon aria-hidden="true" className="size-4" />
+                                <MaximizeIcon aria-hidden="true" className="size-4" />
                             )}
                         </IconButton>
                     ) : null}
@@ -2034,9 +2033,9 @@ export function BrowserPanel({
                     disabled={!loading && (!currentUrl || currentUrl === 'about:blank')}
                     onClick={() => void reloadOrStop()}>
                     {loading ? (
-                        <CloseCircleIcon aria-hidden="true" className="size-4" />
+                        <CloseIcon aria-hidden="true" className="size-4" />
                     ) : (
-                        <RefreshCircleIcon
+                        <RefreshIcon
                             aria-hidden="true"
                             className={cn('size-4', phase === 'starting' && 'animate-spin')}
                         />

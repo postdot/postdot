@@ -1,7 +1,7 @@
 import { Icon } from '@iconify/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@postdot/ui/components/avatar'
 import { cn } from '@postdot/ui/lib/utils'
-import { PenNewSquareIcon } from '@solar-icons/react/linear/pen-new-square'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useEffect, useState, type HTMLAttributes } from 'react'
 
 import { createDiceBearImage } from '@/components/dicebear-avatar'
@@ -193,7 +193,7 @@ export function ChannelAvatar({
                     seed={`channel:${channel.id}`}
                 />
             ) : (
-                <PenNewSquareIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
+                <PenIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             )}
             {icon !== undefined && variant !== undefined && size !== 'xs' ? (
                 <span

@@ -1,4 +1,4 @@
-import { CodeSquareIcon } from '@solar-icons/react/linear/code-square'
+import { CodeIcon } from '@solar-icons/react/linear/code'
 import N8n from '~icons/logos/n8n-icon'
 
 import { PostdotLogo } from './brand'
@@ -25,7 +25,7 @@ export function WorkflowIllustration() {
             className="dot-field-bare workflow-illustration"
             label="A trigger passes through n8n to create a Postdot draft. This integration is planned.">
             <div data-field-node="trigger" className="field-card workflow-trigger">
-                <CodeSquareIcon size={30} />
+                <CodeIcon size={30} />
             </div>
             <span className="workflow-label workflow-label-trigger">Trigger</span>
             <div data-field-node="hub" className="field-card workflow-hub">

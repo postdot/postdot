@@ -16,6 +16,9 @@
 - [x] **[WEB-608]** Support SVG website icons in the identity image importer and ship raster icons from the public site `Priority: 🔵` `Complexity: M`
   [Worklog](worklogs/2026-12-11-WEB-608.md)
 
+- [x] **[WEB-610]** Quiet telemetry setting, bare Solar glyphs, last-project root redirect
+  [Worklog](worklogs/2026-12-11-WEB-610.md)
+
 - [/] **[WEB-588]** Clarify Connect your agent wizard and API key rows `Priority: 🟠` `Complexity: M`
 
 - [x] **[BROWSER-323]** Show every popup window as a tab and present a normal desktop Chrome `Priority: 🟠` `Complexity: L`

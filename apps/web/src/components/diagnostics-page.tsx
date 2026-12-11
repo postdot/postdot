@@ -7,12 +7,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { CloseCircleIcon } from '@solar-icons/react/bold/close-circle'
-import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
+import { CloseIcon } from '@solar-icons/react/bold/close'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
-import { MinusCircleIcon } from '@solar-icons/react/linear/minus-circle'
+import { MinusIcon } from '@solar-icons/react/linear/minus'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
@@ -72,9 +72,7 @@ function statusLabel(status: CheckResult['status']) {
 function StatusIcon({ status }: { readonly status: CheckResult['status'] }) {
     const className = 'size-[18px] shrink-0'
     if (status === 'ok')
-        return (
-            <CheckCircleIcon aria-hidden="true" className={`${className} text-state-published`} />
-        )
+        return <CheckIcon aria-hidden="true" className={`${className} text-state-published`} />
     if (status === 'warning')
         return (
             <DangerTriangleIcon
@@ -83,8 +81,8 @@ function StatusIcon({ status }: { readonly status: CheckResult['status'] }) {
             />
         )
     if (status === 'failed')
-        return <CloseCircleIcon aria-hidden="true" className={`${className} text-state-failed`} />
-    return <MinusCircleIcon aria-hidden="true" className={`${className} text-muted-foreground`} />
+        return <CloseIcon aria-hidden="true" className={`${className} text-state-failed`} />
+    return <MinusIcon aria-hidden="true" className={`${className} text-muted-foreground`} />
 }
 
 function checkTitle(id: string): string {
@@ -212,7 +210,7 @@ function ChecksSection() {
                 </>
             ) : run.isPending ? null : (
                 <EmptyState
-                    icon={<CheckCircleIcon aria-hidden="true" />}
+                    icon={<CheckIcon aria-hidden="true" />}
                     layout="compact"
                     title={m.diagnostics_checks_empty()}
                 />
@@ -291,7 +289,7 @@ function ProblemsSection() {
                 />
             ) : items.length === 0 ? (
                 <EmptyState
-                    icon={<CheckCircleIcon aria-hidden="true" />}
+                    icon={<CheckIcon aria-hidden="true" />}
                     layout="compact"
                     title={m.diagnostics_problems_empty()}
                 />

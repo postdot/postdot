@@ -20,7 +20,7 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
-import { PlugCircleIcon } from '@solar-icons/react/linear/plug-circle'
+import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -191,7 +191,7 @@ export function ProjectWebhooksSection({
                 <SettingsLoadingState label={m.common_loading()} />
             ) : list.length === 0 ? (
                 <EmptyState
-                    icon={<PlugCircleIcon aria-hidden="true" />}
+                    icon={<PlugIcon aria-hidden="true" />}
                     layout="compact"
                     title={m.webhooks_empty()}
                 />
@@ -200,7 +200,7 @@ export function ProjectWebhooksSection({
                     {list.map(webhook => (
                         <SettingsRow
                             key={webhook.id}
-                            icon={<PlugCircleIcon />}
+                            icon={<PlugIcon />}
                             title={
                                 <span className="flex flex-wrap items-center gap-x-2">
                                     <span className="break-all">{endpointLabel(webhook.url)}</span>
@@ -509,7 +509,7 @@ function DeliveriesDialog({
                     <SettingsLoadingState label={m.common_loading()} />
                 ) : items.length === 0 ? (
                     <EmptyState
-                        icon={<PlugCircleIcon aria-hidden="true" />}
+                        icon={<PlugIcon aria-hidden="true" />}
                         layout="compact"
                         title={m.webhooks_deliveries_empty()}
                     />

@@ -65,7 +65,6 @@ export type UsagePulseAttempt =
               | 'opted_out'
               | 'do_not_track'
               | 'endpoint_unset'
-              | 'notice_not_shown'
               | 'not_due'
               | 'send_failed'
       }
@@ -113,12 +112,11 @@ export function nextUsagePulseAt(lastSentAt: number | null): number | null {
 }
 
 /**
- * Builds and, when allowed, sends the weekly pulse. Sending needs every gate:
- * the saved switch on, no `DO_NOT_TRACK` override, a valid configured
- * endpoint, the disclosure notice shown to an administrator in the current
- * endpoint cycle, and the schedule (random first-send delay, seven-day
- * spacing, failure backoff). The pending nonce and week persist with the
- * attempt and are reused until the ingest acknowledges a send.
+ * Builds and, when allowed, sends the telemetry pulse. Sending needs every
+ * gate: the saved switch on, no `DO_NOT_TRACK` override, a valid configured
+ * endpoint, and the schedule (random first-send delay, seven-day spacing,
+ * failure backoff). The pending nonce and week persist with the attempt and
+ * are reused until the ingest acknowledges a send.
  */
 export function createUsagePulseService(options: UsagePulseServiceOptions) {
     const now = options.now ?? Date.now
@@ -157,20 +155,11 @@ export function createUsagePulseService(options: UsagePulseServiceOptions) {
         return buildPulseWith(createNonce(), isoWeekOf(new Date(now())))
     }
 
-    async function effectiveEnabled(): Promise<boolean> {
-        if (options.doNotTrack === true) return false
-        return (await options.settings.read()).enabled
-    }
-
     async function attemptSend(): Promise<UsagePulseAttempt> {
         const settings = await options.settings.read()
         if (options.doNotTrack === true) return { sent: false, reason: 'do_not_track' }
         if (!settings.enabled) return { sent: false, reason: 'opted_out' }
         if (endpoint === '') return { sent: false, reason: 'endpoint_unset' }
-        // Nothing sends before an administrator has been shown the notice in
-        // the current endpoint cycle (SPEC-024 disclosure gate).
-        const shownForCycle = settings.noticeShownAt !== null && settings.noticeShownWithEndpoint
-        if (!shownForCycle) return { sent: false, reason: 'notice_not_shown' }
 
         const at = now()
         if (settings.nextAttemptAt !== null && at < settings.nextAttemptAt) {
@@ -218,7 +207,6 @@ export function createUsagePulseService(options: UsagePulseServiceOptions) {
     return {
         buildNextPulse,
         attemptSend,
-        effectiveEnabled,
         endpointConfigured: endpoint !== '',
         endpoint,
         endpointProblem,

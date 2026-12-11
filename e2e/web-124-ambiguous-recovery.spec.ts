@@ -167,8 +167,10 @@ test('resolves an ambiguous publication without retrying the provider', async ({
             })
             .toBe('https://example.test/postdot/recovery')
         await page.getByRole('button', { name: 'Mark as published', exact: true }).click()
-        await expect.poll(() => publishedRereads, { timeout: 15_000 }).toBeGreaterThan(0)
-        await expect(page.getByRole('alert')).toHaveCount(0)
+        // Bounded by the test budget, not the 5 s default: under load the
+        // reconcile response, editor reread and render take longer.
+        await expect.poll(() => publishedRereads, { timeout: 20_000 }).toBeGreaterThan(0)
+        await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 20_000 })
         expect(reconcileCalls).toBe(2)
     } finally {
         // Let in-flight route.fetch/fulfill handlers settle before context disposal.

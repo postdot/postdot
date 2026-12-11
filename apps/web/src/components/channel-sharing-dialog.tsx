@@ -16,7 +16,7 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { toast } from '@postdot/ui/components/toast'
-import { AddCircleIcon } from '@solar-icons/react/linear/add-circle'
+import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -257,7 +257,7 @@ export function ChannelSharingDialog({
                                                         size="sm"
                                                         variant="outline"
                                                         disabled={pending}>
-                                                        <AddCircleIcon aria-hidden="true" />
+                                                        <AddIcon aria-hidden="true" />
                                                         {m.channel_share_available()}
                                                     </Button>
                                                 }

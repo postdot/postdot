@@ -1,5 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
-import { FaceScanSquareIcon } from '@solar-icons/react/linear/face-scan-square'
+import { FingerprintIcon } from '@solar-icons/react/linear/fingerprint'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
@@ -192,7 +192,7 @@ function LoginPage() {
                                     type="button"
                                     variant="outline"
                                     onClick={() => void handlePasskeySignIn()}>
-                                    <FaceScanSquareIcon aria-hidden="true" />
+                                    <FingerprintIcon aria-hidden="true" />
                                     {m.passkeys_sign_in()}
                                 </Button>
                             ) : null}
