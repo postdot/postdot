@@ -275,14 +275,19 @@ Playwright page event, and CDP target discovery on the browser session
 reconciles any page target the page event has not tracked yet. Non-page targets
 (workers, devtools) never become tabs.
 
-- A new popup becomes the active tab. The sidecar tracker already follows the
-  newest page; the stream hub rebinds its screencast CDP session to it (geometry
-  and presentation reapplied, epoch bumped, so stale agent commands fail) and
-  announces it once its first real address is known. The panel records the tab
-  in its conversation or project set; the command path records the same popups
-  through the opened-tabs drain, and the panel deduplicates by URL so the two
-  paths never create twins. The existing popup bounds still apply to records
-  (3 per command, 6 per minute per strip).
+- A new popup becomes the active tab only when it follows input from whoever
+  holds control within the last second (a click on "Sign in"); otherwise it
+  lands as a background tab with a dot in the strip and the screencast never
+  swaps under active input. Pointer, wheel and key dispatch pauses while a
+  page switch is in progress. The stream hub rebinds its screencast CDP
+  session to a foreground popup (geometry and presentation reapplied, epoch
+  bumped, so stale agent commands fail) and announces each popup once its
+  first real address is known. The panel records the tab in its conversation
+  or project set; the command path records the same popups through the
+  opened-tabs drain. Dedupe (scope plus sanitized URL) and the per-minute
+  popup rate limit live in the tab store write path, so both reportings of
+  one popup collapse to one record and share one budget (3 per command drain,
+  6 per minute per strip).
 - A popup that closes itself, the OAuth pattern, returns to its opener. The
   tracker stores the opener link per page (`Page.opener()`) at attach; closing
   the current page falls back to the opener first and to the last live page
