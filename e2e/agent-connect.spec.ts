@@ -66,7 +66,6 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
 
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await dialog.getByRole('button', { name: 'Copy prompt' }).click()
-    await expect(page.locator('[data-slot="toast"]')).toContainText('Prompt copied')
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     expect(copied).toContain(token)
     expect(copied).toContain('/mcp')

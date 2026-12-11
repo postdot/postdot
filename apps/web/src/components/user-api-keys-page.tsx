@@ -214,7 +214,7 @@ export function GrantDetails({
 
 export function UserApiKeysPage() {
     const { locale } = useLanguage()
-    const { openAgentConnect } = useAgentConnect()
+    const { cancelPendingConnection, openAgentConnect, pendingConnection } = useAgentConnect()
     const { projects, isInstanceAdmin } = useDashboardGlobal()
     const [reloadVersion, setReloadVersion] = useState(0)
     const [keys, setKeys] = useState<UserApiKey[] | null>(null)
@@ -403,6 +403,42 @@ export function UserApiKeysPage() {
                         retryLabel={m.common_retry()}
                         title={m.access_action_failed()}
                     />
+                ) : null}
+
+                {pendingConnection !== null ? (
+                    <SettingsSection id="pending-agent-connection" title={m.agent_connect_title()}>
+                        <SettingsCard>
+                            <SettingsRow
+                                icon={<BotIcon />}
+                                title={pendingConnection.agent}
+                                description={m.agent_connect_waiting_for({
+                                    agent: pendingConnection.agent,
+                                })}
+                                control={
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="secondary"
+                                            onClick={openAgentConnect}>
+                                            {m.common_continue()}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() =>
+                                                void cancelPendingConnection().then(() =>
+                                                    setReloadVersion(version => version + 1)
+                                                )
+                                            }>
+                                            {m.agent_connect_cancel_connection()}
+                                        </Button>
+                                    </div>
+                                }
+                            />
+                        </SettingsCard>
+                    </SettingsSection>
                 ) : null}
 
                 {createdKey ? (

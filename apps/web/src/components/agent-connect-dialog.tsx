@@ -9,10 +9,8 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
-import { toast } from '@postdot/ui/components/toast'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
@@ -20,7 +18,9 @@ import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ActionTooltip } from '@/components/action-tooltip'
+import type { PendingAgentConnection } from '@/components/agent-connect'
 import { AgentMark } from '@/components/agent-marks'
+import { CopyButton } from '@/components/secret-box'
 import {
     agentDisplayName,
     agentIds,
@@ -194,7 +194,74 @@ export function findNewConnection(args: {
 interface AgentConnectDialogProps {
     readonly onConnected: () => void
     readonly onOpenChange: (open: boolean) => void
+    readonly onPendingChange?: (pending: PendingAgentConnection | null) => void
+    /** Bumped by the provider when the pending connection is abandoned elsewhere. */
+    readonly cancelVersion?: number
     readonly open: boolean
+}
+
+/**
+ * The waiting step's exits and feedback: Back and Start over always exist, so
+ * reopening mid-connection never traps the person on this step. The guide
+ * link appears once, here. After a check that found nothing, one status line
+ * says so instead of leaving the click unanswered.
+ */
+export function WaitingStepFooter({
+    checkedOnce,
+    checking,
+    onBack,
+    onCheckNow,
+    onStartOver,
+}: {
+    readonly checkedOnce: boolean
+    readonly checking: boolean
+    readonly onBack: () => void
+    readonly onCheckNow: () => void
+    readonly onStartOver: () => void
+}) {
+    useLanguage()
+    return (
+        <>
+            {checkedOnce && !checking ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                    {m.agent_connect_not_detected_yet()}
+                </p>
+            ) : null}
+            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                <div className="flex gap-2">
+                    <Button type="button" variant="ghost" onClick={onBack}>
+                        {m.agent_connect_back()}
+                    </Button>
+                    <Button type="button" variant="ghost" onClick={onStartOver}>
+                        {m.publication_new_recovery_start_over()}
+                    </Button>
+                </div>
+                <div className="flex items-center gap-2">
+                    <a
+                        className="text-sm text-link hover:underline"
+                        href={guideUrl}
+                        rel="noreferrer"
+                        target="_blank">
+                        {m.agent_connect_read_guide()}
+                    </a>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className="w-full sm:w-auto"
+                        disabled={checking}
+                        onClick={onCheckNow}>
+                        {checking ? (
+                            <RefreshIcon
+                                aria-hidden="true"
+                                className="animate-spin motion-reduce:animate-none"
+                            />
+                        ) : null}
+                        {m.agent_connect_check_now()}
+                    </Button>
+                </div>
+            </DialogFooter>
+        </>
+    )
 }
 
 interface MintedKey {
@@ -208,7 +275,13 @@ type Step = 1 | 2 | 3
  * The three-step agent connection flow. It stays mounted after the first open
  * so an in-flight connection survives a close and reopen within the session.
  */
-export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentConnectDialogProps) {
+export function AgentConnectDialog({
+    cancelVersion = 0,
+    onConnected,
+    onOpenChange,
+    onPendingChange,
+    open,
+}: AgentConnectDialogProps) {
     useLanguage()
     const [step, setStep] = useState<Step>(1)
     const [agent, setAgent] = useState<AgentId | null>(null)
@@ -219,12 +292,13 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
     const [togglePending, setTogglePending] = useState(false)
     const [showFullPrompt, setShowFullPrompt] = useState(false)
     const [showApiKeyPath, setShowApiKeyPath] = useState(false)
-    const [copyError, setCopyError] = useState<string | null>(null)
     const [connectedClient, setConnectedClient] = useState<string | null>(null)
     const [checking, setChecking] = useState(false)
-    const [copied, setCopied] = useState(false)
+    const [checkedOnce, setCheckedOnce] = useState(false)
     const [showFixes, setShowFixes] = useState(false)
     const mintingRef = useRef(false)
+    const mintedRef = useRef<MintedKey | null>(null)
+    const seenCancelRef = useRef(cancelVersion)
     const allowPublishingRef = useRef(false)
     const connectedRef = useRef(false)
     const baselineRef = useRef<ConnectionBaseline | null>(null)
@@ -247,7 +321,9 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                 draftCapabilities,
                 { agent: selected }
             )
-            setMinted({ id: response.key.id, token: response.token })
+            const created = { id: response.key.id, token: response.token }
+            mintedRef.current = created
+            setMinted(created)
             // A publish choice made before the key existed applies now, so the
             // prompt text and the key scope never disagree.
             if (allowPublishingRef.current) {
@@ -311,44 +387,39 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
         }
     }
 
-    async function handleCopyMcpUrl() {
-        if (agent === null) return
-        const paste = oauthPasteText(agent, baseUrl)
-        const isCommand = paste.instruction !== paste.address
-        try {
-            await navigator.clipboard.writeText(paste.instruction)
-            toast.add({
-                id: 'agent-connect-oauth-copied',
-                title: isCommand
-                    ? m.agent_connect_oauth_command_copied()
-                    : m.agent_connect_oauth_copied(),
-                type: 'success',
-            })
-        } catch {
-            setCopyError(m.agent_connect_copy_unavailable())
+    /** Clears every in-flight connection field so a fresh setup starts clean. */
+    function resetConnection() {
+        if (copiedTimerRef.current !== null) {
+            clearTimeout(copiedTimerRef.current)
+            copiedTimerRef.current = null
         }
+        mintingRef.current = false
+        mintedRef.current = null
+        baselineRef.current = null
+        baselinePromiseRef.current = null
+        connectedRef.current = false
+        allowPublishingRef.current = false
+        setStep(1)
+        setAgent(null)
+        setAllowPublishing(false)
+        setMinted(null)
+        setMintError(null)
+        setTogglePending(false)
+        setShowFullPrompt(false)
+        setShowApiKeyPath(false)
+        setConnectedClient(null)
+        setChecking(false)
+        setCheckedOnce(false)
+        setShowFixes(false)
     }
 
-    async function handleCopy() {
-        if (agent === null || minted === null) return
-        setCopyError(null)
-        try {
-            await navigator.clipboard.writeText(
-                buildAgentPrompt({ agent, baseUrl, token: minted.token, allowPublishing })
-            )
-            toast.add({
-                id: 'agent-connect-copied',
-                title: m.agent_connect_copied(),
-                type: 'success',
-            })
-            setCopied(true)
-            copiedTimerRef.current = setTimeout(() => {
-                setCopied(false)
-                setStep(3)
-            }, 900)
-        } catch {
-            setCopyError(m.agent_connect_copy_unavailable())
+    /** Abandons this connection: the minted quick-start key is revoked, then the flow resets. */
+    function abandonConnection() {
+        const keyId = mintedRef.current?.id ?? null
+        if (keyId !== null) {
+            void api.revokeUserApiKey(keyId).catch(() => undefined)
         }
+        resetConnection()
     }
 
     useEffect(
@@ -366,8 +437,27 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
             clearTimeout(copiedTimerRef.current)
             copiedTimerRef.current = null
         }
-        setCopied(false)
     }, [step])
+
+    // Report the unfinished connection so the API keys page can show it and
+    // offer abandoning it there while this dialog is closed.
+    useEffect(() => {
+        onPendingChange?.(
+            agent !== null && step > 1 && connectedClient === null
+                ? { agent: agentDisplayName(agent), keyId: minted?.id ?? null }
+                : null
+        )
+    }, [agent, connectedClient, minted?.id, onPendingChange, step])
+
+    // Abandoned from the API keys page: revoke the minted key and reset, so
+    // the next open starts at step 1 instead of resuming the trap.
+    useEffect(() => {
+        if (cancelVersion === seenCancelRef.current) return
+        seenCancelRef.current = cancelVersion
+        abandonConnection()
+        // abandonConnection reads only refs; it must run once per version bump.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cancelVersion])
 
     // Move focus to the new step heading so keyboard order matches the visual
     // order after each transition, including the automatic step after copying.
@@ -448,7 +538,10 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                 key,
             })
             if (connection !== null) {
+                setCheckedOnce(false)
                 markConnected(connection.lastClient ?? m.agent_connect_your_agent())
+            } else {
+                setCheckedOnce(true)
             }
         } catch {
             // The live signal may still arrive; the waiting view stays honest.
@@ -639,21 +732,28 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                     </ActionTooltip>
                                 </div>
                                 <div className="flex min-w-0 items-start gap-2">
-                                    <code className="min-w-0 flex-1 rounded-md bg-surface-field px-3 py-2 text-xs break-words [overflow-wrap:anywhere]">
+                                    <code className="min-w-0 flex-1 rounded-md bg-surface-field px-3 py-2 text-xs break-words select-all [overflow-wrap:anywhere]">
                                         {pasteText?.instruction}
                                     </code>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="secondary"
+                                    <CopyButton
                                         className="shrink-0"
-                                        onClick={() => void handleCopyMcpUrl()}>
-                                        <CopyIcon aria-hidden="true" />
-                                        {pasteText !== null &&
-                                        pasteText.instruction === pasteText.address
-                                            ? m.agent_connect_oauth_copy_url()
-                                            : m.agent_connect_oauth_copy_command()}
-                                    </Button>
+                                        copiedLabel={
+                                            pasteText !== null &&
+                                            pasteText.instruction !== pasteText.address
+                                                ? m.agent_connect_oauth_command_copied()
+                                                : m.agent_connect_oauth_copied()
+                                        }
+                                        failedLabel={m.agent_connect_copy_unavailable()}
+                                        label={
+                                            pasteText !== null &&
+                                            pasteText.instruction === pasteText.address
+                                                ? m.agent_connect_oauth_copy_url()
+                                                : m.agent_connect_oauth_copy_command()
+                                        }
+                                        size="sm"
+                                        text={pasteText?.instruction ?? ''}
+                                        variant="secondary"
+                                    />
                                 </div>
                                 <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
                                     <li>{oauthStepOne()}</li>
@@ -723,11 +823,6 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                         ? m.agent_connect_prompt_full_note()
                                         : m.agent_connect_prompt_masked_note()}
                                 </p>
-                                {copyError !== null ? (
-                                    <p className="text-sm text-state-failed" role="alert">
-                                        {copyError}
-                                    </p>
-                                ) : null}
                                 <div className="flex items-start gap-3">
                                     <Switch
                                         aria-label={m.agent_connect_allow_publishing()}
@@ -755,31 +850,34 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                     type="button"
                                     variant="secondary"
                                     className="w-full sm:w-auto"
-                                    disabled={
-                                        copied || (apiKeyPathOpen && (minted === null || minting))
-                                    }
+                                    disabled={apiKeyPathOpen && (minted === null || minting)}
                                     onClick={() => setStep(3)}>
                                     {m.common_continue()}
                                 </Button>
                                 {apiKeyPathOpen ? (
-                                    <Button
-                                        type="button"
+                                    <CopyButton
                                         className="w-full sm:w-auto"
-                                        disabled={minted === null || minting || copied}
-                                        onClick={() => void handleCopy()}>
-                                        {copied ? (
-                                            <CheckIcon aria-hidden="true" />
-                                        ) : (
-                                            <CopyIcon aria-hidden="true" />
-                                        )}
-                                        {copied
-                                            ? m.agent_connect_copied_button()
-                                            : m.agent_connect_copy_prompt()}
-                                    </Button>
+                                        copiedLabel={m.agent_connect_copied_button()}
+                                        disabled={minted === null || minting}
+                                        failedLabel={m.agent_connect_copy_unavailable()}
+                                        label={m.agent_connect_copy_prompt()}
+                                        onCopied={() => {
+                                            if (copiedTimerRef.current !== null) {
+                                                clearTimeout(copiedTimerRef.current)
+                                            }
+                                            copiedTimerRef.current = setTimeout(() => {
+                                                copiedTimerRef.current = null
+                                                setStep(3)
+                                            }, 900)
+                                        }}
+                                        onFailed={() => setShowFullPrompt(true)}
+                                        text={
+                                            promptInput === null
+                                                ? ''
+                                                : buildAgentPrompt(promptInput)
+                                        }
+                                    />
                                 ) : null}
-                                <span role="status" className="sr-only">
-                                    {copied ? m.agent_connect_copied_button() : ''}
-                                </span>
                             </div>
                         </DialogFooter>
                     </div>
@@ -867,40 +965,17 @@ export function AgentConnectDialog({ onConnected, onOpenChange, open }: AgentCon
                                                 <li>{m.agent_connect_fix_store_key()}</li>
                                                 <li>{m.agent_connect_fix_address()}</li>
                                             </ul>
-                                            <a
-                                                className="w-fit text-sm text-link hover:underline"
-                                                href={guideUrl}
-                                                rel="noreferrer"
-                                                target="_blank">
-                                                {m.agent_connect_read_guide()}
-                                            </a>
                                         </div>
                                     ) : null}
                                 </div>
                             ) : null}
-                            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                                <a
-                                    className="text-sm text-link hover:underline"
-                                    href={guideUrl}
-                                    rel="noreferrer"
-                                    target="_blank">
-                                    {m.agent_connect_read_guide()}
-                                </a>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    className="w-full sm:w-auto"
-                                    disabled={checking}
-                                    onClick={() => void checkConnected()}>
-                                    {checking ? (
-                                        <RefreshIcon
-                                            aria-hidden="true"
-                                            className="animate-spin motion-reduce:animate-none"
-                                        />
-                                    ) : null}
-                                    {m.agent_connect_check_now()}
-                                </Button>
-                            </DialogFooter>
+                            <WaitingStepFooter
+                                checkedOnce={checkedOnce}
+                                checking={checking}
+                                onBack={() => setStep(2)}
+                                onCheckNow={() => void checkConnected()}
+                                onStartOver={abandonConnection}
+                            />
                         </div>
                     )
                 ) : null}

@@ -26,12 +26,23 @@ const AgentConnectDialog = lazy(() =>
     import('./agent-connect-dialog').then(module => ({ default: module.AgentConnectDialog }))
 )
 
+/** A connection the wizard started but has not finished, reported by the dialog. */
+export interface PendingAgentConnection {
+    /** Display name of the chosen agent, such as "Claude Code". */
+    readonly agent: string
+    /** The minted quick-start key id, when the wizard created one. */
+    readonly keyId: string | null
+}
+
 interface AgentConnectContextValue {
     readonly openAgentConnect: () => void
     readonly dismissPill: () => void
     /** Null while the server answer is still in flight. */
     readonly pillDismissed: boolean | null
     readonly dialogOpen: boolean
+    /** The unfinished connection, shown on the API keys page so it can be abandoned there. */
+    readonly pendingConnection: PendingAgentConnection | null
+    readonly cancelPendingConnection: () => Promise<void>
 }
 
 const AgentConnectContext = createContext<AgentConnectContextValue | null>(null)
@@ -48,6 +59,8 @@ export function useAgentConnect(): AgentConnectContextValue {
             dismissPill: () => {},
             pillDismissed: true,
             dialogOpen: false,
+            pendingConnection: null,
+            cancelPendingConnection: async () => {},
         }
     )
 }
@@ -63,6 +76,8 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
     const [dismissed, setDismissed] = useState<boolean | null>(null)
     const [open, setOpen] = useState(false)
     const [hasOpened, setHasOpened] = useState(false)
+    const [pendingConnection, setPendingConnection] = useState<PendingAgentConnection | null>(null)
+    const [cancelVersion, setCancelVersion] = useState(0)
 
     useEffect(() => {
         let cancelled = false
@@ -103,6 +118,18 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
         void api.setAgentOnboardingDismissal(true).catch(() => {})
     }, [])
 
+    // Abandoning clears the visible row at once and revokes the minted key;
+    // the dialog resets its own state when it sees the cancel version change
+    // (its repeat revoke is harmless when the key is already gone).
+    const cancelPendingConnection = useCallback(async () => {
+        const keyId = pendingConnection?.keyId ?? null
+        setPendingConnection(null)
+        setCancelVersion(version => version + 1)
+        if (keyId !== null) {
+            await api.revokeUserApiKey(keyId).catch(() => undefined)
+        }
+    }, [pendingConnection])
+
     return (
         <AgentConnectContext.Provider
             value={{
@@ -110,14 +137,18 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
                 dismissPill: dismiss,
                 pillDismissed: dismissed,
                 dialogOpen: open,
+                pendingConnection,
+                cancelPendingConnection,
             }}>
             {children}
             {hasOpened ? (
                 <Suspense fallback={null}>
                     <AgentConnectDialog
+                        cancelVersion={cancelVersion}
                         open={open}
                         onOpenChange={setOpen}
                         onConnected={handleConnected}
+                        onPendingChange={setPendingConnection}
                     />
                 </Suspense>
             ) : null}
