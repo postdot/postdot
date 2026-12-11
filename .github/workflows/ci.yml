@@ -145,6 +145,7 @@ jobs:
                   args=()
                   if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
                   bun run scripts/check-icon-buttons.ts
+                  bun run scripts/i18n-copy-length.ts
                   bunx oxfmt --check scripts e2e package.json cspell.json turbo.json tsconfig.json bunfig.toml *.config.*
                   bunx oxlint --deny-warnings scripts e2e *.config.*
                   bunx tsc --noEmit

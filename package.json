@@ -37,6 +37,7 @@
         "benchmark:analytics": "bun run scripts/benchmark-analytics.ts",
         "i18n:coverage": "bun run --cwd apps/web i18n:coverage",
         "i18n:vocabulary": "bun run --cwd apps/web i18n:vocabulary",
+        "i18n:copy-length": "bun run --cwd apps/web i18n:copy-length",
         "clean": "turbo clean && rimraf node_modules",
         "check:quick": "bun run scripts/check-icon-buttons.ts && bun run format && bun run lint && bun run typecheck",
         "check": "bun run format && bun run lint && bun run typecheck && bun run test && bun run build",
