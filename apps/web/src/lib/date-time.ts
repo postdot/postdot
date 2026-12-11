@@ -335,6 +335,22 @@ export function formatProjectTime(
     )
 }
 
+/**
+ * The seed a reschedule dialog opens on: the selection's current time when it is
+ * still in the future, otherwise the next full hour from now. A seed in the past
+ * (an overdue publication, or a sub-minute future time the minute display would
+ * truncate into the past) would only greet the person with a validation error.
+ */
+export function futureScheduleSeed(
+    currentScheduledAt: number | null | undefined,
+    now: number
+): number {
+    const fallback = Math.ceil((now + 3_600_000) / 60_000) * 60_000
+    if (currentScheduledAt === null || currentScheduledAt === undefined) return fallback
+    const minuteSeed = Math.floor(currentScheduledAt / 60_000) * 60_000
+    return minuteSeed > now ? currentScheduledAt : fallback
+}
+
 /** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */
 function hourStyle(locale: string): 'numeric' | '2-digit' {
     return usesTwelveHourClock(locale) ? 'numeric' : '2-digit'

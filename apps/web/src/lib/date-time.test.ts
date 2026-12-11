@@ -9,6 +9,7 @@ import {
     formatCivilSchedule,
     formatProjectDateTime,
     formatProjectTime,
+    futureScheduleSeed,
     listSupportedProjectTimeZones,
     projectZoneSuffix,
     parseDateTimeLocal,
@@ -99,6 +100,20 @@ describe('local date-time helpers', () => {
         expect(zones[0]).toBe('UTC')
         expect(zones).toContain('Europe/Paris')
         expect(zones).toContain('America/New_York')
+    })
+})
+
+describe('reschedule seeding', () => {
+    it('keeps a future current time and replaces past or sub-minute seeds with the next hour', () => {
+        const now = Date.UTC(2026, 0, 2, 12, 34, 30)
+        const fallback = Date.UTC(2026, 0, 2, 13, 35)
+
+        expect(futureScheduleSeed(now + 3_600_000, now)).toBe(now + 3_600_000)
+        expect(futureScheduleSeed(now - 60_000, now)).toBe(fallback)
+        expect(futureScheduleSeed(now + 20_000, now)).toBe(fallback)
+        expect(futureScheduleSeed(now, now)).toBe(fallback)
+        expect(futureScheduleSeed(null, now)).toBe(fallback)
+        expect(futureScheduleSeed(undefined, now)).toBe(fallback)
     })
 })
 

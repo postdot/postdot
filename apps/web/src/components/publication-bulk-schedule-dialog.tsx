@@ -11,7 +11,12 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { useEffect, useState } from 'react'
 
 import { DateTimePicker } from '@/components/date-time-picker'
-import { dateTimeLocalErrorMessage, parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
+import {
+    dateTimeLocalErrorMessage,
+    futureScheduleSeed,
+    parseDateTimeLocal,
+    toDateTimeLocal,
+} from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -39,11 +44,9 @@ export function PublicationBulkScheduleDialog({
 
     useEffect(() => {
         if (!open) return
-        // Rescheduling starts from where the work already sits, not from today (PUB-07).
-        const seed =
-            currentScheduledAt != null
-                ? currentScheduledAt
-                : Math.ceil((Date.now() + 60 * 60 * 1_000) / 60_000) * 60_000
+        // Rescheduling starts from where the work already sits, not from today (PUB-07),
+        // but never on a past time: overdue work seeds the next valid future time.
+        const seed = futureScheduleSeed(currentScheduledAt, Date.now())
         setScheduleValue(toDateTimeLocal(seed, timeZone))
         setScheduleError(null)
     }, [open, timeZone, currentScheduledAt])
