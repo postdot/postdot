@@ -1508,7 +1508,7 @@
     "access_workspace_group_created": "Grupo creado.",
     "access_workspace_group_updated": "Grupo actualizado.",
     "access_workspace_group_delete_title": "¿Eliminar este grupo?",
-    "access_workspace_group_delete_description": "«{name}» y sus membresías se eliminarán. Las personas permanecen en el espacio de trabajo.",
+    "access_workspace_group_delete_description": "“{name}” y sus membresías se eliminarán. Las personas permanecen en el espacio de trabajo.",
     "access_workspace_group_delete": "Eliminar grupo",
     "access_workspace_group_deleted": "Grupo eliminado.",
     "access_workspace_group_member_added": "Miembro añadido al grupo.",
