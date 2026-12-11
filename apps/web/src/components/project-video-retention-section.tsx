@@ -1,8 +1,7 @@
-import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import {
     SettingsCard,
@@ -42,7 +41,7 @@ export function ProjectVideoRetentionSection({
         <SettingsSection
             id="project-video-retention"
             title={m.project_video_retention_title()}
-            description={m.project_video_retention_description()}>
+            info={m.project_video_retention_description()}>
             {query.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : query.isError ? (
@@ -74,7 +73,6 @@ function ProjectVideoRetentionForm({
     const client = useQueryClient()
     const queryKey = ['project-video-retention', projectId] as const
     const [synced, setSynced] = useState(initial)
-    const [enabled, setEnabled] = useState(initial.videoRetentionDays !== null)
     const [days, setDays] = useState(
         String(initial.videoRetentionDays ?? initial.defaultRetentionDays)
     )
@@ -84,20 +82,20 @@ function ProjectVideoRetentionForm({
 
     if (synced !== initial) {
         setSynced(initial)
-        setEnabled(initial.videoRetentionDays !== null)
         setDays(String(initial.videoRetentionDays ?? initial.defaultRetentionDays))
     }
 
+    // The switch state comes from the server value, so a failed save snaps it
+    // back without extra state. The retention endpoint takes the whole value
+    // (days or null) in one call, so the switch and the days field apply at
+    // once like the other settings switches instead of waiting for a Save.
+    const enabled = initial.videoRetentionDays !== null
     const parsedDays = Number(days)
     const daysValid =
-        !enabled ||
-        (Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays)
-    const nextValue = enabled ? parsedDays : null
-    const changed = nextValue !== initial.videoRetentionDays
+        Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays
 
-    async function submit(event: FormEvent) {
-        event.preventDefault()
-        if (!canManage || !daysValid) return
+    async function persist(nextValue: number | null) {
+        if (!canManage || pending) return
         setPending(true)
         setError(null)
         setNotice(null)
@@ -113,8 +111,13 @@ function ProjectVideoRetentionForm({
         }
     }
 
+    function commitDays() {
+        if (!daysValid || parsedDays === initial.videoRetentionDays) return
+        void persist(parsedDays)
+    }
+
     return (
-        <form onSubmit={event => void submit(event)} data-project-video-retention="true">
+        <div data-project-video-retention="true">
             <SettingsCard>
                 <SettingsRow
                     control={
@@ -123,8 +126,13 @@ function ProjectVideoRetentionForm({
                             checked={enabled}
                             disabled={!canManage || pending}
                             onCheckedChange={value => {
-                                setEnabled(value)
-                                setNotice(null)
+                                void persist(
+                                    value
+                                        ? daysValid
+                                            ? parsedDays
+                                            : initial.defaultRetentionDays
+                                        : null
+                                )
                             }}
                         />
                     }
@@ -142,9 +150,13 @@ function ProjectVideoRetentionForm({
                                     max={maximumDays}
                                     min={minimumDays}
                                     disabled={!canManage || pending}
+                                    onBlur={commitDays}
                                     onChange={event => {
                                         setDays(event.target.value)
                                         setNotice(null)
+                                    }}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Enter') event.currentTarget.blur()
                                     }}
                                     type="number"
                                     value={days}
@@ -160,14 +172,7 @@ function ProjectVideoRetentionForm({
                     />
                 ) : null}
             </SettingsCard>
-            {canManage ? (
-                <div className="mt-3 flex justify-end">
-                    <Button disabled={pending || !daysValid || !changed} size="sm" type="submit">
-                        {pending ? m.common_loading() : m.common_save()}
-                    </Button>
-                </div>
-            ) : null}
-            {!daysValid ? (
+            {enabled && !daysValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
                     {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
                 </p>
@@ -182,6 +187,6 @@ function ProjectVideoRetentionForm({
                     {notice}
                 </p>
             ) : null}
-        </form>
+        </div>
     )
 }

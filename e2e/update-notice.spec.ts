@@ -71,12 +71,15 @@ test('an administrator sees the update notice and a dismissal persists', async (
     expect(adminRequests.length).toBeGreaterThan(0)
     await capture(page, 'pill-light')
 
-    // Hover reveals the jump, the two-line summary, both links and the dismissal.
+    // Hover reveals the title, the one short line, both links and the dismissal.
     await notice.hover()
+    await expect(
+        page.getByText(en.update_notice_available_title.replace('{version}', '0.5.1'), {
+            exact: true,
+        })
+    ).toBeVisible()
     await expect(page.getByText(jump, { exact: true })).toBeVisible()
-    await expect(page.locator('[data-update-summary]')).toContainText(
-        'The top bar now says when a newer release exists.'
-    )
+    await expect(page.locator('[data-update-summary]')).toHaveCount(0)
     await expect(page.getByRole('link', { name: en.update_notice_notes })).toHaveAttribute(
         'href',
         release.html_url

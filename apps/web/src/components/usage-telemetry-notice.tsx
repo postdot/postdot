@@ -1,7 +1,14 @@
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import {
+    Popover,
+    PopoverClose,
+    PopoverContent,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@postdot/ui/components/popover'
 import { ChartSquareIcon } from '@solar-icons/react/linear/chart-square'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -136,23 +143,29 @@ function NoticePopover({
 }) {
     return (
         <PopoverContent align="end" className="w-80">
-            <p className="text-sm font-medium">{m.usage_telemetry_notice_title()}</p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-                {m.usage_telemetry_notice_body()}
-            </p>
-            <div className="mt-3 flex flex-col gap-1">
+            <div className="flex items-start justify-between gap-3">
+                <PopoverTitle>{m.usage_telemetry_notice_title()}</PopoverTitle>
+                <PopoverClose
+                    render={
+                        <IconButton
+                            label={m.common_close()}
+                            size="icon-sm"
+                            variant="ghost"
+                            className="-mt-1 -mr-1 shrink-0"
+                        />
+                    }>
+                    <CloseIcon aria-hidden="true" />
+                </PopoverClose>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{m.usage_telemetry_notice_body()}</p>
+            <div className="mt-3 flex items-center gap-2">
                 <Link
-                    className="flex h-7 items-center text-sm text-link hover:underline"
+                    className={buttonVariants({ variant: 'default', size: 'sm' })}
                     to="/dashboard/settings/general"
                     hash="usage-telemetry">
                     {m.usage_telemetry_notice_review()}
                 </Link>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
-                    disabled={pending}
-                    onClick={onDismiss}>
+                <Button variant="ghost" size="sm" disabled={pending} onClick={onDismiss}>
                     {m.usage_telemetry_notice_dismiss()}
                 </Button>
             </div>
