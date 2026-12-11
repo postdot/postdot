@@ -85,6 +85,10 @@ export function UserAccountPage() {
                         onSubmit={(event: FormEvent) => {
                             event.preventDefault()
                             const next = name.trim()
+                            if (next === '') {
+                                setError(m.account_name_required())
+                                return
+                            }
                             void update(async () => {
                                 await api.updateProfile(name)
                                 setSavedName(next)
@@ -184,7 +188,7 @@ export function UserAccountPage() {
                 {name.trim() !== savedName ? (
                     <UnsavedChangesBar
                         message={m.common_unsaved_changes()}
-                        pending={pending || name.trim() === ''}
+                        pending={pending}
                         onSave={() => submitForm('account-profile-form')}
                         onDiscard={() => {
                             setName(savedName)

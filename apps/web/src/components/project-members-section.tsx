@@ -274,7 +274,11 @@ export function ProjectMembersSection({
     async function handleCreateInvitation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const normalizedEmail = email.trim().toLowerCase()
-        if (normalizedEmail === '' || pendingAction !== null || !canManageWorkspace) return
+        if (normalizedEmail === '') {
+            setError(m.access_invite_email_required())
+            return
+        }
+        if (pendingAction !== null || !canManageWorkspace) return
 
         await runAction('invite', async () => {
             const response = await api.createProjectInvitation(

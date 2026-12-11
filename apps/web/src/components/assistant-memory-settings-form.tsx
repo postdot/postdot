@@ -183,6 +183,18 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                             <p className="text-xs text-muted-foreground page-sm:col-span-2">
                                 {m.memory_settings_limits_hint()}
                             </p>
+                            {limitFields.some(
+                                field =>
+                                    form[field.key] <
+                                        assistantMemoryLimitRanges[field.key].minimum ||
+                                    form[field.key] > assistantMemoryLimitRanges[field.key].maximum
+                            ) ? (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive page-sm:col-span-2">
+                                    {m.settings_limits_out_of_range()}
+                                </p>
+                            ) : null}
                         </div>
                         <SettingsRow
                             title={m.memory_settings_count({ count: saved.entryCount })}

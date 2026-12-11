@@ -131,6 +131,10 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (name.trim() === '') {
+            setError(m.passkeys_name_required())
+            return
+        }
         setPending(true)
         setError(null)
         try {
@@ -213,6 +217,10 @@ function RenamePasskeyDialog({
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         if (passkey === null) return
+        if (name.trim() === '') {
+            setError(m.passkeys_name_required())
+            return
+        }
         setPending(true)
         setError(null)
         try {

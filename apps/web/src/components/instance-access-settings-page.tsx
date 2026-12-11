@@ -148,6 +148,10 @@ export function InstanceAccessSettingsPage({
     async function handleCreateInvitation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const targetEmail = email.trim().toLowerCase()
+        if (targetEmail === '') {
+            setError(m.access_invite_email_required())
+            return
+        }
         if (pendingAction !== null) return
 
         await runAction('create', async () => {

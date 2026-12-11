@@ -123,6 +123,11 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                     }
                 />
             </SettingsCard>
+            {entriesInvalid || charactersInvalid ? (
+                <p role="alert" className="text-sm text-destructive">
+                    {m.settings_limits_out_of_range()}
+                </p>
+            ) : null}
             {changed ? (
                 <UnsavedChangesBar
                     error={save.isError ? m.assistant_settings_save_failed() : null}
