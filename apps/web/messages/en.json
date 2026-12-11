@@ -1509,6 +1509,17 @@
     "access_workspace_group_updated": "Group updated.",
     "access_workspace_group_delete_title": "Delete this group?",
     "access_workspace_group_delete_description": "“{name}” and its memberships will be removed. People stay in the workspace.",
+    "access_workspace_group_delete_label": "Delete {name}",
+    "access_workspace_group_delete_invitations": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} pending invitation names this group. It will join the workspace without a group.",
+                "countPlural=other": "{total} pending invitations name this group. They will join the workspace without a group."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
     "access_workspace_group_delete": "Delete group",
     "access_workspace_group_deleted": "Group deleted.",
     "access_workspace_group_member_added": "Member added to the group.",

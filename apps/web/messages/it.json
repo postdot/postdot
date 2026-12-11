@@ -1509,6 +1509,17 @@
     "access_workspace_group_updated": "Gruppo aggiornato.",
     "access_workspace_group_delete_title": "Eliminare questo gruppo?",
     "access_workspace_group_delete_description": "“{name}” e le sue appartenenze verranno rimosse. Le persone restano nello spazio di lavoro.",
+    "access_workspace_group_delete_label": "Elimina {name}",
+    "access_workspace_group_delete_invitations": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} invito in sospeso nomina questo gruppo. Entrerà nello spazio di lavoro senza gruppo.",
+                "countPlural=other": "{total} inviti in sospeso nominano questo gruppo. Entreranno nello spazio di lavoro senza gruppo."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
     "access_workspace_group_delete": "Elimina gruppo",
     "access_workspace_group_deleted": "Gruppo eliminato.",
     "access_workspace_group_member_added": "Membro aggiunto al gruppo.",

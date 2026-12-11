@@ -1509,6 +1509,17 @@
     "access_workspace_group_updated": "Gruppe aktualisiert.",
     "access_workspace_group_delete_title": "Diese Gruppe löschen?",
     "access_workspace_group_delete_description": "„{name}“ und seine Mitgliedschaften werden entfernt. Personen bleiben im Arbeitsbereich.",
+    "access_workspace_group_delete_label": "{name} löschen",
+    "access_workspace_group_delete_invitations": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} ausstehende Einladung nennt diese Gruppe. Sie tritt dem Arbeitsbereich ohne Gruppe bei.",
+                "countPlural=other": "{total} ausstehende Einladungen nennen diese Gruppe. Sie treten dem Arbeitsbereich ohne Gruppe bei."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
     "access_workspace_group_delete": "Gruppe löschen",
     "access_workspace_group_deleted": "Gruppe gelöscht.",
     "access_workspace_group_member_added": "Mitglied zur Gruppe hinzugefügt.",

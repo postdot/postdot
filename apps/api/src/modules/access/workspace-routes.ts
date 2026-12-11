@@ -782,6 +782,14 @@ export function registerWorkspaceRoutes<const Routes extends Record<string, unkn
                             error: { code: 'not_found', message: 'Workspace group not found' },
                         })
                     }
+                    if (isDefaultWorkspaceTeam(workspace.id, existing.id)) {
+                        return status(409, {
+                            error: {
+                                code: 'default_team',
+                                message: 'Default groups cannot be deleted',
+                            },
+                        })
+                    }
                     await serverActions.deleteOrganizationTeam({
                         teamId: existing.id,
                         organizationId: workspace.organizationId,

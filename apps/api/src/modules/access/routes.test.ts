@@ -1536,7 +1536,33 @@ describe('access HTTP routes', () => {
             expect(memberReadAfterRemovalResponse.status).toBe(200)
             expect(await memberReadAfterRemovalResponse.json()).toEqual({ members: [] })
 
+            const defaultTeamDelete = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/teams/${editors.id}`,
+                adminCookie,
+                { method: 'DELETE' }
+            )
+            expect(defaultTeamDelete.status).toBe(409)
+
             // Deleting a group removes its memberships; members stay in the workspace.
+            const detachEmail = 'detach-invitee@postdot.local'
+            const detachInviteResponse = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/invitations`,
+                adminCookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ email: detachEmail, teamId: createdTeamBody.team.id }),
+                }
+            )
+            expect(detachInviteResponse.status).toBe(201)
+            const detachInvite = (await detachInviteResponse.json()) as {
+                invitation: { id: string; teamId?: string; status: string }
+            }
+            expect(detachInvite.invitation).toMatchObject({
+                teamId: createdTeamBody.team.id,
+                status: 'pending',
+            })
             const reAddForDeleteResponse = await jsonRequest(
                 app,
                 `/api/workspaces/${workspace.id}/teams/${createdTeamBody.team.id}/members`,
@@ -1577,6 +1603,22 @@ describe('access HTTP routes', () => {
                 )
                 .get(createdTeamBody.team.id)
             expect(membershipsAfterDelete).toEqual({ count: 0 })
+
+            const invitationAfterDelete = await database.sql
+                .statement<{ readonly team_id: string | null; readonly status: string }, [string]>(
+                    'select team_id, status from invitation where id = ?1'
+                )
+                .get(detachInvite.invitation.id)
+            expect(invitationAfterDelete).toEqual({ team_id: null, status: 'pending' })
+
+            const detachCookie = await signUp(app, detachEmail)
+            const detachAcceptResponse = await jsonRequest(
+                app,
+                `/api/workspaces/${workspace.id}/invitations/${detachInvite.invitation.id}/accept`,
+                detachCookie,
+                { method: 'POST' }
+            )
+            expect(detachAcceptResponse.status).toBe(200)
 
             const forbiddenTeamCreate = await jsonRequest(
                 app,

@@ -220,6 +220,16 @@ function toApiKeyRecord(row: Record<string, unknown>): PostdotApiKeyRecord {
     }
 }
 
+const defaultOrganizationTeamRoles = ['administrators', 'editors', 'reviewers', 'viewers']
+
+/** Seeded per-workspace role groups (`postdot-workspace-team:<workspace>:<role>`) are load-bearing. */
+function isDefaultOrganizationTeamId(teamId: string): boolean {
+    return (
+        teamId.startsWith('postdot-workspace-team:') &&
+        defaultOrganizationTeamRoles.some(role => teamId.endsWith(`:${role}`))
+    )
+}
+
 function toOrganizationTeam(row: Record<string, unknown>): PostdotOrganizationTeam {
     const createdAt = asDate(row.createdAt)
     return {
@@ -692,6 +702,14 @@ export function createPostdotAuthServerActions(auth: PostdotAuth): PostdotAuthSe
             if (existing === null) {
                 throw new Error('Organization team not found')
             }
+            if (isDefaultOrganizationTeamId(teamId)) {
+                throw new Error('Default organization teams cannot be deleted')
+            }
+            await ctx.adapter.updateMany({
+                model: 'invitation',
+                where: [{ field: 'teamId', value: teamId }],
+                update: { teamId: null },
+            })
             await ctx.adapter.deleteMany({
                 model: 'teamMember',
                 where: [{ field: 'teamId', value: teamId }],

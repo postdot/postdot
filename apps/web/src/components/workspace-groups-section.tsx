@@ -56,6 +56,7 @@ import {
     type WorkspaceTeamMember,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { usePeopleHighlight } from '@/lib/people-highlight'
 import { workspaceGroupName } from '@/lib/workspace-group-name'
@@ -77,7 +78,7 @@ interface WorkspaceTeamProject {
 type TeamProjectsById = Record<string, WorkspaceTeamProject[]>
 
 export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsSectionProps) {
-    useLanguage()
+    const { locale } = useLanguage()
     const highlight = usePeopleHighlight(person)
     const { session } = useDashboardGlobal()
     const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null)
@@ -734,7 +735,9 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                                                     disabled={
                                                                         pendingAction !== null
                                                                     }
-                                                                    label={m.access_workspace_group_delete_title()}
+                                                                    label={m.access_workspace_group_delete_label(
+                                                                        { name }
+                                                                    )}
                                                                     onClick={() =>
                                                                         setTeamToDelete(team)
                                                                     }>
@@ -1184,6 +1187,37 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                   })
                                 : ''}
                         </DialogDescription>
+                        {teamToDelete !== null &&
+                        (teamProjects[teamToDelete.id] ?? []).length > 0 ? (
+                            <ul className="grid gap-1 text-sm">
+                                {(teamProjects[teamToDelete.id] ?? []).map(project => (
+                                    <li key={project.id} className="wrap-anywhere">
+                                        {project.name} (
+                                        {project.role === 'editor'
+                                            ? m.access_project_role_editor()
+                                            : m.access_project_role_viewer()}
+                                        )
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                        {teamToDelete !== null &&
+                        invitations.filter(invitation => invitation.teamId === teamToDelete.id)
+                            .length > 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {m.access_workspace_group_delete_invitations({
+                                    count: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
+                                    total: formatNumber(
+                                        invitations.filter(
+                                            invitation => invitation.teamId === teamToDelete.id
+                                        ).length,
+                                        locale
+                                    ),
+                                })}
+                            </p>
+                        ) : null}
                     </DialogHeader>
                     <DialogFooter>
                         <Button
