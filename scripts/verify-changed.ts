@@ -516,7 +516,7 @@ export function formatPlan(plan: Plan, base: string): string {
 
 export function discoverWorkspaces(root: string): Workspace[] {
     const workspaces: Workspace[] = []
-    for (const parent of ['apps', 'packages']) {
+    for (const parent of ['apps', 'packages', 'services']) {
         const directory = join(root, parent)
         if (!existsSync(directory)) continue
         for (const entry of readdirSync(directory, { withFileTypes: true })) {

@@ -1,0 +1,33 @@
+{
+    "name": "@postdot/telemetry",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Cloudflare Worker receiver for telemetry pulses (SPEC-024). Not deployed by the Postdot release.",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "scripts": {
+        "dev": "wrangler dev",
+        "deploy": "wrangler deploy",
+        "lint": "oxlint --type-aware --deny-warnings .",
+        "lint:fix": "oxlint --fix .",
+        "format": "oxfmt --check .",
+        "format:fix": "oxfmt --write .",
+        "test": "bun test",
+        "typecheck": "tsc --noEmit",
+        "clean": "rimraf .wrangler dist .turbo"
+    },
+    "dependencies": {
+        "@postdot/core": "workspace:*"
+    },
+    "devDependencies": {
+        "@cloudflare/workers-types": "5.20261209.1",
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "rimraf": "^6.1.4",
+        "typescript": "7.0.2",
+        "wrangler": "4.173.1"
+    },
+    "engines": {
+        "bun": ">=1.4.5"
+    }
+}

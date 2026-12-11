@@ -1,0 +1,31 @@
+{
+    "$schema": "../../node_modules/wrangler/config-schema.json",
+    "name": "postdot-telemetry",
+    "main": "src/index.ts",
+    // Latest date supported by the repository's pinned Wrangler/workerd runtime.
+    "compatibility_date": "2026-10-26",
+    "workers_dev": false,
+    "preview_urls": false,
+    "routes": [{ "pattern": "telemetry.postdot.app", "custom_domain": true }],
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "postdot-telemetry",
+            "migrations_dir": "migrations",
+        },
+    ],
+    // Per-edge abuse brake for POST /v1/pulse. The Worker checks one constant
+    // key, never a client address, so no address is stored or logged. The
+    // namespace id must be unique in the Cloudflare account; change it only
+    // to move the limiter to a fresh namespace.
+    "ratelimits": [
+        {
+            "name": "PULSE_RATE_LIMIT",
+            "namespace_id": "1001",
+            "simple": { "limit": 100, "period": 60 },
+        },
+    ],
+    "triggers": {
+        "crons": ["0 4 * * *"],
+    },
+}
