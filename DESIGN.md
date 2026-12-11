@@ -418,6 +418,10 @@ building it; the current app contract must not silently decide those choices.
   something. Long forms open inside the card below their switch or in a
   dialog. Reference pages: personal General, installation Sign-in and security,
   Help and community.
+- Minimum copy (WEB-288): say only what the control next to the words needs. A
+  self-explanatory control gets no description; extra detail goes behind the
+  section info tooltip or a disclosure. The copy-length check enforces budgets
+  by key role (titles and labels short, descriptions about one short sentence).
 - Patterns to hunt (owner review, 2026-11-15). Each is a defect wherever it
   appears; fix it with the rule above rather than locally:
   1. Content on a fill indistinguishable from the page, or a hover nobody can see.
