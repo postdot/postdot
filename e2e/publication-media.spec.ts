@@ -306,6 +306,10 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
     ).toBeVisible()
     const tokenSecret = await page.locator('code').innerText()
     expect(tokenSecret).toMatch(/^postdot_pat_[A-Za-z0-9]+$/)
+    // The shown-once notice lives in the section info tooltip now.
+    await page
+        .getByRole('button', { name: 'Copy this key now. It will not be shown again.' })
+        .hover()
     await expect(
         page.getByText('Copy this key now. It will not be shown again.', { exact: true })
     ).toBeVisible()

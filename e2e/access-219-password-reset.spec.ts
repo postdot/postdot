@@ -267,6 +267,10 @@ test('configures SMTP in administration and sends a real test without exposing c
     expect(original.ok()).toBe(true)
     const settings = await original.json()
     if (settings.source === 'deployment') {
+        // The deployment notice lives in the section info tooltip now.
+        await page
+            .getByRole('button', { name: /Current settings come from the deployment/ })
+            .hover()
         await expect(
             page.getByText('Current settings come from the deployment. Saving here replaces them.')
         ).toBeVisible()
