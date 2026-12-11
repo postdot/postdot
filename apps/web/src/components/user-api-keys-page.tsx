@@ -97,7 +97,7 @@ function ChipWithTip({ label, tip }: { readonly label: string; readonly tip?: st
                 render={
                     <button
                         type="button"
-                        aria-label={tip}
+                        aria-label={`${label}. ${tip}`}
                         className="min-w-0 cursor-help rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50">
                         {badge}
                     </button>
