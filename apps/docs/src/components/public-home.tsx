@@ -183,8 +183,8 @@ export function PublicHome() {
                                 </li>
                             </ul>
                             <p>
-                                Point your agent at your installation with a draft-only key, and
-                                review every draft before it publishes.
+                                Add your Postdot address to your agent, sign in, and review every
+                                draft before it publishes.
                             </p>
                             <Link href="/docs/mcp" className="home-agent-link">
                                 Connect your agent
