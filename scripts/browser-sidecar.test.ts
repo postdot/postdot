@@ -5102,7 +5102,8 @@ describe('postdot-browser screencast stream', () => {
         const popupCdp = sessionsByPage.get(popupPage)?.at(-1)
         expect(popupCdp?.calls('Page.enable')).toHaveLength(1)
 
-        popupFake.state.url = 'https://oauth.example/authorize'
+        const longAuthorizeUrl = `https://oauth.example/authorize?next=${'a'.repeat(2100)}`
+        popupFake.state.url = longAuthorizeUrl
         popupCdp?.emit('Page.loadEventFired')
         await waitForCondition(
             () => socket.texts.some(text => text.type === 'popup' && text.phase === 'opened'),
@@ -5110,10 +5111,12 @@ describe('postdot-browser screencast stream', () => {
         )
         const opened = socket.texts.find(text => text.type === 'popup' && text.phase === 'opened')
         expect(opened).toMatchObject({
-            url: 'https://oauth.example/authorize',
             title: 'Sign in',
             openerUrl: 'https://app.example/start',
         })
+        // Announced addresses carry the drain's 2048 bound.
+        expect(String(opened?.url)).toHaveLength(2048)
+        expect(String(opened?.url).startsWith('https://oauth.example/authorize?next=')).toBe(true)
 
         popupFake.page.simulateClose()
         await waitForCondition(
@@ -5128,11 +5131,38 @@ describe('postdot-browser screencast stream', () => {
             text => text.type === 'popup' && text.phase === 'closed'
         )
         expect(closedAnnouncement).toMatchObject({
-            url: 'https://oauth.example/authorize',
             openerUrl: 'https://app.example/start',
         })
+        expect(String(closedAnnouncement?.url)).toHaveLength(2048)
         const latestState = [...socket.texts].reverse().find(text => text.type === 'state')
         expect(latestState?.url).toBe('https://app.example/start')
+
+        // A frame arriving on the switched-away session is acked there and
+        // never delivered as the current page's frame.
+        const framesBefore = socket.texts.filter(text => text.type === 'frame').length
+        popupCdp?.emit('Page.screencastFrame', {
+            sessionId: 'stale-1',
+            data: Buffer.from('stale').toString('base64'),
+        })
+        expect(popupCdp?.calls('Page.screencastFrameAck')).toHaveLength(1)
+        expect(socket.texts.filter(text => text.type === 'frame')).toHaveLength(framesBefore)
+
+        // A presentation change from a non-holder is gated like resize.
+        const taken = control.take('a'.repeat(64), { clientId: 'other-tab' })
+        const openerCdpNow = sessionsByPage.get(openerPage)?.at(-1)
+        const localeCallsBefore = openerCdpNow?.calls('Emulation.setLocaleOverride').length ?? 0
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'presentation', locale: 'fr' })
+        )
+        expect(
+            socket.texts.some(text => text.type === 'error' && text.code === 'LEASE_HELD_BY_OTHER')
+        ).toBe(true)
+        expect(openerCdpNow?.calls('Emulation.setLocaleOverride')).toHaveLength(localeCallsBefore)
+        control.release('a'.repeat(64), {
+            clientId: 'other-tab',
+            leaseToken: taken.leaseToken,
+        })
         hub.closeAll()
     })
 

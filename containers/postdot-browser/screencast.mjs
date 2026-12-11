@@ -587,8 +587,10 @@ export function createStreamHub(options = {}) {
                 sendText(session.socket, {
                     type: 'popup',
                     phase: 'closed',
-                    url: previousUrl || safePageUrl(previous),
-                    openerUrl: safePageUrl(page),
+                    // Same 2048 bound the tab drain applies, so announce and
+                    // record can never disagree on length (review).
+                    url: String(previousUrl || safePageUrl(previous)).slice(0, 2048),
+                    openerUrl: String(safePageUrl(page)).slice(0, 2048),
                 })
             }
             return
@@ -610,9 +612,9 @@ export function createStreamHub(options = {}) {
         sendText(session.socket, {
             type: 'popup',
             phase: 'opened',
-            url,
+            url: url.slice(0, 2048),
             title: String(title).slice(0, 500),
-            ...(openerUrl && openerUrl !== url ? { openerUrl } : {}),
+            ...(openerUrl && openerUrl !== url ? { openerUrl: openerUrl.slice(0, 2048) } : {}),
         })
     }
 
@@ -652,9 +654,11 @@ export function createStreamHub(options = {}) {
 
     function ackCdpFrame(session, pending) {
         if (!pending) return
-        session.cdp
-            ?.send('Page.screencastFrameAck', { sessionId: pending.cdpSessionId })
-            .catch(() => {})
+        // Ack on the session the frame arrived from, never the current
+        // page's session: after a popup switch the stale ack must not
+        // release a frame on the new page (review).
+        const target = pending.cdp ?? session.cdp
+        target?.send('Page.screencastFrameAck', { sessionId: pending.cdpSessionId }).catch(() => {})
     }
 
     function clearPending(session, ack) {
@@ -808,6 +812,7 @@ export function createStreamHub(options = {}) {
         const pending = {
             seq: frame.seq,
             cdpSessionId: event.sessionId,
+            cdp: session.cdp,
             timer: null,
             frameAt: now(),
         }
@@ -912,7 +917,16 @@ export function createStreamHub(options = {}) {
     }
 
     function attachBoundPageHandlers(session, cdp, page) {
-        cdp.on('Page.screencastFrame', event => onScreencastFrame(session, event))
+        cdp.on('Page.screencastFrame', event => {
+            // Frames from a page the screencast already switched away from
+            // are acked on their own session and dropped, never delivered
+            // as the new page's frame (review).
+            if (session.cdp !== cdp) {
+                cdp.send('Page.screencastFrameAck', { sessionId: event.sessionId }).catch(() => {})
+                return
+            }
+            onScreencastFrame(session, event)
+        })
         if (typeof cdp.on === 'function') {
             cdp.on('Page.loadEventFired', () => {
                 if (session.closed || session.cdp !== cdp) return
@@ -1613,6 +1627,13 @@ export function createStreamHub(options = {}) {
         const qualityChanged =
             explicitQuality !== null && explicitQuality !== session.adaptiveQuality
         if (!viewportChanged && !captureChanged && !qualityChanged) return
+        if (!session.cdp) {
+            // Mid page-switch there is no CDP session to resize. Remember
+            // the geometry so the bind that follows applies it (review).
+            session.geometry = geometry
+            session.geometryApplied = true
+            return
+        }
         // Resizes can overlap (a slow apply still awaiting CDP while a newer
         // one starts). A generation token stops the older apply from
         // restoring stale geometry over the newer one when it resumes.
@@ -1749,6 +1770,9 @@ export function createStreamHub(options = {}) {
                     session.clientVisible = message.visible === true
                     return
                 case 'presentation': {
+                    // Same gate as resize: a watcher without control may
+                    // not re-present the shared page (review).
+                    assertResizeAllowed(session, message)
                     // A later viewer brings its own Studio locale or the
                     // project zone changed: merge over the session values.
                     const locale = normalizeBrowserLocale(message.locale)

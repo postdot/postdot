@@ -773,7 +773,7 @@ export async function createPageTracker(context, options = {}) {
          * the popup target it opened; the drain that follows must not
          * snapshot before that event arrives.
          */
-        async waitForOpenedEventAfter(count, timeoutMs = 350) {
+        async waitForOpenedEventAfter(count, timeoutMs = 100) {
             const start = Date.now()
             while (openedEventCount <= count && Date.now() - start < timeoutMs) {
                 await new Promise(resolve => setTimeout(resolve, 25))
