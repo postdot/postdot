@@ -31,6 +31,11 @@ export function resolveChecklistTargetProjectId(args: {
     return args.workspaceProjectIds.includes(args.selectedProjectId) ? args.selectedProjectId : null
 }
 
+/** Cache key for one workspace's checklist state. */
+export function onboardingChecklistQueryKey(workspaceId: string | null) {
+    return ['onboarding-checklist', workspaceId] as const
+}
+
 /** The checklist shows only while it can still guide: not dismissed and not complete. */
 export function isChecklistVisible(state: OnboardingChecklist): boolean {
     return !state.dismissed && !state.complete

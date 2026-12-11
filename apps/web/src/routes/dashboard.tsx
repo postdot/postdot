@@ -39,7 +39,7 @@ import {
     resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
-import { isChecklistVisible } from '@/lib/first-run-checklist'
+import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
@@ -550,7 +550,7 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
     const checklistQuery = useQuery({
-        queryKey: ['onboarding-checklist', global.selectedWorkspaceId],
+        queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
     })
     // The empty state shows only once the checklist state is settled and
@@ -783,7 +783,7 @@ function ProjectSelectionShell() {
     // last project never reaches here: the loader redirects it above.
     const allProjectsHome = projects.length >= 2
     const checklistQuery = useQuery({
-        queryKey: ['onboarding-checklist', global.selectedWorkspaceId],
+        queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
     })
     // With no projects in this workspace the guide is the page's primary

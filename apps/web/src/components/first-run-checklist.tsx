@@ -30,15 +30,12 @@ import {
     firstRunChecklistStepIds,
     isChecklistVisible,
     nextChecklistStep,
+    onboardingChecklistQueryKey,
     resolveChecklistTargetProjectId,
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
-
-function checklistQueryKey(workspaceId: string | null) {
-    return ['onboarding-checklist', workspaceId] as const
-}
 
 /** Window event the account menu and command palette use to reopen the guide. */
 export const gettingStartedOpenEvent = 'postdot:getting-started-open'
@@ -54,7 +51,10 @@ export async function reopenFirstRunChecklist(
 ) {
     try {
         const state = await api.setOnboardingChecklistDismissal(false, workspaceId)
-        queryClient.setQueryData(checklistQueryKey(workspaceId), state)
+        queryClient.setQueryData(onboardingChecklistQueryKey(workspaceId), state)
+        // Dismissal is per user on the server, so every workspace entry
+        // must refresh, not only the one that was restored.
+        void queryClient.invalidateQueries({ queryKey: ['onboarding-checklist'] })
     } catch {
         // The launcher still opens with the last known state below.
     }
@@ -84,7 +84,7 @@ function useChecklistModel(args: {
     const effectiveWorkspaceId =
         args.workspaceId !== undefined ? args.workspaceId : global.selectedWorkspaceId
     const query = useQuery({
-        queryKey: checklistQueryKey(effectiveWorkspaceId),
+        queryKey: onboardingChecklistQueryKey(effectiveWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(effectiveWorkspaceId),
         enabled: args.state === undefined,
     })
@@ -92,7 +92,10 @@ function useChecklistModel(args: {
         mutationFn: (dismissed: boolean) =>
             api.setOnboardingChecklistDismissal(dismissed, effectiveWorkspaceId),
         onSuccess: state => {
-            queryClient.setQueryData(checklistQueryKey(effectiveWorkspaceId), state)
+            queryClient.setQueryData(onboardingChecklistQueryKey(effectiveWorkspaceId), state)
+            // The server dismissal is per user, not per workspace: refresh
+            // every workspace's cached entry so the guide hides everywhere.
+            void queryClient.invalidateQueries({ queryKey: ['onboarding-checklist'] })
         },
     })
     const state = args.state ?? query.data
@@ -513,7 +516,7 @@ export function FirstRunChecklistLauncher({
         if (!wasDialogOpen.current) return
         wasDialogOpen.current = false
         void queryClient.invalidateQueries({
-            queryKey: checklistQueryKey(model?.workspaceId ?? workspaceId ?? null),
+            queryKey: onboardingChecklistQueryKey(model?.workspaceId ?? workspaceId ?? null),
         })
     }, [dialogOpen, model?.workspaceId, queryClient, workspaceId])
 

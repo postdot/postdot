@@ -4,6 +4,7 @@ import type { OnboardingChecklist } from './api'
 import {
     isChecklistVisible,
     nextChecklistStep,
+    onboardingChecklistQueryKey,
     resolveChecklistTargetProjectId,
     shouldShowAgentConnectPill,
 } from './first-run-checklist'
@@ -59,6 +60,14 @@ describe('first-run checklist derivation', () => {
                 }).steps
             )
         ).toBeNull()
+    })
+
+    it('keys checklist cache entries by workspace under one prefix', () => {
+        expect(onboardingChecklistQueryKey('ws-1')).toEqual(['onboarding-checklist', 'ws-1'])
+        expect(onboardingChecklistQueryKey(null)).toEqual(['onboarding-checklist', null])
+        // Dismissal is per user server-side, so prefix invalidation must
+        // reach every workspace entry from this key shape.
+        expect(onboardingChecklistQueryKey('ws-1')[0]).toBe('onboarding-checklist')
     })
 
     it('acts only in the selected project of the current workspace', () => {
