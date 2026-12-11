@@ -16,12 +16,23 @@ import * as m from '@/paraglide/messages.js'
 type ChangesBarProps = {
     readonly children?: ReactNode
     readonly message: string
+    /** A save failure shown inside the bar, where the person just clicked Save. */
+    readonly error?: string | null
 }
 
 type SectionChanges = {
     readonly onSave: () => void
     readonly onDiscard?: () => void
     readonly pending?: boolean
+    readonly error?: string | null
+}
+
+/** The first section error registered with the group bar, if any. */
+export function barError(entries: readonly { readonly current: SectionChanges }[]): string | null {
+    for (const entry of entries) {
+        if (entry.current.error) return entry.current.error
+    }
+    return null
 }
 
 type ChangesGroup = {
@@ -44,6 +55,7 @@ const ChangesGroupContext = createContext<ChangesGroup | undefined>(undefined)
  */
 export function UnsavedChangesBar({
     children,
+    error,
     message,
     onSave,
     onDiscard,
@@ -51,8 +63,8 @@ export function UnsavedChangesBar({
 }: ChangesBarProps & Partial<SectionChanges>) {
     const group = useContext(ChangesGroupContext)
     const id = useId()
-    const latest = useRef<SectionChanges>({ onSave: () => {}, onDiscard, pending })
-    if (onSave) latest.current = { onSave, onDiscard, pending }
+    const latest = useRef<SectionChanges>({ onSave: () => {}, onDiscard, pending, error })
+    if (onSave) latest.current = { onSave, onDiscard, pending, error }
     const joined = group !== undefined && onSave !== undefined
     useLayoutEffect(() => {
         if (!joined || !group) return
@@ -60,10 +72,10 @@ export function UnsavedChangesBar({
     }, [group, id, joined])
     useLayoutEffect(() => {
         if (joined) group?.refresh()
-    }, [group, joined, pending, onDiscard === undefined])
+    }, [group, joined, pending, error, onDiscard === undefined])
     if (joined) return null
     return (
-        <FixedChangesBar message={message}>
+        <FixedChangesBar error={error} message={message}>
             {onSave ? <ChangesActions entries={[latest]} /> : children}
         </FixedChangesBar>
     )
@@ -91,7 +103,7 @@ export function UnsavedChangesGroup({ children, message }: ChangesBarProps) {
         <ChangesGroupContext.Provider value={group}>
             {children}
             {entries.length > 0 ? (
-                <FixedChangesBar message={message}>
+                <FixedChangesBar error={barError(entries)} message={message}>
                     <ChangesActions entries={entries} />
                 </FixedChangesBar>
             ) : null}
@@ -133,7 +145,7 @@ function ChangesActions({
     )
 }
 
-function FixedChangesBar({ children, message }: ChangesBarProps) {
+function FixedChangesBar({ children, error, message }: ChangesBarProps) {
     const bar = useRef<HTMLDivElement>(null)
     const [host, setHost] = useState<HTMLElement | null>(null)
     const [height, setHeight] = useState(0)
@@ -193,11 +205,20 @@ function FixedChangesBar({ children, message }: ChangesBarProps) {
                     data-unsaved-changes-visible={height > 0 ? true : undefined}
                     style={column ? { left: column.left, width: column.width } : undefined}
                     className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] page-sm:px-6">
-                    <div className="pointer-events-auto mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-popover py-2.5 ps-4 pe-2.5 text-popover-foreground shadow-lg">
-                        <p role="status" className="text-sm font-medium">
-                            {message}
-                        </p>
-                        <div className="ms-auto flex flex-wrap items-center gap-2">{children}</div>
+                    <div className="pointer-events-auto mx-auto max-w-3xl rounded-lg border bg-popover py-2.5 ps-4 pe-2.5 text-popover-foreground shadow-lg">
+                        {error ? (
+                            <p role="alert" className="pb-1.5 text-sm text-state-failed">
+                                {error}
+                            </p>
+                        ) : null}
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <p role="status" className="text-sm font-medium">
+                                {message}
+                            </p>
+                            <div className="ms-auto flex flex-wrap items-center gap-2">
+                                {children}
+                            </div>
+                        </div>
                     </div>
                 </div>,
                 host ?? document.body

@@ -2,7 +2,15 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { AgentChoiceTile, findNewConnection, PromptPreview } from './agent-connect-dialog'
+import { LanguageProvider } from '@/lib/i18n'
+
+import {
+    AgentChoiceTile,
+    findNewConnection,
+    isStaleGeneration,
+    PromptPreview,
+    WaitingStepFooter,
+} from './agent-connect-dialog'
 
 test('selected tile shows a ring, a check and pressed radio state', () => {
     const html = renderToStaticMarkup(
@@ -76,6 +84,48 @@ test('the minted key counts only when it was unused at the baseline', () => {
     expect(
         findNewConnection({ baseline: { keyUsed: true, usedGrantIds: new Set() }, grants: [], key })
     ).toBeNull()
+})
+
+test('waiting step always offers Back and Start over with one guide link', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedOnce={false}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('>Back<')
+    expect(html).toContain('Start over')
+    expect(html).toContain('check now')
+    // The guide is linked exactly once on the waiting step.
+    expect(html.split('Read the guide')).toHaveLength(2)
+    expect(html).not.toContain('Not detected yet')
+})
+
+test('waiting step answers a fruitless check with a status line', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedOnce={true}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Not detected yet.')
+})
+
+test('work captured before a reset is stale, current work is not', () => {
+    expect(isStaleGeneration(3, 4)).toBe(true)
+    expect(isStaleGeneration(4, 4)).toBe(false)
+    expect(isStaleGeneration(4, 3)).toBe(true)
 })
 
 test('no connection is new when nothing was used', () => {

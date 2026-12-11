@@ -4,7 +4,7 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
@@ -19,7 +19,6 @@ import { PublicationSummaryBar } from '@/components/publication-summary-bar'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { isChecklistVisible } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
@@ -38,12 +37,6 @@ import {
 import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
-
-const FirstRunChecklist = lazy(() =>
-    import('@/components/first-run-checklist').then(module => ({
-        default: module.FirstRunChecklist,
-    }))
-)
 
 export function PublicationCalendarPage({
     initialCalendarDateKey,
@@ -97,10 +90,6 @@ export function PublicationCalendarPage({
         enabled: channels.length > 0,
         staleTime: Number.POSITIVE_INFINITY,
         retry: 1,
-    })
-    const checklistQuery = useQuery({
-        queryKey: ['onboarding-checklist', project.workspaceId],
-        queryFn: () => api.getOnboardingChecklist(project.workspaceId),
     })
     const calendarPublications = calendarPublicationsQuery.data ?? []
     // Another project's time on a shared channel is read beside this project's own work.
@@ -222,24 +211,11 @@ export function PublicationCalendarPage({
     }
     const unscheduledPublications = getUnscheduledPublications(publications)
     const canEditProject = projectRole === 'owner' || projectRole === 'editor'
-    const checklistVisible =
-        canEditProject &&
-        checklistQuery.data !== undefined &&
-        isChecklistVisible(checklistQuery.data)
-    // While the checklist shows, only an empty status line is redundant. A
-    // summary carrying next, due, failed, scheduled, or unscheduled work
-    // always stays. An empty project never shows the status strip either:
-    // the empty-state row below is the one guidance row there.
-    const checklistHidesGuidance =
-        checklistVisible &&
-        nextScheduledPublication === null &&
-        due.length === 0 &&
-        failedCount === 0 &&
-        publicationSummary.scheduled === 0 &&
-        unscheduledPublications.length === 0
     // The empty project says one thing once: this row is the page's guidance, so
     // the calendar below must not repeat the same message in its own frame.
-    const emptyProject = !checklistHidesGuidance && publicationSummary.total === 0
+    // The first-run guide lives in the header launcher; the overview does
+    // not fetch checklist state just to hide this row behind it.
+    const emptyProject = publicationSummary.total === 0
     const noChannels = channels.length === 0
     // Viewers keep every consultation path. The create entry points and the
     // bulk mutation surface are withheld because the API refuses them for this
@@ -293,14 +269,8 @@ export function PublicationCalendarPage({
                 />
             ) : (
                 <>
-                    <Suspense fallback={null}>
-                        <FirstRunChecklist
-                            interactive={canEditProject}
-                            state={checklistQuery.data}
-                            workspaceId={project.workspaceId}
-                        />
-                    </Suspense>
-                    {checklistHidesGuidance || publicationSummary.total === 0 ? null : (
+                    {/* The guide itself rides in the header launcher. */}
+                    {publicationSummary.total === 0 ? null : (
                         <PublicationSummaryBar
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}

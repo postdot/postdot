@@ -25,6 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -154,13 +155,13 @@ export function ProjectWebhooksSection({
                     type: 'success',
                 })
             } else {
-                const detail = delivery.responseExcerpt?.trim() || undefined
+                // Status only: the response body stays in the deliveries
+                // dialog, never dumped into a toast.
                 toast.add({
                     title:
                         delivery.responseStatus !== null
                             ? m.webhooks_test_failed_status({ status: delivery.responseStatus })
                             : m.webhooks_test_failed(),
-                    description: detail,
                     type: 'error',
                 })
             }
@@ -361,11 +362,25 @@ function CreateWebhookDialog({
             <DialogContent className="sm:max-w-lg">
                 <form
                     className="grid gap-4"
+                    noValidate
                     onSubmit={event => {
                         event.preventDefault()
-                        setPending(true)
                         setError(null)
-                        onCreate(url.trim(), [...events])
+                        const target = url.trim()
+                        let valid = target.length > 0
+                        if (valid) {
+                            try {
+                                new URL(target)
+                            } catch {
+                                valid = false
+                            }
+                        }
+                        if (!valid) {
+                            setError(m.api_invalid_webhook_url())
+                            return
+                        }
+                        setPending(true)
+                        onCreate(target, [...events])
                             .then(() => {
                                 setUrl('')
                                 setEvents(DEFAULT_EVENTS)
@@ -381,8 +396,7 @@ function CreateWebhookDialog({
                         <FieldLabel htmlFor="webhook-url">{m.webhooks_url()}</FieldLabel>
                         <Input
                             id="webhook-url"
-                            type="url"
-                            required
+                            type="text"
                             inputMode="url"
                             placeholder="https://"
                             value={url}
@@ -416,9 +430,7 @@ function CreateWebhookDialog({
                         <Button type="button" variant="ghost" onClick={() => reset(false)}>
                             {m.common_cancel()}
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={pending || url.trim() === '' || events.length === 0}>
+                        <Button type="submit" disabled={pending || events.length === 0}>
                             {m.webhooks_create()}
                         </Button>
                     </DialogFooter>
@@ -435,15 +447,11 @@ function SecretDialog({
     readonly secret: { value: string; rotated: boolean } | null
     readonly onClose: () => void
 }) {
-    const [copied, setCopied] = useState(false)
     return (
         <Dialog
             open={secret !== null}
             onOpenChange={open => {
-                if (!open) {
-                    setCopied(false)
-                    onClose()
-                }
+                if (!open) onClose()
             }}>
             <DialogContent>
                 <DialogHeader>
@@ -452,27 +460,17 @@ function SecretDialog({
                         {secret?.rotated ? m.webhooks_secret_rotated() : m.webhooks_secret_hint()}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex items-center gap-2">
-                    <Input readOnly value={secret?.value ?? ''} className="font-mono text-xs" />
-                    <Button
+                <div className="flex items-start gap-2">
+                    <SecretBox className="flex-1">{secret?.value ?? ''}</SecretBox>
+                    <CopyButton
+                        copiedLabel={m.webhooks_copied()}
+                        label={m.webhooks_copy()}
+                        text={secret?.value ?? ''}
                         variant="outline"
-                        onClick={() => {
-                            if (!secret) return
-                            void navigator.clipboard
-                                .writeText(secret.value)
-                                .then(() => setCopied(true))
-                        }}>
-                        {copied ? m.webhooks_copied() : m.webhooks_copy()}
-                    </Button>
+                    />
                 </div>
                 <DialogFooter>
-                    <Button
-                        onClick={() => {
-                            setCopied(false)
-                            onClose()
-                        }}>
-                        {m.webhooks_done()}
-                    </Button>
+                    <Button onClick={onClose}>{m.webhooks_done()}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -555,6 +553,11 @@ function DeliveriesDialog({
                                                 : m.webhooks_status_pending()}
                                     </StatusText>
                                 </span>
+                                {delivery.responseExcerpt ? (
+                                    <p className="w-full text-xs break-all text-muted-foreground">
+                                        {delivery.responseExcerpt}
+                                    </p>
+                                ) : null}
                             </li>
                         ))}
                     </ul>

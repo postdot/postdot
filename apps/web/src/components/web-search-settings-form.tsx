@@ -17,6 +17,7 @@ import {
     SettingsLoadingState,
     SettingsSection,
     SettingsStatusLine,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -85,7 +86,7 @@ function WebSearchFields({
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
 
     function update(patch: Partial<typeof form>) {
@@ -289,7 +290,7 @@ function WebSearchFields({
                     </fieldset>
                 </SettingsCard>
 
-                {error && (
+                {error && !dirty && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
                     </p>
@@ -302,6 +303,7 @@ function WebSearchFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    error={dirty ? error : null}
                     message={m.common_unsaved_changes()}
                     pending={pending !== null}
                     onSave={() => submitForm('web-search-settings-form')}

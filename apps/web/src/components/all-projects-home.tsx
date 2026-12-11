@@ -26,7 +26,12 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
     })
     const summaries = query.data?.projects ?? []
     const byId = new Map(summaries.map(summary => [summary.projectId, summary]))
-    const summaryLine = query.data === undefined ? null : summaryText(summaries, projects.length)
+    // The header line counts only the projects on display (the current
+    // workspace), never every overview the API returned.
+    const displayedIds = new Set(projects.map(project => project.id))
+    const visibleSummaries = summaries.filter(summary => displayedIds.has(summary.projectId))
+    const summaryLine =
+        query.data === undefined ? null : summaryText(visibleSummaries, projects.length)
 
     return (
         <PageColumn variant="management">

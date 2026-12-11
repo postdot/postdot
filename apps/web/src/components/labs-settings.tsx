@@ -1,3 +1,4 @@
+import { Badge } from '@postdot/ui/components/badge'
 import { Switch } from '@postdot/ui/components/switch'
 import { FlaskIcon } from '@solar-icons/react/linear/flask'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,6 +10,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { StatusText } from '@/components/status-text'
@@ -110,7 +112,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const router = useRouter()
     const [pendingId, setPendingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
 
     async function save(
         features: readonly { readonly id: string; readonly enabled: boolean }[],
@@ -225,9 +227,9 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                             description={
                                 <>
                                     <span>{copy?.description() ?? feature.description}</span>{' '}
-                                    <span className="text-muted-foreground/80">
-                                        {m.labs_settings_experimental_note()}
-                                    </span>
+                                    <Badge variant="outline">
+                                        {m.labs_settings_experimental_badge()}
+                                    </Badge>
                                     {readiness ? (
                                         <span className="mt-2 block space-y-1">
                                             <span className="block" role="status">

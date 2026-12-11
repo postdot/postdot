@@ -61,8 +61,11 @@ export function ChannelCreationDialog({
     channels = [],
     compact = false,
     defaultOpen = false,
+    targetLabel,
 }: {
     readonly projectId: string
+    /** Where the new channel will land, named in the dialog header. */
+    readonly targetLabel?: string
     readonly onCreate: (
         name: string,
         profile: ChannelCreationProfile,
@@ -142,7 +145,11 @@ export function ChannelCreationDialog({
             setBuilderValid(true)
         }
         setChoice(nextChoice)
-        if (!nameEdited) setName(suggestedName(nextChoice))
+        // The manual name starts empty; its suggestion is only a placeholder,
+        // so typing never appends to a prefilled value. A name the person
+        // already typed survives switching profiles and back.
+        if (nextChoice === 'manual-message' && !nameEdited) setName('')
+        else if (!nameEdited) setName(suggestedName(nextChoice))
         if (nextChoice === 'custom' && (profileText === '' || nextChoice !== choice)) {
             const profile = profileForTemplate(templateId, templates)
             if (profile !== undefined) setProfileText(creationTextForTemplate(profile))
@@ -287,6 +294,9 @@ export function ChannelCreationDialog({
                                 ? m.builder_configure_channel()
                                 : m.channel_create_title()}
                         </DialogTitle>
+                        {targetLabel === undefined || targetLabel.trim() === '' ? null : (
+                            <p className="text-sm text-muted-foreground">{targetLabel}</p>
+                        )}
                     </DialogHeader>
 
                     <div
@@ -365,7 +375,11 @@ export function ChannelCreationDialog({
                                             setDefinitionIssues([])
                                             setDefinitionIssueCount(0)
                                         }}
-                                        placeholder={m.channel_name_placeholder()}
+                                        placeholder={
+                                            choice === 'manual-message'
+                                                ? suggestedName('manual-message')
+                                                : m.channel_name_placeholder()
+                                        }
                                     />
                                 </Field>
                             </>

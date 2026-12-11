@@ -21,6 +21,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { TwoFactorSetupFlow } from '@/components/two-factor-setup'
@@ -69,7 +70,7 @@ function SecuritySettingsFields({
     const [pending, setPending] = useState(false)
     const [setupPending, setSetupPending] = useState(false)
     const [confirmStep, setConfirmStep] = useState<null | 'confirm' | 'setup'>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
     const [dialogError, setDialogError] = useState<string | null>(null)
     const adminHasTwoFactor = session.user.twoFactorEnabled === true

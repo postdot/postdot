@@ -69,6 +69,7 @@ test('creates and edits user-owned API keys with bounded project and action acce
     expect(generatedName).toMatch(/^Postdot [A-Z][a-z]+ [A-Z][a-z]+ [A-Z0-9]{6}$/)
     await page.context().grantPermissions(['clipboard-write'])
     await page.getByRole('button', { name: 'Copy API key', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'API key copied', exact: true })).toBeVisible()
     const copiedToast = page.locator('[data-slot="toast"]')
     await expect(copiedToast).toContainText('API key copied')
     await page.keyboard.press('F6')

@@ -103,14 +103,18 @@ test('searches across projects, opens source posts and keeps failures inside the
     await switchTheme(page, 'light')
     await page.keyboard.press('Control+k')
     await expect(dialog).toBeVisible()
+    // Reopening starts with an empty query instead of the previous search.
+    await expect(input).toHaveValue('')
     await expect
         .poll(() => dialog.evaluate(element => getComputedStyle(element).backgroundColor))
         .not.toBe(darkSurface)
+    await input.fill('constellation')
     await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
     await captureEvidencePath(page, { path: '/tmp/postdot-search-light.png' })
     await page.keyboard.press('Escape')
     await switchTheme(page, 'dark')
     await page.keyboard.press('Control+k')
+    await input.fill('constellation')
     await expect(dialog.getByRole('option', { name: /searchable post/ })).toHaveCount(1)
     await page.setViewportSize({ width: 390, height: 844 })
     await expect

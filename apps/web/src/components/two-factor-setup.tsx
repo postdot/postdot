@@ -13,9 +13,7 @@ import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
@@ -26,6 +24,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import { SettingsRow } from '@/components/settings-layout'
 import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
@@ -77,15 +76,6 @@ export function BackupCodesPanel({
     readonly onDone: () => void
     readonly doneLabel?: string
 }) {
-    const [copied, setCopied] = useState(false)
-
-    function copyCodes() {
-        void navigator.clipboard.writeText(codes.join('\n')).then(() => {
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        })
-    }
-
     function downloadCodes() {
         const content = [
             'Postdot backup codes',
@@ -123,14 +113,7 @@ export function BackupCodesPanel({
             </ul>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-2">
-                    <Button onClick={copyCodes} size="sm" type="button" variant="outline">
-                        {copied ? (
-                            <CheckIcon aria-hidden="true" />
-                        ) : (
-                            <CopyIcon aria-hidden="true" />
-                        )}
-                        {copied ? m.two_factor_copied() : m.common_copy()}
-                    </Button>
+                    <CopyButton size="sm" text={codes.join('\n')} variant="outline" />
                     <Button onClick={downloadCodes} size="sm" type="button" variant="outline">
                         <DownloadMinimalisticIcon aria-hidden="true" />
                         {m.two_factor_backup_codes_download()}
@@ -162,7 +145,6 @@ export function TwoFactorSetupFlow({
     const [totpURI, setTotpURI] = useState('')
     const [backupCodes, setBackupCodes] = useState<readonly string[]>([])
     const [code, setCode] = useState('')
-    const [copiedKey, setCopiedKey] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -176,6 +158,10 @@ export function TwoFactorSetupFlow({
     async function startSetup(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         updatePending(true)
         try {
             const result = await api.enableTwoFactor(password)
@@ -197,6 +183,10 @@ export function TwoFactorSetupFlow({
     async function confirmCode(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (code.length !== 6) {
+            setError(m.two_factor_error_code())
+            return
+        }
         updatePending(true)
         try {
             await api.verifyTwoFactorCode(code)
@@ -217,19 +207,12 @@ export function TwoFactorSetupFlow({
         }
     }
 
-    function copySetupKey() {
-        if (!setupKey) return
-        void navigator.clipboard.writeText(setupKey).then(() => {
-            setCopiedKey(true)
-            window.setTimeout(() => setCopiedKey(false), 2000)
-        })
-    }
-
     if (stage === 'password') {
         return (
             <form
                 aria-busy={pending}
                 className="grid gap-4"
+                noValidate
                 onSubmit={event => void startSetup(event)}>
                 <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_password_description()}
@@ -258,7 +241,7 @@ export function TwoFactorSetupFlow({
                             {cancelLabel ?? m.common_cancel()}
                         </Button>
                     ) : null}
-                    <Button disabled={pending || password.length === 0} size="sm" type="submit">
+                    <Button disabled={pending} size="sm" type="submit">
                         {m.common_continue()}
                     </Button>
                 </div>
@@ -271,6 +254,7 @@ export function TwoFactorSetupFlow({
             <form
                 aria-busy={pending}
                 className="grid gap-4"
+                noValidate
                 onSubmit={event => void confirmCode(event)}>
                 <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_scan_description()}
@@ -283,20 +267,17 @@ export function TwoFactorSetupFlow({
                         <span className="text-xs font-medium text-muted-foreground">
                             {m.two_factor_setup_key_label()}
                         </span>
-                        <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2">
-                            <code
-                                className="min-w-0 flex-1 break-all font-mono text-xs select-all"
+                        <div className="flex items-start gap-2">
+                            <SecretBox
+                                className="flex flex-1 flex-wrap gap-x-2"
                                 data-testid="two-factor-setup-key">
-                                {setupKey.match(/.{1,4}/gu)?.join(' ') ?? setupKey}
-                            </code>
-                            <Button onClick={copySetupKey} size="sm" type="button" variant="ghost">
-                                {copiedKey ? (
-                                    <CheckIcon aria-hidden="true" />
-                                ) : (
-                                    <CopyIcon aria-hidden="true" />
-                                )}
-                                {copiedKey ? m.two_factor_copied() : m.common_copy()}
-                            </Button>
+                                {(setupKey.match(/.{1,4}/gu) ?? [setupKey]).map(group => (
+                                    <span key={group} className="whitespace-nowrap">
+                                        {group}
+                                    </span>
+                                ))}
+                            </SecretBox>
+                            <CopyButton size="sm" text={setupKey} variant="ghost" />
                         </div>
                     </div>
                 ) : null}
@@ -314,9 +295,7 @@ export function TwoFactorSetupFlow({
                             setCode(event.target.value.replace(/\D/gu, '').slice(0, 6))
                             setError(null)
                         }}
-                        pattern="[0-9]{6}"
                         placeholder="000000"
-                        required
                         value={code}
                     />
                 </Field>
@@ -336,7 +315,7 @@ export function TwoFactorSetupFlow({
                             {cancelLabel ?? m.common_cancel()}
                         </Button>
                     ) : null}
-                    <Button disabled={pending || code.length !== 6} size="sm" type="submit">
+                    <Button disabled={pending} size="sm" type="submit">
                         {m.two_factor_confirm_enable()}
                     </Button>
                 </div>
@@ -450,6 +429,10 @@ function RegenerateBackupCodesDialog() {
     async function submit(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         setPending(true)
         try {
             const result = await api.generateTwoFactorBackupCodes(password)
@@ -502,6 +485,7 @@ function RegenerateBackupCodesDialog() {
                     <form
                         aria-busy={pending}
                         className="grid gap-4"
+                        noValidate
                         onSubmit={event => void submit(event)}>
                         <SecretPasswordField
                             autoComplete="current-password"
@@ -521,10 +505,7 @@ function RegenerateBackupCodesDialog() {
                                 render={<Button size="sm" type="button" variant="outline" />}>
                                 {m.common_cancel()}
                             </DialogClose>
-                            <Button
-                                disabled={pending || password.length === 0}
-                                size="sm"
-                                type="submit">
+                            <Button disabled={pending} size="sm" type="submit">
                                 {m.two_factor_new_codes_submit()}
                             </Button>
                         </DialogFooter>
@@ -557,6 +538,10 @@ function DisableTwoFactorDialog({
     async function submit(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         setPending(true)
         try {
             await api.disableTwoFactor(password)
@@ -604,6 +589,7 @@ function DisableTwoFactorDialog({
                     aria-busy={pending}
                     className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain"
                     id="two-factor-disable-form"
+                    noValidate
                     onSubmit={event => void submit(event)}>
                     {requiredByPolicy ? (
                         <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
@@ -629,7 +615,7 @@ function DisableTwoFactorDialog({
                         {m.common_cancel()}
                     </DialogClose>
                     <Button
-                        disabled={pending || password.length === 0}
+                        disabled={pending}
                         form="two-factor-disable-form"
                         size="sm"
                         type="submit"
@@ -669,7 +655,7 @@ function SecretPasswordField({
                     disabled={disabled}
                     id={id}
                     onChange={event => onChange(event.target.value)}
-                    required
+
                     type={visible ? 'text' : 'password'}
                     value={value}
                 />

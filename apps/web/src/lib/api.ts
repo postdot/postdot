@@ -1047,6 +1047,10 @@ export const api = {
         )
     },
 
+    async deleteWorkspaceTeam(workspaceId: string, teamId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).teams({ teamId }).delete())
+    },
+
     async listWorkspaceTeamMembers(workspaceId: string, teamId: string) {
         return unwrap(await client.api.workspaces({ workspaceId }).teams({ teamId }).members.get())
     },
@@ -2572,6 +2576,10 @@ function apiErrorMessage(code: string): string | null {
             return m.api_invalid_instance()
         case 'network_policy_denied':
             return m.api_network_policy_denied()
+        case 'network_resolution_failed':
+            return m.api_network_resolution_failed()
+        case 'invalid_webhook_url':
+            return m.api_invalid_webhook_url()
         case 'unknown_channel':
             return m.api_unknown_channel()
         case 'unsupported_channel':

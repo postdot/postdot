@@ -11,6 +11,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
@@ -30,7 +31,7 @@ export function UsageTelemetrySettings() {
     const queryClient = useQueryClient()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [payloadOpen, setPayloadOpen] = useState(false)
     const settings = useQuery({
         queryKey,
@@ -80,7 +81,11 @@ export function UsageTelemetrySettings() {
                                     onCheckedChange={checked => void persist(checked)}
                                 />
                             }
-                            description={m.usage_telemetry_enable_description()}
+                            description={
+                                settings.data.doNotTrack
+                                    ? m.usage_telemetry_do_not_track()
+                                    : m.usage_telemetry_enable_description()
+                            }
                             htmlFor="usage-telemetry-enabled"
                             icon={<ChartIcon />}
                             title={m.usage_telemetry_enable()}
@@ -88,11 +93,7 @@ export function UsageTelemetrySettings() {
                     </SettingsCard>
                     {/* One status line only: the most relevant reason wins and implies the rest. */}
                     <div className="mt-3">
-                        {settings.data.doNotTrack ? (
-                            <p className="text-sm text-muted-foreground" role="status">
-                                {m.usage_telemetry_do_not_track()}
-                            </p>
-                        ) : !settings.data.endpointConfigured ? (
+                        {!settings.data.endpointConfigured ? (
                             <p className="text-sm text-muted-foreground" role="status">
                                 {m.usage_telemetry_endpoint_unset()}
                             </p>
