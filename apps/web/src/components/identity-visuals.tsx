@@ -175,11 +175,7 @@ export function ChannelAvatar({
             className={cn(
                 'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md',
                 channelAvatarSizeClass[size],
-                icon !== undefined
-                    ? 'bg-white'
-                    : imageUrl
-                      ? undefined
-                      : 'bg-surface-inset text-muted-foreground',
+                icon !== undefined ? 'bg-white' : imageUrl ? undefined : 'text-muted-foreground',
                 className
             )}
             {...props}>

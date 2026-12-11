@@ -186,7 +186,7 @@ function RowText({
             {icon && !media ? (
                 <span
                     aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inset text-muted-foreground [&_svg]:size-[18px]">
+                    className="flex w-8 shrink-0 justify-center text-muted-foreground [&_svg]:size-[18px]">
                     {icon}
                 </span>
             ) : null}
