@@ -58,7 +58,8 @@ function startsWithBytes(bytes: Uint8Array, prefix: readonly number[], offset = 
     return true
 }
 
-function looksLikeSvgOrXml(bytes: Uint8Array): boolean {
+/** True when the bytes look like an SVG document rather than a raster image. */
+export function isSvgImageBytes(bytes: Uint8Array): boolean {
     const sample = new TextDecoder('utf-8', { fatal: false })
         .decode(bytes.subarray(0, Math.min(bytes.byteLength, 1_024)))
         .replace(/^\uFEFF/, '')
@@ -135,7 +136,7 @@ export function sniffIdentityImageFormat(bytes: Uint8Array): SniffedIdentityImag
             'Image exceeds the 2 MB limit'
         )
     }
-    if (looksLikeSvgOrXml(bytes)) {
+    if (isSvgImageBytes(bytes)) {
         throw new IdentityImageValidationError(
             'identity_image_format',
             'SVG images are not supported; upload a PNG, JPEG, WebP, GIF, or ICO image'

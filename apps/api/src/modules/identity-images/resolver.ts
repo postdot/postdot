@@ -8,13 +8,17 @@ import {
 import {
     IdentityImageValidationError,
     identityImageMaxBytes,
+    isSvgImageBytes,
     normalizeIdentityWebsiteUrl,
     processIdentityImage,
     type ProcessedIdentityImage,
 } from '@postdot/db'
 import { decodeHTMLAttribute } from 'entities'
 
+import { rasterizeSvgIcon } from './svg-icon'
+
 const MAX_HTML_BYTES = 512 * 1024
+const MAX_MANIFEST_BYTES = 256 * 1024
 const DEFAULT_MAX_REDIRECTS = 3
 const DEFAULT_REQUEST_TIMEOUT_MS = 8_000
 const MAX_ICON_CANDIDATES = 5
@@ -54,6 +58,7 @@ export interface HtmlIconCandidate {
     readonly rel: string
     readonly type: string | null
     readonly maxDimension: number | null
+    readonly format: 'raster' | 'svg'
 }
 
 function isSupportedIconRel(relValue: string): boolean {
@@ -99,29 +104,43 @@ function isLikelySvgCandidate(href: string, type: string | null): boolean {
 function candidatePriorityScore(candidate: HtmlIconCandidate): number {
     const size = candidate.maxDimension
     // Prefer raster icons with known dimension >= 32 px, ordered by largest size first.
-    if (size !== null && size >= 32) {
+    if (candidate.format === 'raster' && size !== null && size >= 32) {
         return 10_000 + Math.min(size, 2_048)
     }
     // Next, apple-touch-icon without explicit sizes (typically 180x180 raster PNG).
     if (size === null && candidate.rel.includes('apple-touch-icon')) {
         return 5_000
     }
+    // Next, SVG icons: they rasterize cleanly at the stored size, unlike a
+    // small raster icon that would be scaled up and blurred.
+    if (candidate.format === 'svg') {
+        return 4_000
+    }
     // Next, standard icon links without explicit sizes.
     if (size === null) {
         return 3_000
     }
-    // Finally, small icons (< 32 px), preferring larger ones (e.g. 24 > 16).
+    // Finally, small raster icons (< 32 px), preferring larger ones (e.g. 24 > 16).
     return 1_000 + size
 }
 
-/**
- * Extracts and orders `<link>` icon candidates from an HTML document,
- * preferring the largest raster icon >= 32 px and skipping SVG icons.
- */
-export function selectHtmlIconCandidates(
-    html: string,
-    baseUrl: URL
-): readonly { readonly url: URL; readonly candidate: HtmlIconCandidate }[] {
+function resolveIconUrl(href: string, documentBase: URL): URL | null {
+    try {
+        const resolvedUrl = new URL(href, documentBase)
+        if (resolvedUrl.protocol !== 'http:' && resolvedUrl.protocol !== 'https:') return null
+        if (resolvedUrl.username !== '' || resolvedUrl.password !== '') return null
+        return resolvedUrl
+    } catch {
+        return null
+    }
+}
+
+interface ParsedHtmlIconLinks {
+    readonly candidates: readonly { readonly url: URL; readonly candidate: HtmlIconCandidate }[]
+    readonly manifestUrl: URL | null
+}
+
+function parseHtmlIconLinks(html: string, baseUrl: URL): ParsedHtmlIconLinks {
     const links: Map<string, string>[] = []
     let documentBase = baseUrl
     let hasBase = false
@@ -160,29 +179,29 @@ export function selectHtmlIconCandidates(
         readonly score: number
     }[] = []
 
+    let manifestUrl: URL | null = null
     let matchIndex = 0
     for (const attrs of links) {
         const rel = attrs.get('rel') ?? ''
         const href = attrs.get('href') ?? ''
-        if (!isSupportedIconRel(rel) || href.length === 0) continue
-        if (href.startsWith('data:') || href.startsWith('javascript:')) continue
-        const type = attrs.get('type') ?? null
-        if (isLikelySvgCandidate(href, type)) continue
-
-        let resolvedUrl: URL
-        try {
-            resolvedUrl = new URL(href, documentBase)
-        } catch {
+        if (href.length === 0 || href.startsWith('data:') || href.startsWith('javascript:'))
+            continue
+        const relTokens = rel.trim().toLowerCase().split(/\s+/).filter(Boolean)
+        if (manifestUrl === null && relTokens.includes('manifest')) {
+            manifestUrl = resolveIconUrl(href, documentBase)
             continue
         }
-        if (resolvedUrl.protocol !== 'http:' && resolvedUrl.protocol !== 'https:') continue
-        if (resolvedUrl.username !== '' || resolvedUrl.password !== '') continue
+        if (!isSupportedIconRel(rel)) continue
+        const resolvedUrl = resolveIconUrl(href, documentBase)
+        if (resolvedUrl === null) continue
 
+        const type = attrs.get('type') ?? null
         const candidate: HtmlIconCandidate = {
             href,
             rel: rel.trim().toLowerCase(),
             type,
             maxDimension: parseMaxIconDimension(attrs.get('sizes')),
+            format: isLikelySvgCandidate(href, type) ? 'svg' : 'raster',
         }
         indexedCandidates.push({
             index: matchIndex,
@@ -205,6 +224,87 @@ export function selectHtmlIconCandidates(
         if (seenUrls.has(key)) continue
         seenUrls.add(key)
         deduplicated.push({ url: entry.url, candidate: entry.candidate })
+    }
+    return { candidates: deduplicated, manifestUrl }
+}
+
+/**
+ * Extracts and orders `<link>` icon candidates from an HTML document,
+ * preferring the largest raster icon >= 32 px, then SVG icons, then small
+ * raster icons. SVG candidates download through the same path as raster
+ * icons and are rasterized to PNG before processing.
+ */
+export function selectHtmlIconCandidates(
+    html: string,
+    baseUrl: URL
+): readonly { readonly url: URL; readonly candidate: HtmlIconCandidate }[] {
+    return parseHtmlIconLinks(html, baseUrl).candidates
+}
+
+/** Returns the first usable web app manifest URL declared by the page, if any. */
+export function findHtmlManifestUrl(html: string, baseUrl: URL): URL | null {
+    return parseHtmlIconLinks(html, baseUrl).manifestUrl
+}
+
+interface ManifestIconEntry {
+    readonly src?: unknown
+    readonly type?: unknown
+    readonly sizes?: unknown
+}
+
+/**
+ * Selects icon URLs from a web app manifest, ordered with the same
+ * preference as HTML icon links: large raster first, then SVG.
+ */
+export function selectManifestIconUrls(
+    manifestBytes: Uint8Array,
+    manifestUrl: URL
+): readonly URL[] {
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(
+            new TextDecoder('utf-8', { fatal: false }).decode(manifestBytes)
+        ) as unknown
+    } catch {
+        return []
+    }
+    if (typeof parsed !== 'object' || parsed === null) return []
+    const icons = (parsed as { readonly icons?: unknown }).icons
+    if (!Array.isArray(icons)) return []
+    const indexed: { readonly index: number; readonly url: URL; readonly score: number }[] = []
+    icons.forEach((entry: ManifestIconEntry, index: number) => {
+        if (typeof entry !== 'object' || entry === null) return
+        const record = entry as ManifestIconEntry
+        if (typeof record.src !== 'string' || record.src.length === 0) return
+        if (record.src.startsWith('data:') || record.src.startsWith('javascript:')) return
+        const resolvedUrl = resolveIconUrl(record.src, manifestUrl)
+        if (resolvedUrl === null) return
+        const type = typeof record.type === 'string' ? record.type : null
+        const sizes = typeof record.sizes === 'string' ? record.sizes : undefined
+        const candidate: HtmlIconCandidate = {
+            href: record.src,
+            rel: 'icon',
+            type,
+            maxDimension: parseMaxIconDimension(sizes),
+            format: isLikelySvgCandidate(record.src, type) ? 'svg' : 'raster',
+        }
+        indexed.push({
+            index,
+            url: resolvedUrl,
+            score: candidatePriorityScore(candidate),
+        })
+    })
+    indexed.sort((left, right) => {
+        if (right.score !== left.score) return right.score - left.score
+        return left.index - right.index
+    })
+    const deduplicated: URL[] = []
+    const seenUrls = new Set<string>()
+    for (const entry of indexed) {
+        const key = entry.url.toString()
+        if (seenUrls.has(key)) continue
+        seenUrls.add(key)
+        deduplicated.push(entry.url)
     }
     return deduplicated
 }
@@ -458,7 +558,7 @@ export function createIdentityImageResolver(
     ): Promise<ProcessedIdentityImage> {
         const response = await performControlledGet(
             url,
-            'image/png, image/webp, image/jpeg, image/gif, image/x-icon, image/vnd.microsoft.icon;q=0.9, */*;q=0.5',
+            'image/svg+xml, image/png, image/webp, image/jpeg, image/gif, image/x-icon, image/vnd.microsoft.icon;q=0.9, */*;q=0.5',
             identityImageMaxBytes,
             invalidCode,
             deadline
@@ -477,8 +577,21 @@ export function createIdentityImageResolver(
                 'The downloaded image is empty'
             )
         }
+        let imageBytes: Uint8Array = response.body
+        if (isSvgImageBytes(imageBytes)) {
+            try {
+                imageBytes = rasterizeSvgIcon(imageBytes)
+            } catch (error) {
+                throw new IdentityImageRemoteError(
+                    'identity_image_format',
+                    415,
+                    'The SVG icon could not be used',
+                    error
+                )
+            }
+        }
         try {
-            return await processIdentityImage(response.body)
+            return await processIdentityImage(imageBytes)
         } catch (error) {
             if (error instanceof IdentityImageValidationError) {
                 throw new IdentityImageRemoteError(
@@ -538,11 +651,36 @@ export function createIdentityImageResolver(
                 contentType === 'application/xhtml+xml'
             if (isHtml && pageResponse.body.byteLength > 0) {
                 const html = new TextDecoder('utf-8', { fatal: false }).decode(pageResponse.body)
-                for (const item of selectHtmlIconCandidates(html, pageResponse.finalUrl).slice(
-                    0,
-                    MAX_ICON_CANDIDATES
-                )) {
+                const parsedLinks = parseHtmlIconLinks(html, pageResponse.finalUrl)
+                for (const item of parsedLinks.candidates.slice(0, MAX_ICON_CANDIDATES)) {
                     candidateUrls.push(item.url)
+                }
+                if (parsedLinks.manifestUrl !== null) {
+                    try {
+                        const manifestResponse = await performControlledGet(
+                            parsedLinks.manifestUrl,
+                            'application/manifest+json, application/json;q=0.9',
+                            MAX_MANIFEST_BYTES,
+                            'identity_website_invalid',
+                            deadline
+                        )
+                        if (manifestResponse.status >= 200 && manifestResponse.status < 300) {
+                            for (const url of selectManifestIconUrls(
+                                manifestResponse.body,
+                                manifestResponse.finalUrl
+                            ).slice(0, MAX_ICON_CANDIDATES)) {
+                                candidateUrls.push(url)
+                            }
+                        }
+                    } catch (error) {
+                        // Never swallow an outbound network policy refusal on the manifest link.
+                        if (
+                            error instanceof IdentityImageRemoteError &&
+                            error.code === 'identity_network_policy_denied'
+                        ) {
+                            throw error
+                        }
+                    }
                 }
             }
         }
@@ -554,8 +692,12 @@ export function createIdentityImageResolver(
             candidateUrls.push(fallbackFaviconUrl)
         }
 
+        const triedCandidateUrls = new Set<string>()
         for (const candidateUrl of candidateUrls) {
-            if (candidateUrl.toString() === conventionalUrl.toString()) continue
+            const candidateKey = candidateUrl.toString()
+            if (triedCandidateUrls.has(candidateKey)) continue
+            triedCandidateUrls.add(candidateKey)
+            if (candidateKey === conventionalUrl.toString()) continue
             try {
                 return await downloadAndProcessIcon(
                     candidateUrl,

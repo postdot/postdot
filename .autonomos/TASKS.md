@@ -10,6 +10,9 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [x] **[WEB-608]** Support SVG website icons in the identity image importer and ship raster icons from the public site `Priority: 🔵` `Complexity: M`
+  [Worklog](worklogs/2026-12-11-WEB-608.md)
+
 ## Current direction
 
 The current published image is `0.4.0` (`3579ca20`, RELEASE-998), with `@postdot/cli`
