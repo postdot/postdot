@@ -1,4 +1,4 @@
-// cspell:ignore nolisten NEWUSER
+// cspell:ignore nolisten NEWUSER Headful infobars
 import { execFile, spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -91,6 +91,14 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         '/usr/bin/chromium',
         ...(allowUnsandboxed ? ['--no-sandbox'] : []),
         '--no-first-run',
+        '--no-default-browser-check',
+        // Headful under Xvfb (never --headless) with no automation switches:
+        // a normal desktop launch keeps navigator.webdriver false and the
+        // default user agent free of HeadlessChrome (SPEC-022).
+        '--disable-blink-features=AutomationControlled',
+        '--disable-infobars',
+        '--enable-webgl',
+        '--ignore-gpu-blocklist',
         '--disable-quic',
         '--disable-background-networking',
         '--proxy-server=http://127.0.0.1:3128',
@@ -100,6 +108,142 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         `--user-data-dir=${directory}/data`,
         'about:blank',
     ]
+}
+
+const browserLocaleRegions = { en: 'US', fr: 'FR', es: 'ES', de: 'DE', it: 'IT' }
+
+/**
+ * Normalizes a Studio locale code (`fr`) or a BCP 47 tag (`fr-FR`) to a
+ * BCP 47 locale for the browser. Returns null for anything unrecognized,
+ * so callers keep the browser default instead of failing.
+ */
+export function normalizeBrowserLocale(value) {
+    if (typeof value !== 'string') return null
+    const trimmed = value.trim().slice(0, 35)
+    const match = /^([a-zA-Z]{2,3})(?:-([a-zA-Z]{2}))?$/.exec(trimmed)
+    if (!match) return null
+    const language = match[1].toLowerCase()
+    const region = match[2]?.toUpperCase() ?? browserLocaleRegions[language]
+    if (!region) return null
+    return `${language}-${region}`
+}
+
+export function acceptLanguageForLocale(locale) {
+    const normalized = normalizeBrowserLocale(locale)
+    if (!normalized) return undefined
+    const language = normalized.split('-')[0]
+    const parts = [`${normalized},${language};q=0.9`]
+    if (language !== 'en') parts.push('en;q=0.8')
+    return parts.join(',')
+}
+
+export function normalizeBrowserTimeZone(value) {
+    if (typeof value !== 'string' || value.length === 0 || value.length > 64) return null
+    try {
+        // Throws RangeError for an unknown zone.
+        new Intl.DateTimeFormat('en-US', { timeZone: value })
+        return value
+    } catch {
+        return null
+    }
+}
+
+function parseChromiumVersion(product) {
+    if (typeof product !== 'string') return null
+    const match = /(\d+)\.(\d+)\.(\d+)\.(\d+)/.exec(product)
+    if (!match) return null
+    return { major: match[1], full: match[0] }
+}
+
+/**
+ * Builds the desktop presentation for one profile: a Chrome user agent and
+ * UA-CH brands derived from the actual Chromium version, so the UA, the
+ * client hints and the binary agree. Returns userAgent null when the
+ * version cannot be read; callers then keep the browser default UA and
+ * still apply locale and timezone.
+ *
+ * @param {{product?: string | null, arch?: string, locale?: string | null, timeZone?: string | null}} [input]
+ */
+export function buildBrowserPresentation({ product, arch = process.arch, locale, timeZone } = {}) {
+    const version = parseChromiumVersion(product)
+    const normalizedLocale = normalizeBrowserLocale(locale)
+    const normalizedTimeZone = normalizeBrowserTimeZone(timeZone)
+    const platformArch = arch === 'arm64' ? 'aarch64' : 'x86_64'
+    return {
+        userAgent: version
+            ? `Mozilla/5.0 (X11; Linux ${platformArch}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version.full} Safari/537.36`
+            : null,
+        userAgentMetadata: version
+            ? {
+                  brands: [
+                      { brand: 'Chromium', version: version.major },
+                      { brand: 'Google Chrome', version: version.major },
+                      { brand: 'Not=A?Brand', version: '24' },
+                  ],
+                  fullVersionList: [
+                      { brand: 'Chromium', version: version.full },
+                      { brand: 'Google Chrome', version: version.full },
+                      { brand: 'Not=A?Brand', version: '24.0.0.0' },
+                  ],
+                  platform: 'Linux',
+                  platformVersion: '',
+                  architecture: arch === 'arm64' ? 'arm' : 'x86',
+                  model: '',
+                  mobile: false,
+              }
+            : null,
+        locale: normalizedLocale,
+        acceptLanguage: acceptLanguageForLocale(normalizedLocale),
+        timeZone: normalizedTimeZone,
+    }
+}
+
+/**
+ * Applies one presentation to a CDP session. Every step is best effort: an
+ * older Chromium may lack a domain, and a missing override must never fail
+ * the command that opened the session.
+ */
+export async function applyBrowserPresentation(cdp, presentation) {
+    if (!cdp || !presentation) return
+    if (presentation.userAgent) {
+        await cdp
+            .send('Emulation.setUserAgentOverride', {
+                userAgent: presentation.userAgent,
+                ...(presentation.acceptLanguage
+                    ? { acceptLanguage: presentation.acceptLanguage }
+                    : {}),
+                ...(presentation.userAgentMetadata
+                    ? { userAgentMetadata: presentation.userAgentMetadata }
+                    : {}),
+            })
+            .catch(() => {})
+    } else if (presentation.acceptLanguage) {
+        // No derived UA (version unreadable): keep the browser UA and carry
+        // the language in the header alone.
+        await cdp.send('Network.enable').catch(() => {})
+        await cdp
+            .send('Network.setExtraHTTPHeaders', {
+                headers: { 'Accept-Language': presentation.acceptLanguage },
+            })
+            .catch(() => {})
+    }
+    if (presentation.locale) {
+        await cdp
+            .send('Emulation.setLocaleOverride', { locale: presentation.locale })
+            .catch(() => {})
+    }
+    if (presentation.timeZone) {
+        await cdp
+            .send('Emulation.setTimezoneOverride', { timezoneId: presentation.timeZone })
+            .catch(() => {})
+    }
+}
+
+export function browserPresentationFromEnv(env = process.env) {
+    return {
+        locale: normalizeBrowserLocale(env.POSTDOT_BROWSER_LOCALE),
+        timeZone: normalizeBrowserTimeZone(env.POSTDOT_BROWSER_TIME_ZONE),
+    }
 }
 
 /**
@@ -301,7 +445,14 @@ export async function restoreProfileArchive({
 /** Site-opened pages reported per command at most; the API applies the same cap. */
 export const maxOpenedTabsPerCommand = 3
 
-export async function createPageTracker(context) {
+/** Live pages per profile at most, opener included (SPEC-022 tabs bound). */
+export const maxLivePages = 8
+
+/**
+ * @param {any} context Playwright browser context (or a test fake with the same shape).
+ * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any}} [options]
+ */
+export async function createPageTracker(context, options = {}) {
     const pages = []
     // Pages opened by the site itself (window.open, target=_blank, OAuth
     // popups). They stay usable exactly as before, but each one is also
@@ -310,7 +461,51 @@ export async function createPageTracker(context) {
     // time and refreshed at drain time, because a popup often starts blank
     // and navigates after the page event fires.
     const openedTabs = []
+    // Every tracked page with its site opener when known. Entries survive
+    // close so a closed popup still reports as site-opened afterwards.
+    const entries = new Map()
+    const currentListeners = new Set()
+    const blockedListeners = new Set()
+    const maxLive = options.maxLivePages ?? maxLivePages
     let current
+
+    function notifyCurrent(page, previous, reason) {
+        for (const listener of currentListeners) {
+            try {
+                listener(page, previous, reason)
+            } catch {}
+        }
+        try {
+            options.onCurrentChange?.(page, previous, reason)
+        } catch {}
+    }
+
+    function notifyBlocked(page) {
+        for (const listener of blockedListeners) {
+            try {
+                listener(page)
+            } catch {}
+        }
+        try {
+            options.onPopupBlocked?.(page)
+        } catch {}
+    }
+
+    function applyPresentationToPage(page) {
+        const presentation = options.presentation?.()
+        if (!presentation || typeof context.newCDPSession !== 'function') return
+        void (async () => {
+            let cdp
+            try {
+                cdp = await context.newCDPSession(page)
+                await applyBrowserPresentation(cdp, presentation)
+            } catch {
+            } finally {
+                const detached = cdp?.detach?.()
+                detached?.catch?.(() => {})
+            }
+        })()
+    }
 
     function pageUrl(page) {
         try {
@@ -321,11 +516,37 @@ export async function createPageTracker(context) {
     }
 
     function attach(page, opened = false) {
+        const alreadyTracked = pages.includes(page)
+        if (!alreadyTracked && opened) {
+            const liveCount = pages.filter(candidate => !candidate.isClosed()).length
+            if (liveCount >= maxLive) {
+                // Beyond the live bound the popup cannot be shown. Close it
+                // and say so through the blocked listeners instead of
+                // leaving an invisible orphan (SPEC-022).
+                notifyBlocked(page)
+                void page.close?.().catch(() => {})
+                return false
+            }
+        }
         if (opened) {
             openedTabs.push({ page, url: pageUrl(page) })
         }
-        if (!pages.includes(page)) {
+        if (!alreadyTracked) {
             pages.push(page)
+            const entry = { siteOpened: opened === true, openerPage: undefined, openerError: false }
+            entries.set(page, entry)
+            if (typeof page.opener === 'function') {
+                Promise.resolve()
+                    .then(() => page.opener())
+                    .then(opener => {
+                        entry.openerPage = opener ?? null
+                    })
+                    .catch(() => {
+                        entry.openerPage = null
+                        entry.openerError = true
+                    })
+            }
+            applyPresentationToPage(page)
             page.on?.('download', download => {
                 void download.cancel?.().catch(() => {})
             })
@@ -333,21 +554,100 @@ export async function createPageTracker(context) {
                 const index = pages.indexOf(page)
                 if (index !== -1) pages.splice(index, 1)
                 if (current === page) {
+                    const previous = current
                     current = undefined
-                    for (let i = pages.length - 1; i >= 0; i--) {
-                        if (!pages[i].isClosed()) {
-                            current = pages[i]
-                            void current.bringToFront?.().catch(() => {})
-                            break
+                    // A popup that closes itself (the OAuth pattern) returns
+                    // to its opener tab, not to whatever page happens to be
+                    // last. The opener link is resolved by now in practice;
+                    // the last live page remains the fallback.
+                    const opener = entry.openerPage
+                    if (opener && !opener.isClosed()) {
+                        current = opener
+                    } else {
+                        for (let i = pages.length - 1; i >= 0; i--) {
+                            if (!pages[i].isClosed()) {
+                                current = pages[i]
+                                break
+                            }
                         }
+                    }
+                    if (current) {
+                        void current.bringToFront?.().catch(() => {})
+                        notifyCurrent(current, previous, 'closed')
                     }
                 }
             })
+        } else {
+            const entry = entries.get(page)
+            if (entry && opened) entry.siteOpened = true
         }
         if (!page.isClosed()) {
+            const previous = current
             current = page
             void page.bringToFront?.().catch(() => {})
+            if (previous !== page) {
+                notifyCurrent(page, previous, opened ? 'opened' : 'attached')
+            }
         }
+        return true
+    }
+
+    function isSiteOpened(page) {
+        const entry = entries.get(page)
+        if (!entry?.siteOpened) return false
+        // Pages without an opener() method are treated as site-opened, the
+        // same rule drainOpenedTabs uses. With opener(), wait for the
+        // resolved link: our own pages resolve to null.
+        if (typeof page?.opener !== 'function') return true
+        return entry.openerPage != null
+    }
+
+    async function openerOf(page) {
+        const entry = entries.get(page)
+        if (entry?.openerPage !== undefined) return entry.openerPage
+        if (typeof page?.opener === 'function') {
+            try {
+                return (await page.opener()) ?? null
+            } catch {
+                return null
+            }
+        }
+        return null
+    }
+
+    function setCurrent(page, reason = 'activated') {
+        if (!page || page.isClosed?.()) return false
+        if (!pages.includes(page)) {
+            if (!attach(page)) return false
+            return current === page
+        }
+        const previous = current
+        current = page
+        void page.bringToFront?.().catch(() => {})
+        if (previous !== page) notifyCurrent(page, previous, reason)
+        return true
+    }
+
+    function findPageByUrl(url) {
+        const alive = pages.filter(candidate => !candidate.isClosed())
+        const exact = alive.find(candidate => pageUrl(candidate) === url)
+        if (exact) return exact
+        let target
+        try {
+            target = new URL(url)
+        } catch {
+            return null
+        }
+        return (
+            alive.find(candidate => {
+                try {
+                    const parsed = new URL(pageUrl(candidate))
+                    return parsed.origin === target.origin && parsed.pathname === target.pathname
+                } catch {
+                    return false
+                }
+            }) ?? null
+        )
     }
 
     for (const existing of context.pages()) {
@@ -384,7 +684,18 @@ export async function createPageTracker(context) {
                     if (opener === null || opener === undefined) continue
                 }
                 const closed = typeof entry.page.isClosed === 'function' && entry.page.isClosed()
-                const url = closed ? entry.url : pageUrl(entry.page) || entry.url
+                let url = closed ? entry.url : pageUrl(entry.page) || entry.url
+                // A popup starts blank and navigates right after opening.
+                // Give that first navigation a brief chance to land so the
+                // tab record carries the real address, not a blank skip.
+                if (!closed && (!url || url === 'about:blank')) {
+                    for (let attempt = 0; attempt < 10; attempt++) {
+                        await new Promise(resolve => setTimeout(resolve, 50))
+                        if (entry.page.isClosed?.()) break
+                        url = pageUrl(entry.page) || url
+                        if (url && url !== 'about:blank') break
+                    }
+                }
                 if (!url || url === 'about:blank') continue
                 if (seenUrls.has(url)) continue
                 seenUrls.add(url)
@@ -426,6 +737,36 @@ export async function createPageTracker(context) {
             const created = await context.newPage()
             attach(created)
             return created
+        },
+        /** Live tracked pages, oldest first. */
+        listPages() {
+            return pages.filter(page => !page.isClosed())
+        },
+        isSiteOpened,
+        openerOf,
+        setCurrent,
+        findPageByUrl,
+        /**
+         * Activates the live page for a tab URL without navigating. Returns
+         * the page, or null when no live page matches (the caller then
+         * navigates the current page, the phase 1 materialization).
+         */
+        activateByUrl(url) {
+            const found = findPageByUrl(url)
+            if (!found) return null
+            return setCurrent(found) ? found : null
+        },
+        /** Tracks a page discovered outside the page event (CDP targets). */
+        trackDiscovered(page) {
+            return attach(page, true)
+        },
+        onCurrentChange(listener) {
+            currentListeners.add(listener)
+            return () => currentListeners.delete(listener)
+        },
+        onPopupBlocked(listener) {
+            blockedListeners.add(listener)
+            return () => blockedListeners.delete(listener)
         },
     }
 }
@@ -510,16 +851,71 @@ export async function openProfile(
         }
         const { chromium } = await import('playwright-core')
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+        let browserCdp
+        let browserProduct = null
         try {
-            const cdp = await browser.newBrowserCDPSession()
-            await cdp.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {})
-            await cdp.detach().catch(() => {})
+            browserCdp = await browser.newBrowserCDPSession()
+            await browserCdp
+                .send('Browser.setDownloadBehavior', { behavior: 'deny' })
+                .catch(() => {})
+            browserProduct =
+                (await browserCdp.send('Browser.getVersion').catch(() => null))?.product ?? null
         } catch {
-            // Continue if the browser does not expose Browser.setDownloadBehavior.
+            // Continue if the browser does not expose the Browser domain.
+        }
+        const presentation = {
+            ...buildBrowserPresentation({
+                product: browserProduct,
+                ...browserPresentationFromEnv(),
+            }),
         }
         const context = browser.contexts()[0] ?? (await browser.newContext(browserContextOptions))
         context.setDefaultTimeout(7500)
-        const tracker = await createPageTracker(context)
+        const tracker = await createPageTracker(context, {
+            presentation: () => presentation,
+        })
+        // CDP target discovery as the second net under Playwright's page
+        // event (SPEC-022): with flatten auto-attach every new page target
+        // is announced here, and any page Playwright has not tracked yet is
+        // attached as a site-opened page so it becomes a tab, never an
+        // orphan. Non-page targets (workers, devtools) never become tabs.
+        if (browserCdp && typeof browserCdp.on === 'function') {
+            const reconcileDiscovered = targetInfo => {
+                if (targetInfo?.type !== 'page') return
+                const url = typeof targetInfo.url === 'string' ? targetInfo.url : ''
+                setTimeout(() => {
+                    try {
+                        const tracked = new Set(tracker.listPages())
+                        const discovered =
+                            context
+                                .pages()
+                                .find(
+                                    page =>
+                                        !tracked.has(page) &&
+                                        !page.isClosed() &&
+                                        typeof page.url === 'function' &&
+                                        page.url() === url
+                                ) ??
+                            context.pages().find(page => !tracked.has(page) && !page.isClosed())
+                        if (discovered && !tracked.has(discovered)) {
+                            tracker.trackDiscovered(discovered)
+                        }
+                    } catch {}
+                }, 25).unref?.()
+            }
+            browserCdp.on('Target.targetCreated', event => reconcileDiscovered(event?.targetInfo))
+            browserCdp.on('Target.attachedToTarget', event =>
+                reconcileDiscovered(event?.targetInfo)
+            )
+            await browserCdp.send('Target.setDiscoverTargets', { discover: true }).catch(() => {})
+            await browserCdp
+                .send('Target.setAutoAttach', {
+                    autoAttach: true,
+                    waitForDebuggerOnStart: false,
+                    flatten: true,
+                })
+                .catch(() => {})
+        }
 
         let closed = false
         let alive = true
@@ -535,6 +931,8 @@ export async function openProfile(
             get page() {
                 return tracker.current
             },
+            pageTracker: tracker,
+            presentation,
             getPage: () => tracker.getPage(),
             drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,

@@ -1060,4 +1060,110 @@ describe('browser stream hub flow control', () => {
             await new Promise<void>(resolve => sidecar.close(() => resolve()))
         }
     })
+
+    test('forwards popup and notice packets and attaches with locale and project zone', async () => {
+        const received: Record<string, unknown>[] = []
+        const sidecarSocketRef: { current: WebSocket | null } = { current: null }
+        const sidecar = new WebSocketServer({ port: 0, host: '127.0.0.1' })
+        await new Promise<void>(resolve => sidecar.once('listening', resolve))
+        const sidecarPort = (sidecar.address() as { port: number }).port
+        sidecar.on('connection', socket => {
+            sidecarSocketRef.current = socket
+            socket.on('message', (data: Buffer) => {
+                const message = JSON.parse(data.toString()) as Record<string, unknown>
+                received.push(message)
+                if (message.type === 'attach') {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'state',
+                            control: { state: 'assistant', epoch: 0 },
+                            url: 'https://example.com/',
+                            origin: 'https://example.com',
+                            security: 'https',
+                            viewport: { width: 1280, height: 800 },
+                            capture: { width: 1280, height: 800, quality: 62 },
+                        })
+                    )
+                }
+            })
+        })
+        const hubs = createBrowserStreamHubs(
+            async () => ({
+                archiveId: 'd'.repeat(64),
+                profileKey: 'e'.repeat(64),
+                ownerId: 'f'.repeat(64),
+                origin: `http://127.0.0.1:${sidecarPort}`,
+                token: 'hub-popup-token',
+                timeZone: 'Europe/Paris',
+            }),
+            {
+                attachTimeoutMs: 2_000,
+                webSocketFactory: (url, token) =>
+                    new WebSocket(url, { headers: { authorization: `Bearer ${token}` } }),
+            }
+        )
+        const texts: Record<string, unknown>[] = []
+        const viewer = await hubs.join({
+            projectId: 'project-1',
+            actorUserId: 'editor',
+            profile: 'default',
+            locale: 'fr',
+            sendText: text => {
+                texts.push(JSON.parse(text) as Record<string, unknown>)
+            },
+            sendBinary: () => {},
+            close: () => {},
+        })
+        try {
+            const attach = received.find(message => message.type === 'attach')
+            expect(attach).toMatchObject({ locale: 'fr', timeZone: 'Europe/Paris' })
+
+            sidecarSocketRef.current?.send(
+                JSON.stringify({
+                    type: 'popup',
+                    phase: 'opened',
+                    url: 'https://oauth.example/authorize',
+                    title: 'Sign in',
+                    openerUrl: 'https://example.com/',
+                })
+            )
+            sidecarSocketRef.current?.send(
+                JSON.stringify({
+                    type: 'popup',
+                    phase: 'closed',
+                    url: 'https://oauth.example/authorize',
+                    openerUrl: 'https://example.com/',
+                })
+            )
+            sidecarSocketRef.current?.send(
+                JSON.stringify({
+                    type: 'notice',
+                    code: 'POPUP_BLOCKED',
+                    message: 'This site opened a window that could not be shown.',
+                })
+            )
+            await waitForCondition(
+                () => texts.filter(text => text.type === 'popup').length === 2,
+                'popup packets forwarded'
+            )
+            await waitForCondition(
+                () => texts.some(text => text.type === 'notice'),
+                'notice packet forwarded'
+            )
+            expect(
+                texts.find(text => text.type === 'popup' && text.phase === 'opened')
+            ).toMatchObject({
+                url: 'https://oauth.example/authorize',
+                openerUrl: 'https://example.com/',
+            })
+            expect(texts.find(text => text.type === 'notice')).toMatchObject({
+                code: 'POPUP_BLOCKED',
+            })
+        } finally {
+            hubs.leave(viewer)
+            hubs.closeAll()
+            sidecarSocketRef.current?.terminate()
+            await new Promise<void>(resolve => sidecar.close(() => resolve()))
+        }
+    })
 })

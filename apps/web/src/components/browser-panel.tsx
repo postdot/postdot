@@ -60,6 +60,7 @@ import {
     type BrowserPhase,
 } from '@/lib/browser-panel'
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 interface BrowserTab {
     readonly ordinal: number
@@ -70,6 +71,8 @@ interface BrowserTab {
 interface BrowserTabSet {
     readonly activeOrdinal: number | null
     readonly tabs: readonly BrowserTab[]
+    readonly materialization?: string
+    readonly materializeError?: string
 }
 
 interface StreamState {
@@ -379,6 +382,16 @@ export function BrowserPanel({
     const focusViewportOnTakeRef = useRef(false)
     const returnFocusRef = useRef(false)
     const patchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    // Popup bookkeeping (SPEC-022): the stream announces each site-opened
+    // page once; these refs dedupe the tab record across re-announces and
+    // reach the tab callbacks defined lower in the component.
+    const recordedPopupsRef = useRef<Set<string>>(new Set())
+    const tabsPathRef = useRef(tabsPath)
+    tabsPathRef.current = tabsPath
+    const tabsBodyRef = useRef<(url: string, title?: string) => Record<string, unknown>>(
+        (url, title) => ({ url, title })
+    )
+    const activateTabRef = useRef<(tab: BrowserTab) => Promise<void>>(async () => {})
 
     const control =
         stillFrames && fallbackState?.control ? fallbackState.control : streamState?.control
@@ -660,6 +673,55 @@ export function BrowserPanel({
         }
     }, [])
 
+    // A popup page the site opened (window.open, target=_blank, OAuth)
+    // becomes a tab in this strip and the active tab (SPEC-022). The
+    // screencast has already switched in the sidecar; this records the tab
+    // so it survives reopening. When the command path recorded the same
+    // popup first, activate that record instead of duplicating it. A
+    // recording failure stays visible, never silent.
+    const recordPopup = useCallback(
+        async (url: string, title?: string) => {
+            const key = `${scopeKey}:${url}`
+            if (recordedPopupsRef.current.has(key)) return
+            recordedPopupsRef.current.add(key)
+            try {
+                const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
+                const existing = cached?.tabs.find(tab => tab.url === url)
+                if (existing) {
+                    if (cached?.activeOrdinal !== existing.ordinal) {
+                        await activateTabRef.current(existing)
+                    }
+                    return
+                }
+                await fetchJson<BrowserTab>(tabsPathRef.current, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(tabsBodyRef.current(url, title)),
+                })
+                await queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
+            } catch {
+                recordedPopupsRef.current.delete(key)
+                setInlineError(m.assistant_browser_error())
+            }
+        },
+        [queryClient, scopeKey]
+    )
+
+    // A popup that closes itself returns the strip to its opener tab.
+    const handlePopupClosed = useCallback(
+        (url: string, openerUrl?: string) => {
+            const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
+            const closed = cached?.tabs.find(tab => tab.url === url)
+            const opener = openerUrl ? cached?.tabs.find(tab => tab.url === openerUrl) : undefined
+            if (opener && closed && cached?.activeOrdinal === closed.ordinal) {
+                void activateTabRef.current(opener)
+                return
+            }
+            void queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
+        },
+        [queryClient, scopeKey]
+    )
+
     const connect = useCallback(() => {
         if (intentionalCloseRef.current) return
         setQueuePosition(0)
@@ -668,7 +730,7 @@ export function BrowserPanel({
         setQueueBusy(false)
         const existing = socketRef.current
         if (existing && existing.readyState <= WebSocket.OPEN) existing.close()
-        const socket = new WebSocket(browserStreamUrl(projectId, window.location))
+        const socket = new WebSocket(browserStreamUrl(projectId, window.location, getLocale()))
         socketRef.current = socket
         socket.binaryType = 'arraybuffer'
         socket.onopen = () => {
@@ -734,6 +796,26 @@ export function BrowserPanel({
                         handleAction(message as unknown as BrowserActionEvent)
                         return
                     }
+                    if (message.type === 'popup') {
+                        if (message.phase === 'closed') {
+                            handlePopupClosed(
+                                typeof message.url === 'string' ? message.url : '',
+                                typeof message.openerUrl === 'string'
+                                    ? message.openerUrl
+                                    : undefined
+                            )
+                        } else if (typeof message.url === 'string') {
+                            void recordPopup(
+                                message.url,
+                                typeof message.title === 'string' ? message.title : undefined
+                            )
+                        }
+                        return
+                    }
+                    if (message.type === 'notice') {
+                        setInlineError(m.browser_popup_blocked())
+                        return
+                    }
                     if (message.type === 'closed') {
                         setClosedIdle(true)
                         return
@@ -790,7 +872,7 @@ export function BrowserPanel({
         socket.onerror = scheduleRetry
         socket.onclose = scheduleRetry
         // eslint-disable-next-line react-hooks/exhaustive-deps -- connect identity is stable per mount
-    }, [projectId, handleAction, sendWs])
+    }, [projectId, handleAction, recordPopup, handlePopupClosed, sendWs])
 
     useEffect(() => {
         mountedRef.current = true
@@ -1030,6 +1112,7 @@ export function BrowserPanel({
             conversationId ? { projectId, url, title } : { url, title },
         [conversationId, projectId]
     )
+    tabsBodyRef.current = tabsBody
 
     const setTabsCache = useCallback(
         (set: BrowserTabSet) => {
@@ -1040,12 +1123,20 @@ export function BrowserPanel({
 
     const activateTab = useCallback(
         async (tab: BrowserTab) => {
+            let materialized = false
             try {
                 const set = await fetchJson<BrowserTabSet>(`${tabsPath}/${tab.ordinal}/activate`, {
                     method: 'POST',
                 })
                 setTabsCache(set)
+                if (set.materializeError) {
+                    setInlineError(m.assistant_browser_error())
+                }
+                // The sidecar already switched to (or navigated to) the tab
+                // page. Navigating again would reload a popup mid-flow.
+                materialized = set.materialization === 'navigated'
             } catch {}
+            if (materialized) return
             const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
             if (tab.url !== 'about:blank' && live !== tab.url) {
                 await navigateTo(tab.url)
@@ -1055,6 +1146,7 @@ export function BrowserPanel({
         },
         [applyFallbackFrame, fallbackState?.url, navigateTo, setTabsCache, stillFrames, tabsPath]
     )
+    activateTabRef.current = activateTab
 
     const newTab = useCallback(async () => {
         try {
@@ -1082,13 +1174,15 @@ export function BrowserPanel({
                 setTabsCache(set)
                 if (wasActive) {
                     const next = set.tabs.find(entry => entry.ordinal === set.activeOrdinal)
-                    await navigateTo(next?.url ?? 'about:blank')
+                    const live = stillFrames ? fallbackState?.url : streamStateRef.current?.url
+                    const target = next?.url ?? 'about:blank'
+                    if (live !== target) await navigateTo(target)
                 }
             } catch {
                 setInlineError(m.assistant_browser_error())
             }
         },
-        [activeOrdinal, navigateTo, setTabsCache, tabsPath]
+        [activeOrdinal, fallbackState?.url, navigateTo, setTabsCache, stillFrames, tabsPath]
     )
 
     // A person opening the panel lands on the saved active tab page. An

@@ -27,6 +27,12 @@ export interface AssistantBrowserConfig {
      * never fail the browser command itself, but failures are logged.
      */
     readonly tabs?: BrowserTabStore
+    /**
+     * Project scheduling time zone for the browser presentation (SPEC-022):
+     * pages see the project's zone so sign-in prompts and timestamps match
+     * the installation. Optional; failures keep the sidecar default zone.
+     */
+    readonly projectTimeZone?: (projectId: string) => Promise<string | null>
     /** Clock for the popup rate limiter; tests inject a fixed time. */
     readonly now?: () => number
     /**
@@ -82,6 +88,8 @@ export interface BrowserStreamTarget {
     readonly ownerId: string
     readonly origin: string
     readonly token: string
+    /** Project time zone for the browser presentation; absent keeps the default. */
+    readonly timeZone?: string
 }
 
 /** Actions that change the destination site or the saved session. */
@@ -212,6 +220,25 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
     const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
     const nowFn = config.now ?? Date.now
     const popupOpenedAt = new Map<string, number[]>()
+    // Project zones change rarely and every command would otherwise pay a
+    // read for presentation alone. A stale zone for a few minutes only
+    // shifts displayed times, never scheduling, which reads the project.
+    const zoneCache = new Map<string, { readonly zone: string | null; readonly at: number }>()
+    async function projectTimeZoneFor(projectId: string): Promise<string | null> {
+        if (config.projectTimeZone === undefined) return null
+        const cached = zoneCache.get(projectId)
+        if (cached && nowFn() - cached.at < 5 * 60_000) return cached.zone
+        let zone: string | null = null
+        try {
+            const value = await config.projectTimeZone(projectId)
+            zone =
+                typeof value === 'string' && value.length > 0 && value.length <= 64 ? value : null
+        } catch {
+            zone = null
+        }
+        zoneCache.set(projectId, { zone, at: nowFn() })
+        return zone
+    }
     function popupRateAllows(scopeKey: string): boolean {
         const cutoff = nowFn() - 60_000
         const kept = (popupOpenedAt.get(scopeKey) ?? []).filter(timestamp => timestamp > cutoff)
@@ -312,12 +339,14 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         if (created && actorUserId !== undefined) {
             await auditOpened(projectId, actorUserId, profile, keyRecord.archiveId)
         }
+        const timeZone = await projectTimeZoneFor(projectId)
         return {
             archiveId: keyRecord.archiveId,
             profileKey: keyRecord.profileKey,
             ownerId: projectDigest(projectId),
             origin: config.origin,
             token: config.token,
+            ...(timeZone !== null ? { timeZone } : {}),
         }
     }
 
@@ -434,6 +463,7 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
             const signal = options.signal
                 ? AbortSignal.any([timeoutSignal, options.signal])
                 : timeoutSignal
+            const presentationTimeZone = await projectTimeZoneFor(projectId)
             try {
                 let response: Response
                 if (action === 'upload' && isReadableStream(input.stream)) {
@@ -451,6 +481,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                             : {}),
                         ...(options.expectedEpoch !== undefined
                             ? { expectedEpoch: options.expectedEpoch }
+                            : {}),
+                        ...(presentationTimeZone !== null
+                            ? { timeZone: presentationTimeZone }
                             : {}),
                     }
                     const mimeType =
@@ -489,6 +522,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                                 : {}),
                             ...(options.expectedEpoch !== undefined
                                 ? { expectedEpoch: options.expectedEpoch }
+                                : {}),
+                            ...(presentationTimeZone !== null
+                                ? { timeZone: presentationTimeZone }
                                 : {}),
                         }),
                         redirect: 'error',

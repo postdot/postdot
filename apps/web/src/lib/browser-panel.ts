@@ -219,10 +219,15 @@ export function browserStreamUrl(
     locationLike: {
         readonly protocol: string
         readonly host: string
-    }
+    },
+    locale?: string
 ): string {
     const scheme = locationLike.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${scheme}//${locationLike.host}${browserStreamPath(projectId)}`
+    const path =
+        locale && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(locale)
+            ? `${browserStreamPath(projectId)}&locale=${encodeURIComponent(locale)}`
+            : browserStreamPath(projectId)
+    return `${scheme}//${locationLike.host}${path}`
 }
 
 export interface ViewportSize {

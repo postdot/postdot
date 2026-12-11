@@ -846,6 +846,199 @@ const { chromium } = require("playwright-core");
     })
     console.log('[browser-verify] Real-Chromium popup open and close focus restoration verified')
 
+    // 4b. Local page popups (window.open and target=_blank) over HTTP: each
+    // popup is reported as an opened tab, becomes the current page, and a
+    // self-close returns focus to the opener. A loopback server inside the
+    // container keeps this offline: Chromium bypasses the proxy for
+    // loopback. The check page then reports the browser presentation.
+    const localPageServer = `
+const http = require('node:http');
+const pages = {
+    '/opener.html': "<!doctype html><h1>Local Opener</h1><button id=open-window>Open window</button><a id=open-blank href=/popup-blank.html target=_blank>Open blank target</a><script>document.getElementById('open-window').addEventListener('click',function(){window.open('/popup-window.html','_blank')})</script>",
+    '/popup-window.html': "<!doctype html><h1>Window Popup</h1><button id=self-close onclick=window.close()>Close</button>",
+    '/popup-blank.html': "<!doctype html><h1>Blank Target Popup</h1><button id=self-close onclick=window.close()>Close</button>",
+    '/check.html': "<!doctype html><pre id=out></pre><script>document.getElementById('out').textContent='webdriver='+navigator.webdriver+' ua='+navigator.userAgent+' languages='+navigator.languages.join(',')+' language='+navigator.language</script>"
+};
+http.createServer(function (req, res) {
+    const body = pages[req.url];
+    if (!body) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(body);
+}).listen(8000, '127.0.0.1');
+`
+    runDocker(['exec', '-d', '-u', '65000:65000', containerName, 'node', '-e', localPageServer])
+    let localPageReady = false
+    for (let attempt = 0; attempt < 25; attempt++) {
+        try {
+            execInContainer(
+                `node -e 'fetch("http://127.0.0.1:8000/check.html").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'`
+            )
+            localPageReady = true
+            break
+        } catch {
+            await Bun.sleep(200)
+        }
+    }
+    if (!localPageReady) {
+        throw new Error('Local page server did not start inside the browser container')
+    }
+    const localOrigin = 'http://127.0.0.1:8000'
+    async function expectLocalText(label: string, expected: string) {
+        const read = await sendCommand(controlIp, 'read', {}, 'assistant')
+        if (read.status !== 200 || !String(read.body.text ?? '').includes(expected)) {
+            throw new Error(`Expected ${label} to show ${expected}, got: ${JSON.stringify(read)}`)
+        }
+        return read
+    }
+    function openedTabUrls(body: Record<string, unknown>): string[] {
+        const opened = Array.isArray(body.openedTabs) ? body.openedTabs : []
+        return opened
+            .map(entry =>
+                entry && typeof entry === 'object'
+                    ? String((entry as Record<string, unknown>).url ?? '')
+                    : ''
+            )
+            .filter(url => url.length > 0)
+    }
+    const openLocal = await sendCommand(
+        controlIp,
+        'open',
+        { url: `${localOrigin}/opener.html` },
+        'assistant'
+    )
+    if (openLocal.status !== 200) {
+        throw new Error(`Failed opening local opener page: ${JSON.stringify(openLocal)}`)
+    }
+    await expectLocalText('local opener', 'Local Opener')
+
+    const clickWindow = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-window' },
+        'assistant'
+    )
+    if (
+        clickWindow.status !== 200 ||
+        !openedTabUrls(clickWindow.body).some(url => url.endsWith('/popup-window.html'))
+    ) {
+        throw new Error(
+            `Expected window.open popup reported as an opened tab, got: ${JSON.stringify(clickWindow)}`
+        )
+    }
+    await expectLocalText('window popup', 'Window Popup')
+    const closeWindow = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeWindow.status !== 200) {
+        throw new Error(`Failed closing window popup: ${JSON.stringify(closeWindow)}`)
+    }
+    await expectLocalText('opener after window popup close', 'Local Opener')
+
+    const clickBlank = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-blank' },
+        'assistant'
+    )
+    if (
+        clickBlank.status !== 200 ||
+        !openedTabUrls(clickBlank.body).some(url => url.endsWith('/popup-blank.html'))
+    ) {
+        throw new Error(
+            `Expected target=_blank popup reported as an opened tab, got: ${JSON.stringify(clickBlank)}`
+        )
+    }
+    await expectLocalText('blank target popup', 'Blank Target Popup')
+    const closeBlank = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeBlank.status !== 200) {
+        throw new Error(`Failed closing blank target popup: ${JSON.stringify(closeBlank)}`)
+    }
+    await expectLocalText('opener after blank target close', 'Local Opener')
+
+    // Tab activation switches between live pages without navigating: the
+    // popup keeps its page when it becomes current again.
+    const reopenWindow = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#open-window' },
+        'assistant'
+    )
+    if (reopenWindow.status !== 200) {
+        throw new Error(`Failed reopening window popup: ${JSON.stringify(reopenWindow)}`)
+    }
+    const activateOpener = await sendCommand(
+        controlIp,
+        'activatePage',
+        { url: `${localOrigin}/opener.html` },
+        'assistant'
+    )
+    if (activateOpener.status !== 200 || activateOpener.body.switched !== true) {
+        throw new Error(
+            `Expected activatePage to switch to the live opener, got: ${JSON.stringify(activateOpener)}`
+        )
+    }
+    await expectLocalText('opener after activation switch', 'Local Opener')
+    const activatePopup = await sendCommand(
+        controlIp,
+        'activatePage',
+        { url: `${localOrigin}/popup-window.html` },
+        'assistant'
+    )
+    if (activatePopup.status !== 200 || activatePopup.body.switched !== true) {
+        throw new Error(
+            `Expected activatePage to switch to the live popup, got: ${JSON.stringify(activatePopup)}`
+        )
+    }
+    await expectLocalText('popup after activation switch', 'Window Popup')
+    const closeSwitched = await sendCommand(
+        controlIp,
+        'click',
+        { selector: '#self-close' },
+        'assistant'
+    )
+    if (closeSwitched.status !== 200) {
+        throw new Error(`Failed closing switched popup: ${JSON.stringify(closeSwitched)}`)
+    }
+    await expectLocalText('opener after switched popup close', 'Local Opener')
+    console.log(
+        '[browser-verify] Local window.open and target=_blank popups, opener return and activation switching verified'
+    )
+
+    // Fingerprint check page: a normal desktop presentation, no bot flags.
+    const openCheck = await sendCommand(
+        controlIp,
+        'open',
+        { url: `${localOrigin}/check.html` },
+        'assistant'
+    )
+    if (openCheck.status !== 200) {
+        throw new Error(`Failed opening fingerprint check page: ${JSON.stringify(openCheck)}`)
+    }
+    const checkRead = await expectLocalText('fingerprint check page', 'webdriver=')
+    const checkText = String(checkRead.body.text ?? '')
+    if (!checkText.includes('webdriver=false')) {
+        throw new Error(`Expected navigator.webdriver=false, got: ${checkText}`)
+    }
+    if (checkText.includes('HeadlessChrome') || checkText.includes('Headless')) {
+        throw new Error(`Expected no Headless marker in the UA, got: ${checkText}`)
+    }
+    if (!checkText.includes('ua=Mozilla/5.0') || !checkText.includes('Chrome/')) {
+        throw new Error(`Expected a Chrome user agent, got: ${checkText}`)
+    }
+    const languagesMatch = /languages=([^ ]*)/.exec(checkText)
+    if (!languagesMatch || !languagesMatch[1]?.includes('en')) {
+        throw new Error(`Expected languages to be set, got: ${checkText}`)
+    }
+    console.log(`[browser-verify] Browser presentation check passed: ${checkText.slice(0, 180)}`)
+
     // Confirm-mode probe against a real form page, shadow root and iframe:
     // submitting targets park, ordinary form filling never does.
     const probePage = execInContainer(`

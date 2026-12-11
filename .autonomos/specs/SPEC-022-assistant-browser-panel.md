@@ -1,6 +1,6 @@
 # SPEC-022 The Assistant browser panel
 
-<!-- cspell:ignore Browserbase Browserless Kasm KasmVNC noVNC OpenCode neko screencast screencasts xvfb favicon favicons headful Multitab Streamlit muxed exfiltration -->
+<!-- cspell:ignore Browserbase Browserless Kasm KasmVNC noVNC OpenCode neko screencast screencasts xvfb favicon favicons headful HeadlessChrome llvmpipe Multitab Streamlit muxed exfiltration webdriver -->
 
 - Status: proposed for Labs. Owner: Product.
 - Amendments: orchestrator decisions of 2026-12-10 on the access default, frames for API
@@ -266,6 +266,68 @@ Tabs are records, not processes:
   `window.open` or `target=_blank` becomes a tab instead of an orphan page.
 - Tabs are deleted with the conversation and with the project. Retention follows the
   conversation, not a separate policy.
+
+### Popups, new windows and browser presentation
+
+A popup the site opens is a page, and a page is a tab. Discovery has two nets: the
+Playwright page event, and CDP target discovery on the browser session
+(`Target.setDiscoverTargets` plus `Target.setAutoAttach` with flatten), which
+reconciles any page target the page event has not tracked yet. Non-page targets
+(workers, devtools) never become tabs.
+
+- A new popup becomes the active tab. The sidecar tracker already follows the
+  newest page; the stream hub rebinds its screencast CDP session to it (geometry
+  and presentation reapplied, epoch bumped, so stale agent commands fail) and
+  announces it once its first real address is known. The panel records the tab
+  in its conversation or project set; the command path records the same popups
+  through the opened-tabs drain, and the panel deduplicates by URL so the two
+  paths never create twins. The existing popup bounds still apply to records
+  (3 per command, 6 per minute per strip).
+- A popup that closes itself, the OAuth pattern, returns to its opener. The
+  tracker stores the opener link per page (`Page.opener()`) at attach; closing
+  the current page falls back to the opener first and to the last live page
+  second. The hub announces the close with the opener address and the panel
+  activates the opener tab.
+- Activating a tab switches without navigating when a live page serves its URL
+  (exact match, then origin and path): the popup keeps its state and its opener
+  link. With no live page, activation navigates the current page as before. The
+  panel does not navigate again after a successful materialization, so an OAuth
+  popup is never reloaded mid-flow.
+- At most 8 pages live per profile, opener included. Beyond that the sidecar
+  closes the new popup and the panel shows a short message ("This site opened a
+  window that could not be shown."). A tab recording failure shows the panel
+  error instead of silence. Nothing becomes an invisible orphan.
+
+The browser presents as a normal desktop Chrome for its own user, with flags and
+CDP overrides only. No third-party stealth code ships.
+
+- Headful under Xvfb (1366x900, window 1280x800), never `--headless`. No
+  `--enable-automation` anywhere, and `--disable-blink-features=AutomationControlled`
+  keeps the blink automation tell off, so `navigator.webdriver` is false.
+- The user agent and UA-CH brands derive from the shipped Chromium version
+  (`Browser.getVersion`): `Chrome/<full version>` with Chromium and Google
+  Chrome brands at that major and `Not=A?Brand` 24, platform Linux, architecture
+  from the host. When the version cannot be read, the browser keeps its own UA
+  and only the language header is overridden; a mismatched invented UA is worse
+  than an honest one.
+- Locale comes from the viewer's Studio locale (sent on the stream connect,
+  normalized like `fr` to `fr-FR`) through `Emulation.setLocaleOverride` and
+  `Accept-Language`; the sidecar env `POSTDOT_BROWSER_LOCALE` is the default.
+  Time zone comes from the project scheduling zone (resolved in the API, cached
+  briefly) through `Emulation.setTimezoneOverride`; the env
+  `POSTDOT_BROWSER_TIME_ZONE` is the default. Invalid values are ignored, never
+  fatal. The presentation applies on every page bind (attach, popup switch,
+  return from the phone surface) and the tracker applies the profile default to
+  every new page, so agent-driven pages present the same way.
+- Screen, window size and device pixel ratio follow the existing panel geometry:
+  the Xvfb display for the window, and the resized viewport override per surface.
+- WebGL stays honest software rendering: under Xvfb there is no GPU, so Mesa
+  llvmpipe may still name itself. `--enable-webgl` and `--ignore-gpu-blocklist`
+  only enable it; nothing fakes a renderer string. Fonts are unchanged (the
+  shipped Noto and Liberation families).
+- Image impact: none. No package is added; Xvfb, Chromium and fonts already
+  ship, and the launch adds flags only, so image size and startup time stand.
+  Compose gains two optional environment entries with empty defaults.
 
 ### Concurrency and budgets
 

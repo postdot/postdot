@@ -20,6 +20,12 @@ interface FakeBrowser {
     received: Record<string, unknown>[]
     sockets: WebSocketRoute[]
     pushAction: (action: Record<string, unknown>) => void
+    pushPopup: (popup: {
+        readonly phase?: 'opened' | 'closed'
+        readonly url: string
+        readonly title?: string
+        readonly openerUrl?: string
+    }) => void
     setMode: (
         mode: FakeBrowser['mode'],
         owner?: 'self' | 'other' | null,
@@ -58,6 +64,16 @@ async function installFakeBrowser(
         pushAction(action) {
             for (const socket of fake.sockets)
                 socket.send(JSON.stringify({ type: 'action', ...action }))
+        },
+        pushPopup(popup) {
+            // Mirror the sidecar hub: switching pages broadcasts state
+            // first, then the popup announcement for the tab strip.
+            fake.url = popup.phase === 'closed' ? (popup.openerUrl ?? fake.url) : popup.url
+            fake.title = popup.phase === 'closed' ? '' : (popup.title ?? '')
+            fake.epoch++
+            broadcastState()
+            for (const socket of fake.sockets)
+                socket.send(JSON.stringify({ type: 'popup', ...popup }))
         },
         setMode(mode, owner = null, pauseReason = null) {
             fake.mode = mode
@@ -520,6 +536,52 @@ test('closing and reopening the panel restores its tabs', async ({ page }) => {
             panel(page).getByRole('button', { name: 'blog.example', exact: true })
         ).toBeVisible()
         expect(fake.url).toBe('https://blog.example/one')
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
+test('a popup window becomes the active tab and closing it returns to the opener tab', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/one')
+        await address.press('Enter')
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toBeVisible()
+
+        // The site opens a sign-in popup (window.open / target=_blank in
+        // the real sidecar): it lands in the strip as the active tab.
+        fake.pushPopup({
+            url: 'https://accounts.example/signin',
+            title: 'Sign in',
+            openerUrl: 'https://blog.example/one',
+        })
+        const signInTab = panel(page).getByRole('button', { name: 'Sign in', exact: true })
+        await expect(signInTab).toBeVisible()
+        await expect(signInTab).toHaveAttribute('aria-current', 'true')
+
+        // The popup closes itself, as OAuth popups do: the strip returns
+        // to the opener tab.
+        fake.pushPopup({
+            phase: 'closed',
+            url: 'https://accounts.example/signin',
+            openerUrl: 'https://blog.example/one',
+        })
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toHaveAttribute('aria-current', 'true')
     } finally {
         await page.request.put('/api/settings/labs', {
             headers: { origin },

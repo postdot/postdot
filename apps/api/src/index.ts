@@ -621,6 +621,10 @@ async function startServerWithRuntimeLock(
     // One queue for the whole process: the assistant tools, the panel socket
     // and the HTTP routes count the same starts.
     const browserQueue = createBrowserSessionQueue()
+    // The browser presents in the project scheduling zone (SPEC-022). A
+    // dedicated store over the same database keeps this read off the
+    // routes manual store instance; the browser service caches the zone.
+    const browserPresentationStore = createManualStore(database)
     const assistantBrowser =
         config.assistant.browser === undefined
             ? undefined
@@ -632,6 +636,8 @@ async function startServerWithRuntimeLock(
                   authorize: (projectId, actorUserId) =>
                       browserAccess.canAccess(projectId, actorUserId),
                   queue: browserQueue,
+                  projectTimeZone: async projectId =>
+                      (await browserPresentationStore.getProject(projectId))?.timeZone ?? null,
               })
     const browserPurger =
         config.assistant.browser === undefined
@@ -940,19 +946,22 @@ async function startServerWithRuntimeLock(
         ...(assistantBrowser === undefined
             ? {}
             : {
-                  // Phase 1 keeps one live page per project session:
-                  // activating a tab record navigates that page to the tab
-                  // URL in the set's named session. The assistant actor
-                  // needs no Studio lease, so this never fails NOT_TAKEN;
-                  // under an active human lease the sidecar refuses with
-                  // BROWSER_TAKEN, which the route reports as a failed
-                  // materialization instead of swallowing it here.
+                  // Activating a tab record switches the live page to the
+                  // tab URL in the set's named session. When a popup for
+                  // that URL is still live the sidecar switches to it
+                  // without navigating, so its state and opener link
+                  // survive; otherwise it navigates the current page. The
+                  // assistant actor needs no Studio lease, so this never
+                  // fails NOT_TAKEN; under an active human lease the
+                  // sidecar refuses with BROWSER_TAKEN, which the route
+                  // reports as a failed materialization instead of
+                  // swallowing it here.
                   browserTabActivated: (projectId, sessionName, tab, actorUserId) =>
                       assistantBrowser(
                           projectId,
                           sessionName,
                           'assistant',
-                          'navigate',
+                          'activatePage',
                           { url: tab.url },
                           { actorUserId }
                       ).then(() => undefined),

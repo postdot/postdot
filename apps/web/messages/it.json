@@ -4200,6 +4200,7 @@
     "browser_move_left": "Sposta il browser a sinistra",
     "browser_move_right": "Sposta il browser a destra",
     "browser_options": "Opzioni del browser",
+    "browser_popup_blocked": "Questo sito ha aperto una finestra che non è stata mostrata.",
     "browser_resize": "Ridimensiona il pannello del browser",
     "browser_close_panel": "Chiudi il browser",
     "browser_tabs_label": "Schede",

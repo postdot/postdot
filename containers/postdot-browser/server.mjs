@@ -11,11 +11,15 @@ import { WebSocketServer } from 'ws'
 import { ControlConflictError, createProfileControl, describePageOrigin } from './control.mjs'
 import { logError, logInfo, errorReasonForLog, sessionRef } from './log.mjs'
 import {
+    acceptLanguageForLocale,
+    applyBrowserPresentation,
     ArchiveLimitError,
     BrowserLimitError,
     CommandCancelledError,
     CommandTimeoutError,
     createProfiles,
+    normalizeBrowserLocale,
+    normalizeBrowserTimeZone,
 } from './profiles.mjs'
 import { startProxy } from './proxy.mjs'
 import { createStreamHub, navigateHistoryDirection, StreamInputError } from './screencast.mjs'
@@ -926,6 +930,8 @@ export function createBrowserServer({
                 expectedEpoch,
                 idempotencyKey,
                 allowedDomains: rawAllowedDomains,
+                locale: rawLocale,
+                timeZone: rawTimeZone,
                 ...input
             } = payload
             const action = isUpload ? 'upload' : isFrame ? 'screenshot' : rawAction
@@ -1182,6 +1188,45 @@ export function createBrowserServer({
                                 control: resumed.control,
                             }
                         }
+                        if (action === 'activatePage') {
+                            // Tab activation (SPEC-022): switch to the live
+                            // page for the tab URL when one exists (a popup
+                            // keeps its state and its opener link that way);
+                            // otherwise navigate the current page as before.
+                            if (actor === 'assistant') {
+                                control.assertAssistantAction(id, { conversationId, expectedEpoch })
+                            }
+                            const url = validatedOpenTarget(input)
+                            const switched = profile.pageTracker?.activateByUrl?.(url) ?? null
+                            const stateNow = control.describe(id, {
+                                clientId,
+                                leaseToken,
+                                conversationId,
+                            })
+                            if (switched) {
+                                hub.refreshSession(id)
+                                return {
+                                    ...describePageOrigin(switched.url()),
+                                    activated: true,
+                                    switched: true,
+                                    taken: stateNow.state === 'taken' && stateNow.ownedByCaller,
+                                    control: stateNow,
+                                }
+                            }
+                            const page = await profile.getPage()
+                            await page.goto(url, {
+                                waitUntil: 'domcontentloaded',
+                                timeout: boundedTimeout(context.remainingMs, 20_000),
+                            })
+                            hub.refreshSession(id)
+                            return {
+                                ...describePageOrigin(page?.url?.()),
+                                activated: true,
+                                switched: false,
+                                taken: stateNow.state === 'taken' && stateNow.ownedByCaller,
+                                control: stateNow,
+                            }
+                        }
 
                         const operation = Object.hasOwn(operations, action) && operations[action]
                         if (!operation) throw new RequestError(400, 'Unknown browser action')
@@ -1194,6 +1239,22 @@ export function createBrowserServer({
 
                         try {
                             const page = await profile.getPage()
+                            const commandLocale = normalizeBrowserLocale(rawLocale)
+                            const commandTimeZone = normalizeBrowserTimeZone(rawTimeZone)
+                            if (commandLocale || commandTimeZone) {
+                                const mergedLocale =
+                                    commandLocale ?? profile.presentation?.locale ?? null
+                                profile.presentation = {
+                                    ...(profile.presentation ?? {}),
+                                    locale: mergedLocale,
+                                    timeZone:
+                                        commandTimeZone ?? profile.presentation?.timeZone ?? null,
+                                    acceptLanguage: acceptLanguageForLocale(mergedLocale),
+                                }
+                                await withPageCdp(page, cdp =>
+                                    applyBrowserPresentation(cdp, profile.presentation)
+                                ).catch(() => {})
+                            }
                             if (
                                 expectedOrigin !== undefined &&
                                 ((actor === 'studio' && action === 'click') ||
