@@ -39,9 +39,16 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('radio', { name: 'Claude Code' }).click()
+    await expect(dialog.getByRole('radio', { name: 'Claude Code' })).toBeChecked()
     await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
 
-    // The key is minted on entry and the prompt starts masked.
+    // Claude Code signs in with OAuth: the add command comes first and no key
+    // prompt shows until the API key path is opened.
+    await expect(dialog.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
+    await expect(dialog.getByText(/claude mcp add --transport http postdot/)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Use an API key instead' }).click()
+
+    // The key is minted on open and the prompt starts masked.
     const promptBox = dialog.locator('pre')
     await expect(promptBox).toContainText('postdot_pat_…')
     await expect(dialog.getByRole('heading', { name: 'Claude Code' })).toBeVisible()

@@ -62,7 +62,11 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         ```
     </Tab>
     <Tab value="Codex">
-        Codex, the ChatGPT desktop app and the IDE extension read one file. Add the server
+        For OAuth instead, add the server with
+        `codex mcp add postdot --url https://postdot.example.com/mcp`, then run
+        `codex mcp login postdot` to sign in.
+
+        For a key, Codex, the ChatGPT desktop app and the IDE extension read one file. Add the server
         to `~/.codex/config.toml`:
 
         ```toml
@@ -81,12 +85,14 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         ```
     </Tab>
     <Tab value="ChatGPT">
-        ChatGPT on the web adds custom MCP servers under
-        [Plugins](https://chatgpt.com/plugins). Choose OAuth sign-in, enter
-        `https://postdot.example.com/mcp`, and approve the connection in the
-        browser window that opens. No key to copy. The desktop app supports the
-        same OAuth sign-in, or the Codex configuration in the Codex tab when you
-        prefer a key from `POSTDOT_API_KEY`.
+        ChatGPT on the web adds custom MCP servers from
+        [Plugins](https://chatgpt.com/plugins): select the plus button, choose
+        **Add custom MCP server**, name it Postdot, enter
+        `https://postdot.example.com/mcp` under **Connection**, and choose
+        OAuth authentication. Then select **Create as a plugin** and approve
+        the connection in the browser window that opens. No key to copy. The
+        desktop app supports the same OAuth sign-in, or the Codex configuration
+        in the Codex tab when you prefer a key from `POSTDOT_API_KEY`.
 
         Paste this to the desktop app:
 
@@ -135,16 +141,19 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         ```
     </Tab>
     <Tab value="Grok">
-        Grok keeps the header with the server entry, and `${POSTDOT_API_KEY}` reads the
-        value from your environment:
+        Grok reads server entries from its `mcp.json` configuration. A remote
+        server takes a `url`, and authentication headers go under `headers`:
 
-        ```bash
-        grok mcp add --transport http postdot https://postdot.example.com/mcp \
-          --header "Authorization: Bearer ${POSTDOT_API_KEY}"
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
         ```
-
-        `grok mcp list` shows the configured servers, and `grok mcp doctor` diagnoses a
-        connection that fails.
 
         Paste this to Grok:
 
@@ -341,8 +350,9 @@ call rechecks the owner's live project roles.
   `telegram`).
 - The audit log (`GET /api/audit`) and session-only browser routes (password
   change, invitation acceptance, and SSE streams) are not exposed on `/mcp`.
-- Hosted assistants that only connect through OAuth cannot use this endpoint yet.
-  The server accepts API keys only, never a browser session.
+- Hosted assistants connect with OAuth sign-in (see
+  [Sign in with Postdot](#sign-in-with-postdot-oauth)). A browser session
+  cookie never authenticates MCP calls.
 
 ## Operate it
 

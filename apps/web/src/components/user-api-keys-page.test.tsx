@@ -2,11 +2,14 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import type { UserApiKey } from '@/lib/api'
+
 import {
     ApiKeyActionAccessFieldset,
     capabilityLabel,
     editableCapabilities,
 } from './user-api-keys-actions'
+import { ApiKeyDetails } from './user-api-keys-page'
 
 test('exposes API key capabilities with non-empty labels', () => {
     expect(editableCapabilities).toEqual(
@@ -66,4 +69,26 @@ test('renders admin-role gating, all-projects requirement, and single-sentence a
 
     expect(adminAllHtml).toContain('A key can never do more than you can.')
     expect(adminAllHtml).not.toContain('Requires installation administrator role')
+})
+
+test('API key details render chips and labelled meta instead of one joined sentence', () => {
+    const apiKey = {
+        actionAccess: ['project:read', 'publication:manage'],
+        expiresAt: null,
+        id: 'key-1',
+        lastClient: null,
+        lastUsedAt: null,
+        name: 'Claude Code (quick start)',
+        origin: 'quick-start',
+        projectAccess: 'all',
+    } as unknown as UserApiKey
+    const html = renderToStaticMarkup(
+        <ApiKeyDetails apiKey={apiKey} locale="en" projectNames={new Map()} />
+    )
+    expect(html).toContain('All projects')
+    expect(html).toContain('2 action(s)')
+    expect(html).toContain('Never expires')
+    expect(html).toContain('Never used')
+    expect(html).not.toContain('All projects ·')
+    expect(html).not.toContain('Never expires ·')
 })

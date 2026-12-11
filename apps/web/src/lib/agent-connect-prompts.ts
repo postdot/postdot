@@ -35,6 +35,38 @@ export function agentDisplayName(agent: AgentId): string {
     return agentNames[agent]
 }
 
+/**
+ * Agents that can sign in with OAuth against the MCP address, so the dialog
+ * leads with the address and no key. Grok Bot and the n8n node authenticate
+ * with a header or credential, so they keep the key prompt first.
+ */
+export function agentSupportsOAuthSignIn(agent: AgentId): boolean {
+    return agent !== 'grok' && agent !== 'n8n'
+}
+
+/**
+ * The text the sign-in path asks the person to copy: `address` is the MCP
+ * address itself, `instruction` is what to copy, which is a command for the
+ * CLI agents and the address elsewhere. Labels name what was copied.
+ */
+export function oauthPasteText(
+    agent: AgentId,
+    baseUrl: string
+): { readonly address: string; readonly instruction: string } {
+    const address = `${baseUrl.replace(/\/+$/u, '')}/mcp`
+    switch (agent) {
+        case 'claude-code':
+            return {
+                address,
+                instruction: `claude mcp add --transport http postdot ${address}`,
+            }
+        case 'codex':
+            return { address, instruction: `codex mcp add postdot --url ${address}` }
+        default:
+            return { address, instruction: address }
+    }
+}
+
 /** The name a quick-start key carries in Settings > API keys. */
 export function quickStartKeyName(agent: AgentId): string {
     return `${agentDisplayName(agent)} (quick start)`
@@ -55,15 +87,22 @@ export interface AgentPromptInput {
     readonly allowPublishing: boolean
 }
 
-function proofAndLimits(allowPublishing: boolean): string {
+function proofAndLimits(allowPublishing: boolean, withKey: boolean): string {
+    const noun = withKey ? 'This key' : 'This connection'
     const limit = allowPublishing
-        ? 'This key can also publish and schedule when I ask you to. Always confirm with me before you publish anything.'
-        : 'This key can read your projects and prepare and edit drafts, including their tags, for my review. It cannot publish, schedule, move scheduled work, or delete anything. Do not try to publish, schedule, move, or delete anything.'
-    return [
-        'Store the key in your secure configuration or environment. Never repeat it back to me, print it in chat, or save it in a shared file.',
+        ? `${noun} can also publish and schedule when I ask you to. Always confirm with me before you publish anything.`
+        : `${noun} can read your projects and prepare and edit drafts, including their tags, for my review. It cannot publish, schedule, move scheduled work, or delete anything. Do not try to publish, schedule, move, or delete anything.`
+    const parts: string[] = []
+    if (withKey) {
+        parts.push(
+            'Store the key in your secure configuration or environment. Never repeat it back to me, print it in chat, or save it in a shared file.'
+        )
+    }
+    parts.push(
         'Then make one harmless proof call: list my Postdot projects and tell me the project names you can see. Stop there and wait for my next instruction.',
-        limit,
-    ].join('\n\n')
+        limit
+    )
+    return parts.join('\n\n')
 }
 
 function connectionBlock(input: AgentPromptInput): string {
@@ -82,18 +121,20 @@ function connectionBlock(input: AgentPromptInput): string {
                 `Set the POSTDOT_API_KEY environment variable to ${token} through your secure configuration, where your Codex version supports it. If your version has a \`codex mcp add\` command with a URL and bearer token variable, use that instead.`,
             ].join('\n')
         case 'chatgpt':
+            // ChatGPT on the web adds custom MCP servers from Plugins and
+            // authenticates with OAuth. It offers no header or API key field,
+            // so this prompt carries no key.
             return [
-                'Add Postdot as a custom remote MCP connector named Postdot (in Settings, under Connectors, where your plan offers custom connectors):',
+                'Add Postdot as a custom MCP server in ChatGPT: open Plugins, choose Add custom MCP server, name it Postdot, and paste this server URL with OAuth authentication:',
                 `Remote MCP server URL: ${mcpUrl}`,
-                `Header: Authorization: Bearer ${token}`,
-                'Keep the key in the connector header only. If you cannot add connectors yourself, give me these exact values as steps to follow and wait for me to confirm before the proof call.',
+                'ChatGPT then opens Postdot in the browser. Sign in and approve the projects there. Do not add any header or key.',
             ].join('\n')
         case 'claude':
             return [
-                'Add Postdot as a custom remote MCP connector named Postdot in Claude (in Settings, under Connectors, where your plan offers custom connectors):',
+                'Add Postdot as a custom connector in Claude (Customize, Connectors, Add custom connector), name it Postdot:',
                 `Remote MCP server URL: ${mcpUrl}`,
-                `Header: Authorization: Bearer ${token}`,
-                'Keep the key in the connector header only. If you cannot add connectors yourself, give me these exact values as steps to follow and wait for me to confirm before the proof call.',
+                `Sign-in method: API key. Send as: Authorization: Bearer ${token}`,
+                'Keep the key in the connector only. If you cannot add connectors yourself, give me these exact values as steps to follow and wait for me to confirm before the proof call.',
             ].join('\n')
         case 'grok':
             return [
@@ -130,7 +171,7 @@ export function buildAgentPrompt(input: AgentPromptInput): string {
         '',
         connectionBlock({ ...input, baseUrl }),
         '',
-        proofAndLimits(input.allowPublishing),
+        proofAndLimits(input.allowPublishing, input.agent !== 'chatgpt'),
     ].join('\n')
 }
 
