@@ -5,7 +5,8 @@
     "license": "AGPL-3.0-only",
     "workspaces": [
         "apps/*",
-        "packages/*"
+        "packages/*",
+        "services/*"
     ],
     "type": "module",
     "scripts": {

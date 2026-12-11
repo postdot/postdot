@@ -84,12 +84,15 @@ Installation, General, Telemetry, or through the API, MCP or CLI. Setting
 
 The receiving service sees the connection address at the transport layer while
 a pulse arrives. Postdot does not put that address in the pulse, and the
-reference receiving service drops it without storing or logging it. Raw pulses
-are kept at most 14 days, then only weekly totals remain, for at most
-12 months.
+project receiver (a Cloudflare Worker the project owner deploys separately
+from Postdot releases) stores no connection data at all: no address, user
+agent or headers, and it logs nothing per request. Raw pulses are kept for
+at most 90 days, then a daily job rolls them into weekly totals and deletes
+the raw rows. Totals stay for twelve months.
 
-_Draft: the project owner finalizes this section before any receiving service
-is enabled._
+_The receiver code is in the repository and the owner deploys it after
+review. Current builds still send nothing, because no release sets a
+receiving address yet._
 
 ## Retention and removal
 

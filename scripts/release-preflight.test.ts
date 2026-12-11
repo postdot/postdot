@@ -371,6 +371,7 @@ describe('dependency freshness', () => {
         'apps/api/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
         'apps/web/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
         'packages/core/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
+        'services/telemetry/package.json': '{ "engines": { "bun": ">=1.4.5" } }',
         Dockerfile: 'FROM oven/bun:1.4.5 AS build\nFROM oven/bun:1.4.5-slim\n',
         [contributing]:
             "You'll need Bun 1.4.5 or newer, as the repository's `engines` field requires.",
@@ -379,6 +380,7 @@ describe('dependency freshness', () => {
         if (pattern === 'apps/*/package.json')
             return ['apps/api/package.json', 'apps/web/package.json']
         if (pattern === 'packages/*/package.json') return ['packages/core/package.json']
+        if (pattern === 'services/*/package.json') return ['services/telemetry/package.json']
         return pattern.includes('*') ? [] : [pattern]
     }
     const pinned = (files: Record<string, string> = manifests) =>

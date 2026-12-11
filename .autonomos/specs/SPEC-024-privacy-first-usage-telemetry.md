@@ -20,8 +20,10 @@ weekly telemetry pulse with strict data limits instead of a general analytics sy
 
 ## Decision
 
-One weekly pulse, on by default, that sends nothing until a release provides an ingest
-endpoint. The endpoint does not exist yet, so the shipped build-time constant is empty.
+One weekly pulse, on by default, that sends nothing until a release sets the built-in
+endpoint to the project receiver. The receiver code ships in this repository
+(`services/telemetry`); the owner deploys it separately, and the shipped build-time
+constant stays empty until the release that enables sending.
 
 ### What is sent
 
@@ -49,7 +51,8 @@ One JSON object per week (`schemaVersion: 1`):
 No other field is permitted. In particular: no names, no email addresses, no URLs, no
 host names, no identifiers of people, projects, channels or installations, no content,
 no IP address in the body, and no free-text field of any kind. The schema is enforced
-in code (`validateUsagePulse` in `@postdot/core`) and by the reference ingest.
+in code (`validateUsagePulse` in `@postdot/core`) and by the receiver, which runs the
+same validator.
 
 Even bucketed, one week's field combination could still narrow down which
 installation sent it, especially for rare combinations. The pulse stays coarse
@@ -129,26 +132,40 @@ Sending needs no notice state. The `notice_*` columns from migration 0057
 stay in the tables, unused, rather than a destructive migration; the
 notice-dismiss and notice-shown endpoints are removed.
 
-## Ingest contract (reference implementation)
+## Ingest contract (Cloudflare Worker receiver)
 
-`tools/usage-ingest/` is a dependency-light Bun service the owner can deploy later.
-It is not deployed by this change and no release points at it.
+`services/telemetry/` is a Cloudflare Worker with a D1 database. The owner deploys
+it at `telemetry.postdot.app` after reviewing this change; no release points at it
+until a later release sets the build-time constant.
 
-- Accepts `POST /pulse` with a JSON body up to a small size limit. Invalid bodies
-  answer `400` and store nothing.
-- Drops the source IP at the edge: the service never reads remote address or
-  forwarded headers into storage or logs, and the deployment notes require the
-  reverse proxy to keep them out of access logs for this route.
-- Deduplicates by `nonce` within a rolling window, then stores only weekly
-  aggregates: week, version family, os, database kind, deployment kind, and
-  bucket counts. Raw pulses are kept at most 14 days, then only weekly totals
-  remain, for at most 12 months. Small cells are suppressed in any public report.
-  Counts are unauthenticated and best-effort: anyone can submit a forged pulse,
-  so totals are a rough signal, never a billing record. Reports sit behind a
-  token or the reverse proxy, and pulses outside a small window around the
-  current week are rejected.
-- The receiver still sees the source IP at the transport layer for the connection.
-  That is a property of HTTP, stated in the privacy draft, not a field Postdot sends.
+- Accepts `POST /v1/pulse` over https with a JSON body up to 4 KiB and content type
+  `application/json`. A wrong content type answers `415`, an oversized body `413`,
+  and a schema failure `400`. Invalid bodies store nothing.
+- Validates with the same `validateUsagePulse` from `@postdot/core` that the sender
+  runs, so receiver and sender cannot drift. Unknown fields are rejected.
+- Accepts only pulses for the current week or the two weeks before it (plus one week
+  of clock skew ahead), so stale or forged floods cannot rewrite old totals.
+- Never stores or logs the client address, user agent, headers or any other request
+  metadata: the schema has no column for them and the Worker reads none of them.
+  Only the validated bucketed fields plus a received timestamp are stored.
+- Deduplicates by `nonce` and week: a retry answers `200` and changes no totals.
+- A per-edge rate limiting binding caps accepted pulses per minute under one
+  constant key, so the limiter keeps no address either.
+- Raw pulses are kept at most 90 days. A daily cron trigger rolls each aged week
+  into weekly totals, deletes its raw rows in batches, and deletes totals older
+  than twelve months. The stats read aggregates raw pulses in SQL and merges in
+  the rolled-up totals, and groups with fewer than 5 installations are suppressed.
+  Received times are stored at day granularity only.
+- `GET /stats` returns the weekly aggregates as JSON, or a minimal HTML table when
+  asked. It sits behind a Cloudflare Access policy on `/stats*` configured outside
+  code, and the Worker verifies the `Cf-Access-Jwt-Assertion` it sets (RS256
+  signature against the team JWKS, issuer, audience, expiry). While the Access
+  vars are unset it answers `503` and serves nothing.
+- Counts are unauthenticated and best-effort: anyone can submit a forged pulse, so
+  totals are a rough signal, never a billing record.
+- The receiver still sees the source address at the transport layer for the
+  connection. That is a property of HTTP, stated in the privacy draft, not a field
+  Postdot sends.
 
 ## Tests
 
@@ -168,12 +185,17 @@ It is not deployed by this change and no release points at it.
   notice fields.
 - Store: concurrent writers update one column at a time, so a send racing an
   opt-out never reverts the switch.
+- Receiver: a valid pulse is stored with only the validated fields, a repeated
+  nonce and week is idempotent, invalid and stale pulses store nothing, no client
+  address or user agent reaches storage, weekly stats suppress small groups, and
+  the cron retention rolls aged weeks into weekly totals and prunes them.
 - Surfaces: API routes require an installation administrator, the MCP save tool
   requires `confirm: true`, and the CLI save validates its flag.
 
 ## Not in scope
 
-Deploying an ingest endpoint, setting the build-time constant, per-feature or
+Deploying the receiver (owner task after review) and setting the build-time constant
+(a later release), per-feature or
 per-command counters, release checks (the update notice keeps its own switch),
 operator OpenTelemetry export (SPEC-016 part 3, unchanged), and any reporting from
 the CLI, the MCP server or the n8n node.
