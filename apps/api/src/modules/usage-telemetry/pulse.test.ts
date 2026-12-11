@@ -365,6 +365,40 @@ describe('usage pulse sending', () => {
         }
     })
 
+    it('drops the pending pulse on a 4xx and rebuilds for the current week', async () => {
+        const calls: FetchCall[] = []
+        let status = 400
+        const harness = await createHarness({
+            endpointOverride: endpoint,
+            fetchFn: (async (input: string | URL | Request, init?: RequestInit) => {
+                calls.push({ url: String(input), body: String(init?.body ?? '') })
+                return new Response('{}', { status })
+            }) as typeof fetch,
+        })
+        try {
+            await harness.service.attemptSend() // arms the first delay
+            expect(await harness.service.attemptSend()).toEqual({
+                sent: false,
+                reason: 'send_failed',
+            })
+            const afterRejection = await harness.settings.read()
+            expect(afterRejection.pendingNonce).toBeNull()
+            expect(afterRejection.pendingWeek).toBeNull()
+            // Due again at once: the next check builds a fresh pulse.
+            expect(afterRejection.nextAttemptAt).toBe(start)
+
+            status = 200
+            harness.advance(usagePulseIntervalMs + hourMs)
+            expect((await harness.service.attemptSend()).sent).toBe(true)
+            expect(calls).toHaveLength(2)
+            const rebuilt = JSON.parse(calls[1]?.body ?? '{}') as Record<string, unknown>
+            // The pending week was 2026-W50; the rebuild uses the new week.
+            expect(rebuilt.week).toBe('2026-W51')
+        } finally {
+            await closeTestDatabase(harness.database)
+        }
+    })
+
     it('records an unreachable ingest as a failed attempt with backoff', async () => {
         const harness = await createHarness({
             endpointOverride: endpoint,

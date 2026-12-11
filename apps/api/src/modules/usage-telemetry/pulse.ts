@@ -197,6 +197,16 @@ export function createUsagePulseService(options: UsagePulseServiceOptions) {
             return { sent: false, reason: 'send_failed' }
         }
         if (!response.ok) {
+            if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+                // The receiver rejected this pulse itself (for example a stale
+                // week): resending the same bytes can never succeed, so drop
+                // the pending pulse and let the next check build a fresh one
+                // for the current week. Transient failures (5xx, network,
+                // rate limited) keep the pending pulse and back off instead.
+                await options.settings.clearPending()
+                await options.settings.recordFailure(at, 'failed', at)
+                return { sent: false, reason: 'send_failed' }
+            }
             await options.settings.recordFailure(at, 'failed', at + backoff)
             return { sent: false, reason: 'send_failed' }
         }
