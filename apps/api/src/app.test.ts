@@ -1536,8 +1536,6 @@ describe('Postdot API', () => {
                 '/api/settings/labs',
                 '/api/settings/error-reporting',
                 '/api/settings/usage-telemetry',
-                '/api/settings/usage-telemetry/notice-dismiss',
-                '/api/settings/usage-telemetry/notice-shown',
                 '/api/api-keys',
                 '/api/api-keys/{keyId}',
                 '/api/agent-onboarding',

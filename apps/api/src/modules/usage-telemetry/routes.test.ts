@@ -330,9 +330,6 @@ describe('usage telemetry settings routes', () => {
         expect(requiredApiKeyCapability('PUT', '/api/settings/usage-telemetry')).toBe(
             'instance:admin'
         )
-        expect(
-            requiredApiKeyCapability('POST', '/api/settings/usage-telemetry/notice-dismiss')
-        ).toBeNull()
         expect(requiredApiKeyCapability('GET', '/api/settings/updates')).toBe('instance:admin')
     })
 })
