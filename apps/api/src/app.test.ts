@@ -5088,7 +5088,7 @@ describe('Postdot API', () => {
                 publication: { id: string; postId: string; state: string }
             }
             expect(duplicateDraftBody).toMatchObject({
-                post: { title: 'Postdot is ready' },
+                post: { title: 'Postdot is ready (copy)' },
                 publication: { state: 'draft' },
             })
             expect(duplicateDraftBody.publication.id).not.toBe(secondPublicationId)
