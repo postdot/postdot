@@ -1705,7 +1705,7 @@
     "publication_new_action_failed": "Impossible de créer le post",
     "publication_new_recovery_discard": "Ignorer",
     "publication_new_autosave_saving": "Enregistrement…",
-    "publication_new_autosave_saved": "Enregistré localement",
+    "publication_new_autosave_saved": "Brouillon enregistré",
     "publication_new_autosave_unavailable": "Pas encore enregistré. Gardez cet onglet ouvert et réessayez.",
     "publication_new_draft_read_failed": "La rédaction enregistrée n’a pas pu être chargée",
     "publication_new_draft_read_retry": "Réessayez pour vérifier la rédaction enregistrée avant de la récupérer ou de l’ignorer.",

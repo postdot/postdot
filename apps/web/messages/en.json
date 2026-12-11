@@ -1705,7 +1705,7 @@
     "publication_new_action_failed": "Couldn’t create the post",
     "publication_new_recovery_discard": "Discard",
     "publication_new_autosave_saving": "Saving…",
-    "publication_new_autosave_saved": "Saved locally",
+    "publication_new_autosave_saved": "Draft saved",
     "publication_new_autosave_unavailable": "Not saved yet. Keep this tab open and retry.",
     "publication_new_draft_read_failed": "The saved draft could not be loaded",
     "publication_new_draft_read_retry": "Retry to check the saved draft before restoring or discarding it.",

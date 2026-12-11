@@ -102,7 +102,7 @@ test('inserts emojis at the cursor and keeps destination changes separate', asyn
     )
     releaseSave()
     await saveFinished
-    await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+    await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
     expect(await focusedEmoji!.evaluate(node => node.isConnected)).toBe(true)
     await expect(emoji).toBeFocused()
     await page.keyboard.press('Enter')

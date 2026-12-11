@@ -1705,7 +1705,7 @@
     "publication_new_action_failed": "No se ha podido crear la publicación",
     "publication_new_recovery_discard": "Descartar",
     "publication_new_autosave_saving": "Guardando…",
-    "publication_new_autosave_saved": "Guardado localmente",
+    "publication_new_autosave_saved": "Borrador guardado",
     "publication_new_autosave_unavailable": "Aún no se ha guardado. Mantén esta pestaña abierta y reintenta.",
     "publication_new_draft_read_failed": "No se pudo cargar el borrador guardado",
     "publication_new_draft_read_retry": "Vuelve a intentarlo para comprobar el borrador guardado antes de restaurarlo o descartarlo.",

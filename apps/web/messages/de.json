@@ -1705,7 +1705,7 @@
     "publication_new_action_failed": "Beitrag konnte nicht erstellt werden",
     "publication_new_recovery_discard": "Verwerfen",
     "publication_new_autosave_saving": "Speichern…",
-    "publication_new_autosave_saved": "Lokal gespeichert",
+    "publication_new_autosave_saved": "Entwurf gespeichert",
     "publication_new_autosave_unavailable": "Noch nicht gespeichert. Lassen Sie diesen Tab offen und versuchen Sie es erneut.",
     "publication_new_draft_read_failed": "Der gespeicherte Entwurf konnte nicht geladen werden",
     "publication_new_draft_read_retry": "Versuchen Sie es erneut, um den gespeicherten Entwurf zu prüfen, bevor Sie ihn wiederherstellen oder verwerfen.",

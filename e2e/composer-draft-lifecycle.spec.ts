@@ -4,9 +4,10 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 
-// PUB-10 / onboarding-10: the composer autosave is a local copy, honestly labelled. It
-// is not a queue draft, it survives leaving and returning (also across workspaces), and
-// Escape asks before discarding instead of silently losing work.
+// PUB-10 / onboarding-10: the composer autosave is a server draft on this Postdot (per
+// user and project), honestly labelled "Draft saved" — a recovery copy, not a queue
+// draft. It survives leaving and returning (also across workspaces), and Escape asks
+// before discarding instead of silently losing work.
 test('keeps a no-channel draft across a workspace switch and asks before discarding', async ({
     page,
 }) => {
