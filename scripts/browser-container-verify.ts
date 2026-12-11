@@ -1078,6 +1078,25 @@ const { chromium } = require("playwright-core");
     }
     console.log(`[browser-verify] Browser presentation check passed: ${checkText.slice(0, 180)}`)
 
+    // Close the still-open window popup from the activation sequence so
+    // later sections see only the opener page, as they did before.
+    execInContainer(`
+node -e '
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright-core");
+(async () => {
+    const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
+    const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
+    const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
+    for (const candidate of browser.contexts()[0].pages()) {
+        if (candidate.url().startsWith("blob:")) await candidate.close();
+    }
+    await browser.close();
+})();
+'
+`)
+
     // Confirm-mode probe against a real form page, shadow root and iframe:
     // submitting targets park, ordinary form filling never does.
     const probePage = execInContainer(`
