@@ -149,12 +149,25 @@ test('resolves an ambiguous publication without retrying the provider', async ({
             page.getByRole('button', { name: 'Mark as published', exact: true })
         ).toBeVisible()
 
-        await page.getByLabel('Provider publication ID').fill('provider-publication-124')
-        await page
-            .getByLabel('Published URL (optional)')
-            .fill('https://example.test/postdot/recovery')
+        // Fill through a retrying poll: on a cold production page the
+        // inputs render before their handlers attach, and a single fill
+        // can land in the DOM without ever reaching component state.
+        const externalIdInput = page.getByLabel('Provider publication ID')
+        await expect
+            .poll(async () => {
+                await externalIdInput.fill('provider-publication-124')
+                return externalIdInput.inputValue()
+            })
+            .toBe('provider-publication-124')
+        const publishedUrlInput = page.getByLabel('Published URL (optional)')
+        await expect
+            .poll(async () => {
+                await publishedUrlInput.fill('https://example.test/postdot/recovery')
+                return publishedUrlInput.inputValue()
+            })
+            .toBe('https://example.test/postdot/recovery')
         await page.getByRole('button', { name: 'Mark as published', exact: true }).click()
-        await expect.poll(() => publishedRereads).toBeGreaterThan(0)
+        await expect.poll(() => publishedRereads, { timeout: 15_000 }).toBeGreaterThan(0)
         await expect(page.getByRole('alert')).toHaveCount(0)
         expect(reconcileCalls).toBe(2)
     } finally {
