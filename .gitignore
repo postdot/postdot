@@ -50,6 +50,9 @@ scripts/studio-cloudflare/.wrangler/
 scripts/studio-cloudflare/.dev.vars*
 apps/docs/public/og/
 apps/docs/public/_redirects
+apps/docs/public/favicon.ico
+apps/docs/public/icon-192.png
+apps/docs/public/apple-touch-icon.png
 apps/docs/build.log
 
 # Reproducible OpenAPI documentation artifacts

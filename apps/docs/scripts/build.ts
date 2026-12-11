@@ -45,6 +45,7 @@ await writeFile(
 )
 await run(['bun', 'run', 'sync:content'])
 await run(['bun', 'run', 'sync:umami'])
+await run(['bun', 'scripts/generate-icons.ts'])
 await run(['bun', 'run', 'generate:og'])
 await run(['bunx', '--bun', 'vite', 'build'], true)
 const output = await Bun.file(log).text()

@@ -1,13 +1,23 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import { CustomHttpPolicyError, createNetworkControlledBinaryFetcher } from '@postdot/custom-http'
+import {
+    CustomHttpPolicyError,
+    createNetworkControlledBinaryFetcher,
+    type NetworkControlledBinaryFetcher,
+} from '@postdot/custom-http'
 import { createAccessStore, createNotificationStore, identityImageMaxBytes } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
-import { createIdentityImageResolver, selectHtmlIconCandidates } from './resolver'
+import {
+    createIdentityImageResolver,
+    findHtmlManifestUrl,
+    selectHtmlIconCandidates,
+    selectManifestIconUrls,
+} from './resolver'
+import { rasterizeSvgIcon } from './svg-icon'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -36,6 +46,54 @@ async function makePngBytes(
     return new Uint8Array(
         await new Bun.Image(seed).resize(width, height, { fit: 'fill' }).png().bytes()
     )
+}
+
+const svgIcon = new TextEncoder().encode(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' +
+        '<rect width="64" height="64" fill="#3366cc"/>' +
+        '<circle cx="32" cy="32" r="10" fill="#ffffff"/></svg>'
+)
+
+const brokenSvgIcon = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><rect')
+
+const entitySvgIcon = new TextEncoder().encode(
+    '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY lol "' +
+        'x'.repeat(10_000) +
+        '">]><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">&lol;</svg>'
+)
+
+function fetcherFromRoutes(
+    routes: Readonly<
+        Record<
+            string,
+            {
+                readonly status?: number
+                readonly contentType?: string
+                readonly body: Uint8Array
+            }
+        >
+    >
+): NetworkControlledBinaryFetcher {
+    return async input => {
+        const route = routes[input.toString()]
+        if (!route) {
+            return {
+                status: 404,
+                headers: {},
+                body: new TextEncoder().encode('Not found'),
+                bodyTruncated: false,
+            }
+        }
+        const headers: Record<string, string> = route.contentType
+            ? { 'content-type': route.contentType }
+            : {}
+        return {
+            status: route.status ?? 200,
+            headers,
+            body: route.body,
+            bodyTruncated: false,
+        }
+    }
 }
 
 function wrapPngInIco(pngBytes: Uint8Array, width = 32, height = 32): Uint8Array {
@@ -136,7 +194,7 @@ async function jsonRequest(
 }
 
 describe('selectHtmlIconCandidates', () => {
-    it('prefers the largest raster icon >= 32 px and skips SVG links', () => {
+    it('prefers the largest raster icon >= 32 px, then SVG, then small raster icons', () => {
         const html = `
             <!doctype html>
             <html>
@@ -155,6 +213,34 @@ describe('selectHtmlIconCandidates', () => {
             'https://example.com/apple-180.png',
             'https://cdn.example.com/icon-64.png',
             'https://example.com/icon-32.png',
+            'https://example.com/favicon.svg',
+            'https://example.com/icon-16.png',
+        ])
+        expect(candidates.map(item => item.candidate.format)).toEqual([
+            'raster',
+            'raster',
+            'raster',
+            'svg',
+            'raster',
+        ])
+    })
+
+    it('finds the manifest link and orders manifest icons by size', () => {
+        const html = '<html><head><link rel="manifest" href="/site.webmanifest"></head></html>'
+        const manifestUrl = findHtmlManifestUrl(html, new URL('https://example.com/blog/post'))
+        expect(manifestUrl?.toString()).toBe('https://example.com/site.webmanifest')
+        const manifest = new TextEncoder().encode(
+            JSON.stringify({
+                icons: [
+                    { src: '/icon-16.png', sizes: '16x16', type: 'image/png' },
+                    { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+                    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+                ],
+            })
+        )
+        expect(selectManifestIconUrls(manifest, manifestUrl!).map(url => url.toString())).toEqual([
+            'https://example.com/icon-192.png',
+            'https://example.com/icon.svg',
             'https://example.com/icon-16.png',
         ])
     })
@@ -329,6 +415,255 @@ describe('website favicon resolution', () => {
             'https://oversized.example.com/icon.png',
             'https://oversized.example.com/favicon.ico',
         ])
+    })
+
+    it('resolves an SVG-only website icon when favicon.ico is missing', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://svg.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="icon" href="/icon.svg" type="image/svg+xml"></head></html>'
+                ),
+            },
+            'https://svg.example.com/icon.svg': { contentType: 'image/svg+xml', body: svgIcon },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://svg.example.com')
+        expect(icon.contentType).toBe('image/webp')
+        expect(icon.width).toBe(256)
+        expect(icon.height).toBe(256)
+        expect(requests).toEqual([
+            'https://svg.example.com/apple-touch-icon.png',
+            'https://svg.example.com/',
+            'https://svg.example.com/icon.svg',
+        ])
+    })
+
+    it('prefers an SVG icon over a small raster icon', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://mixed.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head>' +
+                        '<link rel="icon" sizes="16x16" href="/icon-16.png">' +
+                        '<link rel="icon" href="/icon.svg" type="image/svg+xml">' +
+                        '</head></html>'
+                ),
+            },
+            'https://mixed.example.com/icon.svg': {
+                contentType: 'image/svg+xml',
+                body: svgIcon,
+            },
+            'https://mixed.example.com/icon-16.png': {
+                contentType: 'image/png',
+                body: await makePngBytes(16, 16),
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://mixed.example.com')
+        expect(icon.width).toBe(256)
+        expect(requests).toEqual([
+            'https://mixed.example.com/apple-touch-icon.png',
+            'https://mixed.example.com/',
+            'https://mixed.example.com/icon.svg',
+        ])
+    })
+
+    it('skips a broken SVG icon and falls back to favicon.ico', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://broken.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="icon" href="/icon.svg" type="image/svg+xml"></head></html>'
+                ),
+            },
+            'https://broken.example.com/icon.svg': {
+                contentType: 'image/svg+xml',
+                body: brokenSvgIcon,
+            },
+            'https://broken.example.com/favicon.ico': {
+                contentType: 'image/x-icon',
+                body: wrapPngInIco(await makePngBytes(32, 32)),
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://broken.example.com')
+        expect(icon.width).toBe(32)
+        expect(requests).toEqual([
+            'https://broken.example.com/apple-touch-icon.png',
+            'https://broken.example.com/',
+            'https://broken.example.com/icon.svg',
+            'https://broken.example.com/favicon.ico',
+        ])
+    })
+
+    it('uses manifest icons when the page declares no icon links', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://manifest.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="manifest" href="/site.webmanifest"></head></html>'
+                ),
+            },
+            'https://manifest.example.com/site.webmanifest': {
+                contentType: 'application/manifest+json',
+                body: new TextEncoder().encode(
+                    JSON.stringify({
+                        icons: [
+                            { src: '/icon-16.png', sizes: '16x16', type: 'image/png' },
+                            { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+                        ],
+                    })
+                ),
+            },
+            'https://manifest.example.com/icon-192.png': {
+                contentType: 'image/png',
+                body: await makePngBytes(192, 192),
+            },
+            'https://manifest.example.com/icon-16.png': {
+                contentType: 'image/png',
+                body: await makePngBytes(16, 16),
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://manifest.example.com')
+        expect(icon.width).toBe(192)
+        expect(requests).toEqual([
+            'https://manifest.example.com/apple-touch-icon.png',
+            'https://manifest.example.com/',
+            'https://manifest.example.com/site.webmanifest',
+            'https://manifest.example.com/icon-192.png',
+        ])
+    })
+
+    it('rejects an SVG icon with entity declarations', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://entity.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="icon" href="/icon.svg" type="image/svg+xml"></head></html>'
+                ),
+            },
+            'https://entity.example.com/icon.svg': {
+                contentType: 'image/svg+xml',
+                body: entitySvgIcon,
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        await expect(
+            resolver.resolveWebsiteFavicon('https://entity.example.com')
+        ).rejects.toMatchObject({
+            code: 'identity_favicon_not_found',
+            status: 422,
+        })
+        expect(requests).toEqual([
+            'https://entity.example.com/apple-touch-icon.png',
+            'https://entity.example.com/',
+            'https://entity.example.com/icon.svg',
+            'https://entity.example.com/favicon.ico',
+        ])
+    })
+
+    it('skips an SVG icon with an extreme aspect ratio and falls back to favicon.ico', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://tall.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="icon" href="/icon.svg" type="image/svg+xml"></head></html>'
+                ),
+            },
+            'https://tall.example.com/icon.svg': {
+                contentType: 'image/svg+xml',
+                body: new TextEncoder().encode(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 10000">' +
+                        '<rect width="1" height="10000" fill="#3366cc"/></svg>'
+                ),
+            },
+            'https://tall.example.com/favicon.ico': {
+                contentType: 'image/x-icon',
+                body: wrapPngInIco(await makePngBytes(32, 32)),
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://tall.example.com')
+        expect(icon.width).toBe(32)
+        expect(requests).toEqual([
+            'https://tall.example.com/apple-touch-icon.png',
+            'https://tall.example.com/',
+            'https://tall.example.com/icon.svg',
+            'https://tall.example.com/favicon.ico',
+        ])
+    })
+
+    it('fits SVG rasterization into the stored-size box', async () => {
+        const png = await rasterizeSvgIcon(
+            new TextEncoder().encode(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" viewBox="0 0 200 50">' +
+                    '<rect width="200" height="50" fill="#3366cc"/></svg>'
+            )
+        )
+        const metadata = await new Bun.Image(png).metadata()
+        expect(metadata.width).toBe(256)
+        expect(metadata.height).toBe(64)
+    })
+
+    it('refuses an SVG icon with too many elements', async () => {
+        const crowded = new TextEncoder().encode(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+                '<rect width="1" height="1"/>'.repeat(5_000) +
+                '</svg>'
+        )
+        await expect(rasterizeSvgIcon(crowded)).rejects.toThrow(/too many elements/)
+    })
+
+    it('rasterizes an SVG fetched by URL', async () => {
+        const resolver = createIdentityImageResolver({
+            fetcher: fetcherFromRoutes({
+                'https://cdn.example.com/logo.svg': {
+                    contentType: 'image/svg+xml',
+                    body: svgIcon,
+                },
+            }),
+        })
+        const icon = await resolver.fetchImageFromUrl('https://cdn.example.com/logo.svg')
+        expect(icon.contentType).toBe('image/webp')
+        expect(icon.width).toBe(256)
     })
 })
 
@@ -804,7 +1139,7 @@ describe('identity image and website API routes', () => {
             )
             expect(svgUploadRes.status).toBe(415)
 
-            // SVG remote URL -> 415
+            // SVG remote URL rasterizes to a stored WebP icon -> 200
             const svgUrlRes = await jsonRequest(
                 app,
                 `/api/projects/${project.id}/image/url`,
@@ -814,7 +1149,12 @@ describe('identity image and website API routes', () => {
                     body: JSON.stringify({ url: 'https://cdn.example.com/vector.svg' }),
                 }
             )
-            expect(svgUrlRes.status).toBe(415)
+            expect(svgUrlRes.status).toBe(200)
+            const svgUrlBody = (await svgUrlRes.json()) as {
+                project: { imageSource: string | null; imageUrl: string | null }
+            }
+            expect(svgUrlBody.project.imageSource).toBe('url')
+            expect(svgUrlBody.project.imageUrl).toMatch(/^\/api\/identity-images\/[a-f0-9]{64}$/)
         } finally {
             await closeTestDatabase(database)
         }
@@ -980,6 +1320,7 @@ it('ignores commented and scripted icon markup and resolves the document base an
     )
     expect(candidates.map(item => item.url.href)).toEqual([
         'https://example.com/assets/brand.png?a=1&b=2',
+        'https://example.com/assets/script.svg',
     ])
 })
 

@@ -409,6 +409,7 @@ export {
     identityImageMaxBytes,
     identityImageMaxDimension,
     identityImageUrl,
+    isSvgImageBytes,
     normalizeIdentityWebsiteUrl,
     processIdentityImage,
     sniffIdentityImageFormat,
