@@ -6,6 +6,9 @@
     "compatibility_date": "2026-10-26",
     "workers_dev": false,
     "preview_urls": false,
+    // Request and Worker logs would carry connection metadata this receiver
+    // must never keep. Keep observability off for this Worker (see README).
+    "observability": { "enabled": false },
     "routes": [{ "pattern": "telemetry.postdot.app", "custom_domain": true }],
     "d1_databases": [
         {

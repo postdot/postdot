@@ -431,6 +431,16 @@ describe('telemetry pulse receiver', () => {
         database.close()
     })
 
+    it('keeps the wrangler config free of public surfaces and account ids', () => {
+        const config = readFileSync(join(import.meta.dir, '../wrangler.jsonc'), 'utf8')
+        expect(config).toContain('"workers_dev": false')
+        expect(config).toContain('"preview_urls": false')
+        expect(config).toContain('"pattern": "telemetry.postdot.app"')
+        expect(config).toContain('"custom_domain": true')
+        expect(config).toMatch(/"observability":\s*\{\s*"enabled":\s*false\s*\}/)
+        expect(config).not.toContain('account_id')
+    })
+
     it('fails closed with 503 when the Access vars are unset', async () => {
         const { database, env } = createHarness({
             CF_ACCESS_TEAM_DOMAIN: undefined,

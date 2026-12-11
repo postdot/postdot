@@ -47,30 +47,39 @@ compatibility choices, never as a billing or usage record.
   in SQL and merges in the rolled-up totals.
 - Abuse brake: the rate limiting binding in `wrangler.jsonc` caps pulses
   per edge location. The Worker checks one constant key, never a client
-  address. Tune `limit` and `namespace_id` there; the namespace id must be
-  unique in the Cloudflare account.
+  address, so the limit is an aggregate brake per location rather than a
+  per-sender limit: a burst through one location can delay other pulses
+  arriving there, and senders retry with backoff. That trade is accepted
+  here because keying by sender would store exactly what this receiver
+  must never keep. Tune `limit` and `namespace_id` there; the namespace
+  id must be unique in the Cloudflare account.
 
 The receiver still sees the source address at the transport layer for the
 connection itself. That is a property of HTTP, not a field Postdot sends.
 
 ## Deploy
 
-No account ids, tokens or secrets live in this repository. `database_id`
-is omitted in `wrangler.jsonc`, so Wrangler provisions the D1 database on
-the first deploy. Steps, run from this directory with the repository's
-pinned Wrangler:
+No account ids, tokens or secrets live in this repository. The
+`database_id` is not a secret: create the database first, commit its id
+into `wrangler.jsonc`, then migrate and deploy. Steps, run from this
+directory with the repository's pinned Wrangler:
 
 ```sh
 bunx wrangler login
+bunx wrangler d1 create postdot-telemetry
+# Paste the printed database_id into wrangler.jsonc (d1_databases) and commit it.
 bunx wrangler d1 migrations apply postdot-telemetry --remote
 bunx wrangler deploy
 ```
 
 `wrangler deploy` attaches the custom domain from `wrangler.jsonc`
 (`telemetry.postdot.app`). The zone must already be in the Cloudflare
-account. If you create the database by hand instead
-(`bunx wrangler d1 create postdot-telemetry`), paste the printed database
-id into `wrangler.jsonc` before deploying.
+account.
+
+Keep observability off for this Worker, as `wrangler.jsonc` sets. Do not
+enable Workers Logs or a Logpush job for this hostname: request logs
+carry the source address, which this receiver must never store or log.
+If observability is enabled account wide, exclude this Worker.
 
 Then protect the stats read in the Cloudflare dashboard: Zero Trust,
 Access, Applications, add a self-hosted application for
@@ -86,7 +95,8 @@ Local development:
 bunx wrangler d1 migrations apply postdot-telemetry --local
 bunx wrangler dev
 curl -X POST localhost:8787/v1/pulse -H 'content-type: application/json' -d @pulse.json
-curl localhost:8787/stats -H 'cf-access-jwt-assertion: local'
+# /stats needs a real Access assertion, so it stays 401/503 locally unless
+# the Access vars above point at a team whose token you hold.
 ```
 
 Point a Postdot release build at the service by setting
