@@ -80,9 +80,7 @@ function ApprovalTargetRow({
                 <p className="text-muted-foreground">
                     <bdi>{target.channelName}</bdi>
                     {stateLabel ? ` · ${stateLabel}` : null}
-                    {timeValue !== null
-                        ? ` · ${formatProjectDateTime(timeValue, timeZone)} (${timeZone})`
-                        : null}
+                    {timeValue !== null ? ` · ${formatProjectDateTime(timeValue, timeZone)}` : null}
                 </p>
                 {externalUrl && externalHost ? (
                     <p className="text-xs text-muted-foreground">
@@ -274,7 +272,7 @@ export function ApprovalCard({
             {time !== undefined && project ? (
                 <p className="text-sm text-muted-foreground">
                     {m.assistant_new_time({
-                        time: `${formatProjectDateTime(time, project.timeZone)} (${project.timeZone})`,
+                        time: formatProjectDateTime(time, project.timeZone),
                     })}
                 </p>
             ) : null}

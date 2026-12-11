@@ -12,6 +12,7 @@ import {
     formatClockTime,
     getZonedDateTimeParts,
     parseClockTime,
+    projectZoneSuffix,
     usesTwelveHourClock,
 } from '@/lib/date-time'
 import { formatDateTime } from '@/lib/format'
@@ -92,7 +93,7 @@ export function DateTimePicker({
         setTimeInput(formatClockTime(nextTime, timeLocale))
     }, [parsedValue, timeLocale])
 
-    const formattedValue = formatDisplayValue(value, parsedValue, displayLocale ?? locale)
+    const formattedValue = formatDisplayValue(value, parsedValue, displayLocale ?? locale, timeZone)
     const calendarLocale = calendarLocales[locale]
 
     function handleOpenChange(nextOpen: boolean) {
@@ -308,10 +309,21 @@ function parseTimeInput(value: string) {
     return `${match[1]}:${match[2]}`
 }
 
-function formatDisplayValue(value: string, parts: CivilDateTime | null, locale: string) {
+function formatDisplayValue(
+    value: string,
+    parts: CivilDateTime | null,
+    locale: string,
+    timeZone: string
+) {
     if (parts === null) return value
+    // The civil parts are project wall time, encoded as UTC only so the suffix-free
+    // formatter prints them verbatim. The label names the real project zone, and
+    // only when it differs from the viewer's — never the UTC stand-in.
     const timestamp = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
-    return formatDateTime(timestamp, 'UTC', locale === 'fr' ? 'fr-FR' : locale)
+    return (
+        formatDateTime(timestamp, 'UTC', locale === 'fr' ? 'fr-FR' : locale) +
+        projectZoneSuffix(timeZone)
+    )
 }
 
 /** Keeps `time` unless it is already past on the chosen day, then takes the next full hour. */

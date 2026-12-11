@@ -87,7 +87,8 @@ export function formatProjectDateTime(
     timestamp: number | null,
     timeZone: string,
     locale: string = getLocale(),
-    unscheduledLabel = m.publication_unscheduled()
+    unscheduledLabel = m.publication_unscheduled(),
+    viewerTimeZone?: string
 ): string {
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
     const date = new Date(timestamp)
@@ -96,16 +97,20 @@ export function formatProjectDateTime(
     const sameYear =
         getZonedDateTimeParts(timestamp, timeZone).year ===
         getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear).format(date) + zoneSuffix(timeZone)
+    return (
+        getDisplayFormatter(timeZone, locale, sameYear).format(date) +
+        projectZoneSuffix(timeZone, viewerTimeZone)
+    )
 }
 
 /**
  * A scheduled time is read in the project's zone. When that is not the viewer's own zone,
  * the wall time alone would silently change meaning with the project zone, so it carries
- * its zone (PUB-05).
+ * its zone (PUB-05). The viewer zone is injectable so tests never depend on the machine
+ * timezone they happen to run in.
  */
-function zoneSuffix(timeZone: string): string {
-    return timeZone !== getBrowserTimeZone() ? ` · ${timeZone}` : ''
+export function projectZoneSuffix(timeZone: string, viewerTimeZone?: string): string {
+    return timeZone !== (viewerTimeZone ?? getBrowserTimeZone()) ? ` · ${timeZone}` : ''
 }
 
 export function formatProjectDate(
@@ -315,7 +320,10 @@ export function formatProjectTime(
     timestamp: number,
     timeZone: string,
     locale: string = getLocale(),
-    { weekday = false }: { readonly weekday?: boolean } = {}
+    {
+        weekday = false,
+        viewerTimeZone,
+    }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
     return (
         new Intl.DateTimeFormat(locale, {
@@ -323,7 +331,7 @@ export function formatProjectTime(
             hour: hourStyle(locale),
             minute: '2-digit',
             timeZone,
-        }).format(new Date(timestamp)) + zoneSuffix(timeZone)
+        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone)
     )
 }
 
