@@ -1323,7 +1323,14 @@ for (const width of [1440, 390]) {
         await allTargets.click()
         await expect(approval.getByText('Field reports')).toBeVisible()
         await allTargets.click()
-        await expect(approval).toContainText(/New time: .*UTC/)
+        // The project zone is UTC: it is named only when it differs from the viewer's,
+        // and never as a parenthetical second label after the formatted time.
+        await expect(approval).toContainText(/New time: /)
+        await expect(approval).not.toContainText('(UTC)')
+        const viewerTimeZone = await page.evaluate(
+            () => Intl.DateTimeFormat().resolvedOptions().timeZone
+        )
+        if (viewerTimeZone !== 'UTC') await expect(approval).toContainText('· UTC')
         await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
         const externalLink = page.getByRole('link', {
             name: /Read the newsletter.*news\.example\.test/,
