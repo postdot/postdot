@@ -1189,17 +1189,14 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                         </DialogDescription>
                         {teamToDelete !== null &&
                         (teamProjects[teamToDelete.id] ?? []).length > 0 ? (
-                            <ul className="grid gap-1 text-sm">
-                                {(teamProjects[teamToDelete.id] ?? []).map(project => (
-                                    <li key={project.id} className="wrap-anywhere">
-                                        {project.name} (
-                                        {project.role === 'editor'
-                                            ? m.access_project_role_editor()
-                                            : m.access_project_role_viewer()}
-                                        )
-                                    </li>
-                                ))}
-                            </ul>
+                            <p className="wrap-anywhere text-sm text-muted-foreground">
+                                {groupDeleteAccessLine(
+                                    (teamProjects[teamToDelete.id] ?? []).map(
+                                        project => project.name
+                                    ),
+                                    locale
+                                )}
+                            </p>
                         ) : null}
                         {teamToDelete !== null &&
                         invitations.filter(invitation => invitation.teamId === teamToDelete.id)
@@ -1263,6 +1260,21 @@ function GroupIconButton({
 
 function hasWorkspaceMemberRole(role: string, expected: 'owner' | 'admin') {
     return role.split(',').some(part => part.trim() === expected)
+}
+
+/**
+ * One short line for the group-delete confirm: names the projects the group
+ * grants access to, or only the count when the list is long.
+ */
+export function groupDeleteAccessLine(projectNames: readonly string[], locale: string): string {
+    if (projectNames.length <= 3) {
+        return m.access_workspace_group_delete_projects_description({
+            projects: projectNames.join(', '),
+        })
+    }
+    return m.access_workspace_group_delete_project_count_description({
+        count: formatNumber(projectNames.length, locale),
+    })
 }
 
 function workspaceGroupsErrorMessage(error: unknown) {

@@ -1513,6 +1513,8 @@
     "access_workspace_group_remove_member_label": "Eliminar a {name} de este grupo",
     "access_workspace_group_created": "Grupo creado.",
     "access_workspace_group_updated": "Grupo actualizado.",
+    "access_workspace_group_delete_project_count_description": "Su acceso a {count} proyectos terminará.",
+    "access_workspace_group_delete_projects_description": "Su acceso a {projects} terminará.",
     "access_workspace_group_delete_title": "¿Eliminar este grupo?",
     "access_workspace_group_delete_description": "“{name}” y sus membresías se eliminarán. Las personas permanecen en el espacio de trabajo.",
     "access_workspace_group_delete_label": "Eliminar {name}",
