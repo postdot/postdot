@@ -21,7 +21,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { api, formatApiError, type OnboardingChecklist } from '@/lib/api'
@@ -491,7 +491,10 @@ export function FirstRunChecklistLauncher({
     readonly workspaceId?: string | null
 }) {
     const [open, setOpen] = useState(false)
+    const queryClient = useQueryClient()
+    const { dialogOpen } = useAgentConnect()
     const model = useChecklistModel({ selectedProjectId, workspaceId })
+    const wasDialogOpen = useRef(false)
 
     useEffect(() => {
         function onOpenRequest() {
@@ -500,6 +503,21 @@ export function FirstRunChecklistLauncher({
         window.addEventListener(gettingStartedOpenEvent, onOpenRequest)
         return () => window.removeEventListener(gettingStartedOpenEvent, onOpenRequest)
     }, [])
+
+    // Minting a key in the connect wizard ticks the agent step on the
+    // server; refresh when the wizard closes so the ring and the guide's
+    // completion follow without a reload.
+    useEffect(() => {
+        if (dialogOpen) {
+            wasDialogOpen.current = true
+            return
+        }
+        if (!wasDialogOpen.current) return
+        wasDialogOpen.current = false
+        void queryClient.invalidateQueries({
+            queryKey: checklistQueryKey(model?.workspaceId ?? workspaceId ?? null),
+        })
+    }, [dialogOpen, model?.workspaceId, queryClient, workspaceId])
 
     if (!interactive || model === null) return null
     const visible = isChecklistVisible(model.state)
@@ -518,7 +536,7 @@ export function FirstRunChecklistLauncher({
                     <Button
                         type="button"
                         variant="ghost"
-                        aria-label={`${m.checklist_title()}. ${progressLabel}`}
+                        aria-label={`${m.checklist_title()}. ${progressLabel}. ${doneCount}/${total}`}
                         aria-expanded={open}
                         className={cn(
                             'fixed right-[max(1rem,env(safe-area-inset-right))] z-20 size-11 rounded-full bg-surface-raised p-0 text-foreground shadow-overlay ring-1 ring-border hover:bg-surface-hover',

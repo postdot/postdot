@@ -145,11 +145,17 @@ function WorkspaceChannelContent({
                         <Label htmlFor="workspace-channel-initial-project">
                             {m.workspace_channel_initial_project()}
                         </Label>
+                        <p
+                            id="workspace-channel-initial-project-description"
+                            className="text-sm text-muted-foreground">
+                            {m.channel_transfer_description()}
+                        </p>
                         <Select
                             value={initialProjectId}
                             onValueChange={setInitialProjectId}
                             items={canCreate.map(p => ({ value: p.id, label: p.name }))}>
                             <SelectTrigger
+                                aria-describedby="workspace-channel-initial-project-description"
                                 id="workspace-channel-initial-project"
                                 className="w-full"
                                 disabled={pending}>
