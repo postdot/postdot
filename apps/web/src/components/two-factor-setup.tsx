@@ -158,6 +158,10 @@ export function TwoFactorSetupFlow({
     async function startSetup(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         updatePending(true)
         try {
             const result = await api.enableTwoFactor(password)
@@ -179,6 +183,10 @@ export function TwoFactorSetupFlow({
     async function confirmCode(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (code.length !== 6) {
+            setError(m.two_factor_error_code())
+            return
+        }
         updatePending(true)
         try {
             await api.verifyTwoFactorCode(code)
@@ -204,6 +212,7 @@ export function TwoFactorSetupFlow({
             <form
                 aria-busy={pending}
                 className="grid gap-4"
+                noValidate
                 onSubmit={event => void startSetup(event)}>
                 <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_password_description()}
@@ -232,7 +241,7 @@ export function TwoFactorSetupFlow({
                             {cancelLabel ?? m.common_cancel()}
                         </Button>
                     ) : null}
-                    <Button disabled={pending || password.length === 0} size="sm" type="submit">
+                    <Button disabled={pending} size="sm" type="submit">
                         {m.common_continue()}
                     </Button>
                 </div>
@@ -245,6 +254,7 @@ export function TwoFactorSetupFlow({
             <form
                 aria-busy={pending}
                 className="grid gap-4"
+                noValidate
                 onSubmit={event => void confirmCode(event)}>
                 <p className="text-sm text-muted-foreground">
                     {m.two_factor_setup_scan_description()}
@@ -285,9 +295,7 @@ export function TwoFactorSetupFlow({
                             setCode(event.target.value.replace(/\D/gu, '').slice(0, 6))
                             setError(null)
                         }}
-                        pattern="[0-9]{6}"
                         placeholder="000000"
-                        required
                         value={code}
                     />
                 </Field>
@@ -307,7 +315,7 @@ export function TwoFactorSetupFlow({
                             {cancelLabel ?? m.common_cancel()}
                         </Button>
                     ) : null}
-                    <Button disabled={pending || code.length !== 6} size="sm" type="submit">
+                    <Button disabled={pending} size="sm" type="submit">
                         {m.two_factor_confirm_enable()}
                     </Button>
                 </div>
@@ -421,6 +429,10 @@ function RegenerateBackupCodesDialog() {
     async function submit(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         setPending(true)
         try {
             const result = await api.generateTwoFactorBackupCodes(password)
@@ -473,6 +485,7 @@ function RegenerateBackupCodesDialog() {
                     <form
                         aria-busy={pending}
                         className="grid gap-4"
+                        noValidate
                         onSubmit={event => void submit(event)}>
                         <SecretPasswordField
                             autoComplete="current-password"
@@ -492,10 +505,7 @@ function RegenerateBackupCodesDialog() {
                                 render={<Button size="sm" type="button" variant="outline" />}>
                                 {m.common_cancel()}
                             </DialogClose>
-                            <Button
-                                disabled={pending || password.length === 0}
-                                size="sm"
-                                type="submit">
+                            <Button disabled={pending} size="sm" type="submit">
                                 {m.two_factor_new_codes_submit()}
                             </Button>
                         </DialogFooter>
@@ -528,6 +538,10 @@ function DisableTwoFactorDialog({
     async function submit(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (password === '') {
+            setError(m.account_password_required())
+            return
+        }
         setPending(true)
         try {
             await api.disableTwoFactor(password)
@@ -575,6 +589,7 @@ function DisableTwoFactorDialog({
                     aria-busy={pending}
                     className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain"
                     id="two-factor-disable-form"
+                    noValidate
                     onSubmit={event => void submit(event)}>
                     {requiredByPolicy ? (
                         <p className="rounded-md border border-border bg-muted/60 px-3 py-2.5 text-sm text-foreground">
@@ -600,7 +615,7 @@ function DisableTwoFactorDialog({
                         {m.common_cancel()}
                     </DialogClose>
                     <Button
-                        disabled={pending || password.length === 0}
+                        disabled={pending}
                         form="two-factor-disable-form"
                         size="sm"
                         type="submit"
@@ -640,7 +655,7 @@ function SecretPasswordField({
                     disabled={disabled}
                     id={id}
                     onChange={event => onChange(event.target.value)}
-                    required
+
                     type={visible ? 'text' : 'password'}
                     value={value}
                 />

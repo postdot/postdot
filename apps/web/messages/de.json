@@ -1902,6 +1902,7 @@
     "account_password_changed": "Passwort geändert",
     "account_password_invalid": "Das aktuelle Passwort ist falsch.",
     "account_password_failed": "Das Passwort konnte nicht geändert werden. Überprüfen Sie seine Länge oder melden Sie sich erneut an, falls Ihre Sitzung abgelaufen ist.",
+    "account_password_required": "Füllen Sie alle Felder aus.",
     "provider_apps_secret_keep": "Leer lassen, um das aktuelle Secret beizubehalten.",
     "notifications_open_subject": "Post {title} öffnen",
     "notifications_subject_unavailable": "Diese Veröffentlichung ist nicht mehr zugänglich",

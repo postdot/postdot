@@ -1902,6 +1902,7 @@
     "account_password_changed": "Password changed",
     "account_password_invalid": "The current password is incorrect.",
     "account_password_failed": "The password could not be changed. Check its length or sign in again if your session has expired.",
+    "account_password_required": "Fill in every field.",
     "provider_apps_secret_keep": "Leave blank to keep the current secret.",
     "notifications_open_subject": "Open post {title}",
     "notifications_subject_unavailable": "This publication is no longer accessible",

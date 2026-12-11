@@ -147,7 +147,7 @@ export function InstanceAccessSettingsPage({
     async function handleCreateInvitation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const targetEmail = email.trim().toLowerCase()
-        if (targetEmail === '' || pendingAction !== null) return
+        if (pendingAction !== null) return
 
         await runAction('create', async () => {
             const response = await api.createAccessInvitation(targetEmail)
@@ -547,6 +547,7 @@ export function InstanceAccessSettingsPage({
                                             </Alert>
                                         ) : null}
                                         <form
+                                            noValidate
                                             className="mt-3 flex flex-col gap-3 page-sm:flex-row page-sm:items-end"
                                             aria-label={m.access_invite_to_scope({
                                                 name: 'Postdot',
@@ -559,7 +560,6 @@ export function InstanceAccessSettingsPage({
                                                 <Input
                                                     id="instance-access-email"
                                                     type="email"
-                                                    required
                                                     value={email}
                                                     onChange={event => setEmail(event.target.value)}
                                                     placeholder={m.access_invite_email_placeholder()}

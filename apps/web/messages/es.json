@@ -1902,6 +1902,7 @@
     "account_password_changed": "Contraseña cambiada",
     "account_password_invalid": "La contraseña actual es incorrecta.",
     "account_password_failed": "No se pudo cambiar la contraseña. Comprueba su longitud o inicia sesión de nuevo si tu sesión ha caducado.",
+    "account_password_required": "Completa todos los campos.",
     "provider_apps_secret_keep": "Deja en blanco para conservar el secreto actual.",
     "notifications_open_subject": "Abrir el post {title}",
     "notifications_subject_unavailable": "Esta publicación ya no es accesible",

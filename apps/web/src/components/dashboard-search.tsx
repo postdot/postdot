@@ -99,6 +99,11 @@ function getShortcutIcon(category: ShortcutCategory) {
     }
 }
 
+/** The palette query for a new open state: reopening always starts empty. */
+export function paletteQueryOnOpen(open: boolean, wasOpen: boolean, current: string): string {
+    return open && !wasOpen ? '' : current
+}
+
 /** Whether the connect action matches a palette query, by word prefix. */
 export function connectAgentMatches(query: string): boolean {
     const words = foldSearchText(
@@ -130,6 +135,11 @@ export function DashboardSearch({
         useDashboardGlobal()
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
+    const wasOpen = useRef(false)
+    useEffect(() => {
+        setQuery(current => paletteQueryOnOpen(open, wasOpen.current, current))
+        wasOpen.current = open
+    }, [open])
     const [scope, setScope] = useState<SearchScope>('all')
     const [projectScope, setProjectScope] = useState<'all' | 'current'>('all')
     const [results, setResults] = useState<SearchResult[]>([])
@@ -349,7 +359,11 @@ export function DashboardSearch({
                 onOpenChange={setOpen}
                 title={m.search_open()}
                 contentClassName="top-[min(18dvh,8rem)] translate-y-0">
-                <Command shouldFilter={false}>
+                <Command
+                    shouldFilter={false}
+                    onKeyDown={event => {
+                        if (event.key === 'Escape') setOpen(false)
+                    }}>
                     <CommandInput
                         aria-label={m.search_open()}
                         placeholder={m.search_placeholder()}

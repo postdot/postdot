@@ -1902,6 +1902,7 @@
     "account_password_changed": "Mot de passe modifié",
     "account_password_invalid": "Le mot de passe actuel est incorrect.",
     "account_password_failed": "Le mot de passe n’a pas pu être modifié. Vérifiez sa longueur ou reconnectez-vous si votre session a expiré.",
+    "account_password_required": "Remplissez tous les champs.",
     "provider_apps_secret_keep": "Laisser vide pour conserver le secret actuel.",
     "notifications_open_subject": "Ouvrir le post {title}",
     "notifications_subject_unavailable": "Cette publication n’est plus accessible",

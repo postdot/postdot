@@ -1902,6 +1902,7 @@
     "account_password_changed": "Password cambiata",
     "account_password_invalid": "La password attuale non è corretta.",
     "account_password_failed": "Impossibile cambiare la password. Controlla la lunghezza oppure accedi di nuovo se la sessione è scaduta.",
+    "account_password_required": "Compila tutti i campi.",
     "provider_apps_secret_keep": "Lascia vuoto per mantenere il segreto attuale.",
     "notifications_open_subject": "Apri il post {title}",
     "notifications_subject_unavailable": "Questa pubblicazione non è più accessibile",
