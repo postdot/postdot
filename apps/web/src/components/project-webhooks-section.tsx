@@ -553,6 +553,11 @@ function DeliveriesDialog({
                                                 : m.webhooks_status_pending()}
                                     </StatusText>
                                 </span>
+                                {delivery.responseExcerpt ? (
+                                    <p className="w-full text-xs break-all text-muted-foreground">
+                                        {delivery.responseExcerpt}
+                                    </p>
+                                ) : null}
                             </li>
                         ))}
                     </ul>

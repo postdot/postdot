@@ -179,7 +179,7 @@ for (const [locale, copy] of [
         const consequences = dialog.locator('[data-lifecycle-consequences] > p')
         await expect(consequences).toHaveCount(3)
         await expect(consequences.first()).toHaveText(
-            copy.lifecycle_scheduled_cancelled[0]!.match['countPlural=one']!.replace('{total}', '1')
+            copy.lifecycle_scheduled_pending[0]!.match['countPlural=one']!.replace('{total}', '1')
         )
         await expect(consequences.nth(1)).toHaveText(
             copy.lifecycle_workspace_channels_deleted[0]!.match['countPlural=one']!.replace(
@@ -197,6 +197,9 @@ for (const [locale, copy] of [
         await dialog
             .getByRole('checkbox', { name: copy.lifecycle_cancel_pending, exact: true })
             .check()
+        await expect(consequences.first()).toHaveText(
+            copy.lifecycle_scheduled_cancelled[0]!.match['countPlural=one']!.replace('{total}', '1')
+        )
         await expect(confirm).toBeEnabled()
         await confirm.click()
         await expect(dialog).toHaveCount(0)
