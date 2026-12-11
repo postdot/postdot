@@ -68,7 +68,7 @@ describe('publication draft lifecycle store', () => {
             })
             expect(duplicated).toMatchObject({
                 kind: 'duplicated',
-                post: { title: 'A reusable draft (copy)' },
+                post: { title: 'A reusable draft' },
                 publication: { state: 'draft', deliveryMode: 'manual' },
             })
             if (duplicated.kind !== 'duplicated') throw new Error('Draft was not duplicated')
@@ -86,9 +86,43 @@ describe('publication draft lifecycle store', () => {
                     'user-1'
                 )
             ).toMatchObject({
-                post: { title: 'A reusable draft (copy)' },
+                post: { title: 'A reusable draft' },
                 draft: { content: { body: 'Draft target', media: [] } },
             })
+
+            // Duplicating a duplicate never grows or rewrites the stored title, and an
+            // untitled post stays untitled: its body is never promoted to a title.
+            const secondDuplicate = await store.duplicateDraftPublication({
+                projectId: project.project.id,
+                publicationId: duplicated.publication.id,
+                subjectId: 'user-1',
+            })
+            if (secondDuplicate.kind !== 'duplicated')
+                throw new Error('Duplicate was not duplicated again')
+            expect(secondDuplicate.post.title).toBe('A reusable draft')
+            const untitled = await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: null,
+                sourceContent: sourceContent('Body first line must not become a title'),
+                publications: [
+                    {
+                        channelId: channel?.id ?? '',
+                        targetContent: { body: 'Untitled target', media: [] },
+                        deliveryMode: 'manual',
+                    },
+                ],
+            })
+            const untitledPublication = untitled?.publications[0]
+            if (untitledPublication === undefined) throw new Error('Untitled draft was not created')
+            const untitledDuplicate = await store.duplicateDraftPublication({
+                projectId: project.project.id,
+                publicationId: untitledPublication.id,
+                subjectId: 'user-1',
+            })
+            if (untitledDuplicate.kind !== 'duplicated')
+                throw new Error('Untitled draft was not duplicated')
+            expect(untitledDuplicate.post.title).toBeNull()
 
             expect(
                 await store.deleteDraftPublication({

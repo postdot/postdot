@@ -5,7 +5,6 @@ import {
     type ChannelProfileDefinition,
     type Post,
     type Publication,
-    type SourceContent,
     type TargetContent,
 } from '@postdot/core'
 
@@ -94,17 +93,6 @@ export type DuplicateDraftPublicationResult =
       }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'not_draft' }
-
-/**
- * A duplicate must be tellable from its original in every list, so it carries a marker
- * in its title (PUB-19). Untitled posts borrow their first line so they stay tellable too.
- */
-function duplicateTitle(title: string | null, sourceContent: SourceContent): string | null {
-    const trimmed = title?.trim()
-    if (trimmed) return `${trimmed} (copy)`
-    const firstLine = sourceContent.body?.text?.split('\n')[0]?.trim()
-    return firstLine ? `${firstLine.slice(0, 80)} (copy)` : null
-}
 
 export function createPublicationDraftLifecycleStore(
     database: DatabaseHandle,
@@ -335,7 +323,7 @@ export function createPublicationDraftLifecycleStore(
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: duplicateTitle(source.title, copiedSource),
+                    title: source.title,
                     sourceContent: copiedSource,
                     publications: copies,
                 })
@@ -388,7 +376,7 @@ export function createPublicationDraftLifecycleStore(
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: duplicateTitle(editor.post.title, editor.post.sourceContent),
+                    title: editor.post.title,
                     sourceContent: editor.post.sourceContent,
                     publications: [
                         {
