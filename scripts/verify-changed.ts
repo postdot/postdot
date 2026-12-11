@@ -144,7 +144,11 @@ const REPOSITORY_GUARDS: readonly {
     },
     {
         test: 'scripts/i18n-copy-length.test.ts',
-        patterns: ['apps/web/messages/*.json', 'scripts/i18n-copy-length-baseline.json'],
+        patterns: [
+            'apps/web/messages/*.json',
+            'scripts/i18n-copy-length.ts',
+            'scripts/i18n-copy-length-baseline.json',
+        ],
     },
 ]
 
