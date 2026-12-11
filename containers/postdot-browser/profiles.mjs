@@ -92,10 +92,12 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         ...(allowUnsandboxed ? ['--no-sandbox'] : []),
         '--no-first-run',
         '--no-default-browser-check',
-        // Headful under Xvfb (never --headless) with no automation switches:
-        // a normal desktop launch already keeps navigator.webdriver false
-        // and reports the real Chrome user agent (SPEC-022). No marker
-        // switches: anything a site can read as a tell stays absent.
+        // Headful under Xvfb (never --headless): reports the real Chrome
+        // user agent (SPEC-022). The AutomationControlled blink feature
+        // must stay disabled: the container fingerprint check observed
+        // navigator.webdriver=true on this CDP-connected launch path
+        // without it, so it is load-bearing here, not redundant.
+        '--disable-blink-features=AutomationControlled',
         '--disable-infobars',
         '--disable-quic',
         '--disable-background-networking',

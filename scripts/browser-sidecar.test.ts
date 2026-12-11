@@ -300,11 +300,13 @@ describe('postdot-browser control server and launch flags', () => {
 
     test('launches windowed without automation telltales', () => {
         const args = buildChromiumArgs('/run/chromium/profile-test', 0)
-        // Windowed under Xvfb: no headless switch and no marker switches at
-        // all (a normal launch already reports webdriver false).
+        // Windowed under Xvfb: no headless switch and no automation
+        // switches. AutomationControlled stays disabled because the
+        // container fingerprint check saw navigator.webdriver=true on
+        // this launch path without it.
         expect(args.some(arg => arg.startsWith('--headless'))).toBe(false)
         expect(args).not.toContain('--enable-automation')
-        expect(args.some(arg => arg.includes('AutomationControlled'))).toBe(false)
+        expect(args).toContain('--disable-blink-features=AutomationControlled')
         expect(args).not.toContain('--enable-webgl')
         expect(args).not.toContain('--ignore-gpu-blocklist')
         expect(args).toContain('--window-size=1280,800')

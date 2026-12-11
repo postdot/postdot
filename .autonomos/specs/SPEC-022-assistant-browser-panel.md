@@ -302,8 +302,11 @@ The browser presents as a normal desktop Chrome for its own user, with flags and
 CDP overrides only. No third-party stealth code ships.
 
 - Headful under Xvfb (1366x900, window 1280x800), never `--headless` and no
-  automation switches anywhere: a normal desktop launch already keeps
-  `navigator.webdriver` false, so no marker switch ships either.
+  automation switches (`--enable-automation` never ships). The one exception
+  is `--disable-blink-features=AutomationControlled`: the container
+  fingerprint check observed `navigator.webdriver=true` on this
+  CDP-connected launch path without it, so it stays, documented as
+  load-bearing rather than redundant.
 - The user agent is the browser's own: headful Chromium reports its real UA
   and UA-CH, and overrides would only fight the binary. Only a product that
   reports itself Headless (`Browser.getVersion`) gets a derived
