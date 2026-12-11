@@ -7,6 +7,7 @@ import { LanguageProvider } from '@/lib/i18n'
 import {
     AgentChoiceTile,
     findNewConnection,
+    isStaleGeneration,
     PromptPreview,
     WaitingStepFooter,
 } from './agent-connect-dialog'
@@ -119,6 +120,12 @@ test('waiting step answers a fruitless check with a status line', () => {
     )
     expect(html).toContain('role="status"')
     expect(html).toContain('Not detected yet.')
+})
+
+test('work captured before a reset is stale, current work is not', () => {
+    expect(isStaleGeneration(3, 4)).toBe(true)
+    expect(isStaleGeneration(4, 4)).toBe(false)
+    expect(isStaleGeneration(4, 3)).toBe(true)
 })
 
 test('no connection is new when nothing was used', () => {

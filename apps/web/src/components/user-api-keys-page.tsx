@@ -214,7 +214,8 @@ export function GrantDetails({
 
 export function UserApiKeysPage() {
     const { locale } = useLanguage()
-    const { cancelPendingConnection, openAgentConnect, pendingConnection } = useAgentConnect()
+    const { cancelError, cancelPendingConnection, openAgentConnect, pendingConnection } =
+        useAgentConnect()
     const { projects, isInstanceAdmin } = useDashboardGlobal()
     const [reloadVersion, setReloadVersion] = useState(0)
     const [keys, setKeys] = useState<UserApiKey[] | null>(null)
@@ -226,6 +227,8 @@ export function UserApiKeysPage() {
     const [expirationDays, setExpirationDays] = useState('180')
     const [createdKey, setCreatedKey] = useState<{ name: string; token: string } | null>(null)
     const [keyToRevoke, setKeyToRevoke] = useState<UserApiKey | null>(null)
+    const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+    const [cancellingConnection, setCancellingConnection] = useState(false)
     const [grants, setGrants] = useState<readonly OAuthGrant[] | null>(null)
     const [agentToRevoke, setAgentToRevoke] = useState<OAuthGrant | null>(null)
     const [keyToEditActions, setKeyToEditActions] = useState<UserApiKey | null>(null)
@@ -427,16 +430,17 @@ export function UserApiKeysPage() {
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            onClick={() =>
-                                                void cancelPendingConnection().then(() =>
-                                                    setReloadVersion(version => version + 1)
-                                                )
-                                            }>
+                                            onClick={() => setCancelConfirmOpen(true)}>
                                             {m.agent_connect_cancel_connection()}
                                         </Button>
                                     </div>
                                 }
                             />
+                            {cancelError ? (
+                                <p role="alert" className="px-4 pb-3 text-sm text-state-failed">
+                                    {cancelError}
+                                </p>
+                            ) : null}
                         </SettingsCard>
                     </SettingsSection>
                 ) : null}
@@ -857,6 +861,45 @@ export function UserApiKeysPage() {
                             onClick={() => void handleRevoke()}>
                             <TrashBinMinimalisticIcon aria-hidden="true" />
                             {m.api_keys_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={cancelConfirmOpen}
+                onOpenChange={open => {
+                    if (!open && !cancellingConnection) setCancelConfirmOpen(false)
+                }}>
+                <DialogContent className="bg-surface-raised">
+                    <DialogHeader>
+                        <DialogTitle>{m.agent_connect_cancel_title()}</DialogTitle>
+                        <DialogDescription>
+                            {m.agent_connect_cancel_description()}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button type="button" variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={cancellingConnection}
+                            onClick={() => {
+                                setCancellingConnection(true)
+                                void cancelPendingConnection()
+                                    .then(cancelled => {
+                                        if (cancelled) {
+                                            setReloadVersion(version => version + 1)
+                                        }
+                                    })
+                                    .finally(() => {
+                                        setCancellingConnection(false)
+                                        setCancelConfirmOpen(false)
+                                    })
+                            }}>
+                            {m.agent_connect_cancel_confirm()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

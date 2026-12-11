@@ -170,6 +170,11 @@ export interface ConnectionBaseline {
  * used after the baseline, or a grant first used after it. A grant used last
  * month never counts.
  */
+/** True when work captured an older connection generation than the current one. */
+export function isStaleGeneration(captured: number, current: number): boolean {
+    return captured !== current
+}
+
 export function findNewConnection(args: {
     readonly baseline: ConnectionBaseline
     readonly grants: readonly {
@@ -297,6 +302,7 @@ export function AgentConnectDialog({
     const [checkedOnce, setCheckedOnce] = useState(false)
     const [showFixes, setShowFixes] = useState(false)
     const mintingRef = useRef(false)
+    const epochRef = useRef(0)
     const mintedRef = useRef<MintedKey | null>(null)
     const seenCancelRef = useRef(cancelVersion)
     const allowPublishingRef = useRef(false)
@@ -309,6 +315,7 @@ export function AgentConnectDialog({
     const baseUrl = window.location.origin
 
     async function mint(selected: AgentId) {
+        const epoch = epochRef.current
         setMinting(true)
         setMintError(null)
         try {
@@ -321,6 +328,12 @@ export function AgentConnectDialog({
                 draftCapabilities,
                 { agent: selected }
             )
+            if (isStaleGeneration(epoch, epochRef.current)) {
+                // The connection was abandoned while this key was being made:
+                // revoke the orphan instead of adopting it.
+                void api.revokeUserApiKey(response.key.id).catch(() => undefined)
+                return
+            }
             const created = { id: response.key.id, token: response.token }
             mintedRef.current = created
             setMinted(created)
@@ -334,8 +347,10 @@ export function AgentConnectDialog({
         } catch (caughtError) {
             setMintError(formatApiError(caughtError))
         } finally {
-            setMinting(false)
-            mintingRef.current = false
+            if (!isStaleGeneration(epoch, epochRef.current)) {
+                setMinting(false)
+                mintingRef.current = false
+            }
         }
     }
 
@@ -389,6 +404,7 @@ export function AgentConnectDialog({
 
     /** Clears every in-flight connection field so a fresh setup starts clean. */
     function resetConnection() {
+        epochRef.current += 1
         if (copiedTimerRef.current !== null) {
             clearTimeout(copiedTimerRef.current)
             copiedTimerRef.current = null
@@ -516,10 +532,11 @@ export function AgentConnectDialog({
     }
 
     async function checkConnected() {
+        const epoch = epochRef.current
         setChecking(true)
         try {
             const baseline = await captureBaseline()
-            if (baseline === null) return
+            if (baseline === null || isStaleGeneration(epoch, epochRef.current)) return
             const grantsResponse = await api.listOAuthGrants()
             let key: {
                 readonly firstUsedAt: number | null
@@ -537,6 +554,7 @@ export function AgentConnectDialog({
                 grants: grantsResponse.grants,
                 key,
             })
+            if (isStaleGeneration(epoch, epochRef.current)) return
             if (connection !== null) {
                 setCheckedOnce(false)
                 markConnected(connection.lastClient ?? m.agent_connect_your_agent())

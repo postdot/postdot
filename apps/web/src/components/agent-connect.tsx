@@ -42,7 +42,9 @@ interface AgentConnectContextValue {
     readonly dialogOpen: boolean
     /** The unfinished connection, shown on the API keys page so it can be abandoned there. */
     readonly pendingConnection: PendingAgentConnection | null
-    readonly cancelPendingConnection: () => Promise<void>
+    readonly cancelPendingConnection: () => Promise<boolean>
+    /** Why the last abandon attempt failed; the row stays so it can be retried. */
+    readonly cancelError: string | null
 }
 
 const AgentConnectContext = createContext<AgentConnectContextValue | null>(null)
@@ -60,7 +62,8 @@ export function useAgentConnect(): AgentConnectContextValue {
             pillDismissed: true,
             dialogOpen: false,
             pendingConnection: null,
-            cancelPendingConnection: async () => {},
+            cancelPendingConnection: async () => false,
+            cancelError: null,
         }
     )
 }
@@ -78,6 +81,7 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
     const [hasOpened, setHasOpened] = useState(false)
     const [pendingConnection, setPendingConnection] = useState<PendingAgentConnection | null>(null)
     const [cancelVersion, setCancelVersion] = useState(0)
+    const [cancelError, setCancelError] = useState<string | null>(null)
 
     useEffect(() => {
         let cancelled = false
@@ -118,17 +122,29 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
         void api.setAgentOnboardingDismissal(true).catch(() => {})
     }, [])
 
-    // Abandoning clears the visible row at once and revokes the minted key;
-    // the dialog resets its own state when it sees the cancel version change
-    // (its repeat revoke is harmless when the key is already gone).
-    const cancelPendingConnection = useCallback(async () => {
+    // Abandoning revokes the minted key first. Only a confirmed revoke (or a
+    // connection with no key) clears the row and resets the dialog; a failure
+    // keeps the row and says why, so the attempt can be retried.
+    const cancelPendingConnection = useCallback(async (): Promise<boolean> => {
         const keyId = pendingConnection?.keyId ?? null
+        if (keyId !== null) {
+            try {
+                await api.revokeUserApiKey(keyId)
+            } catch {
+                setCancelError(m.agent_connect_cancel_failed())
+                return false
+            }
+        }
+        setCancelError(null)
         setPendingConnection(null)
         setCancelVersion(version => version + 1)
-        if (keyId !== null) {
-            await api.revokeUserApiKey(keyId).catch(() => undefined)
-        }
+        return true
     }, [pendingConnection])
+
+    const handlePendingChange = useCallback((pending: PendingAgentConnection | null) => {
+        setPendingConnection(pending)
+        if (pending === null) setCancelError(null)
+    }, [])
 
     return (
         <AgentConnectContext.Provider
@@ -139,6 +155,7 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
                 dialogOpen: open,
                 pendingConnection,
                 cancelPendingConnection,
+                cancelError,
             }}>
             {children}
             {hasOpened ? (
@@ -148,7 +165,7 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
                         open={open}
                         onOpenChange={setOpen}
                         onConnected={handleConnected}
-                        onPendingChange={setPendingConnection}
+                        onPendingChange={handlePendingChange}
                     />
                 </Suspense>
             ) : null}
