@@ -48,8 +48,11 @@ test('opens the week view with the morning post in view', async ({ page }) => {
     const scroller = page.locator('[data-slot="event-calendar-time-grid-scroll"]')
     await expect(scroller).toBeVisible()
     await expect(page.getByText('Morning anchor post').first()).toBeVisible()
-    // Both boxes in one read, polled until the anchor scroll has landed: the chip
-    // must sit inside the scroller's own viewport, not merely exist above the fold.
+    // Anchor behaviour, not mere visibility: the grid opens scrolled (scrollTop > 0,
+    // where the empty-grid baseline is 0), on the slot two hourly intervals before
+    // the first timed post (09:00 minus the context lead = 07:00 at the top), with
+    // the morning chip in the scroller's upper half. Without the anchor the chip
+    // would sit near the bottom edge, still "visible" at this viewport height.
     await expect
         .poll(
             () =>
@@ -57,28 +60,42 @@ test('opens the week view with the morning post in view', async ({ page }) => {
                     const scrollerEl = document.querySelector(
                         '[data-slot="event-calendar-time-grid-scroll"]'
                     ) as HTMLElement | null
-                    if (scrollerEl === null) return { inside: false }
+                    if (scrollerEl === null) return { anchored: false }
                     // Inside the scroller only: the summary bar names the same post.
                     const chip = [...scrollerEl.querySelectorAll('*')]
                         .filter(el => el.textContent?.includes('Morning anchor post'))
                         .sort((a, b) => a.childElementCount - b.childElementCount)[0] as
                         | HTMLElement
                         | undefined
-                    if (!chip) return { inside: false }
+                    if (!chip) return { anchored: false }
                     const s = scrollerEl.getBoundingClientRect()
                     const c = chip.getBoundingClientRect()
+                    const firstSlot = [
+                        ...scrollerEl.querySelectorAll<HTMLElement>(
+                            '[data-slot="event-calendar-time-slot"]'
+                        ),
+                    ]
+                        .filter(slot => {
+                            const r = slot.getBoundingClientRect()
+                            return r.top >= s.top - 1 && r.top < s.bottom
+                        })
+                        .sort(
+                            (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
+                        )[0]
+                    const firstSlotTime = firstSlot?.dataset.time ?? ''
                     return {
-                        // In view means the chip starts inside the scroller: at the
-                        // default test height the 9 AM row begins near its bottom edge.
-                        inside: c.top >= s.top && c.top <= s.bottom - 8,
-                        chipTop: Math.round(c.top),
-                        chipBottom: Math.round(c.bottom),
-                        scrollerTop: Math.round(s.top),
-                        scrollerBottom: Math.round(s.bottom),
+                        anchored:
+                            scrollerEl.scrollTop > 0 &&
+                            c.top >= s.top &&
+                            c.top < s.top + (s.bottom - s.top) / 2 &&
+                            firstSlotTime >= '06:30' &&
+                            firstSlotTime <= '07:30',
+                        firstSlotTime,
                         scrollTop: Math.round(scrollerEl.scrollTop),
+                        chipOffsetInScroller: Math.round(c.top - s.top),
                     }
                 }),
             { timeout: 20_000 }
         )
-        .toMatchObject({ inside: true })
+        .toMatchObject({ anchored: true })
 })
