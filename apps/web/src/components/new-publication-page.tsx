@@ -1,5 +1,13 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
 import { Kbd } from '@postdot/ui/components/kbd'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
@@ -104,6 +112,7 @@ export function NewPublicationPage({
     const [serverDraftLoadFailed, setServerDraftLoadFailed] = useState(false)
     const [serverDraftLoadAttempt, setServerDraftLoadAttempt] = useState(0)
     const [discardingRecovery, setDiscardingRecovery] = useState(false)
+    const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
     const [autosaveState, setAutosaveState] = useState<
         'idle' | 'saving' | 'saved' | 'error' | 'conflict' | 'account' | 'session'
     >('idle')
@@ -258,17 +267,18 @@ export function NewPublicationPage({
         }
     }
 
-    async function startOver() {
-        if (!serverDraftReady || discardingRecovery) return
+    async function startOver(): Promise<boolean> {
+        if (!serverDraftReady || discardingRecovery) return false
         setDiscardingRecovery(true)
         try {
-            if (!(await discardServerDraft())) return
+            if (!(await discardServerDraft())) return false
             clearPublicationRecovery(project.id, userId)
             if (blankComposerContent.current !== null) {
                 applyComposerContent(blankComposerContent.current)
             }
             setRestoredNotice(false)
             setScheduleMovedNotice(false)
+            return true
         } finally {
             setDiscardingRecovery(false)
         }
@@ -885,6 +895,26 @@ export function NewPublicationPage({
                     autosaveState === 'account' ||
                     autosaveState === 'session'
                 }
+                onKeyDown={event => {
+                    // Escape asks before anything is thrown away (PUB-10). A popover or
+                    // dialog inside the composer keeps its own Escape: only the bare
+                    // composer asks here.
+                    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+                    if (!hasCurrentComposerContent || discardConfirmOpen) return
+                    const target = event.target
+                    if (
+                        target instanceof HTMLElement &&
+                        target.closest(
+                            '[data-slot="popover-content"], [data-slot="dialog-content"], [role="dialog"]'
+                        )
+                    )
+                        return
+                    event.preventDefault()
+                    // The same Escape must not reach the dialog layer and close the
+                    // confirmation it just opened.
+                    event.stopPropagation()
+                    setDiscardConfirmOpen(true)
+                }}
                 onSubmit={event => void handleSubmit(event)}>
                 <section data-new-publication-workspace="true">
                     <PostComposer
@@ -971,11 +1001,23 @@ export function NewPublicationPage({
                                         {m.publication_new_media_preparation_pending()}
                                     </p>
                                 ) : null}
-                                <span
-                                    id="new-publication-autosave-status"
-                                    aria-live="polite"
-                                    className="min-h-4 text-xs text-muted-foreground">
-                                    {autosaveStatus}
+                                <span className="flex items-center gap-2">
+                                    <span
+                                        id="new-publication-autosave-status"
+                                        aria-live="polite"
+                                        className="min-h-4 text-xs text-muted-foreground">
+                                        {autosaveStatus}
+                                    </span>
+                                    {hasCurrentComposerContent ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={discardingRecovery || pending}
+                                            onClick={() => setDiscardConfirmOpen(true)}>
+                                            {m.publication_new_recovery_start_over()}
+                                        </Button>
+                                    ) : null}
                                 </span>
                                 {selectedPublicationCount > 0 ? (
                                     <div className="flex flex-wrap justify-end gap-2">
@@ -1032,6 +1074,36 @@ export function NewPublicationPage({
                     />
                 </section>
             </form>
+            <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{m.publication_new_discard_title()}</DialogTitle>
+                        <DialogDescription>
+                            {m.publication_new_discard_description()}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={discardingRecovery}
+                            onClick={() => setDiscardConfirmOpen(false)}>
+                            {m.editor_keep_changes()}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={discardingRecovery}
+                            onClick={() => {
+                                void startOver().then(discarded => {
+                                    if (discarded) setDiscardConfirmOpen(false)
+                                })
+                            }}>
+                            {m.editor_discard_changes()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     )
 }
