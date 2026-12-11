@@ -12,16 +12,19 @@ import {
 import { SidebarTrigger, useSidebar } from '@postdot/ui/components/sidebar'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CheckIcon } from '@solar-icons/react/linear/check'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { Logout2Icon } from '@solar-icons/react/linear/logout-2'
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
+import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
 import { UserAvatar } from '@/components/identity-visuals'
 import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
@@ -90,6 +93,7 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
     const { locale, setLocale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
+    const queryClient = useQueryClient()
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
@@ -168,6 +172,11 @@ export function DashboardHeader({
                             }>
                             <SettingsIcon aria-hidden="true" />
                             {m.nav_preferences()}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onClick={() => void reopenFirstRunChecklist(queryClient, workspaceId)}>
+                            <ListIcon aria-hidden="true" />
+                            {m.checklist_title()}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />

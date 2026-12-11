@@ -108,6 +108,10 @@ function WorkspaceChannelContent({
         try {
             await api.createChannel(initialProjectId, name, profile, executionMode)
             await refresh()
+            // The flow is done: close the inline form instead of leaving a
+            // completed creation open under a Cancel button.
+            setCreating(false)
+            setInitialProjectId(null)
             return { created: true, profileIssues: [], profileIssueCount: 0 }
         } catch (caught) {
             setError(formatApiError(caught))
@@ -141,17 +145,11 @@ function WorkspaceChannelContent({
                         <Label htmlFor="workspace-channel-initial-project">
                             {m.workspace_channel_initial_project()}
                         </Label>
-                        <p
-                            id="workspace-channel-initial-project-description"
-                            className="text-sm text-muted-foreground">
-                            {m.channel_transfer_description()}
-                        </p>
                         <Select
                             value={initialProjectId}
                             onValueChange={setInitialProjectId}
                             items={canCreate.map(p => ({ value: p.id, label: p.name }))}>
                             <SelectTrigger
-                                aria-describedby="workspace-channel-initial-project-description"
                                 id="workspace-channel-initial-project"
                                 className="w-full"
                                 disabled={pending}>
@@ -168,6 +166,11 @@ function WorkspaceChannelContent({
                         {initialProjectId ? (
                             <ChannelCreationDialog
                                 projectId={initialProjectId}
+                                targetLabel={m.channel_create_in_project({
+                                    project:
+                                        projects.find(project => project.id === initialProjectId)
+                                            ?.name ?? '',
+                                })}
                                 channels={
                                     data?.channels.filter(
                                         channel =>

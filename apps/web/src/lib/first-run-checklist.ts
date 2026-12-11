@@ -16,6 +16,21 @@ export function nextChecklistStep(steps: OnboardingChecklistSteps): FirstRunChec
     return firstRunChecklistStepIds.find(id => !steps[id]) ?? null
 }
 
+/**
+ * The project a checklist step may act in: the project visible in the
+ * current context, looked up among the current workspace's projects.
+ * Returns null when no project is selected in this workspace, so the
+ * caller asks which project instead of falling back to some other
+ * workspace's first project.
+ */
+export function resolveChecklistTargetProjectId(args: {
+    readonly workspaceProjectIds: readonly string[]
+    readonly selectedProjectId: string | null
+}): string | null {
+    if (args.selectedProjectId === null) return null
+    return args.workspaceProjectIds.includes(args.selectedProjectId) ? args.selectedProjectId : null
+}
+
 /** The checklist shows only while it can still guide: not dismissed and not complete. */
 export function isChecklistVisible(state: OnboardingChecklist): boolean {
     return !state.dismissed && !state.complete

@@ -122,6 +122,7 @@ export function ChannelManagementPage({
                 canEditProject ? (
                     <ChannelCreationDialog
                         projectId={project.id}
+                        targetLabel={m.channel_create_in_project({ project: project.name })}
                         channels={channels}
                         onCreate={onCreateChannel}
                         pending={pending}

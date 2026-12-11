@@ -13,6 +13,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [/] **[QA-001]** Batch A: first-run checklist follows the user in-context, channel target naming, phone drawer close, workspace-scoped Projects header `Priority: 🟠` `Complexity: L`
+
 - [x] **[WEB-288]** Trim verbose Studio copy: minimum settings text, tooltip detail, popover hierarchy, copy-length guardrail `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-11-WEB-288.md)
 

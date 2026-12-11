@@ -39,6 +39,7 @@ import {
     resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
+import { isChecklistVisible } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
@@ -548,6 +549,12 @@ function GlobalSettingsShell({
 function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContextValue }) {
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
+    const checklistQuery = useQuery({
+        queryKey: ['onboarding-checklist', global.selectedWorkspaceId],
+        queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+    })
+    const checklistShown =
+        checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
         <ProjectRealtimeProvider projectId={null}>
@@ -580,15 +587,21 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
                             }
                             title={m.nav_projects()}
                         />
-                        <Suspense fallback={null}>
-                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
-                        </Suspense>
                         <PageColumn variant="management">
-                            <EmptyState
-                                description={m.overview_create_first_project_description()}
-                                illustration="data"
-                                title={m.overview_no_projects()}
-                            />
+                            <Suspense fallback={null}>
+                                <FirstRunChecklist
+                                    onCreateProject={() => setCreateProjectOpen(true)}
+                                    state={checklistQuery.data}
+                                    workspaceId={global.selectedWorkspaceId}
+                                />
+                            </Suspense>
+                            {checklistShown ? null : (
+                                <EmptyState
+                                    description={m.overview_create_first_project_description()}
+                                    illustration="data"
+                                    title={m.overview_no_projects()}
+                                />
+                            )}
                         </PageColumn>
                         <ProjectCreationDialog
                             finalFocusRef={createProjectTriggerRef}
@@ -802,9 +815,14 @@ function ProjectSelectionShell() {
                             }
                             title={allProjectsHome ? m.nav_all_projects() : m.nav_projects()}
                         />
-                        <Suspense fallback={null}>
-                            <FirstRunChecklist onCreateProject={() => setCreateProjectOpen(true)} />
-                        </Suspense>
+                        <PageColumn variant="management">
+                            <Suspense fallback={null}>
+                                <FirstRunChecklist
+                                    onCreateProject={() => setCreateProjectOpen(true)}
+                                    workspaceId={global.selectedWorkspaceId}
+                                />
+                            </Suspense>
+                        </PageColumn>
                         {allProjectsHome ? (
                             <Suspense fallback={null}>
                                 <AllProjectsHome projects={projects} />

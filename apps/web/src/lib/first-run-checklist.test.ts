@@ -4,6 +4,7 @@ import type { OnboardingChecklist } from './api'
 import {
     isChecklistVisible,
     nextChecklistStep,
+    resolveChecklistTargetProjectId,
     shouldShowAgentConnectPill,
 } from './first-run-checklist'
 
@@ -57,6 +58,30 @@ describe('first-run checklist derivation', () => {
                     },
                 }).steps
             )
+        ).toBeNull()
+    })
+
+    it('acts only in the selected project of the current workspace', () => {
+        const workspaceProjectIds = ['mine-1', 'mine-2']
+        expect(
+            resolveChecklistTargetProjectId({
+                workspaceProjectIds,
+                selectedProjectId: 'mine-2',
+            })
+        ).toBe('mine-2')
+        // No project selected: the caller must ask, never guess another one.
+        expect(
+            resolveChecklistTargetProjectId({ workspaceProjectIds, selectedProjectId: null })
+        ).toBeNull()
+        // A project from another workspace is not a target here.
+        expect(
+            resolveChecklistTargetProjectId({
+                workspaceProjectIds,
+                selectedProjectId: 'theirs-1',
+            })
+        ).toBeNull()
+        expect(
+            resolveChecklistTargetProjectId({ workspaceProjectIds: [], selectedProjectId: 'x' })
         ).toBeNull()
     })
 

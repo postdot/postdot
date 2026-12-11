@@ -899,6 +899,9 @@ export function NewPublicationPage({
                             projectRole === 'owner' || projectRole === 'editor' ? (
                                 <ChannelCreationDialog
                                     projectId={project.id}
+                                    targetLabel={m.channel_create_in_project({
+                                        project: project.name,
+                                    })}
                                     compact={activeChannels.length > 0}
                                     channels={channels}
                                     onCreate={onCreateChannel}

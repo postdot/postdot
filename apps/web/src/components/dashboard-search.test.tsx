@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { connectAgentMatches } from './dashboard-search'
+import { connectAgentMatches, getStartedMatches } from './dashboard-search'
 
 test('command palette matches the connect action by title words', () => {
     expect(connectAgentMatches('connect agent')).toBe(true)
@@ -11,6 +11,13 @@ test('command palette matches the connect action by title words', () => {
 test('command palette matches the connect action by synonym', () => {
     expect(connectAgentMatches('assistant mcp')).toBe(true)
     expect(connectAgentMatches('oauth sign in')).toBe(true)
+})
+
+test('command palette matches the Get started action by its title words', () => {
+    expect(getStartedMatches('get started')).toBe(true)
+    expect(getStartedMatches('started')).toBe(true)
+    expect(getStartedMatches('calendar')).toBe(false)
+    expect(getStartedMatches('')).toBe(false)
 })
 
 test('command palette does not match unrelated queries', () => {
