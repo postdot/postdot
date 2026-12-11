@@ -536,10 +536,10 @@ export function FirstRunChecklistLauncher({
                         variant="ghost"
                         aria-label={`${m.checklist_title()}. ${progressLabel}`}
                         aria-expanded={open}
-                        className="size-9 shrink-0 rounded-full bg-surface-raised p-0 text-foreground ring-1 ring-border hover:bg-surface-hover">
+                        className="size-8 shrink-0 rounded-full bg-surface-raised p-0 text-foreground ring-1 ring-border hover:bg-surface-hover">
                         <span
                             aria-hidden="true"
-                            className="relative grid size-8 place-items-center">
+                            className="relative grid size-6 place-items-center">
                             <svg
                                 viewBox="0 0 40 40"
                                 className="absolute inset-0 size-full -rotate-90">
