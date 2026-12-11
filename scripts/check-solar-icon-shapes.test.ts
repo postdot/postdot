@@ -34,4 +34,106 @@ export const icon = ReloadIcon
             { line: 2, name: 'RefreshCircleIcon' },
         ])
     })
+
+    test('flags round-badge variants by name', () => {
+        const source = `
+import { PenNewRoundIcon } from '@solar-icons/react/linear/pen-new-round'
+import { ChatRoundAddIcon } from '@solar-icons/react/linear/chat-round-add'
+export const icons = [PenNewRoundIcon, ChatRoundAddIcon]
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'PenNewRoundIcon' },
+            { line: 3, name: 'ChatRoundAddIcon' },
+        ])
+    })
+
+    test('flags wrapped glyphs imported from the package root', () => {
+        const source = `
+import { PenNewRoundIcon, RefreshCircleIcon } from '@solar-icons/react'
+export const icons = [PenNewRoundIcon, RefreshCircleIcon]
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'PenNewRoundIcon' },
+            { line: 2, name: 'RefreshCircleIcon' },
+        ])
+    })
+
+    test('flags re-exports of wrapped glyphs', () => {
+        const source = `
+export { PenNewRoundIcon } from '@solar-icons/react/linear/pen-new-round'
+export * from '@solar-icons/react/linear/refresh-circle'
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'PenNewRoundIcon' },
+            { line: 3, name: 'RefreshCircleIcon' },
+        ])
+    })
+
+    test('flags namespace, default and side-effect imports from Solar', () => {
+        const source = `
+import * as SolarIcons from '@solar-icons/react'
+import ChartSquareIcon from '@solar-icons/react/linear/chart-square'
+import '@solar-icons/react/linear/refresh-circle'
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'SolarIcons' },
+            { line: 3, name: 'ChartSquareIcon' },
+            { line: 4, name: 'RefreshCircleIcon' },
+        ])
+    })
+
+    test('flags dynamic imports of wrapped glyph paths', () => {
+        const source = `
+export async function loadIcon(name: string) {
+    const pen = await import('@solar-icons/react/linear/pen-new-round')
+    const dynamicPen = await import(\`@solar-icons/react/linear/\${name}\`)
+    return [pen, dynamicPen]
+}
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 3, name: 'PenNewRoundIcon' },
+            { line: 4, name: '@solar-icons/react/linear/' },
+        ])
+    })
+
+    test('flags wrapped glyph paths in string literals', () => {
+        const source = `
+export const refreshPath = '@solar-icons/react/linear/refresh-circle'
+export const penPath = "@solar-icons/react/linear/pen-new-round"
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'RefreshCircleIcon' },
+            { line: 3, name: 'PenNewRoundIcon' },
+        ])
+    })
+
+    test('flags a wrapped glyph named by a string specifier', () => {
+        const source = `
+import { "pen-new-round" as PenIcon } from '@solar-icons/react/linear/pen-new-round'
+export const icon = PenIcon
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([
+            { line: 2, name: 'PenNewRoundIcon' },
+        ])
+    })
+
+    test('accepts allowlisted round glyphs and bare rounded variants', () => {
+        const source = `
+import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
+import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
+import { UndoLeftRoundIcon } from '@solar-icons/react/linear/undo-left-round'
+export const icons = [ChatRoundIcon, UserPlusRoundedIcon, UndoLeftRoundIcon]
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([])
+    })
+
+    test('accepts bare glyph paths in dynamic imports and string literals', () => {
+        const source = `
+export const penPath = '@solar-icons/react/linear/pen'
+export async function loadPen() {
+    return import('@solar-icons/react/linear/pen')
+}
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([])
+    })
 })
