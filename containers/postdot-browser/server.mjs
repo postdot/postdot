@@ -1196,8 +1196,34 @@ export function createBrowserServer({
                             if (actor === 'assistant') {
                                 control.assertAssistantAction(id, { conversationId, expectedEpoch })
                             }
-                            const url = validatedOpenTarget(input)
-                            const switched = profile.pageTracker?.activateByUrl?.(url) ?? null
+                            // Lookup first, with the tab address exactly as
+                            // recorded: popups start at about:blank, blob:
+                            // or data: before navigating, and activating an
+                            // owned tab must never run the navigation
+                            // validator on its current address. Only the
+                            // fallback validates, and a validation failure
+                            // is a 400 for this command, never a
+                            // whole-browser outage.
+                            const rawUrl = typeof input?.url === 'string' ? input.url.trim() : ''
+                            let switched = rawUrl
+                                ? (profile.pageTracker?.activateByUrl?.(rawUrl) ?? null)
+                                : null
+                            let url = rawUrl
+                            if (!switched) {
+                                try {
+                                    url = validatedOpenTarget(input)
+                                } catch (error) {
+                                    if (error instanceof RequestError) throw error
+                                    throw new RequestError(
+                                        400,
+                                        'Use an HTTP or HTTPS address without credentials',
+                                        'INVALID_TARGET_URL'
+                                    )
+                                }
+                                if (url !== rawUrl) {
+                                    switched = profile.pageTracker?.activateByUrl?.(url) ?? null
+                                }
+                            }
                             const stateNow = control.describe(id, {
                                 clientId,
                                 leaseToken,

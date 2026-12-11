@@ -719,7 +719,8 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         const popupPage = createFakePage('https://popup.example/one')
         const profile = {
             pageTracker: {
-                activateByUrl: (url: string) => (url === popupPage.url() ? popupPage : null),
+                activateByUrl: (url: string) =>
+                    url === popupPage.url() || url.startsWith('blob:') ? popupPage : null,
             },
             getPage: async () => openerPage,
             drainOpenedTabs: async () => [],
@@ -782,6 +783,18 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect(fallback.status).toBe(200)
         expect(fallback.body).toMatchObject({ activated: true, switched: false })
         expect(navigatedTo).toBe('https://records.example/tab')
+
+        // Blob tab addresses switch to their live page instead of failing
+        // navigation validation.
+        const blob = await activate('blob:https://app.example/12345678-1234-1234-1234-123456789012')
+        expect(blob.status).toBe(200)
+        expect(blob.body).toMatchObject({ activated: true, switched: true })
+
+        // An address with no live page and no valid navigation target is a
+        // 400 for this command, never a whole-browser outage.
+        const invalid = await activate('javascript:alert(1)')
+        expect(invalid.status).toBe(400)
+        expect(String(invalid.body.error)).toContain('HTTP or HTTPS')
     })
 
     test('evicts crashed profiles immediately and recovers on next command', async () => {
