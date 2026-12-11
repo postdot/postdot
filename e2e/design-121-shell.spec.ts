@@ -174,6 +174,11 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     await page.locator('[data-sidebar="trigger"]').click()
     await expect(page.locator('[data-sidebar="menu-button"][href$="/channels"]')).toBeVisible()
     await expectNoHorizontalOverflow(page)
+
+    // Navigating from inside the phone drawer closes it behind the new page.
+    await page.locator('[data-sidebar="menu-button"][href$="/queue"]').click()
+    await expect(page).toHaveURL(/\/queue$/)
+    await expect(workNavigation).toBeHidden()
 })
 
 test('keeps the explicit no-project context on the project picker', async ({ page }) => {
