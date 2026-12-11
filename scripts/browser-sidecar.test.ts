@@ -475,6 +475,53 @@ describe('postdot-browser crash recovery and popup tracking', () => {
         expect((await tracker.getPage()).url()).toBe('about:blank')
     })
 
+    test('a popup the auto-activation policy denies stays a background tab but still drains', async () => {
+        const contextEmitter = new EventEmitter()
+        const opener = createFakePage('https://app.example/start')
+        const createdPages: ReturnType<typeof createFakePage>[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const fresh = createFakePage('about:blank')
+                createdPages.push(fresh)
+                return fresh
+            },
+        })
+
+        const tracker = await createPageTracker(context, {
+            shouldAutoActivate: () => false,
+        })
+        const openedSeen: string[] = []
+        tracker.onPopupOpened((page: { url: () => string }) => openedSeen.push(page.url()))
+
+        const popup = Object.assign(createFakePage('https://oauth.example/authorize'), {
+            opener: async () => opener,
+            title: async () => 'Sign in',
+        })
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+
+        // No takeover and no jump to front, but the hub is notified and
+        // the command drain still reports the tab (review).
+        expect((await tracker.getPage()).url()).toBe('https://app.example/start')
+        expect(popup.frontCallCount()).toBe(0)
+        expect(openedSeen).toEqual(['https://oauth.example/authorize'])
+        expect(await tracker.drainOpenedTabs()).toEqual([
+            { url: 'https://oauth.example/authorize', title: 'Sign in' },
+        ])
+
+        // Once the policy allows, the next popup takes over again.
+        tracker.setAutoActivatePolicy(() => true)
+        const allowed = Object.assign(createFakePage('https://docs.example/help'), {
+            opener: async () => opener,
+            title: async () => 'Help',
+        })
+        createdPages.push(allowed)
+        contextEmitter.emit('page', allowed)
+        expect((await tracker.getPage()).url()).toBe('https://docs.example/help')
+        expect(allowed.frontCallCount()).toBe(1)
+    })
+
     test('reports site-opened pages once as tabs, with the URL and title they reached', async () => {
         const contextEmitter = new EventEmitter()
         const opener = createFakePage('https://app.example/start')
@@ -5091,6 +5138,34 @@ describe('postdot-browser screencast stream', () => {
         expect(profile.presentation.timeZone).toBe('UTC')
         expect(openerCdp?.calls('Page.startScreencast')).toHaveLength(1)
 
+        // A popup may take over only right after holder input (the click
+        // on "Sign in"): take control and press once before it opens.
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'take', clientId: 'tab-a' })
+        )
+        const leaseToken = String(socket.texts.find(text => text.type === 'control')?.leaseToken)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 20,
+                button: 'left',
+                clickCount: 1,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+        )
+        await waitForCondition(
+            () =>
+                (
+                    sessionsByPage.get(openerPage)?.at(-1)?.calls('Input.dispatchMouseEvent') ?? []
+                ).some(call => call.params.type === 'mousePressed'),
+            'holder pointer forwarded'
+        )
+
         createdPages.push(popupPage)
         contextEmitter.emit('page', popupPage)
         await waitForCondition(
@@ -5148,6 +5223,7 @@ describe('postdot-browser screencast stream', () => {
         expect(socket.texts.filter(text => text.type === 'frame')).toHaveLength(framesBefore)
 
         // A presentation change from a non-holder is gated like resize.
+        control.release('a'.repeat(64), { clientId: 'tab-a', leaseToken })
         const taken = control.take('a'.repeat(64), { clientId: 'other-tab' })
         const openerCdpNow = sessionsByPage.get(openerPage)?.at(-1)
         const localeCallsBefore = openerCdpNow?.calls('Emulation.setLocaleOverride').length ?? 0
@@ -5163,6 +5239,179 @@ describe('postdot-browser screencast stream', () => {
             clientId: 'other-tab',
             leaseToken: taken.leaseToken,
         })
+        hub.closeAll()
+    })
+
+    test('announces a popup with no recent holder input as a background tab without switching', async () => {
+        class PageCdp extends EventEmitter {
+            sent: { method: string; params: Record<string, unknown> }[] = []
+            async send(method: string, params: Record<string, unknown> = {}) {
+                this.sent.push({ method, params })
+                return {}
+            }
+            detach() {}
+            calls(method: string) {
+                return this.sent.filter(call => call.method === method)
+            }
+        }
+        function fakeHubPage(initialUrl: string, titleText: string) {
+            const emitter = new EventEmitter()
+            const state = { url: initialUrl, closed: false }
+            const page = Object.assign(emitter, {
+                url: () => state.url,
+                title: async () => titleText,
+                isClosed: () => state.closed,
+                bringToFront: async () => {},
+                simulateClose() {
+                    state.closed = true
+                    emitter.emit('close')
+                },
+            })
+            return { page, state }
+        }
+        type HubFakePage = ReturnType<typeof fakeHubPage>['page'] & {
+            opener: () => Promise<unknown>
+        }
+        const openerFake = fakeHubPage('https://app.example/start', 'Start')
+        const openerPage: HubFakePage = Object.assign(openerFake.page, {
+            opener: async (): Promise<unknown> => null,
+        })
+        const backgroundFake = fakeHubPage('https://oauth.example/authorize', 'Sign in')
+        const backgroundPage: HubFakePage = Object.assign(backgroundFake.page, {
+            opener: async (): Promise<unknown> => openerPage,
+        })
+        const foregroundFake = fakeHubPage('https://docs.example/help', 'Help')
+        const foregroundPage: HubFakePage = Object.assign(foregroundFake.page, {
+            opener: async (): Promise<unknown> => openerPage,
+        })
+        const contextEmitter = new EventEmitter()
+        const createdPages: HubFakePage[] = [openerPage]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => openerPage,
+        })
+        const tracker = await createPageTracker(context)
+        const sessionsByPage = new Map<unknown, PageCdp[]>()
+        const control = createProfileControl()
+        const profile = {
+            pageTracker: tracker,
+            presentation: buildBrowserPresentation({
+                product: 'Chrome/131.0.6778.204',
+                locale: 'en',
+                timeZone: 'UTC',
+            }),
+            getPage: () => tracker.getPage(),
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: {
+                run: async (
+                    _id: string,
+                    _key: Buffer,
+                    action: (profileArg: typeof profile) => Promise<unknown>
+                ) => action(profile),
+            },
+            control,
+            openCdpSession: async (page: unknown) => {
+                const cdp = new PageCdp()
+                sessionsByPage.set(page, [...(sessionsByPage.get(page) ?? []), cdp])
+                return cdp
+            },
+        })
+        const socket = {
+            readyState: 1,
+            texts: [] as Record<string, unknown>[],
+            send(data: string) {
+                this.texts.push(JSON.parse(data) as Record<string, unknown>)
+            },
+            close() {
+                this.readyState = 3
+            },
+        }
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+            })
+        )
+
+        // No holder input yet: the popup lands in the background, the
+        // screencast stays on the opener, and the strip announcement
+        // carries the background flag (review).
+        createdPages.push(backgroundPage)
+        contextEmitter.emit('page', backgroundPage)
+        await waitForCondition(
+            () => socket.texts.some(text => text.type === 'popup' && text.phase === 'opened'),
+            'background popup announcement'
+        )
+        const backgroundAnnouncement = socket.texts.find(
+            text => text.type === 'popup' && text.phase === 'opened'
+        )
+        expect(backgroundAnnouncement).toMatchObject({
+            url: 'https://oauth.example/authorize',
+            title: 'Sign in',
+            background: true,
+            openerUrl: 'https://app.example/start',
+        })
+        expect((await tracker.getPage()).url()).toBe('https://app.example/start')
+        expect(sessionsByPage.get(backgroundPage)).toBeUndefined()
+
+        // Holder input (the click that opens the next window) lets the
+        // following popup take over the stream.
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'take', clientId: 'tab-a' })
+        )
+        const leaseToken = String(socket.texts.find(text => text.type === 'control')?.leaseToken)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 20,
+                button: 'left',
+                clickCount: 1,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+        )
+        await waitForCondition(
+            () =>
+                (
+                    sessionsByPage.get(openerPage)?.at(-1)?.calls('Input.dispatchMouseEvent') ?? []
+                ).some(call => call.params.type === 'mousePressed'),
+            'holder pointer forwarded'
+        )
+
+        createdPages.push(foregroundPage)
+        contextEmitter.emit('page', foregroundPage)
+        await waitForCondition(
+            () =>
+                (sessionsByPage.get(foregroundPage)?.at(-1)?.calls('Page.startScreencast').length ??
+                    0) === 1,
+            'foreground popup screencast'
+        )
+        await waitForCondition(
+            () =>
+                socket.texts.some(
+                    text =>
+                        text.type === 'popup' &&
+                        text.phase === 'opened' &&
+                        text.url === 'https://docs.example/help'
+                ),
+            'foreground popup announcement'
+        )
+        const foregroundAnnouncement = socket.texts.find(
+            text => text.type === 'popup' && text.url === 'https://docs.example/help'
+        )
+        expect(foregroundAnnouncement?.background).toBeUndefined()
         hub.closeAll()
     })
 

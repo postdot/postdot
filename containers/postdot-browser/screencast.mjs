@@ -595,9 +595,26 @@ export function createStreamHub(options = {}) {
             }
             return
         }
-        if (!page || !tracker?.isSiteOpened?.(page) || session.announcedPopups.has(page)) return
-        const url = safePageUrl(page)
+        if (!page || !tracker || session.announcedPopups.has(page)) return
+        let url = safePageUrl(page)
+        // A popup starts blank and navigates right after opening, and its
+        // opener link resolves a tick after the page event. A background
+        // popup has no bound CDP session to announce its load, so wait
+        // briefly for both here.
+        for (
+            let attempt = 0;
+            attempt < 40 &&
+            (!/^https?:\/\//.test(url) ||
+                (typeof page.opener === 'function' && !tracker.isSiteOpened(page)));
+            attempt++
+        ) {
+            if (session.closed || page.isClosed?.()) return
+            await new Promise(resolve => setTimeout(resolve, 50))
+            url = safePageUrl(page)
+        }
+        if (!tracker.isSiteOpened(page)) return
         if (!/^https?:\/\//.test(url)) return
+        if (session.closed || session.announcedPopups.has(page)) return
         session.announcedPopups.add(page)
         let title = ''
         try {
@@ -614,6 +631,11 @@ export function createStreamHub(options = {}) {
             phase: 'opened',
             url: url.slice(0, 2048),
             title: String(title).slice(0, 500),
+            // A popup that did not take over (no recent holder input) is
+            // announced as a background tab for the strip. The tracker's
+            // current page, not the hub binding, decides: the rebind to a
+            // foreground popup lags this announcement.
+            ...((tracker.current ?? session.page) !== page ? { background: true } : {}),
             ...(openerUrl && openerUrl !== url ? { openerUrl: openerUrl.slice(0, 2048) } : {}),
         })
     }
@@ -892,8 +914,15 @@ export function createStreamHub(options = {}) {
         try {
             session.unsubscribeBlocked?.()
         } catch {}
+        try {
+            session.unsubscribeOpened?.()
+        } catch {}
         session.unsubscribeCurrent = null
         session.unsubscribeBlocked = null
+        session.unsubscribeOpened = null
+        try {
+            session.profile?.pageTracker?.setAutoActivatePolicy?.(null)
+        } catch {}
         clearPending(session, false)
         if (session.settleTimer) clearTimeout(session.settleTimer)
         if (session.touchTimer) clearInterval(session.touchTimer)
@@ -1026,6 +1055,9 @@ export function createStreamHub(options = {}) {
     // Serialized with screencast restarts so stop and start pairs never
     // interleave across page generations.
     function rebindSessionPage(session, page, previous, reason, previousUrl) {
+        // Input dispatch pauses while the screencast moves between pages:
+        // a keystroke or click must never land on the wrong page (review).
+        session.pageSwitchInProgress = true
         const run = session.restartChain.then(async () => {
             if (session.closed || !page || session.page === page) return
             const oldCdp = session.cdp
@@ -1087,6 +1119,9 @@ export function createStreamHub(options = {}) {
             announcePopupSoon(session, page, previous, reason, previousUrl)
         })
         session.restartChain = run.catch(() => {})
+        void run.finally(() => {
+            session.pageSwitchInProgress = false
+        })
         return run
     }
 
@@ -1179,11 +1214,15 @@ export function createStreamHub(options = {}) {
             lastEpoch: 0,
             closed: false,
             presentation: null,
+            lastInputAt: 0,
+            lastInputFromHolder: false,
+            pageSwitchInProgress: false,
             announcedPopups: new WeakSet(),
             closeWatchedPages: new WeakSet(),
             geometryApplied: false,
             unsubscribeCurrent: null,
             unsubscribeBlocked: null,
+            unsubscribeOpened: null,
         }
         sessions.set(id, session)
         socketSessions.set(socket, session)
@@ -1215,6 +1254,11 @@ export function createStreamHub(options = {}) {
                 void rebindSessionPage(session, page, previous, reason, previousUrl).catch(() => {})
             })
         }
+        if (typeof tracker?.onPopupOpened === 'function') {
+            session.unsubscribeOpened = tracker.onPopupOpened(page => {
+                announcePopupSoon(session, page, null, 'opened')
+            })
+        }
         if (typeof tracker?.onPopupBlocked === 'function') {
             session.unsubscribeBlocked = tracker.onPopupBlocked(() => {
                 if (session.closed || !session.socket || session.socket.readyState !== 1) return
@@ -1224,6 +1268,15 @@ export function createStreamHub(options = {}) {
                     message: 'This site opened a window that could not be shown.',
                 })
             })
+        }
+        // Popup takeover consent: only input from whoever holds control,
+        // within the last second, may switch the page under the viewer.
+        // Anything else lands as a background tab (review).
+        if (typeof tracker?.setAutoActivatePolicy === 'function') {
+            tracker.setAutoActivatePolicy(
+                () =>
+                    session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
+            )
         }
         // Attaching to a profile whose current page is already a popup
         // (opened while nobody watched) announces it like a fresh popup.
@@ -1784,16 +1837,31 @@ export function createStreamHub(options = {}) {
                     return
                 }
                 case 'pointer':
+                    // Never dispatch into a page switch in progress, and
+                    // remember holder input: a popup opening right after
+                    // it (a click on "Sign in") may take over the stream.
+                    if (session.pageSwitchInProgress) return
                     await handlePointer(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'wheel':
+                    if (session.pageSwitchInProgress) return
                     await handleWheel(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'key':
+                    if (session.pageSwitchInProgress) return
                     await handleKey(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'insert-text':
+                    if (session.pageSwitchInProgress) return
                     await handleInsertText(session, message)
+                    session.lastInputAt = now()
+                    session.lastInputFromHolder = true
                     return
                 case 'navigate':
                     await handleNavigate(session, message)

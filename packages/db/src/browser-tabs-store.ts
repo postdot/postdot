@@ -326,6 +326,11 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                 readonly title?: string
                 readonly sessionName?: string
                 readonly source?: BrowserTabSource
+                /**
+                 * False records the tab without making it active (a popup
+                 * that opened in the background, review). Default true.
+                 */
+                readonly activate?: boolean
             }
         ): Promise<{ readonly tab: BrowserTabRecord; readonly set: BrowserTabSet }> {
             const parts = scopeParts(scope)
@@ -374,7 +379,9 @@ export function createBrowserTabStore(database: DatabaseHandle, now = Date.now) 
                     source,
                     timestamp
                 )
-                await setActive.run(ordinal, timestamp, parts.scopeKind, parts.scopeId)
+                if (input.activate !== false) {
+                    await setActive.run(ordinal, timestamp, parts.scopeKind, parts.scopeId)
+                }
                 await evictBeyondLimit(parts, ordinal)
                 const row = await readTab.get(parts.scopeKind, parts.scopeId, ordinal)
                 return row === null ? null : toTab(row)

@@ -103,6 +103,7 @@ const openTabBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
+    activate: Type.Optional(Type.Boolean()),
 })
 
 const openConversationTabBody = Type.Object({
@@ -110,6 +111,7 @@ const openConversationTabBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
+    activate: Type.Optional(Type.Boolean()),
 })
 
 const recordNavigationBody = Type.Object({
@@ -1236,6 +1238,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             url: body.url,
                             title: body.title,
                             sessionName: body.session,
+                            activate: body.activate,
                         }
                     )
                 } catch (error) {
@@ -1250,12 +1253,10 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     }
                     throw error
                 }
-                const outcome = await materialize(
-                    projectId,
-                    opened.set.sessionName,
-                    opened.tab,
-                    user.id
-                )
+                const outcome =
+                    body.activate === false
+                        ? { materialization: 'skipped' as const }
+                        : await materialize(projectId, opened.set.sessionName, opened.tab, user.id)
                 return status(201, { tab: opened.tab, ...toTabSet(opened.set), ...outcome })
             }
         )
@@ -1517,6 +1518,7 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         url: body.url,
                         title: body.title,
                         sessionName: body.session,
+                        activate: body.activate,
                     })
                 } catch (error) {
                     if (error instanceof BrowserTabConversationGoneError) {
@@ -1533,12 +1535,15 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     }
                     throw error
                 }
-                const outcome = await materialize(
-                    body.projectId,
-                    opened.set.sessionName,
-                    opened.tab,
-                    user.id
-                )
+                const outcome =
+                    body.activate === false
+                        ? { materialization: 'skipped' as const }
+                        : await materialize(
+                              body.projectId,
+                              opened.set.sessionName,
+                              opened.tab,
+                              user.id
+                          )
                 return status(201, {
                     tab: opened.tab,
                     ...toConversationTabSet(params.id, opened.set),

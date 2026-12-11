@@ -306,9 +306,24 @@ export function BrowserPanel({
     const activeOrdinal = tabsQuery.data?.activeOrdinal ?? null
     const activeTab = tabs.find(tab => tab.ordinal === activeOrdinal) ?? null
 
+    useEffect(() => {
+        if (activeOrdinal === null) return
+        setBackgroundTabOrdinals(previous => {
+            if (!previous.has(activeOrdinal)) return previous
+            const next = new Set(previous)
+            next.delete(activeOrdinal)
+            return next
+        })
+    }, [activeOrdinal])
+
     const [streamState, setStreamState] = useState<StreamState | null>(null)
     const [connected, setConnected] = useState(false)
     const [hasFrame, setHasFrame] = useState(false)
+    // Tabs a background popup opened and nobody has visited yet carry a
+    // subtle dot until activated (review).
+    const [backgroundTabOrdinals, setBackgroundTabOrdinals] = useState<ReadonlySet<number>>(
+        new Set()
+    )
     const [frameSize, setFrameSize] = useState({ width: 0, height: 0 })
     const [ownedToken, setOwnedToken] = useState<string | null>(null)
     const [caption, setCaption] = useState<{ readonly text: string; readonly at: number } | null>(
@@ -684,7 +699,7 @@ export function BrowserPanel({
     // popup first, activate that record instead of duplicating it. A
     // recording failure stays visible, never silent.
     const recordPopup = useCallback(
-        async (url: string, title?: string) => {
+        async (url: string, title?: string, background = false) => {
             const key = `${scopeKey}:${url}`
             if (recordedPopupsRef.current.has(key)) return
             recordedPopupsRef.current.add(key)
@@ -693,16 +708,36 @@ export function BrowserPanel({
                 const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
                 const existing = cached?.tabs.find(tab => tab.url === url)
                 if (existing) {
+                    if (background) {
+                        if (cached?.activeOrdinal !== existing.ordinal) {
+                            setBackgroundTabOrdinals(previous =>
+                                previous.has(existing.ordinal)
+                                    ? previous
+                                    : new Set(previous).add(existing.ordinal)
+                            )
+                        }
+                        return
+                    }
                     if (cached?.activeOrdinal !== existing.ordinal) {
                         await activateTabRef.current(existing)
                     }
                     return
                 }
-                await fetchJson<BrowserTab>(tabsPathRef.current, {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify(tabsBodyRef.current(url, title)),
-                })
+                const created = await fetchJson<{ readonly tab?: BrowserTab }>(
+                    tabsPathRef.current,
+                    {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            ...tabsBodyRef.current(url, title),
+                            ...(background ? { activate: false } : {}),
+                        }),
+                    }
+                )
+                const createdOrdinal = created.tab?.ordinal
+                if (background && createdOrdinal !== undefined) {
+                    setBackgroundTabOrdinals(previous => new Set(previous).add(createdOrdinal))
+                }
                 await queryClient.invalidateQueries({ queryKey: ['browser-tabs', scopeKey] })
             } catch {
                 recordedPopupsRef.current.delete(key)
@@ -718,8 +753,19 @@ export function BrowserPanel({
     // A popup that closes itself returns the strip to its opener tab.
     const handlePopupClosed = useCallback(
         (url: string, openerUrl?: string) => {
+            // Prune dedupe and indicator state for the closed popup so a
+            // later popup to the same address records fresh (review).
+            recordedPopupsRef.current.delete(`${scopeKey}:${url}`)
             const cached = queryClient.getQueryData<BrowserTabSet>(['browser-tabs', scopeKey])
             const closed = cached?.tabs.find(tab => tab.url === url)
+            if (closed) {
+                setBackgroundTabOrdinals(previous => {
+                    if (!previous.has(closed.ordinal)) return previous
+                    const next = new Set(previous)
+                    next.delete(closed.ordinal)
+                    return next
+                })
+            }
             const opener = openerUrl ? cached?.tabs.find(tab => tab.url === openerUrl) : undefined
             if (opener && closed && cached?.activeOrdinal === closed.ordinal) {
                 popupSyncRef.current++
@@ -741,6 +787,8 @@ export function BrowserPanel({
         setQueueBusy(false)
         const existing = socketRef.current
         if (existing && existing.readyState <= WebSocket.OPEN) existing.close()
+        // A fresh socket re-announces live popups; let dedupe rebuild from it.
+        recordedPopupsRef.current.clear()
         const socket = new WebSocket(browserStreamUrl(projectId, window.location, getLocale()))
         socketRef.current = socket
         socket.binaryType = 'arraybuffer'
@@ -818,7 +866,8 @@ export function BrowserPanel({
                         } else if (typeof message.url === 'string') {
                             void recordPopup(
                                 message.url,
-                                typeof message.title === 'string' ? message.title : undefined
+                                typeof message.title === 'string' ? message.title : undefined,
+                                message.background === true
                             )
                         }
                         return
@@ -1765,6 +1814,13 @@ export function BrowserPanel({
                                         <span className="min-w-0 flex-1 truncate">
                                             {tabTitle(tab.url, tab.title)}
                                         </span>
+                                        {tab.ordinal !== activeOrdinal &&
+                                        backgroundTabOrdinals.has(tab.ordinal) ? (
+                                            <span
+                                                aria-hidden="true"
+                                                className="size-1.5 shrink-0 rounded-full bg-foreground/60"
+                                            />
+                                        ) : null}
                                         {tab.ordinal === activeOrdinal ? (
                                             <span
                                                 aria-hidden="true"
@@ -1853,6 +1909,13 @@ export function BrowserPanel({
                                             <span className="min-w-0 flex-1 truncate text-left">
                                                 {title}
                                             </span>
+                                            {backgroundTabOrdinals.has(tab.ordinal) &&
+                                            tab.ordinal !== activeOrdinal ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="size-1.5 shrink-0 rounded-full bg-foreground/60"
+                                                />
+                                            ) : null}
                                         </button>
                                         <button
                                             type="button"

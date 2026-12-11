@@ -452,7 +452,7 @@ export const maxLivePages = 8
 
 /**
  * @param {any} context Playwright browser context (or a test fake with the same shape).
- * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any}} [options]
+ * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any, shouldAutoActivate?: (page: any) => boolean}} [options]
  */
 export async function createPageTracker(context, options = {}) {
     const pages = []
@@ -470,6 +470,13 @@ export async function createPageTracker(context, options = {}) {
     const blockedListeners = new Set()
     const maxLive = options.maxLivePages ?? maxLivePages
     let current
+    // Popup auto-activation consent, installed by the stream hub while a
+    // person watches: a popup may take over the current page only when it
+    // follows recent input from whoever holds control (review). Without a
+    // policy (no viewer), popups activate as before.
+    let autoActivatePolicy =
+        typeof options.shouldAutoActivate === 'function' ? options.shouldAutoActivate : null
+    const openedListeners = new Set()
     // Page-event clock for the drain settle below: a click can return
     // before the browser has reported the popup target it just opened.
     let lastOpenedAt = 0
@@ -484,6 +491,14 @@ export async function createPageTracker(context, options = {}) {
         try {
             options.onCurrentChange?.(page, previous, reason)
         } catch {}
+    }
+
+    function notifyOpened(page) {
+        for (const listener of openedListeners) {
+            try {
+                listener(page)
+            } catch {}
+        }
     }
 
     function notifyBlocked(page) {
@@ -542,6 +557,10 @@ export async function createPageTracker(context, options = {}) {
         if (!alreadyTracked) {
             pages.push(page)
             const entry = { siteOpened: opened === true, openerPage: undefined, openerError: false }
+            // A background popup never becomes the current page, so the
+            // stream hub needs its own opened notification to announce it
+            // as a background tab (review).
+            if (opened) notifyOpened(page)
             entries.set(page, entry)
             if (typeof page.opener === 'function') {
                 Promise.resolve()
@@ -590,12 +609,25 @@ export async function createPageTracker(context, options = {}) {
             if (entry && opened) entry.siteOpened = true
         }
         if (!page.isClosed()) {
-            const previous = current
-            current = page
-            void page.bringToFront?.().catch(() => {})
-            if (previous !== page) {
-                notifyCurrent(page, previous, opened ? 'opened' : 'attached')
+            let shouldActivate = true
+            if (opened && autoActivatePolicy) {
+                try {
+                    shouldActivate = autoActivatePolicy(page) === true
+                } catch {
+                    shouldActivate = true
+                }
             }
+            if (shouldActivate) {
+                const previous = current
+                current = page
+                void page.bringToFront?.().catch(() => {})
+                if (previous !== page) {
+                    notifyCurrent(page, previous, opened ? 'opened' : 'attached')
+                }
+            }
+            // Otherwise the popup is a background tab: tracked, drained
+            // and announced, but the current page (and anyone typing in
+            // it) is never swapped underneath (review).
         }
         return true
     }
@@ -802,9 +834,16 @@ export async function createPageTracker(context, options = {}) {
             currentListeners.add(listener)
             return () => currentListeners.delete(listener)
         },
+        setAutoActivatePolicy(policy) {
+            autoActivatePolicy = typeof policy === 'function' ? policy : null
+        },
         onPopupBlocked(listener) {
             blockedListeners.add(listener)
             return () => blockedListeners.delete(listener)
+        },
+        onPopupOpened(listener) {
+            openedListeners.add(listener)
+            return () => openedListeners.delete(listener)
         },
     }
 }
