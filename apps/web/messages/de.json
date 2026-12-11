@@ -653,6 +653,7 @@
     "channel_provider_connection_help": "Verbinden Sie nach dem Hinzufügen Ihr Konto, um automatisch zu veröffentlichen.",
     "channel_add": "Kanal hinzufügen",
     "channel_create_title": "Kanal hinzufügen",
+    "channel_create_in_project": "Neuer Kanal in {project}",
     "channel_creation_description": "Ein Kanal legt die Inhaltsregeln für jede Veröffentlichung fest.",
     "channel_creation_profile_description": "Wählen Sie integrierte oder geprüfte eigene Inhaltsregeln.",
     "channel_name": "Kanalname",

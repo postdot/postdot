@@ -114,7 +114,9 @@ function ContextSelector({
                                 compact === 'workspace' &&
                                     'max-w-52 max-sm:size-8 max-sm:flex-none max-sm:pr-0 max-sm:[&>svg]:hidden',
                                 compact === 'project' &&
-                                    'max-sm:max-w-40 max-sm:flex-1 max-sm:[&>svg]:hidden'
+                                    // At phone width the name keeps the chip: the tile
+                                    // gives its width up, as the workspace label does.
+                                    'max-sm:max-w-40 max-sm:flex-1 max-sm:[&>svg]:hidden max-sm:[&_[data-resource-avatar]]:hidden'
                             )}
                         />
                     }>

@@ -18,7 +18,7 @@ import {
 import { AgentMark } from '@/components/agent-marks'
 import { api, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { shouldShowAgentConnectPill } from '@/lib/first-run-checklist'
+import { onboardingChecklistQueryKey, shouldShowAgentConnectPill } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -147,7 +147,7 @@ export function AgentConnectPill() {
     const { setOpenMobile } = useSidebar()
     const { selectedWorkspaceId } = useDashboardGlobal()
     const checklistQuery = useQuery({
-        queryKey: ['onboarding-checklist', selectedWorkspaceId] as const,
+        queryKey: onboardingChecklistQueryKey(selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(selectedWorkspaceId),
     })
     if (

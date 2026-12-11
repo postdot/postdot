@@ -21,17 +21,21 @@ import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { KeyboardIcon } from '@solar-icons/react/linear/keyboard'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyIllustration } from '@/components/empty-state'
+import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import {
     foldSearchText,
     listSettingsPages,
@@ -99,6 +103,20 @@ function getShortcutIcon(category: ShortcutCategory) {
     }
 }
 
+/** Whether the Get started action matches a palette query, by word prefix. */
+export function getStartedMatches(query: string): boolean {
+    const words = foldSearchText(m.checklist_title())
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    const needle = foldSearchText(query)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    return (
+        needle.length > 0 &&
+        needle.every(word => words.some(candidate => candidate.startsWith(word)))
+    )
+}
+
 /** Whether the connect action matches a palette query, by word prefix. */
 export function connectAgentMatches(query: string): boolean {
     const words = foldSearchText(
@@ -126,6 +144,7 @@ export function DashboardSearch({
 }) {
     const navigate = useNavigate()
     const { openAgentConnect } = useAgentConnect()
+    const queryClient = useQueryClient()
     const { enabledLabsFeatures, isInstanceAdmin, onWorkspaceChange, projects, workspaces } =
         useDashboardGlobal()
     const [open, setOpen] = useState(false)
@@ -306,12 +325,16 @@ export function DashboardSearch({
 
     const showActions = scope === 'all' && !searching && !isShortcutsMode
     const showConnectAction = searching && scope === 'all' && connectAgentMatches(needle)
+    const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
+    const showGetStartedAction =
+        canUseGuide && searching && scope === 'all' && getStartedMatches(needle)
     const hasAnyContent =
         settingsResults.length > 0 ||
         contentResults.length > 0 ||
         workspaceResults.length > 0 ||
         matchingShortcuts.length > 0 ||
         showConnectAction ||
+        showGetStartedAction ||
         isShortcutsMode ||
         showActions
     const showProjectSwitch = projectId !== null && !isShortcutsMode && scope !== 'settings'
@@ -455,6 +478,41 @@ export function DashboardSearch({
                                         <div className="text-xs text-muted-foreground">
                                             {m.search_action_connect_agent_desc()}
                                         </div>
+                                    </div>
+                                </CommandItem>
+                                {canUseGuide ? (
+                                    <CommandItem
+                                        value="action:get_started"
+                                        onSelect={() => {
+                                            setOpen(false)
+                                            void reopenFirstRunChecklist(queryClient, workspaceId)
+                                        }}>
+                                        <ListIcon
+                                            aria-hidden="true"
+                                            className="size-5 shrink-0 text-muted-foreground"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-medium">{m.checklist_title()}</div>
+                                        </div>
+                                    </CommandItem>
+                                ) : null}
+                            </CommandGroup>
+                        )}
+
+                        {showGetStartedAction && (
+                            <CommandGroup heading={m.search_actions()}>
+                                <CommandItem
+                                    value="matching:get_started"
+                                    onSelect={() => {
+                                        setOpen(false)
+                                        void reopenFirstRunChecklist(queryClient, workspaceId)
+                                    }}>
+                                    <ListIcon
+                                        aria-hidden="true"
+                                        className="size-5 shrink-0 text-muted-foreground"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-medium">{m.checklist_title()}</div>
                                     </div>
                                 </CommandItem>
                             </CommandGroup>

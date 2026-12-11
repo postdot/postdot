@@ -12,16 +12,22 @@ import {
 import { SidebarTrigger, useSidebar } from '@postdot/ui/components/sidebar'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CheckIcon } from '@solar-icons/react/linear/check'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { Logout2Icon } from '@solar-icons/react/linear/logout-2'
 import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
-import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { DashboardProjectContext } from '@/components/dashboard-project-context'
 import { DashboardSearch } from '@/components/dashboard-search'
+import {
+    FirstRunChecklistLauncher,
+    reopenFirstRunChecklist,
+} from '@/components/first-run-checklist'
 import { UserAvatar } from '@/components/identity-visuals'
 import { isLocale, languageLabels } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
@@ -34,6 +40,7 @@ import type {
     Session,
     WorkspaceListItem,
 } from '@/lib/api'
+import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import * as m from '@/paraglide/messages.js'
@@ -90,6 +97,12 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
     const { locale, setLocale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
+    const queryClient = useQueryClient()
+    const { pathname } = useLocation()
+    // On the Projects page the inline guide card is the guide; the header
+    // launcher stands down there so the two never show together.
+    const showGettingStartedLauncher = pathname !== '/dashboard' && pathname !== '/dashboard/'
+    const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
@@ -122,6 +135,13 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+                {showGettingStartedLauncher ? (
+                    <FirstRunChecklistLauncher
+                        interactive={canUseGuide}
+                        selectedProjectId={projectId}
+                        workspaceId={workspaceId}
+                    />
+                ) : null}
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
@@ -169,6 +189,15 @@ export function DashboardHeader({
                             <SettingsIcon aria-hidden="true" />
                             {m.nav_preferences()}
                         </DropdownMenuItem>
+                        {canUseGuide ? (
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    void reopenFirstRunChecklist(queryClient, workspaceId)
+                                }>
+                                <ListIcon aria-hidden="true" />
+                                {m.checklist_title()}
+                            </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />
                             {m.agent_connect_title()}

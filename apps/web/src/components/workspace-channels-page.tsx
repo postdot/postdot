@@ -108,6 +108,10 @@ function WorkspaceChannelContent({
         try {
             await api.createChannel(initialProjectId, name, profile, executionMode)
             await refresh()
+            // The flow is done: close the inline form instead of leaving a
+            // completed creation open under a Cancel button.
+            setCreating(false)
+            setInitialProjectId(null)
             return { created: true, profileIssues: [], profileIssueCount: 0 }
         } catch (caught) {
             setError(formatApiError(caught))
@@ -168,6 +172,14 @@ function WorkspaceChannelContent({
                         {initialProjectId ? (
                             <ChannelCreationDialog
                                 projectId={initialProjectId}
+                                targetLabel={(() => {
+                                    const projectName = projects.find(
+                                        project => project.id === initialProjectId
+                                    )?.name
+                                    return projectName === undefined
+                                        ? undefined
+                                        : m.channel_create_in_project({ project: projectName })
+                                })()}
                                 channels={
                                     data?.channels.filter(
                                         channel =>

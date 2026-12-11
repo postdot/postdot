@@ -653,6 +653,7 @@
     "channel_provider_connection_help": "Après l’ajout du canal, connectez votre compte pour publier automatiquement.",
     "channel_add": "Ajouter un canal",
     "channel_create_title": "Ajouter un canal",
+    "channel_create_in_project": "Nouveau canal dans {project}",
     "channel_creation_description": "Un canal définit les règles de contenu utilisées par chaque publication.",
     "channel_creation_profile_description": "Choisissez des règles de contenu intégrées ou un ensemble personnalisé validé.",
     "channel_name": "Nom du canal",

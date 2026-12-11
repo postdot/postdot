@@ -37,10 +37,10 @@ test('walks the first-run checklist, then lands on the all-projects home', async
 
     const channelId = await createManualChannel(page2, firstProjectId!, channelName)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
-    await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toBeVisible()
-    // Every step stays listed so the header count matches the visible rows;
-    // the waiting step is the draft with its action at the row's right edge.
-    const afterChannel = page2.getByRole('region', { name: en.checklist_title, exact: true })
+    // Inside the project the guide rides along as a floating launcher with
+    // its progress; opening it shows every step, the waiting draft step
+    // carrying the one action.
+    const afterChannel = await openGettingStarted(page2, 2)
     for (const label of [
         en.checklist_step_project,
         en.checklist_step_channel,
@@ -50,36 +50,28 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     ]) {
         await expect(afterChannel.getByText(label, { exact: true })).toBeVisible()
     }
-    await expect(afterChannel.getByText(en.checklist_step_draft, { exact: true })).toBeVisible()
-    const draftAction = afterChannel.getByRole('button', {
-        name: en.checklist_action_draft,
-        exact: true,
-    })
-    await expect(draftAction).toBeVisible()
-    const draftActionBox = await draftAction.boundingBox()
-    const checklistBox = await afterChannel.boundingBox()
-    expect(draftActionBox).not.toBeNull()
-    expect(checklistBox).not.toBeNull()
-    expect(draftActionBox!.x + draftActionBox!.width).toBeGreaterThan(
-        checklistBox!.x + checklistBox!.width - 40
-    )
+    await expect(
+        afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true })
+    ).toBeVisible()
+    await page2.keyboard.press('Escape')
     // With no publications yet, the checklist replaces the empty status guidance.
     await expect(page2.locator('[data-overview-status="true"]')).toHaveCount(0)
 
     // Writing a draft ticks the draft step; a scheduled post ticks the next one.
     await createDraft(page2, firstProjectId!, channelId, false)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
-    const afterDraft = page2.getByRole('region', { name: en.checklist_title, exact: true })
+    const afterDraft = await openGettingStarted(page2, 3)
     await expect(afterDraft.getByText(en.checklist_step_scheduled, { exact: true })).toBeVisible()
     await expect(
         afterDraft.getByRole('button', { name: en.checklist_action_schedule, exact: true })
     ).toBeVisible()
+    await page2.keyboard.press('Escape')
 
     await createDraft(page2, firstProjectId!, channelId, true)
     await page2.goto(`/dashboard/projects/${firstProjectId}/overview`)
-    const afterSchedule = page2.getByRole('region', { name: en.checklist_title, exact: true })
+    const afterSchedule = await openGettingStarted(page2, 4)
     await expect(afterSchedule.getByText(en.agent_connect_title, { exact: true })).toBeVisible()
-    // Once work is scheduled, the status summary stays beside the checklist.
+    // Once work is scheduled, the status summary stays beside the guide.
     await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
 
     // The optional agent step opens the existing connect dialog from the checklist.
@@ -92,10 +84,9 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     await expect(agentDialog).toBeHidden()
 
     // Dismissing the checklist keeps the overview status guidance.
-    await afterSchedule.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
-    await expect(page2.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(
-        0
-    )
+    const reopened = await openGettingStarted(page2, 4)
+    await reopened.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(gettingStartedLauncher(page2)).toHaveCount(0)
     await expect(page2.locator('[data-overview-status="true"]')).toBeVisible()
 
     // A second project turns the bare dashboard into the all-projects home.
@@ -148,14 +139,14 @@ test('shows one empty-state row on an empty overview after the checklist is dism
     await createManualChannel(userPage, project.id, `Release notes ${suffix}`)
 
     await userPage.goto(`/dashboard/projects/${project.id}/overview`)
-    const checklist = userPage.getByRole('region', { name: en.checklist_title, exact: true })
-    await expect(checklist).toBeVisible()
-    // While the checklist guides, neither empty row duplicates it.
+    const checklist = await openGettingStarted(userPage, 2)
+    // The overview no longer fetches checklist state: its empty guidance
+    // row shows whether or not the guide is up, and no status strip does.
     await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
-    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toHaveCount(0)
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
 
     await checklist.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
-    await expect(checklist).toHaveCount(0)
+    await expect(gettingStartedLauncher(userPage)).toHaveCount(0)
     // Exactly one guidance row remains: the empty state with its action.
     await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
     await expect(
@@ -182,6 +173,241 @@ test('shows one empty-state row on an empty overview after the checklist is dism
     await expect(userPage.getByRole('gridcell').first()).toBeVisible()
     await context.close()
 })
+
+test('walks all five steps in My workspace without jumping context', async ({
+    page: adminPage,
+}) => {
+    test.setTimeout(240_000)
+    const suffix = randomUUID().slice(0, 8)
+    const projectName = `First launch ${suffix}`
+    const channelName = `Release notes ${suffix}`
+    const account = {
+        email: `fresh-walk-${suffix}@postdot.local`,
+        name: `Fresh walk ${suffix}`,
+        password: 'fresh-walk-password',
+    }
+
+    // A fresh signup joins the shared default workspace, whose steps would
+    // read other tests' data. Create the account outside it instead, then
+    // let it own a fresh workspace named "My workspace" plus a second one.
+    await authenticateAsAdmin(adminPage)
+    const member = await adminPage.request.post('/api/access/members', {
+        data: {
+            email: account.email,
+            name: account.name,
+            password: account.password,
+            joinDefaultWorkspace: false,
+        },
+    })
+    expect(member.status()).toBeLessThan(300)
+    const context = await adminPage.context().browser()!.newContext()
+    const page = await context.newPage()
+    const initialSignIn = await page.request.post('/api/auth/sign-in/email', {
+        data: { email: account.email, password: account.password },
+    })
+    expect(initialSignIn.status()).toBe(200)
+
+    const mineResponse = await page.request.post('/api/workspaces', {
+        data: { name: 'My workspace' },
+    })
+    expect(mineResponse.status()).toBe(201)
+    const mineBody = (await mineResponse.json()) as { workspace: { id: string; name: string } }
+    expect(mineBody.workspace.name).toBe('My workspace')
+    const myWorkspaceId = mineBody.workspace.id
+
+    // A second workspace sits beside My workspace the whole walk; nothing
+    // may ever land there or borrow its projects.
+    const secondResponse = await page.request.post('/api/workspaces', {
+        data: { name: `Second ${suffix}` },
+    })
+    expect(secondResponse.status()).toBe(201)
+    const secondBody = (await secondResponse.json()) as { workspace: { id: string } }
+    const secondWorkspaceId = secondBody.workspace.id
+
+    // Step 1 acts in My workspace from its Projects page, where the guide
+    // is the page's primary content with no empty state stacked under it.
+    await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
+    const inline = page.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(inline).toBeVisible()
+    await expect(page.getByText(en.overview_no_projects, { exact: true })).toHaveCount(0)
+    await inline.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
+    const createDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
+    await expect(createDialog).toBeVisible()
+    await createDialog.getByPlaceholder(en.nav_project_name, { exact: true }).fill(projectName)
+    await createDialog.getByRole('button', { name: en.nav_add_project, exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
+    const projectId = page.url().match(/\/projects\/([^/]+)\/overview/)?.[1]
+    expect(projectId).toBeTruthy()
+    // Let the new project shell settle before opening the guide popover.
+    await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+    await expect(page.getByText('Add your first channel', { exact: true })).toBeVisible()
+
+    // The guide followed into the new project even before any channel exists.
+    const afterProject = await openGettingStarted(page, 1)
+    await expect(afterProject.getByText(en.checklist_step_channel, { exact: true })).toBeVisible()
+    await expect(
+        afterProject.getByRole('button', { name: en.channel_add, exact: true })
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // Step 2 with no project selected asks which project of this workspace;
+    // cancelling returns to the origin page untouched.
+    await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
+    const inlineAgain = page.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(inlineAgain).toBeVisible()
+    await inlineAgain.getByRole('button', { name: en.channel_add, exact: true }).click()
+    const picker = page.getByRole('dialog', { name: en.checklist_step_channel, exact: true })
+    await expect(picker).toBeVisible()
+    await expect(picker).toContainText('My workspace')
+    await picker.getByRole('button', { name: en.common_cancel, exact: true }).click()
+    await expect(picker).toBeHidden()
+    await expect(page).toHaveURL(/projectId=none/)
+    await expect(inlineAgain).toBeVisible()
+
+    await inlineAgain.getByRole('button', { name: en.channel_add, exact: true }).click()
+    const pickerAgain = page.getByRole('dialog', { name: en.checklist_step_channel, exact: true })
+    await expect(pickerAgain).toBeVisible()
+    await pickerAgain
+        .getByRole('combobox', { name: en.channel_transfer_choose, exact: true })
+        .click()
+    await page.getByRole('option', { name: projectName, exact: true }).click()
+    await pickerAgain.getByRole('button', { name: en.channel_add, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/channels`))
+
+    // The channel dialog names where the channel will land; the manual
+    // name starts empty with its suggestion as a placeholder only.
+    const channelDialog = page.getByRole('dialog', { name: en.channel_create_title, exact: true })
+    await expect(channelDialog).toBeVisible()
+    await expect(channelDialog).toContainText(`New channel in ${projectName}`)
+    await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
+    const nameInput = channelDialog.getByLabel(en.channel_name, { exact: true })
+    await expect(nameInput).toHaveValue('')
+    await expect(nameInput).toHaveAttribute('placeholder', en.channel_default_manual_name)
+    await nameInput.fill(channelName)
+    await expect(nameInput).toHaveValue(channelName)
+    await channelDialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
+    await expect(channelDialog).toBeHidden()
+    await expect(page.getByText(channelName, { exact: true }).first()).toBeVisible()
+
+    const listed = await page.request.get(`/api/projects/${projectId}/channels`)
+    expect(listed.status()).toBe(200)
+    const listedBody = (await listed.json()) as { channels: Array<{ id: string; name: string }> }
+    const channelId = listedBody.channels.find(channel => channel.name === channelName)?.id
+    expect(channelId).toBeTruthy()
+
+    // Step 3 acts in the same project; the draft ticks it off.
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    const afterChannel = await openGettingStarted(page, 2)
+    await afterChannel.getByRole('button', { name: en.checklist_action_draft, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/publications/new`))
+    await createDraft(page, projectId!, channelId!, false)
+
+    // Step 4: scheduling in the same project ticks the next step.
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    const afterDraft = await openGettingStarted(page, 3)
+    await afterDraft
+        .getByRole('button', { name: en.checklist_action_schedule, exact: true })
+        .click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/queue`))
+    await createDraft(page, projectId!, channelId!, true)
+
+    // Progress is real server state: reload, a workspace round-trip and a
+    // sign-out/sign-in all keep the guide at 4 of 5 in My workspace.
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await openGettingStarted(page, 4)
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await openGettingStarted(page, 4)
+    await page.keyboard.press('Escape')
+
+    await page.goto(`/dashboard?workspaceId=${secondWorkspaceId}&projectId=none`)
+    await expect(page.getByRole('region', { name: en.checklist_title, exact: true })).toBeVisible()
+    await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
+    const backHome = page.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(backHome).toBeVisible()
+    await expect(backHome).toContainText('4 of 5 done')
+
+    expect((await page.request.post('/api/auth/sign-out')).status()).toBe(200)
+    const signIn = await page.request.post('/api/auth/sign-in/email', {
+        data: { email: account.email, password: account.password },
+    })
+    expect(signIn.status()).toBe(200)
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await openGettingStarted(page, 4)
+    await page.keyboard.press('Escape')
+
+    // Dismissing hides the guide, and both the command palette and the
+    // account menu reopen it.
+    const guide = await openGettingStarted(page, 4)
+    await guide.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(gettingStartedLauncher(page)).toHaveCount(0)
+
+    await page.getByRole('button', { name: en.search_open, exact: true }).click()
+    const palette = page.getByRole('dialog', { name: en.search_open, exact: true })
+    await expect(palette).toBeVisible()
+    await palette
+        .getByRole('combobox', { name: en.search_open, exact: true })
+        .fill(en.checklist_title)
+    await palette.getByText(en.checklist_title, { exact: true }).click()
+    const reopenedByPalette = page.getByRole('dialog', { name: en.checklist_title, exact: true })
+    await expect(reopenedByPalette).toBeVisible()
+    await expect(reopenedByPalette).toContainText('4 of 5 done')
+    await reopenedByPalette.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(gettingStartedLauncher(page)).toHaveCount(0)
+
+    await page.getByRole('button', { name: /account menu$/ }).click()
+    await page.getByRole('menuitem', { name: en.checklist_title, exact: true }).click()
+    const reopenedByMenu = page.getByRole('dialog', { name: en.checklist_title, exact: true })
+    await expect(reopenedByMenu).toBeVisible()
+    await expect(reopenedByMenu).toContainText('4 of 5 done')
+
+    // Step 5 opens the connect wizard without leaving the project, and
+    // minting its key completes the guide for good.
+    await reopenedByMenu
+        .getByRole('button', { name: en.checklist_action_connect, exact: true })
+        .click()
+    const wizard = page.getByRole('dialog', { name: en.agent_connect_title, exact: true })
+    await expect(wizard).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/overview$`))
+    await wizard.getByRole('radio', { name: 'Claude Code' }).click()
+    await wizard.getByRole('button', { name: 'Continue', exact: true }).click()
+    await expect(wizard.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
+    await wizard.getByRole('button', { name: en.agent_connect_use_api_key }).click()
+    await expect(wizard.locator('pre')).toContainText('postdot_pat_')
+    await page.keyboard.press('Escape')
+    await expect(wizard).toBeHidden()
+
+    await expect(gettingStartedLauncher(page)).toHaveCount(0)
+    const finalState = await page.request.get(
+        `/api/onboarding-checklist?workspaceId=${myWorkspaceId}`
+    )
+    expect(finalState.status()).toBe(200)
+    const finalBody = (await finalState.json()) as { complete: boolean; dismissed: boolean }
+    expect(finalBody.complete).toBe(true)
+    expect(finalBody.dismissed).toBe(false)
+
+    // Visiting the second workspace afterwards cannot resurrect or erase
+    // the completed guide back in My workspace.
+    await page.goto(`/dashboard?workspaceId=${secondWorkspaceId}&projectId=none`)
+    await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
+    await expect(page.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(0)
+    await context.close()
+})
+
+function gettingStartedLauncher(page: Page) {
+    return page.getByRole('button', { name: new RegExp(en.checklist_title) })
+}
+
+async function openGettingStarted(page: Page, done: number) {
+    const launcher = gettingStartedLauncher(page)
+    await expect(launcher).toBeVisible()
+    await expect(launcher).toHaveAccessibleName(new RegExp(`${done} of 5 done`))
+    await launcher.click()
+    const popover = page.getByRole('dialog', { name: en.checklist_title, exact: true })
+    await expect(popover).toBeVisible()
+    await expect(popover.getByText(en.checklist_step_project, { exact: true })).toBeVisible()
+    return popover
+}
 
 async function createIsolatedUserPage(adminPage: Page, suffix: string) {
     await authenticateAsAdmin(adminPage)
