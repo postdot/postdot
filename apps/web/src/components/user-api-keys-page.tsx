@@ -46,7 +46,6 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -54,6 +53,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyState } from '@/components/empty-state'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -215,7 +215,8 @@ export function GrantDetails({
 
 export function UserApiKeysPage() {
     const { locale } = useLanguage()
-    const { openAgentConnect } = useAgentConnect()
+    const { cancelError, cancelPendingConnection, openAgentConnect, pendingConnection } =
+        useAgentConnect()
     const { projects, isInstanceAdmin } = useDashboardGlobal()
     const [reloadVersion, setReloadVersion] = useState(0)
     const [keys, setKeys] = useState<UserApiKey[] | null>(null)
@@ -227,11 +228,12 @@ export function UserApiKeysPage() {
     const [expirationDays, setExpirationDays] = useState('180')
     const [createdKey, setCreatedKey] = useState<{ name: string; token: string } | null>(null)
     const [keyToRevoke, setKeyToRevoke] = useState<UserApiKey | null>(null)
+    const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+    const [cancellingConnection, setCancellingConnection] = useState(false)
     const [grants, setGrants] = useState<readonly OAuthGrant[] | null>(null)
     const [agentToRevoke, setAgentToRevoke] = useState<OAuthGrant | null>(null)
     const [keyToEditActions, setKeyToEditActions] = useState<UserApiKey | null>(null)
     const [createOpen, setCreateOpen] = useState(false)
-    const [copyError, setCopyError] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -304,7 +306,6 @@ export function UserApiKeysPage() {
                 actionScope === 'all' ? null : selectedCapabilities
             )
             setCreatedKey({ name: response.key.name, token: response.token })
-            setCopyError(null)
             setKeys(current => (current === null ? current : [response.key, ...current]))
             setCreateOpen(false)
             resetCreateForm()
@@ -355,17 +356,6 @@ export function UserApiKeysPage() {
             setKeys(current => current?.map(key => (key.id === keyId ? response.key : key)) ?? null)
             setKeyToEditActions(null)
         })
-    }
-
-    async function handleCopy() {
-        if (createdKey === null) return
-        setCopyError(null)
-        try {
-            await navigator.clipboard.writeText(createdKey.token)
-            toast.add({ id: 'api-key-copied', title: m.api_keys_copy_success(), type: 'success' })
-        } catch {
-            setCopyError(m.api_keys_copy_unavailable())
-        }
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -419,6 +409,43 @@ export function UserApiKeysPage() {
                     />
                 ) : null}
 
+                {pendingConnection !== null ? (
+                    <SettingsSection id="pending-agent-connection" title={m.agent_connect_title()}>
+                        <SettingsCard>
+                            <SettingsRow
+                                icon={<BotIcon />}
+                                title={pendingConnection.agent}
+                                description={m.agent_connect_waiting_for({
+                                    agent: pendingConnection.agent,
+                                })}
+                                control={
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="secondary"
+                                            onClick={openAgentConnect}>
+                                            {m.common_continue()}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => setCancelConfirmOpen(true)}>
+                                            {m.agent_connect_cancel_connection()}
+                                        </Button>
+                                    </div>
+                                }
+                            />
+                            {cancelError ? (
+                                <p role="alert" className="px-4 pb-3 text-sm text-state-failed">
+                                    {cancelError}
+                                </p>
+                            ) : null}
+                        </SettingsCard>
+                    </SettingsSection>
+                ) : null}
+
                 {createdKey ? (
                     <SettingsSection
                         id="api-key-created"
@@ -428,22 +455,22 @@ export function UserApiKeysPage() {
                                 <SettingsStatusLine warning>
                                     {m.api_keys_show_once()}
                                 </SettingsStatusLine>
-                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
-                                    {createdKey.token}
-                                </code>
-                                {copyError ? (
-                                    <p className="text-sm text-state-failed" role="alert">
-                                        {copyError}
-                                    </p>
-                                ) : null}
+                                <SecretBox>{createdKey.token}</SecretBox>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        type="button"
+                                    <CopyButton
+                                        copiedLabel={m.api_keys_copy_success()}
+                                        failedLabel={m.api_keys_copy_unavailable()}
+                                        label={m.api_keys_copy()}
+                                        onCopied={() =>
+                                            toast.add({
+                                                id: 'api-key-copied',
+                                                title: m.api_keys_copy_success(),
+                                                type: 'success',
+                                            })
+                                        }
                                         size="sm"
-                                        onClick={() => void handleCopy()}>
-                                        <CopyIcon aria-hidden="true" />
-                                        {m.api_keys_copy()}
-                                    </Button>
+                                        text={createdKey.token}
+                                    />
                                     <Button
                                         type="button"
                                         size="sm"
@@ -842,6 +869,45 @@ export function UserApiKeysPage() {
                             onClick={() => void handleRevoke()}>
                             <TrashBinMinimalisticIcon aria-hidden="true" />
                             {m.api_keys_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={cancelConfirmOpen}
+                onOpenChange={open => {
+                    if (!open && !cancellingConnection) setCancelConfirmOpen(false)
+                }}>
+                <DialogContent className="bg-surface-raised">
+                    <DialogHeader>
+                        <DialogTitle>{m.agent_connect_cancel_title()}</DialogTitle>
+                        <DialogDescription>
+                            {m.agent_connect_cancel_description()}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button type="button" variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={cancellingConnection}
+                            onClick={() => {
+                                setCancellingConnection(true)
+                                void cancelPendingConnection()
+                                    .then(cancelled => {
+                                        if (cancelled) {
+                                            setReloadVersion(version => version + 1)
+                                        }
+                                    })
+                                    .finally(() => {
+                                        setCancellingConnection(false)
+                                        setCancelConfirmOpen(false)
+                                    })
+                            }}>
+                            {m.agent_connect_cancel_confirm()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -10,6 +9,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -48,24 +48,22 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
     const [value, setValue] = useState(String(initialDays))
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     if (syncedInitialDays !== initialDays) {
         setSyncedInitialDays(initialDays)
         setValue(String(initialDays))
     }
     const days = Number(value)
     const valid = Number.isSafeInteger(days) && days >= minimumDays && days <= maximumDays
+    const dirty = value !== String(initialDays)
 
     async function submit(event: FormEvent) {
         event.preventDefault()
         if (!valid) return
         setPending(true)
         setError(null)
-        setNotice(null)
         try {
             const saved = await api.saveTrashSettings(days)
             client.setQueryData(queryKey, saved)
-            setNotice(m.trash_settings_saved())
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
@@ -74,7 +72,11 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
     }
 
     return (
-        <form onSubmit={event => void submit(event)} data-trash-settings="true">
+        <form
+            id="trash-settings-form"
+            noValidate
+            onSubmit={event => void submit(event)}
+            data-trash-settings="true">
             <SettingsCard>
                 <SettingsRow
                     control={
@@ -93,12 +95,6 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
                             <span className="text-sm text-muted-foreground">
                                 {m.trash_settings_days_unit()}
                             </span>
-                            <Button
-                                disabled={pending || !valid || days === initialDays}
-                                size="sm"
-                                type="submit">
-                                {pending ? m.common_loading() : m.common_save()}
-                            </Button>
                         </div>
                     }
                     description={m.trash_settings_retention_description()}
@@ -111,15 +107,17 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
                     {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
                 </p>
             ) : null}
-            {error ? (
-                <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {error}
-                </p>
-            ) : null}
-            {notice ? (
-                <p className="mt-2 text-sm text-state-success" role="status">
-                    {notice}
-                </p>
+            {dirty ? (
+                <UnsavedChangesBar
+                    error={error}
+                    message={m.common_unsaved_changes()}
+                    pending={pending}
+                    onSave={() => submitForm('trash-settings-form')}
+                    onDiscard={() => {
+                        setValue(String(initialDays))
+                        setError(null)
+                    }}
+                />
             ) : null}
         </form>
     )

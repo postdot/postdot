@@ -181,14 +181,13 @@ export function AssistantMemoryPage() {
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 ) : null}
-                <form className="grid gap-4" onSubmit={event => void submit(event)}>
+                <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
                     <Field>
                         <FieldLabel htmlFor="assistant-memory-statement">
                             {m.memory_statement_label()}
                         </FieldLabel>
                         <Textarea
                             id="assistant-memory-statement"
-                            required
                             maxLength={assistantMemoryStatementMaxLength}
                             placeholder={m.memory_statement_placeholder()}
                             value={draft.statement}

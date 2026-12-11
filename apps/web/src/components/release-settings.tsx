@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { toast } from '@postdot/ui/components/toast'
 import { useQuery } from '@tanstack/react-query'
 
 import { SettingsCard, SettingsRow, SettingsSection } from '@/components/settings-layout'
@@ -18,6 +19,20 @@ export function ReleaseSettings() {
     })
     const apiRelease = release.isError ? undefined : release.data
     const comparison = apiRelease ? compareReleaseIdentities(studioRelease, apiRelease) : undefined
+
+    // A re-check answers with a short status toast, so confirming the same
+    // result twice is never indistinguishable from the click doing nothing.
+    async function checkAgain() {
+        const result = await release.refetch()
+        if (result.isError || result.data === undefined) return
+        const outcome = compareReleaseIdentities(studioRelease, result.data)
+        if (outcome === 'mismatch') return
+        toast.add({
+            id: 'release-checked',
+            title: outcome === 'match' ? m.release_match() : m.release_unknown(),
+            type: 'success',
+        })
+    }
     const identity = (version: string | null | undefined, revision: string | null | undefined) =>
         version || revision
             ? [version, revision ? revision.slice(0, 7) : null].filter(Boolean).join(' · ')
@@ -30,7 +45,7 @@ export function ReleaseSettings() {
                     size="sm"
                     disabled={release.isFetching}
                     aria-describedby={release.isFetching ? 'release-state' : undefined}
-                    onClick={() => void release.refetch()}>
+                    onClick={() => void checkAgain()}>
                     {release.isError ? m.common_retry() : m.release_check_api()}
                 </Button>
             }

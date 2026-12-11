@@ -9,6 +9,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
@@ -22,7 +23,7 @@ export function UpdateSettings() {
     const queryClient = useQueryClient()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const settings = useQuery({
         queryKey: ['installation-update-settings'],
         queryFn: api.getUpdateSettings,

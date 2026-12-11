@@ -9,7 +9,6 @@ import {
 } from '@postdot/ui/components/dialog'
 import { CloseIcon } from '@solar-icons/react/bold/close'
 import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { MinusIcon } from '@solar-icons/react/linear/minus'
@@ -18,6 +17,7 @@ import { Link } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CopyButton } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -326,8 +326,6 @@ function ProblemsSection() {
 
 function ReportSection() {
     const [open, setOpen] = useState(false)
-    const [copied, setCopied] = useState(false)
-    const [agentCopied, setAgentCopied] = useState(false)
     const report = useQuery({
         queryKey: ['diagnostics', 'report'],
         queryFn: api.getDiagnosticReport,
@@ -347,28 +345,6 @@ function ReportSection() {
         link.click()
         link.remove()
         URL.revokeObjectURL(url)
-    }
-
-    function copy() {
-        if (!report.data) return
-        void navigator.clipboard.writeText(report.data).then(() => {
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        })
-    }
-
-    /** The same report, redacted again and wrapped in a prompt an agent can act on. */
-    function copyForAgent() {
-        if (!report.data) return
-        const prompt = buildAgentReportPrompt(report.data)
-        // The report stays on screen, so a browser that refuses the clipboard loses nothing.
-        void navigator.clipboard?.writeText(prompt).then(
-            () => {
-                setAgentCopied(true)
-                window.setTimeout(() => setAgentCopied(false), 2000)
-            },
-            () => undefined
-        )
     }
 
     return (
@@ -406,23 +382,18 @@ function ReportSection() {
                         {m.diagnostics_report_agent_description()}
                     </p>
                     <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
+                        <CopyButton
                             disabled={!report.data}
-                            onClick={copy}>
-                            <CopyIcon aria-hidden="true" />
-                            {copied ? m.two_factor_copied() : m.common_copy()}
-                        </Button>
-                        <Button
-                            type="button"
+                            text={report.data ?? ''}
                             variant="outline"
+                        />
+                        <CopyButton
+                            copiedLabel={m.diagnostics_report_agent_copied()}
                             disabled={!report.data}
-                            onClick={copyForAgent}>
-                            {agentCopied
-                                ? m.diagnostics_report_agent_copied()
-                                : m.diagnostics_report_agent()}
-                        </Button>
+                            label={m.diagnostics_report_agent()}
+                            text={report.data ? buildAgentReportPrompt(report.data) : ''}
+                            variant="outline"
+                        />
                         <Button type="button" disabled={!report.data} onClick={download}>
                             <DownloadMinimalisticIcon aria-hidden="true" />
                             {m.diagnostics_report_download()}

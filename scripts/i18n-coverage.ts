@@ -131,6 +131,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'media_accessibility_badge',
             'release_studio',
             'labs_settings_title',
+            'labs_settings_experimental_badge', // Experimental is the Spanish adjective too.
             'channel_bluesky_profile',
             'channel_devto_profile',
             'channel_discord_profile',

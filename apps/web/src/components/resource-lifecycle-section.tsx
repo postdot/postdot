@@ -57,6 +57,27 @@ function stateLabel(state: string) {
             return m.lifecycle_state_deleted()
     }
 }
+/**
+ * The scheduled-publications sentence must match the cancellation checkbox:
+ * unchecked, nothing is cancelled yet; checked, the cancellation is stated.
+ */
+export function scheduledConsequence({
+    scheduled,
+    cancelPending,
+    none,
+    cancelled,
+    pending,
+}: {
+    readonly scheduled: number
+    readonly cancelPending: boolean
+    readonly none: string
+    readonly cancelled: string
+    readonly pending: string
+}): string {
+    if (scheduled === 0) return none
+    return cancelPending ? cancelled : pending
+}
+
 function stateTone(state: string): StatusTone {
     switch (state) {
         case 'active':
@@ -288,12 +309,19 @@ export function ResourceLifecycleSection({
                                 className="space-y-2 leading-6"
                                 data-lifecycle-consequences="true">
                                 <p>
-                                    {scheduled === 0
-                                        ? m.lifecycle_no_scheduled()
-                                        : m.lifecycle_scheduled_cancelled({
-                                              count: scheduled,
-                                              total: formatNumber(scheduled, locale),
-                                          })}
+                                    {scheduledConsequence({
+                                        scheduled,
+                                        cancelPending,
+                                        none: m.lifecycle_no_scheduled(),
+                                        cancelled: m.lifecycle_scheduled_cancelled({
+                                            count: scheduled,
+                                            total: formatNumber(scheduled, locale),
+                                        }),
+                                        pending: m.lifecycle_scheduled_pending({
+                                            count: scheduled,
+                                            total: formatNumber(scheduled, locale),
+                                        }),
+                                    })}
                                 </p>
                                 <p>
                                     {action === 'delete'

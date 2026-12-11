@@ -7,7 +7,7 @@ import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PageColumn } from '@/components/page-column'
@@ -21,6 +21,32 @@ import { PageColumn } from '@/components/page-column'
  * title (`info`), shown on hover and focus, never to a paragraph under the
  * heading. Sections therefore take no description prop.
  */
+/**
+ * A status notice that clears itself after a few seconds (and on unmount), so
+ * a "saved" line never lingers as stale state next to the value it describes.
+ * Takes the place of a plain useState<string | null> notice.
+ */
+export function useTransientStatus(): readonly [string | null, (next: string | null) => void] {
+    const [status, setStatus] = useState<string | null>(null)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(
+        () => () => {
+            if (timer.current !== null) clearTimeout(timer.current)
+        },
+        []
+    )
+    return [
+        status,
+        (next: string | null) => {
+            if (timer.current !== null) clearTimeout(timer.current)
+            setStatus(next)
+            if (next !== null) {
+                timer.current = setTimeout(() => setStatus(null), 4_000)
+            }
+        },
+    ] as const
+}
+
 export function SettingsPage({
     action,
     children,
@@ -160,7 +186,7 @@ function RowText({
             {icon && !media ? (
                 <span
                     aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inset text-muted-foreground [&_svg]:size-[18px]">
+                    className="flex w-8 shrink-0 justify-center text-muted-foreground [&_svg]:size-[18px]">
                     {icon}
                 </span>
             ) : null}

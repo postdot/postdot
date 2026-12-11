@@ -1827,7 +1827,7 @@ test('tells the person to open a project when pasting or dropping images outside
     const sampleBytes = await readFile(
         new URL('../apps/web/src/assets/sample-social-portrait.jpg', import.meta.url)
     )
-    await page.goto('/dashboard/settings/account?projectId=none')
+    await page.goto('/dashboard/preferences/account?projectId=none')
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
     await expect(draft).toBeVisible()

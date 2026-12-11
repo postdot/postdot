@@ -129,7 +129,7 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await expect.poll(() => created).toMatchObject({ url: webhook.url })
 
     const secret = page.getByRole('dialog', { name: 'Signing secret' })
-    await expect(secret.getByRole('textbox')).toHaveValue('whsec_once')
+    await expect(secret).toContainText('whsec_once')
     await expect(secret).toContainText(en.webhooks_secret_hint)
     await secret.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(secret).toHaveCount(0)
@@ -153,10 +153,10 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await page.getByRole('menuitem', { name: 'Send test event', exact: true }).click()
     await expect.poll(() => testCalls).toBe(2)
     await expect(page.getByText('Test event failed (HTTP 502)')).toBeVisible()
-    await expect(page.getByText('Bad Gateway')).toBeVisible()
 
     await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
     const deliveriesDialog = page.getByRole('dialog', { name: 'Recent deliveries' })
+    await expect(deliveriesDialog).toContainText('Bad Gateway')
     await expect(deliveriesDialog).toContainText('Test event')
     await expect(deliveriesDialog).toContainText('HTTP 204')
     await expect(deliveriesDialog).toContainText('HTTP 502')
