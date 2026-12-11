@@ -117,6 +117,32 @@ describe('production bundle dependency guard', () => {
     })
 })
 
+/**
+ * Picks the served entry out of a build's outputs. Native addons ride along
+ * as `.node` assets beside the entry, the way the image copies the whole
+ * bundle directory. Anything else beside the entry is a defect: the image
+ * carries bundles and assets, not unbundled modules.
+ */
+function selectBundleEntryPath(
+    outputs: readonly { readonly path: string; readonly kind: string }[]
+): string {
+    const entries = outputs.filter(output => output.kind === 'entry-point')
+    if (entries.length !== 1) {
+        throw new Error(
+            `The production bundle produced ${entries.length} entry points, expected exactly one`
+        )
+    }
+    for (const output of outputs) {
+        if (output.kind === 'entry-point') continue
+        if (!output.path.endsWith('.node')) {
+            throw new Error(
+                `The production bundle produced an unexpected output beside the entry: ${output.path}`
+            )
+        }
+    }
+    return entries[0]!.path
+}
+
 function requireWorkspace(): BundleWorkspace {
     if (workspace === undefined) throw new Error('The bundle workspace was not created')
     return workspace
@@ -169,12 +195,7 @@ async function populateBundleWorkspace(root: string): Promise<BundleWorkspace> {
     if (!build.success) {
         throw new AggregateError(build.logs, 'Could not build the production bundle')
     }
-    if (build.outputs.length !== 1) {
-        throw new Error(
-            `The production bundle produced ${build.outputs.length} outputs, expected exactly one`
-        )
-    }
-    const bundlePath = build.outputs[0]!.path
+    const bundlePath = selectBundleEntryPath(build.outputs)
 
     // The same build with a metafile, so the analysis knows which modules the
     // bundle carries. The metafile is observation only, and the two bundles
@@ -190,7 +211,7 @@ async function populateBundleWorkspace(root: string): Promise<BundleWorkspace> {
         throw new AggregateError(analysis.logs, 'Could not analyse the production bundle')
     }
     const bundleText = await Bun.file(bundlePath).text()
-    const analysisText = await Bun.file(analysis.outputs[0]!.path).text()
+    const analysisText = await Bun.file(selectBundleEntryPath(analysis.outputs)).text()
     if (analysisText !== bundleText) {
         throw new Error('The analyzed production bundle differs from the served bundle')
     }

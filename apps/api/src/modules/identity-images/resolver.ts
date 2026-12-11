@@ -580,7 +580,7 @@ export function createIdentityImageResolver(
         let imageBytes: Uint8Array = response.body
         if (isSvgImageBytes(imageBytes)) {
             try {
-                imageBytes = rasterizeSvgIcon(imageBytes)
+                imageBytes = await rasterizeSvgIcon(imageBytes)
             } catch (error) {
                 throw new IdentityImageRemoteError(
                     'identity_image_format',

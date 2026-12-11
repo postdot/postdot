@@ -17,6 +17,7 @@ import {
     selectHtmlIconCandidates,
     selectManifestIconUrls,
 } from './resolver'
+import { rasterizeSvgIcon } from './svg-icon'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-with-at-least-32-characters'
@@ -591,6 +592,64 @@ describe('website favicon resolution', () => {
             'https://entity.example.com/icon.svg',
             'https://entity.example.com/favicon.ico',
         ])
+    })
+
+    it('skips an SVG icon with an extreme aspect ratio and falls back to favicon.ico', async () => {
+        const requests: string[] = []
+        const routed = fetcherFromRoutes({
+            'https://tall.example.com/': {
+                contentType: 'text/html',
+                body: new TextEncoder().encode(
+                    '<html><head><link rel="icon" href="/icon.svg" type="image/svg+xml"></head></html>'
+                ),
+            },
+            'https://tall.example.com/icon.svg': {
+                contentType: 'image/svg+xml',
+                body: new TextEncoder().encode(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 10000">' +
+                        '<rect width="1" height="10000" fill="#3366cc"/></svg>'
+                ),
+            },
+            'https://tall.example.com/favicon.ico': {
+                contentType: 'image/x-icon',
+                body: wrapPngInIco(await makePngBytes(32, 32)),
+            },
+        })
+        const resolver = createIdentityImageResolver({
+            fetcher: async input => {
+                requests.push(input.toString())
+                return routed(input)
+            },
+        })
+        const icon = await resolver.resolveWebsiteFavicon('https://tall.example.com')
+        expect(icon.width).toBe(32)
+        expect(requests).toEqual([
+            'https://tall.example.com/apple-touch-icon.png',
+            'https://tall.example.com/',
+            'https://tall.example.com/icon.svg',
+            'https://tall.example.com/favicon.ico',
+        ])
+    })
+
+    it('fits SVG rasterization into the stored-size box', async () => {
+        const png = await rasterizeSvgIcon(
+            new TextEncoder().encode(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" viewBox="0 0 200 50">' +
+                    '<rect width="200" height="50" fill="#3366cc"/></svg>'
+            )
+        )
+        const metadata = await new Bun.Image(png).metadata()
+        expect(metadata.width).toBe(256)
+        expect(metadata.height).toBe(64)
+    })
+
+    it('refuses an SVG icon with too many elements', async () => {
+        const crowded = new TextEncoder().encode(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+                '<rect width="1" height="1"/>'.repeat(5_000) +
+                '</svg>'
+        )
+        await expect(rasterizeSvgIcon(crowded)).rejects.toThrow(/too many elements/)
     })
 
     it('rasterizes an SVG fetched by URL', async () => {
