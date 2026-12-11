@@ -1872,6 +1872,9 @@
     "api_blocker_shared": "d’autres projets utilisent encore le canal",
     "realtime_refreshing": "Actualisation…",
     "access_invite_to_scope": "Inviter dans {name}",
+    "access_invitation_revoke_title": "Révoquer cette invitation ?",
+    "access_invitation_revoke_description": "L’invitation pour {email} cessera de fonctionner.",
+    "access_invitation_revoke": "Révoquer l’invitation",
     "notification_delivered_title": "Post publié",
     "notification_failed_title": "Échec de publication",
     "notification_uncertain_title": "Publication non confirmée",
@@ -2853,6 +2856,16 @@
             "match": {
                 "countPlural=one": "{total} publication planifiée sera annulée.",
                 "countPlural=other": "{total} publications planifiées seront annulées."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
+    "lifecycle_scheduled_pending": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} publication planifiée restera planifiée tant que la case ci-dessous n’est pas cochée.",
+                "countPlural=other": "{total} publications planifiées resteront planifiées tant que la case ci-dessous n’est pas cochée."
             },
             "selectors": ["countPlural"]
         }

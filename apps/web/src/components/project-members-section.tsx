@@ -113,6 +113,7 @@ export function ProjectMembersSection({
         null
     )
     const [removalTarget, setRemovalTarget] = useState<AccessRemovalTarget | null>(null)
+    const [invitationToCancel, setInvitationToCancel] = useState<ProjectInvitation | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
@@ -532,9 +533,7 @@ export function ProjectMembersSection({
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 variant="destructive"
-                                                onClick={() =>
-                                                    void handleCancelInvitation(invitation.id)
-                                                }>
+                                                onClick={() => setInvitationToCancel(invitation)}>
                                                 {m.access_project_cancel_invitation()}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
@@ -731,6 +730,41 @@ export function ProjectMembersSection({
                             onClick={() => void handleRemoveAccess()}>
                             <UserCrossRoundedIcon aria-hidden="true" />
                             {m.access_project_remove_access_button()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={invitationToCancel !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToCancel(null)
+                }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{m.access_invitation_revoke_title()}</DialogTitle>
+                        <DialogDescription>
+                            {invitationToCancel
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToCancel.email,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToCancel === null) return
+                                void handleCancelInvitation(invitationToCancel.id).finally(() =>
+                                    setInvitationToCancel(null)
+                                )
+                            }}>
+                            {m.access_invitation_revoke()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

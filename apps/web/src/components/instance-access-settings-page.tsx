@@ -84,6 +84,7 @@ export function InstanceAccessSettingsPage({
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
+    const [invitationToRevoke, setInvitationToRevoke] = useState<AccessInvitation | null>(null)
     // Administrators see how many preferences each member saved, never their text (ADR-106 §8).
     const queryClient = useQueryClient()
     const memoryCounts = useQuery({
@@ -680,8 +681,8 @@ export function InstanceAccessSettingsPage({
                                                                                 null
                                                                             }
                                                                             onClick={() =>
-                                                                                void handleRevokeInvitation(
-                                                                                    invitation.id
+                                                                                setInvitationToRevoke(
+                                                                                    invitation
                                                                                 )
                                                                             }>
                                                                             {m.access_revoke_invitation()}
@@ -757,6 +758,52 @@ export function InstanceAccessSettingsPage({
                                 })
                             }}>
                             {m.memory_member_delete()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={invitationToRevoke !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToRevoke(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {invitationToRevoke
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToRevoke.targetEmail,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setInvitationToRevoke(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToRevoke === null) return
+                                const invitationId = invitationToRevoke.id
+                                void handleRevokeInvitation(invitationId).finally(() =>
+                                    setInvitationToRevoke(null)
+                                )
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_invitation_revoke()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

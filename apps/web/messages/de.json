@@ -1872,6 +1872,9 @@
     "api_blocker_shared": "andere Projekte nutzen den Kanal noch",
     "realtime_refreshing": "Wird aktualisiert…",
     "access_invite_to_scope": "Zu {name} einladen",
+    "access_invitation_revoke_title": "Diese Einladung widerrufen?",
+    "access_invitation_revoke_description": "Die Einladung für {email} wird nicht mehr funktionieren.",
+    "access_invitation_revoke": "Einladung widerrufen",
     "notification_delivered_title": "Veröffentlichung bereitgestellt",
     "notification_failed_title": "Veröffentlichung fehlgeschlagen",
     "notification_uncertain_title": "Veröffentlichung nicht bestätigt",
@@ -2853,6 +2856,16 @@
             "match": {
                 "countPlural=one": "{total} geplante Veröffentlichung wird abgebrochen.",
                 "countPlural=other": "{total} geplante Veröffentlichungen werden abgebrochen."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
+    "lifecycle_scheduled_pending": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} geplante Veröffentlichung bleibt geplant, bis Sie das Kästchen unten ankreuzen.",
+                "countPlural=other": "{total} geplante Veröffentlichungen bleiben geplant, bis Sie das Kästchen unten ankreuzen."
             },
             "selectors": ["countPlural"]
         }

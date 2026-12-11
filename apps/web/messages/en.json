@@ -1872,6 +1872,9 @@
     "api_blocker_shared": "other projects still use the channel",
     "realtime_refreshing": "Refreshing…",
     "access_invite_to_scope": "Invite to {name}",
+    "access_invitation_revoke_title": "Revoke this invitation?",
+    "access_invitation_revoke_description": "The invitation for {email} will stop working.",
+    "access_invitation_revoke": "Revoke invitation",
     "notification_delivered_title": "Publication delivered",
     "notification_failed_title": "Publication failed",
     "notification_uncertain_title": "Couldn’t confirm publication",
@@ -2853,6 +2856,16 @@
             "match": {
                 "countPlural=one": "{total} scheduled publication will be cancelled.",
                 "countPlural=other": "{total} scheduled publications will be cancelled."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
+    "lifecycle_scheduled_pending": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} scheduled publication stays scheduled until you check the box below.",
+                "countPlural=other": "{total} scheduled publications stay scheduled until you check the box below."
             },
             "selectors": ["countPlural"]
         }

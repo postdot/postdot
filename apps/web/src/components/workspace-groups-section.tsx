@@ -97,6 +97,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     const [memberToRemove, setMemberToRemove] = useState<
         WorkspaceSummary['members'][number] | null
     >(null)
+    const [invitationToRevoke, setInvitationToRevoke] = useState<WorkspaceInvitation | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
@@ -643,8 +644,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                                                             pendingAction !== null
                                                                         }
                                                                         onClick={() =>
-                                                                            void handleRevokeInvitation(
-                                                                                invitation.id
+                                                                            setInvitationToRevoke(
+                                                                                invitation
                                                                             )
                                                                         }>
                                                                         {m.access_workspace_invite_revoke()}
@@ -1084,6 +1085,52 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                             type="button"
                             variant="destructive">
                             {m.access_workspace_member_remove()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={invitationToRevoke !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToRevoke(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {invitationToRevoke
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToRevoke.email,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setInvitationToRevoke(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToRevoke === null) return
+                                const invitationId = invitationToRevoke.id
+                                void handleRevokeInvitation(invitationId).finally(() =>
+                                    setInvitationToRevoke(null)
+                                )
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_invitation_revoke()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -1872,6 +1872,9 @@
     "api_blocker_shared": "altri progetti usano ancora il canale",
     "realtime_refreshing": "Aggiornamento…",
     "access_invite_to_scope": "Invita in {name}",
+    "access_invitation_revoke_title": "Revocare questo invito?",
+    "access_invitation_revoke_description": "L’invito per {email} non funzionerà più.",
+    "access_invitation_revoke": "Revoca invito",
     "notification_delivered_title": "Pubblicazione inviata",
     "notification_failed_title": "Pubblicazione non riuscita",
     "notification_uncertain_title": "Impossibile confermare la pubblicazione",
@@ -2853,6 +2856,16 @@
             "match": {
                 "countPlural=one": "{total} pubblicazione programmata verrà annullata.",
                 "countPlural=other": "{total} pubblicazioni programmate verranno annullate."
+            },
+            "selectors": ["countPlural"]
+        }
+    ],
+    "lifecycle_scheduled_pending": [
+        {
+            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "match": {
+                "countPlural=one": "{total} pubblicazione programmata resterà programmata finché non selezioni la casella sottostante.",
+                "countPlural=other": "{total} pubblicazioni programmate resteranno programmate finché non selezioni la casella sottostante."
             },
             "selectors": ["countPlural"]
         }
