@@ -5,6 +5,7 @@ import {
     type ChannelProfileDefinition,
     type Post,
     type Publication,
+    type SourceContent,
     type TargetContent,
 } from '@postdot/core'
 
@@ -93,6 +94,17 @@ export type DuplicateDraftPublicationResult =
       }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'not_draft' }
+
+/**
+ * A duplicate must be tellable from its original in every list, so it carries a marker
+ * in its title (PUB-19). Untitled posts borrow their first line so they stay tellable too.
+ */
+function duplicateTitle(title: string | null, sourceContent: SourceContent): string | null {
+    const trimmed = title?.trim()
+    if (trimmed) return `${trimmed} (copy)`
+    const firstLine = sourceContent.body?.text?.split('\n')[0]?.trim()
+    return firstLine ? `${firstLine.slice(0, 80)} (copy)` : null
+}
 
 export function createPublicationDraftLifecycleStore(
     database: DatabaseHandle,
@@ -315,15 +327,16 @@ export function createPublicationDraftLifecycleStore(
                 }
                 if (copies.length === 0) return { kind: 'no_channels' }
                 const source = editors[0]!.post
+                const copiedSource = copySource(
+                    source,
+                    expired,
+                    copies.map(copy => copy.targetContent)
+                )
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: source.title,
-                    sourceContent: copySource(
-                        source,
-                        expired,
-                        copies.map(copy => copy.targetContent)
-                    ),
+                    title: duplicateTitle(source.title, copiedSource),
+                    sourceContent: copiedSource,
                     publications: copies,
                 })
                 if (created === null) return { kind: 'not_found' }
@@ -375,7 +388,7 @@ export function createPublicationDraftLifecycleStore(
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: editor.post.title,
+                    title: duplicateTitle(editor.post.title, editor.post.sourceContent),
                     sourceContent: editor.post.sourceContent,
                     publications: [
                         {

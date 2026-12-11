@@ -182,15 +182,26 @@ export function ExistingPostChannels({
                                 </span>
                             ) : null}
                             <Popover>
+                                {/* The active channel names its schedule action in words: a bare
+                                    calendar glyph at the pill's end reads as a status mark (PUB-11). */}
                                 <PopoverTrigger
                                     render={
-                                        <IconButton
-                                            size="icon-sm"
-                                            variant="ghost"
-                                            label={`${editor.channel.name}: ${m.publication_new_schedule_settings()}`}
-                                        />
+                                        active ? (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                aria-label={`${editor.channel.name}: ${m.publication_new_schedule_settings()}`}
+                                            />
+                                        ) : (
+                                            <IconButton
+                                                size="icon-sm"
+                                                variant="ghost"
+                                                label={`${editor.channel.name}: ${m.publication_new_schedule_settings()}`}
+                                            />
+                                        )
                                     }>
                                     <CalendarMinimalisticIcon aria-hidden="true" />
+                                    {active ? m.publication_new_schedule_settings() : null}
                                 </PopoverTrigger>
                                 <PopoverContent
                                     align="start"

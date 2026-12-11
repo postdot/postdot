@@ -303,6 +303,8 @@ export function PublicationCalendarPage({
                     {checklistHidesGuidance || publicationSummary.total === 0 ? null : (
                         <PublicationSummaryBar
                             ariaLabel={m.overview_summary_aria()}
+                            calendarDate={calendarDateKey}
+                            calendarView={initialCalendarView}
                             dueCount={due.length}
                             failedCount={failedCount}
                             locale={locale}

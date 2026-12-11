@@ -68,7 +68,7 @@ describe('publication draft lifecycle store', () => {
             })
             expect(duplicated).toMatchObject({
                 kind: 'duplicated',
-                post: { title: 'A reusable draft' },
+                post: { title: 'A reusable draft (copy)' },
                 publication: { state: 'draft', deliveryMode: 'manual' },
             })
             if (duplicated.kind !== 'duplicated') throw new Error('Draft was not duplicated')
@@ -86,7 +86,7 @@ describe('publication draft lifecycle store', () => {
                     'user-1'
                 )
             ).toMatchObject({
-                post: { title: 'A reusable draft' },
+                post: { title: 'A reusable draft (copy)' },
                 draft: { content: { body: 'Draft target', media: [] } },
             })
 

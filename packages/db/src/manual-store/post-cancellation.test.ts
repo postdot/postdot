@@ -113,7 +113,7 @@ describe('post cancellation and duplication', () => {
             if (duplicated.kind !== 'duplicated') throw new Error('Post was not duplicated')
             expect(duplicated.post.id).not.toBe(post.id)
             expect(duplicated.post).toMatchObject({
-                title: 'Autumn release',
+                title: 'Autumn release (copy)',
                 sourceContent: sourceContent('The autumn release opens on Monday.'),
             })
             expect(duplicated.publications.map(publication => publication.state)).toEqual([

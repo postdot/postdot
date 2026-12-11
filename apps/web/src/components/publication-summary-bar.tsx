@@ -6,6 +6,7 @@ import { formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
+import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
 
@@ -15,6 +16,8 @@ import * as m from '@/paraglide/messages.js'
  */
 export function PublicationSummaryBar({
     ariaLabel,
+    calendarDate,
+    calendarView,
     dueCount,
     failedCount,
     locale,
@@ -26,6 +29,9 @@ export function PublicationSummaryBar({
     unscheduledCount,
 }: {
     readonly ariaLabel: string
+    /** Where "back" should return to: this overview, at this date and view (PUB-14). */
+    readonly calendarDate?: string
+    readonly calendarView?: PublicationCalendarView
     readonly dueCount: number
     readonly failedCount: number
     readonly locale: string
@@ -48,6 +54,7 @@ export function PublicationSummaryBar({
                 <Link
                     className="flex max-w-full flex-[1_1_16rem] items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     params={{ projectId, publicationId: nextPublication.id }}
+                    search={{ from: 'calendar', date: calendarDate, view: calendarView }}
                     to="/dashboard/projects/$projectId/publications/$publicationId">
                     <span className="shrink-0 text-xs text-muted-foreground" data-summary-item>
                         {m.overview_widget_next()}
