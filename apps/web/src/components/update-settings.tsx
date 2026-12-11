@@ -50,7 +50,7 @@ export function UpdateSettings() {
         <SettingsSection
             id="installation-updates"
             title={m.installation_updates_title()}
-            description={m.installation_updates_description()}>
+            info={m.installation_updates_description()}>
             {settings.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : settings.isError ? (

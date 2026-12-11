@@ -288,7 +288,7 @@ export function UserApiKeysPage() {
 
                 {createdKey ? (
                     <SettingsSection
-                        description={m.api_keys_show_once()}
+                        info={m.api_keys_show_once()}
                         id="api-key-created"
                         title={m.api_keys_created_for({ name: createdKey.name })}>
                         <SettingsCard>
@@ -422,7 +422,7 @@ export function UserApiKeysPage() {
                 )}
                 {grants !== null ? (
                     <SettingsSection
-                        description={m.oauth_grants_description()}
+                        info={m.oauth_grants_description()}
                         id="connected-agents"
                         title={m.oauth_grants_title()}>
                         <SettingsCard>

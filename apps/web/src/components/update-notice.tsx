@@ -151,6 +151,7 @@ function NoticePopover({
                             label={m.common_close()}
                             size="icon-sm"
                             variant="ghost"
+                            tooltip={false}
                             className="-mt-1 -mr-1 shrink-0"
                         />
                     }>
@@ -160,6 +161,16 @@ function NoticePopover({
             <p className="mt-1 text-sm text-muted-foreground">
                 {m.update_notice_jump({ running: current })}
             </p>
+            {found.summary === '' ? null : (
+                <details className="mt-2">
+                    <summary className="cursor-pointer text-sm font-medium">
+                        {m.update_notice_whats_new_title()}
+                    </summary>
+                    <p className="mt-1 text-sm text-muted-foreground" data-update-summary="true">
+                        {found.summary}
+                    </p>
+                </details>
+            )}
             <a
                 className="mt-2 flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
                 href={`${site}/docs/releases`}

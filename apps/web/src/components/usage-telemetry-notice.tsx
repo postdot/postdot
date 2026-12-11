@@ -151,6 +151,7 @@ function NoticePopover({
                             label={m.common_close()}
                             size="icon-sm"
                             variant="ghost"
+                            tooltip={false}
                             className="-mt-1 -mr-1 shrink-0"
                         />
                     }>

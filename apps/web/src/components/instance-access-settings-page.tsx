@@ -289,7 +289,7 @@ export function InstanceAccessSettingsPage({
                         <SettingsSection
                             id="accept-invitation-title"
                             title={m.access_accept_invitation_title()}
-                            description={m.access_accept_invitation_description()}>
+                            info={m.access_accept_invitation_description()}>
                             <Button
                                 type="button"
                                 disabled={pendingAction !== null || access === null}
@@ -307,7 +307,7 @@ export function InstanceAccessSettingsPage({
                                     ? m.access_workspace_invitation_accept_title()
                                     : m.access_project_invitation_accept_title()
                             }
-                            description={
+                            info={
                                 organizationInvitationProjectId === undefined
                                     ? m.access_workspace_invitation_accept_description()
                                     : m.access_project_invitation_accept_description()
@@ -325,7 +325,7 @@ export function InstanceAccessSettingsPage({
 
                     {!access?.isAdmin ? (
                         <SettingsSection
-                            description={
+                            info={
                                 access
                                     ? access.instance.state === 'claimed'
                                         ? m.access_instance_claimed()

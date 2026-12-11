@@ -21,10 +21,7 @@ export function HelpPage() {
     useLanguage()
     return (
         <SettingsPage title={m.help_title()}>
-            <SettingsSection
-                description={m.help_learn_description()}
-                id="help-learn"
-                title={m.help_learn_title()}>
+            <SettingsSection id="help-learn" title={m.help_learn_title()}>
                 <SettingsCard>
                     <SettingsLinkRow
                         description={m.help_docs_description()}
@@ -49,10 +46,7 @@ export function HelpPage() {
                     />
                 </SettingsCard>
             </SettingsSection>
-            <SettingsSection
-                description={m.help_community_description()}
-                id="help-community"
-                title={m.help_community_title()}>
+            <SettingsSection id="help-community" title={m.help_community_title()}>
                 <SettingsCard>
                     <SettingsLinkRow
                         description={m.help_source_description()}

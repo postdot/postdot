@@ -1,7 +1,7 @@
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import {
     SettingsCard,
@@ -20,6 +20,39 @@ const maximumDays = 3650
 interface ProjectVideoRetentionValue {
     readonly videoRetentionDays: number | null
     readonly defaultRetentionDays: number
+}
+
+export interface LatestWriteQueue {
+    run<T>(
+        task: () => Promise<T>,
+        apply: (value: T) => void,
+        onError: (error: unknown) => void
+    ): Promise<void>
+}
+
+/**
+ * Serializes writes through one promise chain and applies only the latest
+ * issued write. An earlier write whose result lands after a newer write was
+ * issued is dropped, so a slow days save can never overwrite a later toggle.
+ */
+export function createLatestWriteQueue(): LatestWriteQueue {
+    let chain: Promise<void> = Promise.resolve()
+    let latest = 0
+    return {
+        run(task, apply, onError) {
+            const seq = ++latest
+            const exec = async () => {
+                try {
+                    const value = await task()
+                    if (seq === latest) apply(value)
+                } catch (error) {
+                    if (seq === latest) onError(error)
+                }
+            }
+            chain = chain.then(exec, exec)
+            return chain
+        },
+    }
 }
 
 /** Per-project video retention (ADR-108): off by default, moves published videos to media trash. */
@@ -76,7 +109,7 @@ function ProjectVideoRetentionForm({
     const [days, setDays] = useState(
         String(initial.videoRetentionDays ?? initial.defaultRetentionDays)
     )
-    const [pending, setPending] = useState(false)
+    const writer = useRef(createLatestWriteQueue()).current
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
 
@@ -89,26 +122,30 @@ function ProjectVideoRetentionForm({
     // back without extra state. The retention endpoint takes the whole value
     // (days or null) in one call, so the switch and the days field apply at
     // once like the other settings switches instead of waiting for a Save.
+    // Writes go through the serialized latest-wins queue: toggling the switch
+    // while a days save is in flight queues behind it instead of being lost,
+    // and only the newest response updates the controls. Neither control is
+    // disabled by a pending write.
     const enabled = initial.videoRetentionDays !== null
     const parsedDays = Number(days)
     const daysValid =
         Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays
 
-    async function persist(nextValue: number | null) {
-        if (!canManage || pending) return
-        setPending(true)
+    function persist(nextValue: number | null) {
+        if (!canManage) return
         setError(null)
         setNotice(null)
-        try {
-            const saved = await api.setProjectMediaRetention(projectId, nextValue)
-            client.setQueryData(queryKey, saved)
-            await client.invalidateQueries({ queryKey: ['video-retention', projectId] })
-            setNotice(m.project_video_retention_saved())
-        } catch (cause) {
-            setError(formatApiError(cause))
-        } finally {
-            setPending(false)
-        }
+        void writer.run(
+            () => api.setProjectMediaRetention(projectId, nextValue),
+            saved => {
+                client.setQueryData(queryKey, saved)
+                void client.invalidateQueries({ queryKey: ['video-retention', projectId] })
+                setNotice(m.project_video_retention_saved())
+            },
+            cause => {
+                setError(formatApiError(cause))
+            }
+        )
     }
 
     function commitDays() {
@@ -124,7 +161,7 @@ function ProjectVideoRetentionForm({
                         <Switch
                             id="project-video-retention-enabled"
                             checked={enabled}
-                            disabled={!canManage || pending}
+                            disabled={!canManage}
                             onCheckedChange={value => {
                                 void persist(
                                     value
@@ -149,7 +186,7 @@ function ProjectVideoRetentionForm({
                                     inputMode="numeric"
                                     max={maximumDays}
                                     min={minimumDays}
-                                    disabled={!canManage || pending}
+                                    disabled={!canManage}
                                     onBlur={commitDays}
                                     onChange={event => {
                                         setDays(event.target.value)

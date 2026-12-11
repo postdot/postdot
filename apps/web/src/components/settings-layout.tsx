@@ -13,12 +13,12 @@ import { PageColumn } from '@/components/page-column'
 
 /**
  * Settings anatomy (owner review, 2026-11-15; see DESIGN.md "Settings pages").
- * A page is a stack of sections; a section is a short heading, one sentence of
- * consequence, and a card of rows. A row is an icon, a title, a short
- * description and, on the right, its control, or a chevron when it opens
- * somewhere else. Pages do not compose their own variants of these. Detail
- * that outgrows the heading sentence goes to the info tooltip on the title
- * (`info`), shown on hover and focus, never to a paragraph under the heading.
+ * A page is a stack of sections; a section is a short heading and a card of
+ * rows. A row is an icon, a title, a short description and, on the right, its
+ * control, or a chevron when it opens somewhere else. Pages do not compose
+ * their own variants of these. Extra detail goes to the info tooltip on the
+ * title (`info`), shown on hover and focus, never to a paragraph under the
+ * heading. Sections therefore take no description prop.
  */
 export function SettingsPage({
     action,
@@ -49,14 +49,12 @@ export function SettingsPage({
 export function SettingsSection({
     action,
     children,
-    description,
     id,
     info,
     title,
 }: {
     readonly action?: ReactNode
     readonly children: ReactNode
-    readonly description?: ReactNode
     readonly id: string
     /** One short sentence of extra detail behind the title info icon (hover and focus). */
     readonly info?: string
@@ -80,9 +78,6 @@ export function SettingsSection({
                             </IconButton>
                         ) : null}
                     </div>
-                    {description ? (
-                        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-                    ) : null}
                 </div>
                 {action}
             </div>

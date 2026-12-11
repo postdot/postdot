@@ -129,7 +129,7 @@ function EmailSettingsFields({
     }
     return (
         <SettingsSection
-            description={
+            info={
                 saved.source === 'deployment'
                     ? `${m.smtp_description()} ${m.smtp_deployment()}`
                     : m.smtp_description()

@@ -63,7 +63,7 @@ export function RecoverySettings() {
         <SettingsSection
             id="recovery-title"
             title={m.recovery_title()}
-            description={m.recovery_description()}>
+            info={m.recovery_description()}>
             <SettingsCard>
                 <SettingsLinkRow href="/dashboard" title={m.recovery_review()} />
                 <SettingsRow

@@ -291,7 +291,7 @@ function AssistantFields({
 
     return (
         <SettingsSection
-            description={
+            info={
                 saved.source === 'deployment'
                     ? `${m.assistant_settings_description()} ${m.assistant_settings_deployment()}`
                     : m.assistant_settings_description()

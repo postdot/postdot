@@ -123,7 +123,7 @@ function SingleSignOnFields({
 
     return (
         <SettingsSection
-            description={
+            info={
                 saved.source === 'deployment'
                     ? `${m.sso_description()} ${m.sso_deployment()}`
                     : m.sso_description()

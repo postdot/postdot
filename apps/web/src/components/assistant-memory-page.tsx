@@ -408,7 +408,7 @@ export function AssistantMemoryPage() {
                     <SettingsSection
                         id="assistant-memory-entries"
                         title={m.memory_section_title()}
-                        description={m.memory_retention()}
+                        info={m.memory_retention()}
                         action={
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" variant="ghost" type="button" onClick={download}>

@@ -134,7 +134,7 @@ export function ProjectGuidelineLimitsForm() {
         <SettingsSection
             id="project-guideline-limits"
             title={m.guideline_settings_title()}
-            description={m.guideline_settings_description()}>
+            info={m.guideline_settings_description()}>
             {limits.data ? <LimitsFields limits={limits.data} /> : null}
             {limits.isPending ? (
                 <p role="status" className="text-sm text-muted-foreground">

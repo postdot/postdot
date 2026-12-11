@@ -57,7 +57,7 @@ export function UsageTelemetrySettings() {
         <SettingsSection
             id="usage-telemetry"
             title={m.usage_telemetry_title()}
-            description={m.usage_telemetry_description()}>
+            info={m.usage_telemetry_description()}>
             {settings.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : settings.isError ? (

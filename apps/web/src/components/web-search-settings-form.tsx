@@ -151,7 +151,7 @@ function WebSearchFields({
     const tinyfish = form.provider === 'tinyfish'
     return (
         <SettingsSection
-            description={[
+            info={[
                 m.web_search_settings_description(),
                 ...(saved.ready ? [] : [m.web_search_settings_not_ready()]),
                 ...(saved.source === 'deployment' ? [m.assistant_settings_deployment()] : []),

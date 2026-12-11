@@ -159,7 +159,7 @@ function TranscriptionFields({
         (form.provider !== 'openai-compatible' || sameOrigin(form.baseUrl, saved.baseUrl))
     return (
         <SettingsSection
-            description={
+            info={
                 saved.source === 'deployment'
                     ? `${m.transcription_settings_description()} ${m.assistant_settings_deployment()}`
                     : m.transcription_settings_description()

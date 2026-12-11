@@ -145,7 +145,7 @@ function ChecksSection() {
         <SettingsSection
             id="diagnostics-checks"
             title={m.diagnostics_checks_title()}
-            description={m.diagnostics_checks_description()}
+            info={m.diagnostics_checks_description()}
             action={
                 <Button
                     size="sm"
@@ -280,7 +280,7 @@ function ProblemsSection() {
         <SettingsSection
             id="diagnostics-problems"
             title={m.diagnostics_problems_title()}
-            description={m.diagnostics_problems_description()}>
+            info={m.diagnostics_problems_description()}>
             {problems.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : problems.isError ? (
@@ -377,7 +377,7 @@ function ReportSection() {
         <SettingsSection
             id="diagnostics-report"
             title={m.diagnostics_report_title()}
-            description={m.diagnostics_report_description()}
+            info={m.diagnostics_report_description()}
             action={
                 <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
                     {m.diagnostics_report_preview()}

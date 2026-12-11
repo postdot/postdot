@@ -79,7 +79,7 @@ export function LabsSettings() {
     })
     return (
         <SettingsSection
-            description={m.labs_settings_description()}
+            info={m.labs_settings_description()}
             id="labs-settings"
             title={m.labs_settings_title()}>
             {query.isPending ? (
