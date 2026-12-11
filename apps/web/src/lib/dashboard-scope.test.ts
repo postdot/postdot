@@ -4,6 +4,7 @@ import {
     resolveDashboardRootProjectId,
     resolveDashboardScope,
     resolveDashboardScopeToRemember,
+    resolveStaleRememberedScope,
 } from './dashboard-scope'
 
 const projects = [
@@ -184,6 +185,54 @@ describe('dashboard scope restoration', () => {
                 resolvedProjectId: 'a',
                 workspaceProjectId: 'a',
                 workspaceProjectCount: 3,
+            })
+        ).toBeNull()
+    })
+    test('a stale remembered project is overwritten with the resolved scope', () => {
+        // Deleted or archived: absent from the visible project list.
+        expect(
+            resolveStaleRememberedScope({
+                remembered: { workspaceId: 'one', projectId: 'deleted' },
+                projects,
+                scope: { workspaceId: 'one', projectId: null },
+            })
+        ).toEqual({ workspaceId: 'one', projectId: null })
+        // The resolved workspace wins even when it is not the remembered one.
+        expect(
+            resolveStaleRememberedScope({
+                remembered: { workspaceId: 'removed', projectId: 'old' },
+                projects,
+                scope: { workspaceId: 'two', projectId: null },
+            })
+        ).toEqual({ workspaceId: 'two', projectId: null })
+    })
+    test('a remembered project that still exists is never cleared', () => {
+        expect(
+            resolveStaleRememberedScope({
+                remembered: { workspaceId: 'one', projectId: 'a' },
+                projects,
+                scope: { workspaceId: 'one', projectId: 'a' },
+            })
+        ).toBeNull()
+        // Visiting another workspace keeps the remembered project.
+        expect(
+            resolveStaleRememberedScope({
+                remembered: { workspaceId: 'one', projectId: 'a' },
+                projects,
+                scope: { workspaceId: 'two', projectId: null },
+            })
+        ).toBeNull()
+        expect(
+            resolveStaleRememberedScope({
+                remembered: { workspaceId: 'one', projectId: null },
+                projects,
+                scope: { workspaceId: 'one', projectId: null },
+            })
+        ).toBeNull()
+        expect(
+            resolveStaleRememberedScope({
+                projects,
+                scope: { workspaceId: 'one', projectId: null },
             })
         ).toBeNull()
     })

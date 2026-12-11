@@ -132,3 +132,26 @@ export function resolveDashboardScopeToRemember({
     if (scope.projectId !== null || explicitNoProject) return scope
     return null
 }
+
+/**
+ * The scope that replaces a stale remembered one, or null when the
+ * remembered project still resolves. A remembered project that is absent
+ * from the visible list was archived or deleted (the list excludes archived
+ * projects), so resolution already dropped it; overwriting the stored scope
+ * with the resolved workspace and a null project stops later bare landings
+ * from retrying it. A remembered project that still exists in another
+ * workspace is kept: visiting that other workspace must not erase it.
+ */
+export function resolveStaleRememberedScope({
+    remembered,
+    projects,
+    scope,
+}: {
+    readonly remembered?: DashboardScope
+    readonly projects: readonly ProjectScope[]
+    readonly scope: DashboardScope
+}): DashboardScope | null {
+    if (remembered?.projectId == null) return null
+    if (projects.some(project => project.id === remembered.projectId)) return null
+    return { workspaceId: scope.workspaceId, projectId: null }
+}

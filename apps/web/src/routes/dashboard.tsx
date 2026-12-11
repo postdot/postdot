@@ -36,6 +36,7 @@ import {
     resolveDashboardRootProjectId,
     resolveDashboardScope,
     resolveDashboardScopeToRemember,
+    resolveStaleRememberedScope,
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -108,6 +109,8 @@ export const Route = createFileRoute('/dashboard')({
             projects,
             workspaces,
         })
+        const staleScope = resolveStaleRememberedScope({ remembered, projects, scope })
+        if (staleScope !== null) rememberDashboardScope(session.user.id, staleScope)
         const returnToScope = () =>
             scope.projectId === null
                 ? redirect({
@@ -354,7 +357,7 @@ function DashboardSession() {
             return
         }
 
-        await navigate({ to: '/dashboard', search: { workspaceId } })
+        await navigate({ to: '/dashboard', search: { workspaceId, projectId: 'none' } })
     }
 
     async function handleProjectCategoryChange(projectId: string, categoryId: string | null) {
