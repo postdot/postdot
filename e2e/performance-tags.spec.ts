@@ -173,7 +173,7 @@ test('filters real publication cohorts by current tags and retains selection acr
     })
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     await expect(trigger).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toHaveCount(1)
     await page.getByRole('tab', { name: 'Engagement', exact: true }).click()
     await expect(rows).toHaveCount(1)
     await page.setViewportSize({ width: 390, height: 844 })
