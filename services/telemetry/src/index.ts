@@ -1,5 +1,6 @@
-import { isoWeekOf, validateUsagePulse } from '../../../packages/core/src/usage-telemetry.ts'
-import { prunePulses, recordPulse, weeklyStats, type WeekStats } from './store.ts'
+import { isoWeekOf, validateUsagePulse } from '@postdot/core'
+
+import { recordPulse, runRetention, weeklyStats, type WeekStats } from './store.ts'
 
 export interface Env {
     readonly DB: D1Database
@@ -18,20 +19,77 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
     })
 }
 
-function weekIndex(week: string): number {
+function isLeapYear(year: number): boolean {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+}
+
+/** ISO years have 53 weeks when January 1 is a Thursday, or a Wednesday in a leap year. */
+export function weeksInIsoYear(year: number): number {
+    const januaryFirstWeekday = new Date(Date.UTC(year, 0, 1)).getUTCDay()
+    const wednesday = 3
+    const thursday = 4
+    return januaryFirstWeekday === thursday ||
+        (januaryFirstWeekday === wednesday && isLeapYear(year))
+        ? 53
+        : 52
+}
+
+/** Epoch day of the Monday of the given ISO week, or NaN when the week does not exist. */
+export function weekMondayDay(week: string): number {
     const match = /^(\d{4})-W(\d{2})$/.exec(week)
     if (match === null) return Number.NaN
-    return Number(match[1]) * 54 + Number(match[2])
+    const year = Number(match[1])
+    const weekNumber = Number(match[2])
+    if (weekNumber < 1 || weekNumber > weeksInIsoYear(year)) return Number.NaN
+    const januaryFourth = Math.floor(Date.UTC(year, 0, 4) / 86_400_000)
+    const weekday = (new Date(januaryFourth * 86_400_000).getUTCDay() + 6) % 7
+    const firstMonday = januaryFourth - weekday
+    return firstMonday + (weekNumber - 1) * 7
 }
 
 /**
  * A pulse belongs to the current week or the two before it (late retries),
  * plus one week of clock skew ahead. Older or further-future weeks are
- * rejected so a stale or forged flood cannot rewrite old totals.
+ * rejected so a stale or forged flood cannot rewrite old totals. Week
+ * distance is measured between Mondays, so 53-week years and year
+ * boundaries come out right.
  */
 export function isPulseWeekInWindow(week: string, now: number): boolean {
-    const diff = weekIndex(week) - weekIndex(isoWeekOf(new Date(now)))
-    return diff >= -2 && diff <= 1
+    const diffWeeks = (weekMondayDay(week) - weekMondayDay(isoWeekOf(new Date(now)))) / 7
+    return diffWeeks >= -2 && diffWeeks <= 1
+}
+
+/**
+ * Reads the request body as a stream and stops as soon as the cap is
+ * crossed, instead of buffering an unbounded body first. Returns null
+ * when the body is too large.
+ */
+async function readBodyLimited(request: Request): Promise<string | null> {
+    const body = request.body
+    if (body === null) {
+        const text = await request.text()
+        return new TextEncoder().encode(text).byteLength <= maxPulseBodyBytes ? text : null
+    }
+    const reader = body.getReader()
+    const chunks: Uint8Array[] = []
+    let total = 0
+    for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        total += value.byteLength
+        if (total > maxPulseBodyBytes) {
+            await reader.cancel()
+            return null
+        }
+        chunks.push(value)
+    }
+    const joined = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+        joined.set(chunk, offset)
+        offset += chunk.byteLength
+    }
+    return new TextDecoder().decode(joined)
 }
 
 async function handlePulse(request: Request, env: Env): Promise<Response> {
@@ -55,8 +113,8 @@ async function handlePulse(request: Request, env: Env): Promise<Response> {
         }
     }
 
-    const text = await request.text()
-    if (new TextEncoder().encode(text).byteLength > maxPulseBodyBytes) {
+    const text = await readBodyLimited(request)
+    if (text === null) {
         return json({ error: 'payload_too_large' }, 413)
     }
     let parsed: unknown
@@ -67,17 +125,25 @@ async function handlePulse(request: Request, env: Env): Promise<Response> {
     }
     let pulse
     try {
-        // The same validator the sender runs, imported from @postdot/core
-        // source so the receiver can never drift from the sender schema.
+        // The same validator the sender runs, from the @postdot/core package
+        // entry, so the receiver can never drift from the sender schema.
         // It rejects unknown fields, so no extra data can be stored.
         pulse = validateUsagePulse(parsed)
     } catch {
         return json({ error: 'invalid_pulse' }, 400)
     }
+    if (Number.isNaN(weekMondayDay(pulse.week))) {
+        return json({ error: 'invalid_pulse' }, 400)
+    }
     if (!isPulseWeekInWindow(pulse.week, Date.now())) {
         return json({ error: 'stale_week' }, 400)
     }
-    const deduplicated = await recordPulse(env.DB, pulse, Date.now())
+    let deduplicated: boolean
+    try {
+        deduplicated = await recordPulse(env.DB, pulse, Date.now())
+    } catch {
+        return json({ error: 'storage_failed' }, 500)
+    }
     return json({ accepted: true, deduplicated })
 }
 
@@ -143,7 +209,12 @@ async function handleStats(request: Request, env: Env, url: URL): Promise<Respon
     if (week !== undefined && !weekPattern.test(week)) {
         return json({ error: 'invalid_week' }, 400)
     }
-    const stats = await weeklyStats(env.DB, week)
+    let stats: readonly WeekStats[]
+    try {
+        stats = await weeklyStats(env.DB, week)
+    } catch {
+        return json({ error: 'storage_failed' }, 500)
+    }
     const format = url.searchParams.get('format')
     const wantsHtml =
         format === 'html' ||
@@ -188,9 +259,9 @@ export async function handleFetch(request: Request, env: Env): Promise<Response>
     }
 }
 
-/** Daily cron: deletes raw pulses past the retention window. */
+/** Daily cron: rolls aged weeks into weekly totals and prunes (SPEC-024). */
 export async function handleScheduled(env: Env): Promise<void> {
-    await prunePulses(env.DB, Date.now())
+    await runRetention(env.DB, Date.now())
 }
 
 export default {

@@ -3,13 +3,10 @@ import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-    isoWeekOf,
-    validateUsagePulse,
-    type UsagePulse,
-} from '../../../packages/core/src/usage-telemetry.ts'
+import { isoWeekOf, validateUsagePulse, type UsagePulse } from '@postdot/core'
+
 import { handleFetch, handleScheduled, maxPulseBodyBytes, type Env } from './index.ts'
-import { prunePulses, rawRetentionMs, recordPulse } from './store.ts'
+import { recordPulse, runRetention } from './store.ts'
 
 // A thin D1 adapter over a real SQLite database: the Worker SQL runs
 // unmodified, so a schema or query mistake fails here instead of in D1.
@@ -131,6 +128,8 @@ describe('telemetry pulse receiver', () => {
             labs_enabled: '1-5',
             count_projects: '1-5',
         })
+        // Received time is kept at day granularity only.
+        expect(rows[0]?.received_day).toBe(Math.floor(Date.now() / dayMs))
         database.close()
     })
 
@@ -176,6 +175,9 @@ describe('telemetry pulse receiver', () => {
         expect((await post(env, pulseBody({ counts: { projects: 3 } }))).status).toBe(400)
         expect((await post(env, pulseBody({ week: weekOffsetDays(-21) }))).status).toBe(400)
         expect((await post(env, pulseBody({ week: weekOffsetDays(14) }))).status).toBe(400)
+        // 2025 has 52 ISO weeks, so W53 does not exist in it.
+        expect((await post(env, pulseBody({ week: '2025-W53' }))).status).toBe(400)
+        expect((await post(env, pulseBody({ nonce: 'a'.repeat(1000) }))).status).toBe(400)
         expect((await post(env, 'x'.repeat(maxPulseBodyBytes + 1))).status).toBe(413)
         const wrongType = await post(env, pulseBody(), { 'content-type': 'text/plain' })
         expect(wrongType.status).toBe(415)
@@ -263,18 +265,67 @@ describe('telemetry pulse receiver', () => {
         database.close()
     })
 
-    it('deletes raw pulses past the retention window from the cron handler', async () => {
+    it('rolls aged weeks into weekly totals and prunes totals after twelve months', async () => {
         const { database, env } = createHarness()
         const now = Date.now()
-        await recordPulse(env.DB, validPulse({ nonce: nonce(20) }), now - rawRetentionMs - dayMs)
-        await recordPulse(env.DB, validPulse({ nonce: nonce(21) }), now)
-        expect(storedRows(database)).toHaveLength(2)
-        await prunePulses(env.DB, now)
-        expect(storedRows(database).map(row => row.nonce)).toEqual([nonce(21)])
+        const oldWeek = weekOffsetDays(-98)
+        for (let index = 0; index < 5; index += 1) {
+            await recordPulse(
+                env.DB,
+                validPulse({ nonce: nonce(30 + index), week: oldWeek }),
+                now - 98 * dayMs
+            )
+        }
+        await recordPulse(env.DB, validPulse({ nonce: nonce(40) }), now)
+        expect(storedRows(database)).toHaveLength(6)
 
-        await recordPulse(env.DB, validPulse({ nonce: nonce(22) }), now - rawRetentionMs - dayMs)
+        await runRetention(env.DB, now)
+        expect(storedRows(database).map(row => row.nonce)).toEqual([nonce(40)])
+        const totals = database
+            .query('SELECT installations FROM weekly_totals WHERE week = ?')
+            .all(oldWeek) as Array<{ installations: number }>
+        expect(totals).toEqual([{ installations: 5 }])
+
+        // The stats read serves the rolled-up week from the totals table.
+        const stats = (await (
+            await statsRequest(env, `/stats?week=${oldWeek}`, access)
+        ).json()) as {
+            weeks: Array<{ groups: Array<{ installations: number | null }> }>
+        }
+        expect(stats.weeks[0]?.groups[0]?.installations).toBe(5)
+
+        // Twelve months on, the totals are pruned too.
+        await runRetention(env.DB, now + 400 * dayMs)
+        const remaining = database
+            .query('SELECT count(*) AS n FROM weekly_totals WHERE week = ?')
+            .get(oldWeek) as { n: number }
+        expect(remaining.n).toBe(0)
+        database.close()
+    })
+
+    it('keeps the scheduled handler on the retention path', async () => {
+        const { database, env } = createHarness()
+        const now = Date.now()
+        await recordPulse(
+            env.DB,
+            validPulse({ nonce: nonce(50), week: weekOffsetDays(-98) }),
+            now - 98 * dayMs
+        )
         await handleScheduled(env)
-        expect(storedRows(database).map(row => row.nonce)).toEqual([nonce(21)])
+        expect(storedRows(database)).toHaveLength(0)
+        database.close()
+    })
+
+    it('answers storage failures distinctly from invalid input', async () => {
+        const failing = {
+            prepare() {
+                throw new Error('d1 unavailable')
+            },
+        } as unknown as D1Database
+        const { database, env } = createHarness({ DB: failing })
+        const response = await post(env, pulseBody())
+        expect(response.status).toBe(500)
+        expect(await response.json()).toEqual({ error: 'storage_failed' })
         database.close()
     })
 

@@ -151,9 +151,11 @@ until a later release sets the build-time constant.
 - Deduplicates by `nonce` and week: a retry answers `200` and changes no totals.
 - A per-edge rate limiting binding caps accepted pulses per minute under one
   constant key, so the limiter keeps no address either.
-- Raw pulses are kept at most 400 days; a daily cron trigger deletes older rows.
-  Weekly aggregates are computed from the stored rows at read time, and groups with
-  fewer than 5 installations are suppressed in the stats read.
+- Raw pulses are kept at most 90 days. A daily cron trigger rolls each aged week
+  into weekly totals, deletes its raw rows in batches, and deletes totals older
+  than twelve months. The stats read aggregates raw pulses in SQL and merges in
+  the rolled-up totals, and groups with fewer than 5 installations are suppressed.
+  Received times are stored at day granularity only.
 - `GET /stats` returns the weekly aggregates as JSON, or a minimal HTML table when
   asked. It sits behind a Cloudflare Access policy on `/stats*` configured outside
   code, and the Worker also requires the `Cf-Access-Jwt-Assertion` header to be
@@ -186,7 +188,7 @@ until a later release sets the build-time constant.
 - Receiver: a valid pulse is stored with only the validated fields, a repeated
   nonce and week is idempotent, invalid and stale pulses store nothing, no client
   address or user agent reaches storage, weekly stats suppress small groups, and
-  the cron retention deletes raw pulses older than 400 days.
+  the cron retention rolls aged weeks into weekly totals and prunes them.
 - Surfaces: API routes require an installation administrator, the MCP save tool
   requires `confirm: true`, and the CLI save validates its flag.
 

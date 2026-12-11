@@ -87,7 +87,8 @@ a pulse arrives. Postdot does not put that address in the pulse, and the
 project receiver (a Cloudflare Worker the project owner deploys separately
 from Postdot releases) stores no connection data at all: no address, user
 agent or headers, and it logs nothing per request. Raw pulses are kept for
-at most 400 days, then a daily job deletes them.
+at most 90 days, then a daily job rolls them into weekly totals and deletes
+the raw rows. Totals stay for twelve months.
 
 _The receiver code is in the repository and the owner deploys it after
 review. Current builds still send nothing, because no release sets a

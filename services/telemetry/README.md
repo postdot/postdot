@@ -38,9 +38,11 @@ compatibility choices, never as a billing or usage record.
   runs, imported from `@postdot/core` source, before anything is stored.
   Unknown fields are rejected, so no extra data can be stored.
 - Only the validated bucketed fields are stored, plus the received week
-  inside the pulse and a received-at timestamp. Raw pulses are kept at
-  most 400 days. A daily cron trigger deletes older rows. Weekly
-  aggregates are computed from the stored rows at read time.
+  inside the pulse and the received day (day granularity only). Raw
+  pulses are kept at most 90 days. A daily cron trigger rolls each aged
+  week into weekly totals, deletes its raw rows in batches, and deletes
+  totals older than twelve months. The stats read aggregates raw pulses
+  in SQL and merges in the rolled-up totals.
 - Abuse brake: the rate limiting binding in `wrangler.jsonc` caps pulses
   per edge location. The Worker checks one constant key, never a client
   address. Tune `limit` and `namespace_id` there; the namespace id must be
