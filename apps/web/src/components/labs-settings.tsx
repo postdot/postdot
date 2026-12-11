@@ -9,6 +9,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { StatusText } from '@/components/status-text'
@@ -110,7 +111,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const router = useRouter()
     const [pendingId, setPendingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
 
     async function save(
         features: readonly { readonly id: string; readonly enabled: boolean }[],

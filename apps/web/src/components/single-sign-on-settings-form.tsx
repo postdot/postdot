@@ -23,6 +23,7 @@ import {
     SettingsRow,
     SettingsSection,
     SettingsStatusLine,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -70,7 +71,7 @@ function SingleSignOnFields({
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState(false)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
     const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
 
@@ -119,7 +120,11 @@ function SingleSignOnFields({
             {saved.source === 'deployment' ? (
                 <SettingsStatusLine>{m.sso_deployment()}</SettingsStatusLine>
             ) : null}
-            <form id="single-sign-on-settings-form" className="space-y-4" onSubmit={save}>
+            <form
+                id="single-sign-on-settings-form"
+                className="space-y-4"
+                noValidate
+                onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
                         <SettingsRow
@@ -152,7 +157,6 @@ function SingleSignOnFields({
                                     <Input
                                         id="sso-issuer"
                                         type="url"
-                                        required
                                         value={form.issuerUrl}
                                         onChange={event =>
                                             update({ issuerUrl: event.target.value })
@@ -169,7 +173,6 @@ function SingleSignOnFields({
                                         </FieldLabel>
                                         <Input
                                             id="sso-client-id"
-                                            required
                                             value={form.clientId}
                                             onChange={event =>
                                                 update({ clientId: event.target.value })
@@ -212,7 +215,6 @@ function SingleSignOnFields({
                                     <FieldLabel htmlFor="sso-label">{m.sso_label()}</FieldLabel>
                                     <Input
                                         id="sso-label"
-                                        required
                                         maxLength={40}
                                         value={form.buttonLabel}
                                         onChange={event =>
@@ -250,11 +252,6 @@ function SingleSignOnFields({
                         ) : null}
                     </fieldset>
                 </SettingsCard>
-                {error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
                 {notice && (
                     <p role="status" className="text-sm">
                         {notice}
@@ -263,6 +260,7 @@ function SingleSignOnFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    error={error}
                     message={m.common_unsaved_changes()}
                     pending={pending}
                     onSave={() => submitForm('single-sign-on-settings-form')}

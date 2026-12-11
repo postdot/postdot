@@ -11,6 +11,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
+    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
@@ -30,7 +31,7 @@ export function UsageTelemetrySettings() {
     const queryClient = useQueryClient()
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [payloadOpen, setPayloadOpen] = useState(false)
     const settings = useQuery({
         queryKey,

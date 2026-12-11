@@ -21,6 +21,7 @@ import {
     SettingsRow,
     SettingsSection,
     SettingsStatusLine,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, type EmailSettings, type EmailSettingsInput, type EmailTestReason } from '@/lib/api'
@@ -70,14 +71,16 @@ function EmailSettingsFields({
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState<'save' | 'test' | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
+    const [saveError, setSaveError] = useState<string | null>(null)
     const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
     function update(patch: Partial<EmailSettingsInput>) {
         setForm(previous => ({ ...previous, ...patch }))
         setDirty(true)
         setNotice(null)
         setError(null)
+        setSaveError(null)
     }
     function save(event: FormEvent) {
         event.preventDefault()
@@ -90,6 +93,7 @@ function EmailSettingsFields({
     async function commitSave() {
         setPending('save')
         setError(null)
+        setSaveError(null)
         setNotice(null)
         try {
             const value = await api.saveEmailSettings(form)
@@ -101,7 +105,7 @@ function EmailSettingsFields({
             setNotice(m.smtp_saved())
         } catch {
             setDisableConfirmOpen(false)
-            setError(m.smtp_save_failed())
+            setSaveError(m.smtp_save_failed())
         } finally {
             setPending(null)
         }
@@ -133,7 +137,7 @@ function EmailSettingsFields({
             {saved.source === 'deployment' ? (
                 <SettingsStatusLine>{m.smtp_deployment()}</SettingsStatusLine>
             ) : null}
-            <form id="email-settings-form" className="space-y-4" onSubmit={save}>
+            <form id="email-settings-form" className="space-y-4" noValidate onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>
                         <SettingsRow
@@ -155,7 +159,6 @@ function EmailSettingsFields({
                                         <FieldLabel htmlFor="smtp-host">{m.smtp_host()}</FieldLabel>
                                         <Input
                                             id="smtp-host"
-                                            required
                                             value={form.host}
                                             onChange={event => update({ host: event.target.value })}
                                             autoComplete="off"
@@ -166,7 +169,6 @@ function EmailSettingsFields({
                                         <FieldLabel htmlFor="smtp-port">{m.smtp_port()}</FieldLabel>
                                         <Input
                                             id="smtp-port"
-                                            required
                                             type="number"
                                             min={1}
                                             max={65535}
@@ -193,7 +195,6 @@ function EmailSettingsFields({
                                     <Input
                                         id="smtp-from"
                                         type="email"
-                                        required
                                         value={form.from}
                                         onChange={event => update({ from: event.target.value })}
                                         autoComplete="off"
@@ -276,6 +277,7 @@ function EmailSettingsFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    error={saveError}
                     message={m.common_unsaved_changes()}
                     pending={pending !== null}
                     onSave={() => submitForm('email-settings-form')}
@@ -290,6 +292,7 @@ function EmailSettingsFields({
                         })
                         setDirty(false)
                         setError(null)
+                        setSaveError(null)
                     }}
                 />
             ) : null}

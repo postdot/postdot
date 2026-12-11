@@ -1,4 +1,3 @@
-import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
@@ -10,6 +9,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -59,7 +59,6 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
     const [days, setDays] = useState(String(initial.temporaryVideoRetentionDays))
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     if (synced !== initial) {
         setSynced(initial)
         setBudget(budgetText(initial.maxSourceBytes))
@@ -83,14 +82,12 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
         if (!budgetValid || !daysValid) return
         setPending(true)
         setError(null)
-        setNotice(null)
         try {
             const saved = await api.saveMediaSettings({
                 maxSourceBytes,
                 temporaryVideoRetentionDays: retentionDays,
             })
             client.setQueryData(queryKey, saved)
-            setNotice(m.media_settings_saved())
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
@@ -99,7 +96,11 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
     }
 
     return (
-        <form onSubmit={event => void submit(event)} data-media-settings="true">
+        <form
+            id="media-settings-form"
+            noValidate
+            onSubmit={event => void submit(event)}
+            data-media-settings="true">
             <SettingsCard>
                 <SettingsRow
                     control={
@@ -145,14 +146,6 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                     title={m.media_settings_retention()}
                 />
             </SettingsCard>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    disabled={pending || !budgetValid || !daysValid || !changed}
-                    size="sm"
-                    type="submit">
-                    {pending ? m.common_loading() : m.common_save()}
-                </Button>
-            </div>
             {!budgetValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
                     {m.media_settings_invalid_budget()}
@@ -163,15 +156,18 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                     {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
                 </p>
             ) : null}
-            {error ? (
-                <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {error}
-                </p>
-            ) : null}
-            {notice ? (
-                <p className="mt-2 text-sm text-state-success" role="status">
-                    {notice}
-                </p>
+            {changed ? (
+                <UnsavedChangesBar
+                    error={error}
+                    message={m.common_unsaved_changes()}
+                    pending={pending}
+                    onSave={() => submitForm('media-settings-form')}
+                    onDiscard={() => {
+                        setBudget(budgetText(initial.maxSourceBytes))
+                        setDays(String(initial.temporaryVideoRetentionDays))
+                        setError(null)
+                    }}
+                />
             ) : null}
         </form>
     )

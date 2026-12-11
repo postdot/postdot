@@ -29,6 +29,7 @@ import {
     SettingsSection,
     SettingsCard,
     SettingsRow,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { TwoFactorSettingsRow } from '@/components/two-factor-setup'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
@@ -48,7 +49,7 @@ export function UserAccountPage() {
     const [savedName, setSavedName] = useState(session.user.name)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const fileInput = useRef<HTMLInputElement>(null)
 
     async function update(action: () => Promise<unknown>, message: string) {
@@ -78,6 +79,7 @@ export function UserAccountPage() {
                 <SettingsCard>
                     <form
                         id="account-profile-form"
+                        noValidate
                         aria-busy={pending}
                         onSubmit={(event: FormEvent) => {
                             event.preventDefault()
@@ -117,6 +119,7 @@ export function UserAccountPage() {
                             icon={<UserIcon />}
                             control={
                                 <Input
+                                    aria-invalid={name.trim() === ''}
                                     autoComplete="name"
                                     disabled={pending}
                                     id="account-name"
@@ -125,7 +128,6 @@ export function UserAccountPage() {
                                         setName(event.target.value)
                                         setNotice(null)
                                     }}
-                                    required
                                     value={name}
                                 />
                             }
@@ -150,7 +152,7 @@ export function UserAccountPage() {
                             type="file"
                         />
                         {session.user.image ? (
-                            <div className="mt-5">
+                            <div className="px-4 pb-3">
                                 <Button
                                     disabled={pending}
                                     onClick={() =>
@@ -167,12 +169,12 @@ export function UserAccountPage() {
                             </div>
                         ) : null}
                         {error ? (
-                            <p className="mt-3 text-sm text-state-failed" role="alert">
+                            <p className="px-4 pb-3 text-sm text-state-failed" role="alert">
                                 {error}
                             </p>
                         ) : null}
                         {notice ? (
-                            <p className="mt-3 text-sm text-state-success" role="status">
+                            <p className="px-4 pb-3 text-sm text-state-success" role="status">
                                 {notice}
                             </p>
                         ) : null}

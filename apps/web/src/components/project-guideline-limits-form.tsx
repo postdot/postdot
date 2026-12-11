@@ -1,5 +1,4 @@
 import { projectGuidelineLimitRanges } from '@postdot/core'
-import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -10,6 +9,7 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
+import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { client, unwrap } from '@/lib/api-transport'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -49,11 +49,22 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
         },
         onSuccess: value => queryClient.setQueryData(queryKey, value),
     })
+    const entriesValue = parseLocalizedNumber(maxEntries, locale)
+    const charactersValue = parseLocalizedNumber(maxCharacters, locale)
+    const entriesInvalid =
+        !Number.isFinite(entriesValue) ||
+        Math.trunc(entriesValue) < projectGuidelineLimitRanges.maxEntries.minimum ||
+        Math.trunc(entriesValue) > projectGuidelineLimitRanges.maxEntries.maximum
+    const charactersInvalid =
+        !Number.isFinite(charactersValue) ||
+        Math.trunc(charactersValue) < projectGuidelineLimitRanges.maxCharacters.minimum ||
+        Math.trunc(charactersValue) > projectGuidelineLimitRanges.maxCharacters.maximum
     const changed =
         Number(maxEntries) !== limits.maxEntries || Number(maxCharacters) !== limits.maxCharacters
     return (
         <form
-            className="space-y-2"
+            id="guideline-limits-form"
+            noValidate
             onSubmit={event => {
                 event.preventDefault()
                 save.mutate()
@@ -68,9 +79,7 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                             className="w-24"
                             type="text"
                             inputMode="numeric"
-                            required
-                            min={projectGuidelineLimitRanges.maxEntries.minimum}
-                            max={projectGuidelineLimitRanges.maxEntries.maximum}
+                            aria-invalid={entriesInvalid}
                             value={
                                 Number.isFinite(Number(maxEntries))
                                     ? formatNumber(Number(maxEntries), locale)
@@ -96,9 +105,7 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                             className="w-24"
                             type="text"
                             inputMode="numeric"
-                            required
-                            min={projectGuidelineLimitRanges.maxCharacters.minimum}
-                            max={projectGuidelineLimitRanges.maxCharacters.maximum}
+                            aria-invalid={charactersInvalid}
                             value={
                                 Number.isFinite(Number(maxCharacters))
                                     ? formatNumber(Number(maxCharacters), locale)
@@ -117,12 +124,17 @@ function LimitsFields({ limits }: { readonly limits: Limits }) {
                 />
             </SettingsCard>
             {changed ? (
-                <Button type="submit" size="sm" disabled={save.isPending}>
-                    {m.common_save()}
-                </Button>
-            ) : null}
-            {save.isError ? (
-                <SettingsErrorState message={m.assistant_settings_save_failed()} />
+                <UnsavedChangesBar
+                    error={save.isError ? m.assistant_settings_save_failed() : null}
+                    message={m.common_unsaved_changes()}
+                    pending={save.isPending}
+                    onSave={() => submitForm('guideline-limits-form')}
+                    onDiscard={() => {
+                        save.reset()
+                        setMaxEntries(String(limits.maxEntries))
+                        setMaxCharacters(String(limits.maxCharacters))
+                    }}
+                />
             ) : null}
         </form>
     )
