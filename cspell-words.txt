@@ -68,6 +68,7 @@ letsencrypt
 lifecycles
 livez
 llms
+Logpush
 lookback
 magick
 Mailpit
@@ -113,8 +114,10 @@ previewable
 privkey
 PWTEST
 pyyaml
+quasis
 quicktime
 qwen
+ratelimits
 reblog
 reblogged
 reblogs

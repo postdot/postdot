@@ -660,7 +660,7 @@ async function startServerWithRuntimeLock(
         initialCheckForUpdates: config.updates.initialCheckForUpdates,
     })
     const updateNotice = createUpdateNoticeDismissalsStore(database)
-    // Weekly usage pulse (SPEC-024): sends nothing until a release sets an endpoint.
+    // Telemetry pulse (SPEC-024): sends nothing until a release sets an endpoint.
     const usageTelemetrySettings = createInstallationUsageTelemetryStore(database, {
         initialEnabled: config.usageTelemetry.initialEnabled,
     })
@@ -692,7 +692,7 @@ async function startServerWithRuntimeLock(
     })
     if (usagePulseService.endpointProblem !== null) {
         console.warn(
-            `[postdot-usage-pulse] The configured weekly usage endpoint ${usagePulseService.endpointProblem}; ` +
+            `[postdot-usage-pulse] The configured telemetry endpoint ${usagePulseService.endpointProblem}; ` +
                 'nothing will be sent. Set POSTDOT_TELEMETRY_ENDPOINT to an https URL without credentials.'
         )
     }

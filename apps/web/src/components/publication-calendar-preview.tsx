@@ -22,7 +22,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
-import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
+import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { PenIcon } from '@solar-icons/react/linear/pen'
@@ -541,7 +541,7 @@ function PostQuickActions({
                         <DropdownMenuItem
                             data-calendar-preview-cancel-all="true"
                             onClick={() => void openPostDialog('cancel')}>
-                            <ForbiddenCircleIcon aria-hidden="true" />
+                            <ForbiddenIcon aria-hidden="true" />
                             {m.post_cancel_all()}
                         </DropdownMenuItem>
                     ) : null}

@@ -145,6 +145,7 @@ jobs:
                   args=()
                   if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
                   bun run scripts/check-icon-buttons.ts
+                  bun run scripts/check-solar-icon-shapes.ts
                   if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
                       # The baseline may only shrink against the merge base.
                       git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"

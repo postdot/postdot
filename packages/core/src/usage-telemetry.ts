@@ -1,5 +1,5 @@
 /**
- * The weekly usage pulse (SPEC-024): one small JSON object with coarse buckets and
+ * The telemetry pulse (SPEC-024): one small JSON object with coarse buckets and
  * booleans only. There is deliberately no room for names, addresses, URLs, content
  * or identifiers, so the permitted shape is checked field by field.
  */
@@ -114,8 +114,8 @@ export function buildUsagePulse(input: UsagePulseInput): UsagePulse {
 }
 
 const weekPattern = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/
-const noncePattern = /^[a-f0-9-]{36,}$/i
-const versionFamilyPattern = /^(\d+\.\d+|unknown)$/
+const noncePattern = /^[a-f0-9-]{36,64}$/i
+const versionFamilyPattern = /^(\d{1,4}\.\d{1,4}|unknown)$/
 const osKinds: readonly string[] = ['linux', 'darwin', 'windows', 'other']
 const databaseKinds: readonly string[] = ['sqlite', 'postgres']
 const deploymentKinds: readonly string[] = ['docker', 'other']

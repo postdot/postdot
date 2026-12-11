@@ -5,6 +5,9 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
+  [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
+
 - [/] **[PUB-628]** Redesign the public homepage first screen as a product hero `Priority: 🟠` `Complexity: M`
 
 - [/] **[RELEASE-1000]** Prepare Postdot 0.5.0 (PR #274) `Priority: 🟠` `Complexity: M`
@@ -17,6 +20,9 @@
 
 - [x] **[WEB-608]** Support SVG website icons in the identity image importer and ship raster icons from the public site `Priority: 🔵` `Complexity: M`
   [Worklog](worklogs/2026-12-11-WEB-608.md)
+
+- [x] **[WEB-610]** Quiet telemetry setting, bare Solar glyphs, last-project root redirect
+  [Worklog](worklogs/2026-12-11-WEB-610.md)
 
 - [/] **[WEB-588]** Clarify Connect your agent wizard and API key rows `Priority: 🟠` `Complexity: M`
 

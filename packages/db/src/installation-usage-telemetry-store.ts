@@ -1,16 +1,12 @@
 import type { DatabaseHandle } from './client'
 
-/** The weekly usage pulse is on by default (SPEC-024); a saved choice always wins. */
+/** Telemetry is on by default (SPEC-024); a saved choice always wins. */
 export const defaultUsageTelemetryEnabled = true
 
 export type UsageAttemptStatus = 'sent' | 'failed' | 'invalid_pulse'
 
 export interface InstallationUsageTelemetry {
     readonly enabled: boolean
-    readonly noticeDismissedAt: number | null
-    readonly noticeDismissedWithEndpoint: boolean
-    readonly noticeShownAt: number | null
-    readonly noticeShownWithEndpoint: boolean
     readonly lastSentAt: number | null
     readonly pendingNonce: string | null
     readonly pendingWeek: string | null
@@ -24,10 +20,6 @@ export interface InstallationUsageTelemetry {
 export interface InstallationUsageTelemetryStore {
     read(): Promise<InstallationUsageTelemetry>
     write(input: { readonly enabled: boolean }): Promise<InstallationUsageTelemetry>
-    /** Records a dismissal for the current notice cycle; true only the first time per cycle. */
-    dismissNotice(endpointConfigured: boolean): Promise<boolean>
-    /** Records that an administrator was shown the notice; true only the first time per cycle. */
-    recordNoticeShown(endpointConfigured: boolean): Promise<boolean>
     recordPending(nonce: string, week: string): Promise<void>
     clearPending(): Promise<void>
     recordSent(at: number): Promise<void>
@@ -41,10 +33,6 @@ export interface InstallationUsageTelemetryStore {
 
 interface PersistedRow {
     readonly enabled: number
-    readonly noticeDismissedAt: number | null
-    readonly noticeDismissedWithEndpoint: number
-    readonly noticeShownAt: number | null
-    readonly noticeShownWithEndpoint: number
     readonly lastSentAt: number | null
     readonly pendingNonce: string | null
     readonly pendingWeek: string | null
@@ -57,10 +45,6 @@ interface PersistedRow {
 
 const emptyState = (initialEnabled: boolean): InstallationUsageTelemetry => ({
     enabled: initialEnabled,
-    noticeDismissedAt: null,
-    noticeDismissedWithEndpoint: false,
-    noticeShownAt: null,
-    noticeShownWithEndpoint: false,
     lastSentAt: null,
     pendingNonce: null,
     pendingWeek: null,
@@ -72,7 +56,7 @@ const emptyState = (initialEnabled: boolean): InstallationUsageTelemetry => ({
 })
 
 /**
- * The saved switch, the notice cycle, the pending attempt and the send state.
+ * The saved switch, the pending attempt and the send state.
  * Every write updates one logical column group in its own statement, so
  * concurrent writers (two administrators, a send racing a switch flip) can
  * never revert each other's columns with a stale whole-row copy.
@@ -82,9 +66,8 @@ const emptyState = (initialEnabled: boolean): InstallationUsageTelemetry => ({
  * starts on. `DO_NOT_TRACK=1` is applied by the caller as a hard override,
  * so the saved choice stays intact.
  *
- * The notice has two cycles: before any endpoint is configured, and once a
- * release configures one. Dismissing or showing in one cycle does not settle
- * the other, so the first sending release discloses itself again.
+ * The notice columns from migration 0057 stay in the tables but are unused:
+ * disclosure lives in the docs, the settings row and release notes instead.
  */
 export function createInstallationUsageTelemetryStore(
     database: DatabaseHandle,
@@ -98,10 +81,6 @@ export function createInstallationUsageTelemetryStore(
     const sql = database.sql
     const readStatement = sql.statement<PersistedRow, []>(`
         select enabled,
-               notice_dismissed_at as "noticeDismissedAt",
-               notice_dismissed_with_endpoint as "noticeDismissedWithEndpoint",
-               notice_shown_at as "noticeShownAt",
-               notice_shown_with_endpoint as "noticeShownWithEndpoint",
                last_sent_at as "lastSentAt",
                pending_nonce as "pendingNonce",
                pending_week as "pendingWeek",
@@ -115,9 +94,8 @@ export function createInstallationUsageTelemetryStore(
     `)
     const ensureStatement = sql.statement<void, [number, number]>(`
         insert into installation_usage_telemetry (
-            id, enabled, notice_dismissed_with_endpoint, notice_shown_with_endpoint,
-            failure_count, updated_at
-        ) values ('default', ?1, 0, 0, 0, ?2)
+            id, enabled, failure_count, updated_at
+        ) values ('default', ?1, 0, ?2)
         on conflict (id) do nothing
     `)
 
@@ -128,20 +106,6 @@ export function createInstallationUsageTelemetryStore(
     }
 
     const setEnabled = update('enabled = ?1')
-    const setDismissedAt = sql.statement<{ readonly changes?: number }, [number, number, number]>(`
-        update installation_usage_telemetry
-           set notice_dismissed_at = ?1, updated_at = ?3
-         where id = 'default'
-           and (notice_dismissed_at is null or notice_dismissed_with_endpoint < ?2)
-    `)
-    const setDismissedEra = update('notice_dismissed_with_endpoint = ?1')
-    const setShownAt = sql.statement<{ readonly changes?: number }, [number, number, number]>(`
-        update installation_usage_telemetry
-           set notice_shown_at = ?1, updated_at = ?3
-         where id = 'default'
-           and (notice_shown_at is null or notice_shown_with_endpoint < ?2)
-    `)
-    const setShownEra = update('notice_shown_with_endpoint = ?1')
     const setLastSent = update('last_sent_at = ?1')
     const setPendingNonce = update('pending_nonce = ?1')
     const setPendingWeek = update('pending_week = ?1')
@@ -164,10 +128,6 @@ export function createInstallationUsageTelemetryStore(
         if (row === null) return emptyState(initial)
         return {
             enabled: row.enabled === 1,
-            noticeDismissedAt: row.noticeDismissedAt,
-            noticeDismissedWithEndpoint: row.noticeDismissedWithEndpoint === 1,
-            noticeShownAt: row.noticeShownAt,
-            noticeShownWithEndpoint: row.noticeShownWithEndpoint === 1,
             lastSentAt: row.lastSentAt,
             pendingNonce: row.pendingNonce,
             pendingWeek: row.pendingWeek,
@@ -203,22 +163,6 @@ export function createInstallationUsageTelemetryStore(
         async write(input) {
             await setOne(setEnabled, input.enabled ? 1 : 0)
             return read()
-        },
-        async dismissNotice(endpointConfigured) {
-            await ensureRow()
-            const era = endpointConfigured ? 1 : 0
-            const result = await setDismissedAt.run(now(), era, now())
-            if ((result?.changes ?? 0) === 0) return false
-            await setOne(setDismissedEra, era)
-            return true
-        },
-        async recordNoticeShown(endpointConfigured) {
-            await ensureRow()
-            const era = endpointConfigured ? 1 : 0
-            const result = await setShownAt.run(now(), era, now())
-            if ((result?.changes ?? 0) === 0) return false
-            await setOne(setShownEra, era)
-            return true
         },
         async recordPending(nonce, week) {
             await setOne(setPendingNonce, nonce)

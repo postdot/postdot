@@ -194,6 +194,7 @@ export const BUN_PIN_RULES: readonly BunPinRule[] = [
     { file: 'package.json', pattern: /"bun":\s*">=([^"]+)"/ },
     { file: 'apps/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
     { file: 'packages/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
+    { file: 'services/*/package.json', pattern: /"bun":\s*">=([^"]+)"/ },
     { file: 'Dockerfile', pattern: /^FROM\s+oven\/bun(?::([^\s@]+?)(?:-slim)?)?(?=[\s@]|$)/gm },
     {
         file: 'apps/docs/content/docs/(developers)/(architecture)/contributing.mdx',

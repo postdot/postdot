@@ -7,9 +7,9 @@ import {
     PopoverTitle,
     PopoverTrigger,
 } from '@postdot/ui/components/popover'
+import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -177,7 +177,7 @@ function NoticePopover({
                 rel="noreferrer"
                 target="_blank">
                 {m.update_notice_guide()}
-                <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                <ArrowRightUpIcon aria-hidden="true" className="size-4" />
             </a>
             <div className="mt-3 flex items-center gap-2">
                 <a
@@ -186,7 +186,7 @@ function NoticePopover({
                     rel="noreferrer"
                     target="_blank">
                     {m.update_notice_notes()}
-                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+                    <ArrowRightUpIcon aria-hidden="true" className="size-4" />
                 </a>
                 <Button variant="ghost" size="sm" onClick={onDismiss}>
                     {m.update_notice_dismiss()}

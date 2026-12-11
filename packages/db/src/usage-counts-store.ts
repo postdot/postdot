@@ -38,7 +38,7 @@ function platformOfProfileJson(
 }
 
 /**
- * Raw counts behind the weekly pulse. Only the numbers leave this store; the API
+ * Raw counts behind the weekly usage telemetry. Only the numbers leave this store; the API
  * layer buckets them before anything is built or sent (SPEC-024), so project and
  * channel names never enter the pulse path. The caller supplies the built-in
  * contract ids it ships, so this shared module names no provider (ADR-091);

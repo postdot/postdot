@@ -52,8 +52,6 @@ async function createHarness(
         readonly initialEnabled?: boolean
         readonly counts?: UsageCountsStore
         readonly random?: () => number
-        /** Record the disclosure notice as shown in the endpoint era. */
-        readonly shown?: boolean
     } = {}
 ) {
     const opened = await openTestDatabase()
@@ -63,7 +61,6 @@ async function createHarness(
         now: () => tick,
         initialEnabled: options.initialEnabled ?? true,
     })
-    if (options.shown !== false) await settings.recordNoticeShown(true)
     const service = createUsagePulseService({
         settings,
         counts: options.counts ?? {
@@ -187,7 +184,6 @@ describe('usage pulse sending gates', () => {
         })
         try {
             expect((await harness.settings.read()).enabled).toBe(true)
-            expect(await harness.service.effectiveEnabled()).toBe(false)
             expect(await harness.service.attemptSend()).toEqual({
                 sent: false,
                 reason: 'do_not_track',
@@ -198,33 +194,21 @@ describe('usage pulse sending gates', () => {
         }
     })
 
-    it('sends nothing before the disclosure notice was shown in this endpoint cycle', async () => {
+    it('sends with the switch on and an endpoint set, with no notice recorded', async () => {
         const calls: FetchCall[] = []
         const harness = await createHarness({
             endpointOverride: endpoint,
             fetchFn: recordingFetch(calls),
-            shown: false,
         })
         try {
-            expect(await harness.service.attemptSend()).toEqual({
-                sent: false,
-                reason: 'notice_not_shown',
-            })
-            // Shown in the pre-endpoint era does not settle the sending cycle.
-            await harness.settings.recordNoticeShown(false)
-            expect(await harness.service.attemptSend()).toEqual({
-                sent: false,
-                reason: 'notice_not_shown',
-            })
-            expect(calls).toEqual([])
-            await harness.settings.recordNoticeShown(true)
-            harness.advance(0)
-            // First attempt arms the first-send delay; nothing sent yet.
+            // The first attempt arms the (zero-length, in this harness) first delay.
             expect(await harness.service.attemptSend()).toEqual({
                 sent: false,
                 reason: 'not_due',
             })
             expect(calls).toEqual([])
+            expect((await harness.service.attemptSend()).sent).toBe(true)
+            expect(calls).toHaveLength(1)
         } finally {
             await closeTestDatabase(harness.database)
         }
@@ -376,6 +360,40 @@ describe('usage pulse sending', () => {
                 pendingNonce: null,
                 lastAttemptStatus: 'sent',
             })
+        } finally {
+            await closeTestDatabase(harness.database)
+        }
+    })
+
+    it('drops the pending pulse on a 4xx and rebuilds for the current week', async () => {
+        const calls: FetchCall[] = []
+        let status = 400
+        const harness = await createHarness({
+            endpointOverride: endpoint,
+            fetchFn: (async (input: string | URL | Request, init?: RequestInit) => {
+                calls.push({ url: String(input), body: String(init?.body ?? '') })
+                return new Response('{}', { status })
+            }) as typeof fetch,
+        })
+        try {
+            await harness.service.attemptSend() // arms the first delay
+            expect(await harness.service.attemptSend()).toEqual({
+                sent: false,
+                reason: 'send_failed',
+            })
+            const afterRejection = await harness.settings.read()
+            expect(afterRejection.pendingNonce).toBeNull()
+            expect(afterRejection.pendingWeek).toBeNull()
+            // Due again at once: the next check builds a fresh pulse.
+            expect(afterRejection.nextAttemptAt).toBe(start)
+
+            status = 200
+            harness.advance(usagePulseIntervalMs + hourMs)
+            expect((await harness.service.attemptSend()).sent).toBe(true)
+            expect(calls).toHaveLength(2)
+            const rebuilt = JSON.parse(calls[1]?.body ?? '{}') as Record<string, unknown>
+            // The pending week was 2026-W50; the rebuild uses the new week.
+            expect(rebuilt.week).toBe('2026-W51')
         } finally {
             await closeTestDatabase(harness.database)
         }

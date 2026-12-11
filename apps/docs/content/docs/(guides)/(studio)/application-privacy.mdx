@@ -62,35 +62,37 @@ Using a self-hosted installation does not send its database or publishing conten
 the postdot.app documentation publisher. Opening this documentation website is a
 separate interaction covered by its website policy.
 
-## Weekly usage counts from self-hosted installations
+## Telemetry from self-hosted installations
 
-Self-hosted installations can send one small usage count a week to the Postdot
-project. It contains broad buckets and on/off states only: the release family,
-system and database kinds, whether email, single sign-on and the assistant are
-configured, how many Labs features are on, and bucketed counts of projects,
-members, publications and kinds of channel platform in use. It contains no
-names, email addresses, links, host names, identifiers or content, and no
-installation identifier. Even bucketed, one week's combination of fields
-could still narrow down which installation sent it; the broad buckets exist
-to keep that risk low.
+Self-hosted installations can send one small telemetry pulse a week to the
+Postdot project. It contains broad buckets and on/off states only: the release
+family, system and database kinds, whether email, single sign-on and the
+assistant are configured, how many Labs features are on, and bucketed counts of
+projects, members, publications and kinds of channel platform in use. It
+contains no names, email addresses, links, host names, identifiers or content,
+and no installation identifier. Even bucketed, one week's combination of
+fields could still narrow down which installation sent it; the broad buckets
+exist to keep that risk low.
 
 Current builds send nothing: no receiving service is set up in the software
-you run, so the count stays on the installation. An installation administrator
-can review the exact next count and switch it off in Studio under Settings,
-Installation, General, or through the API, MCP or CLI. Setting
+you run, so the pulse stays on the installation. An installation administrator
+can see the exact next pulse and switch it off in Studio under Settings,
+Installation, General, Telemetry, or through the API, MCP or CLI. Setting
 `POSTDOT_TELEMETRY=false` starts a new installation with the switch off, and
 `DO_NOT_TRACK=1` turns sending off regardless of the saved switch. See
-[Weekly usage counts](/docs/usage-telemetry) for the full field list and
-controls.
+[Telemetry](/docs/usage-telemetry) for the full field list and controls.
 
 The receiving service sees the connection address at the transport layer while
-a count arrives. Postdot does not put that address in the count, and the
-reference receiving service drops it without storing or logging it. Raw counts
-are kept at most 14 days, then only weekly totals remain, for at most
-12 months.
+a pulse arrives. Postdot does not put that address in the pulse, and the
+project receiver (a Cloudflare Worker the project owner deploys separately
+from Postdot releases) stores no connection data at all: no address, user
+agent or headers, and it logs nothing per request. Raw pulses are kept for
+at most 90 days, then a daily job rolls them into weekly totals and deletes
+the raw rows. Totals stay for twelve months.
 
-_Draft: the project owner finalizes this section before any receiving service
-is enabled._
+_The receiver code is in the repository and the owner deploys it after
+review. Current builds still send nothing, because no release sets a
+receiving address yet._
 
 ## Retention and removal
 

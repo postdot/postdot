@@ -180,7 +180,14 @@ test('keeps the explicit no-project context on the project picker', async ({ pag
     test.setTimeout(30_000)
 
     const suffix = randomUUID().slice(0, 8)
-    await createAccountAndProject(page, suffix)
+    // A fresh workspace holds this one project, so the explicit no-project
+    // context shows the picker. The shared default workspace would also
+    // hold other tests' projects and show the all-projects home instead.
+    await createAuthenticatedProject(page, {
+        name: `E2E-121 project ${suffix}`,
+        freshWorkspaceName: `E2E-121 picker ${suffix}`,
+        navigateToOverview: true,
+    })
     const projectId = new URL(page.url()).pathname.split('/')[3]
     for (let index = 0; index < 6; index += 1) {
         const response = await page.request.post(`/api/projects/${projectId}/channels`, {

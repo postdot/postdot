@@ -1,19 +1,17 @@
 ---
-title: Weekly usage counts
-description: See what a weekly usage count contains, when it sends, and how to switch it off.
+title: Telemetry
+description: See what telemetry contains, when it sends, and how to switch it off.
 ---
 
-Postdot installations can send one small usage count a week. It shows which
+Postdot installations can send one small telemetry pulse a week. It shows which
 release families, systems and databases real installations use, so compatibility
-and deprecation choices do not rest on download counts alone. The count is on
+and deprecation choices do not rest on download counts alone. The switch is on
 by default, and shipped builds send nothing today: no receiving service is set
 up in this build, and the switch alone never sends.
 
 ## What is sent
 
-Each count is one JSON object with broad buckets and on/off states only. Here
-is an example, with the values your installation would report today shown in
-the settings panel described below:
+Each pulse is one JSON object with broad buckets and on/off states only:
 
 ```json
 {
@@ -35,29 +33,25 @@ the settings panel described below:
 }
 ```
 
-The fields are:
-
 - `week` and `versionFamily`: the week of the send and the release family
   (`0.5`), never the full build or revision.
-- `nonce`: a random value made fresh for each count, so a retry of the same
-  count can be deduplicated. There is no installation identifier.
-- `os`, `databaseKind` and `deploymentKind`: the installation's system,
-  database and whether it runs in Docker.
+- `nonce`: a random value made fresh for each pulse, so a retry can be
+  deduplicated. There is no installation identifier.
+- `os`, `databaseKind` and `deploymentKind`: the system, database and
+  whether the installation runs in Docker.
 - `features`: whether email, single sign-on and the assistant are configured.
-  Each is a coarse product state most installations share.
 - `labsEnabled`: a broad bucket for how many Labs features are on. Which ones
   stays on the installation.
 - `counts`: broad buckets (`0`, `1-5`, `6-20`, `21-100`, `100+`) for projects,
   members, publications in the last seven days, and `platformKinds`, how many
-  distinct kinds of channel platform the installation uses. Which platforms
-  those are is never sent.
+  distinct kinds of channel platform are in use. Which platforms those are is
+  never sent.
 
-No other field is permitted. The count never carries names, email addresses,
-links, host names, identifiers, content or free text, and the address the
-receiving service sees for the connection is never part of the count. The
-schema is checked in code before anything is built or sent. Even bucketed, one
+No other field is permitted. The pulse never carries names, email addresses,
+links, host names, identifiers, content or free text, and the checked schema
+rejects anything else before a pulse is built or sent. Even bucketed, one
 week's combination of fields could still narrow down which installation sent
-it, especially for rare combinations. That is why the count stays coarse:
+it, especially for rare combinations. That is why the pulse stays coarse:
 buckets instead of exact numbers, kinds instead of platforms, and no
 architecture at all.
 
@@ -66,22 +60,17 @@ architecture at all.
 The sender runs in the API process, checks hourly, and sends at most once
 every seven days. The first send waits a random delay inside the first week,
 so installations do not send in lockstep. After a failure it waits 1 hour,
-then 6 hours, then 24 hours, and retries reuse the same count identifier
-until the receiving service accepts one. It also records the last successful
-send and the outcome of the last attempt, and the settings read reports the
-next due date. A send needs all of these:
+then 6 hours, then 24 hours, and retries reuse the same pulse identifier
+until the receiving service accepts one. A send needs all of these:
 
-- The **Share weekly usage counts** switch is on.
+- The **Send anonymous telemetry** switch is on.
 - A receiving service address is set in the build. It is empty today, so
   nothing is sent and no failure is recorded.
-- An installation administrator has been shown the one-time notice (see
-  below). The first release that sets a receiving address shows the notice
-  again, even if an older build's notice was dismissed.
 - `DO_NOT_TRACK` is not set (see below).
 
 Turning the switch off takes effect at once, with no restart, and stops any
-send that has not started yet. A count already on its way may still arrive,
-and a count already delivered cannot be recalled.
+send that has not started yet. A pulse already on its way may still arrive,
+and a pulse already delivered cannot be recalled.
 
 For testing against your own receiving service, set
 `POSTDOT_TELEMETRY_ENDPOINT` on the API to an https address without
@@ -92,22 +81,16 @@ empty default.
 
 ## Turn it off, or see what would be sent
 
-In Studio, open **Settings, Installation, General, Weekly usage counts**. The
-panel shows the switch, whether a receiving service is set up, the last send,
-and any failed attempt, plus **What is sent**: a plain-language list of the
-next count beside its exact JSON, rebuilt each time the page loads. The JSON
-shows the count identifier as a placeholder, since a real one is generated
-only when a count sends. Installation administrators also see a one-time
-notice in the top bar until one of them dismisses it for the whole
-installation, and nothing sends before an administrator has seen it.
-
-The [Configuration API](/docs/reference/configuration/getUsageTelemetrySettings)
-and the MCP tools `get_usage_telemetry_settings` and
-`save_usage_telemetry_settings` use the same switch. The MCP save tool asks
-for confirmation first, and an administrator's API key needs `instance:admin`.
-
-With the CLI, read the current setting (including the next count preview) or
-replace it:
+In Studio, open **Settings, Installation, General, Telemetry**. One row holds
+the switch; **See what is sent** opens the exact JSON of the next pulse, with
+the pulse identifier as a placeholder, since a real one is generated only
+when a pulse sends. The row also states whether a receiving service is set
+up, the last send, and any failed attempt. Installation administrators only:
+the same switch is available through the
+[Configuration API](/docs/reference/configuration/getUsageTelemetrySettings),
+the MCP tools `get_usage_telemetry_settings` and
+`save_usage_telemetry_settings` (the save asks for confirmation first, and an
+administrator API key needs `instance:admin`), and the CLI:
 
 ```sh
 postdot settings usage-telemetry get
@@ -124,23 +107,29 @@ Two environment variables bound the switch before it is first saved:
   report the saved value and name the override.
 
 Error reporting is separate and stays off by default. See
-[Browser error reporting](/docs/error-reporting). The weekly count never
-carries error data, and the CLI, MCP server and n8n node send no counts of
-their own.
+[Browser error reporting](/docs/error-reporting). The pulse never carries
+error data, and the CLI, MCP server and n8n node send no pulses of their own.
 
-## Receiving counts
+## Receiving telemetry
 
-`tools/usage-ingest/` in the repository is a small reference service you can
-deploy later. This change does not deploy it, and no release points at it. It
-accepts one count at `POST /pulse`, rejects anything outside the schema above,
-and drops the source address at the edge: it never reads the remote address or
-forwarded headers into storage or logs. It deduplicates retries by `nonce`,
-then keeps only weekly aggregates. Raw counts are kept at most 14 days, then
-only weekly totals remain, for at most 12 months. Small groups are suppressed
-in any public report, and reports sit behind a token or your reverse proxy.
-Counts are unauthenticated and best-effort: anyone who can reach the service
-can submit a forged count, so read the totals as a rough signal, never as an
-exact record.
+The project receiver lives in `services/telemetry/` in the repository: a
+Cloudflare Worker with a D1 database that the project owner deploys at
+`telemetry.postdot.app`. This change adds the code only. The owner deploys it
+after review, and no release points at it until a later release sets the
+built-in receiving address to `https://telemetry.postdot.app/v1/pulse`. Until
+then, shipped builds send nothing.
+
+The receiver accepts one pulse at `POST /v1/pulse` over https (JSON, at most
+4 KiB), rejects anything outside the schema above, and never stores or logs
+the source address, user agent or headers: its schema has no column for them.
+It deduplicates retries by `nonce` and week, caps pulses per edge location
+with a rate limiting binding under one constant key, and keeps raw pulses
+for at most 90 days. A daily job then rolls each week into weekly totals
+and deletes the raw rows. Totals stay for twelve months. Small groups are
+suppressed in the stats read. That read, `GET /stats`, sits behind a
+Cloudflare Access policy rather than in public. Pulses are unauthenticated
+and best-effort: anyone who can reach the service can submit a forged one,
+so read the totals as a rough signal, never as an exact record.
 
 The receiver still sees the source address at the transport layer for the
 connection itself. That is a property of HTTP, not a field Postdot sends.

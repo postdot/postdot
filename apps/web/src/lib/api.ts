@@ -120,8 +120,6 @@ export interface UsageTelemetrySettings {
     readonly endpointConfigured: boolean
     readonly lastSentAt: number | null
     readonly nextPulseAt: number | null
-    readonly noticeDismissedAt: number | null
-    readonly noticeShownAt: number | null
     readonly lastAttemptAt: number | null
     readonly lastAttemptStatus: 'sent' | 'failed' | 'invalid_pulse' | null
     readonly nextPulse: UsagePulsePreview
@@ -250,12 +248,6 @@ export const api = {
         enabled: boolean
     }): Promise<UsageTelemetrySettingsSaved> {
         return unwrap(await client.api.settings['usage-telemetry'].put(input))
-    },
-    async dismissUsageTelemetryNotice(): Promise<{ readonly noticeDismissedAt: number | null }> {
-        return unwrap(await client.api.settings['usage-telemetry']['notice-dismiss'].post({}))
-    },
-    async recordUsageTelemetryNoticeShown(): Promise<{ readonly noticeShownAt: number | null }> {
-        return unwrap(await client.api.settings['usage-telemetry']['notice-shown'].post({}))
     },
     /** Releases this person hid from the update notice, newest first. */
     async getUpdateNotice(): Promise<{ readonly dismissedVersions: readonly string[] }> {

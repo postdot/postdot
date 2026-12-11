@@ -538,6 +538,21 @@
         "typescript": "7.0.2",
       },
     },
+    "services/telemetry": {
+      "name": "@postdot/telemetry",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "5.20261209.1",
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "rimraf": "^6.1.4",
+        "typescript": "7.0.2",
+        "wrangler": "4.173.1",
+      },
+    },
   },
   "overrides": {
     "cross-spawn": "^7.1.0",
@@ -1777,6 +1792,8 @@
     "@postdot/oauth": ["@postdot/oauth@workspace:packages/oauth"],
 
     "@postdot/telegram": ["@postdot/telegram@workspace:packages/telegram"],
+
+    "@postdot/telemetry": ["@postdot/telemetry@workspace:services/telemetry"],
 
     "@postdot/ui": ["@postdot/ui@workspace:packages/ui"],
 

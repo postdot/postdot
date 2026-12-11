@@ -860,7 +860,7 @@ export function registerAdminCommands(program: Command) {
         .description(
             'Manage installation-level Studio error reporting, SMTP email, sign-in security, ' +
                 'trash retention, media storage, Labs features, single sign-on, recovery, ' +
-                'weekly usage counts, and OAuth provider apps.'
+                'telemetry, and OAuth provider apps.'
         )
 
     const errorReporting = settings
@@ -1018,10 +1018,10 @@ export function registerAdminCommands(program: Command) {
 
     const usageTelemetry = settings
         .command('usage-telemetry')
-        .description('Inspect and set the weekly usage count switch for this installation.')
+        .description('Inspect and set the telemetry switch for this installation.')
     usageTelemetry
         .command('get')
-        .description('Show the weekly usage count setting and the next count preview.')
+        .description('Show the telemetry setting and the next pulse preview.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings['usage-telemetry'].get())
@@ -1029,8 +1029,8 @@ export function registerAdminCommands(program: Command) {
         })
     usageTelemetry
         .command('save')
-        .description('Turn weekly usage counts on or off for this installation.')
-        .requiredOption('--enabled <true|false>', 'Whether to send the weekly usage count')
+        .description('Turn telemetry on or off for this installation.')
+        .requiredOption('--enabled <true|false>', 'Whether to send telemetry')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { enabled: string }>()
             if (options.enabled !== 'true' && options.enabled !== 'false')
@@ -1040,7 +1040,7 @@ export function registerAdminCommands(program: Command) {
                     enabled: options.enabled === 'true',
                 })
             )
-            output(body, 'Weekly usage count setting saved.', options)
+            output(body, 'Telemetry setting saved.', options)
         })
 
     const trash = settings

@@ -1,7 +1,7 @@
 import { DropdownMenuItem } from '@postdot/ui/components/dropdown-menu'
 import { toast } from '@postdot/ui/components/toast'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
-import { ForbiddenCircleIcon } from '@solar-icons/react/linear/forbidden-circle'
+import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TransferHorizontalIcon } from '@solar-icons/react/linear/transfer-horizontal'
@@ -273,7 +273,7 @@ export function ChannelMenu({
                 data-publication-action="cancel"
                 disabled={disabled}
                 onClick={() => setCancelOpen(true)}>
-                <ForbiddenCircleIcon aria-hidden="true" />
+                <ForbiddenIcon aria-hidden="true" />
                 {m.publication_cancel_submit()}
             </DropdownMenuItem>
         ) : null,

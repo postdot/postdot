@@ -47,6 +47,8 @@ apps/docs/.source/
 apps/docs/.tanstack/
 apps/docs/.wrangler/
 scripts/studio-cloudflare/.wrangler/
+services/telemetry/.wrangler/
+services/telemetry/.dev.vars*
 scripts/studio-cloudflare/.dev.vars*
 apps/docs/public/og/
 apps/docs/public/_redirects

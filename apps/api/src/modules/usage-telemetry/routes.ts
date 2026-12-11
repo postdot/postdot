@@ -1,4 +1,4 @@
-import type { AccessStore, InstallationUsageTelemetryStore } from '@postdot/db'
+import type { AccessStore, InstallationUsageTelemetryStore, UsageAttemptStatus } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { errorResponse } from '../projects/models'
@@ -10,7 +10,7 @@ const denied = {
     error: { code: 'forbidden', message: 'An installation administrator role is required' },
 }
 const unavailable = {
-    error: { code: 'unavailable', message: 'Usage telemetry settings are unavailable' },
+    error: { code: 'unavailable', message: 'Telemetry settings are unavailable' },
 }
 
 const bucketSchema = Type.Union([
@@ -55,8 +55,6 @@ export const usageTelemetrySettingsSchema = Type.Object({
     endpointConfigured: Type.Boolean(),
     lastSentAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     nextPulseAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-    noticeDismissedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-    noticeShownAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     lastAttemptAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     lastAttemptStatus: Type.Union([
         Type.Literal('sent'),
@@ -81,24 +79,11 @@ export interface UsageTelemetryRoutesOptions {
     }
 }
 
-type TelemetryState = Awaited<ReturnType<InstallationUsageTelemetryStore['read']>>
-
-/** A dismissal settles only its own notice cycle; a configured endpoint starts a new one. */
-function effectiveNoticeDismissedAt(
-    state: TelemetryState,
-    endpointConfigured: boolean
-): number | null {
-    if (state.noticeDismissedAt === null) return null
-    if (endpointConfigured && !state.noticeDismissedWithEndpoint) return null
-    return state.noticeDismissedAt
-}
-
 /**
- * Installation usage pulse settings (SPEC-024). Reads report the effective switch
- * (a `DO_NOT_TRACK` override wins), the saved switch, whether an endpoint is
- * configured, the last attempt outcome, and the exact JSON of the next pulse
- * with a placeholder nonce. Nothing sends before the notice has been shown
- * to an administrator in the current endpoint cycle.
+ * Installation telemetry settings (SPEC-024). Reads report the effective
+ * switch (a `DO_NOT_TRACK` override wins), the saved switch, whether an
+ * endpoint is configured, the last attempt outcome, and the exact JSON of
+ * the next pulse with a placeholder nonce.
  */
 export function registerUsageTelemetryRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -121,10 +106,10 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                 },
                 detail: {
                     operationId: 'getUsageTelemetrySettings',
-                    summary: 'Read the weekly usage pulse settings and the next pulse preview',
+                    summary: 'Read the telemetry settings and the next pulse preview',
                     tags: ['Configuration'],
                     description:
-                        'Returns the effective and saved switch, the endpoint state, the last send, and the exact JSON the next weekly pulse will carry. Installation administrators only. API keys need instance:admin.',
+                        'Returns the effective and saved switch, the endpoint state, the last send, and the exact JSON the next telemetry pulse will carry. Installation administrators only. API keys need instance:admin.',
                 },
             },
             async ({ user, status, set }) => {
@@ -133,6 +118,7 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                 set.headers['cache-control'] = 'no-store'
                 const current = await settings.read()
                 const preview = await service.buildNextPulse()
+                const lastAttemptStatus: UsageAttemptStatus | null = current.lastAttemptStatus
                 return {
                     enabled: doNotTrack ? false : current.enabled,
                     savedEnabled: current.enabled,
@@ -141,13 +127,8 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                     lastSentAt: current.lastSentAt,
                     nextPulseAt:
                         current.lastSentAt === null ? null : nextUsagePulseAt(current.lastSentAt),
-                    noticeDismissedAt: effectiveNoticeDismissedAt(
-                        current,
-                        service.endpointConfigured
-                    ),
-                    noticeShownAt: current.noticeShownAt,
                     lastAttemptAt: current.lastAttemptAt,
-                    lastAttemptStatus: current.lastAttemptStatus,
+                    lastAttemptStatus,
                     nextPulse: { ...preview, nonce: usagePulsePreviewNonce },
                 }
             }
@@ -165,7 +146,7 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                 },
                 detail: {
                     operationId: 'saveUsageTelemetrySettings',
-                    summary: 'Turn the weekly usage pulse on or off for this installation',
+                    summary: 'Turn telemetry on or off for this installation',
                     tags: ['Configuration'],
                     description:
                         'Saves the switch at once, with no restart. While DO_NOT_TRACK=1 is set the effective switch stays off. Installation administrators only. API keys need instance:admin.',
@@ -176,6 +157,7 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                 if (service === undefined || settings === undefined) return status(503, unavailable)
                 set.headers['cache-control'] = 'no-store'
                 const saved = await settings.write({ enabled: body.enabled })
+                const lastAttemptStatus: UsageAttemptStatus | null = saved.lastAttemptStatus
                 return {
                     enabled: doNotTrack ? false : saved.enabled,
                     savedEnabled: saved.enabled,
@@ -184,79 +166,9 @@ export function registerUsageTelemetryRoutes<const Routes extends Record<string,
                     lastSentAt: saved.lastSentAt,
                     nextPulseAt:
                         saved.lastSentAt === null ? null : nextUsagePulseAt(saved.lastSentAt),
-                    noticeDismissedAt: effectiveNoticeDismissedAt(
-                        saved,
-                        service.endpointConfigured
-                    ),
-                    noticeShownAt: saved.noticeShownAt,
                     lastAttemptAt: saved.lastAttemptAt,
-                    lastAttemptStatus: saved.lastAttemptStatus,
+                    lastAttemptStatus,
                 }
-            }
-        )
-        .post(
-            '/api/settings/usage-telemetry/notice-dismiss',
-            {
-                auth: true,
-                body: Type.Object({}),
-                response: {
-                    200: Type.Object({
-                        noticeDismissedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-                    }),
-                    401: errorResponse,
-                    403: errorResponse,
-                    503: errorResponse,
-                },
-                detail: {
-                    operationId: 'dismissUsageTelemetryNotice',
-                    summary: 'Dismiss the one-time weekly usage pulse notice',
-                    tags: ['Configuration'],
-                    description:
-                        'Records the dismissal once for the whole installation, so the notice does not return for other administrators. Installation administrators only.',
-                },
-            },
-            async ({ user, status, set }) => {
-                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (settings === undefined) return status(503, unavailable)
-                set.headers['cache-control'] = 'no-store'
-                await settings.dismissNotice(service?.endpointConfigured ?? false)
-                const current = await settings.read()
-                return {
-                    noticeDismissedAt: effectiveNoticeDismissedAt(
-                        current,
-                        service?.endpointConfigured ?? false
-                    ),
-                }
-            }
-        )
-        .post(
-            '/api/settings/usage-telemetry/notice-shown',
-            {
-                auth: true,
-                body: Type.Object({}),
-                response: {
-                    200: Type.Object({
-                        noticeShownAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-                    }),
-                    401: errorResponse,
-                    403: errorResponse,
-                    503: errorResponse,
-                },
-                detail: {
-                    operationId: 'recordUsageTelemetryNoticeShown',
-                    summary: 'Record that an administrator saw the weekly usage pulse notice',
-                    tags: ['Configuration'],
-                    description:
-                        'Records the first showing of the notice in the current endpoint cycle. Nothing sends before this is recorded. Installation administrators only.',
-                },
-            },
-            async ({ user, status, set }) => {
-                if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (settings === undefined) return status(503, unavailable)
-                set.headers['cache-control'] = 'no-store'
-                await settings.recordNoticeShown(service?.endpointConfigured ?? false)
-                const current = await settings.read()
-                return { noticeShownAt: current.noticeShownAt }
             }
         )
 }
