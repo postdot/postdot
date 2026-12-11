@@ -136,8 +136,12 @@ test('keeps retention explicit and requires YouTube approval again when visibili
     })
     await expect(projectRetention).not.toBeChecked()
     await projectRetention.click()
-    await settings.getByRole('spinbutton', { name: en.project_video_retention_days }).fill('2')
-    await settings.getByRole('button', { name: en.common_save, exact: true }).click()
+    const retentionDays = settings.getByRole('spinbutton', {
+        name: en.project_video_retention_days,
+    })
+    await retentionDays.fill('2')
+    // No Save button: the days field applies on blur like the switch applies on toggle.
+    await retentionDays.press('Tab')
     await expect(settings.getByRole('status')).toHaveText(en.project_video_retention_saved)
 
     await page.goto(`${studio}/media`)

@@ -242,7 +242,7 @@ export function ProjectGuidelinesSection() {
         <SettingsSection
             id="project-guidelines"
             title={m.guideline_title()}
-            description={m.guideline_description()}
+            info={m.guideline_description()}
             action={
                 canManage ? (
                     <Button

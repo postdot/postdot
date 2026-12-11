@@ -16,6 +16,7 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -151,13 +152,15 @@ function WebSearchFields({
     const tinyfish = form.provider === 'tinyfish'
     return (
         <SettingsSection
-            description={[
-                m.web_search_settings_description(),
-                ...(saved.ready ? [] : [m.web_search_settings_not_ready()]),
-                ...(saved.source === 'deployment' ? [m.assistant_settings_deployment()] : []),
-            ].join(' ')}
+            info={m.web_search_settings_description()}
             id="web-search-settings-title"
             title={m.web_search_settings_title()}>
+            {saved.ready ? null : (
+                <SettingsStatusLine>{m.web_search_settings_not_ready()}</SettingsStatusLine>
+            )}
+            {saved.source === 'deployment' ? (
+                <SettingsStatusLine>{m.assistant_settings_deployment()}</SettingsStatusLine>
+            ) : null}
             <form
                 id="web-search-settings-form"
                 className="space-y-4"

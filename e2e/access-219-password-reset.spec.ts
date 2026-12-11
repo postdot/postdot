@@ -267,9 +267,7 @@ test('configures SMTP in administration and sends a real test without exposing c
     expect(original.ok()).toBe(true)
     const settings = await original.json()
     if (settings.source === 'deployment') {
-        await expect(
-            page.getByText('Current settings come from the deployment. Saving here replaces them.')
-        ).toBeVisible()
+        await expect(page.getByText('From the deployment. Saving replaces them.')).toBeVisible()
     }
     if (!settings.enabled) {
         await page.getByRole('switch', { name: 'Enable email delivery', exact: true }).click()

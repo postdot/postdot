@@ -47,6 +47,7 @@ import {
     SettingsPage,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { api, ApiError, type AssistantMemory } from '@/lib/api'
 import { assistantMemoryText, memoryTopicLabel, memoryTopics } from '@/lib/assistant-memory'
@@ -408,7 +409,6 @@ export function AssistantMemoryPage() {
                     <SettingsSection
                         id="assistant-memory-entries"
                         title={m.memory_section_title()}
-                        description={m.memory_retention()}
                         action={
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" variant="ghost" type="button" onClick={download}>
@@ -428,6 +428,7 @@ export function AssistantMemoryPage() {
                                 </Button>
                             </div>
                         }>
+                        <SettingsStatusLine>{m.memory_retention()}</SettingsStatusLine>
                         <div className="space-y-6">
                             {groups.map(([key, group]) => (
                                 <div key={key} className="space-y-2" data-memory-group={key}>

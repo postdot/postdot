@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import en from '../apps/web/messages/en.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
 
 // UX-697 (SPEC-014): a project owner adds a webhook, sees its signing secret once, reads its
@@ -114,7 +115,7 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
 
     await page.goto(`/dashboard/projects/${project.id}/settings`)
     const section = page.locator('section[aria-labelledby="project-webhooks"]')
-    await expect(section).toContainText('No webhook yet.')
+    await expect(section).toContainText(en.webhooks_empty)
     await section.getByRole('button', { name: 'Add webhook', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Endpoint URL', { exact: true }).fill(webhook.url)
@@ -129,7 +130,7 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
 
     const secret = page.getByRole('dialog', { name: 'Signing secret' })
     await expect(secret.getByRole('textbox')).toHaveValue('whsec_once')
-    await expect(secret).toContainText('Postdot will not show it again')
+    await expect(secret).toContainText(en.webhooks_secret_hint)
     await secret.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(secret).toHaveCount(0)
 
@@ -169,5 +170,5 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         .locator('[role="dialog"]:not([data-slot="toast"])')
         .getByRole('button', { name: 'Delete', exact: true })
         .click()
-    await expect(section).toContainText('No webhook yet.')
+    await expect(section).toContainText(en.webhooks_empty)
 })

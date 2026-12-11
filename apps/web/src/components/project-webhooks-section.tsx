@@ -180,7 +180,7 @@ export function ProjectWebhooksSection({
         <SettingsSection
             id="project-webhooks"
             title={m.webhooks_title()}
-            description={m.webhooks_description()}
+            info={m.webhooks_description()}
             action={
                 <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
                     {m.webhooks_add()}

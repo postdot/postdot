@@ -142,6 +142,14 @@ const REPOSITORY_GUARDS: readonly {
             'apps/web/messages/en.json',
         ],
     },
+    {
+        test: 'scripts/i18n-copy-length.test.ts',
+        patterns: [
+            'apps/web/messages/*.json',
+            'scripts/i18n-copy-length.ts',
+            'scripts/i18n-copy-length-baseline.json',
+        ],
+    },
 ]
 
 function isGuidance(path: string) {

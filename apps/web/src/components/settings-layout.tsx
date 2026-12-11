@@ -1,7 +1,10 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { IconButton } from '@postdot/ui/components/icon-button'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
+import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import type { ReactNode } from 'react'
@@ -11,10 +14,12 @@ import { PageColumn } from '@/components/page-column'
 
 /**
  * Settings anatomy (owner review, 2026-11-15; see DESIGN.md "Settings pages").
- * A page is a stack of sections; a section is a short heading, one sentence of
- * consequence, and a card of rows. A row is an icon, a title, a short
- * description and, on the right, its control, or a chevron when it opens
- * somewhere else. Pages do not compose their own variants of these.
+ * A page is a stack of sections; a section is a short heading and a card of
+ * rows. A row is an icon, a title, a short description and, on the right, its
+ * control, or a chevron when it opens somewhere else. Pages do not compose
+ * their own variants of these. Extra detail goes to the info tooltip on the
+ * title (`info`), shown on hover and focus, never to a paragraph under the
+ * heading. Sections therefore take no description prop.
  */
 export function SettingsPage({
     action,
@@ -45,26 +50,35 @@ export function SettingsPage({
 export function SettingsSection({
     action,
     children,
-    description,
     id,
+    info,
     title,
 }: {
     readonly action?: ReactNode
     readonly children: ReactNode
-    readonly description?: ReactNode
     readonly id: string
+    /** One short sentence of extra detail behind the title info icon (hover and focus). */
+    readonly info?: string
     readonly title: string
 }) {
     return (
         <section aria-labelledby={id} className="space-y-3" data-settings-section="true">
             <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
-                    <h2 id={id} className="text-sm font-semibold">
-                        {title}
-                    </h2>
-                    {description ? (
-                        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-                    ) : null}
+                    <div className="flex items-center gap-1">
+                        <h2 id={id} className="text-sm font-semibold">
+                            {title}
+                        </h2>
+                        {info ? (
+                            <IconButton
+                                label={info}
+                                size="icon-sm"
+                                variant="ghost"
+                                className="size-6 text-muted-foreground hover:text-foreground">
+                                <InfoCircleIcon aria-hidden="true" className="size-4" />
+                            </IconButton>
+                        ) : null}
+                    </div>
                 </div>
                 {action}
             </div>
@@ -91,6 +105,37 @@ export function SettingsCard({
             data-settings-card="true">
             {children}
         </div>
+    )
+}
+
+/**
+ * A short visible status or warning line for a section. Tooltips are only
+ * for optional explanation: current state and source, warnings, irreversible
+ * consequences and anything the person must act on stay visible here.
+ */
+export function SettingsStatusLine({
+    children,
+    warning = false,
+}: {
+    readonly children: ReactNode
+    readonly warning?: boolean
+}) {
+    return (
+        <p
+            className={cn(
+                'flex items-start gap-1.5 text-sm',
+                warning ? 'font-medium' : 'text-muted-foreground'
+            )}>
+            {warning ? (
+                <DangerTriangleIcon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-state-attention"
+                />
+            ) : (
+                <InfoCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            )}
+            <span>{children}</span>
+        </p>
     )
 }
 

@@ -412,12 +412,17 @@ building it; the current app contract must not silently decide those choices.
   of the viewport, as on the calendar.
 - Settings pages (owner review, 2026-11-15, after Twenty CRM): build them only
   from `components/settings-layout.tsx`. A page is a stack of sections; a
-  section is a short heading, at most one sentence of consequence, then a card
-  of rows. A row is an icon, a title, a short description and its control on
+  section is a short heading (extra detail behind its info tooltip), then a
+  card of rows. A row is an icon, a title, a short description and its control on
   the right, or a chevron (internal) / arrow (external) when it opens
   something. Long forms open inside the card below their switch or in a
   dialog. Reference pages: personal General, installation Sign-in and security,
   Help and community.
+- Minimum copy (WEB-288): say only what the control next to the words needs. A
+  self-explanatory control gets no description; optional detail goes behind the
+  section info tooltip or a disclosure. Warnings, irreversible consequences,
+  current state and source, and anything the person must act on stay visible,
+  short (`SettingsStatusLine`). The copy-length check enforces budgets by key role.
 - Patterns to hunt (owner review, 2026-11-15). Each is a defect wherever it
   appears; fix it with the rule above rather than locally:
   1. Content on a fill indistinguishable from the page, or a hover nobody can see.

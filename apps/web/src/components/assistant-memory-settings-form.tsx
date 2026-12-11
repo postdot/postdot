@@ -131,7 +131,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
         <SettingsSection
             id="assistant-memory-settings-title"
             title={m.memory_settings_title()}
-            description={m.memory_settings_description()}>
+            info={m.memory_settings_description()}>
             <form
                 id="assistant-memory-settings-form"
                 className="space-y-4"

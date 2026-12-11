@@ -10,6 +10,7 @@ import {
     SettingsLoadingState,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { api } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
@@ -60,10 +61,8 @@ export function RecoverySettings() {
         )
     if (!state.data.held) return null
     return (
-        <SettingsSection
-            id="recovery-title"
-            title={m.recovery_title()}
-            description={m.recovery_description()}>
+        <SettingsSection id="recovery-title" title={m.recovery_title()}>
+            <SettingsStatusLine warning>{m.recovery_description()}</SettingsStatusLine>
             <SettingsCard>
                 <SettingsLinkRow href="/dashboard" title={m.recovery_review()} />
                 <SettingsRow

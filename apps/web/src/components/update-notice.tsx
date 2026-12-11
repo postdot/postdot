@@ -1,7 +1,14 @@
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import {
+    Popover,
+    PopoverClose,
+    PopoverContent,
+    PopoverTitle,
+    PopoverTrigger,
+} from '@postdot/ui/components/popover'
 import { ArrowUpIcon } from '@solar-icons/react/linear/arrow-up'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { SquareArrowRightUpIcon } from '@solar-icons/react/linear/square-arrow-right-up'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -134,37 +141,54 @@ function NoticePopover({
 }) {
     return (
         <PopoverContent align="end" className="w-80">
-            <p className="text-sm font-medium">
-                {m.update_notice_jump({ latest: found.version, running: current })}
+            <div className="flex items-start justify-between gap-3">
+                <PopoverTitle>
+                    {m.update_notice_available_title({ version: found.version })}
+                </PopoverTitle>
+                <PopoverClose
+                    render={
+                        <IconButton
+                            label={m.common_close()}
+                            size="icon-sm"
+                            variant="ghost"
+                            tooltip={false}
+                            className="-mt-1 -mr-1 shrink-0"
+                        />
+                    }>
+                    <CloseIcon aria-hidden="true" />
+                </PopoverClose>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+                {m.update_notice_jump({ running: current })}
             </p>
             {found.summary === '' ? null : (
-                <p className="mt-1.5 text-sm text-muted-foreground" data-update-summary="true">
-                    {found.summary}
-                </p>
+                <details className="mt-2">
+                    <summary className="cursor-pointer text-sm font-medium">
+                        {m.update_notice_whats_new_title()}
+                    </summary>
+                    <p className="mt-1 text-sm text-muted-foreground" data-update-summary="true">
+                        {found.summary}
+                    </p>
+                </details>
             )}
-            {/* One column, one row height: every row shares the text left edge and the pitch. */}
-            <div className="mt-3 flex flex-col gap-1">
+            <a
+                className="mt-2 flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                href={`${site}/docs/releases`}
+                rel="noreferrer"
+                target="_blank">
+                {m.update_notice_guide()}
+                <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
+            </a>
+            <div className="mt-3 flex items-center gap-2">
                 <a
-                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
+                    className={buttonVariants({ variant: 'default', size: 'sm' })}
                     href={found.notesUrl}
                     rel="noreferrer"
                     target="_blank">
                     {m.update_notice_notes()}
                     <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
                 </a>
-                <a
-                    className="flex h-7 items-center gap-1.5 text-sm text-link hover:underline"
-                    href={`${site}/docs/releases`}
-                    rel="noreferrer"
-                    target="_blank">
-                    {m.update_notice_guide()}
-                    <SquareArrowRightUpIcon aria-hidden="true" className="size-4" />
-                </a>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-mx-2.5 h-7 self-start justify-start px-2.5 text-xs text-muted-foreground"
-                    onClick={onDismiss}>
+                <Button variant="ghost" size="sm" onClick={onDismiss}>
                     {m.update_notice_dismiss()}
                 </Button>
             </div>

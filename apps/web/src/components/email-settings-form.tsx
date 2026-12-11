@@ -20,6 +20,7 @@ import {
     SettingsLoadingState,
     SettingsRow,
     SettingsSection,
+    SettingsStatusLine,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, type EmailSettings, type EmailSettingsInput, type EmailTestReason } from '@/lib/api'
@@ -128,14 +129,10 @@ function EmailSettingsFields({
         }
     }
     return (
-        <SettingsSection
-            description={
-                saved.source === 'deployment'
-                    ? `${m.smtp_description()} ${m.smtp_deployment()}`
-                    : m.smtp_description()
-            }
-            id="smtp-title"
-            title={m.smtp_title()}>
+        <SettingsSection info={m.smtp_description()} id="smtp-title" title={m.smtp_title()}>
+            {saved.source === 'deployment' ? (
+                <SettingsStatusLine>{m.smtp_deployment()}</SettingsStatusLine>
+            ) : null}
             <form id="email-settings-form" className="space-y-4" onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending !== null}>

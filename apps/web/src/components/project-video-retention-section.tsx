@@ -1,8 +1,7 @@
-import { Button } from '@postdot/ui/components/button'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 
 import {
     SettingsCard,
@@ -21,6 +20,39 @@ const maximumDays = 3650
 interface ProjectVideoRetentionValue {
     readonly videoRetentionDays: number | null
     readonly defaultRetentionDays: number
+}
+
+export interface LatestWriteQueue {
+    run<T>(
+        task: () => Promise<T>,
+        apply: (value: T) => void,
+        onError: (error: unknown) => void
+    ): Promise<void>
+}
+
+/**
+ * Serializes writes through one promise chain and applies only the latest
+ * issued write. An earlier write whose result lands after a newer write was
+ * issued is dropped, so a slow days save can never overwrite a later toggle.
+ */
+export function createLatestWriteQueue(): LatestWriteQueue {
+    let chain: Promise<void> = Promise.resolve()
+    let latest = 0
+    return {
+        run(task, apply, onError) {
+            const seq = ++latest
+            const exec = async () => {
+                try {
+                    const value = await task()
+                    if (seq === latest) apply(value)
+                } catch (error) {
+                    if (seq === latest) onError(error)
+                }
+            }
+            chain = chain.then(exec, exec)
+            return chain
+        },
+    }
 }
 
 /** Per-project video retention (ADR-108): off by default, moves published videos to media trash. */
@@ -42,7 +74,7 @@ export function ProjectVideoRetentionSection({
         <SettingsSection
             id="project-video-retention"
             title={m.project_video_retention_title()}
-            description={m.project_video_retention_description()}>
+            info={m.project_video_retention_description()}>
             {query.isPending ? (
                 <SettingsLoadingState label={m.common_loading()} />
             ) : query.isError ? (
@@ -74,57 +106,70 @@ function ProjectVideoRetentionForm({
     const client = useQueryClient()
     const queryKey = ['project-video-retention', projectId] as const
     const [synced, setSynced] = useState(initial)
-    const [enabled, setEnabled] = useState(initial.videoRetentionDays !== null)
     const [days, setDays] = useState(
         String(initial.videoRetentionDays ?? initial.defaultRetentionDays)
     )
-    const [pending, setPending] = useState(false)
+    const writer = useRef(createLatestWriteQueue()).current
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
 
     if (synced !== initial) {
         setSynced(initial)
-        setEnabled(initial.videoRetentionDays !== null)
         setDays(String(initial.videoRetentionDays ?? initial.defaultRetentionDays))
     }
 
+    // The switch state comes from the server value, so a failed save snaps it
+    // back without extra state. The retention endpoint takes the whole value
+    // (days or null) in one call, so the switch and the days field apply at
+    // once like the other settings switches instead of waiting for a Save.
+    // Writes go through the serialized latest-wins queue: toggling the switch
+    // while a days save is in flight queues behind it instead of being lost,
+    // and only the newest response updates the controls. Neither control is
+    // disabled by a pending write.
+    const enabled = initial.videoRetentionDays !== null
     const parsedDays = Number(days)
     const daysValid =
-        !enabled ||
-        (Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays)
-    const nextValue = enabled ? parsedDays : null
-    const changed = nextValue !== initial.videoRetentionDays
+        Number.isSafeInteger(parsedDays) && parsedDays >= minimumDays && parsedDays <= maximumDays
 
-    async function submit(event: FormEvent) {
-        event.preventDefault()
-        if (!canManage || !daysValid) return
-        setPending(true)
+    function persist(nextValue: number | null) {
+        if (!canManage) return
         setError(null)
         setNotice(null)
-        try {
-            const saved = await api.setProjectMediaRetention(projectId, nextValue)
-            client.setQueryData(queryKey, saved)
-            await client.invalidateQueries({ queryKey: ['video-retention', projectId] })
-            setNotice(m.project_video_retention_saved())
-        } catch (cause) {
-            setError(formatApiError(cause))
-        } finally {
-            setPending(false)
-        }
+        void writer.run(
+            () => api.setProjectMediaRetention(projectId, nextValue),
+            saved => {
+                client.setQueryData(queryKey, saved)
+                void client.invalidateQueries({ queryKey: ['video-retention', projectId] })
+                setNotice(m.project_video_retention_saved())
+            },
+            cause => {
+                setError(formatApiError(cause))
+            }
+        )
+    }
+
+    function commitDays() {
+        if (!daysValid || parsedDays === initial.videoRetentionDays) return
+        void persist(parsedDays)
     }
 
     return (
-        <form onSubmit={event => void submit(event)} data-project-video-retention="true">
+        <div data-project-video-retention="true">
             <SettingsCard>
                 <SettingsRow
                     control={
                         <Switch
                             id="project-video-retention-enabled"
                             checked={enabled}
-                            disabled={!canManage || pending}
+                            disabled={!canManage}
                             onCheckedChange={value => {
-                                setEnabled(value)
-                                setNotice(null)
+                                void persist(
+                                    value
+                                        ? daysValid
+                                            ? parsedDays
+                                            : initial.defaultRetentionDays
+                                        : null
+                                )
                             }}
                         />
                     }
@@ -141,10 +186,14 @@ function ProjectVideoRetentionForm({
                                     inputMode="numeric"
                                     max={maximumDays}
                                     min={minimumDays}
-                                    disabled={!canManage || pending}
+                                    disabled={!canManage}
+                                    onBlur={commitDays}
                                     onChange={event => {
                                         setDays(event.target.value)
                                         setNotice(null)
+                                    }}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Enter') event.currentTarget.blur()
                                     }}
                                     type="number"
                                     value={days}
@@ -160,14 +209,7 @@ function ProjectVideoRetentionForm({
                     />
                 ) : null}
             </SettingsCard>
-            {canManage ? (
-                <div className="mt-3 flex justify-end">
-                    <Button disabled={pending || !daysValid || !changed} size="sm" type="submit">
-                        {pending ? m.common_loading() : m.common_save()}
-                    </Button>
-                </div>
-            ) : null}
-            {!daysValid ? (
+            {enabled && !daysValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
                     {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
                 </p>
@@ -182,6 +224,6 @@ function ProjectVideoRetentionForm({
                     {notice}
                 </p>
             ) : null}
-        </form>
+        </div>
     )
 }

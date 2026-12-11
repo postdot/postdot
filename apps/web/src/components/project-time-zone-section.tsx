@@ -59,7 +59,7 @@ export function ProjectTimeZoneSection() {
         <SettingsSection
             id="project-timezone-title"
             title={m.project_timezone_title()}
-            description={m.project_timezone_description()}>
+            info={m.project_timezone_description()}>
             <SettingsCard>
                 <form id="project-timezone-form" onSubmit={e => void handleSubmit(e)}>
                     <SettingsRow
