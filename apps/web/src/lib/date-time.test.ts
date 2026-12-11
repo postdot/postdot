@@ -9,8 +9,8 @@ import {
     formatCivilSchedule,
     formatProjectDateTime,
     formatProjectTime,
-    getBrowserTimeZone,
     listSupportedProjectTimeZones,
+    projectZoneSuffix,
     parseDateTimeLocal,
     toDateTimeLocal,
 } from './date-time'
@@ -41,13 +41,27 @@ describe('local date-time helpers', () => {
 
     it('names the zone only when it differs from the viewer zone', () => {
         const timestamp = Date.UTC(2026, 0, 2, 5, 34)
-        const browserZone = getBrowserTimeZone()
 
-        if (browserZone !== 'UTC') {
-            expect(formatProjectDateTime(timestamp, 'UTC')).toContain('· UTC')
-        }
-        expect(formatProjectDateTime(timestamp, browserZone)).not.toContain(`· ${browserZone}`)
-        expect(formatProjectTime(timestamp, 'America/New_York')).toContain('· America/New_York')
+        // The viewer zone is injected, so both directions run on every machine timezone.
+        expect(formatProjectDateTime(timestamp, 'UTC', 'en', undefined, 'Europe/Paris')).toContain(
+            '· UTC'
+        )
+        expect(
+            formatProjectDateTime(timestamp, 'Europe/Paris', 'en', undefined, 'Europe/Paris')
+        ).not.toContain('· Europe/Paris')
+        expect(
+            formatProjectDateTime(timestamp, 'America/New_York', 'en', undefined, 'UTC')
+        ).toContain('· America/New_York')
+        expect(
+            formatProjectTime(timestamp, 'America/New_York', 'en', { viewerTimeZone: 'UTC' })
+        ).toContain('· America/New_York')
+        expect(
+            formatProjectTime(timestamp, 'America/New_York', 'en', {
+                viewerTimeZone: 'America/New_York',
+            })
+        ).not.toContain('· America/New_York')
+        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(' · UTC')
+        expect(projectZoneSuffix('UTC', 'UTC')).toBe('')
     })
 
     it('omits the current year and keeps other years', () => {
