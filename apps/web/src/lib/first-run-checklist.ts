@@ -1,4 +1,4 @@
-import type { OnboardingChecklist, OnboardingChecklistSteps } from '@/lib/api'
+import type { OnboardingChecklist, OnboardingChecklistSteps, ProjectMemberRole } from '@/lib/api'
 
 export type FirstRunChecklistStepId = keyof OnboardingChecklistSteps
 
@@ -29,6 +29,19 @@ export function resolveChecklistTargetProjectId(args: {
 }): string | null {
     if (args.selectedProjectId === null) return null
     return args.workspaceProjectIds.includes(args.selectedProjectId) ? args.selectedProjectId : null
+}
+
+/**
+ * Whether this person may use the guide in the current context: the
+ * launcher, its popover actions, and both reopen entries (account menu
+ * and command palette) share this one condition. Viewers inside a
+ * project get none of them, since every step action writes.
+ */
+export function canUseFirstRunChecklist(args: {
+    readonly projectId: string | null
+    readonly projectRole: ProjectMemberRole | null
+}): boolean {
+    return args.projectId === null || args.projectRole === 'owner' || args.projectRole === 'editor'
 }
 
 /** Cache key for one workspace's checklist state. */

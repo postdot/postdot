@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import type { OnboardingChecklist } from './api'
 import {
+    canUseFirstRunChecklist,
     isChecklistVisible,
     nextChecklistStep,
     onboardingChecklistQueryKey,
@@ -60,6 +61,14 @@ describe('first-run checklist derivation', () => {
                 }).steps
             )
         ).toBeNull()
+    })
+
+    it('lets viewers inside a project neither use nor reopen the guide', () => {
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'viewer' })).toBe(false)
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'editor' })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'owner' })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: null, projectRole: null })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: null, projectRole: 'viewer' })).toBe(true)
     })
 
     it('keys checklist cache entries by workspace under one prefix', () => {

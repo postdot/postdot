@@ -40,6 +40,7 @@ import type {
     Session,
     WorkspaceListItem,
 } from '@/lib/api'
+import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import * as m from '@/paraglide/messages.js'
@@ -101,6 +102,7 @@ export function DashboardHeader({
     // On the Projects page the inline guide card is the guide; the header
     // launcher stands down there so the two never show together.
     const showGettingStartedLauncher = pathname !== '/dashboard' && pathname !== '/dashboard/'
+    const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
     const menuLabel = (isMobile ? openMobile : open) ? m.nav_hide_menu() : m.nav_show_menu()
@@ -135,11 +137,7 @@ export function DashboardHeader({
             <div className="flex shrink-0 items-center gap-1">
                 {showGettingStartedLauncher ? (
                     <FirstRunChecklistLauncher
-                        interactive={
-                            projectId === null ||
-                            projectRole === 'owner' ||
-                            projectRole === 'editor'
-                        }
+                        interactive={canUseGuide}
                         selectedProjectId={projectId}
                         workspaceId={workspaceId}
                     />
@@ -191,11 +189,15 @@ export function DashboardHeader({
                             <SettingsIcon aria-hidden="true" />
                             {m.nav_preferences()}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => void reopenFirstRunChecklist(queryClient, workspaceId)}>
-                            <ListIcon aria-hidden="true" />
-                            {m.checklist_title()}
-                        </DropdownMenuItem>
+                        {canUseGuide ? (
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    void reopenFirstRunChecklist(queryClient, workspaceId)
+                                }>
+                                <ListIcon aria-hidden="true" />
+                                {m.checklist_title()}
+                            </DropdownMenuItem>
+                        ) : null}
                         <DropdownMenuItem onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />
                             {m.agent_connect_title()}

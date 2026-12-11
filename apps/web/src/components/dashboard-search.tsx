@@ -35,6 +35,7 @@ import { reopenFirstRunChecklist } from '@/components/first-run-checklist'
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { api, type ProjectMemberRole } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { canUseFirstRunChecklist } from '@/lib/first-run-checklist'
 import {
     foldSearchText,
     listSettingsPages,
@@ -324,7 +325,9 @@ export function DashboardSearch({
 
     const showActions = scope === 'all' && !searching && !isShortcutsMode
     const showConnectAction = searching && scope === 'all' && connectAgentMatches(needle)
-    const showGetStartedAction = searching && scope === 'all' && getStartedMatches(needle)
+    const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
+    const showGetStartedAction =
+        canUseGuide && searching && scope === 'all' && getStartedMatches(needle)
     const hasAnyContent =
         settingsResults.length > 0 ||
         contentResults.length > 0 ||
@@ -477,20 +480,22 @@ export function DashboardSearch({
                                         </div>
                                     </div>
                                 </CommandItem>
-                                <CommandItem
-                                    value="action:get_started"
-                                    onSelect={() => {
-                                        setOpen(false)
-                                        void reopenFirstRunChecklist(queryClient, workspaceId)
-                                    }}>
-                                    <ListIcon
-                                        aria-hidden="true"
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="font-medium">{m.checklist_title()}</div>
-                                    </div>
-                                </CommandItem>
+                                {canUseGuide ? (
+                                    <CommandItem
+                                        value="action:get_started"
+                                        onSelect={() => {
+                                            setOpen(false)
+                                            void reopenFirstRunChecklist(queryClient, workspaceId)
+                                        }}>
+                                        <ListIcon
+                                            aria-hidden="true"
+                                            className="size-5 shrink-0 text-muted-foreground"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-medium">{m.checklist_title()}</div>
+                                        </div>
+                                    </CommandItem>
+                                ) : null}
                             </CommandGroup>
                         )}
 
