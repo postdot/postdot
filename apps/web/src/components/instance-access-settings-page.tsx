@@ -20,7 +20,6 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -29,6 +28,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -78,8 +78,6 @@ export function InstanceAccessSettingsPage({
     const [invitations, setInvitations] = useState<AccessInvitation[] | null>(null)
     const [email, setEmail] = useState('')
     const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationView | null>(null)
-    const [copied, setCopied] = useState(false)
-    const [copyError, setCopyError] = useState(false)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
@@ -156,8 +154,6 @@ export function InstanceAccessSettingsPage({
             const url = new URL('/invite', window.location.origin)
             url.searchParams.set('token', response.token)
             setCreatedInvitation({ invitation: response.invitation, link: url.toString() })
-            setCopied(false)
-            setCopyError(false)
             setEmail('')
             setInviteOpen(false)
             setInvitations(current =>
@@ -165,18 +161,6 @@ export function InstanceAccessSettingsPage({
             )
             setNotice(m.access_invitation_created())
         })
-    }
-
-    async function handleCopyInvitation() {
-        if (createdInvitation === null) return
-
-        setCopyError(false)
-        try {
-            await navigator.clipboard.writeText(createdInvitation.link)
-            setCopied(true)
-        } catch {
-            setCopyError(true)
-        }
     }
 
     async function handleRevokeInvitation(invitationId: string) {
@@ -712,27 +696,16 @@ export function InstanceAccessSettingsPage({
                                                                 <p className="text-xs text-muted-foreground">
                                                                     {m.access_invitation_copy_once()}
                                                                 </p>
-                                                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
+                                                                <SecretBox>
                                                                     {createdInvitation.link}
-                                                                </code>
-                                                                {copyError ? (
-                                                                    <p
-                                                                        className="text-xs text-state-failed"
-                                                                        role="alert">
-                                                                        {m.access_copy_link_unavailable()}
-                                                                    </p>
-                                                                ) : null}
-                                                                <Button
-                                                                    type="button"
+                                                                </SecretBox>
+                                                                <CopyButton
+                                                                    copiedLabel={m.access_copied()}
+                                                                    failedLabel={m.access_copy_link_unavailable()}
+                                                                    label={m.access_copy_link()}
                                                                     size="sm"
-                                                                    onClick={() =>
-                                                                        void handleCopyInvitation()
-                                                                    }>
-                                                                    <CopyIcon aria-hidden="true" />
-                                                                    {copied
-                                                                        ? m.access_copied()
-                                                                        : m.access_copy_link()}
-                                                                </Button>
+                                                                    text={createdInvitation.link}
+                                                                />
                                                             </div>
                                                         ) : null}
                                                     </li>

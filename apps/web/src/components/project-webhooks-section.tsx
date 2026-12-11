@@ -25,6 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -435,15 +436,11 @@ function SecretDialog({
     readonly secret: { value: string; rotated: boolean } | null
     readonly onClose: () => void
 }) {
-    const [copied, setCopied] = useState(false)
     return (
         <Dialog
             open={secret !== null}
             onOpenChange={open => {
-                if (!open) {
-                    setCopied(false)
-                    onClose()
-                }
+                if (!open) onClose()
             }}>
             <DialogContent>
                 <DialogHeader>
@@ -452,27 +449,17 @@ function SecretDialog({
                         {secret?.rotated ? m.webhooks_secret_rotated() : m.webhooks_secret_hint()}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex items-center gap-2">
-                    <Input readOnly value={secret?.value ?? ''} className="font-mono text-xs" />
-                    <Button
+                <div className="flex items-start gap-2">
+                    <SecretBox className="flex-1">{secret?.value ?? ''}</SecretBox>
+                    <CopyButton
+                        copiedLabel={m.webhooks_copied()}
+                        label={m.webhooks_copy()}
+                        text={secret?.value ?? ''}
                         variant="outline"
-                        onClick={() => {
-                            if (!secret) return
-                            void navigator.clipboard
-                                .writeText(secret.value)
-                                .then(() => setCopied(true))
-                        }}>
-                        {copied ? m.webhooks_copied() : m.webhooks_copy()}
-                    </Button>
+                    />
                 </div>
                 <DialogFooter>
-                    <Button
-                        onClick={() => {
-                            setCopied(false)
-                            onClose()
-                        }}>
-                        {m.webhooks_done()}
-                    </Button>
+                    <Button onClick={onClose}>{m.webhooks_done()}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

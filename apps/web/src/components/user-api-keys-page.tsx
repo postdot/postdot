@@ -40,13 +40,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
-import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -54,6 +52,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyState } from '@/components/empty-state'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -231,7 +230,6 @@ export function UserApiKeysPage() {
     const [agentToRevoke, setAgentToRevoke] = useState<OAuthGrant | null>(null)
     const [keyToEditActions, setKeyToEditActions] = useState<UserApiKey | null>(null)
     const [createOpen, setCreateOpen] = useState(false)
-    const [copyError, setCopyError] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -304,7 +302,6 @@ export function UserApiKeysPage() {
                 actionScope === 'all' ? null : selectedCapabilities
             )
             setCreatedKey({ name: response.key.name, token: response.token })
-            setCopyError(null)
             setKeys(current => (current === null ? current : [response.key, ...current]))
             setCreateOpen(false)
             resetCreateForm()
@@ -355,17 +352,6 @@ export function UserApiKeysPage() {
             setKeys(current => current?.map(key => (key.id === keyId ? response.key : key)) ?? null)
             setKeyToEditActions(null)
         })
-    }
-
-    async function handleCopy() {
-        if (createdKey === null) return
-        setCopyError(null)
-        try {
-            await navigator.clipboard.writeText(createdKey.token)
-            toast.add({ id: 'api-key-copied', title: m.api_keys_copy_success(), type: 'success' })
-        } catch {
-            setCopyError(m.api_keys_copy_unavailable())
-        }
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -428,22 +414,15 @@ export function UserApiKeysPage() {
                                 <SettingsStatusLine warning>
                                     {m.api_keys_show_once()}
                                 </SettingsStatusLine>
-                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
-                                    {createdKey.token}
-                                </code>
-                                {copyError ? (
-                                    <p className="text-sm text-state-failed" role="alert">
-                                        {copyError}
-                                    </p>
-                                ) : null}
+                                <SecretBox>{createdKey.token}</SecretBox>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button
-                                        type="button"
+                                    <CopyButton
+                                        copiedLabel={m.api_keys_copy_success()}
+                                        failedLabel={m.api_keys_copy_unavailable()}
+                                        label={m.api_keys_copy()}
                                         size="sm"
-                                        onClick={() => void handleCopy()}>
-                                        <CopyIcon aria-hidden="true" />
-                                        {m.api_keys_copy()}
-                                    </Button>
+                                        text={createdKey.token}
+                                    />
                                     <Button
                                         type="button"
                                         size="sm"

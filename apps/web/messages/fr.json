@@ -61,6 +61,7 @@
     "common_view_all": "Tout voir",
     "common_try_again": "Réessayer",
     "common_copy": "Copier",
+    "common_copy_unavailable": "La copie est indisponible. Sélectionnez le texte et copiez-le manuellement.",
     "common_revoke": "Révoquer",
     "common_enabled": "Activé",
     "common_disabled": "Désactivé",

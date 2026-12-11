@@ -10,12 +10,12 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { UserPlusIcon } from '@solar-icons/react/linear/user-plus'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -72,7 +72,6 @@ function SingleSignOnFields({
     const [pending, setPending] = useState(false)
     const [notice, setNotice] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [copied, setCopied] = useState(false)
     const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
 
     function update(patch: Partial<typeof form>) {
@@ -115,13 +114,6 @@ function SingleSignOnFields({
         }
     }
 
-    function copyCallback() {
-        void navigator.clipboard.writeText(saved.callbackUrl).then(() => {
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        })
-    }
-
     return (
         <SettingsSection info={m.sso_description()} id="sso-title" title={m.sso_title()}>
             {saved.source === 'deployment' ? (
@@ -146,24 +138,12 @@ function SingleSignOnFields({
                         {form.enabled ? (
                             <div className="space-y-5 border-t border-border p-4">
                                 <Field>
-                                    <FieldLabel htmlFor="sso-callback">
-                                        {m.sso_callback_url()}
-                                    </FieldLabel>
-                                    <div className="flex gap-2">
-                                        <Input
-                                            id="sso-callback"
-                                            readOnly
-                                            value={saved.callbackUrl}
-                                            className="font-mono text-xs"
-                                            onFocus={event => event.currentTarget.select()}
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={copyCallback}>
-                                            <CopyIcon aria-hidden="true" />
-                                            {copied ? m.two_factor_copied() : m.common_copy()}
-                                        </Button>
+                                    <FieldLabel>{m.sso_callback_url()}</FieldLabel>
+                                    <div className="flex items-start gap-2">
+                                        <SecretBox className="flex-1">
+                                            {saved.callbackUrl}
+                                        </SecretBox>
+                                        <CopyButton text={saved.callbackUrl} variant="outline" />
                                     </div>
                                     <FieldDescription>{m.sso_callback_url_hint()}</FieldDescription>
                                 </Field>

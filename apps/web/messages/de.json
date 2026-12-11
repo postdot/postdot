@@ -61,6 +61,7 @@
     "common_view_all": "Alle anzeigen",
     "common_try_again": "Erneut versuchen",
     "common_copy": "Kopieren",
+    "common_copy_unavailable": "Kopieren war nicht möglich. Wählen Sie den Text aus und kopieren Sie ihn manuell.",
     "common_revoke": "Widerrufen",
     "common_enabled": "Aktiviert",
     "common_disabled": "Deaktiviert",

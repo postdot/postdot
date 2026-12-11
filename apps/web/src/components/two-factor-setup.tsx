@@ -13,9 +13,7 @@ import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { toast } from '@postdot/ui/components/toast'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
@@ -26,6 +24,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import { SettingsRow } from '@/components/settings-layout'
 import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
@@ -77,15 +76,6 @@ export function BackupCodesPanel({
     readonly onDone: () => void
     readonly doneLabel?: string
 }) {
-    const [copied, setCopied] = useState(false)
-
-    function copyCodes() {
-        void navigator.clipboard.writeText(codes.join('\n')).then(() => {
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        })
-    }
-
     function downloadCodes() {
         const content = [
             'Postdot backup codes',
@@ -123,14 +113,7 @@ export function BackupCodesPanel({
             </ul>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-2">
-                    <Button onClick={copyCodes} size="sm" type="button" variant="outline">
-                        {copied ? (
-                            <CheckIcon aria-hidden="true" />
-                        ) : (
-                            <CopyIcon aria-hidden="true" />
-                        )}
-                        {copied ? m.two_factor_copied() : m.common_copy()}
-                    </Button>
+                    <CopyButton size="sm" text={codes.join('\n')} variant="outline" />
                     <Button onClick={downloadCodes} size="sm" type="button" variant="outline">
                         <DownloadMinimalisticIcon aria-hidden="true" />
                         {m.two_factor_backup_codes_download()}
@@ -162,7 +145,6 @@ export function TwoFactorSetupFlow({
     const [totpURI, setTotpURI] = useState('')
     const [backupCodes, setBackupCodes] = useState<readonly string[]>([])
     const [code, setCode] = useState('')
-    const [copiedKey, setCopiedKey] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -215,14 +197,6 @@ export function TwoFactorSetupFlow({
         } finally {
             updatePending(false)
         }
-    }
-
-    function copySetupKey() {
-        if (!setupKey) return
-        void navigator.clipboard.writeText(setupKey).then(() => {
-            setCopiedKey(true)
-            window.setTimeout(() => setCopiedKey(false), 2000)
-        })
     }
 
     if (stage === 'password') {
@@ -283,20 +257,17 @@ export function TwoFactorSetupFlow({
                         <span className="text-xs font-medium text-muted-foreground">
                             {m.two_factor_setup_key_label()}
                         </span>
-                        <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2">
-                            <code
-                                className="min-w-0 flex-1 break-all font-mono text-xs select-all"
+                        <div className="flex items-start gap-2">
+                            <SecretBox
+                                className="flex flex-1 flex-wrap gap-x-2"
                                 data-testid="two-factor-setup-key">
-                                {setupKey.match(/.{1,4}/gu)?.join(' ') ?? setupKey}
-                            </code>
-                            <Button onClick={copySetupKey} size="sm" type="button" variant="ghost">
-                                {copiedKey ? (
-                                    <CheckIcon aria-hidden="true" />
-                                ) : (
-                                    <CopyIcon aria-hidden="true" />
-                                )}
-                                {copiedKey ? m.two_factor_copied() : m.common_copy()}
-                            </Button>
+                                {(setupKey.match(/.{1,4}/gu) ?? [setupKey]).map(group => (
+                                    <span key={group} className="whitespace-nowrap">
+                                        {group}
+                                    </span>
+                                ))}
+                            </SecretBox>
+                            <CopyButton size="sm" text={setupKey} variant="ghost" />
                         </div>
                     </div>
                 ) : null}

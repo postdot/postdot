@@ -25,7 +25,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UserCrossRoundedIcon } from '@solar-icons/react/linear/user-cross-rounded'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
@@ -37,6 +36,7 @@ import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import { StatusText } from '@/components/status-text'
 import {
     api,
@@ -112,8 +112,6 @@ export function ProjectMembersSection({
     const [createdInvitation, setCreatedInvitation] = useState<CreatedProjectInvitation | null>(
         null
     )
-    const [copied, setCopied] = useState(false)
-    const [copyError, setCopyError] = useState(false)
     const [removalTarget, setRemovalTarget] = useState<AccessRemovalTarget | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
@@ -293,25 +291,11 @@ export function ProjectMembersSection({
                     response.invitation.id
                 ),
             })
-            setCopied(false)
-            setCopyError(false)
             setEmail('')
             setInvitations(invitationResponse.invitations)
             setForm(null)
             setNotice(m.access_project_invitation_created())
         })
-    }
-
-    async function handleCopyInvitation() {
-        if (createdInvitation === null) return
-
-        setCopyError(false)
-        try {
-            await navigator.clipboard.writeText(createdInvitation.link)
-            setCopied(true)
-        } catch {
-            setCopyError(true)
-        }
     }
 
     async function handleCancelInvitation(invitationId: string) {
@@ -346,8 +330,6 @@ export function ProjectMembersSection({
                     response.invitation.id
                 ),
             })
-            setCopied(false)
-            setCopyError(false)
             setNotice(m.access_project_invitation_resent())
         })
     }
@@ -569,18 +551,14 @@ export function ProjectMembersSection({
                                 email: createdInvitation.email,
                             })}
                         </p>
-                        <code className="block break-all text-xs text-muted-foreground">
-                            {createdInvitation.link}
-                        </code>
-                        {copyError ? (
-                            <p role="alert" className="text-sm text-destructive">
-                                {m.access_project_copy_link_unavailable()}
-                            </p>
-                        ) : null}
-                        <Button variant="outline" onClick={() => void handleCopyInvitation()}>
-                            <CopyIcon aria-hidden="true" />
-                            {copied ? m.access_copied() : m.access_project_copy_link()}
-                        </Button>
+                        <SecretBox>{createdInvitation.link}</SecretBox>
+                        <CopyButton
+                            copiedLabel={m.access_copied()}
+                            failedLabel={m.access_project_copy_link_unavailable()}
+                            label={m.access_project_copy_link()}
+                            text={createdInvitation.link}
+                            variant="outline"
+                        />
                     </div>
                 ) : null}
                 {workspace !== null &&
