@@ -979,7 +979,9 @@ const { chromium } = require("playwright-core");
     const dir = fs.readdirSync("/run/chromium").find(name => name.startsWith("profile-"));
     const port = fs.readFileSync(path.join("/run/chromium", dir, "data", "DevToolsActivePort"), "utf8").split("\\n")[0];
     const browser = await chromium.connectOverCDP("http://127.0.0.1:" + port);
-    await browser.contexts()[0].pages()[0].locator("#open-blank").click();
+    const pages = browser.contexts()[0].pages();
+    const opener = pages.find(candidate => candidate.url() === "about:blank") ?? pages[0];
+    await opener.locator("#open-blank").click();
     await browser.close();
 })();
 '

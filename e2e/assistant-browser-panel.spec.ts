@@ -582,6 +582,11 @@ test('a popup window becomes the active tab and closing it returns to the opener
         await expect(
             panel(page).getByRole('button', { name: 'blog.example', exact: true })
         ).toHaveAttribute('aria-current', 'true')
+
+        // Close the panel so its socket is gone before teardown; a live
+        // stream keeps the fake answering frames into a closing page.
+        await panel(page).getByRole('button', { name: en.browser_close_panel }).click()
+        await expect(panel(page)).toBeHidden()
     } finally {
         await page.request.put('/api/settings/labs', {
             headers: { origin },
