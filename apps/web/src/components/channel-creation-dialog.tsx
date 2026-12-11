@@ -294,7 +294,7 @@ export function ChannelCreationDialog({
                                 ? m.builder_configure_channel()
                                 : m.channel_create_title()}
                         </DialogTitle>
-                        {targetLabel === undefined ? null : (
+                        {targetLabel === undefined || targetLabel.trim() === '' ? null : (
                             <p className="text-sm text-muted-foreground">{targetLabel}</p>
                         )}
                     </DialogHeader>

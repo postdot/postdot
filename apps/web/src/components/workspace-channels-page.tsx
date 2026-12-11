@@ -172,11 +172,14 @@ function WorkspaceChannelContent({
                         {initialProjectId ? (
                             <ChannelCreationDialog
                                 projectId={initialProjectId}
-                                targetLabel={m.channel_create_in_project({
-                                    project:
-                                        projects.find(project => project.id === initialProjectId)
-                                            ?.name ?? '',
-                                })}
+                                targetLabel={(() => {
+                                    const projectName = projects.find(
+                                        project => project.id === initialProjectId
+                                    )?.name
+                                    return projectName === undefined
+                                        ? undefined
+                                        : m.channel_create_in_project({ project: projectName })
+                                })()}
                                 channels={
                                     data?.channels.filter(
                                         channel =>

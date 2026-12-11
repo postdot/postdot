@@ -140,9 +140,10 @@ test('shows one empty-state row on an empty overview after the checklist is dism
 
     await userPage.goto(`/dashboard/projects/${project.id}/overview`)
     const checklist = await openGettingStarted(userPage, 2)
-    // While the checklist guides, neither empty row duplicates it.
+    // The overview no longer fetches checklist state: its empty guidance
+    // row shows whether or not the guide is up, and no status strip does.
     await expect(userPage.locator('[data-overview-status="true"]')).toHaveCount(0)
-    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toHaveCount(0)
+    await expect(userPage.getByText(en.overview_no_publications, { exact: true })).toBeVisible()
 
     await checklist.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
     await expect(gettingStartedLauncher(userPage)).toHaveCount(0)
@@ -401,24 +402,10 @@ async function openGettingStarted(page: Page, done: number) {
     const launcher = gettingStartedLauncher(page)
     await expect(launcher).toBeVisible()
     await expect(launcher).toHaveAccessibleName(new RegExp(`${done} of 5 done`))
+    await launcher.click()
     const popover = page.getByRole('dialog', { name: en.checklist_title, exact: true })
-    // A shell remount right after navigation, or the popover's own exit
-    // animation after Escape, can close a just-opened popover under the
-    // test; reopen it until the steps actually show. The trigger's
-    // aria-expanded flips false as soon as closing starts, unlike the
-    // still-visible exiting popup.
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-        if ((await launcher.getAttribute('aria-expanded').catch(() => null)) !== 'true')
-            await launcher.click()
-        try {
-            await expect(popover.getByText(en.checklist_step_project, { exact: true })).toBeVisible(
-                { timeout: 3000 }
-            )
-            return popover
-        } catch (error) {
-            if (attempt === 3) throw error
-        }
-    }
+    await expect(popover).toBeVisible()
+    await expect(popover.getByText(en.checklist_step_project, { exact: true })).toBeVisible()
     return popover
 }
 
