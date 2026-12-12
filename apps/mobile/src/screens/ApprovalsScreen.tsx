@@ -29,6 +29,7 @@ import {
     approveRequest,
     isAuthenticationError,
     isCadenceConflict,
+    isInsufficientApiKeyError,
     isTimeoutError,
     listApprovalRequests,
     listPublications,
@@ -152,6 +153,7 @@ function ApprovalCard({
     const [rejectOpen, setRejectOpen] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
+    const [capabilityBlocked, setCapabilityBlocked] = useState(false)
     const [cadence, setCadence] = useState<{
         readonly conflict: CadenceConflictError
         readonly input: {
@@ -175,6 +177,7 @@ function ApprovalCard({
         if (client === null || projectId === null) return false
         setBusy(true)
         setFailed(false)
+        setCapabilityBlocked(false)
         setMessage(null)
         try {
             await approveRequest(client, projectId, request.publicationId, input)
@@ -201,6 +204,10 @@ function ApprovalCard({
                 setMenuOpen(false)
                 return false
             }
+            if (isInsufficientApiKeyError(caught)) {
+                setCapabilityBlocked(true)
+                return false
+            }
             setFailed(true)
             return false
         } finally {
@@ -220,16 +227,23 @@ function ApprovalCard({
         if (client === null || projectId === null) return
         setBusy(true)
         setFailed(false)
+        setCapabilityBlocked(false)
         setMessage(null)
         try {
             await rejectRequest(client, projectId, request.publicationId, note)
             setMessage(t('approval_done_rejected'))
+            setCivil(null)
+            setScheduleError(null)
             setRejectOpen(false)
             setMenuOpen(false)
             onDecided()
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
+                return
+            }
+            if (isInsufficientApiKeyError(caught)) {
+                setCapabilityBlocked(true)
                 return
             }
             setFailed(true)
@@ -302,6 +316,9 @@ function ApprovalCard({
                 {failed && !rejectOpen ? (
                     <ErrorBanner message={t('approval_action_failed')} />
                 ) : null}
+                {capabilityBlocked && !rejectOpen ? (
+                    <ErrorBanner message={t('approval_missing_capability')} />
+                ) : null}
                 {cadence !== null ? (
                     <CadenceConfirm
                         warnings={cadence.conflict.warnings}
@@ -319,6 +336,25 @@ function ApprovalCard({
                             disabled={busy}
                             onPress={() => void scheduleWithNewTime()}
                         />
+                        <AppButton
+                            label={t('approval_requests_reject')}
+                            variant="quiet"
+                            disabled={busy}
+                            onPress={() => {
+                                setFailed(false)
+                                setCapabilityBlocked(false)
+                                setRejectOpen(true)
+                            }}
+                        />
+                        <AppButton
+                            label={t('common_cancel')}
+                            variant="quiet"
+                            disabled={busy}
+                            onPress={() => {
+                                setCivil(null)
+                                setScheduleError(null)
+                            }}
+                        />
                     </View>
                 ) : (
                     <>
@@ -333,6 +369,7 @@ function ApprovalCard({
                             variant="quiet"
                             disabled={busy}
                             accessibilityLabel={t('approval_more_actions')}
+                            expanded={menuOpen}
                             onPress={() => setMenuOpen(open => !open)}
                         />
                         {menuOpen ? (
@@ -408,6 +445,9 @@ function ApprovalCard({
                             editable={!busy}
                         />
                         {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+                        {capabilityBlocked ? (
+                            <ErrorBanner message={t('approval_missing_capability')} />
+                        ) : null}
                         <AppButton
                             label={t('approval_requests_reject')}
                             variant="destructive"

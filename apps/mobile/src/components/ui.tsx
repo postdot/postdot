@@ -103,6 +103,7 @@ export function AppButton({
     disabled = false,
     icon,
     accessibilityLabel,
+    expanded,
 }: {
     readonly label: string
     readonly onPress: () => void
@@ -110,6 +111,7 @@ export function AppButton({
     readonly disabled?: boolean
     readonly icon?: IconName
     readonly accessibilityLabel?: string
+    readonly expanded?: boolean
 }) {
     const { theme } = useApp()
     const background =
@@ -128,7 +130,10 @@ export function AppButton({
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? label}
-            accessibilityState={{ disabled }}
+            accessibilityState={{
+                disabled,
+                ...(expanded === undefined ? {} : { expanded }),
+            }}
             disabled={disabled}
             onPress={onPress}
             style={({ pressed }: { pressed: boolean }) => ({

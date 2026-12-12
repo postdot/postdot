@@ -98,6 +98,8 @@ const en = {
     approval_done_approved: 'Approved. The publication is scheduled.',
     approval_done_rejected: 'Request rejected.',
     approval_action_failed: 'The action could not be completed. Try again.',
+    approval_missing_capability:
+        'Your API key cannot approve publications. Create a key with approve access, then sign in again.',
     common_cancel: 'Cancel',
     common_close: 'Close',
     common_save: 'Save',
@@ -273,6 +275,8 @@ const fr: Catalog = {
     approval_done_approved: 'Approuvé. La publication est planifiée.',
     approval_done_rejected: 'Demande refusée.',
     approval_action_failed: 'L’action n’a pas pu être terminée. Réessayez.',
+    approval_missing_capability:
+        'Votre clé API ne peut pas approuver les publications. Créez une clé avec l’accès d’approbation, puis reconnectez-vous.',
     common_cancel: 'Annuler',
     common_close: 'Fermer',
     common_save: 'Enregistrer',
@@ -451,6 +455,8 @@ const de: Catalog = {
     approval_done_rejected: 'Anfrage abgelehnt.',
     approval_action_failed:
         'Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.',
+    approval_missing_capability:
+        'Ihr API-Schlüssel kann Veröffentlichungen nicht freigeben. Erstellen Sie einen Schlüssel mit der Freigabeberechtigung und melden Sie sich erneut an.',
     common_cancel: 'Abbrechen',
     common_close: 'Schließen',
     common_save: 'Speichern',
@@ -630,6 +636,8 @@ const es: Catalog = {
     approval_done_approved: 'Aprobado. La publicación quedó programada.',
     approval_done_rejected: 'Solicitud rechazada.',
     approval_action_failed: 'No se pudo completar la acción. Inténtalo de nuevo.',
+    approval_missing_capability:
+        'Tu clave de API no puede aprobar publicaciones. Crea una clave con el acceso de aprobación y vuelve a iniciar sesión.',
     common_cancel: 'Cancelar',
     common_close: 'Cerrar',
     common_save: 'Guardar',
@@ -804,6 +812,8 @@ const it: Catalog = {
     approval_done_approved: 'Approvata. La pubblicazione è programmata.',
     approval_done_rejected: 'Richiesta rifiutata.',
     approval_action_failed: 'Non è stato possibile completare l’azione. Riprova.',
+    approval_missing_capability:
+        'La tua chiave API non può approvare le pubblicazioni. Crea una chiave con l’accesso di approvazione e accedi di nuovo.',
     common_cancel: 'Annulla',
     common_close: 'Chiudi',
     common_save: 'Salva',
