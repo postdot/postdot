@@ -14,28 +14,26 @@ either way.
 
 ## Pick your agent
 
-Open **Connect your agent** in Studio. You'll find it as a prompt at the edge
-of the screen, in your account menu, and under **Settings > API keys**. You
-can also find it from search: press Ctrl+K (⌘K on a Mac) and choose
-**Connect your agent**. Pick the assistant you use: Claude Code, Codex,
-ChatGPT, Claude, Grok, n8n, or another tool.
+Open **Connect your agent** in Studio. Find it in your account menu, under
+**Settings > API keys**, or in search: press Ctrl+K (⌘K on a Mac) and choose
+**Connect your agent**. The sidebar pill also opens it. While the **Get
+started** checklist is visible, use its Connect agent step because the pill
+stands down. Pick Claude Code, Codex, ChatGPT, Claude, Grok, n8n, or Other.
 
 </Step>
 <Step>
 
 ## Sign in or copy the setup prompt
 
-Agents that sign in with OAuth come first. Studio shows your installation's
-MCP address. Add it in the agent, sign in with your Postdot account, and
-approve the projects and actions in the browser. Claude, ChatGPT, Cursor and
-other MCP clients that support sign-in work this way, with no key to copy.
-In Claude Code and Codex, add the server by its URL and sign in when
-prompted.
-The approval screen starts from the same drafts-only limit as the key below,
-and publishing stays off until you allow it there.
+OAuth comes first for clients that support it. Studio shows your installation's
+MCP address and the setup step for your agent. Claude Code, Codex, ChatGPT and
+Claude use browser sign-in. Other MCP clients can do so if they support OAuth.
+No key is needed. Run `/mcp` in Claude Code or `codex mcp login postdot` in Codex
+to finish sign-in after adding the server. In the browser, choose the projects
+and actions the connection can use. Publishing stays off until you allow it.
 
-For agents that send a key in a header, Studio creates a key made for this
-agent and writes a short setup prompt around it. By default the key can read
+For agents that use an API key, Studio creates a key made for this agent and
+writes a short setup prompt around it. By default the key can read
 your projects and prepare drafts for your review. It cannot publish,
 schedule, move scheduled work, or delete anything. Turn on **Advanced: let
 it publish for you** only when you want the agent to publish and schedule at
@@ -50,9 +48,12 @@ harmless proof call that lists your projects, and reports back.
 
 ## See the connection
 
-Keep the last step open. It waits for your agent's first call and confirms the
-connection as soon as that call arrives. You can also close it and check
-again later from your account menu.
+Keep the last step open while your agent makes its first call. Studio confirms
+the connection when the call arrives. Closing the dialog leaves the connection
+pending so you can return from your account menu, but Studio clears the key from
+the prompt. Choose **Start over** in the wizard or **Cancel this connection**
+under **Settings > API keys** to cancel an unfinished key connection and revoke
+its key.
 
 </Step>
 </Steps>
@@ -94,6 +95,14 @@ If you'd rather create a key yourself and configure the agent by hand, the
 action a key can hold. The [MCP guide](/docs/mcp), [CLI reference](/docs/cli-reference),
 [n8n guide](/docs/n8n) and [Grok Bot guide](/docs/grok-bot) describe each
 connection method in detail.
+
+## Not connecting?
+
+These checks apply to the API key path:
+
+- Copy the full prompt with the real key. The masked view is only a preview.
+- Store the key in the agent's secure configuration, then run its proof call again.
+- Check that the agent used your installation address and its `/mcp` URL.
 
 Hiding the prompt only hides it in Studio. It stays available from your
 account menu, from **Settings > API keys**, and from search (Ctrl+K or ⌘K),

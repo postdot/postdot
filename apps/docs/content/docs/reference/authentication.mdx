@@ -12,20 +12,32 @@ same access checks.
 
 ## Sign in with Postdot (for agents)
 
-MCP clients and the Postdot CLI sign in without a copied key:
+MCP clients and the Postdot CLI can sign in without a copied key:
 
-- The client discovers its endpoints from your installation address. For MCP,
-  the address is your installation origin plus `/mcp`.
-- You approve the connection in Studio: the client name, the projects it may
-  access, and the actions it may take. The defaults match the quick-start key:
-  read projects and prepare drafts, with publishing off until you allow it.
+- MCP clients discover OAuth from the `/mcp` address. The CLI uses
+  `postdot login` and opens your installation's `/oauth/device` page to approve
+  its code.
+- In Studio, you choose which projects the client can access. It can read
+  projects and prepare drafts by default. Allow `publication:dispatch` if you
+  also want it to schedule or publish.
 - Access tokens last one hour. Refresh tokens rotate on every use, and
   presenting a retired refresh token revokes the connection.
 - Revoke a connection at any time under **Settings > API keys > Connected
   agents**. It loses access at its next call.
 
-A connected agent has the same action limits as an API key. It cannot manage
-keys, members, or installation settings.
+OAuth connections can receive `project:read` and `publication:manage`, with
+`publication:dispatch` as an optional extra. They cannot manage keys, members,
+or installation settings. API keys can use the broader capabilities listed
+below.
+
+An MCP request without a valid token can return `401` with a Bearer challenge.
+The challenge points clients that support OAuth to the protected-resource metadata
+for discovery. That response is part of sign-in discovery.
+
+If you deny a request or its approval window expires, start sign-in again to
+create a new request. Each account can have up to five active connections for
+the same OAuth client. If a new connection is refused at that limit, revoke
+one under **Settings > API keys > Connected agents** and retry.
 
 ## Use an API key
 
@@ -47,29 +59,62 @@ in a shared prompt. You can change the limits or revoke the key from Studio.
 For a draft-only integration, select `project:read` and `publication:manage`.
 Leave `publication:dispatch` out to prevent scheduling and delivery actions.
 
-| Action                           | What the integration can request                                                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project:read`                   | Read supported workspaces and project resources, including channels and publications                                                                        |
-| `project:manage`                 | Create projects, update their scheduling timezone, and archive or restore them                                                                              |
-| `project:permanently_delete`     | Request permanent project deletion with impact confirmation                                                                                                 |
-| `project:access_manage`          | Manage project membership, user and team grants, and project invitations                                                                                    |
-| `publication:manage`             | Create/edit drafts and move eligible pending work                                                                                                           |
-| `publication:approve`            | Approve or reject pending publication approval requests                                                                                                     |
-| `publication:dispatch`           | Schedule publications and request delivery actions                                                                                                          |
-| `publication:delete`             | Move posts to the trash and restore them, within the project policy                                                                                         |
-| `publication:permanently_delete` | Permanently delete posts that are already in the trash (project owners only)                                                                                |
-| `publication:remove_remote`      | Delete published posts on supported platforms, within the project policy                                                                                    |
-| `channel:manage`                 | Manage supported channel configuration and non-OAuth provider connections                                                                                   |
-| `channel:share`                  | Attach, withdraw and transfer management of shared channels                                                                                                 |
-| `media:manage`                   | Import, upload and manage media, including deletion requests and restoration                                                                                |
-| `media:permanently_delete`       | Request permanent deletion of eligible trashed media                                                                                                        |
-| `analytics:refresh`              | Request a refresh of supported provider analytics                                                                                                           |
-| `webhook:manage`                 | Manage project webhooks, send tests, inspect deliveries and redeliver events                                                                                |
-| `workspace:manage`               | Create, configure, and archive/restore/delete workspaces, teams, and workspace access (All projects)                                                        |
-| `api_key:manage`                 | Create, inspect, update, and revoke your own API keys (bounded by caller scope)                                                                             |
-| `instance:admin`                 | Manage installation members, invitations, email, sign-in security, single sign-on, diagnostics, assistant models, recovery and provider apps (All projects) |
-| `memory:read`                    | Read your own Assistant preferences, and the ones that apply in a project before drafting                                                                   |
-| `memory:write`                   | Add, change and delete your own Assistant preferences, and turn your memory on or off                                                                       |
+#### Projects
+
+| Action                       | What the integration can request                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `project:read`               | Read supported workspaces and project resources, including channels and publications |
+| `project:manage`             | Create projects, update their scheduling timezone, and archive or restore them       |
+| `project:permanently_delete` | Request permanent project deletion with impact confirmation                          |
+
+#### Publishing
+
+| Action                           | What the integration can request                                         |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `publication:manage`             | Create and edit drafts, and move eligible pending work                   |
+| `publication:dispatch`           | Schedule publications and request delivery actions                       |
+| `publication:approve`            | Approve or reject pending publication approval requests                  |
+| `publication:delete`             | Move posts to the trash and restore them, within the project policy      |
+| `publication:permanently_delete` | Permanently delete posts already in the trash (project owners only)      |
+| `publication:remove_remote`      | Delete published posts on supported platforms, within the project policy |
+
+#### Access
+
+| Action                     | What the integration can request                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `project:access_manage`    | Manage project membership, user and team grants, and project invitations                                                                         |
+| `channel:manage`           | Manage supported channel configuration and non-OAuth provider connections                                                                        |
+| `channel:share`            | Attach, withdraw and transfer management of shared channels                                                                                      |
+| `media:manage`             | Import, upload and manage media, including deletion requests and restoration                                                                     |
+| `media:permanently_delete` | Request permanent deletion of eligible trashed media                                                                                             |
+| `analytics:refresh`        | Request a refresh of supported provider analytics                                                                                                |
+| `webhook:manage`           | Manage project webhooks, send tests, inspect deliveries and redeliver events                                                                     |
+| `workspace:manage`         | Create, configure, archive, restore and delete workspaces, teams and workspace access (All projects)                                             |
+| `api_key:manage`           | Create, inspect, update and revoke your own API keys, within your current scope                                                                  |
+| `instance:admin`           | Manage installation members, invitations, email, sign-in security, SSO, diagnostics, Assistant models, recovery and provider apps (All projects) |
+
+#### Assistant
+
+| Action                 | What the integration can request                                             |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `conversation:read`    | List and search shared Assistant conversations you can read                  |
+| `conversation:write`   | Join or leave a conversation, send messages, and stop or cancel its turns    |
+| `conversation:manage`  | Rename, re-scope, archive, restore and delete shared conversations           |
+| `conversation:approve` | Approve or decline parked actions from your own Assistant turn               |
+| `memory:read`          | Read your own Assistant preferences and the ones that apply in a project     |
+| `memory:write`         | Add, change and delete your Assistant preferences, and turn memory on or off |
+| `guidelines:read`      | Read project guidelines; `project:read` also permits these reads             |
+| `guidelines:write`     | Create, update and delete project guidelines                                 |
+
+#### Browser
+
+| Action           | What the integration can request                          |
+| ---------------- | --------------------------------------------------------- |
+| `browser:read`   | Read browser status, queue state, and tab URLs and titles |
+| `browser:write`  | Start a session, navigate, and open, switch or close tabs |
+| `browser:manage` | Sign out of a browser session                             |
+
+Browser capabilities also require the `assistant-browser` Labs feature.
 
 These limits allow requests; the server still checks project roles, resource state
 and operation-specific requirements. For example, media deletion remains subject

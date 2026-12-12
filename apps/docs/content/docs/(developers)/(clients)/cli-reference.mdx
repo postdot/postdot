@@ -16,13 +16,13 @@ postdot login
 
 With Bun, replace `postdot` with `bunx --bun --package @postdot/cli postdot` in the
 examples below.
-With `login`, the CLI opens your browser, shows a code to approve in Studio,
-and saves the resulting sign-in for the selected profile. The saved tokens
-refresh on their own before they expire. `postdot logout` revokes the
-sign-in on the server and removes the saved credential. With `auth login`,
-enter an API key at the hidden prompt or pass it with `--token-stdin` instead.
-The CLI verifies the key and saves it in a separate local file with private
-POSIX permissions.
+`postdot login` starts browser sign-in for the selected profile. Open the
+installation's `/oauth/device` page, enter the code shown by the CLI and
+approve the requested access in Studio. The saved tokens refresh before they
+expire. `postdot logout` revokes the sign-in on the server and removes the saved
+credential. To save an API key instead, run `postdot auth login`, enter the key
+at the hidden prompt or pass it with `--token-stdin`. The CLI verifies the key
+and saves it in a separate local file with private POSIX permissions.
 Each profile keeps its credentials and default project tied to its server origin.
 Set `POSTDOT_API_KEY` for unattended use or on Windows, where we haven't yet
 verified saved credentials.
@@ -38,61 +38,60 @@ there.
         ```sh
         npm install --global @postdot/cli
         postdot config add work --url https://postdot.example.com --project PROJECT_ID
-        postdot auth login
+        postdot login
         ```
 
         Paste this to Claude Code:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, run `postdot login`, and tell me to approve access at the device page. Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="Codex">
         ```sh
         npm install --global @postdot/cli
         postdot config add work --url https://postdot.example.com --project PROJECT_ID
-        postdot auth login
+        postdot login
         ```
 
         Paste this to Codex:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, run `postdot login`, and tell me to approve access at the device page. Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="Grok">
         ```sh
         npm install --global @postdot/cli
         postdot config add work --url https://postdot.example.com --project PROJECT_ID
-        postdot auth login
+        postdot login
         ```
 
         Paste this to Grok:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, and run `postdot login` so I can approve the sign-in in my browser (or `postdot auth login` when I give you a key to paste). Prepare a draft for my review, not a publication.
+        Read https://postdot.app/llms.mdx/docs/cli-reference/content.md. Install @postdot/cli, add my server at https://postdot.example.com with `postdot config add`, run `postdot login`, and tell me to approve access at the device page. Prepare a draft for my review, not a publication.
         ```
     </Tab>
     <Tab value="ChatGPT">
-        ChatGPT doesn't run shell commands on your server. Connect it to `/mcp` instead: the
-        desktop app reads the Codex configuration in
-        [Connect an agent with MCP](/docs/mcp#connect).
+        ChatGPT doesn't run shell commands on your server. Connect it to `/mcp`
+        with OAuth, as described in [Connect an agent with MCP](/docs/mcp#connect).
 
         Paste this to the desktop app:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with OAuth. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="Claude">
         The Claude apps don't run shell commands on your server. Connect Claude to `/mcp`
-        with an API key credential in [Connect an agent with MCP](/docs/mcp#connect), or use
-        the CLI in Claude Code.
+        with OAuth, as described in [Connect an agent with MCP](/docs/mcp#connect). Claude
+        Code can use the CLI or MCP.
 
         Paste this to Claude:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with OAuth. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="n8n">
@@ -218,8 +217,8 @@ See [Eden Treaty](https://elysiajs.com/eden/treaty/overview),
 [OpenAPI](https://elysiajs.com/patterns/openapi).
 
 Use `POSTDOT_URL` and `POSTDOT_API_KEY` for machine authentication. Connections and
-provider credentials stay in Postdot. Existing project roles and API-key action
-ceilings apply; scheduling requires the corresponding dispatch permission.
+provider credentials stay in Postdot. Existing project roles and API key action
+limits apply; scheduling requires the corresponding dispatch permission.
 
 ## Create a source and its destinations
 
