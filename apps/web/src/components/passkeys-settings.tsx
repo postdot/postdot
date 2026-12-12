@@ -147,7 +147,7 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
                 isPasskeyPromptDismissed(caught)
                     ? m.passkeys_prompt_dismissed()
                     : isPasskeyUnavailable(caught)
-                      ? m.passkeys_no_authenticator()
+                      ? m.passkeys_no_authenticator_message()
                       : formatApiError(caught)
             )
             setPending(false)

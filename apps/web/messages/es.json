@@ -3185,7 +3185,7 @@
     "passkeys_remove": "Eliminar",
     "passkeys_added": "Llave de acceso añadida.",
     "passkeys_prompt_dismissed": "La ventana de la llave de acceso se cerró antes de terminar. Inténtalo de nuevo.",
-    "passkeys_no_authenticator": "Ningún autenticador encontrado. Conecta una llave de seguridad o un dispositivo con bloqueo de pantalla e inténtalo de nuevo.",
+    "passkeys_no_authenticator_message": "Ningún autenticador encontrado. Conecta una llave de seguridad o un dispositivo con bloqueo de pantalla e inténtalo de nuevo.",
     "passkeys_add": "Añadir llave de acceso",
     "passkeys_add_title": "Añadir una llave de acceso",
     "passkeys_add_description": "Tu navegador te pedirá que lo confirmes.",

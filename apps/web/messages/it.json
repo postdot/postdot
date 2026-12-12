@@ -3185,7 +3185,7 @@
     "passkeys_remove": "Rimuovi",
     "passkeys_added": "Passkey aggiunta.",
     "passkeys_prompt_dismissed": "La richiesta della passkey è stata chiusa prima del completamento. Riprova.",
-    "passkeys_no_authenticator": "Nessun autenticatore trovato. Collega una chiave di sicurezza o un dispositivo con blocco schermo e riprova.",
+    "passkeys_no_authenticator_message": "Nessun autenticatore trovato. Collega una chiave di sicurezza o un dispositivo con blocco schermo e riprova.",
     "passkeys_add": "Aggiungi passkey",
     "passkeys_add_title": "Aggiungi una passkey",
     "passkeys_add_description": "Il browser ti chiederà di confermare.",

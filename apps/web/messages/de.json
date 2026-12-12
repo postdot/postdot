@@ -3185,7 +3185,7 @@
     "passkeys_remove": "Entfernen",
     "passkeys_added": "Passkey hinzugefügt.",
     "passkeys_prompt_dismissed": "Das Passkey-Fenster wurde vor dem Abschluss geschlossen. Versuchen Sie es erneut.",
-    "passkeys_no_authenticator": "Kein Authentifikator gefunden. Verbinden Sie einen Sicherheitsschlüssel oder ein Gerät mit Sperre und versuchen Sie es erneut.",
+    "passkeys_no_authenticator_message": "Kein Authentifikator gefunden. Verbinden Sie einen Sicherheitsschlüssel oder ein Gerät mit Sperre und versuchen Sie es erneut.",
     "passkeys_add": "Passkey hinzufügen",
     "passkeys_add_title": "Passkey hinzufügen",
     "passkeys_add_description": "Ihr Browser bittet Sie um eine Bestätigung.",

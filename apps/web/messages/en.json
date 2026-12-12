@@ -3185,7 +3185,7 @@
     "passkeys_remove": "Remove",
     "passkeys_added": "Passkey added.",
     "passkeys_prompt_dismissed": "The passkey prompt was closed before it finished. Try again.",
-    "passkeys_no_authenticator": "No authenticator found. Connect a security key or a device with a screen lock, then try again.",
+    "passkeys_no_authenticator_message": "No authenticator found. Connect a security key or a device with a screen lock, then try again.",
     "passkeys_add": "Add passkey",
     "passkeys_add_title": "Add a passkey",
     "passkeys_add_description": "Your browser will ask you to confirm.",

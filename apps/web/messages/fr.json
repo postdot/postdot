@@ -3185,7 +3185,7 @@
     "passkeys_remove": "Supprimer",
     "passkeys_added": "Clé d’accès ajoutée.",
     "passkeys_prompt_dismissed": "La fenêtre de la clé d’accès a été fermée avant la fin. Réessayez.",
-    "passkeys_no_authenticator": "Aucun authentificateur trouvé. Connectez une clé de sécurité ou un appareil avec verrouillage d’écran, puis réessayez.",
+    "passkeys_no_authenticator_message": "Aucun authentificateur trouvé. Connectez une clé de sécurité ou un appareil avec verrouillage d’écran, puis réessayez.",
     "passkeys_add": "Ajouter une clé d’accès",
     "passkeys_add_title": "Ajouter une clé d’accès",
     "passkeys_add_description": "Votre navigateur vous demandera de confirmer.",
