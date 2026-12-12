@@ -67,8 +67,8 @@ export function CalendarScreen() {
         return typeof parsed === 'number' ? parsed : (cells[0]?.timestamp ?? Date.now())
     }, [selectedKey, projectTimeZone, cells])
 
-    const load = useCallback(async () => {
-        if (client === null || projectId === null) return
+    const load = useCallback(async (): Promise<boolean> => {
+        if (client === null || projectId === null) return false
         const first = cells[0]?.timestamp ?? Date.now()
         const last = cells[cells.length - 1]?.timestamp ?? first
         try {
@@ -84,12 +84,14 @@ export function CalendarScreen() {
             for (const item of [...ranged, ...all]) merged.set(item.id, item)
             setItems([...merged.values()])
             setError(null)
+            return true
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
-                return
+                return false
             }
             setError(isTimeoutError(caught) ? 'timeout' : 'error')
+            return false
         }
     }, [client, projectId, cells, expireSession])
 

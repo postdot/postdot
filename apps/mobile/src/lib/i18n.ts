@@ -175,6 +175,12 @@ const en = {
     pub_cancelled: 'Publication cancelled.',
     pub_delivery_manual: 'By hand',
     pub_delivery_automatic: 'Automatically',
+    pub_no_permission: 'You do not have permission to do that.',
+    pub_changed: 'This publication changed. It has been refreshed.',
+    pub_list_refresh_failed: 'The action worked, but the list could not be refreshed.',
+    pub_url_invalid: 'Enter a valid published URL, such as https://example.com/post.',
+    pub_link_open_failed: 'The published link could not be opened.',
+    pub_review_required_note: 'Review this publication before marking it published.',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -346,6 +352,12 @@ const fr: Catalog = {
     pub_cancelled: 'Publication annulée.',
     pub_delivery_manual: 'À la main',
     pub_delivery_automatic: 'Automatiquement',
+    pub_no_permission: 'Vous n’avez pas la permission de le faire.',
+    pub_changed: 'Cette publication a changé. Elle a été actualisée.',
+    pub_list_refresh_failed: 'L’action a réussi, mais la liste n’a pas pu être actualisée.',
+    pub_url_invalid: 'Saisissez une URL publiée valide, par exemple https://example.com/post.',
+    pub_link_open_failed: 'Le lien publié n’a pas pu être ouvert.',
+    pub_review_required_note: 'Relisez cette publication avant de la marquer publiée.',
 }
 
 const de: Catalog = {
@@ -518,6 +530,15 @@ const de: Catalog = {
     pub_cancelled: 'Veröffentlichung abgebrochen.',
     pub_delivery_manual: 'Von Hand',
     pub_delivery_automatic: 'Automatisch',
+    pub_no_permission: 'Sie haben keine Berechtigung dafür.',
+    pub_changed: 'Diese Veröffentlichung wurde geändert. Sie wurde aktualisiert.',
+    pub_list_refresh_failed:
+        'Die Aktion war erfolgreich, aber die Liste konnte nicht aktualisiert werden.',
+    pub_url_invalid:
+        'Geben Sie eine gültige Veröffentlichungs-URL ein, zum Beispiel https://example.com/post.',
+    pub_link_open_failed: 'Der Veröffentlichungs-Link konnte nicht geöffnet werden.',
+    pub_review_required_note:
+        'Überprüfen Sie diese Veröffentlichung, bevor Sie sie als veröffentlicht markieren.',
 }
 
 const es: Catalog = {
@@ -684,6 +705,12 @@ const es: Catalog = {
     pub_cancelled: 'Publicación cancelada.',
     pub_delivery_manual: 'A mano',
     pub_delivery_automatic: 'Automáticamente',
+    pub_no_permission: 'No tienes permiso para hacerlo.',
+    pub_changed: 'Esta publicación cambió. Se actualizó.',
+    pub_list_refresh_failed: 'La acción funcionó, pero no se pudo actualizar la lista.',
+    pub_url_invalid: 'Escribe una URL publicada válida, como https://example.com/post.',
+    pub_link_open_failed: 'No se pudo abrir el enlace publicado.',
+    pub_review_required_note: 'Revisa esta publicación antes de marcarla como publicada.',
 }
 
 const it: Catalog = {
@@ -851,6 +878,12 @@ const it: Catalog = {
     pub_cancelled: 'Pubblicazione annullata.',
     pub_delivery_manual: 'A mano',
     pub_delivery_automatic: 'Automatica',
+    pub_no_permission: 'Non hai il permesso di farlo.',
+    pub_changed: 'Questa pubblicazione è cambiata. È stata aggiornata.',
+    pub_list_refresh_failed: 'L’azione è riuscita, ma non è stato possibile aggiornare l’elenco.',
+    pub_url_invalid: 'Inserisci un URL pubblicato valido, ad esempio https://example.com/post.',
+    pub_link_open_failed: 'Non è stato possibile aprire il link pubblicato.',
+    pub_review_required_note: 'Rivedi questa pubblicazione prima di segnarla come pubblicata.',
 }
 
 /* cspell:enable */

@@ -15,7 +15,7 @@ import {
 import { isAuthenticationError, isTimeoutError, listPublicationsPage } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
-import { groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
+import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -55,7 +55,7 @@ function PublicationRow({
 }) {
     const { t, theme, locale, projectTimeZone } = useApp()
     const stateKey = stateKeys[item.state] ?? 'state_draft'
-    const when = item.scheduledAt ?? item.publishedAt
+    const when = deliveredAt(item)
     const heading = publicationTitle(item) || item.channelName
     return (
         <Pressable
@@ -249,9 +249,7 @@ export function QueueScreen() {
                     key={selectedItem.id}
                     item={selectedItem}
                     onClose={() => setSelected(null)}
-                    onChanged={async () => {
-                        await load()
-                    }}
+                    onChanged={load}
                 />
             ) : null}
         </Screen>

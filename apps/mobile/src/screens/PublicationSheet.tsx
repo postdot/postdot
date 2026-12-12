@@ -1,8 +1,10 @@
 import type { PublicationEditorState } from '@postdot/client'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import * as Clipboard from 'expo-clipboard'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+    AccessibilityInfo,
+    findNodeHandle,
     Image,
     KeyboardAvoidingView,
     Linking,
@@ -31,19 +33,28 @@ import {
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
+    lifecycleErrorKind,
     mediaThumbnailSource,
+    normalizePublishedUrl,
     publishManualPublication,
     reschedulePublication,
     retryPublication,
     undoManualPublication,
     type CadenceConflictError,
+    type MobileCredentials,
 } from '../lib/api'
 import { getZonedDateTimeParts } from '../lib/date-time'
 import {
+    civilFromPickerDate,
+    civilFromWebInput,
+    formatCivilDate,
+    formatCivilTime,
     formatScheduledDateTime,
     localeTag,
-    parseDateTimeInput,
+    pickerDateFromCivil,
     scheduleErrorKey,
+    timestampFromCivil,
+    type CivilDateTime,
 } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import {
@@ -52,7 +63,7 @@ import {
     platformLabel,
     publicationActionFlags,
 } from '../lib/publication-detail'
-import type { QueuePublication } from '../lib/queue'
+import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { radius } from '../lib/theme'
 
@@ -69,13 +80,7 @@ const stateKeys: Record<string, MessageKey> = {
 
 type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel'
 
-interface CivilParts {
-    readonly year: number
-    readonly month: number
-    readonly day: number
-    readonly hour: number
-    readonly minute: number
-}
+type CivilParts = CivilDateTime
 
 function pad(part: number): string {
     return String(part).padStart(2, '0')
@@ -104,7 +109,7 @@ export function PublicationSheet({
 }: {
     readonly item: QueuePublication
     readonly onClose: () => void
-    readonly onChanged: () => Promise<void>
+    readonly onChanged: () => Promise<boolean>
 }) {
     const { t, theme, client, projectId, connection, locale, projectTimeZone, expireSession } =
         useApp()
@@ -113,6 +118,9 @@ export function PublicationSheet({
         'loading'
     )
     const [busy, setBusy] = useState<ActionKind | null>(null)
+    const busyRef = useRef(false)
+    const sheetHandleRef = useRef<number | null>(null)
+    const [listRefreshFailed, setListRefreshFailed] = useState(false)
     const [actionError, setActionError] = useState<MessageKey | null>(null)
     const [notice, setNotice] = useState<MessageKey | null>(null)
     const [copied, setCopied] = useState(false)
@@ -132,24 +140,57 @@ export function PublicationSheet({
     const [webTime, setWebTime] = useState('')
     const [scheduleError, setScheduleError] = useState<MessageKey | null>(null)
 
-    const loadEditor = useCallback(async () => {
-        if (client === null || projectId === null) return
-        setLoadState('loading')
-        try {
-            setEditor(await getPublicationEditor(client, projectId, item.id))
-            setLoadState('ready')
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return
+    const loadEditor = useCallback(
+        async (showLoading = true) => {
+            if (client === null || projectId === null) return
+            if (showLoading) setLoadState('loading')
+            try {
+                setEditor(await getPublicationEditor(client, projectId, item.id))
+                setCopied(false)
+                setLoadState('ready')
+            } catch (caught) {
+                if (isAuthenticationError(caught)) {
+                    void expireSession()
+                    return
+                }
+                setLoadState(isTimeoutError(caught) ? 'timeout' : 'failed')
             }
-            setLoadState(isTimeoutError(caught) ? 'timeout' : 'failed')
-        }
-    }, [client, projectId, item.id, expireSession])
+        },
+        [client, projectId, item.id, expireSession]
+    )
 
     useEffect(() => {
         void loadEditor()
     }, [loadEditor])
+
+    useEffect(() => {
+        const handle = sheetHandleRef.current
+        if (handle !== null) AccessibilityInfo.setAccessibilityFocus(handle)
+    }, [])
+
+    const announce = useCallback(
+        (key: MessageKey) => {
+            AccessibilityInfo.announceForAccessibility(t(key))
+        },
+        [t]
+    )
+
+    /**
+     * After a successful action the sheet snapshot is stale, so reload it,
+     * then refresh the list behind it. A list refresh that fails is named
+     * inside the sheet, where the person can see it past the modal.
+     */
+    const refreshAfterAction = useCallback(async (): Promise<void> => {
+        await loadEditor(false)
+        let refreshed = false
+        try {
+            refreshed = await onChanged()
+        } catch {
+            refreshed = false
+        }
+        setListRefreshFailed(!refreshed)
+        if (!refreshed) announce('pub_list_refresh_failed')
+    }, [loadEditor, onChanged, announce])
 
     const text = useMemo(() => (editor === null ? null : channelVersionText(editor)), [editor])
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
@@ -161,11 +202,45 @@ export function PublicationSheet({
                 void expireSession()
                 return true
             }
-            setActionError(isTimeoutError(caught) ? 'request_timeout' : 'pub_action_failed')
+            const kind = lifecycleErrorKind(caught)
+            const key: MessageKey =
+                kind === 'forbidden'
+                    ? 'pub_no_permission'
+                    : kind === 'changed'
+                      ? 'pub_changed'
+                      : kind === 'invalidUrl'
+                        ? 'pub_url_invalid'
+                        : kind === 'timeout'
+                          ? 'request_timeout'
+                          : 'pub_action_failed'
+            setActionError(key)
+            announce(key)
+            // The publication moved underneath this sheet: reload it and the list.
+            if (kind === 'changed') void refreshAfterAction()
             return false
         },
-        [expireSession]
+        [expireSession, announce, refreshAfterAction]
     )
+
+    function beginAction(kind: ActionKind): boolean {
+        if (client === null || projectId === null || busyRef.current) return false
+        busyRef.current = true
+        setBusy(kind)
+        setActionError(null)
+        setNotice(null)
+        setCopied(false)
+        setListRefreshFailed(false)
+        return true
+    }
+
+    function endAction(): void {
+        busyRef.current = false
+        setBusy(null)
+    }
+
+    function handleClose(): void {
+        if (!busyRef.current) onClose()
+    }
 
     async function runAction(
         kind: ActionKind,
@@ -173,34 +248,42 @@ export function PublicationSheet({
         successKey: MessageKey,
         afterSuccess?: () => Promise<void> | void
     ): Promise<boolean> {
-        if (client === null || projectId === null || busy !== null) return false
-        setBusy(kind)
-        setActionError(null)
+        if (!beginAction(kind)) return false
         try {
             await action()
             setNotice(successKey)
-            await onChanged()
+            announce(successKey)
+            await refreshAfterAction()
             if (afterSuccess !== undefined) await afterSuccess()
             return true
         } catch (caught) {
             failWith(caught)
             return false
         } finally {
-            setBusy(null)
+            endAction()
         }
     }
 
     async function copyText() {
-        if (text === null) return
+        if (text === null || busyRef.current) return
+        setNotice(null)
+        setActionError(null)
         try {
             if (!(await Clipboard.setStringAsync(text.body))) throw new Error('clipboard')
             setCopied(true)
+            announce('pub_copied')
         } catch {
             setActionError('pub_copy_failed')
+            announce('pub_copy_failed')
         }
     }
 
     async function doPublish() {
+        if (publishedUrl.trim().length > 0 && normalizePublishedUrl(publishedUrl) === null) {
+            setActionError('pub_url_invalid')
+            announce('pub_url_invalid')
+            return
+        }
         const ok = await runAction(
             'publish',
             () => publishManualPublication(client!, projectId!, item.id, publishedUrl),
@@ -221,14 +304,13 @@ export function PublicationSheet({
     }
 
     async function doRetry(cadenceConfirmation?: string) {
-        if (client === null || projectId === null || busy !== null) return
-        setBusy('retry')
-        setActionError(null)
+        if (!beginAction('retry')) return
         try {
-            await retryPublication(client, projectId, item.id, cadenceConfirmation)
+            await retryPublication(client!, projectId!, item.id, cadenceConfirmation)
             setCadence(null)
             setNotice('pub_retry_done')
-            await onChanged()
+            announce('pub_retry_done')
+            await refreshAfterAction()
         } catch (caught) {
             if (isCadenceConflict(caught)) {
                 setCadence({ kind: 'retry', conflict: caught })
@@ -236,7 +318,7 @@ export function PublicationSheet({
                 failWith(caught)
             }
         } finally {
-            setBusy(null)
+            endAction()
         }
     }
 
@@ -246,32 +328,21 @@ export function PublicationSheet({
         setWebDate(`${next.year}-${pad(next.month)}-${pad(next.day)}`)
         setWebTime(`${pad(next.hour)}:${pad(next.minute)}`)
         setScheduleError(null)
+        setNotice(null)
+        setCopied(false)
+        setListRefreshFailed(false)
         setRescheduleOpen(true)
     }
 
     function civilFromPickers(): CivilParts {
-        if (Platform.OS === 'web') {
-            const [year, month, day] = webDate.split('-').map(Number)
-            const [hour, minute] = webTime.split(':').map(Number)
-            return {
-                year: year ?? civil.year,
-                month: month ?? civil.month,
-                day: day ?? civil.day,
-                hour: hour ?? civil.hour,
-                minute: minute ?? civil.minute,
-            }
-        }
+        if (Platform.OS === 'web') return civilFromWebInput(webDate, webTime, civil)
         return civil
     }
 
     async function doReschedule(cadenceConfirmation?: string) {
-        if (client === null || projectId === null || busy !== null) return
+        if (client === null || projectId === null || busyRef.current) return
         if (cadenceConfirmation === undefined) {
-            const parts = civilFromPickers()
-            const parsed = parseDateTimeInput(
-                `${parts.year}-${pad(parts.month)}-${pad(parts.day)} ${pad(parts.hour)}:${pad(parts.minute)}`,
-                projectTimeZone
-            )
+            const parsed = timestampFromCivil(civilFromPickers(), projectTimeZone)
             if (typeof parsed !== 'number') {
                 setScheduleError(scheduleErrorKey(parsed))
                 return
@@ -287,29 +358,25 @@ export function PublicationSheet({
     }
 
     async function rescheduleAt(scheduledAt?: number, cadenceConfirmation?: string) {
-        if (client === null || projectId === null || busy !== null) return
         const parts = civilFromPickers()
         const target =
             scheduledAt ??
             (() => {
-                const parsed = parseDateTimeInput(
-                    `${parts.year}-${pad(parts.month)}-${pad(parts.day)} ${pad(parts.hour)}:${pad(parts.minute)}`,
-                    projectTimeZone
-                )
+                const parsed = timestampFromCivil(parts, projectTimeZone)
                 return typeof parsed === 'number' ? parsed : null
             })()
         if (target === null) {
             setScheduleError('schedule_error_invalid')
             return
         }
-        setBusy('reschedule')
-        setActionError(null)
+        if (!beginAction('reschedule')) return
         setScheduleError(null)
         try {
-            await reschedulePublication(client, projectId, item.id, target, cadenceConfirmation)
+            await reschedulePublication(client!, projectId!, item.id, target, cadenceConfirmation)
             setCadence(null)
             setNotice('pub_rescheduled')
-            await onChanged()
+            announce('pub_rescheduled')
+            await refreshAfterAction()
         } catch (caught) {
             if (isCadenceConflict(caught)) {
                 setCadence({ kind: 'reschedule', conflict: caught })
@@ -317,7 +384,7 @@ export function PublicationSheet({
                 failWith(caught)
             }
         } finally {
-            setBusy(null)
+            endAction()
         }
     }
 
@@ -348,48 +415,59 @@ export function PublicationSheet({
         .filter((part): part is string => part !== null)
         .join(' · ')
     const postTitle = editor?.post.title ?? item.postTitle
-    const civilDate = new Date(civil.year, civil.month - 1, civil.day, civil.hour, civil.minute)
-    const dateLabel = new Intl.DateTimeFormat(localeTag(locale), {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(civilDate)
-    const timeLabel = new Intl.DateTimeFormat(localeTag(locale), {
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(civilDate)
+    const pickerDate = pickerDateFromCivil(civil)
+    const dateLabel = formatCivilDate(locale, civil, projectTimeZone)
+    const timeLabel = formatCivilTime(locale, civil, projectTimeZone)
+    const shownAt = deliveredAt(item)
+    const externalUrl =
+        item.externalUrl !== null && item.externalUrl.length > 0
+            ? normalizePublishedUrl(item.externalUrl)
+            : null
 
     function onPickerChange(event: { readonly type: string }, selected?: Date) {
         if (event.type === 'dismissed' || selected === undefined) {
             setPickerMode(null)
             return
         }
+        const picked = civilFromPickerDate(selected)
         if (pickerMode === 'date') {
             setCivil(current => ({
                 ...current,
-                year: selected.getFullYear(),
-                month: selected.getMonth() + 1,
-                day: selected.getDate(),
+                year: picked.year,
+                month: picked.month,
+                day: picked.day,
             }))
         } else {
             setCivil(current => ({
                 ...current,
-                hour: selected.getHours(),
-                minute: selected.getMinutes(),
+                hour: picked.hour,
+                minute: picked.minute,
             }))
         }
         setPickerMode(null)
     }
 
+    async function openExternalUrl(url: string): Promise<void> {
+        setActionError(null)
+        setNotice(null)
+        try {
+            await Linking.openURL(url)
+        } catch {
+            setActionError('pub_link_open_failed')
+            announce('pub_link_open_failed')
+        }
+    }
+
     return (
-        <Modal transparent animationType="slide" onRequestClose={onClose}>
+        <Modal transparent animationType="slide" onRequestClose={handleClose}>
             <KeyboardAvoidingView
                 style={{ flex: 1, justifyContent: 'flex-end' }}
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
                 <Pressable
+                    accessible={false}
                     accessibilityRole="button"
-                    accessibilityLabel={t('common_close')}
-                    onPress={onClose}
+                    accessibilityLabel={`${t('common_close')}: ${channelName}`}
+                    onPress={handleClose}
                     style={{
                         position: 'absolute',
                         top: 0,
@@ -400,6 +478,10 @@ export function PublicationSheet({
                     }}
                 />
                 <SafeAreaView
+                    ref={node => {
+                        sheetHandleRef.current = node === null ? null : findNodeHandle(node)
+                    }}
+                    accessibilityViewIsModal
                     edges={['bottom']}
                     style={{
                         backgroundColor: theme.raised,
@@ -432,7 +514,9 @@ export function PublicationSheet({
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={t('common_close')}
-                                onPress={onClose}
+                                accessibilityState={{ disabled: busy !== null }}
+                                disabled={busy !== null}
+                                onPress={handleClose}
                                 hitSlop={6}
                                 style={{
                                     minWidth: 44,
@@ -463,13 +547,14 @@ export function PublicationSheet({
                                 flexWrap: 'wrap',
                             }}>
                             <StateChip label={t(stateKey)} color={stateTone} />
-                            {item.scheduledAt !== null ? (
+                            {flags.needsReview &&
+                            item.state !== 'published' &&
+                            item.state !== 'cancelled' ? (
+                                <StateChip label={t('review_required')} color={theme.attention} />
+                            ) : null}
+                            {shownAt !== null ? (
                                 <MutedText>
-                                    {`${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`}
-                                </MutedText>
-                            ) : item.publishedAt !== null ? (
-                                <MutedText>
-                                    {`${t('pub_published_on')} ${formatScheduledDateTime(locale, item.publishedAt, projectTimeZone)}`}
+                                    {`${t(item.state === 'published' ? 'pub_published_on' : 'pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`}
                                 </MutedText>
                             ) : null}
                         </View>
@@ -480,19 +565,28 @@ export function PublicationSheet({
                             </Text>
                         ) : null}
 
-                        {item.externalUrl !== null && item.externalUrl.length > 0 ? (
+                        {externalUrl !== null ? (
                             <Pressable
                                 accessibilityRole="link"
-                                accessibilityLabel={item.externalUrl}
-                                onPress={() => void Linking.openURL(item.externalUrl ?? '')}
+                                accessibilityLabel={externalUrl}
+                                onPress={() => void openExternalUrl(externalUrl)}
                                 style={{ minHeight: 44, justifyContent: 'center' }}>
-                                <Text style={{ color: theme.link, fontSize: 14 }}>
+                                <Text numberOfLines={2} style={{ color: theme.link, fontSize: 14 }}>
                                     {item.externalUrl}
                                 </Text>
                             </Pressable>
+                        ) : item.externalUrl !== null && item.externalUrl.length > 0 ? (
+                            <Text
+                                numberOfLines={2}
+                                style={{ color: theme.mutedForeground, fontSize: 14 }}>
+                                {item.externalUrl}
+                            </Text>
                         ) : null}
 
                         {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
+                        {listRefreshFailed ? (
+                            <ErrorBanner message={t('pub_list_refresh_failed')} />
+                        ) : null}
                         {notice !== null ? (
                             <Text
                                 accessibilityLiveRegion="polite"
@@ -597,21 +691,13 @@ export function PublicationSheet({
                                                 gap: 8,
                                             }}>
                                             {mediaIds.map((assetId, index) => (
-                                                <Image
+                                                <MediaThumbnail
                                                     key={assetId}
-                                                    accessibilityLabel={`${t('media_label')} ${index + 1}`}
-                                                    source={mediaThumbnailSource(
-                                                        connection.serverUrl,
-                                                        connection.credentials,
-                                                        projectId,
-                                                        assetId
-                                                    )}
-                                                    style={{
-                                                        width: 76,
-                                                        height: 76,
-                                                        borderRadius: radius,
-                                                        backgroundColor: theme.recessed,
-                                                    }}
+                                                    assetId={assetId}
+                                                    index={index}
+                                                    serverUrl={connection.serverUrl}
+                                                    credentials={connection.credentials}
+                                                    projectId={projectId}
                                                 />
                                             ))}
                                         </View>
@@ -625,7 +711,13 @@ export function PublicationSheet({
                                 <TextField
                                     label={t('pub_published_url_label')}
                                     value={publishedUrl}
-                                    onChangeText={setPublishedUrl}
+                                    onChangeText={value => {
+                                        setPublishedUrl(value)
+                                        if (actionError === 'pub_url_invalid') {
+                                            setActionError(null)
+                                        }
+                                    }}
+                                    editable={busy === null}
                                     keyboardType="url"
                                     placeholder="https://…"
                                     autoCapitalize="none"
@@ -663,6 +755,15 @@ export function PublicationSheet({
                                     />
                                 )}
                             </View>
+                        ) : null}
+
+                        {!flags.canMarkPublished &&
+                        flags.needsReview &&
+                        item.deliveryMode === 'manual' &&
+                        item.state === 'scheduled' ? (
+                            <Text style={{ color: theme.foreground, fontSize: 14 }}>
+                                {t('pub_review_required_note')}
+                            </Text>
                         ) : null}
 
                         {flags.canRetry ? (
@@ -716,12 +817,14 @@ export function PublicationSheet({
                                                     label={t('pub_date_label')}
                                                     value={webDate}
                                                     onChangeText={setWebDate}
+                                                    editable={busy === null}
                                                     placeholder="YYYY-MM-DD"
                                                 />
                                                 <TextField
                                                     label={t('pub_time_label')}
                                                     value={webTime}
                                                     onChangeText={setWebTime}
+                                                    editable={busy === null}
                                                     placeholder="HH:mm"
                                                 />
                                             </>
@@ -730,6 +833,7 @@ export function PublicationSheet({
                                                 <PickerRow
                                                     label={t('pub_date_label')}
                                                     value={dateLabel}
+                                                    disabled={busy !== null}
                                                     onPress={() =>
                                                         setPickerMode(
                                                             pickerMode === 'date' ? null : 'date'
@@ -739,6 +843,7 @@ export function PublicationSheet({
                                                 <PickerRow
                                                     label={t('pub_time_label')}
                                                     value={timeLabel}
+                                                    disabled={busy !== null}
                                                     onPress={() =>
                                                         setPickerMode(
                                                             pickerMode === 'time' ? null : 'time'
@@ -747,8 +852,9 @@ export function PublicationSheet({
                                                 />
                                                 {pickerMode !== null ? (
                                                     <DateTimePicker
-                                                        value={civilDate}
+                                                        value={pickerDate}
                                                         mode={pickerMode}
+                                                        locale={localeTag(locale)}
                                                         onChange={onPickerChange}
                                                     />
                                                 ) : null}
@@ -819,20 +925,76 @@ export function PublicationSheet({
     )
 }
 
+/**
+ * One media tile. A thumbnail that cannot be shown as an image (a non-image
+ * asset, or the web preview, whose image requests carry no auth headers)
+ * falls back to a media icon instead of a broken frame.
+ */
+function MediaThumbnail({
+    assetId,
+    index,
+    serverUrl,
+    credentials,
+    projectId,
+}: {
+    readonly assetId: string
+    readonly index: number
+    readonly serverUrl: string
+    readonly credentials: MobileCredentials
+    readonly projectId: string
+}) {
+    const { t, theme } = useApp()
+    const [failed, setFailed] = useState(false)
+    const label = `${t('media_label')} ${index + 1}`
+    if (failed) {
+        return (
+            <View
+                accessibilityLabel={label}
+                style={{
+                    width: 76,
+                    height: 76,
+                    borderRadius: radius,
+                    backgroundColor: theme.recessed,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}>
+                <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+            </View>
+        )
+    }
+    return (
+        <Image
+            accessibilityLabel={label}
+            source={mediaThumbnailSource(serverUrl, credentials, projectId, assetId)}
+            onError={() => setFailed(true)}
+            style={{
+                width: 76,
+                height: 76,
+                borderRadius: radius,
+                backgroundColor: theme.recessed,
+            }}
+        />
+    )
+}
+
 function PickerRow({
     label,
     value,
     onPress,
+    disabled = false,
 }: {
     readonly label: string
     readonly value: string
     readonly onPress: () => void
+    readonly disabled?: boolean
 }) {
     const { theme } = useApp()
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${label}: ${value}`}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
             onPress={onPress}
             style={({ pressed }: { pressed: boolean }) => ({
                 flexDirection: 'row',
@@ -845,7 +1007,7 @@ function PickerRow({
                 borderWidth: 1,
                 borderColor: theme.border,
                 backgroundColor: theme.raised,
-                opacity: pressed ? 0.82 : 1,
+                opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
             <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
                 {label}
