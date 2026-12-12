@@ -1818,7 +1818,7 @@
     "publication_new_default_delivery": "Veröffentlichung",
     "publication_new_default_schedule": "Zeitplan",
     "publication_new_schedule_settings": "Wann und wie",
-    "post_schedule_partial": "{scheduled} von {total} geplant. Die übrigen bleiben Entwürfe.",
+    "post_schedule_message": "{scheduled} von {total} geplant. Die übrigen bleiben Entwürfe.",
     "post_schedule_save_failed": "Der Entwurf konnte nicht gespeichert werden, also wurde nichts geplant.",
     "publication_new_customize_delivery": "Andere Zeit für diesen Kanal",
     "publication_new_use_defaults": "Gemeinsame Einstellungen verwenden",

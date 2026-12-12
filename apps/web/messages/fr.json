@@ -1818,7 +1818,7 @@
     "publication_new_default_delivery": "Publication",
     "publication_new_default_schedule": "Planification",
     "publication_new_schedule_settings": "Quand et comment",
-    "post_schedule_partial": "{scheduled} sur {total} programmés. Les autres restent des brouillons.",
+    "post_schedule_message": "{scheduled} sur {total} programmés. Les autres restent des brouillons.",
     "post_schedule_save_failed": "Le brouillon n’a pas pu être enregistré, donc rien n’a été programmé.",
     "publication_new_customize_delivery": "Heure différente pour ce canal",
     "publication_new_use_defaults": "Utiliser les réglages partagés",

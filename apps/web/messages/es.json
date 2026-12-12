@@ -1818,7 +1818,7 @@
     "publication_new_default_delivery": "Publicación",
     "publication_new_default_schedule": "Programación",
     "publication_new_schedule_settings": "Cuándo y cómo",
-    "post_schedule_partial": "{scheduled} de {total} programados. Los demás siguen como borradores.",
+    "post_schedule_message": "{scheduled} de {total} programados. Los demás siguen como borradores.",
     "post_schedule_save_failed": "No se pudo guardar el borrador, así que no se programó nada.",
     "publication_new_customize_delivery": "Hora distinta para este canal",
     "publication_new_use_defaults": "Usar ajustes compartidos",

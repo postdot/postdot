@@ -449,7 +449,7 @@ function ExistingPostEditor({
             if (scheduled === drafts.length) return true
             if (scheduled > 0) {
                 toast.add({
-                    title: m.post_schedule_partial({ scheduled, total: drafts.length }),
+                    title: m.post_schedule_message({ scheduled, total: drafts.length }),
                     type: 'error',
                 })
                 return true

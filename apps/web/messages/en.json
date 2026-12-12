@@ -1818,7 +1818,7 @@
     "publication_new_default_delivery": "Publishing",
     "publication_new_default_schedule": "Schedule",
     "publication_new_schedule_settings": "When and how",
-    "post_schedule_partial": "{scheduled} of {total} scheduled. The rest are still drafts.",
+    "post_schedule_message": "{scheduled} of {total} scheduled. The rest are still drafts.",
     "post_schedule_save_failed": "The draft could not be saved, so nothing was scheduled.",
     "publication_new_customize_delivery": "Different time for this channel",
     "publication_new_use_defaults": "Use shared settings",

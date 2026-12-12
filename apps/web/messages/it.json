@@ -1818,7 +1818,7 @@
     "publication_new_default_delivery": "Pubblicazione",
     "publication_new_default_schedule": "Programmazione",
     "publication_new_schedule_settings": "Quando e come",
-    "post_schedule_partial": "{scheduled} di {total} programmati. Gli altri restano bozze.",
+    "post_schedule_message": "{scheduled} di {total} programmati. Gli altri restano bozze.",
     "post_schedule_save_failed": "La bozza non è stata salvata, quindi non è stato programmato nulla.",
     "publication_new_customize_delivery": "Orario diverso per questo canale",
     "publication_new_use_defaults": "Usa le impostazioni condivise",
