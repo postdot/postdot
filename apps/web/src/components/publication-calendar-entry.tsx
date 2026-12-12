@@ -17,7 +17,7 @@ import type { ReactNode } from 'react'
 import { PublicationStatus, publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
-import { formatTime } from '@/lib/format'
+import { formatProjectTime } from '@/lib/date-time'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
 
@@ -119,7 +119,7 @@ export function PublicationHoverCard({
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                             {item.scheduledAt === null
                                 ? null
-                                : formatTime(item.scheduledAt, timeZone, locale)}
+                                : formatProjectTime(item.scheduledAt, timeZone, locale)}
                         </span>
                         <PublicationStatus
                             due={duePublicationIds.has(item.id)}

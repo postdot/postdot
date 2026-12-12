@@ -48,8 +48,7 @@ import type {
     EventCalendarSlotInfo,
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
-import { getZonedDateTimeParts } from '@/lib/date-time'
-import { formatDateTime, formatTime } from '@/lib/format'
+import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -257,7 +256,11 @@ export function PublicationCalendar({
                     },
                     timeout: 10_000,
                     title: m.calendar_moved({
-                        time: formatDateTime(Math.min(...Object.values(next)), timeZone, locale),
+                        time: formatProjectDateTime(
+                            Math.min(...Object.values(next)),
+                            timeZone,
+                            locale
+                        ),
                     }),
                     type: 'success',
                 })
@@ -918,12 +921,12 @@ function PublicationCalendarAgenda({
                                             {occurrence.event.title}
                                         </span>
                                         <span className="ml-auto shrink-0 text-xs">
-                                            {formatTime(taken.at, timeZone, locale)}
+                                            {formatProjectTime(taken.at, timeZone, locale)}
                                         </span>
                                     </div>
                                 )
                             }
-                            const time = formatTime(
+                            const time = formatProjectTime(
                                 publication.scheduledAt as number,
                                 timeZone,
                                 locale
@@ -1014,12 +1017,12 @@ function PublicationEventContent({
                 <span aria-hidden="true" className="h-3 w-px shrink-0 self-center bg-current" />
                 <span className="min-w-0 truncate">{occurrence.event.title}</span>
                 <span className="hidden shrink-0 @[12rem]:inline">
-                    {formatTime(occurrence.event.data.occupancy.at, timeZone, locale)}
+                    {formatProjectTime(occurrence.event.data.occupancy.at, timeZone, locale)}
                 </span>
             </span>
         )
     }
-    const time = formatTime(publication.scheduledAt as number, timeZone, locale)
+    const time = formatProjectTime(publication.scheduledAt as number, timeZone, locale)
     const members = occurrence.event.data?.publications ?? [publication]
     const channelNames = members.map(item => item.channelName).join(', ')
 
@@ -1192,7 +1195,7 @@ function createCalendarI18n(locale: string, timeZone: string) {
             ) => formatCalendarTitle(view, date, activeRange, locale, timeZone),
             formatDayRange: (range: { start: Date; end: Date }) =>
                 formatCalendarTitle('week', range.start, range, locale, timeZone),
-            formatEventTime: (start: Date) => formatTime(start.getTime(), timeZone, locale),
+            formatEventTime: (start: Date) => formatProjectTime(start.getTime(), timeZone, locale),
         },
     }
 }

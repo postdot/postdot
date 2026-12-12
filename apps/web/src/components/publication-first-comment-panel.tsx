@@ -14,7 +14,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
@@ -239,7 +239,7 @@ export function PublicationFirstCommentPanel({
     const creatable = editable && item === null && creatablePublicationStates.has(publicationState)
     if (item === null && !creatable) return null
 
-    const formatDate = (timestamp: number) => formatDateTime(timestamp, timeZone, locale)
+    const formatDate = (timestamp: number) => formatProjectDateTime(timestamp, timeZone, locale)
     const delayLabel = (option: FirstCommentDelayOption) => {
         if (option.unit === 'immediate') return m.first_comment_delay_immediate()
         if (option.unit === 'seconds')

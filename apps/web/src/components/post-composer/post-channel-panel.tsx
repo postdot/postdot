@@ -24,7 +24,7 @@ import {
 import { PublicationThreadProgress } from '@/components/publication-thread-progress'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatDateTime } from '@/lib/format'
+import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import * as m from '@/paraglide/messages.js'
@@ -246,7 +246,7 @@ export function PostChannelPanel({
                 {publication.state === 'draft' && editor.movement?.requestedScheduledAt != null ? (
                     <p className="text-sm">
                         {m.publication_move_requested({
-                            time: formatDateTime(
+                            time: formatProjectDateTime(
                                 editor.movement.requestedScheduledAt,
                                 timeZone,
                                 locale

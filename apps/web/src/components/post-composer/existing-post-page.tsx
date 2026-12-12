@@ -33,6 +33,7 @@ import {
     postFromChannelVersion,
 } from '@/lib/channel-version-follow'
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
+import { formatProjectTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import {
@@ -607,11 +608,11 @@ function ExistingPostEditor({
                     <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
                         <p role="alert">
                             {m.editor_foreign_change({
-                                time: new Intl.DateTimeFormat(locale, {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    timeZone: project.timeZone,
-                                }).format(session.conflictAt),
+                                time: formatProjectTime(
+                                    session.conflictAt,
+                                    project.timeZone,
+                                    locale
+                                ),
                             })}
                         </p>
                         <Button disabled={blocked} onClick={() => session.resolveConflict(true)}>
