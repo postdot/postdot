@@ -841,3 +841,8 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` `Completed: 2026-12-10` #239
 - [x] **[DEPS-999]** Refresh the dependency baseline for 0.5.0 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
   [Worklog](../0.5.0/worklogs/2026-12-10-DEPS-999.md)
+
+## Closed 2026-12-12
+
+- [x] **[DELIVERY-001]** Persist delivery process and QA tools `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+  [Worklog](../../worklogs/2026-12-12-DELIVERY-001.md)
