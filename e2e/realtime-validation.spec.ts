@@ -214,10 +214,12 @@ test('refreshes an open publication editor after a worker state change', async (
         }
     )
 
+    let retryCalls = 0
     await page.route(
         `**/api/projects/${projectId}/publications/${publicationId}/retry`,
         async route => {
             expect(route.request().method()).toBe('POST')
+            retryCalls += 1
             retryRequested = true
             if (editorPublication === undefined) {
                 throw new Error('Expected the publication editor to be loaded')
@@ -277,6 +279,7 @@ test('refreshes an open publication editor after a worker state change', async (
     await page.locator('[data-publication-action="retry"]').click()
     await expect(page.getByRole('status').filter({ hasText: /retry scheduled/i })).toBeVisible()
     await expect(page.locator('[data-publication-action="retry"]')).toHaveCount(0)
+    expect(retryCalls).toBe(1)
     await page.unrouteAll({ behavior: 'wait' })
 })
 

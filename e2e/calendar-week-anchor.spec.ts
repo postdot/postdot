@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // PUB-13: the week grid opens near its earliest timed publication (with a small
 // context lead), so a morning post is in view without scrolling up.
@@ -57,4 +57,13 @@ test('opens the week view with the morning post in view', async ({ page }) => {
     // The evening post is one scroll away, not missing from the week.
     await page.getByText('Evening anchor post').first().scrollIntoViewIfNeeded()
     await expect(page.getByText('Evening anchor post').first()).toBeInViewport()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectNoHorizontalOverflow(page)
 })
+async function expectNoHorizontalOverflow(page: Page) {
+    const layout = await page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+}

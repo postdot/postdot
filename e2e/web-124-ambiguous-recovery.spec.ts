@@ -66,6 +66,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
                 errorMessage: 'The provider response was lost',
                 state: 'ambiguous',
             }
+            if (responsePublication.state === 'published') publishedRereads++
             await route.fulfill({
                 status: response.status(),
                 contentType: 'application/json',
@@ -80,6 +81,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
     )
 
     let reconcileCalls = 0
+    let publishedRereads = 0
     await page.route(
         `**/api/projects/${projectId}/publications/${publicationId}/reconcile`,
         async route => {
@@ -163,7 +165,9 @@ test('resolves an ambiguous publication without retrying the provider', async ({
         await page.getByRole('button', { name: 'Mark as published', exact: true }).click()
         // Bounded by the test budget, not the 5 s default: under load the
         // reconcile response, editor reread and render take longer.
+        await expect.poll(() => publishedRereads, { timeout: 20_000 }).toBeGreaterThan(0)
         await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 20_000 })
+        expect(reconcileCalls).toBe(2)
     } finally {
         // Let in-flight route.fetch/fulfill handlers settle before context disposal.
         await page.unrouteAll({ behavior: 'wait' })

@@ -171,8 +171,16 @@ for (const [locale, copy] of [
         await page.getByRole('button', { name: copy.lifecycle_delete, exact: true }).click()
         const dialog = page.locator('[data-slot="dialog-content"]')
         const consequences = dialog.locator('[data-lifecycle-consequences] > p')
-        await expect(consequences.first()).toContainText(/1/)
-        await expect(consequences.nth(1)).toContainText(/1/)
+        await expect(consequences).toHaveCount(3)
+        await expect(consequences.first()).toHaveText(
+            copy.lifecycle_scheduled_pending[0]!.match['countPlural=one']!.replace('{total}', '1')
+        )
+        await expect(consequences.nth(1)).toHaveText(
+            copy.lifecycle_workspace_channels_deleted[0]!.match['countPlural=one']!.replace(
+                '{total}',
+                '1'
+            )
+        )
         await expect(dialog).not.toContainText(/audit|grant|pending work|the resource/i)
         const confirm = dialog.getByRole('button', { name: copy.lifecycle_delete, exact: true })
         await expect(confirm).toBeDisabled()
@@ -183,7 +191,9 @@ for (const [locale, copy] of [
         await dialog
             .getByRole('checkbox', { name: copy.lifecycle_cancel_pending, exact: true })
             .check()
-        await expect(consequences.first()).toContainText(/1/)
+        await expect(consequences.first()).toHaveText(
+            copy.lifecycle_scheduled_cancelled[0]!.match['countPlural=one']!.replace('{total}', '1')
+        )
         await expect(confirm).toBeEnabled()
         await confirm.click()
         await expect(dialog).toHaveCount(0)

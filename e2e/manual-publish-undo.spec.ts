@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // ADR-103 §6: a one-click "Mark published" can be undone, from the list and from the page.
 test('undoes a mistaken manual publication record from the queue and the publication page', async ({
@@ -169,5 +169,15 @@ test('confirms a future manual publication and undoes it on the detail page and 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     await page.reload()
     await expect(pill).toContainText(/scheduled/i)
+    await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^undo$/i })).toHaveCount(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expectNoHorizontalOverflow(page)
 })
+async function expectNoHorizontalOverflow(page: Page) {
+    const layout = await page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
+}

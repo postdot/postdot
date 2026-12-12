@@ -87,6 +87,11 @@ test('filters real publication cohorts by current tags and retains selection acr
         ).toBe(200)
     }
     expect((await page.request.post(`${base}/tags/${tags[2].id}/archive`)).ok()).toBe(true)
+    let collectCalls = 0
+    page.on('request', request => {
+        if (request.url().includes('/analytics/provider/') && request.url().endsWith('/collect'))
+            collectCalls++
+    })
     await page.route(`**${base}/analytics/provider/mastodon/latest?*`, async route => {
         const ids = new URL(route.request().url()).searchParams.getAll('publicationIds')
         await route.fulfill({
@@ -178,4 +183,5 @@ test('filters real publication cohorts by current tags and retains selection acr
         fullPage: true,
         animations: 'disabled',
     })
+    expect(collectCalls).toBe(0)
 })

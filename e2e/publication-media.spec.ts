@@ -173,7 +173,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.getByRole('heading', { name: `API key created for ${tokenName}` })
     ).toBeVisible()
     const tokenSecret = await page.locator('code').innerText()
-    expect(tokenSecret.startsWith('postdot_pat_')).toBe(true)
+    expect(tokenSecret).toMatch(/^postdot_pat_[A-Za-z0-9]+$/)
     // The person is warned the key is shown once before they dismiss it.
     await expect(page.getByText(/shown again/i)).toBeVisible()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
@@ -512,6 +512,9 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
         .locator('img')
     await expect(previewImage).toBeVisible()
     await expect(previewImage).toHaveAttribute('src', /[?]variant=preview$/)
+    await expect
+        .poll(() => previewImage.evaluate(image => (image as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0)
     await page.setViewportSize({ width: 390, height: 844 })
     const mediaToolbar = page.locator('[data-media-library-toolbar="true"]')
     // On phones the search field stays fully usable in its own row.

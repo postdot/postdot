@@ -45,6 +45,7 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('heading', { name: 'Vue d’ensemble', exact: true })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
 
     await page.locator('[data-sidebar="trigger"]').click()
     const workNavigation = page.locator('nav').filter({ has: page.locator('a[href$="/channels"]') })
@@ -64,6 +65,7 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     await page.locator('[data-sidebar="menu-button"][href$="/queue"]').click()
     await expect(page).toHaveURL(/\/queue$/)
     await expect(workNavigation).toBeHidden()
+    await expectNoHorizontalOverflow(page)
 })
 
 test('keeps the explicit no-project context on the project picker', async ({ page }) => {
@@ -193,7 +195,19 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
     await page.mouse.move(195, 300)
     await page.mouse.wheel(0, 2000)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-    await page.getByRole('button', { name: 'Show menu', exact: true }).click()
+    const menuButton = page.getByRole('button', { name: 'Show menu', exact: true })
+    // The decorative frame-edge layer must never sit over the sticky header:
+    // a hit test at the toggle's centre lands on the toggle itself.
+    const headerHit = await menuButton.evaluate(button => {
+        const bounds = button.getBoundingClientRect()
+        const hit = document.elementFromPoint(
+            bounds.x + bounds.width / 2,
+            bounds.y + bounds.height / 2
+        )
+        return hit !== null && (hit === button || button.contains(hit))
+    })
+    expect(headerHit).toBe(true)
+    await menuButton.click()
     await expect(page.getByRole('link', { name: 'Channels', exact: true })).toBeVisible()
 })
 
@@ -202,4 +216,11 @@ async function createAccountAndProject(page: Page, suffix: string): Promise<void
         name: `E2E-121 project ${suffix}`,
         navigateToOverview: true,
     })
+}
+async function expectNoHorizontalOverflow(page: Page) {
+    const layout = await page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
 }

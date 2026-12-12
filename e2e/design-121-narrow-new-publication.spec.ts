@@ -153,6 +153,7 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await page.setViewportSize({ width: 390, height: 844 })
 
     await expect(page.locator('[data-new-publication-workspace="true"]')).toBeVisible()
+    await expectNoHorizontalOverflow(page)
     const scheduleDetails = page.locator('[data-publication-schedule-disclosure="true"]')
     await expect(scheduleDetails.locator('> summary')).toBeVisible()
     await expect(scheduleDetails).toContainText(/publish by hand/i)
@@ -282,4 +283,11 @@ async function createAccountAndProject(page: Page, suffix: string): Promise<void
         name: `E2E-121 project ${suffix}`,
         navigateToOverview: true,
     })
+}
+async function expectNoHorizontalOverflow(page: Page) {
+    const layout = await page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+    }))
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
 }

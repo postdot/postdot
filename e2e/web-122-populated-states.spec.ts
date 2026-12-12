@@ -326,7 +326,20 @@ test('keeps calendar titles readable across intermediate workspace widths', asyn
             )
             await expect(calendar.locator(`[data-calendar-view="${view}"]`)).toBeVisible()
             if (view === 'week') {
-                await expect(calendar.locator('#calendar-title')).toContainText(/2026/)
+                // French range label for the week of 2026-10-01, computed
+                // with Intl so the assertion follows the platform's
+                // abbreviations instead of freezing yesterday's spelling.
+                const frenchDay = new Intl.DateTimeFormat('fr-FR', {
+                    day: 'numeric',
+                    month: 'short',
+                })
+                await expect(calendar.locator('#calendar-title')).toContainText(
+                    frenchDay.format(new Date(2026, 8, 28))
+                )
+                await expect(calendar.locator('#calendar-title')).toContainText(
+                    frenchDay.format(new Date(2026, 9, 4))
+                )
+                await expect(calendar.locator('#calendar-title')).toContainText('2026')
             }
             // Spot-check the breakpoints either side of the toolbar wrap
             // instead of measuring layout at twenty widths.

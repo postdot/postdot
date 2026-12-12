@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { createAuthenticatedProject } from './support/session'
 test('creates and edits user-owned API keys with bounded project and action access', async ({
@@ -148,6 +149,8 @@ test('creates and edits user-owned API keys with bounded project and action acce
         })
     ).toBeVisible()
 
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await switchTheme(page, 'dark')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.route('**/api/api-keys', route =>
