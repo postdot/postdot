@@ -69,6 +69,7 @@ export interface NotificationPublicationContext {
     readonly projectId: string
     readonly projectName: string
     readonly scheduledAt: number | null
+    readonly state: string
 }
 
 interface NotificationContextRow {
@@ -83,6 +84,7 @@ interface NotificationContextRow {
     readonly projectId: string
     readonly projectName: string
     readonly scheduledAt: number | null
+    readonly state: string
 }
 
 export interface NotificationPreference {
@@ -150,7 +152,7 @@ export function createNotificationStore(
                posts.source_content as sourceContent, channels.id as channelId,
                channels.name as channelName, channels.image_url as imageUrl,
                projects.id as projectId, projects.name as projectName,
-               publications.scheduled_at as scheduledAt,
+               publications.scheduled_at as scheduledAt, publications.state as state,
                case when publications.state = 'failed' and publications.delivery_mode = 'automatic'
                    and publications.review_state = 'compatible'
                    and publications.confirmed_destination_revision = channels.destination_revision
@@ -275,6 +277,22 @@ export function createNotificationStore(
         subject_id as subjectId, title, body, read_at as readAt,
         archived_at as archivedAt, created_at as createdAt
     `
+    // Undoing a manual publication supersedes its delivered notice, permanently and
+    // per member: the publish_undone audit fact after this notice was created retires
+    // exactly this notification, in every list and count, for every client. A later
+    // re-publication projects a new notice; the retired one never resurrects.
+    const notSupersededPublished = `not (
+        notifications.kind = 'publication_published'
+        and notifications.subject_type = 'publication'
+        and exists (
+            select 1 from audit_events e
+            where e.project_id = notifications.project_id
+              and e.entity_type = 'publication'
+              and e.entity_id = notifications.subject_id
+              and e.action = 'publication.publish_undone'
+              and e.created_at >= notifications.created_at
+        )
+    )`
     const listNotificationsStatement = sql.statement<
         NotificationRow,
         [
@@ -289,6 +307,7 @@ export function createNotificationStore(
         select ${notificationColumns} from notifications
         where project_id = ?1 and recipient_actor_id = ?2
           and (?3 = 1 or archived_at is null)
+          and ${notSupersededPublished}
           and (
               cast(?4 as bigint) is null
               or created_at < ?4
@@ -311,6 +330,7 @@ export function createNotificationStore(
         where recipient_user_id = ?1
           and (cast(?2 as text) is null or project_id = ?2)
           and (?3 = 1 or archived_at is null)
+          and ${notSupersededPublished}
           and (
               cast(?4 as bigint) is null
               or created_at < ?4
@@ -325,6 +345,7 @@ export function createNotificationStore(
         select count(*) as count from notifications
         where project_id = ?1 and recipient_actor_id = ?2
           and read_at is null and archived_at is null
+          and ${notSupersededPublished}
     `)
     const countUnreadForUserStatement = sql.statement<
         { readonly count: number },
@@ -333,6 +354,7 @@ export function createNotificationStore(
         select count(*) as count from notifications
         where recipient_user_id = ?1 and (cast(?2 as text) is null or project_id = ?2)
           and read_at is null and archived_at is null
+          and ${notSupersededPublished}
     `)
     const loadNotificationStatement = sql.statement<
         NotificationRow,
@@ -530,6 +552,7 @@ export function createNotificationStore(
                         projectId: row.projectId,
                         projectName: row.projectName,
                         scheduledAt: row.scheduledAt,
+                        state: row.state,
                     })
                 }
                 return result

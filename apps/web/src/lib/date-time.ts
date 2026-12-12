@@ -87,7 +87,8 @@ export function formatProjectDateTime(
     timestamp: number | null,
     timeZone: string,
     locale: string = getLocale(),
-    unscheduledLabel = m.publication_unscheduled()
+    unscheduledLabel = m.publication_unscheduled(),
+    viewerTimeZone?: string
 ): string {
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
     const date = new Date(timestamp)
@@ -96,7 +97,20 @@ export function formatProjectDateTime(
     const sameYear =
         getZonedDateTimeParts(timestamp, timeZone).year ===
         getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear).format(date)
+    return (
+        getDisplayFormatter(timeZone, locale, sameYear).format(date) +
+        projectZoneSuffix(timeZone, viewerTimeZone)
+    )
+}
+
+/**
+ * A scheduled time is read in the project's zone. When that is not the viewer's own zone,
+ * the wall time alone would silently change meaning with the project zone, so it carries
+ * its zone (PUB-05). The viewer zone is injectable so tests never depend on the machine
+ * timezone they happen to run in.
+ */
+export function projectZoneSuffix(timeZone: string, viewerTimeZone?: string): string {
+    return timeZone !== (viewerTimeZone ?? getBrowserTimeZone()) ? ` · ${timeZone}` : ''
 }
 
 export function formatProjectDate(
@@ -306,14 +320,35 @@ export function formatProjectTime(
     timestamp: number,
     timeZone: string,
     locale: string = getLocale(),
-    { weekday = false }: { readonly weekday?: boolean } = {}
+    {
+        weekday = false,
+        viewerTimeZone,
+    }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
-    return new Intl.DateTimeFormat(locale, {
-        ...(weekday ? { weekday: 'short' as const } : {}),
-        hour: hourStyle(locale),
-        minute: '2-digit',
-        timeZone,
-    }).format(new Date(timestamp))
+    return (
+        new Intl.DateTimeFormat(locale, {
+            ...(weekday ? { weekday: 'short' as const } : {}),
+            hour: hourStyle(locale),
+            minute: '2-digit',
+            timeZone,
+        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone)
+    )
+}
+
+/**
+ * The seed a reschedule dialog opens on: the selection's current time when it is
+ * still in the future, otherwise the next full hour from now. A seed in the past
+ * (an overdue publication, or a sub-minute future time the minute display would
+ * truncate into the past) would only greet the person with a validation error.
+ */
+export function futureScheduleSeed(
+    currentScheduledAt: number | null | undefined,
+    now: number
+): number {
+    const fallback = Math.ceil((now + 3_600_000) / 60_000) * 60_000
+    if (currentScheduledAt === null || currentScheduledAt === undefined) return fallback
+    const minuteSeed = Math.floor(currentScheduledAt / 60_000) * 60_000
+    return minuteSeed > now ? currentScheduledAt : fallback
 }
 
 /** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */

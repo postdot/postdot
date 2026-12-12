@@ -31,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 
 import {
     SelectionCheckbox,
@@ -41,13 +41,18 @@ import {
     useCopyPublicationLink,
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import { statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
-import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canEditPublication,
+    canRecordManualPublication,
+    needsManualPublishConfirmation,
+} from '@/lib/publication-lifecycle'
 import {
     agendaSections,
     deliveredAt,
@@ -61,7 +66,7 @@ import * as m from '@/paraglide/messages.js'
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
 
 export interface QueueAgendaActions {
-    readonly onPublish?: (publicationId: string) => Promise<boolean>
+    readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
     readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
     readonly onRetry?: (publicationId: string) => Promise<boolean>
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
@@ -89,6 +94,7 @@ export function QueueAgenda({
     browserSignedOutPublicationIds,
     channelsById,
     duePublicationIds,
+    error,
     pending,
     publications,
     readOnly,
@@ -102,6 +108,8 @@ export function QueueAgenda({
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly duePublicationIds: ReadonlySet<string>
+    /** The page's action error, surfaced inside the manual-publish confirmation. */
+    readonly error?: string | null
     readonly pending: boolean
     readonly publications: readonly PublicationSummary[]
     readonly readOnly: boolean
@@ -138,8 +146,15 @@ export function QueueAgenda({
                                     section.id === 'attention' && 'text-state-attention'
                                 )}>
                                 {sectionLabel(section.id)}
+                                {/* Publications, like the tab counts above: a post row can carry several channels (PUB-09). */}
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(section.items.length, locale)}
+                                    {formatNumber(
+                                        section.items.reduce(
+                                            (count, item) => count + item.publications.length,
+                                            0
+                                        ),
+                                        locale
+                                    )}
                                 </span>
                             </h2>
                         )}
@@ -149,6 +164,7 @@ export function QueueAgenda({
                                     key={item.key}
                                     actions={actions}
                                     channelsById={channelsById}
+                                    error={error}
                                     timeStyle={
                                         clockSections.has(section.id)
                                             ? 'clock'
@@ -220,6 +236,7 @@ const AgendaRow = memo(function AgendaRow({
     actions,
     browserSignedOutPublicationIds,
     channelsById,
+    error,
     timeStyle,
     duePublicationIds,
     item,
@@ -237,6 +254,7 @@ const AgendaRow = memo(function AgendaRow({
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly error?: string | null
     readonly timeStyle: 'clock' | 'weekday' | 'date'
     readonly duePublicationIds: ReadonlySet<string>
     readonly item: AgendaItem
@@ -300,7 +318,7 @@ const AgendaRow = memo(function AgendaRow({
                 // Phones read time and menu, then title and thumbnail, then channels and the
                 // one action; wider pages read one line from time to menu.
                 'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_8.75rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
@@ -330,23 +348,37 @@ const AgendaRow = memo(function AgendaRow({
                     <span className="block w-0" />
                 )}
             </div>
-            <span
-                className={cn(
-                    'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
-                    item.attention && !showEdited && 'text-state-attention'
-                )}>
-                {time}
-            </span>
+            <Tooltip disabled={!time}>
+                <TooltipTrigger
+                    render={
+                        <span
+                            className={cn(
+                                'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
+                                item.attention && !showEdited && 'text-state-attention'
+                            )}
+                        />
+                    }>
+                    {time}
+                </TooltipTrigger>
+                <TooltipContent>{time}</TooltipContent>
+            </Tooltip>
             <div className="[grid-area:thumb] max-page-sm:ms-3">
                 {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
             </div>
             <div className="min-w-0 [grid-area:main]">
-                <Link
-                    {...linkProps}
-                    data-queue-row-link
-                    className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
-                    {title}
-                </Link>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Link
+                                {...linkProps}
+                                data-queue-row-link
+                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>{title}</TooltipContent>
+                </Tooltip>
                 {excerpt || reviewRequired || browserSignedOut ? (
                     <p className="truncate text-xs text-muted-foreground">
                         {browserSignedOut ? (
@@ -394,10 +426,12 @@ const AgendaRow = memo(function AgendaRow({
             <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
                 <RowMenu
                     actions={actions}
+                    error={error}
                     item={item}
                     lead={work?.publication.id}
                     pending={pending}
                     readOnly={readOnly}
+                    timeZone={timeZone}
                     title={title}
                     view={view}
                 />
@@ -589,23 +623,29 @@ function RowWork({
 
 function RowMenu({
     actions,
+    error,
     item,
     lead,
     pending,
     readOnly,
+    timeZone,
     title,
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly error?: string | null
     readonly item: AgendaItem
     /** The publication whose action is already in view. */
     readonly lead: string | undefined
     readonly pending: boolean
     readonly readOnly: boolean
+    readonly timeZone: string
     readonly title: string
     readonly view: 'posts' | 'queue'
 }) {
     const [copyLink, copyDialog] = useCopyPublicationLink()
+    // Lives outside the menu content, which unmounts when the menu closes (PUB-22).
+    const [confirmPublication, setConfirmPublication] = useState<PublicationSummary | null>(null)
     const first = item.publications[0]!
     const scheduled = item.publications.filter(publication => publication.state === 'scheduled')
     const channelItems = (publication: PublicationSummary) => (
@@ -613,6 +653,10 @@ function RowMenu({
             actions={actions}
             copyLink={copyLink}
             lead={lead}
+            onRequestPublish={target => {
+                if (needsManualPublishConfirmation(target)) setConfirmPublication(target)
+                else void actions.onPublish?.(target.id)
+            }}
             pending={pending}
             publication={publication}
             readOnly={readOnly}
@@ -689,6 +733,20 @@ function RowMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
             {copyDialog}
+            {confirmPublication !== null && actions.onPublish ? (
+                <ManualPublishConfirmDialog
+                    error={error}
+                    open={confirmPublication !== null}
+                    onOpenChange={open => {
+                        if (!open) setConfirmPublication(null)
+                    }}
+                    publication={confirmPublication}
+                    timeZone={timeZone}
+                    onConfirm={externalUrl =>
+                        actions.onPublish!(confirmPublication.id, externalUrl)
+                    }
+                />
+            ) : null}
         </>
     )
 }
@@ -698,6 +756,7 @@ function ChannelItems({
     actions,
     copyLink,
     lead,
+    onRequestPublish,
     pending,
     publication,
     readOnly,
@@ -705,6 +764,7 @@ function ChannelItems({
     readonly actions: QueueAgendaActions
     readonly copyLink: (publication: PublicationSummary) => void
     readonly lead: string | undefined
+    readonly onRequestPublish: (publication: PublicationSummary) => void
     readonly pending: boolean
     readonly publication: PublicationSummary
     readonly readOnly: boolean
@@ -735,7 +795,7 @@ function ChannelItems({
                 <DropdownMenuItem
                     data-publication-action="record-published"
                     disabled={pending}
-                    onClick={() => void actions.onPublish?.(publication.id)}>
+                    onClick={() => onRequestPublish(publication)}>
                     <CheckIcon aria-hidden="true" />
                     {m.publication_record_published()}
                 </DropdownMenuItem>

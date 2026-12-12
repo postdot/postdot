@@ -34,6 +34,7 @@ import {
     toPublicationCalendarEvents,
     type PublicationCalendarView,
 } from '@/lib/publication-calendar-events'
+import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
 
@@ -272,6 +273,8 @@ export function PublicationCalendarPage({
                     {publicationSummary.total === 0 ? null : (
                         <PublicationSummaryBar
                             ariaLabel={m.overview_summary_aria()}
+                            calendarDate={calendarDateKey}
+                            calendarView={initialCalendarView}
                             dueCount={due.length}
                             failedCount={failedCount}
                             locale={locale}
@@ -425,6 +428,7 @@ export function PublicationCalendarPage({
                 onOpenChange={setScheduleDialogOpen}
                 onSchedule={rescheduleSelection}
                 pending={pending}
+                currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
                 selectedCount={selectedCount}
                 timeZone={project.timeZone}
             />

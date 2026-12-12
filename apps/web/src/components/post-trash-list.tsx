@@ -51,12 +51,13 @@ export function PostTrashList({
     const { locale } = useLanguage()
     const [postToPurge, setPostToPurge] = useState<TrashedPost | null>(null)
 
+    // No motif in the licensed set means trash: the database search read as
+    // "searching the trash" (PUB-21). Empty without invented art.
     if (posts.length === 0)
         return (
             <EmptyState
                 title={m.post_trash_empty_title()}
                 description={m.post_trash_empty_description({ days: retentionDays })}
-                illustration="data"
                 className="mt-4"
                 data-post-trash-empty="true"
             />

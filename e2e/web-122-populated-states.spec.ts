@@ -328,7 +328,7 @@ test('keeps the populated ReUI calendar responsive and keyboard navigable', asyn
         clientWidth: element.clientWidth,
         scrollWidth: element.scrollWidth,
     }))
-    expect(monthScroll.scrollWidth).toBeGreaterThan(monthScroll.clientWidth)
+    expect(monthScroll.scrollWidth).toBeLessThanOrEqual(monthScroll.clientWidth)
 
     await page.setViewportSize({ width: 768, height: 900 })
     await expect(calendar.locator('[data-calendar-view="month"]')).toBeVisible()

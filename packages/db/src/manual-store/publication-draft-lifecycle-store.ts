@@ -315,15 +315,16 @@ export function createPublicationDraftLifecycleStore(
                 }
                 if (copies.length === 0) return { kind: 'no_channels' }
                 const source = editors[0]!.post
+                const copiedSource = copySource(
+                    source,
+                    expired,
+                    copies.map(copy => copy.targetContent)
+                )
                 const created = await options.createPost({
                     projectId,
                     subjectId,
                     title: source.title,
-                    sourceContent: copySource(
-                        source,
-                        expired,
-                        copies.map(copy => copy.targetContent)
-                    ),
+                    sourceContent: copiedSource,
                     publications: copies,
                 })
                 if (created === null) return { kind: 'not_found' }

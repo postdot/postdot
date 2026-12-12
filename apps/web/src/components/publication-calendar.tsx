@@ -160,7 +160,15 @@ export function PublicationCalendar({
     const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
-    const [selectionMode, setSelectionMode] = useState(false)
+    const [selectionMode, setSelectionModeState] = useState(false)
+    // The click that follows a menu Select lands before React re-renders: the ref is
+    // the synchronous twin of the state (PUB-17).
+    const selectionModeRef = useRef(false)
+    const setSelectionMode = useCallback((enabled: boolean) => {
+        selectionModeRef.current = enabled
+        setSelectionModeState(enabled)
+        if (enabled) setPreviewPublicationId(null)
+    }, [])
     const calendarShellRef = useRef<HTMLDivElement>(null)
     const isNarrow = useNarrowCalendar(calendarShellRef)
     const calendarApiRef = useRef<EventCalendarApi<PublicationCalendarEventData> | null>(null)
@@ -319,6 +327,8 @@ export function PublicationCalendar({
         [calendarDate, navigate, projectId, timeZone, view]
     )
     const openPublicationPreview = useCallback((publicationId: string) => {
+        // Selecting and previewing never stack: one surface at a time (PUB-17).
+        if (selectionModeRef.current) return
         setPreviewPublicationId(publicationId)
     }, [])
     const createOnDate = useCallback(
@@ -422,7 +432,7 @@ export function PublicationCalendar({
         (occurrence: EventCalendarOccurrence<PublicationCalendarEventData>, event: MouseEvent) => {
             const publication = occurrence.event.data?.publication
             if (publication === undefined) return
-            if (selectionMode) {
+            if (selectionModeRef.current) {
                 event.preventDefault()
                 if (calendarApiRef.current === null) {
                     togglePublicationSelection(
@@ -436,7 +446,7 @@ export function PublicationCalendar({
             event.preventDefault()
             openPublicationPreview(publication.id)
         },
-        [openPublicationPreview, selectionMode, togglePublicationSelection]
+        [openPublicationPreview, togglePublicationSelection]
     )
     const renderEvent = useCallback(
         ({ occurrence, view }: EventCalendarRenderEventProps<PublicationCalendarEventData>) => (
@@ -780,10 +790,12 @@ function CalendarBody({
         )
     }
 
-    const month = <EventCalendarMonthView maxEventsPerCell={3} />
+    // The month fits the width it is given, phones included: a 60rem floor left most
+    // columns off-screen with no pan affordance (PUB-01). The agenda stays the phone
+    // default; an explicit month is narrow but whole.
     return (
-        <div className="overflow-x-auto pb-1" data-calendar-view="month">
-            <div className="min-w-[60rem]">{month}</div>
+        <div data-calendar-view="month">
+            <EventCalendarMonthView maxEventsPerCell={3} />
         </div>
     )
 }

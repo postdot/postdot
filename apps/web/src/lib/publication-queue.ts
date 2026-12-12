@@ -20,6 +20,15 @@ export type PublicationQueueSort =
     | 'scheduled_desc'
     | 'scheduled_asc'
 
+/** The one time a selection already shares, so Reschedule can open on it (PUB-07). */
+export function uniformScheduledAt(
+    publications: readonly Pick<PublicationSummary, 'scheduledAt'>[]
+): number | null {
+    const times = new Set(publications.map(publication => publication.scheduledAt))
+    if (times.size !== 1) return null
+    return publications[0]?.scheduledAt ?? null
+}
+
 export function defaultPublicationQueueSort(filter: QueueFilter): PublicationQueueSort {
     if (filter === 'draft') return 'updated_desc'
     // History reads newest first.

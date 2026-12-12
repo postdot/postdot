@@ -21,6 +21,8 @@ export const notificationContextSchema = Type.Object({
     projectId: Type.String(),
     projectName: Type.String(),
     scheduledAt: Type.Union([Type.Integer(), Type.Null()]),
+    // Optional on the wire: producers and clients from before this field stay valid.
+    state: Type.Optional(Type.String()),
 })
 
 export const notificationSchema = Type.Object({

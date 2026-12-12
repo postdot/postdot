@@ -8,7 +8,10 @@ import {
     moveProjectSchedule,
     formatCivilSchedule,
     formatProjectDateTime,
+    formatProjectTime,
+    futureScheduleSeed,
     listSupportedProjectTimeZones,
+    projectZoneSuffix,
     parseDateTimeLocal,
     toDateTimeLocal,
 } from './date-time'
@@ -35,6 +38,31 @@ describe('local date-time helpers', () => {
             thisYear ? 'Jan 2' : 'Jan 2, 2026'
         )
         expect(formatProjectDateTime(timestamp, 'America/New_York')).toContain('12:34 AM')
+    })
+
+    it('names the zone only when it differs from the viewer zone', () => {
+        const timestamp = Date.UTC(2026, 0, 2, 5, 34)
+
+        // The viewer zone is injected, so both directions run on every machine timezone.
+        expect(formatProjectDateTime(timestamp, 'UTC', 'en', undefined, 'Europe/Paris')).toContain(
+            '· UTC'
+        )
+        expect(
+            formatProjectDateTime(timestamp, 'Europe/Paris', 'en', undefined, 'Europe/Paris')
+        ).not.toContain('· Europe/Paris')
+        expect(
+            formatProjectDateTime(timestamp, 'America/New_York', 'en', undefined, 'UTC')
+        ).toContain('· America/New_York')
+        expect(
+            formatProjectTime(timestamp, 'America/New_York', 'en', { viewerTimeZone: 'UTC' })
+        ).toContain('· America/New_York')
+        expect(
+            formatProjectTime(timestamp, 'America/New_York', 'en', {
+                viewerTimeZone: 'America/New_York',
+            })
+        ).not.toContain('· America/New_York')
+        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(' · UTC')
+        expect(projectZoneSuffix('UTC', 'UTC')).toBe('')
     })
 
     it('omits the current year and keeps other years', () => {
@@ -72,6 +100,20 @@ describe('local date-time helpers', () => {
         expect(zones[0]).toBe('UTC')
         expect(zones).toContain('Europe/Paris')
         expect(zones).toContain('America/New_York')
+    })
+})
+
+describe('reschedule seeding', () => {
+    it('keeps a future current time and replaces past or sub-minute seeds with the next hour', () => {
+        const now = Date.UTC(2026, 0, 2, 12, 34, 30)
+        const fallback = Date.UTC(2026, 0, 2, 13, 35)
+
+        expect(futureScheduleSeed(now + 3_600_000, now)).toBe(now + 3_600_000)
+        expect(futureScheduleSeed(now - 60_000, now)).toBe(fallback)
+        expect(futureScheduleSeed(now + 20_000, now)).toBe(fallback)
+        expect(futureScheduleSeed(now, now)).toBe(fallback)
+        expect(futureScheduleSeed(null, now)).toBe(fallback)
+        expect(futureScheduleSeed(undefined, now)).toBe(fallback)
     })
 })
 

@@ -153,6 +153,7 @@ export function DashboardSearch({
     const { enabledLabsFeatures, isInstanceAdmin, onWorkspaceChange, projects, workspaces } =
         useDashboardGlobal()
     const [open, setOpen] = useState(false)
+    const [tooltipOpen, setTooltipOpen] = useState(false)
     const [query, setQuery] = useState('')
     const wasOpen = useRef(false)
     const queryRef = useRef(query)
@@ -356,7 +357,9 @@ export function DashboardSearch({
     return (
         <>
             <div className="relative inline-grid grid-cols-[auto_auto] items-center">
-                <Tooltip>
+                {/* Hidden while the palette is open: a focused trigger otherwise keeps
+                    its tooltip alive over the palette and the page after (PUB-15). */}
+                <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
                     <TooltipTrigger
                         render={
                             <Button
