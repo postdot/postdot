@@ -254,12 +254,17 @@ test('deleting a group names the projects its access will end', async ({ page })
     const suffix = randomUUID().slice(0, 8)
     const owner = await createAccountAndProject(page, suffix)
 
-    const projectResponse = await page.request.get(`/api/projects/${owner.projectId}`)
-    expect(projectResponse.status()).toBe(200)
-    const { project } = (await projectResponse.json()) as { project: { workspaceId: string } }
+    const listResponse = await page.request.get('/api/projects')
+    expect(listResponse.status()).toBe(200)
+    const { projects } = (await listResponse.json()) as {
+        projects: readonly { id: string; workspaceId: string }[]
+    }
+    const project = projects.find(candidate => candidate.id === owner.projectId)
+    if (!project) throw new Error('The created project was not listed')
 
+    const groupName = `Communications ${suffix}`
     const teamResponse = await page.request.post(`/api/workspaces/${project.workspaceId}/teams`, {
-        data: { name: 'Communications' },
+        data: { name: groupName },
     })
     expect(teamResponse.status()).toBe(201)
     const { team } = (await teamResponse.json()) as { team: { id: string } }
@@ -273,10 +278,10 @@ test('deleting a group names the projects its access will end', async ({ page })
     await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Groups', exact: true }).click()
 
-    const group = page.getByRole('article', { name: 'Communications', exact: true })
+    const group = page.getByRole('article', { name: groupName, exact: true })
     await expect(group.getByText(`${owner.projectName} (Viewer)`, { exact: true })).toBeVisible()
 
-    await group.getByRole('button', { name: 'Delete Communications', exact: true }).click()
+    await group.getByRole('button', { name: `Delete ${groupName}`, exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText(`Its access to ${owner.projectName} will end.`)
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()

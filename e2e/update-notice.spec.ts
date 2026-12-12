@@ -218,5 +218,9 @@ test('turning the check off in settings takes the pill with it, without a reload
 
     await check.click()
     await expect(check).toBeChecked()
+    await page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
+        .click()
     await expect(notice).toBeVisible()
 })
