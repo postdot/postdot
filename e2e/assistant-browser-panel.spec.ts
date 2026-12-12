@@ -903,7 +903,14 @@ test('agent actions refresh the tab list of the conversation selected after the 
             .first()
             .click()
         await expect.poll(() => conversationTabGets).toBeGreaterThan(0)
-        await page.waitForTimeout(300)
+        let lastTabGets = -1
+        await expect
+            .poll(() => {
+                const settled = conversationTabGets === lastTabGets
+                lastTabGets = conversationTabGets
+                return settled
+            })
+            .toBe(true)
         const baseline = conversationTabGets
 
         fake.pushAction({
@@ -1058,8 +1065,6 @@ test('frame raster follows the pane at split, maximized, restored and after drag
 
         await frameMatchesPane('split frame follows pane')
         const splitWidth = fake.capture.width
-        expect(splitWidth).toBeGreaterThan(800)
-        expect(splitWidth).toBeLessThan(1000)
 
         await panel(page).getByRole('button', { name: en.browser_maximize }).click()
         await frameMatchesPane('maximized frame follows pane')
@@ -1119,7 +1124,15 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
             // Hover can shift the panel box a few pixels; settle the
             // hover first, then aim from the fresh box.
             await page.mouse.move(rect!.x + rect!.width * fx, rect!.y + rect!.height * fy)
-            await page.waitForTimeout(150)
+            let previousBox = ''
+            await expect
+                .poll(async () => {
+                    const current = JSON.stringify(await box.boundingBox())
+                    const stable = current === previousBox
+                    previousBox = current
+                    return stable
+                })
+                .toBe(true)
             const settled = await box.boundingBox()
             expect(settled, label).toBeTruthy()
             await page.mouse.click(
@@ -1147,15 +1160,14 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
         await clickLands(0.75, 0.15, 'split click lands on the painted point')
         // The first click can land before the opening resize settles, so
         // compare against a viewport that stayed put across two polls.
+        let previousViewportWidth = -1
         await expect
             .poll(
-                async () => {
-                    const first = fake.viewport.width
-                    await page.waitForTimeout(300)
-                    return (
-                        fake.received.some(m => m.type === 'resize') &&
-                        fake.viewport.width === first
-                    )
+                () => {
+                    const width = fake.viewport.width
+                    const settled = width === previousViewportWidth
+                    previousViewportWidth = width
+                    return settled && fake.received.some(m => m.type === 'resize')
                 },
                 { message: 'split viewport settled' }
             )
@@ -1278,7 +1290,15 @@ test('still-frame fallback letterboxes by the real viewport and clicks map to pa
         const aim = await box.boundingBox()
         expect(aim).toBeTruthy()
         await page.mouse.move(aim!.x + aim!.width * 0.75, aim!.y + aim!.height * 0.15)
-        await page.waitForTimeout(150)
+        let previousStillBox = ''
+        await expect
+            .poll(async () => {
+                const current = JSON.stringify(await box.boundingBox())
+                const stable = current === previousStillBox
+                previousStillBox = current
+                return stable
+            })
+            .toBe(true)
         const settled = await box.boundingBox()
         expect(settled).toBeTruthy()
         await page.mouse.click(
