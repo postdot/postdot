@@ -351,7 +351,19 @@ export function DeliveryAnalyticsDashboard({
                                                             </button>
                                                         }
                                                     />
-                                                    <TooltipContent>
+                                                    {/* Below the bars, never over the headings:
+                                                        the tallest bar reaches the chart top, so a
+                                                        top tooltip covered "By channel" (PUB-16). */}
+                                                    <TooltipContent
+                                                        side="bottom"
+                                                        sideOffset={6}
+                                                        align={
+                                                            index === 0
+                                                                ? 'start'
+                                                                : index === daily.length - 1
+                                                                  ? 'end'
+                                                                  : 'center'
+                                                        }>
                                                         {m.delivery_day_label({
                                                             date: dayLabel(day.date),
                                                             published: day.published,
