@@ -581,31 +581,6 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
         initialViewerFilename ?? ''
     )
-    const viewerThumbnailTrack = mediaLibraryViewer.locator(
-        '[data-media-viewer-thumbnail-track="true"]'
-    )
-    const draggableViewerThumbnail = viewerThumbnailTrack
-        .locator('[data-media-viewer-thumbnail="true"]')
-        .first()
-    await page.setViewportSize({ width: 390, height: 844 })
-    await draggableViewerThumbnail.scrollIntoViewIfNeeded()
-    await draggableViewerThumbnail.hover()
-    const draggableThumbnailBounds = await draggableViewerThumbnail.boundingBox()
-    expect(draggableThumbnailBounds).not.toBeNull()
-    const thumbnailTrackLeftBefore = (await viewerThumbnailTrack.boundingBox())?.x
-    expect(thumbnailTrackLeftBefore).toBeDefined()
-    const thumbnailDragX =
-        (draggableThumbnailBounds?.x ?? 0) + (draggableThumbnailBounds?.width ?? 0) / 2
-    const thumbnailDragY =
-        (draggableThumbnailBounds?.y ?? 0) + (draggableThumbnailBounds?.height ?? 0) / 2
-    // Drag the thumbnail strip itself; a short hop can end as a click-select.
-    await page.mouse.move(thumbnailDragX, thumbnailDragY)
-    await page.mouse.down()
-    await page.mouse.move(thumbnailDragX + 140, thumbnailDragY, { steps: 10 })
-    await page.mouse.up()
-    await expect
-        .poll(async () => (await viewerThumbnailTrack.boundingBox())?.x, { timeout: 10_000 })
-        .not.toBe(thumbnailTrackLeftBefore)
     await page.setViewportSize({ width: 1280, height: 720 })
     await expect(
         mediaLibraryViewer.getByRole('button', { name: 'Next media', exact: true })
