@@ -15,7 +15,7 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
-- [/] **[QA-340]** Fix round-3 QA minor findings (journeys and settings) `Priority: 🔵` `Complexity: M`
+- [x] **[QA-340]** Fix round-3 QA minor findings (journeys and settings) `Priority: 🔵` `Complexity: M`
 
 - [x] **[QA2-PUB]** Publishing QA round 2 residuals: PUB-01, PUB-05, PUB-08, PUB-10, PUB-11, PUB-16, PUB-17, PUB-18, PUB-19, PUB-20, PUB-21, QA2-publishing-01, QA2-publishing-02 `Priority: 🟠` `Complexity: L`
 
