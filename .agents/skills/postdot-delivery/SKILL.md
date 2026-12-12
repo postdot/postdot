@@ -55,7 +55,9 @@ Code review misses flow bugs. After each batch of UI work and before every relea
    source code, DOM queries, selectors, API calls or page scripts. One area per tester, at
    most three in parallel, each with its own driver port. Use `/reload` to reload (F5 does
    not reload headless Chromium) and aim at the centre of a control: a "dead tap" report
-   is first checked against the screenshot coordinates before it is filed as a bug.
+   is first checked against the screenshot coordinates before it is filed as a bug. Full
+   screenshots reach the tester downscaled, so aim small controls with `/zoom` (a
+   full-resolution crop with a labelled 20 px coordinate grid) before clicking.
 3. Each tester writes findings as they go: id, severity, steps from sign-in, expected and
    actual, screenshot paths.
 4. A different agent reproduces every blocker and major and half of the minors, marks
@@ -65,6 +67,10 @@ Code review misses flow bugs. After each batch of UI work and before every relea
    fresh installation. Stop iterating when only minors remain; minors go to the backlog.
 
 ## Delegation notes
+
+- Never kill processes you did not start (no `pkill` or `killall` by name): other agents
+  share the machine and the demo installation. Start your own `bun run demo` when you
+  need one; it picks free ports.
 
 - Brief each agent with the owner rules it needs (copy budget, no em dashes, "installation"
   never "instance", Conventional Commits, locales) and with this skill; agents start cold.
