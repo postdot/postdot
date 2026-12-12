@@ -1,0 +1,184 @@
+import type { PublicationEditorState } from '@postdot/client'
+
+import type { QueuePublication } from './queue'
+
+type JsonRecord = Readonly<Record<string, unknown>>
+
+function isRecord(value: unknown): value is JsonRecord {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Read a JSON Pointer (`/article/body`) from target content, like the web preview. */
+export function readJsonPointer(target: unknown, path: string): unknown {
+    if (path === '') return target
+    if (!path.startsWith('/')) return undefined
+    let current: unknown = target
+    for (const rawSegment of path.slice(1).split('/')) {
+        const segment = rawSegment.replace(/~1/g, '/').replace(/~0/g, '~')
+        if (Array.isArray(current)) {
+            if (!/^\d+$/.test(segment)) return undefined
+            current = current[Number(segment)]
+        } else if (isRecord(current)) {
+            current = current[segment]
+        } else {
+            return undefined
+        }
+    }
+    return current
+}
+
+interface FieldBinding {
+    readonly id: string
+    readonly path: string
+    readonly semantic: string
+    readonly item?: JsonRecord
+}
+
+function profileDefinition(editor: PublicationEditorState): JsonRecord | null {
+    if (!isRecord(editor.profile)) return null
+    return isRecord(editor.profile.profile) ? editor.profile.profile : editor.profile
+}
+
+function fieldBindings(definition: JsonRecord | null): readonly FieldBinding[] {
+    if (definition === null || !Array.isArray(definition.fieldBindings)) return []
+    const bindings: FieldBinding[] = []
+    for (const entry of definition.fieldBindings) {
+        if (!isRecord(entry)) continue
+        if (typeof entry.id !== 'string' || typeof entry.path !== 'string') continue
+        if (typeof entry.semantic !== 'string') continue
+        bindings.push({
+            id: entry.id,
+            path: entry.path,
+            semantic: entry.semantic,
+            ...(isRecord(entry.item) ? { item: entry.item } : {}),
+        })
+    }
+    return bindings
+}
+
+/**
+ * States the web editor still treats as editable. While editable the working
+ * draft is the channel version; once locked, the selected target is what was
+ * (or will be) posted, so a later draft must not leak into the sheet.
+ */
+const editableStates = new Set(['draft', 'scheduled', 'failed'])
+
+function channelVersionContent(editor: PublicationEditorState): Readonly<Record<string, unknown>> {
+    if (editableStates.has(editor.publication.state)) return editor.draft.content
+    return editor.selectedTarget?.content ?? editor.draft.content
+}
+
+function readSemanticText(
+    editor: PublicationEditorState,
+    content: Readonly<Record<string, unknown>>,
+    semantic: 'primary_text' | 'headline'
+): string {
+    const binding = fieldBindings(profileDefinition(editor)).find(
+        item => item.semantic === semantic
+    )
+    if (binding === undefined) return ''
+    const value = readJsonPointer(content, binding.path)
+    return typeof value === 'string' ? value : ''
+}
+
+export interface ChannelVersionText {
+    readonly headline: string
+    readonly body: string
+}
+
+/**
+ * The full channel text for one publication: the destination body and
+ * headline the channel profile binds, never a substitute source text. An
+ * unbound or blank adaptation stays blank, as in the web preview.
+ */
+export function channelVersionText(editor: PublicationEditorState): ChannelVersionText {
+    const content = channelVersionContent(editor)
+    return {
+        headline: readSemanticText(editor, content, 'headline'),
+        body: readSemanticText(editor, content, 'primary_text'),
+    }
+}
+
+/** Media asset ids in channel order, from the ordered-media binding when declared. */
+export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
+    const content = channelVersionContent(editor)
+    const ids: string[] = []
+    const seen = new Set<string>()
+    const push = (value: unknown) => {
+        if (typeof value !== 'string' || value.length === 0 || seen.has(value)) return
+        seen.add(value)
+        ids.push(value)
+    }
+    for (const binding of fieldBindings(profileDefinition(editor))) {
+        if (binding.semantic !== 'ordered_media' || binding.item === undefined) continue
+        const assetIdPath = binding.item.assetIdPath
+        if (typeof assetIdPath !== 'string') continue
+        const items = readJsonPointer(content, binding.path)
+        if (!Array.isArray(items)) continue
+        for (const item of items) push(readJsonPointer(item, assetIdPath))
+    }
+    if (ids.length === 0) {
+        const media = isRecord(content) && Array.isArray(content.media) ? content.media : []
+        for (const item of media) {
+            if (isRecord(item)) push(item.assetId)
+        }
+    }
+    if (ids.length === 0) {
+        for (const item of editor.post.sourceContent.media) push(item.assetId)
+    }
+    return ids
+}
+
+const platformLabels: Readonly<Record<string, string>> = {
+    bluesky: 'Bluesky',
+    devto: 'DEV.to',
+    discord: 'Discord',
+    facebook: 'Facebook',
+    instagram: 'Instagram',
+    linkedin: 'LinkedIn',
+    mastodon: 'Mastodon',
+    telegram: 'Telegram',
+    x: 'X',
+    youtube: 'YouTube',
+}
+
+/** Display name for a built-in platform profile id, or null for a hand-set channel. */
+export function platformLabel(profileId: string): string | null {
+    return platformLabels[profileId] ?? null
+}
+
+export interface PublicationActionFlags {
+    readonly canCopyText: boolean
+    readonly canMarkPublished: boolean
+    /** Marking a future-scheduled manual post published now needs a confirmation (PUB-22). */
+    readonly needsMarkConfirm: boolean
+    readonly canUndoPublish: boolean
+    readonly canRetry: boolean
+    readonly canReschedule: boolean
+    readonly canCancel: boolean
+}
+
+/**
+ * Which actions one publication offers, mirroring Studio: a manual scheduled
+ * post can be recorded as published by hand at any time, only a manually
+ * published one can be undone, only a failed automatic one can retry, and
+ * only scheduled work can move or be cancelled.
+ */
+export function publicationActionFlags(
+    publication: Pick<QueuePublication, 'state' | 'deliveryMode' | 'scheduledAt'>,
+    hasText: boolean,
+    now: number = Date.now()
+): PublicationActionFlags {
+    const canMarkPublished =
+        publication.deliveryMode === 'manual' && publication.state === 'scheduled'
+    return {
+        canCopyText: hasText,
+        canMarkPublished,
+        needsMarkConfirm:
+            canMarkPublished && publication.scheduledAt !== null && publication.scheduledAt > now,
+        canUndoPublish: publication.deliveryMode === 'manual' && publication.state === 'published',
+        canRetry: publication.deliveryMode === 'automatic' && publication.state === 'failed',
+        canReschedule: publication.state === 'scheduled',
+        canCancel: publication.state === 'scheduled',
+    }
+}

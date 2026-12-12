@@ -11,6 +11,7 @@ const tags: Record<MobileLocale, string> = {
     fr: 'fr-FR',
     de: 'de-DE',
     es: 'es-ES',
+    it: 'it-IT',
 }
 
 export function localeTag(locale: MobileLocale): string {
@@ -25,6 +26,49 @@ export function formatDateTime(locale: MobileLocale, timestamp: number, timeZone
         minute: '2-digit',
         timeZone: timeZone ?? deviceTimeZone(),
     }).format(new Date(timestamp))
+}
+
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function zoneOffsetAt(timestamp: number, timeZone: string): string {
+    let formatter = offsetFormatters.get(timeZone)
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
+        offsetFormatters.set(timeZone, formatter)
+    }
+    return (
+        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
+            ?.value ?? timeZone
+    )
+}
+
+/**
+ * ` · Europe/Paris` when the project zone offset at that instant differs
+ * from the device zone, else empty. Compared by offset, not by name, so two
+ * names for one offset stay unlabelled (mirrors the web PUB-05 rule).
+ */
+export function projectZoneSuffix(
+    timestamp: number,
+    projectTimeZone: string,
+    viewerTimeZone: string = deviceTimeZone()
+): string {
+    if (projectTimeZone === viewerTimeZone) return ''
+    return zoneOffsetAt(timestamp, projectTimeZone) !== zoneOffsetAt(timestamp, viewerTimeZone)
+        ? ` · ${projectTimeZone}`
+        : ''
+}
+
+/** A scheduled time in the project zone, carrying its zone label when the offset differs. */
+export function formatScheduledDateTime(
+    locale: MobileLocale,
+    timestamp: number,
+    projectTimeZone: string,
+    viewerTimeZone?: string
+): string {
+    return (
+        formatDateTime(locale, timestamp, projectTimeZone) +
+        projectZoneSuffix(timestamp, projectTimeZone, viewerTimeZone)
+    )
 }
 
 export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: string): string {

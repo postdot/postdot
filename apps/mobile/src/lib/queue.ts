@@ -11,12 +11,14 @@ export type QueuePublication = Pick<
     | 'state'
     | 'scheduledAt'
     | 'publishedAt'
+    | 'externalUrl'
     | 'deliveryMode'
     | 'postTitle'
     | 'sourceExcerpt'
     | 'draftReviewState'
     | 'errorMessage'
     | 'mediaCount'
+    | 'mediaAssetIds'
 >
 
 export interface QueueGroups {

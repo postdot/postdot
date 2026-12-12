@@ -4,6 +4,7 @@ import {
     type PostdotClient,
     type Project,
     type PublicationApprovalRequest,
+    type PublicationEditorState,
     type PublicationSummary,
 } from '@postdot/client'
 
@@ -580,6 +581,118 @@ export async function rejectRequest(
                 note !== undefined && note.length > 0 ? { rejectionReason: note } : {}
             )
     )
+}
+
+/**
+ * The publication editor state behind the publication sheet: the channel
+ * version text, its media and the channel identity. The sheet reads the
+ * profile definition structurally (see publication-detail.ts).
+ */
+export async function getPublicationEditor(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<PublicationEditorState> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+    ).editor
+}
+
+/** Record that a manual publication was posted by hand, with its published link when given. */
+export async function publishManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    externalUrl?: string
+): Promise<unknown> {
+    const url = externalUrl?.trim()
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .publish.post(url !== undefined && url.length > 0 ? { externalUrl: url } : {})
+    )
+}
+
+/** Undo a mistaken manual "published" record; the publication becomes scheduled again. */
+export async function undoManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).publish.undo.post()
+    )
+}
+
+/**
+ * Requeue a failed automatic publication. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function retryPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .retry.post(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {})
+    )
+}
+
+/** Move one scheduled publication to a new time through the bulk schedule endpoint. */
+export async function reschedulePublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    scheduledAt: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.schedule.patch({
+            publicationIds: [publicationId],
+            scheduledAt,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled publication. */
+export async function cancelPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.cancel.patch({
+            publicationIds: [publicationId],
+        })
+    )
+}
+
+export interface MediaThumbnailSource {
+    readonly uri: string
+    readonly headers: Record<string, string>
+}
+
+/**
+ * Authenticated thumbnail source for one project media asset. React Native
+ * `Image` sends these headers with the request, so the same session cookie
+ * or API key that authenticates the typed client authenticates the bytes.
+ */
+export function mediaThumbnailSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content?variant=thumbnail`,
+        headers: { ...authHeaders(credentials) },
+    }
 }
 
 /**

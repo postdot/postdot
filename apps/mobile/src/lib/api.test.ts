@@ -6,18 +6,26 @@ import {
     assertUploadAllowed,
     AuthenticationError,
     CadenceConflictError,
+    cancelPublication,
     checkServer,
     classifyConnectionError,
     extractSessionCookie,
     fetchWithTimeout,
+    getPublicationEditor,
     isAuthenticationError,
+    isCadenceConflict,
     isTimeoutError,
     listAllPublications,
     listPublicationsPage,
+    mediaThumbnailSource,
     MobileApiError,
     parseApiError,
     publicationForIntent,
+    publishManualPublication,
+    reschedulePublication,
+    retryPublication,
     signInWithEmail,
+    undoManualPublication,
     unwrap,
     validateApiKey,
     type UploadPolicy,
@@ -372,5 +380,126 @@ describe('listAllPublications pagination', () => {
         const single = await listPublicationsPage(client, 'project-1', { limit: 1 })
         expect(single.nextCursor).toBe('cur-1')
         expect(single.publications.map(item => item.id)).toEqual(['pub-1'])
+    })
+})
+
+describe('publication sheet helpers', () => {
+    function recordingClient(retryResult?: unknown) {
+        const calls: { readonly name: string; readonly body?: unknown }[] = []
+        const record = (name: string) => async (body?: unknown) => {
+            calls.push(body === undefined ? { name } : { name, body })
+            return { data: { publication: { id: 'pub-1' } }, error: null, status: 200 }
+        }
+        const publicationRoute = {
+            editor: {
+                get: async () => {
+                    calls.push({ name: 'editor.get' })
+                    return { data: { editor: { id: 'editor-1' } }, error: null, status: 200 }
+                },
+            },
+            publish: { post: record('publish.post'), undo: { post: record('publish.undo.post') } },
+            retry: {
+                post: async (body?: unknown) => {
+                    calls.push(
+                        body === undefined ? { name: 'retry.post' } : { name: 'retry.post', body }
+                    )
+                    return (
+                        retryResult ?? {
+                            data: { publication: { id: 'pub-1' } },
+                            error: null,
+                            status: 200,
+                        }
+                    )
+                },
+            },
+        }
+        const publications = Object.assign((_args: unknown) => publicationRoute, {
+            schedule: { patch: record('schedule.patch') },
+            cancel: { patch: record('cancel.patch') },
+        })
+        const client = {
+            api: { projects: (_args: unknown) => ({ publications }) },
+        } as unknown as PostdotClient
+        return { client, calls }
+    }
+
+    it('reads the editor state and sends lifecycle bodies', async () => {
+        const { client, calls } = recordingClient()
+        expect((await getPublicationEditor(client, 'project-1', 'pub-1')) as unknown).toEqual({
+            id: 'editor-1',
+        })
+        await publishManualPublication(client, 'project-1', 'pub-1', '  https://example.com/p/1  ')
+        await publishManualPublication(client, 'project-1', 'pub-1', '   ')
+        await undoManualPublication(client, 'project-1', 'pub-1')
+        await retryPublication(client, 'project-1', 'pub-1')
+        await retryPublication(client, 'project-1', 'pub-1', 'c'.repeat(64))
+        await reschedulePublication(client, 'project-1', 'pub-1', 123_456)
+        await cancelPublication(client, 'project-1', 'pub-1')
+        expect(calls).toEqual([
+            { name: 'editor.get' },
+            { name: 'publish.post', body: { externalUrl: 'https://example.com/p/1' } },
+            { name: 'publish.post', body: {} },
+            { name: 'publish.undo.post' },
+            { name: 'retry.post', body: {} },
+            { name: 'retry.post', body: { cadenceConfirmation: 'c'.repeat(64) } },
+            {
+                name: 'schedule.patch',
+                body: { publicationIds: ['pub-1'], scheduledAt: 123_456 },
+            },
+            { name: 'cancel.patch', body: { publicationIds: ['pub-1'] } },
+        ])
+    })
+
+    it('surfaces a cadence conflict from retry for confirmation', async () => {
+        const confirmation = 'd'.repeat(64)
+        const { client } = recordingClient({
+            data: null,
+            error: {
+                value: {
+                    error: {
+                        code: 'cadence_conflict',
+                        message: 'Conflict',
+                        confirmation,
+                        warnings: [
+                            {
+                                channelId: 'channel-1',
+                                rule: 'daily_max',
+                                period: '2026-12-12',
+                                maximum: 1,
+                                count: 1,
+                            },
+                        ],
+                    },
+                },
+            },
+            status: 409,
+        })
+        const failure = await retryPublication(client, 'project-1', 'pub-1').catch(
+            (caught: unknown) => caught
+        )
+        expect(isCadenceConflict(failure)).toBe(true)
+        expect(failure).toMatchObject({ confirmation })
+    })
+
+    it('builds authenticated thumbnail sources for cookie and API key sessions', () => {
+        expect(
+            mediaThumbnailSource(
+                'https://postdot.example.com',
+                { kind: 'cookie', cookie: 'postdot.session_token=abc' },
+                'project 1',
+                'asset/1'
+            )
+        ).toEqual({
+            uri: 'https://postdot.example.com/api/projects/project%201/media/asset%2F1/content?variant=thumbnail',
+            headers: { cookie: 'postdot.session_token=abc' },
+        })
+        expect(
+            mediaThumbnailSource(
+                'https://postdot.example.com',
+                { kind: 'apiKey', token: 'key-1' },
+                'project-1',
+                'asset-1'
+            ).headers
+        ).toEqual({ authorization: 'Bearer key-1' })
     })
 })

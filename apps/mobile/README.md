@@ -10,7 +10,14 @@ Screens:
 - **Connect**: server address check, sign-in, project choice, plus language
   and theme settings.
 - **Queue**: publications grouped into needs attention, upcoming and published.
+  Tap a row to open its publication sheet.
 - **Calendar**: month view with scheduled work and an unscheduled list.
+  Tap a day's row to open the same sheet.
+- **Publication sheet**: the full channel text with copy, media thumbnails,
+  delivery mode and schedule, plus the actions the state allows: mark a
+  manual post as published (with an optional published URL, confirmed when
+  scheduled for the future), undo that record, reschedule, cancel, and retry
+  a failed automatic delivery.
 - **Compose**: plain text post to selected channels, with photo library pickup
   and upload.
 - **Approvals**: pending approval requests with approve at the proposed time,

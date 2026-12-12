@@ -17,6 +17,8 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         draftReviewState: 'compatible',
         errorMessage: null,
         mediaCount: 0,
+        mediaAssetIds: [],
+        externalUrl: null,
         ...overrides,
     }
 }
