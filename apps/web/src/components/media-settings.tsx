@@ -1,4 +1,5 @@
 import { Input } from '@postdot/ui/components/input'
+import { toast } from '@postdot/ui/components/toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
@@ -88,6 +89,7 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                 temporaryVideoRetentionDays: retentionDays,
             })
             client.setQueryData(queryKey, saved)
+            toast.add({ title: m.media_settings_saved(), type: 'success' })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {

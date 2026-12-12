@@ -5,6 +5,7 @@ import {
     type ChannelProfileDefinition,
     type Post,
     type Publication,
+    type SourceContent,
     type TargetContent,
 } from '@postdot/core'
 
@@ -136,6 +137,31 @@ export function duplicateTitle(
     const budget = maxLength - suffix.length - 1
     if (budget < 1) return base.slice(0, Math.max(0, maxLength))
     return `${base.slice(0, budget).trimEnd()} ${suffix}`
+}
+
+/**
+ * The title a duplicate of an untitled post carries (PUB-19): posts written
+ * for channels without a headline (Mastodon, LinkedIn) have neither a title
+ * nor a headline, so there is nothing to mark and every list names the copy
+ * by its first line, indistinguishable from the original. The copy's title
+ * is that first line with the marker; its content keeps the exact original
+ * words, so nothing marked is ever published by accident.
+ */
+function duplicateFallbackTitle(
+    source: SourceContent,
+    targets: readonly TargetContent[],
+    locale?: string,
+    maxLength?: number | null
+): string | null {
+    const targetTitle = targets.find(
+        target => typeof target.title === 'string' && target.title.trim()
+    )?.title
+    const base: string | null =
+        source.headline?.trim() ||
+        source.body?.text.split('\n', 1)[0]?.trim() ||
+        (typeof targetTitle === 'string' ? targetTitle : null)
+    if (base === null || base === '') return null
+    return duplicateTitle(base.slice(0, 200), locale, maxLength) ?? null
 }
 
 /** The headline length limit one channel profile imposes, when it declares one. */
@@ -433,11 +459,25 @@ export function createPublicationDraftLifecycleStore(
                 }
                 if (copies.length === 0) return { kind: 'no_channels' }
                 const source = editors[0]!.post
-                const title = duplicateTitle(source.title, input.locale, titleMaxLength)
+                const marked = duplicateTitle(source.title, input.locale, titleMaxLength)
+                const title = marked?.trim()
+                    ? marked
+                    : duplicateFallbackTitle(
+                          source.sourceContent,
+                          copies.map(copy => copy.targetContent),
+                          input.locale,
+                          titleMaxLength
+                      )
+                // When the fallback supplied the title, a headline that was
+                // the fallback base takes the marker with it; body text and
+                // target bodies never do.
+                const originalTitle = marked?.trim()
+                    ? source.title
+                    : (source.sourceContent.headline ?? source.title)
                 for (const copy of copies) {
                     copy.targetContent = withDuplicateTargetTitle(
                         copy.targetContent,
-                        source.title,
+                        originalTitle,
                         title
                     )
                 }
@@ -447,7 +487,7 @@ export function createPublicationDraftLifecycleStore(
                         expired,
                         copies.map(copy => copy.targetContent)
                     ),
-                    source.title,
+                    originalTitle,
                     title
                 )
                 const created = await options.createPost({
@@ -503,28 +543,33 @@ export function createPublicationDraftLifecycleStore(
                     await listActivePublicationTagIdsStatement.all(projectId, publicationId)
                 ).map(tag => tag.tagId)
 
-                const title = duplicateTitle(
-                    editor.post.title,
-                    input.locale,
-                    headlineMaxLength(selectedEditorProfile(editor))
-                )
+                const target = copyTarget(editor)
+                const maxLength = headlineMaxLength(selectedEditorProfile(editor))
+                const marked = duplicateTitle(editor.post.title, input.locale, maxLength)
+                const title = marked?.trim()
+                    ? marked
+                    : duplicateFallbackTitle(
+                          editor.post.sourceContent,
+                          [target],
+                          input.locale,
+                          maxLength
+                      )
+                const originalTitle = marked?.trim()
+                    ? editor.post.title
+                    : (editor.post.sourceContent.headline ?? editor.post.title)
                 const created = await options.createPost({
                     projectId,
                     subjectId,
                     title,
                     sourceContent: withDuplicateHeadline(
                         editor.post.sourceContent,
-                        editor.post.title,
+                        originalTitle,
                         title
                     ),
                     publications: [
                         {
                             channelId: editor.publication.channelId,
-                            targetContent: withDuplicateTargetTitle(
-                                copyTarget(editor),
-                                editor.post.title,
-                                title
-                            ),
+                            targetContent: withDuplicateTargetTitle(target, originalTitle, title),
                             deliveryMode: editor.publication.deliveryMode,
                             scheduledAt: null,
                             tagIds,

@@ -337,7 +337,7 @@ test('turning off single sign-on and disabling a member confirm before saving', 
             .getByRole('button', { name: en.access_member_disable_confirm, exact: true })
             .click()
         await expect(dialog).toHaveCount(0)
-        await expect(page.getByRole('status')).toContainText(en.access_member_updated)
+        await expect(page.getByText(en.access_member_updated, { exact: true })).toBeVisible()
     } finally {
         await page.request.put('/api/settings/single-sign-on', {
             data: {

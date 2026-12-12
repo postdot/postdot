@@ -63,7 +63,22 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
                 body: JSON.stringify({
                     publications,
                     nextCursor: null,
-                    summary: { total: 8, manual: 4, automatic: 4, scheduled: 4 },
+                    summary: {
+                        total: 8,
+                        manual: 4,
+                        automatic: 4,
+                        scheduled: 4,
+                        posts: {
+                            total: 8,
+                            active: 8,
+                            manual: 4,
+                            automatic: 4,
+                            scheduled: 4,
+                            draft: 4,
+                            published: 0,
+                            cancelled: 0,
+                        },
+                    },
                 }),
             })
         }
@@ -231,7 +246,23 @@ test('explains why a draft appears in the attention queue', async ({ page }, inf
                 json: {
                     publications,
                     nextCursor: null,
-                    summary: { total: 2, manual: 2, automatic: 0, scheduled: 0, draft: 2 },
+                    summary: {
+                        total: 2,
+                        manual: 2,
+                        automatic: 0,
+                        scheduled: 0,
+                        draft: 2,
+                        posts: {
+                            total: 2,
+                            active: 2,
+                            manual: 2,
+                            automatic: 0,
+                            scheduled: 0,
+                            draft: 2,
+                            published: 0,
+                            cancelled: 0,
+                        },
+                    },
                 },
             })
         }
@@ -550,7 +581,22 @@ async function createDenseCalendarProject(page: Page): Promise<{
                 body: JSON.stringify({
                     publications,
                     nextCursor: null,
-                    summary: { total: 6, manual: 0, automatic: 6, scheduled: 6 },
+                    summary: {
+                        total: 6,
+                        manual: 0,
+                        automatic: 6,
+                        scheduled: 6,
+                        posts: {
+                            total: 6,
+                            active: 6,
+                            manual: 0,
+                            automatic: 6,
+                            scheduled: 6,
+                            draft: 0,
+                            published: 0,
+                            cancelled: 0,
+                        },
+                    },
                 }),
             })
         }

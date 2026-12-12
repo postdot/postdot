@@ -18,13 +18,13 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { CheckIcon } from '@solar-icons/react/linear/check'
+import { toast } from '@postdot/ui/components/toast'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -78,9 +78,9 @@ export function InstanceAccessSettingsPage({
     const [invitations, setInvitations] = useState<AccessInvitation[] | null>(null)
     const [email, setEmail] = useState('')
     const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationView | null>(null)
+    const invitationToastId = useRef<string | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
@@ -106,7 +106,6 @@ export function InstanceAccessSettingsPage({
             setMembers(null)
             setInvitations(null)
             setError(null)
-            setNotice(null)
             try {
                 const summary = await api.getInstanceAccess()
                 if (cancelled) return
@@ -143,16 +142,16 @@ export function InstanceAccessSettingsPage({
     }, [reloadVersion])
 
     // The created invitation link is shown once: leaving or reloading the
-    // page (including a back-forward-cache restore) drops it, and the
-    // confirmation line with it, for good.
+    // page (including a back-forward-cache restore) drops it, and its
+    // confirmation toast with it, for good.
     useEffect(() => {
         if (createdInvitation === null) return
-        // Only the confirmation this creation set is ours to clear; a
-        // later notice from another action on the page stays untouched.
-        const ownedNotice = notice
         const clear = () => {
             setCreatedInvitation(null)
-            setNotice(current => (current === ownedNotice ? null : current))
+            if (invitationToastId.current !== null) {
+                toast.close(invitationToastId.current)
+                invitationToastId.current = null
+            }
         }
         const onPageShow = (event: PageTransitionEvent) => {
             if (event.persisted) clear()
@@ -187,7 +186,10 @@ export function InstanceAccessSettingsPage({
             setInvitations(current =>
                 current === null ? [response.invitation] : [response.invitation, ...current]
             )
-            setNotice(m.access_invitation_created())
+            invitationToastId.current = toast.add({
+                title: m.access_invitation_created(),
+                type: 'success',
+            })
         })
     }
 
@@ -202,7 +204,7 @@ export function InstanceAccessSettingsPage({
             setCreatedInvitation(current =>
                 current?.invitation.id === invitationId ? null : current
             )
-            setNotice(m.access_invitation_revoked())
+            toast.add({ title: m.access_invitation_revoked(), type: 'success' })
         })
     }
 
@@ -223,7 +225,7 @@ export function InstanceAccessSettingsPage({
                         candidate.userId === userId ? response.membership : candidate
                     ) ?? null
             )
-            setNotice(m.access_member_updated())
+            toast.add({ title: m.access_member_updated(), type: 'success' })
         })
     }
 
@@ -235,7 +237,7 @@ export function InstanceAccessSettingsPage({
             setAccess(current =>
                 current === null ? current : { ...current, membership: response.instanceMembership }
             )
-            setNotice(m.access_invitation_accepted())
+            toast.add({ title: m.access_invitation_accepted(), type: 'success' })
             await onInvitationHandled()
         })
     }
@@ -245,18 +247,19 @@ export function InstanceAccessSettingsPage({
 
         await runAction('accept-project', async () => {
             await api.acceptOrganizationInvitation(organizationInvitationId)
-            setNotice(
-                organizationInvitationProjectId === undefined
-                    ? m.access_workspace_invitation_accepted()
-                    : m.access_project_invitation_accepted()
-            )
+            toast.add({
+                title:
+                    organizationInvitationProjectId === undefined
+                        ? m.access_workspace_invitation_accepted()
+                        : m.access_project_invitation_accepted(),
+                type: 'success',
+            })
             await onInvitationHandled()
         })
     }
 
     async function runAction(action: string, operation: () => Promise<void>) {
         setError(null)
-        setNotice(null)
         setPendingAction(action)
         try {
             await operation()
@@ -286,12 +289,6 @@ export function InstanceAccessSettingsPage({
                     retryLabel={m.common_retry()}
                     title={m.access_action_failed()}
                 />
-            ) : null}
-            {notice ? (
-                <div className="flex items-center gap-2 text-sm text-state-success" role="status">
-                    <CheckIcon aria-hidden="true" className="size-4" />
-                    <span>{notice}</span>
-                </div>
             ) : null}
 
             {loading ? (
@@ -598,6 +595,19 @@ export function InstanceAccessSettingsPage({
                                                 {m.access_invite_button()}
                                             </Button>
                                         </form>
+                                        {/* Same Cancel as the workspace invite (settings-30):
+                                            the X alone left no named way out. */}
+                                        <DialogFooter>
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        variant="outline"
+                                                        disabled={pendingAction !== null}
+                                                    />
+                                                }>
+                                                {m.common_cancel()}
+                                            </DialogClose>
+                                        </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                                 <Dialog

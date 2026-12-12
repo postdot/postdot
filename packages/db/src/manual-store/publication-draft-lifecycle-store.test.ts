@@ -90,8 +90,11 @@ describe('publication draft lifecycle store', () => {
                 draft: { content: { body: 'Draft target', media: [] } },
             })
 
-            // Duplicating a duplicate never stacks a second marker, and an untitled
-            // post stays untitled: its body is never promoted to a title.
+            // Duplicating a duplicate never stacks a second marker. An untitled
+            // post has no title to mark, so the copy carries the marked first
+            // line as its title while its body stays byte-identical (PUB-19:
+            // body-only posts are the common case, and queue rows name posts
+            // by that first line).
             const secondDuplicate = await store.duplicateDraftPublication({
                 projectId: project.project.id,
                 publicationId: duplicated.publication.id,
@@ -122,7 +125,20 @@ describe('publication draft lifecycle store', () => {
             })
             if (untitledDuplicate.kind !== 'duplicated')
                 throw new Error('Untitled draft was not duplicated')
-            expect(untitledDuplicate.post.title).toBeNull()
+            expect(untitledDuplicate.post.title).toBe(
+                'Body first line must not become a title (copy)'
+            )
+            expect(
+                await store.getPublicationEditorState(
+                    project.project.id,
+                    untitledDuplicate.publication.id,
+                    'user-1'
+                )
+            ).toMatchObject({
+                post: {
+                    sourceContent: sourceContent('Body first line must not become a title'),
+                },
+            })
 
             expect(
                 await store.deleteDraftPublication({

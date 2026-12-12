@@ -82,6 +82,16 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
                         manual: 0,
                         automatic: 3,
                         scheduled: 2 - cancelledPublicationIds.size,
+                        posts: {
+                            total: 3,
+                            active: 3,
+                            manual: 0,
+                            automatic: 3,
+                            scheduled: 2 - cancelledPublicationIds.size,
+                            draft: 0,
+                            published: 0,
+                            cancelled: cancelledPublicationIds.size,
+                        },
                     },
                 }),
             })

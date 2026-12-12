@@ -72,8 +72,38 @@ test('keeps failed and ambiguous publications legible across queue and overview'
                         : publications,
                     nextCursor: null,
                     summary: showUnsupportedPerformance
-                        ? { total: 1, manual: 1, automatic: 0, scheduled: 0 }
-                        : { total: 2, manual: 0, automatic: 2, scheduled: 2 },
+                        ? {
+                              total: 1,
+                              manual: 1,
+                              automatic: 0,
+                              scheduled: 0,
+                              posts: {
+                                  total: 1,
+                                  active: 1,
+                                  manual: 1,
+                                  automatic: 0,
+                                  scheduled: 0,
+                                  draft: 0,
+                                  published: 1,
+                                  cancelled: 0,
+                              },
+                          }
+                        : {
+                              total: 2,
+                              manual: 0,
+                              automatic: 2,
+                              scheduled: 2,
+                              posts: {
+                                  total: 2,
+                                  active: 2,
+                                  manual: 0,
+                                  automatic: 2,
+                                  scheduled: 2,
+                                  draft: 0,
+                                  published: 0,
+                                  cancelled: 0,
+                              },
+                          },
                 }),
             })
         }
@@ -269,7 +299,27 @@ test('reviews mixed operational work across responsive locale and theme combinat
                         ? publications.filter(item => item.state === state)
                         : publications,
                     nextCursor: null,
-                    summary: { total: 7, manual: 3, automatic: 4, scheduled: 2, draft: 1 },
+                    summary: {
+                        total: 7,
+                        manual: 3,
+                        automatic: 4,
+                        scheduled: 2,
+                        draft: 1,
+                        published: publications.filter(item => item.state === 'published').length,
+                        cancelled: publications.filter(item => item.state === 'cancelled').length,
+                        posts: {
+                            total: 7,
+                            active: publications.filter(item => item.state !== 'cancelled').length,
+                            manual: 3,
+                            automatic: 4,
+                            scheduled: 2,
+                            draft: 1,
+                            published: publications.filter(item => item.state === 'published')
+                                .length,
+                            cancelled: publications.filter(item => item.state === 'cancelled')
+                                .length,
+                        },
+                    },
                 },
             })
         }

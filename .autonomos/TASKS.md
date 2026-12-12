@@ -21,6 +21,8 @@
 
 - [/] **[PUB-627]** Complete GitHub profile, application releases and clean-install acceptance `Priority: 🟠` `Complexity: L`
 
+- [x] **[QA-340]** Fix round-3 QA minor findings (journeys and settings) `Priority: 🔵` `Complexity: M`
+
 - [x] **[QA2-PUB]** Publishing QA round 2 residuals: PUB-01, PUB-05, PUB-08, PUB-10, PUB-11, PUB-16, PUB-17, PUB-18, PUB-19, PUB-20, PUB-21, QA2-publishing-01, QA2-publishing-02 `Priority: 🟠` `Complexity: L`
 
 - [x] **[QA3-JOURNEYS]** Round 3 journey majors: one post per composition when a composer autosave draft is saved, scheduled or published (journeys-01), and project zone label shown whenever its offset differs from the viewer zone (journeys-02, PUB-05) `Priority: 🟠` `Complexity: M`

@@ -1,5 +1,6 @@
 import { Badge } from '@postdot/ui/components/badge'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { FlaskIcon } from '@solar-icons/react/linear/flask'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -10,7 +11,6 @@ import {
     SettingsErrorState,
     SettingsLoadingState,
     SettingsRow,
-    useTransientStatus,
     SettingsSection,
 } from '@/components/settings-layout'
 import { StatusText } from '@/components/status-text'
@@ -112,7 +112,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const router = useRouter()
     const [pendingId, setPendingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useTransientStatus()
 
     async function save(
         features: readonly { readonly id: string; readonly enabled: boolean }[],
@@ -123,7 +122,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         client.setQueryData(queryKey, saved)
         void client.invalidateQueries({ queryKey: ['assistant-status'] })
         void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
-        setNotice(m.labs_settings_saved())
+        toast.add({ title: m.labs_settings_saved(), type: 'success' })
         await router.invalidate()
     }
 
@@ -131,7 +130,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         if (pendingId !== null || access === currentBrowserAccess) return
         setPendingId('browser-access')
         setError(null)
-        setNotice(null)
         try {
             await save([], access)
         } catch (cause) {
@@ -145,7 +143,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         if (pendingId !== null) return
         setPendingId(featureId)
         setError(null)
-        setNotice(null)
         try {
             await save([{ id: featureId, enabled }])
         } catch (cause) {
@@ -272,11 +269,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             {error ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
                     {error}
-                </p>
-            ) : null}
-            {notice ? (
-                <p className="mt-2 text-sm text-state-success" role="status">
-                    {notice}
                 </p>
             ) : null}
         </div>

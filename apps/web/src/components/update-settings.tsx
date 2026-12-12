@@ -1,4 +1,5 @@
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -70,6 +71,7 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
                 await api.saveUpdateSettings({ checkForUpdates: checked })
             )
             await router.invalidate()
+            toast.add({ title: m.installation_updates_saved(), type: 'success' })
         } catch (failure) {
             setError(formatApiError(failure))
         } finally {

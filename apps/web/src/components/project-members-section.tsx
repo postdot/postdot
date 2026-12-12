@@ -52,6 +52,7 @@ import {
 import { useLanguage } from '@/lib/i18n'
 import { usePeopleHighlight } from '@/lib/people-highlight'
 import { useOptionalProjectAccess } from '@/lib/project-access'
+import { workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
 
 type EditableProjectRole = Exclude<ProjectMemberRole, 'owner'>
@@ -599,6 +600,8 @@ export function ProjectMembersSection({
                             pendingAction={pendingAction}
                             selectedTeamId={selectedTeamId}
                             role={groupRole}
+                            workspaceId={workspace.workspace.id}
+                            teams={workspace.teams}
                             assignableTeams={assignableTeams}
                             onRoleChange={setGroupRole}
                             onSelectTeam={setSelectedTeamId}
@@ -743,7 +746,15 @@ export function ProjectMembersSection({
                         <DialogDescription>
                             {removalTarget?.kind === 'team'
                                 ? m.access_project_remove_group_description({
-                                      name: removalTarget.grant.teamName,
+                                      name: (() => {
+                                          const team = workspace?.teams.find(
+                                              candidate =>
+                                                  candidate.id === removalTarget.grant.teamId
+                                          )
+                                          return team && workspaceId !== null
+                                              ? workspaceGroupName(workspaceId, team)
+                                              : removalTarget.grant.teamName
+                                      })(),
                                   })
                                 : m.access_project_remove_description()}
                         </DialogDescription>
@@ -809,6 +820,8 @@ function GroupAccessSection({
     pendingAction,
     selectedTeamId,
     role,
+    workspaceId,
+    teams,
     assignableTeams,
     onRoleChange,
     onSelectTeam,
@@ -821,6 +834,8 @@ function GroupAccessSection({
     readonly pendingAction: string | null
     readonly selectedTeamId: string
     readonly role: EditableProjectRole
+    readonly workspaceId: string
+    readonly teams: WorkspaceSummary['teams']
     readonly assignableTeams: WorkspaceSummary['teams']
     readonly onRoleChange: (role: EditableProjectRole) => void
     readonly onSelectTeam: (teamId: string) => void
@@ -828,6 +843,12 @@ function GroupAccessSection({
     readonly onUpdate: (grant: ProjectTeamGrant) => void
     readonly onRemove: (grant: ProjectTeamGrant) => void
 }) {
+    // Default groups keep their English seed names in storage: every surface
+    // that names a group goes through the localized display name (settings-22).
+    const teamDisplayName = (teamId: string, storedName: string) => {
+        const team = teams.find(candidate => candidate.id === teamId)
+        return team ? workspaceGroupName(workspaceId, team) : storedName
+    }
     if (grants?.length === 0 && !canManage) return null
 
     return (
@@ -851,6 +872,7 @@ function GroupAccessSection({
                     {grants.map(grant => {
                         const isOwner = grant.role === 'owner'
                         const isPending = pendingAction?.includes(grant.teamId) ?? false
+                        const displayName = teamDisplayName(grant.teamId, grant.teamName)
                         return (
                             <li
                                 key={grant.id}
@@ -865,7 +887,7 @@ function GroupAccessSection({
                                     </span>
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-medium">
-                                            {grant.teamName}
+                                            {displayName}
                                         </p>
                                     </div>
                                 </div>
@@ -885,7 +907,7 @@ function GroupAccessSection({
                                                 }}>
                                                 <SelectTrigger
                                                     aria-label={m.access_project_role_label({
-                                                        email: grant.teamName,
+                                                        email: displayName,
                                                     })}
                                                     className="min-w-28"
                                                     disabled={pendingAction !== null}
@@ -905,7 +927,7 @@ function GroupAccessSection({
                                             </Select>
                                             <IconButton
                                                 type="button"
-                                                label={`${m.access_project_remove_member()} ${grant.teamName}`}
+                                                label={`${m.access_project_remove_member()} ${displayName}`}
                                                 size="icon-sm"
                                                 variant="ghost"
                                                 disabled={pendingAction !== null}
@@ -938,7 +960,7 @@ function GroupAccessSection({
                         <SelectContent align="start">
                             {assignableTeams.map(team => (
                                 <SelectItem key={team.id} value={team.id}>
-                                    {team.name}
+                                    {workspaceGroupName(workspaceId, team)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
