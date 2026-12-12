@@ -33,6 +33,7 @@ import {
 } from '@postdot/client'
 
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 import { formatChannelLifecycleConflict } from './channel-lifecycle-feedback'
 
@@ -2094,7 +2095,13 @@ export const api = {
     },
 
     async duplicatePost(projectId: string, postId: string) {
-        return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
+        // The copy marker is written in the requester's locale at creation (PUB-19).
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .duplicate.post({ locale: getLocale() })
+        )
     },
 
     async getPublicationPlatformEdit(projectId: string, publicationId: string) {
@@ -2320,7 +2327,7 @@ export const api = {
             await client.api
                 .projects({ projectId })
                 .publications({ publicationId })
-                .duplicate.post({})
+                .duplicate.post({ locale: getLocale() })
         )
     },
 

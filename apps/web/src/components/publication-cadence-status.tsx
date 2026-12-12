@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, formatApiError } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { formatProjectDateTime } from '@/lib/date-time'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationCadenceStatus({
@@ -35,7 +35,7 @@ export function PublicationCadenceStatus({
             <AlertDescription>
                 <p>
                     {m.cadence_delay({
-                        time: formatDateTime(data.eligibleAt, timeZone, locale),
+                        time: formatProjectDateTime(data.eligibleAt, timeZone, locale),
                     })}
                 </p>
                 {readOnly ? null : confirming ? (

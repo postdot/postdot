@@ -41,6 +41,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { ChannelAvatar } from './identity-visuals'
+import { CopyButton } from './secret-box'
 
 export type PublicationState = PublicationSummary['state']
 
@@ -91,25 +92,16 @@ export function useCopyPublicationLink(): [
                     rows={3}
                     value={fallbackUrl ?? ''}
                 />
-                <DialogFooter>
-                    <Button
-                        type="button"
+                <DialogFooter className="flex-wrap items-center">
+                    {/* The shared copy pattern (PUB-08): success flips the button, failure
+                        says so here instead of failing silently behind a refused clipboard. */}
+                    <CopyButton
+                        key={fallbackUrl ?? ''}
+                        text={fallbackUrl ?? ''}
                         variant="outline"
-                        onClick={() => {
-                            if (fallbackUrl === null) return
-                            void navigator.clipboard
-                                ?.writeText(fallbackUrl)
-                                .then(() => {
-                                    toast.add({
-                                        title: m.publication_link_copied(),
-                                        type: 'success',
-                                    })
-                                    setFallbackUrl(null)
-                                })
-                                .catch(() => undefined)
-                        }}>
-                        {m.publication_copy_link()}
-                    </Button>
+                        label={m.publication_copy_link()}
+                        copiedLabel={m.publication_link_copied()}
+                    />
                     <DialogClose render={<Button type="button" variant="outline" />}>
                         {m.common_close()}
                     </DialogClose>

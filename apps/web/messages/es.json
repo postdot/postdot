@@ -2820,7 +2820,7 @@
     "publication_new_schedule_moved": "Movimos la hora a la siguiente hora disponible porque la guardada ya pasó.",
     "publication_new_recovery_start_over": "Empezar de nuevo",
     "publication_new_discard_title": "¿Descartar este borrador?",
-    "publication_new_discard_description": "Esta copia se guarda en este navegador y en tu Postdot, no en la cola. Al descartarla se elimina.",
+    "publication_new_discard_description": "Este borrador está guardado en tus borradores. Al descartarlo se elimina.",
     "channel_platform_setup_missing": "Esta plataforma aún no está configurada en esta instalación, así que el canal no podrá conectarse hasta entonces.",
     "common_undo": "Deshacer",
     "publication_marked_published": "Marcada como publicada.",

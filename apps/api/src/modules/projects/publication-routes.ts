@@ -742,6 +742,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
             '/api/projects/:projectId/publications/:publicationId/duplicate',
             {
                 auth: true,
+                body: Type.Optional(
+                    Type.Object({
+                        locale: Type.Optional(
+                            Type.Union([
+                                Type.Literal('en'),
+                                Type.Literal('fr'),
+                                Type.Literal('es'),
+                                Type.Literal('de'),
+                                Type.Literal('it'),
+                            ])
+                        ),
+                    })
+                ),
                 params: publicationParams,
                 response: {
                     201: duplicateDraftPublicationResponseSchema,
@@ -756,7 +769,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     tags: ['Publications'],
                 },
             },
-            async ({ authMethod, params, status, user }) => {
+            async ({ authMethod, body, params, status, user }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -773,6 +786,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     projectId: params.projectId,
                     publicationId: params.publicationId,
                     subjectId: user.id,
+                    locale: body?.locale,
                 })
                 if (result.kind === 'not_found') {
                     return status(404, {

@@ -12,6 +12,7 @@ import {
     formatClockTime,
     getZonedDateTimeParts,
     parseClockTime,
+    parseDateTimeLocal,
     projectZoneSuffix,
     usesTwelveHourClock,
 } from '@/lib/date-time'
@@ -320,9 +321,11 @@ function formatDisplayValue(
     // formatter prints them verbatim. The label names the real project zone, and
     // only when it differs from the viewer's — never the UTC stand-in.
     const timestamp = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+    // The suffix compares offsets at the chosen instant, not at the UTC stand-in.
+    const instant = parseDateTimeLocal(value, timeZone)
     return (
         formatDateTime(timestamp, 'UTC', locale === 'fr' ? 'fr-FR' : locale) +
-        projectZoneSuffix(timeZone)
+        projectZoneSuffix(timeZone, undefined, typeof instant === 'number' ? instant : timestamp)
     )
 }
 

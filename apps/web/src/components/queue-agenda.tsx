@@ -93,6 +93,7 @@ export function QueueAgenda({
     actions,
     browserSignedOutPublicationIds,
     channelsById,
+    composerDraft,
     duePublicationIds,
     error,
     pending,
@@ -107,6 +108,8 @@ export function QueueAgenda({
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    /** The author's unfinished composer draft, listed with the drafts (PUB-10). */
+    readonly composerDraft?: AgendaItem['composerDraft']
     readonly duePublicationIds: ReadonlySet<string>
     /** The page's action error, surfaced inside the manual-publish confirmation. */
     readonly error?: string | null
@@ -124,8 +127,17 @@ export function QueueAgenda({
 }) {
     const { locale } = useLanguage()
     const sections = useMemo(
-        () => agendaSections(publications, view, sort, duePublicationIds, timeZone),
-        [publications, view, sort, duePublicationIds, timeZone]
+        () =>
+            agendaSections(
+                publications,
+                view,
+                sort,
+                duePublicationIds,
+                timeZone,
+                Date.now(),
+                composerDraft
+            ),
+        [publications, view, sort, duePublicationIds, timeZone, composerDraft]
     )
     const selecting = selectedPublicationIds.size > 0
     return (
@@ -150,7 +162,9 @@ export function QueueAgenda({
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                     {formatNumber(
                                         section.items.reduce(
-                                            (count, item) => count + item.publications.length,
+                                            (count, item) =>
+                                                count +
+                                                (item.composerDraft ? 1 : item.publications.length),
                                             0
                                         ),
                                         locale
@@ -178,9 +192,12 @@ export function QueueAgenda({
                                     locale={locale}
                                     pending={pending}
                                     readOnly={readOnly}
-                                    selected={item.publications.every(publication =>
-                                        selectedPublicationIds.has(publication.id)
-                                    )}
+                                    selected={
+                                        item.composerDraft === undefined &&
+                                        item.publications.every(publication =>
+                                            selectedPublicationIds.has(publication.id)
+                                        )
+                                    }
                                     partlySelected={item.publications.some(publication =>
                                         selectedPublicationIds.has(publication.id)
                                     )}
@@ -272,6 +289,17 @@ const AgendaRow = memo(function AgendaRow({
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
+    if (item.composerDraft !== undefined) {
+        return (
+            <ComposerDraftRow
+                channelsById={channelsById}
+                composerDraft={item.composerDraft}
+                locale={locale}
+                timeZone={timeZone}
+                view={view}
+            />
+        )
+    }
     const lead = item.publications[0]!
     const title = publicationIdentityLabel(lead)
     const excerpt =
@@ -335,7 +363,7 @@ const AgendaRow = memo(function AgendaRow({
                         className={cn(
                             selecting
                                 ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
                         )}
                         label={
                             selected
@@ -397,7 +425,14 @@ const AgendaRow = memo(function AgendaRow({
                                 {excerpt ? ' · ' : ''}
                             </span>
                         ) : null}
-                        {excerpt}
+                        {excerpt ? (
+                            <Tooltip>
+                                <TooltipTrigger render={<span className="block truncate" />}>
+                                    {excerpt}
+                                </TooltipTrigger>
+                                <TooltipContent>{excerpt}</TooltipContent>
+                            </Tooltip>
+                        ) : null}
                     </p>
                 ) : null}
             </div>
@@ -439,6 +474,93 @@ const AgendaRow = memo(function AgendaRow({
         </li>
     )
 })
+
+/**
+ * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
+ * composer, which restores the saved server draft. No checkbox or menu: it is not a
+ * publication yet, and discarding it lives in the composer that owns it.
+ */
+function ComposerDraftRow({
+    channelsById,
+    composerDraft,
+    locale,
+    timeZone,
+    view,
+}: {
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
+    readonly locale: string
+    readonly timeZone: string
+    readonly view: 'posts' | 'queue'
+}) {
+    const title = composerDraft.title
+    const channels = composerDraft.channelIds
+        .map(channelId => channelsById.get(channelId))
+        .filter(channel => channel !== undefined)
+    return (
+        <li
+            data-queue-row="composer-draft"
+            className={cn(
+                'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
+                'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]'
+            )}>
+            <span className="block w-0 [grid-area:check]" />
+            <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm">
+                {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
+            </span>
+            <div className="[grid-area:thumb] max-page-sm:ms-3">
+                {composerDraft.hasMedia ? (
+                    <span
+                        aria-hidden="true"
+                        className="relative flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
+                        <GalleryIcon className="size-4" />
+                    </span>
+                ) : null}
+            </div>
+            <div className="min-w-0 [grid-area:main]">
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Link
+                                to="/dashboard/projects/$projectId/publications/new"
+                                params={{ projectId: composerDraft.projectId }}
+                                search={{ date: undefined }}
+                                data-queue-row-link
+                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>{title}</TooltipContent>
+                </Tooltip>
+                {composerDraft.excerpt ? (
+                    <p className="truncate text-xs text-muted-foreground">
+                        {composerDraft.excerpt}
+                    </p>
+                ) : null}
+            </div>
+            <div className="relative z-10 flex min-w-0 items-center gap-2 [grid-area:channels]">
+                {channels.map(channel => (
+                    <span key={channel.id} className="flex min-w-0 items-center gap-2">
+                        <ChannelAvatar
+                            channel={channel}
+                            size="sm"
+                            className="shrink-0 rounded-full"
+                        />
+                        <span
+                            className={cn(
+                                'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                view === 'posts' && 'hidden page-sm:block'
+                            )}>
+                            {channel.name}
+                        </span>
+                    </span>
+                ))}
+            </div>
+        </li>
+    )
+}
 
 function RowThumbnail({ publication }: { readonly publication: PublicationSummary }) {
     const assetId = publication.mediaAssetIds?.[0]
@@ -542,7 +664,7 @@ function ChannelMarks({
                                         {withName || withNameWide ? (
                                             <span
                                                 className={cn(
-                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56',
                                                     !withName && 'hidden page-sm:block'
                                                 )}>
                                                 {publication.channelName}

@@ -68,7 +68,7 @@ describe('publication draft lifecycle store', () => {
             })
             expect(duplicated).toMatchObject({
                 kind: 'duplicated',
-                post: { title: 'A reusable draft' },
+                post: { title: 'A reusable draft (copy)' },
                 publication: { state: 'draft', deliveryMode: 'manual' },
             })
             if (duplicated.kind !== 'duplicated') throw new Error('Draft was not duplicated')
@@ -86,12 +86,12 @@ describe('publication draft lifecycle store', () => {
                     'user-1'
                 )
             ).toMatchObject({
-                post: { title: 'A reusable draft' },
+                post: { title: 'A reusable draft (copy)' },
                 draft: { content: { body: 'Draft target', media: [] } },
             })
 
-            // Duplicating a duplicate never grows or rewrites the stored title, and an
-            // untitled post stays untitled: its body is never promoted to a title.
+            // Duplicating a duplicate never stacks a second marker, and an untitled
+            // post stays untitled: its body is never promoted to a title.
             const secondDuplicate = await store.duplicateDraftPublication({
                 projectId: project.project.id,
                 publicationId: duplicated.publication.id,
@@ -99,7 +99,7 @@ describe('publication draft lifecycle store', () => {
             })
             if (secondDuplicate.kind !== 'duplicated')
                 throw new Error('Duplicate was not duplicated again')
-            expect(secondDuplicate.post.title).toBe('A reusable draft')
+            expect(secondDuplicate.post.title).toBe('A reusable draft (copy)')
             const untitled = await store.createPost({
                 projectId: project.project.id,
                 subjectId: 'user-1',

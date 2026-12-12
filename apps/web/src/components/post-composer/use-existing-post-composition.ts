@@ -1090,6 +1090,10 @@ export function useExistingPostComposition({
             sourceRequired &&
             !sourceHasContent(compositionSource(composition, data.post.sourceContent)),
         passive,
+        dismissMessage: () => {
+            setMessage(null)
+            setPassive(false)
+        },
         saving,
         flush,
         reload,

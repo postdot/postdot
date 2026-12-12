@@ -2820,7 +2820,7 @@
     "publication_new_schedule_moved": "Abbiamo spostato l’ora alla prossima ora disponibile, perché quella salvata è già passata.",
     "publication_new_recovery_start_over": "Ricomincia",
     "publication_new_discard_title": "Ignorare questa bozza?",
-    "publication_new_discard_description": "Questa copia è salvata in questo browser e sul tuo Postdot, non nella coda. L’eliminazione la rimuove.",
+    "publication_new_discard_description": "Questa bozza è salvata nelle tue bozze. Ignorarla la elimina.",
     "channel_platform_setup_missing": "Questa piattaforma non è ancora configurata su questa installazione, quindi il canale non può collegarsi finché non lo sarà.",
     "common_undo": "Annulla azione",
     "publication_marked_published": "Segnata come pubblicata.",

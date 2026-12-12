@@ -55,12 +55,16 @@ export interface DuplicateDraftPublicationInput {
     readonly projectId: string
     readonly publicationId: string
     readonly subjectId: string
+    /** The requester's locale: the copy marker is written in it (PUB-19). */
+    readonly locale?: string
 }
 
 export interface DuplicatePostInput {
     readonly projectId: string
     readonly postId: string
     readonly subjectId: string
+    /** The requester's locale: the copy marker is written in it (PUB-19). */
+    readonly locale?: string
 }
 
 export type DuplicatePostResult =
@@ -93,6 +97,114 @@ export type DuplicateDraftPublicationResult =
       }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'not_draft' }
+
+const duplicateSuffixByLocale: Readonly<Record<string, string>> = {
+    en: '(copy)',
+    fr: '(copie)',
+    es: '(copia)',
+    de: '(Kopie)',
+    it: '(copia)',
+}
+const duplicateSuffixPattern = /\s+\((?:copy|copie|copia|Kopie)\)$/
+
+/**
+ * The title a duplicate carries (PUB-19): the original title with one localized copy
+ * marker, chosen from the requester's locale. Markers already present in any locale are
+ * stripped first, so duplicating a copy replaces its marker instead of stacking another.
+ * Untitled posts stay untitled. The marker must not push the title past the smallest
+ * headline limit of the copied channels (a YouTube title caps at 100): the base trims
+ * to fit, and a limit too small for the marker drops the marker instead.
+ */
+export function duplicateTitle(
+    title: string | null | undefined,
+    locale?: string,
+    maxLength?: number | null
+): string | null | undefined {
+    if (title === null || title === undefined) return title
+    let base = title.trim()
+    if (base === '') return title
+    while (duplicateSuffixPattern.test(base)) {
+        base = base.replace(duplicateSuffixPattern, '').trim()
+    }
+    if (base === '') return title
+    const language = (locale ?? 'en').slice(0, 2).toLowerCase()
+    const suffix = duplicateSuffixByLocale[language] ?? '(copy)'
+    const marked = `${base} ${suffix}`
+    if (maxLength === null || maxLength === undefined || marked.length <= maxLength) {
+        return marked
+    }
+    const budget = maxLength - suffix.length - 1
+    if (budget < 1) return base.slice(0, Math.max(0, maxLength))
+    return `${base.slice(0, budget).trimEnd()} ${suffix}`
+}
+
+/** The headline length limit one channel profile imposes, when it declares one. */
+function headlineMaxLength(profile: ChannelProfileDefinition | undefined): number | null {
+    if (profile === undefined) return null
+    const limits: number[] = []
+    const binding = profile.fieldBindings.find(field => field.semantic === 'headline')
+    if (binding === undefined) return null
+    const capability = profile.capabilities.textFields.find(field => field.bindingId === binding.id)
+    if (capability?.maxLength !== null && capability?.maxLength !== undefined) {
+        limits.push(capability.maxLength)
+    }
+    let node: unknown = profile.contentSchema
+    for (const segment of binding.path.split('/').filter(Boolean)) {
+        if (typeof node !== 'object' || node === null) break
+        const properties = (node as { readonly properties?: Record<string, unknown> }).properties
+        node = properties?.[segment]
+    }
+    const schemaMaxLength =
+        typeof node === 'object' && node !== null
+            ? (node as { readonly maxLength?: unknown }).maxLength
+            : undefined
+    if (typeof schemaMaxLength === 'number') limits.push(schemaMaxLength)
+    return limits.length === 0 ? null : Math.min(...limits)
+}
+
+/** The profile a copy is written against, mirroring copyTarget's own choice. */
+function selectedEditorProfile(editor: PublicationEditorState): ChannelProfileDefinition {
+    const selected = editor.publication.state === 'draft' ? null : editor.selectedTarget
+    return (
+        selected && editor.selectedTargetProfile ? editor.selectedTargetProfile : editor.profile
+    ).profile
+}
+
+/** A source or target headline that was the post title takes the duplicate's title. */
+function withDuplicateHeadline<T extends { readonly headline?: string | null }>(
+    content: T,
+    originalTitle: string | null | undefined,
+    title: string | null | undefined
+): T {
+    if (
+        title === undefined ||
+        title === null ||
+        originalTitle === null ||
+        originalTitle === undefined ||
+        content.headline !== originalTitle
+    ) {
+        return content
+    }
+    return { ...content, headline: title }
+}
+
+/** A target title that was the post title takes the duplicate's title. */
+function withDuplicateTargetTitle(
+    content: TargetContent,
+    originalTitle: string | null | undefined,
+    title: string | null | undefined
+): TargetContent {
+    if (
+        title === undefined ||
+        title === null ||
+        originalTitle === null ||
+        originalTitle === undefined ||
+        content.title !== originalTitle
+    ) {
+        return content
+    }
+    return { ...content, title }
+}
 
 export function createPublicationDraftLifecycleStore(
     database: DatabaseHandle,
@@ -291,10 +403,16 @@ export function createPublicationDraftLifecycleStore(
                 )
                 const copies = []
                 const sources: { readonly id: string; readonly channelId: string }[] = []
+                let titleMaxLength: number | null = null
                 for (const editor of editors) {
                     // A moved original lives on as its replacement; copy the destination once.
                     if (editor.movement?.toPublicationId) continue
                     if (editor.channel.state !== 'active') continue
+                    const limit = headlineMaxLength(selectedEditorProfile(editor))
+                    if (limit !== null) {
+                        titleMaxLength =
+                            titleMaxLength === null ? limit : Math.min(titleMaxLength, limit)
+                    }
                     sources.push({
                         id: editor.publication.id,
                         channelId: editor.publication.channelId,
@@ -315,15 +433,27 @@ export function createPublicationDraftLifecycleStore(
                 }
                 if (copies.length === 0) return { kind: 'no_channels' }
                 const source = editors[0]!.post
-                const copiedSource = copySource(
-                    source,
-                    expired,
-                    copies.map(copy => copy.targetContent)
+                const title = duplicateTitle(source.title, input.locale, titleMaxLength)
+                for (const copy of copies) {
+                    copy.targetContent = withDuplicateTargetTitle(
+                        copy.targetContent,
+                        source.title,
+                        title
+                    )
+                }
+                const copiedSource = withDuplicateHeadline(
+                    copySource(
+                        source,
+                        expired,
+                        copies.map(copy => copy.targetContent)
+                    ),
+                    source.title,
+                    title
                 )
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: source.title,
+                    title,
                     sourceContent: copiedSource,
                     publications: copies,
                 })
@@ -373,15 +503,28 @@ export function createPublicationDraftLifecycleStore(
                     await listActivePublicationTagIdsStatement.all(projectId, publicationId)
                 ).map(tag => tag.tagId)
 
+                const title = duplicateTitle(
+                    editor.post.title,
+                    input.locale,
+                    headlineMaxLength(selectedEditorProfile(editor))
+                )
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: editor.post.title,
-                    sourceContent: editor.post.sourceContent,
+                    title,
+                    sourceContent: withDuplicateHeadline(
+                        editor.post.sourceContent,
+                        editor.post.title,
+                        title
+                    ),
                     publications: [
                         {
                             channelId: editor.publication.channelId,
-                            targetContent: copyTarget(editor),
+                            targetContent: withDuplicateTargetTitle(
+                                copyTarget(editor),
+                                editor.post.title,
+                                title
+                            ),
                             deliveryMode: editor.publication.deliveryMode,
                             scheduledAt: null,
                             tagIds,

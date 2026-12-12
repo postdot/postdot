@@ -187,8 +187,9 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     await expect(queueBulkActionBar).toHaveCount(0)
     const agenda = page.locator('[data-queue-agenda]')
     const initialListTop = await agenda.evaluate(element => element.getBoundingClientRect().top)
-    // Checkboxes wait for the pointer or the keyboard; "Select all" lives in the floating bar.
-    await expect(selectionToggles.first()).toHaveCSS('opacity', '0')
+    // Checkboxes rest faintly visible (PUB-21) and reach full opacity for the pointer or
+    // the keyboard; "Select all" lives in the floating bar.
+    await expect(selectionToggles.first()).toHaveCSS('opacity', '0.4')
     await selectionToggles.first().locator('input').focus()
     await expect(selectionToggles.first()).toHaveCSS('opacity', '1')
     await selectionToggles.first().click()

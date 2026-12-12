@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { PublicationSummary } from '@/lib/api'
 import {
+    agendaSections,
     groupQueuePublicationsByPost,
     filterQueueByTags,
     filterQueuePublications,
@@ -118,6 +119,59 @@ describe('publication queue filters', () => {
         expect(filterQueueByTags(tagged, ['release', 'external'])).toEqual([tagged[0]!])
         expect(filterQueueByTags(tagged, [])).toEqual(tagged)
     })
+})
+
+test('lists the unfinished composer draft with the drafts (PUB-10)', () => {
+    const composerDraft = {
+        id: 'composer-1',
+        projectId: 'project-1',
+        updatedAt: 50,
+        title: 'Spring tide',
+        excerpt: null,
+        channelIds: ['channel-1'],
+        hasMedia: false,
+    }
+    // Agenda order: an undated draft sits in the unscheduled section.
+    const sections = agendaSections(
+        [publication('draft')],
+        'posts',
+        'queue',
+        new Set(),
+        'UTC',
+        1_000,
+        composerDraft
+    )
+    expect(sections).toEqual([
+        {
+            id: 'unscheduled',
+            items: [
+                expect.objectContaining({
+                    publications: [expect.objectContaining({ id: 'draft' })],
+                }),
+                expect.objectContaining({ composerDraft, publications: [], time: null }),
+            ],
+        },
+    ])
+    // Edited order (the Drafts tab default): the freshest draft comes first.
+    const edited = agendaSections(
+        [publication('draft', { updatedAt: 10 })],
+        'posts',
+        'updated_desc',
+        new Set(),
+        'UTC',
+        1_000,
+        composerDraft
+    )
+    expect(edited[0]?.items[0]?.composerDraft).toEqual(composerDraft)
+    // Without a composer draft the sections are unchanged.
+    expect(
+        agendaSections([publication('draft')], 'posts', 'queue', new Set(), 'UTC', 1_000)
+    ).toEqual(
+        sections.map(section => ({
+            ...section,
+            items: section.items.filter(item => item.composerDraft === undefined),
+        }))
+    )
 })
 
 test('groups filtered destinations by first occurrence without changing input or adding siblings', () => {

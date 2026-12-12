@@ -63,6 +63,16 @@ describe('local date-time helpers', () => {
         ).not.toContain('· America/New_York')
         expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(' · UTC')
         expect(projectZoneSuffix('UTC', 'UTC')).toBe('')
+        // By offset, not by name: two names for one offset read the same wall time.
+        expect(
+            formatProjectTime(timestamp, 'Asia/Kolkata', 'en', {
+                viewerTimeZone: 'Asia/Calcutta',
+            })
+        ).not.toContain('· Asia/Kolkata')
+        expect(
+            formatProjectDateTime(timestamp, 'Europe/Berlin', 'en', undefined, 'Europe/Paris')
+        ).not.toContain('· Europe/Berlin')
+        expect(projectZoneSuffix('Asia/Kolkata', 'Asia/Calcutta', timestamp)).toBe('')
     })
 
     it('omits the current year and keeps other years', () => {

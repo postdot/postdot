@@ -11,6 +11,7 @@ import {
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
@@ -33,6 +34,7 @@ import {
     postFromChannelVersion,
 } from '@/lib/channel-version-follow'
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
+import { formatProjectTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import {
@@ -607,11 +609,11 @@ function ExistingPostEditor({
                     <div className="my-3 flex flex-wrap items-center gap-3 text-sm">
                         <p role="alert">
                             {m.editor_foreign_change({
-                                time: new Intl.DateTimeFormat(locale, {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    timeZone: project.timeZone,
-                                }).format(session.conflictAt),
+                                time: formatProjectTime(
+                                    session.conflictAt,
+                                    project.timeZone,
+                                    locale
+                                ),
                             })}
                         </p>
                         <Button disabled={blocked} onClick={() => session.resolveConflict(true)}>
@@ -936,6 +938,7 @@ function ExistingPostEditor({
                 {session.passive ? (
                     <PublicationEditorStatus
                         message={session.message}
+                        onDismiss={session.dismissMessage}
                         passive={session.passive}
                         saveState={session.saveState}
                     />
@@ -976,6 +979,17 @@ function ExistingPostEditor({
                                         locale
                                     )}
                                 </span>
+                                {editor.publication.state === 'draft' && !blocked ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        data-post-draft-schedule={editor.publication.id}
+                                        onClick={() => select(editor.publication.id)}>
+                                        <CalendarMinimalisticIcon aria-hidden="true" />
+                                        {m.publication_new_schedule_settings()}
+                                    </Button>
+                                ) : null}
                                 {editor.publication.errorMessage ? (
                                     <p data-publication-error className="text-sm text-state-failed">
                                         {editor.publication.errorMessage}

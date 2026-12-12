@@ -99,18 +99,41 @@ export function formatProjectDateTime(
         getZonedDateTimeParts(Date.now(), timeZone).year
     return (
         getDisplayFormatter(timeZone, locale, sameYear).format(date) +
-        projectZoneSuffix(timeZone, viewerTimeZone)
+        projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
+    )
+}
+
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function zoneOffsetAt(timestamp: number, timeZone: string): string {
+    let formatter = offsetFormatters.get(timeZone)
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
+        offsetFormatters.set(timeZone, formatter)
+    }
+    return (
+        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
+            ?.value ?? timeZone
     )
 }
 
 /**
- * A scheduled time is read in the project's zone. When that is not the viewer's own zone,
- * the wall time alone would silently change meaning with the project zone, so it carries
- * its zone (PUB-05). The viewer zone is injectable so tests never depend on the machine
- * timezone they happen to run in.
+ * A scheduled time is read in the project's zone. When the project's UTC offset at that
+ * instant differs from the viewer's, the wall time alone would silently change meaning
+ * with the project zone, so it carries its zone (PUB-05) — compared by offset, not by
+ * name, so two names for one offset (Asia/Kolkata and Asia/Calcutta) stay unlabelled.
+ * The viewer zone is injectable so tests never depend on the machine timezone they run in.
  */
-export function projectZoneSuffix(timeZone: string, viewerTimeZone?: string): string {
-    return timeZone !== (viewerTimeZone ?? getBrowserTimeZone()) ? ` · ${timeZone}` : ''
+export function projectZoneSuffix(
+    timeZone: string,
+    viewerTimeZone?: string,
+    timestamp: number = Date.now()
+): string {
+    const viewer = viewerTimeZone ?? getBrowserTimeZone()
+    if (timeZone === viewer) return ''
+    return zoneOffsetAt(timestamp, timeZone) !== zoneOffsetAt(timestamp, viewer)
+        ? ` · ${timeZone}`
+        : ''
 }
 
 export function formatProjectDate(
@@ -331,7 +354,7 @@ export function formatProjectTime(
             hour: hourStyle(locale),
             minute: '2-digit',
             timeZone,
-        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone)
+        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
     )
 }
 
