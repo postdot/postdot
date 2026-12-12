@@ -74,8 +74,9 @@ and no installation identifier. Even bucketed, one week's combination of
 fields could still narrow down which installation sent it; the broad buckets
 exist to keep that risk low.
 
-Current builds send nothing: no receiving service is set up in the software
-you run, so the pulse stays on the installation. An installation administrator
+Current releases send nothing because their built-in receiving address is
+empty. The project receiver runs at `telemetry.postdot.app`; Cloudflare Access
+protects `/stats`, and no Postdot release sends pulses there yet. An installation administrator
 can see the exact next pulse and switch it off in Studio under Settings,
 Installation, General, Telemetry, or through the API, MCP or CLI. Setting
 `POSTDOT_TELEMETRY=false` starts a new installation with the switch off, and
@@ -89,10 +90,6 @@ from Postdot releases) stores no connection data at all: no address, user
 agent or headers, and it logs nothing per request. Raw pulses are kept for
 at most 90 days, then a daily job rolls them into weekly totals and deletes
 the raw rows. Totals stay for twelve months.
-
-_The receiver code is in the repository and the owner deploys it after
-review. Current builds still send nothing, because no release sets a
-receiving address yet._
 
 ## Retention and removal
 

@@ -5,6 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[DOCS-709]** Add upgrade, troubleshooting and browser service guidance for self-hosting `Priority: 🔵` `Complexity: M`
+
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
   [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
 
