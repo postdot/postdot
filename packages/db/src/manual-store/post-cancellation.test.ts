@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { createManualStore } from '../manual-store'
 import { createTaxonomyStore } from '../taxonomy-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
+import { duplicateTitle } from './publication-draft-lifecycle-store'
 
 const now = 1_800_000_000_000
 const sourceContent = (text: string) => ({
@@ -290,5 +291,19 @@ describe('post cancellation and duplication', () => {
         } finally {
             await closeTestDatabase(database)
         }
+    })
+
+    it('keeps the marked title inside the smallest copied-channel limit (PUB-19)', () => {
+        const longTitle = 'A'.repeat(98)
+        // YouTube caps titles at 100: the base trims so the marker still fits.
+        expect(duplicateTitle(longTitle, 'en', 100)).toBe(`${'A'.repeat(93)} (copy)`)
+        expect(duplicateTitle(longTitle, 'fr', 100)?.length).toBeLessThanOrEqual(100)
+        // Already-marked titles are stripped before the limit applies, never stacked.
+        expect(duplicateTitle(`${longTitle} (copy)`, 'fr', 100)).toBe(`${'A'.repeat(92)} (copie)`)
+        // A limit too small for the marker drops it and keeps the base in bounds.
+        expect(duplicateTitle('A repeated title', 'en', 5)).toBe('A rep')
+        // No limit declared: behaviour is unchanged.
+        expect(duplicateTitle(longTitle, 'en')).toBe(`${longTitle} (copy)`)
+        expect(duplicateTitle(null, 'en', 100)).toBeNull()
     })
 })

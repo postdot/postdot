@@ -408,7 +408,12 @@ export function PublicationCalendar({
         },
         [onSelectedPublicationIdsChange, selectedPublicationIds]
     )
-    const { onPublish, onRetryPublication, pending: actionPending } = useProjectPublicationActions()
+    const {
+        error: actionError,
+        onPublish,
+        onRetryPublication,
+        pending: actionPending,
+    } = useProjectPublicationActions()
     const entryActions = useMemo<EntryActions>(
         () => ({
             duePublicationIds,
@@ -610,6 +615,7 @@ export function PublicationCalendar({
                 return target === undefined ? null : (
                     <ManualPublishConfirmDialog
                         open={confirmPublicationId !== null}
+                        error={actionError}
                         onOpenChange={open => {
                             if (!open) setConfirmPublicationId(null)
                         }}
@@ -1062,7 +1068,14 @@ function PublicationEventContent({
                     publications={members}
                     status={calendarEntryStatus(members, actions.duePublicationIds)}
                 />
-                <ChannelMarks channelsById={channelsById} publications={members} size="xs" />
+                {/* In a phone-width month cell the truncated title wins over the marks:
+                    touch has no hover to recover it from (PUB-01 residual). */}
+                <ChannelMarks
+                    channelsById={channelsById}
+                    publications={members}
+                    size="xs"
+                    className={view === 'month' ? '@max-[6rem]:hidden' : undefined}
+                />
                 {/* In the week grid the position already says the time; the title gets the room. */}
                 {/* In a narrow month cell the title wins; the hover card still gives each time. */}
                 <span
@@ -1073,11 +1086,7 @@ function PublicationEventContent({
                     )}>
                     {time}
                 </span>
-                {/* Under about six characters of cell the title can only clip mid-word at
-                    the edge (PUB-01 phone month): the marks stay, the hover card names it. */}
-                <span className="min-w-0 truncate font-medium @max-[6rem]:hidden">
-                    {occurrence.event.title}
-                </span>
+                <span className="min-w-0 truncate font-medium">{occurrence.event.title}</span>
                 <span className={cn('sr-only', view === 'day' && '@[24rem]:hidden')}>
                     {channelNames}
                 </span>
@@ -1096,17 +1105,19 @@ const MAX_CHANNEL_MARKS = 3
 /** The channels of one calendar entry: brand marks overlapping, then a count. */
 function ChannelMarks({
     channelsById,
+    className,
     publications,
     size,
 }: {
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly className?: string
     readonly publications: readonly PublicationSummary[]
     readonly size: 'xs' | 'sm'
 }) {
     const shown = publications.slice(0, MAX_CHANNEL_MARKS)
     const hidden = publications.length - shown.length
     return (
-        <span className="flex shrink-0 items-center" data-channel-marks="true">
+        <span className={cn('flex shrink-0 items-center', className)} data-channel-marks="true">
             {shown.map((publication, index) => (
                 <ChannelAvatar
                     channel={

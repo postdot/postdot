@@ -53,11 +53,14 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
         expect(box.width).toBeGreaterThan(0)
         expect(box.right).toBeLessThanOrEqual(390)
     }
-    // PUB-01 residual: in a phone-width cell the chip shows its channel mark instead of
-    // clipping the title mid-word at the cell edge; the chip itself stays fully in view.
+    // PUB-01 residual: in a phone-width cell the chip keeps a truncated title (touch has
+    // no hover to recover it from), stays fully in view, and its accessible name carries
+    // the full title for assistive technology.
     const chip = page.locator('[data-slot="event-calendar-event"]').first()
     await expect(chip).toBeVisible()
+    await expect(chip).toHaveAccessibleName(/Phone month post/)
     const chipBox = await chip.boundingBox()
     expect(chipBox).not.toBeNull()
     expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(390)
+    await expect(page.getByText('Phone month post').first()).toBeVisible()
 })

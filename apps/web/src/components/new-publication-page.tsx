@@ -20,6 +20,7 @@ import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PostComposer } from '@/components/post-composer/post-composer'
+import { initialPostComposition } from '@/components/post-composer/use-post-composition'
 import { publicationSharedTabId } from '@/components/publication-target-list'
 import { QueryErrorState } from '@/components/query-error-state'
 import { ApiError, api, formatApiError, type PublicationComposerDraft } from '@/lib/api'
@@ -320,23 +321,36 @@ export function NewPublicationPage({
         }
     }
 
+    // Start over returns to the provider's own initial composition (its delivery mode
+    // and schedule slot included), never to hand-picked constants (QA2-publishing-01).
     function blankComposerContentFallback(): PublicationComposerDraftContent {
-        return {
-            postTitle: '',
-            postContent: '',
-            sourceMedia: [],
-            publicationTagIds: [],
-            defaultDeliveryMode: 'manual',
-            defaultScheduledAt: '',
+        const initial = initialPostComposition({
             publicationTargets: [
-                {
-                    ...createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
-                },
+                createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
             ],
-            customizedTargetIds: [],
-            customizedContentTargetIds: [],
-            activeContentScopeId: publicationSharedTabId,
-            activePublicationTabId: publicationSharedTabId,
+        })
+        return {
+            postTitle: initial.postTitle,
+            postContent: initial.postContent,
+            sourceMedia: initial.sourceMedia.map(selection => ({ ...selection })),
+            publicationTagIds: [...initial.publicationTagIds],
+            defaultDeliveryMode: initial.defaultDeliveryMode,
+            defaultScheduledAt: initial.defaultScheduledAt,
+            publicationTargets: initial.publicationTargets.map(
+                ({ id, channelId, content, deliveryMode, scheduledAt }) => ({
+                    id,
+                    channelId,
+                    content,
+                    deliveryMode,
+                    scheduledAt,
+                })
+            ),
+            customizedTargetIds: [...initial.customizedTargetIds],
+            customizedContentTargetIds: initial.publicationTargets
+                .filter(target => target.customized)
+                .map(target => target.id),
+            activeContentScopeId: initial.activeContentScopeId,
+            activePublicationTabId: initial.activePublicationTabId,
         }
     }
 
