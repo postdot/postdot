@@ -206,29 +206,31 @@ test('favicon saves reuse a website image and failures show only icon guidance',
     await page.goto(`/dashboard/projects/${project.id}/settings`)
     const section = page.getByRole('region', { name: en.identity_image, exact: true })
     const changeImage = section.getByRole('button', { name: en.identity_change_image, exact: true })
-    // Activate menu items by keyboard. A pointer click must first catch the item stable
-    // (the popup animates in and the positioner re-measures), and on a loaded runner the
-    // menu can close before that happens, leaving the click waiting on a detached item
-    // until the test timeout (CI run 48542301807 attempt 1). Arrow keys move focus inside
-    // the open menu regardless of animation, and reopen it if it closed in between.
+    // The popup animates in and re-measures, so a single click can miss while
+    // the menu closes (CI run 48542301807 attempt 1). Retry the click in a
+    // bounded poll, reopening the menu whenever it has closed in between.
     const activateMenuItem = async (name: string) => {
         const item = page.getByRole('menuitem', { name, exact: true })
+        let activated = false
         await expect
             .poll(
                 async () => {
+                    if (activated) return true
                     if ((await item.count().catch(() => 0)) === 0) {
                         await changeImage.click().catch(() => undefined)
                         return false
                     }
-                    await item.focus().catch(() => undefined)
-                    return item
-                        .evaluate(element => element === document.activeElement)
-                        .catch(() => false)
+                    try {
+                        await item.click({ timeout: 2_000 })
+                        activated = true
+                        return true
+                    } catch {
+                        return false
+                    }
                 },
                 { timeout: 20_000 }
             )
             .toBe(true)
-        await page.keyboard.press('Enter')
     }
     const save = page
         .locator('[data-unsaved-changes-bar]')
