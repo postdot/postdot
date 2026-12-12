@@ -89,6 +89,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     )
 }
 
+// Sticky with z-10 so actions stay visible in a scrolling popup and paint
+// above scroll-region fades that would otherwise wash the buttons out.
 function DialogFooter({
     className,
     showCloseButton = false,
@@ -101,7 +103,7 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                '-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-lg bg-transparent p-4 sm:flex-row sm:justify-end',
+                '-mx-5 -mb-5 sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-lg bg-transparent p-4 sm:flex-row sm:justify-end',
                 className
             )}
             {...props}>
