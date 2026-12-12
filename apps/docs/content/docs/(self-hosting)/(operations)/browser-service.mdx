@@ -5,12 +5,12 @@ description: Configure the optional Assistant browser service in Docker Compose 
 
 The optional `postdot-browser` sidecar lets the Assistant open a browser session for
 manual publishing workflows. It is a Labs feature and starts off until an administrator
-turns on **Assistant browser** in **Settings > General > Labs** (or seeds
+turns on **Assistant browser** in **Settings → Installation → General → Labs** (or seeds
 `POSTDOT_LABS_ENABLED=assistant-browser`). See [Browser](/docs/browser) for project sign-in,
 upgrade, restore and live-view behavior. Configure and check the WebSocket in [reverse proxy
 requirement 5](/docs/reverse-proxy#proxy-requirements).
 
-A project browser is a shared credential, so **Settings > General > Labs** offers
+A project browser is a shared credential, so **Settings → Installation → General → Labs** offers
 **Project browser access**: **Editors and owners** (the default) or **Owners only**. Change
 it at runtime from Studio, `postdot settings browser-access owners`, MCP or
 `PUT /api/settings/labs`; `POSTDOT_BROWSER_ACCESS` only seeds the first value. Four browser
@@ -275,7 +275,7 @@ env:
 
 ## Check browser readiness
 
-Open **Settings > General > Labs**. The **Assistant browser** entry reports whether
+Open **Settings → Installation → General → Labs**. The **Assistant browser** entry reports whether
 Postdot can connect to the service with its configured token. If the service is unreachable,
 read the error on the entry and check the browser container logs. The Browser button appears
 in Assistant when you enable the Labs switch, connect an Assistant model, and the browser

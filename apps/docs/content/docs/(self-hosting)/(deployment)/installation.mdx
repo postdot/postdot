@@ -171,14 +171,14 @@ settings, Diagnostics and Assistant storage.
 
 ### Optional Assistant
 
-From alpha.10, configure an [assistant model in Studio](/docs/assistant#set-it-up)
+From alpha.10, configure an [assistant model in Studio](/docs/assistant-setup#set-it-up)
 or seed it with the commented `POSTDOT_ASSISTANT_*` settings in `compose.env.example`.
 The service can use a hosted provider or a reachable OpenAI-compatible model server.
 One Compose service can host conversations with either storage profile. With PostgreSQL
 and S3 media, the elected server hosts conversations and the others relay to it,
 available from `0.1.0-alpha.13`.
 
-From alpha.11, [dictation](/docs/assistant#set-up-dictation) is a separate, optional
+From alpha.11, [dictation](/docs/assistant-setup#set-up-dictation) is a separate, optional
 transcription model, off by default. Seed it with the commented
 `POSTDOT_ASSISTANT_TRANSCRIPTION_*` settings or set it in Studio. Postdot keeps no audio:
 each recording is held in memory for one request and discarded once its text returns.

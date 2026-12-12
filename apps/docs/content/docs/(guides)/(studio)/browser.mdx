@@ -11,7 +11,7 @@ keeps cookies and logins per project, so tomorrow's conversation in the same pro
 still signed in to the same sites.
 
 The browser is a [Labs](/docs/stability) feature and it starts off. An installation
-administrator turns on **Assistant browser** in **Settings → General → Labs** (or seeds
+administrator turns on **Assistant browser** in **Settings → Installation → General → Labs** (or seeds
 `POSTDOT_LABS_ENABLED=assistant-browser`), and deploys the browser service described in
 [Browser service](/docs/browser-service). Until both
 are done, Studio says **The Assistant browser is turned off**.
@@ -60,7 +60,7 @@ sessions.
 This makes a project browser a shared credential. Anyone who can open the panel can read
 the account it is signed in to, so decide who that is:
 
-- **Project browser access** in **Settings → General → Labs** offers **Editors and
+- **Project browser access** in **Settings → Installation → General → Labs** offers **Editors and
   owners** (the default) and **Owners only**. An installation administrator narrows it when a
   project's login must not be handed to editors. Viewers never open the browser.
 - The panel says **Signed in for this project** while a session exists, so nobody mistakes

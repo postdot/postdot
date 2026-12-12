@@ -950,12 +950,12 @@ default; catalog providers keep the capability their catalog declares. `connecti
 
 `settings assistant models --provider openrouter` lists the models Postdot knows with their
 context window and supported reasoning levels. Pass provider keys with `--api-key-file` or
-`--api-key-stdin`. See [Assistant](/docs/assistant#set-it-up).
+`--api-key-stdin`. See [Assistant](/docs/assistant-setup#set-it-up).
 
 From alpha.11, the address of an OpenAI-compatible model server is `--server-url`, for the
 assistant and for dictation; `--base-url` always names the Postdot server. Dictation commands
 (`settings assistant transcription`) need an alpha.11 server; see
-[Set up dictation](/docs/assistant#set-up-dictation).
+[Set up dictation](/docs/assistant-setup#set-up-dictation).
 
 The offline `account reset-two-factor` command is part of the server image, not of this
 CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-account).
