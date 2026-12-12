@@ -686,6 +686,7 @@ function WorkspaceMenuItem({
                 }
                 render={workspaceLink(destination, projectId, workspaceId, label, active)}
                 isActive={active}
+                className="h-auto min-h-9 py-2 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
                 tooltip={label}>
                 {icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>

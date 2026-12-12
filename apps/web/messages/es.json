@@ -9,6 +9,7 @@
     "language_selected": "Idioma seleccionado: {language}",
     "common_cancel": "Cancelar",
     "common_close": "Cerrar",
+    "common_name_required": "Introduce un nombre.",
     "common_create": "Crear",
     "common_save": "Guardar",
     "common_delete": "Eliminar",

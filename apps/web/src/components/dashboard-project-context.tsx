@@ -60,6 +60,8 @@ interface ContextSelectorProps {
     readonly searchPlaceholder: string
     readonly value: string | null
     readonly compact?: 'workspace' | 'project'
+    /** Phone width: the compact chip keeps its tile only (see the workspace chip below). */
+    readonly hideCompactMobileLabel?: boolean
 }
 
 function ContextSelector({
@@ -74,6 +76,7 @@ function ContextSelector({
     searchPlaceholder,
     value,
     compact,
+    hideCompactMobileLabel = false,
 }: ContextSelectorProps) {
     const [open, setOpen] = useState(false)
     const { isMobile } = useSidebar()
@@ -112,7 +115,7 @@ function ContextSelector({
                                 compact &&
                                     'h-8 w-auto min-w-0 max-w-64 gap-1.5 overflow-hidden bg-surface-control p-0 pr-2 shadow-control hover:bg-surface-control-hover [&_[data-context-empty-icon]]:!h-full [&_[data-context-empty-icon]]:!w-8 [&_[data-context-empty-icon]]:!rounded-none [&_[data-resource-avatar]]:!h-full [&_[data-resource-avatar]]:!w-8 [&_[data-resource-avatar]]:!rounded-none',
                                 compact === 'workspace' &&
-                                    'max-w-52 max-sm:size-8 max-sm:flex-none max-sm:pr-0 max-sm:[&>svg]:hidden',
+                                    'max-w-52 max-sm:max-w-36 max-sm:flex-none max-sm:[&>svg]:hidden',
                                 compact === 'project' &&
                                     // At phone width the name keeps the chip: the tile
                                     // gives its width up, as the workspace label does.
@@ -126,7 +129,9 @@ function ContextSelector({
                                 <ContextOptionContent
                                     option={item}
                                     hideDescription={compact !== undefined}
-                                    hideMobileLabel={compact === 'workspace'}
+                                    hideMobileLabel={
+                                        compact !== undefined && hideCompactMobileLabel
+                                    }
                                 />
                             ) : (
                                 <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
@@ -143,7 +148,7 @@ function ContextSelector({
 
             <ComboboxPortal>
                 <ComboboxPositioner align="start" sideOffset={4}>
-                    <ComboboxPopup>
+                    <ComboboxPopup className="min-w-80">
                         <div className="relative p-2 pb-1">
                             <MagnifierIcon
                                 aria-hidden="true"
@@ -151,7 +156,7 @@ function ContextSelector({
                             />
                             <ComboboxInput
                                 aria-label={searchPlaceholder}
-                                className="pr-10 pl-8"
+                                className="pr-12 pl-8"
                                 placeholder={searchPlaceholder}
                             />
                             <Kbd className="absolute top-1/2 right-4 -translate-y-1/2">Esc</Kbd>
@@ -271,6 +276,7 @@ export function DashboardProjectContext({
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
     const previousSelectedProjectId = useRef(selectedProjectId)
+    const previousSelectedWorkspaceId = useRef(selectedWorkspaceId)
     const noProject = m.nav_no_project_selected()
     const workspaceProjects =
         selectedWorkspaceId === null
@@ -342,12 +348,23 @@ export function DashboardProjectContext({
         previousSelectedProjectId.current = selectedProjectId
     }, [selectedProjectId])
 
+    // Creating a workspace switches straight into it; the dialog that
+    // asked for its name is done and closes with the switch
+    // (onboarding-20), like the project dialog above.
+    useEffect(() => {
+        if (previousSelectedWorkspaceId.current !== selectedWorkspaceId) {
+            setCreateWorkspaceOpen(false)
+        }
+        previousSelectedWorkspaceId.current = selectedWorkspaceId
+    }, [selectedWorkspaceId])
+
     return (
         <div className="flex min-w-0 items-center gap-1.5" data-header-context="true">
             {workspaces.length > 0 ? (
                 <ContextSelector
                     ariaLabel={m.nav_select_workspace()}
                     compact="workspace"
+                    hideCompactMobileLabel={selectedProject !== null}
                     createLabel={m.nav_create_workspace()}
                     emptyLabel={m.nav_no_matching_workspaces()}
                     footerAction={close =>

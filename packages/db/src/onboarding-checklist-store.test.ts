@@ -101,6 +101,31 @@ describe('onboarding checklist store', () => {
                 agent: false,
             })
 
+            // Scheduling the draft keeps the draft step: a done step
+            // stays done (onboarding-16). The draft above is scheduled, so
+            // no draft-state publication remains in the project.
+            await database.sql
+                .statement(`delete from publications where project_id = ?1 and state = 'draft'`)
+                .run(project.id)
+            await manual.createPost({
+                projectId: project.id,
+                subjectId: 'user-1',
+                sourceContent: {
+                    body: { text: 'Scheduled draft', format: 'plain_text' },
+                    media: [],
+                },
+                publications: [
+                    { channelId: channel!.id, deliveryMode: 'manual', scheduledAt: now + 60_000 },
+                ],
+            })
+            expect((await checklist.getState('user-1', [project.id])).steps).toEqual({
+                project: true,
+                channel: true,
+                draft: true,
+                scheduled: true,
+                agent: false,
+            })
+
             // A disabled key does not count as a connected agent.
             await insertRow(database, 'apikey', {
                 id: 'key-disabled',
@@ -112,11 +137,30 @@ describe('onboarding checklist store', () => {
             })
             expect((await checklist.getState('user-1', [project.id])).steps.agent).toBe(false)
 
+            // A personal API key is not a connected agent (onboarding-18).
             await insertRow(database, 'apikey', {
-                id: 'key-enabled',
+                id: 'key-personal',
                 referenceId: 'user-1',
-                key: 'hash-enabled',
+                name: 'Personal key',
+                key: 'hash-personal',
                 enabled: 1,
+                createdAt: new Date(now),
+                updatedAt: new Date(now),
+            })
+            expect((await checklist.getState('user-1', [project.id])).steps.agent).toBe(false)
+
+            await insertRow(database, 'apikey', {
+                id: 'key-quick-start',
+                referenceId: 'user-1',
+                name: 'Claude Code',
+                key: 'hash-quick-start',
+                enabled: 1,
+                metadata: {
+                    postdotApiKeyVersion: 2,
+                    postdotProjectAccess: 'all',
+                    postdotKeyOrigin: 'quick-start',
+                    postdotAgent: 'claude-code',
+                },
                 createdAt: new Date(now),
                 updatedAt: new Date(now),
             })
@@ -146,6 +190,37 @@ describe('onboarding checklist store', () => {
                 scheduled: false,
                 agent: true,
             })
+
+            // The built-in Studio assistant key counts only through the
+            // server-written assistant_people link, never through its
+            // user-settable display name.
+            await insertRow(database, 'apikey', {
+                id: 'key-studio-assistant',
+                referenceId: 'user-2',
+                name: 'Studio assistant',
+                key: 'hash-studio',
+                enabled: 1,
+                createdAt: new Date(now),
+                updatedAt: new Date(now),
+            })
+            expect((await checklist.getState('user-2', [])).steps.agent).toBe(false)
+            await database.sql
+                .statement(
+                    `insert into assistant_people
+                     (user_id, api_key_id, encryption_version, encryption_key_id, nonce, ciphertext, created_at, last_active_at)
+                     values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+                )
+                .run(
+                    'user-2',
+                    'key-studio-assistant',
+                    1,
+                    'test-key',
+                    Buffer.from('nonce'),
+                    Buffer.from('ciphertext'),
+                    now,
+                    now
+                )
+            expect((await checklist.getState('user-2', [])).steps.agent).toBe(true)
         } finally {
             await closeTestDatabase(opened.database)
         }

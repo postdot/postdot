@@ -40,12 +40,15 @@ function SheetContent({
     side = 'right',
     showCloseButton = true,
     closeLabel = 'Close',
+    onClose,
     overlay = true,
     ...props
 }: SheetPrimitive.Popup.Props & {
     side?: 'top' | 'right' | 'bottom' | 'left'
     showCloseButton?: boolean
     closeLabel?: string
+    /** Also called when the close button is pressed, beside the primitive close. */
+    onClose?: () => void
     /** Set to false for a non-modal sheet that leaves the page visible and usable. */
     overlay?: boolean
 }) {
@@ -69,6 +72,8 @@ function SheetContent({
                             // would show on every open and swallow the first Escape.
                             <Button
                                 aria-label={closeLabel}
+                                onClick={onClose}
+                                type="button"
                                 variant="ghost"
                                 className="absolute top-3 right-3"
                                 size="icon-sm"

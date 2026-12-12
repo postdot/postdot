@@ -197,6 +197,7 @@ export function AgentConnectPill() {
     const checklistQuery = useQuery({
         queryKey: onboardingChecklistQueryKey(selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(selectedWorkspaceId),
+        staleTime: 30_000,
     })
     if (
         dialogOpen ||
@@ -237,8 +238,8 @@ export function AgentConnectPill() {
                             <AgentMark
                                 key={agent}
                                 agent={agent}
-                                className={`size-[18px] rounded-full ring-1 ring-secondary ${
-                                    index > 0 ? '-ms-1.5' : ''
+                                className={`size-4 rounded-full ring-1 ring-secondary ${
+                                    index > 0 ? '-ms-2' : ''
                                 }`}
                             />
                         ))}

@@ -100,8 +100,10 @@ export function DashboardHeader({
     const queryClient = useQueryClient()
     const { pathname } = useLocation()
     // On the Projects page the inline guide card is the guide; the header
-    // launcher stands down there so the two never show together.
-    const showGettingStartedLauncher = pathname !== '/dashboard' && pathname !== '/dashboard/'
+    // launcher stays mounted in hosted-inline mode so the palette and
+    // account-menu reopen entries still restore the card there
+    // (onboarding-19).
+    const hostedInline = pathname === '/dashboard' || pathname === '/dashboard/'
     const canUseGuide = canUseFirstRunChecklist({ projectId, projectRole })
     const { theme: chosenTheme, setTheme } = useTheme()
     const { open, openMobile, isMobile } = useSidebar()
@@ -135,13 +137,12 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                {showGettingStartedLauncher ? (
-                    <FirstRunChecklistLauncher
-                        interactive={canUseGuide}
-                        selectedProjectId={projectId}
-                        workspaceId={workspaceId}
-                    />
-                ) : null}
+                <FirstRunChecklistLauncher
+                    hostedInline={hostedInline}
+                    interactive={canUseGuide}
+                    selectedProjectId={projectId}
+                    workspaceId={workspaceId}
+                />
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
@@ -167,7 +168,7 @@ export function DashboardHeader({
                             name={session.user.name}
                             seed={session.user.id}
                         />
-                        <span className="hidden max-w-44 truncate text-left text-sm font-medium sm:block">
+                        <span className="hidden max-w-44 min-w-0 truncate text-left text-sm font-medium sm:block">
                             {session.user.name}
                         </span>
                     </DropdownMenuTrigger>

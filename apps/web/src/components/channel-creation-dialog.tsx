@@ -56,6 +56,7 @@ type ExecutionMode = 'automatic' | 'manual'
 
 export function ChannelCreationDialog({
     onCreate,
+    onOpenChange,
     projectId,
     pending,
     channels = [],
@@ -71,6 +72,8 @@ export function ChannelCreationDialog({
         profile: ChannelCreationProfile,
         executionMode?: ExecutionMode
     ) => Promise<ChannelCreationOutcome>
+    /** Hosts that mount this dialog opened (defaultOpen) unmount it on close. */
+    readonly onOpenChange?: (open: boolean) => void
     readonly pending: boolean
     readonly channels?: readonly ChannelIdentityPeer[]
     readonly compact?: boolean
@@ -213,6 +216,7 @@ export function ChannelCreationDialog({
         if (outcome.created) {
             reset()
             setOpen(false)
+            onOpenChange?.(false)
         } else if (outcome.profileIssues.length > 0) {
             setDefinitionIssues(outcome.profileIssues)
             setDefinitionIssueCount(outcome.profileIssueCount)
@@ -244,6 +248,13 @@ export function ChannelCreationDialog({
     function openDialog() {
         reset()
         setOpen(true)
+        onOpenChange?.(true)
+    }
+
+    function closeDialog() {
+        reset()
+        setOpen(false)
+        onOpenChange?.(false)
     }
 
     function configureManualContent() {
@@ -283,6 +294,7 @@ export function ChannelCreationDialog({
                 open={open}
                 onOpenChange={nextOpen => {
                     setOpen(nextOpen)
+                    onOpenChange?.(nextOpen)
                     if (!nextOpen) reset()
                 }}>
                 <DialogContent
@@ -463,10 +475,7 @@ export function ChannelCreationDialog({
                         <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => {
-                                reset()
-                                setOpen(false)
-                            }}
+                            onClick={closeDialog}
                             disabled={pending}>
                             {m.common_cancel()}
                         </Button>

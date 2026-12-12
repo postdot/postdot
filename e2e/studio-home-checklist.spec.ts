@@ -97,7 +97,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
 
     await page2.goto(`/dashboard?workspaceId=${workspaceId}`)
     await expect(
-        page2.getByRole('heading', { name: en.nav_all_projects, exact: true })
+        page2.getByRole('region', { name: en.nav_all_projects, exact: true })
     ).toBeVisible()
     await expect(
         page2.getByText(en.projects_home_next_label, { exact: false }).first()
@@ -110,7 +110,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     // send (projectId=none) shows the same home rows, not the plain picker.
     await page2.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
     await expect(
-        page2.getByRole('heading', { name: en.nav_all_projects, exact: true })
+        page2.getByRole('region', { name: en.nav_all_projects, exact: true })
     ).toBeVisible()
     await expect(
         page2.getByText(en.projects_home_next_label, { exact: false }).first()
@@ -391,6 +391,223 @@ test('walks all five steps in My workspace without jumping context', async ({
     await page.goto(`/dashboard?workspaceId=${secondWorkspaceId}&projectId=none`)
     await page.goto(`/dashboard?workspaceId=${myWorkspaceId}&projectId=none`)
     await expect(page.getByRole('region', { name: en.checklist_title, exact: true })).toHaveCount(0)
+    await context.close()
+})
+
+test('guide stays done after scheduling, counts live, reopens on Projects, yields to the composer', async ({
+    page,
+}) => {
+    test.setTimeout(240_000)
+    const suffix = randomUUID().slice(0, 8)
+    const { page: userPage, context, workspaceId } = await createIsolatedUserPage(page, suffix)
+
+    const created = await userPage.request.post('/api/projects', {
+        data: { name: `Guide steps ${suffix}`, workspaceId },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+    const channelId = await createManualChannel(userPage, project.id, `Release notes ${suffix}`)
+
+    await userPage.goto(`/dashboard/projects/${project.id}/overview`)
+    await openGettingStarted(userPage, 2)
+    await userPage.keyboard.press('Escape')
+
+    // The guide popover closes behind the composer it opens (onboarding-22).
+    const popover = await openGettingStarted(userPage, 2)
+    await popover.getByRole('button', { name: en.checklist_action_draft, exact: true }).click()
+    await expect(userPage).toHaveURL(
+        new RegExp(`/dashboard/projects/${project.id}/publications/new`)
+    )
+    await expect(
+        userPage.getByRole('dialog', { name: en.checklist_title, exact: true })
+    ).toHaveCount(0)
+
+    // A draft written elsewhere counts at once after in-app navigation,
+    // no reload (onboarding-17).
+    await userPage.goto(`/dashboard/projects/${project.id}/overview`)
+    await openGettingStarted(userPage, 2)
+    await userPage.keyboard.press('Escape')
+    const publicationId = await createDraft(userPage, project.id, channelId, false)
+    await userPage.locator('[data-navigation-destination="queue"]').click()
+    await expect(userPage).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/queue`))
+    await userPage.locator('[data-navigation-destination="overview"]').click()
+    await expect(userPage).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/overview$`))
+    await openGettingStarted(userPage, 3)
+    await userPage.keyboard.press('Escape')
+
+    // Scheduling that same draft keeps the draft step done (onboarding-16).
+    // Follow the cadence-confirmation the promote endpoint asks for, like
+    // the app's own client does.
+    const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
+    const editor = (await (await userPage.request.get(`${publicationPath}/editor`)).json()) as {
+        editor: { draft: { revision: number } }
+    }
+    const scheduleAt = Date.now() + 3_600_000
+    let scheduled = await userPage.request.post(`${publicationPath}/draft/promote`, {
+        data: { expectedRevision: editor.editor.draft.revision, scheduledAt: scheduleAt },
+    })
+    if (scheduled.status() === 409) {
+        const conflict = (await scheduled.json()) as {
+            error?: { code?: string; confirmation?: string }
+        }
+        if (conflict.error?.code === 'cadence_conflict' && conflict.error.confirmation) {
+            scheduled = await userPage.request.post(`${publicationPath}/draft/promote`, {
+                data: {
+                    expectedRevision: editor.editor.draft.revision,
+                    scheduledAt: scheduleAt,
+                    cadenceConfirmation: conflict.error.confirmation,
+                },
+            })
+        }
+    }
+    expect(scheduled.status(), await scheduled.text()).toBe(200)
+    await userPage.locator('[data-navigation-destination="queue"]').click()
+    await userPage.locator('[data-navigation-destination="overview"]').click()
+    const atFour = await openGettingStarted(userPage, 4)
+    await expect(atFour).toContainText('4 of 5 done')
+
+    // After dismissal, the palette entry restores the guide on the
+    // Projects page, where the ring also stays as the way back
+    // (onboarding-19).
+    await atFour.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
+    await expect(gettingStartedLauncher(userPage)).toHaveCount(0)
+    await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
+    await expect(
+        userPage.getByRole('region', { name: en.checklist_title, exact: true })
+    ).toHaveCount(0)
+    await expect(gettingStartedLauncher(userPage)).toBeVisible()
+
+    await userPage.getByRole('button', { name: en.search_open, exact: true }).click()
+    const palette = userPage.getByRole('dialog', { name: en.search_open, exact: true })
+    await palette
+        .getByRole('combobox', { name: en.search_open, exact: true })
+        .fill(en.checklist_title)
+    await palette.getByText(en.checklist_title, { exact: true }).click()
+    const restored = userPage.getByRole('region', { name: en.checklist_title, exact: true })
+    await expect(restored).toBeVisible()
+    await expect(restored).toContainText('4 of 5 done')
+    await context.close()
+})
+
+test('workspace creation dialog closes on success and empty names validate inline', async ({
+    page,
+}) => {
+    test.setTimeout(180_000)
+    const suffix = randomUUID().slice(0, 8)
+    await authenticateAsAdmin(page)
+    await page.goto('/dashboard?projectId=none')
+
+    // Creating a workspace lands in it with the dialog closed
+    // (onboarding-20).
+    await page.getByRole('combobox', { name: en.nav_select_workspace, exact: true }).click()
+    await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
+    const workspaceDialog = page.getByRole('dialog', {
+        name: en.nav_create_workspace,
+        exact: true,
+    })
+    await expect(workspaceDialog).toBeVisible()
+    await workspaceDialog
+        .getByPlaceholder(en.nav_workspace_name, { exact: true })
+        .fill(`Dialog workspace ${suffix}`)
+    await workspaceDialog.getByRole('button', { name: en.nav_add_workspace, exact: true }).click()
+    await expect(workspaceDialog).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`workspaceId=[^&]+`))
+
+    // An empty project name says so inline instead of asking the browser
+    // to bubble (onboarding-21).
+    await page.getByRole('button', { name: en.nav_create_project, exact: true }).first().click()
+    const projectDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
+    await expect(projectDialog).toBeVisible()
+    await projectDialog.getByRole('button', { name: en.nav_add_project, exact: true }).click()
+    await expect(projectDialog.getByText(en.common_name_required, { exact: true })).toBeVisible()
+    await expect(projectDialog).toBeVisible()
+    await page.keyboard.press('Escape')
+})
+
+test('workspace channels ask for the project in a dialog and carry it into creation', async ({
+    page,
+}) => {
+    test.setTimeout(180_000)
+    const suffix = randomUUID().slice(0, 8)
+    const projectName = `Channel host ${suffix}`
+    const channelName = `Workspace manual ${suffix}`
+    const { page: userPage, context, workspaceId } = await createIsolatedUserPage(page, suffix)
+
+    const created = await userPage.request.post('/api/projects', {
+        data: { name: projectName, workspaceId },
+    })
+    expect(created.status()).toBe(201)
+
+    await userPage.goto(
+        `/dashboard/channels?workspaceId=${workspaceId}&projectId=none&scope=workspace`
+    )
+    await userPage.getByRole('button', { name: en.channel_add, exact: true }).click()
+
+    // One pattern everywhere (onboarding-07): a dialog asks which project,
+    // names the workspace, and the header button never flips to Cancel.
+    const picker = userPage.getByRole('dialog', { name: en.channel_add, exact: true })
+    await expect(picker).toBeVisible()
+    await expect(picker).toContainText(`Isolated home ${suffix}`)
+    await picker
+        .getByRole('combobox', { name: en.workspace_channel_initial_project, exact: true })
+        .click()
+    await userPage.getByRole('option', { name: projectName, exact: true }).click()
+    await picker.getByRole('button', { name: en.channel_add, exact: true }).click()
+
+    const channelDialog = userPage.getByRole('dialog', {
+        name: en.channel_create_title,
+        exact: true,
+    })
+    await expect(channelDialog).toBeVisible()
+    await expect(channelDialog).toContainText(`New channel in ${projectName}`)
+    await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
+    await channelDialog.getByLabel(en.channel_name, { exact: true }).fill(channelName)
+    await channelDialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
+    await expect(channelDialog).toBeHidden()
+    await expect(userPage.getByText(channelName, { exact: true }).first()).toBeVisible()
+    await expect(userPage.getByRole('button', { name: en.channel_add, exact: true })).toBeVisible()
+    await context.close()
+})
+
+test('notifications Escape closes with focus inside; phone drawer X closes and names the workspace', async ({
+    page,
+}) => {
+    test.setTimeout(180_000)
+    const suffix = randomUUID().slice(0, 8)
+    const { page: userPage, context, workspaceId } = await createIsolatedUserPage(page, suffix)
+    const created = await userPage.request.post('/api/projects', {
+        data: { name: `Shell checks ${suffix}`, workspaceId },
+    })
+    expect(created.status()).toBe(201)
+    const { project } = (await created.json()) as { project: { id: string } }
+
+    await userPage.goto(`/dashboard/projects/${project.id}/overview`)
+
+    // Focus inside the panel on its Close button, then Escape
+    // (onboarding-12).
+    await userPage.getByRole('button', { name: en.notifications_open, exact: true }).click()
+    await expect(userPage.getByText(en.notifications_title, { exact: true })).toBeVisible()
+    await userPage.getByRole('button', { name: en.common_close, exact: true }).focus()
+    await userPage.keyboard.press('Escape')
+    await expect(userPage.getByText(en.notifications_title, { exact: true })).toBeHidden()
+
+    // At phone width in the no-project context the header spells out the
+    // workspace, and the drawer X closes the drawer (onboarding-13).
+    await userPage.setViewportSize({ width: 390, height: 844 })
+    await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
+    const workspaceTrigger = userPage.getByRole('combobox', {
+        name: en.nav_select_workspace,
+        exact: true,
+    })
+    await expect(
+        workspaceTrigger.getByText(`Isolated home ${suffix}`, { exact: true })
+    ).toBeVisible()
+
+    await userPage.locator('[data-slot="sidebar-trigger"]').click()
+    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('button', { name: en.common_close, exact: true }).click()
+    await expect(sheet).toBeHidden()
     await context.close()
 })
 
