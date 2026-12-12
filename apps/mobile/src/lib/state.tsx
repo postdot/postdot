@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native'
 import {
     createMobileClient,
     fetchSessionUser,
+    isAuthenticationError,
     listProjects,
     signOut as signOutRequest,
     validateApiKey,
@@ -21,6 +22,7 @@ import {
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { normalizeServerUrl } from './server-url'
 import { tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
@@ -43,12 +45,17 @@ interface AppState {
     readonly themePreference: ThemePreference
     readonly theme: MobileTheme
     readonly dark: boolean
+    /** True after the server rejected the stored secret with a 401. */
+    readonly sessionExpired: boolean
+    /** The server address from the expired session, kept to prefill sign-in. */
+    readonly expiredServerUrl: string | null
     t(key: MessageKey): string
     setLocale(locale: MobileLocale): void
     setThemePreference(preference: ThemePreference): void
     connect(connection: Connection, projectId: string): Promise<void>
     setProjectId(projectId: string): Promise<void>
     disconnect(): Promise<void>
+    expireSession(): Promise<void>
 }
 
 const AppContext = createContext<AppState | null>(null)
@@ -76,6 +83,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         resolveLocale(Localization.getLocales()[0]?.languageTag)
     )
     const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
+    const [sessionExpired, setSessionExpired] = useState(false)
+    const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
 
     useEffect(() => {
         let cancelled = false
@@ -102,25 +111,42 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 }
                 try {
                     const parsed = JSON.parse(storedConnection) as Connection
-                    if (parsed.credentials.kind === 'cookie') {
-                        const user = await fetchSessionUser(
-                            parsed.serverUrl,
-                            parsed.credentials.cookie
-                        )
-                        if (user !== null) {
-                            if (!cancelled) setConnection(parsed)
-                        } else if (!cancelled) {
+                    // A stored address written before the https rule (for
+                    // example plain http for a public host) is refused
+                    // now: drop the session and let Connect explain that
+                    // https is required, instead of resuming on http.
+                    const normalizedServerUrl = normalizeServerUrl(parsed.serverUrl)
+                    if (normalizedServerUrl === null) {
+                        if (!cancelled) {
                             await clearStale()
+                            setSessionExpired(true)
+                            setExpiredServerUrl(parsed.serverUrl)
                         }
                     } else {
-                        const validation = await validateApiKey(
-                            parsed.serverUrl,
-                            parsed.credentials.token
-                        )
-                        if (validation === 'rejected') {
-                            if (!cancelled) await clearStale()
-                        } else if (!cancelled) {
-                            setConnection(parsed)
+                        const restored: Connection = {
+                            ...parsed,
+                            serverUrl: normalizedServerUrl,
+                        }
+                        if (parsed.credentials.kind === 'cookie') {
+                            const user = await fetchSessionUser(
+                                restored.serverUrl,
+                                parsed.credentials.cookie
+                            )
+                            if (user !== null) {
+                                if (!cancelled) setConnection(restored)
+                            } else if (!cancelled) {
+                                await clearStale()
+                            }
+                        } else {
+                            const validation = await validateApiKey(
+                                restored.serverUrl,
+                                parsed.credentials.token
+                            )
+                            if (validation === 'rejected') {
+                                if (!cancelled) await clearStale()
+                            } else if (!cancelled) {
+                                setConnection(restored)
+                            }
                         }
                     }
                 } catch {
@@ -145,6 +171,19 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         [connection]
     )
 
+    const expireSession = useCallback(async () => {
+        const serverUrl = connection?.serverUrl ?? null
+        setConnection(null)
+        setProjectIdState(null)
+        setProjects([])
+        setSessionExpired(true)
+        setExpiredServerUrl(serverUrl)
+        await Promise.all([
+            tokenStorage.removeItem(keys.connection),
+            tokenStorage.removeItem(keys.projectId),
+        ])
+    }, [connection])
+
     useEffect(() => {
         if (client === null) {
             setProjects([])
@@ -155,14 +194,17 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             try {
                 const loaded = await listProjects(client)
                 if (!cancelled) setProjects(loaded)
-            } catch {
-                // The picker falls back to the stored project id.
+            } catch (caught) {
+                if (!cancelled && isAuthenticationError(caught)) {
+                    await expireSession()
+                }
+                // Otherwise the picker falls back to the stored project id.
             }
         })()
         return () => {
             cancelled = true
         }
-    }, [client])
+    }, [client, expireSession])
 
     const projectTimeZone = resolveProjectTimeZone(
         projects.find(project => project.id === projectId)?.timeZone
@@ -181,6 +223,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const connect = useCallback(async (next: Connection, nextProjectId: string) => {
         setConnection(next)
         setProjectIdState(nextProjectId)
+        setSessionExpired(false)
+        setExpiredServerUrl(null)
         await Promise.all([
             tokenStorage.setItem(keys.connection, JSON.stringify(next)),
             tokenStorage.setItem(keys.projectId, nextProjectId),
@@ -197,6 +241,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         setConnection(null)
         setProjectIdState(null)
         setProjects([])
+        setSessionExpired(false)
+        setExpiredServerUrl(null)
         await Promise.all([
             tokenStorage.removeItem(keys.connection),
             tokenStorage.removeItem(keys.projectId),
@@ -216,12 +262,15 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             themePreference,
             theme,
             dark,
+            sessionExpired,
+            expiredServerUrl,
             t: (key: MessageKey) => translate(locale, key),
             setLocale,
             setThemePreference,
             connect,
             setProjectId,
             disconnect,
+            expireSession,
         }),
         [
             client,
@@ -229,11 +278,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             connection,
             dark,
             disconnect,
+            expireSession,
+            expiredServerUrl,
             locale,
             projectId,
             projects,
             projectTimeZone,
             ready,
+            sessionExpired,
             setLocale,
             setThemePreference,
             theme,

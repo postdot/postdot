@@ -15,7 +15,13 @@
         },
         "ios": {
             "supportsTablet": true,
-            "bundleIdentifier": "org.postdot.mobile"
+            "bundleIdentifier": "org.postdot.mobile",
+            "infoPlist": {
+                "NSAppTransportSecurity": {
+                    "NSAllowsArbitraryLoads": false,
+                    "NSAllowsLocalNetworking": true
+                }
+            }
         },
         "android": {
             "package": "org.postdot.mobile",

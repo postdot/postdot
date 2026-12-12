@@ -9,6 +9,9 @@ import { parseSync, Visitor } from 'oxc-parser'
  * and side-effect imports, dynamic imports, and path string literals. Solar
  * `-rounded` variants pass: they redraw the same bare glyph with rounded
  * joins, so no badge wraps the meaning (verified against the shipped paths).
+ * Hand-copied glyph data (the mobile icon set) is checked too: a `circles`
+ * entry at badge scale (r >= 9 in a 24 viewBox) or a literal badge-sized
+ * `<Circle>` element wraps the glyph and is reported by glyph name.
  */
 const allowlist: ReadonlyArray<{ readonly name: string; readonly reason: string }> = [
     {
@@ -191,6 +194,44 @@ export function findWrappedSolarIcons(file: string, source: string): WrappedSola
             reportTemplate(staticTemplateText(node.quasis), node.expressions.length, node.start)
         },
     }).visit(program)
+
+    // Hand-copied glyph data never passes through an import, so scan the
+    // badge shapes directly. Small circles are glyph parts (a sun dot, a
+    // gear hub); badge scale means the circle wraps the whole glyph.
+    function reportHandCopied(name: string, start: number) {
+        const line = lineAt(start)
+        const key = `${line}:${name}`
+        if (reported.has(key)) return
+        reported.add(key)
+        violations.push({ line, name })
+    }
+
+    const glyphBlockPattern = /([A-Za-z_$][\w$]*)\s*:\s*\{[^}]*?circles\s*:\s*\[([^\]]*)\]/gs
+    for (const match of source.matchAll(glyphBlockPattern)) {
+        const glyphName = match[1]
+        const circles = match[2]
+        if (glyphName === undefined || circles === undefined) continue
+        // A clock face is round; Solar ships no bare clock glyph.
+        if (glyphName === 'clock') continue
+        for (const radius of circles.matchAll(/r\s*:\s*(\d+(?:\.\d+)?)/g)) {
+            if (Number(radius[1]) >= 9) {
+                reportHandCopied(glyphName, match.index)
+                break
+            }
+        }
+    }
+
+    const circleTagPattern = /<Circle\b[^>]*>/g
+    for (const match of source.matchAll(circleTagPattern)) {
+        const radius =
+            /\br\s*=\s*(?:\{\s*(\d+(?:\.\d+)?)\s*\}|"(\d+(?:\.\d+)?)"|(\d+(?:\.\d+)?))/.exec(
+                match[0]
+            )
+        const value = radius?.[1] ?? radius?.[2] ?? radius?.[3]
+        if (value !== undefined && Number(value) >= 9) {
+            reportHandCopied('Circle', match.index)
+        }
+    }
 
     return violations
 }

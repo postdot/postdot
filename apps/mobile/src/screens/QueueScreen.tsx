@@ -12,7 +12,7 @@ import {
     StateChip,
     TitleRow,
 } from '../components/ui'
-import { listPublicationsPage } from '../lib/api'
+import { isAuthenticationError, isTimeoutError, listPublicationsPage } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
@@ -83,10 +83,10 @@ function PublicationRow({ item }: { readonly item: QueuePublication }) {
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme } = useApp()
+    const { t, client, projectId, theme, expireSession } = useApp()
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
     const [nextCursor, setNextCursor] = useState<string | null>(null)
-    const [error, setError] = useState(false)
+    const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
     const [loadingMore, setLoadingMore] = useState(false)
 
@@ -96,13 +96,17 @@ export function QueueScreen() {
             const page = await listPublicationsPage(client, projectId)
             setItems(page.publications)
             setNextCursor(page.nextCursor)
-            setError(false)
+            setError(null)
             return true
-        } catch {
-            setError(true)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return false
+            }
+            setError(isTimeoutError(caught) ? 'timeout' : 'error')
             return false
         }
-    }, [client, projectId])
+    }, [client, projectId, expireSession])
 
     const loadMore = useCallback(async () => {
         if (client === null || projectId === null || nextCursor === null || items === null) return
@@ -112,12 +116,16 @@ export function QueueScreen() {
             const seen = new Set(items.map(item => item.id))
             setItems([...items, ...page.publications.filter(item => !seen.has(item.id))])
             setNextCursor(page.nextCursor)
-        } catch {
-            setError(true)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setError(isTimeoutError(caught) ? 'timeout' : 'error')
         } finally {
             setLoadingMore(false)
         }
-    }, [client, projectId, nextCursor, items])
+    }, [client, projectId, nextCursor, items, expireSession])
 
     useEffect(() => {
         void load()
@@ -151,7 +159,12 @@ export function QueueScreen() {
                 <TitleRow title={t('queue_title')} />
                 {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
-                    <ErrorBanner message={t('queue_load_failed')} onRetry={() => void load()} />
+                    <ErrorBanner
+                        message={
+                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                        }
+                        onRetry={() => void load()}
+                    />
                 ) : null}
                 {isEmpty ? (
                     <EmptyState

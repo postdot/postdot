@@ -11,14 +11,14 @@ import {
     Screen,
     TitleRow,
 } from '../components/ui'
-import { listAllPublications } from '../lib/api'
+import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale, projectTimeZone } = useApp()
+    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
     const todayCivil = useMemo(
         () => getZonedDateTimeParts(Date.now(), projectTimeZone),
         [projectTimeZone]
@@ -29,7 +29,7 @@ export function CalendarScreen() {
     const [pickedKey, setPickedKey] = useState<string | null>(null)
     const selectedKey = pickedKey ?? todayKey
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
-    const [error, setError] = useState(false)
+    const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
 
     const viewCivil = useMemo(() => {
@@ -79,11 +79,15 @@ export function CalendarScreen() {
             const merged = new Map<string, QueuePublication>()
             for (const item of [...ranged, ...all]) merged.set(item.id, item)
             setItems([...merged.values()])
-            setError(false)
-        } catch {
-            setError(true)
+            setError(null)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setError(isTimeoutError(caught) ? 'timeout' : 'error')
         }
-    }, [client, projectId, cells])
+    }, [client, projectId, cells, expireSession])
 
     useEffect(() => {
         void load()
@@ -219,7 +223,12 @@ export function CalendarScreen() {
 
                 {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
-                    <ErrorBanner message={t('queue_load_failed')} onRetry={() => void load()} />
+                    <ErrorBanner
+                        message={
+                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                        }
+                        onRetry={() => void load()}
+                    />
                 ) : null}
 
                 <View style={{ gap: 10 }}>

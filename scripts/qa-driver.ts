@@ -48,9 +48,34 @@ context.on('page', p => {
 })
 let counter = 0
 
+async function layoutSignature() {
+    return page
+        .evaluate(() => {
+            const boxes = [...document.body.querySelectorAll('header, main, [data-slot]')]
+                .slice(0, 24)
+                .map(element => {
+                    const rect = element.getBoundingClientRect()
+                    return [Math.round(rect.y), Math.round(rect.height)]
+                })
+            return JSON.stringify([document.documentElement.scrollHeight, boxes])
+        })
+        .catch(() => '')
+}
+
 async function settle() {
     await page.waitForLoadState('domcontentloaded').catch(() => {})
-    await page.waitForTimeout(700)
+    // Cap the network wait: long-lived connections (realtime sockets) may
+    // never reach network idle, and the layout check below is the real gate.
+    await page.waitForLoadState('networkidle', { timeout: 2_500 }).catch(() => {})
+    // Screenshot only once the layout stops moving, so the coordinates a
+    // tester reads off the shot still hold when the tap lands.
+    let previous = await layoutSignature()
+    for (let attempt = 0; attempt < 20; attempt++) {
+        await page.waitForTimeout(120)
+        const current = await layoutSignature()
+        if (current === previous) return
+        previous = current
+    }
 }
 async function shot(name?: string) {
     counter += 1
@@ -113,6 +138,7 @@ Bun.serve({
                     await page.reload()
                     break
                 case '/shot':
+                    await settle()
                     return new Response(`${await shot(q('name') || undefined)}\n`)
                 default:
                     return new Response('unknown command\n', { status: 404 })
