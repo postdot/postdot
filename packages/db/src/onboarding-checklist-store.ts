@@ -32,7 +32,8 @@ export interface OnboardingChecklistStore {
      * milestones per project: once the work is observed, the step stays
      * done even when the underlying row moves on (a draft that gets
      * scheduled is still a drafted post; a deleted draft was still
-     * written). The agent step reflects a currently connected agent.
+     * written). The agent step reflects a currently connected agent: a
+     * quick-start key counts only after its first recorded call, never on mint.
      */
     getState(userId: string, projectIds: readonly string[]): Promise<OnboardingChecklistState>
 }
@@ -48,9 +49,14 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
          values (?1, ?2) on conflict(user_id) do update set dismissed_at = excluded.dismissed_at`
     )
     const remove = sql.statement('delete from onboarding_checklist_dismissals where user_id = ?1')
+    // A quick-start key counts only once the agent's first call is recorded:
+    // minting happens inside the connect wizard, before any connection
+    // exists, so a minted-but-unused key must not complete the step
+    // (onboarding-06 phantom step 5).
     const agentKeys = sql.statement<{ readonly metadata: string | null }, [string]>(
-        `select metadata from apikey
-         where reference_id = ?1 and enabled = 1`
+        `select key.metadata from apikey key
+         join api_key_usage usage on usage.api_key_id = key.id
+         where key.reference_id = ?1 and key.enabled = 1`
     )
     // The built-in Studio assistant's key is the one the server linked
     // into assistant_people when it minted it. That link is server-written;

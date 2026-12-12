@@ -164,6 +164,19 @@ describe('onboarding checklist store', () => {
                 createdAt: new Date(now),
                 updatedAt: new Date(now),
             })
+            // A minted quick-start key is only a pending connection: the
+            // wizard stamps it "not detected yet" until the agent's first
+            // call, so the step stays undone while the key is unused
+            // (onboarding-06 phantom step 5).
+            expect((await checklist.getState('user-1', [project.id])).steps.agent).toBe(false)
+
+            await database.sql
+                .statement(
+                    `insert into api_key_usage
+                     (api_key_id, last_used_at, last_client, first_used_at, first_client)
+                     values (?1, ?2, ?3, ?4, ?5)`
+                )
+                .run('key-quick-start', now, 'test-client', now, 'test-client')
             const complete = await checklist.getState('user-1', [project.id])
             expect(complete.steps).toEqual({
                 project: true,
