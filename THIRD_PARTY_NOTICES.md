@@ -17,6 +17,7 @@ This inventory is a preparation record, not a certificate of distribution compli
 | MP4Box.js                               | BSD-3-Clause                                            | `licenses/MP4Box.LICENSE`; copied into the runtime image                                                           |
 | FFmpeg poster executable                | LGPL-2.1-or-later in the current minimal build          | Runtime `/app/licenses/FFmpeg.LICENSE`; source checksum and build flags in Dockerfile                              |
 | Recursive variable font                 | OFL-1.1                                                 | `licenses/Recursive.LICENSE`; copied into the runtime image                                                        |
+| Host Grotesk variable font              | OFL-1.1                                                 | `licenses/HostGrotesk.LICENSE`; shipped by the web UI package and bundled with the mobile app                      |
 | DiceBear Lorelei and Shapes definitions | CC0-1.0                                                 | License/creator/source metadata inside the installed JSON definitions                                              |
 | Postiz Compose measurement snapshot     | Upstream AGPL, modified image pin and JWT configuration | `apps/docs/public/research/idle-memory-2026-11-12/postiz/LICENSE`; also included in the downloadable source bundle |
 

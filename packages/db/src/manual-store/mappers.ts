@@ -195,6 +195,7 @@ export function toPublicationSummary(row: PublicationSummaryRow): PublicationSum
         mediaCount: sourceContent.media.length,
         lastEditedAt: Math.max(row.updatedAt, row.postUpdatedAt, row.draftUpdatedAt),
         channelName: row.channelName,
+        channelProfileId: row.channelProfileId,
         draftRevision: row.draftRevision,
         draftSourceRevision: row.draftSourceRevision,
         draftReviewState: row.draftReviewState,

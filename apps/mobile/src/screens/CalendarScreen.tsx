@@ -16,6 +16,7 @@ import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { fontFor } from '../lib/theme'
 import { PublicationSheet } from './PublicationSheet'
 
 export function CalendarScreen() {
@@ -130,8 +131,8 @@ export function CalendarScreen() {
                             flex: 1,
                             textAlign: 'center',
                             color: theme.foreground,
+                            fontFamily: fontFor(600),
                             fontSize: 16,
-                            fontWeight: '600',
                         }}>
                         {formatMonth(locale, viewCivil.year, viewCivil.month)}
                     </Text>
@@ -156,7 +157,12 @@ export function CalendarScreen() {
                             borderColor: theme.border,
                             backgroundColor: theme.raised,
                         }}>
-                        <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                        <Text
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: fontFor(500),
+                                fontSize: 14,
+                            }}>
                             {t('calendar_today')}
                         </Text>
                     </Pressable>
@@ -170,6 +176,7 @@ export function CalendarScreen() {
                                 flex: 1,
                                 textAlign: 'center',
                                 color: theme.mutedForeground,
+                                fontFamily: fontFor(),
                                 fontSize: 12,
                             }}>
                             {label}
@@ -203,8 +210,8 @@ export function CalendarScreen() {
                                 <Text
                                     style={{
                                         color: theme.foreground,
+                                        fontFamily: fontFor(isToday ? 700 : 400),
                                         fontSize: 13,
-                                        fontWeight: isToday ? '700' : '400',
                                         textDecorationLine: isToday ? 'underline' : 'none',
                                     }}>
                                     {cell.day}
@@ -231,7 +238,7 @@ export function CalendarScreen() {
                 {error ? (
                     <ErrorBanner
                         message={
-                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                            error === 'timeout' ? t('request_timeout') : t('calendar_load_failed')
                         }
                         onRetry={() => void load()}
                     />
@@ -240,7 +247,11 @@ export function CalendarScreen() {
                 <View style={{ gap: 10 }}>
                     <Text
                         accessibilityRole="header"
-                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: fontFor(600),
+                            fontSize: 15,
+                        }}>
                         {formatDay(locale, selectedDate, projectTimeZone)}
                     </Text>
                     {selectedItems.length === 0 ? (
@@ -256,7 +267,11 @@ export function CalendarScreen() {
                     <View style={{ gap: 10 }}>
                         <Text
                             accessibilityRole="header"
-                            style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: fontFor(600),
+                                fontSize: 15,
+                            }}>
                             {t('calendar_unscheduled')}
                         </Text>
                         {unscheduled.map(item => (
@@ -302,7 +317,11 @@ function AgendaRow({
             style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
             <Card>
                 <Text
-                    style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 15,
+                    }}
                     numberOfLines={2}>
                     {heading}
                 </Text>

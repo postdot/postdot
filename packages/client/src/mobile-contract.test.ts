@@ -95,6 +95,10 @@ type _summaryFields = AssertAllTrue<
         Equals<MobilePublicationSummary['postId'], PublicationSummary['postId']>,
         Equals<MobilePublicationSummary['channelId'], PublicationSummary['channelId']>,
         Equals<MobilePublicationSummary['channelName'], PublicationSummary['channelName']>,
+        Equals<
+            MobilePublicationSummary['channelProfileId'],
+            PublicationSummary['channelProfileId']
+        >,
         Equals<MobilePublicationSummary['state'], PublicationSummary['state']>,
         Equals<MobilePublicationSummary['scheduledAt'], PublicationSummary['scheduledAt']>,
         Equals<MobilePublicationSummary['publishedAt'], PublicationSummary['publishedAt']>,
@@ -221,6 +225,7 @@ describe('mobile client contract', () => {
             mediaCount: 0,
             lastEditedAt: 2,
             channelName: 'Blog',
+            channelProfileId: 'mastodon',
             draftRevision: 1,
             draftSourceRevision: 1,
             draftReviewState: 'compatible',
@@ -229,6 +234,7 @@ describe('mobile client contract', () => {
         }
         const mobileSummary: MobilePublicationSummary = summary
         expect(mobileSummary.channelName).toBe('Blog')
+        expect(mobileSummary.channelProfileId).toBe('mastodon')
 
         const request: PublicationApprovalRequest = {
             id: 'request-1',

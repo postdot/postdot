@@ -6,6 +6,7 @@ import {
     channelMediaAssetIds,
     channelVersionText,
     platformLabel,
+    platformMark,
     publicationActionFlags,
 } from './publication-detail'
 
@@ -118,6 +119,17 @@ describe('platformLabel', () => {
         expect(platformLabel('mastodon')).toBe('Mastodon')
         expect(platformLabel('devto')).toBe('DEV.to')
         expect(platformLabel('manual-message')).toBeNull()
+    })
+})
+
+describe('platformMark', () => {
+    it('gives a label and initial for a platform profile', () => {
+        expect(platformMark('mastodon')).toEqual({ label: 'Mastodon', initial: 'M' })
+        expect(platformMark('x')).toEqual({ label: 'X', initial: 'X' })
+    })
+    it('returns null when the channel follows no platform', () => {
+        expect(platformMark('manual-message')).toBeNull()
+        expect(platformMark('custom')).toBeNull()
     })
 })
 

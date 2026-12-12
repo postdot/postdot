@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import {
     AppButton,
     Card,
+    ChannelMark,
     EmptyState,
     ErrorBanner,
     LoadingRow,
@@ -15,8 +16,10 @@ import {
 import { isAuthenticationError, isTimeoutError, listPublicationsPage } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { platformMark } from '../lib/publication-detail'
 import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { fontFor } from '../lib/theme'
 import { PublicationSheet } from './PublicationSheet'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -57,10 +60,15 @@ function PublicationRow({
     const stateKey = stateKeys[item.state] ?? 'state_draft'
     const when = deliveredAt(item)
     const heading = publicationTitle(item) || item.channelName
+    const mark = platformMark(item.channelProfileId)
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${heading}, ${item.channelName}`}
+            accessibilityLabel={
+                mark === null
+                    ? `${heading}, ${item.channelName}`
+                    : `${heading}, ${mark.label}, ${item.channelName}`
+            }
             onPress={() => onPress(item)}
             style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
             <Card>
@@ -80,27 +88,34 @@ function PublicationRow({
                     ) : null}
                 </View>
                 <Text
-                    style={{ color: theme.foreground, fontSize: 16, fontWeight: '600' }}
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 16,
+                    }}
                     numberOfLines={2}>
                     {publicationTitle(item) || item.channelName}
                 </Text>
                 <MutedText numberOfLines={3}>{item.sourceExcerpt ?? item.channelName}</MutedText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View
+                    <ChannelMark initial={mark?.initial ?? null} />
+                    <Text
                         style={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: 4,
-                            backgroundColor: theme.link,
-                        }}
-                    />
-                    <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
+                            color: theme.foreground,
+                            fontFamily: fontFor(500),
+                            fontSize: 13,
+                        }}>
                         {item.channelName}
                     </Text>
                     {item.mediaCount > 0 ? <MutedText>{`· ${item.mediaCount}`}</MutedText> : null}
                 </View>
                 {item.errorMessage !== null && item.errorMessage.length > 0 ? (
-                    <Text style={{ color: theme.destructive, fontSize: 13 }}>
+                    <Text
+                        style={{
+                            color: theme.destructive,
+                            fontFamily: fontFor(),
+                            fontSize: 13,
+                        }}>
                         {item.errorMessage}
                     </Text>
                 ) : null}
@@ -270,7 +285,11 @@ function Section({
         <View style={{ gap: 10 }}>
             <Text
                 accessibilityRole="header"
-                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                style={{
+                    color: theme.foreground,
+                    fontFamily: fontFor(600),
+                    fontSize: 15,
+                }}>
                 {title}
             </Text>
             {items.map(item => (

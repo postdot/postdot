@@ -41,6 +41,7 @@ export interface PublicationSummary {
     readonly postId: string
     readonly channelId: string
     readonly channelName: string
+    readonly channelProfileId: string
     readonly state: PublicationState
     readonly scheduledAt: number | null
     readonly publishedAt: number | null
