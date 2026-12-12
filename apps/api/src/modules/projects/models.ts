@@ -946,6 +946,12 @@ export const createPostBody = Type.Object(
     {
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
         cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
+        composerDraft: Type.Optional(
+            Type.Object({
+                expectedRevision: Type.Integer({ minimum: 1 }),
+                expectedDraftId: Type.String({ minLength: 1 }),
+            })
+        ),
         title: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
         sourceContent: sourceContentSchema,
         publications: Type.Array(

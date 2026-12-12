@@ -173,13 +173,38 @@ export function NewPublicationPage({
             mediaPreparationPendingRef.current
         )
             return
-        const publications = await currentCreatePost.current(event, mode, pauseForSessionError)
+        // Creating the post promotes the autosave draft atomically on the server:
+        // name the draft being promoted so a stale copy can never survive the save.
+        const promotedDraft = serverDraftRef.current
+        const composerDraft =
+            promotedDraft === null
+                ? undefined
+                : {
+                      expectedRevision: promotedDraft.revision,
+                      expectedDraftId: promotedDraft.id,
+                  }
+        if (composerDraft !== undefined) serverDraftRef.current = null
+        const publications = await currentCreatePost.current(
+            event,
+            mode,
+            pauseForSessionError,
+            composerDraft
+        )
         if (!access.isCurrent(accessEpoch)) return
         if (publications !== null) {
             clearPublicationRecovery(project.id, userId)
-            await discardServerDraft()
+            if (composerDraft !== undefined) {
+                setServerDraft(null)
+                setAutosaveState('idle')
+                setAutosaveError(null)
+            } else {
+                await discardServerDraft()
+            }
             recoveryPromptOpen.current = false
             setRecovery(null)
+        } else if (composerDraft !== undefined && promotedDraft !== null) {
+            serverDraftRef.current = promotedDraft
+            setServerDraft(promotedDraft)
         }
         const publication = publications?.[0]
         if (publication === undefined) return

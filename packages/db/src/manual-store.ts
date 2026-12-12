@@ -201,6 +201,15 @@ export interface CreatePostInput {
     readonly title?: string | null
     readonly sourceContent: SourceContent
     readonly publications: readonly CreatePostPublicationInput[]
+    /**
+     * The composer's autosave draft this creation promotes. When present, the draft
+     * is consumed in the same transaction: a revision or identity mismatch refuses
+     * the creation instead of leaving a stale second copy behind (journeys-01).
+     */
+    readonly composerDraft?: {
+        readonly expectedRevision: number
+        readonly expectedDraftId: string
+    }
 }
 
 export interface AddPostDestinationsInput {
