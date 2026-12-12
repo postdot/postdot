@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 
+import { ScrollRegion } from '@/components/scroll-region'
 import type { UserApiKeyCapability } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -206,7 +207,10 @@ export function ApiKeyActionAccessFieldset({
                 </span>
             </label>
             {scope === 'selected' ? (
-                <div className="grid max-h-60 gap-2 overflow-y-auto rounded-md bg-surface-inset/45 p-2">
+                <ScrollRegion
+                    className="grid max-h-60 gap-2 p-2"
+                    fadeClassName="from-surface-inset"
+                    rootClassName="rounded-md bg-surface-inset/45">
                     <div className="grid gap-1">
                         <p className="px-2 pt-1 text-xs font-medium text-muted-foreground">
                             {m.api_keys_actions_project_group()}
@@ -219,7 +223,7 @@ export function ApiKeyActionAccessFieldset({
                         </p>
                         {adminCapabilities.map(renderCapabilityRow)}
                     </div>
-                </div>
+                </ScrollRegion>
             ) : null}
             {showAllProjectsNotice ? (
                 <p className="text-xs text-muted-foreground" role="note">

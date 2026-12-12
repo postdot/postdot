@@ -25,7 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
-import { CopyButton, SecretBox } from '@/components/secret-box'
+import { CopyableSecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -460,15 +460,12 @@ function SecretDialog({
                         {secret?.rotated ? m.webhooks_secret_rotated() : m.webhooks_secret_hint()}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex items-start gap-2">
-                    <SecretBox className="flex-1">{secret?.value ?? ''}</SecretBox>
-                    <CopyButton
-                        copiedLabel={m.webhooks_copied()}
-                        label={m.webhooks_copy()}
-                        text={secret?.value ?? ''}
-                        variant="outline"
-                    />
-                </div>
+                <CopyableSecretBox
+                    buttonProps={{ variant: 'outline' }}
+                    copiedLabel={m.webhooks_copied()}
+                    label={m.webhooks_copy()}
+                    text={secret?.value ?? ''}
+                />
                 <DialogFooter>
                     <Button onClick={onClose}>{m.webhooks_done()}</Button>
                 </DialogFooter>

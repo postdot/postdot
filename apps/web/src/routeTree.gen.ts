@@ -16,6 +16,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TwoFactorSetupRouteImport } from './routes/two-factor-setup'
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
@@ -89,6 +90,11 @@ const LoginRoute = LoginRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -324,6 +330,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
@@ -372,6 +379,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
@@ -419,6 +427,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/two-factor-setup': typeof TwoFactorSetupRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
@@ -469,6 +478,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/settings'
     | '/setup'
     | '/two-factor-setup'
     | '/dashboard/channels'
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/settings'
     | '/setup'
     | '/two-factor-setup'
     | '/dashboard/channels'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/reset-password'
+    | '/settings'
     | '/setup'
     | '/two-factor-setup'
     | '/dashboard/channels'
@@ -612,6 +624,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
   TwoFactorSetupRoute: typeof TwoFactorSetupRoute
   OauthConsentRoute: typeof OauthConsentRoute
@@ -667,6 +680,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -1080,6 +1100,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
   TwoFactorSetupRoute: TwoFactorSetupRoute,
   OauthConsentRoute: OauthConsentRoute,

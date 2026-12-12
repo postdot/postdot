@@ -168,6 +168,8 @@ export function SettingsStatusLine({
 interface SettingsRowContent {
     readonly description?: ReactNode
     readonly icon?: ReactNode
+    /** One short sentence of extra detail behind the title info icon (hover and focus). */
+    readonly info?: string
     /** An identity (avatar, brand mark) shown at its own size instead of an icon. */
     readonly media?: ReactNode
     readonly title: ReactNode
@@ -176,6 +178,7 @@ interface SettingsRowContent {
 function RowText({
     description,
     icon,
+    info,
     media,
     title,
     htmlFor,
@@ -191,13 +194,24 @@ function RowText({
                 </span>
             ) : null}
             <span className="min-w-0">
-                {htmlFor ? (
-                    <label className="block text-sm font-medium" htmlFor={htmlFor}>
-                        {title}
-                    </label>
-                ) : (
-                    <span className="block text-sm font-medium">{title}</span>
-                )}
+                <span className="flex items-center gap-1.5">
+                    {htmlFor ? (
+                        <label className="text-sm font-medium" htmlFor={htmlFor}>
+                            {title}
+                        </label>
+                    ) : (
+                        <span className="text-sm font-medium">{title}</span>
+                    )}
+                    {info ? (
+                        <IconButton
+                            label={info}
+                            size="icon-sm"
+                            variant="ghost"
+                            className="size-6 shrink-0 text-muted-foreground hover:text-foreground">
+                            <InfoCircleIcon aria-hidden="true" className="size-4" />
+                        </IconButton>
+                    ) : null}
+                </span>
                 {description ? (
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                         {description}

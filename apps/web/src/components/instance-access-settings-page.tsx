@@ -18,10 +18,10 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { AddIcon } from '@solar-icons/react/linear/add'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -250,7 +250,7 @@ export function InstanceAccessSettingsPage({
             action={
                 access?.isAdmin ? (
                     <Button size="sm" onClick={() => setInviteOpen(true)}>
-                        <AddIcon aria-hidden="true" />
+                        <UserPlusRoundedIcon aria-hidden="true" />
                         {m.access_invite_button()}
                     </Button>
                 ) : undefined
@@ -571,7 +571,7 @@ export function InstanceAccessSettingsPage({
                                                 />
                                             </Field>
                                             <Button type="submit" disabled={pendingAction !== null}>
-                                                <AddIcon aria-hidden="true" />
+                                                <UserPlusRoundedIcon aria-hidden="true" />
                                                 {m.access_invite_button()}
                                             </Button>
                                         </form>

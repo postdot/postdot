@@ -39,9 +39,6 @@ export function DiagnosticsPage() {
     useLanguage()
     return (
         <SettingsPage title={m.diagnostics_title()}>
-            <p className="-mt-4 max-w-prose text-sm text-muted-foreground">
-                {m.diagnostics_intro()}
-            </p>
             <ChecksSection />
             <ProblemsSection />
             <ReportSection />

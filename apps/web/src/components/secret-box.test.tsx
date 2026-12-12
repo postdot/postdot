@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { LanguageProvider } from '@/lib/i18n'
 
-import { CopyButton, SecretBox, copyToClipboard } from './secret-box'
+import { CopyButton, CopyableSecretBox, SecretBox, copyToClipboard } from './secret-box'
 
 const longToken = `postdot_pat_${'x'.repeat(120)}`
 
@@ -42,6 +42,23 @@ test('copy button renders its label as a real button', () => {
     expect(html).toContain('<button')
     expect(html).toContain('Copy API key')
     expect(html).not.toContain('role="alert"')
+})
+
+test('copyable secret box keeps the text full width above the copy row', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <CopyableSecretBox label="Copy key" text={longToken} />
+        </LanguageProvider>
+    )
+    // The box sits on its own grid row, never in a flex row with the button:
+    // a failed copy alert beside the button must not squeeze the text.
+    expect(html.startsWith('<div class="grid min-w-0 gap-2">')).toBe(true)
+    const codeEnd = html.indexOf('</code>')
+    const buttonStart = html.indexOf('<button')
+    expect(codeEnd).toBeGreaterThan(-1)
+    expect(buttonStart).toBeGreaterThan(codeEnd)
+    expect(html).toContain(longToken)
+    expect(html).toContain('Copy key')
 })
 
 test('copyToClipboard reports success only when the writer accepts the text', async () => {

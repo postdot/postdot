@@ -26,7 +26,7 @@ import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
+import { isPasskeyPromptDismissed, isPasskeyUnavailable, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 const passkeysQueryKey = ['account', 'passkeys'] as const
@@ -147,7 +147,9 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
             setError(
                 isPasskeyPromptDismissed(caught)
                     ? m.passkeys_prompt_dismissed()
-                    : formatApiError(caught)
+                    : isPasskeyUnavailable(caught)
+                      ? m.passkeys_no_authenticator_message()
+                      : formatApiError(caught)
             )
             setPending(false)
         }

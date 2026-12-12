@@ -90,6 +90,7 @@ test('waiting step always offers Back and Start over with one guide link', () =>
     const html = renderToStaticMarkup(
         <LanguageProvider>
             <WaitingStepFooter
+                checkedAt={null}
                 checkedOnce={false}
                 checking={false}
                 onBack={() => {}}
@@ -110,6 +111,7 @@ test('waiting step answers a fruitless check with a status line', () => {
     const html = renderToStaticMarkup(
         <LanguageProvider>
             <WaitingStepFooter
+                checkedAt={null}
                 checkedOnce={true}
                 checking={false}
                 onBack={() => {}}
@@ -120,6 +122,23 @@ test('waiting step answers a fruitless check with a status line', () => {
     )
     expect(html).toContain('role="status"')
     expect(html).toContain('Not detected yet.')
+})
+
+test('waiting step stamps a manual check so a repeated click visibly answers', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedAt={1_700_000_000_000}
+                checkedOnce={true}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Not detected yet. Checked at')
 })
 
 test('work captured before a reset is stale, current work is not', () => {

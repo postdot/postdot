@@ -186,7 +186,13 @@ test('turning the check off in settings takes the pill with it, without a reload
     await expect(check).toBeChecked()
     await check.click()
     await expect(check).not.toBeChecked()
-    await expect(page.getByText(en.installation_updates_saved)).toBeVisible()
+    // One save pattern: the toggle joins the page's unsaved-changes bar, and
+    // only the save applies it.
+    await page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
+        .click()
+    await expect(page.locator('[data-unsaved-changes-bar]')).toHaveCount(0)
     // The header drops the pill in place, so the setting is not a reload-later promise.
     await expect(notice).toHaveCount(0)
 
@@ -212,5 +218,9 @@ test('turning the check off in settings takes the pill with it, without a reload
 
     await check.click()
     await expect(check).toBeChecked()
+    await page
+        .locator('[data-unsaved-changes-bar]')
+        .getByRole('button', { name: en.common_save, exact: true })
+        .click()
     await expect(notice).toBeVisible()
 })

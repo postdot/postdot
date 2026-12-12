@@ -15,7 +15,7 @@ import { UserPlusIcon } from '@solar-icons/react/linear/user-plus'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
-import { CopyButton, SecretBox } from '@/components/secret-box'
+import { CopyableSecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -146,14 +146,11 @@ function SingleSignOnFields({
                                     <FieldLabel id="sso-callback-label">
                                         {m.sso_callback_url()}
                                     </FieldLabel>
-                                    <div className="flex items-start gap-2">
-                                        <SecretBox
-                                            aria-labelledby="sso-callback-label"
-                                            className="flex-1">
-                                            {saved.callbackUrl}
-                                        </SecretBox>
-                                        <CopyButton text={saved.callbackUrl} variant="outline" />
-                                    </div>
+                                    <CopyableSecretBox
+                                        aria-labelledby="sso-callback-label"
+                                        buttonProps={{ variant: 'outline' }}
+                                        text={saved.callbackUrl}
+                                    />
                                     <FieldDescription>{m.sso_callback_url_hint()}</FieldDescription>
                                 </Field>
                                 <Field>
