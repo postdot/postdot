@@ -187,7 +187,13 @@ test('keeps sticky navigation, readable menus and transient action feedback', as
         await page.setViewportSize({ width, height: 844 })
         await trigger.click()
         await expect(menu).toBeVisible()
+        // Visibility alone can pass on the previous exit animation while a
+        // reopen is still committing; Escape in that window is lost and the
+        // reopened menu then blocks the scroll below. Wait for the trigger
+        // to report the open state, then prove Escape leaves no menu behind.
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true')
         await page.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
     }
 
     // At phone width the header stays operable after scrolling too.
