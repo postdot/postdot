@@ -72,11 +72,18 @@ describe('parseApiError', () => {
 describe('request timeouts', () => {
     const hangingFetcher = (_input: string | URL | Request, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
-            init?.signal?.addEventListener('abort', () => {
+            const fail = () => {
                 const error = new Error('aborted')
                 error.name = 'AbortError'
                 reject(error)
-            })
+            }
+            // A signal aborted before the fetcher runs never fires a later
+            // abort event, so check the current state first.
+            if (init?.signal?.aborted) {
+                fail()
+                return
+            }
+            init?.signal?.addEventListener('abort', fail)
         })
     it('turns a deadline abort into a distinct timeout error', async () => {
         await expect(

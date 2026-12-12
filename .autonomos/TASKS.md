@@ -26,7 +26,7 @@
 - [x] **[QA-SETTINGS-R2]** Round-2 settings batch C follow-up: shared secret box against copy-error collapse, one save pattern and telemetry status on Installation General, shown-once key drops on leave, wizard reasons and check stamps, density tooltips, /settings short address `Priority: 🟠` `Complexity: M`
 
 - [x] **[QA-SETTINGS-R3]** Fix phone-width dead taps (settings-29) and shown-once secrets surviving reload (settings-10, invite link) `Priority: 🟠` `Complexity: M` Completed: 2026-12-12
-  [Worklog](worklogs/2026-12-12-QA-SETTINGS-R3.md)
+      [Worklog](worklogs/2026-12-12-QA-SETTINGS-R3.md)
 
 - [x] **[WEB-288]** Trim verbose Studio copy: minimum settings text, tooltip detail, popover hierarchy, copy-length guardrail `Priority: 🟠` `Complexity: M`
       [Worklog](worklogs/2026-12-11-WEB-288.md)

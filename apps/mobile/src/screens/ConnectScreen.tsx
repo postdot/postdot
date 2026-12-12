@@ -194,7 +194,15 @@ export function ConnectScreen() {
 
             {step === 'server' ? (
                 <>
-                    {sessionExpired ? <ErrorBanner message={t('session_expired')} /> : null}
+                    {sessionExpired ? (
+                        <ErrorBanner
+                            message={
+                                expiredServerUrl !== null && isPublicHttpServerUrl(expiredServerUrl)
+                                    ? t('server_http_public_error')
+                                    : t('session_expired')
+                            }
+                        />
+                    ) : null}
                     <TitleRow title={t('connect_title')} />
                     <MutedText>{t('connect_intro')}</MutedText>
                     <TextField

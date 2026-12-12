@@ -40,6 +40,7 @@ import {
     createInstallationMediaSettingsStore,
     type InstallationMediaSettingsWrite,
 } from './installation-media-settings-store'
+import { analyzeMp4Metadata, mp4MetadataStream, withMp4StripLock } from './mp4-metadata'
 import {
     jsonContainsTextScalarSql,
     jsonExtractJsonTextSql,
@@ -2018,13 +2019,101 @@ export function createMediaAssetStore(
                     }
                 } catch (error) {
                     if (error instanceof MediaStoreError) throw error
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_failed',
+                            message: 'Image metadata stripping failed.',
+                            error,
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
                     return failFinalization(
                         projectId,
                         intentId,
                         inspecting,
                         timestamp,
                         'metadata_strip_failed',
-                        'The uploaded image metadata could not be removed',
+                        "This image's location data could not be removed",
+                        opened.metadata.size
+                    )
+                }
+            }
+
+            if (inspection.family === 'video' && inspection.format === 'mp4') {
+                try {
+                    await withMp4StripLock(async () => {
+                        const stored = await mediaStore.open(inspecting.representation.objectKey, {
+                            maxBytes: mediaStore.maxObjectBytes,
+                        })
+                        if (stored === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        const analysis = await analyzeMp4Metadata(
+                            stored.stream,
+                            opened.metadata.size,
+                            inspectionLimits.maxHeaderBytes
+                        )
+                        if (!analysis.changed) return
+                        const reopened = await mediaStore.open(
+                            inspecting.representation.objectKey,
+                            { maxBytes: mediaStore.maxObjectBytes }
+                        )
+                        if (reopened === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        await mediaStore.put(
+                            inspecting.representation.objectKey,
+                            mp4MetadataStream(reopened.stream, analysis),
+                            {
+                                contentType: inspection.contentType,
+                                expectedSize: analysis.finalSize,
+                                maxBytes: mediaStore.maxObjectBytes,
+                            }
+                        )
+                        const cleaned = await mediaStore.open(inspecting.representation.objectKey, {
+                            maxBytes: mediaStore.maxObjectBytes,
+                        })
+                        if (cleaned === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        const rescanned = await scanObject(cleaned, inspectionLimits)
+                        if (
+                            rescanned.size !== analysis.finalSize ||
+                            rescanned.video === null ||
+                            rescanned.video.width !== inspection.width ||
+                            rescanned.video.height !== inspection.height ||
+                            rescanned.video.durationMs !== inspection.durationMs
+                        ) {
+                            throw new Error('MP4 metadata stripping changed the video')
+                        }
+                        effectiveSize = rescanned.size
+                        effectiveSha256 = rescanned.sha256
+                    })
+                } catch (error) {
+                    if (error instanceof MediaStoreError) throw error
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_failed',
+                            message: 'Video metadata stripping failed.',
+                            error,
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
+                    return failFinalization(
+                        projectId,
+                        intentId,
+                        inspecting,
+                        timestamp,
+                        'metadata_strip_failed',
+                        "This video's location data could not be removed",
                         opened.metadata.size
                     )
                 }

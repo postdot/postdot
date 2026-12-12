@@ -19,6 +19,14 @@ describe('normalizeServerUrl', () => {
         expect(normalizeServerUrl('http://10.0.2.2:3000')).toBe('http://10.0.2.2:3000')
         expect(normalizeServerUrl('http://nas.local:3000')).toBe('http://nas.local:3000')
     })
+    it('treats unspecified, dotted, and link-local hosts as local', () => {
+        expect(normalizeServerUrl('http://0.0.0.0:3000')).toBe('http://0.0.0.0:3000')
+        expect(isLocalOrPrivateHost('http://localhost.:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[fe80::1]:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[febf::1]:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[fec0::1]:3000')).toBe(false)
+        expect(isPublicHttpServerUrl('http://0.0.0.0:3000')).toBe(false)
+    })
     it('rejects explicit http for public hosts', () => {
         expect(normalizeServerUrl('http://postdot.example.com')).toBeNull()
         expect(normalizeServerUrl('http://8.8.8.8:3000')).toBeNull()

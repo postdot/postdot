@@ -1,3 +1,4 @@
+// cspell:words xmpmeta
 import { describe, expect, it } from 'bun:test'
 import { deflateSync } from 'node:zlib'
 
@@ -197,6 +198,75 @@ function webpWithChunk(bytes: Uint8Array, type: string, data: Uint8Array): Uint8
     return out
 }
 
+function jpegSegment(marker: number, payload: Uint8Array): Uint8Array {
+    const segment = new Uint8Array(4 + payload.byteLength)
+    segment[0] = 0xff
+    segment[1] = marker
+    new DataView(segment.buffer).setUint16(2, payload.byteLength + 2)
+    segment.set(payload, 4)
+    return segment
+}
+
+async function jpegWithSegments(segments: readonly Uint8Array[]): Promise<Uint8Array> {
+    const png = await smallPng()
+    const plain = new Uint8Array(
+        await (await new Bun.Image(new Blob([png])).jpeg({ quality: 95 }).blob()).arrayBuffer()
+    )
+    const extra = segments.reduce((sum, segment) => sum + segment.byteLength, 0)
+    const out = new Uint8Array(2 + extra + plain.byteLength - 2)
+    out.set(plain.subarray(0, 2), 0)
+    let offset = 2
+    for (const segment of segments) {
+        out.set(segment, offset)
+        offset += segment.byteLength
+    }
+    out.set(plain.subarray(2), offset)
+    return out
+}
+
+/** Prepend a VP8X chunk advertising EXIF, XMP, and animation features. */
+function webpWithVp8xFlags(bytes: Uint8Array): Uint8Array {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const chunks: Uint8Array[] = []
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const size = view.getUint32(offset + 4, true)
+        chunks.push(bytes.subarray(offset, offset + 8 + size + (size % 2)))
+        offset += 8 + size + (size % 2)
+    }
+    const vp8x = new Uint8Array(18)
+    vp8x.set(new TextEncoder().encode('VP8X'))
+    new DataView(vp8x.buffer).setUint32(4, 10, true)
+    vp8x[8] = 0x08 | 0x04 | 0x02
+    vp8x[12] = 2
+    vp8x[15] = 1
+    const bodyParts = [new TextEncoder().encode('WEBP'), vp8x, ...chunks]
+    const bodyLength = bodyParts.reduce((sum, part) => sum + part.byteLength, 0)
+    const header = new Uint8Array(8)
+    header.set(new TextEncoder().encode('RIFF'))
+    new DataView(header.buffer).setUint32(4, bodyLength, true)
+    const out = new Uint8Array(8 + bodyLength)
+    out.set(header, 0)
+    let at = 8
+    for (const part of bodyParts) {
+        out.set(part, at)
+        at += part.byteLength
+    }
+    return out
+}
+
+function webpVp8xFlags(bytes: Uint8Array): number {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = new TextDecoder().decode(bytes.subarray(offset, offset + 4))
+        const size = view.getUint32(offset + 4, true)
+        if (type === 'VP8X') return bytes[offset + 8]!
+        offset += 8 + size + (size % 2)
+    }
+    throw new Error('no VP8X chunk')
+}
+
 describe('stripImageMetadata', () => {
     it('removes GPS EXIF and applies a 90 degree orientation correction to JPEG', async () => {
         const input = await jpegWithExif(6)
@@ -252,12 +322,125 @@ describe('stripImageMetadata', () => {
         expect(metadata.height).toBe(2)
     })
 
+    it('removes XMP-only JPEG application segments without touching pixels', async () => {
+        const input = await jpegWithSegments([
+            jpegSegment(
+                0xe1,
+                new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>GPS</x:xmpmeta>')
+            ),
+        ])
+        const stripped = await stripImageMetadata(input, 'jpeg')
+        expect(stripped.changed).toBe(true)
+        expect(jpegSegmentMarkers(stripped.bytes)).not.toContain(0xe1)
+        expect(bytesFromSos(stripped.bytes)).toEqual(bytesFromSos(input))
+    })
+
+    it('removes APP13 and comment segments from JPEG', async () => {
+        const input = await jpegWithSegments([
+            jpegSegment(0xed, new TextEncoder().encode('Photoshop 3.0\0created at home')),
+            jpegSegment(0xfe, new TextEncoder().encode('GPS 48.85, 2.35')),
+        ])
+        const stripped = await stripImageMetadata(input, 'jpeg')
+        expect(stripped.changed).toBe(true)
+        expect(jpegSegmentMarkers(stripped.bytes)).not.toContain(0xed)
+        expect(jpegSegmentMarkers(stripped.bytes)).not.toContain(0xfe)
+        expect(bytesFromSos(stripped.bytes)).toEqual(bytesFromSos(input))
+    })
+
+    it('drops an appended second image after the primary EOI', async () => {
+        const primary = await jpegWithSegments([])
+        const appended = await jpegWithExif(1)
+        const input = new Uint8Array(primary.byteLength + appended.byteLength)
+        input.set(primary, 0)
+        input.set(appended, primary.byteLength)
+        const stripped = await stripImageMetadata(input, 'jpeg')
+        expect(stripped.changed).toBe(true)
+        expect(stripped.bytes.byteLength).toBe(primary.byteLength)
+        expect(jpegSegmentMarkers(stripped.bytes)).not.toContain(0xe1)
+        const metadata = await new Bun.Image(new Blob([stripped.bytes])).metadata()
+        expect(metadata.width).toBe(3)
+        expect(metadata.height).toBe(2)
+    })
+
+    it('removes PNG eXIf, zTXt, and iTXt chunks', async () => {
+        const input = await smallPng([
+            pngChunk('eXIf', exifTiff(1)),
+            pngChunk(
+                'zTXt',
+                new Uint8Array([
+                    ...new TextEncoder().encode('GPS'),
+                    0,
+                    0,
+                    ...deflateSync(new TextEncoder().encode('48.85, 2.35')),
+                ])
+            ),
+            pngChunk(
+                'iTXt',
+                new Uint8Array([
+                    ...new TextEncoder().encode('GPS'),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    ...new TextEncoder().encode('48.85, 2.35'),
+                ])
+            ),
+        ])
+        const stripped = await stripImageMetadata(input, 'png')
+        expect(stripped.changed).toBe(true)
+        const types = pngChunkTypes(stripped.bytes)
+        expect(types).not.toContain('eXIf')
+        expect(types).not.toContain('zTXt')
+        expect(types).not.toContain('iTXt')
+        expect(types).toContain('IDAT')
+    })
+
+    it('removes the WebP XMP chunk and clears its VP8X flags', async () => {
+        const png = await smallPng()
+        const plain = new Uint8Array(
+            await (await new Bun.Image(new Blob([png])).webp({ quality: 95 }).blob()).arrayBuffer()
+        )
+        const withXmp = webpWithChunk(
+            plain,
+            'XMP ',
+            new TextEncoder().encode('<x:xmpmeta>GPS</x:xmpmeta>')
+        )
+        const input = webpWithVp8xFlags(withXmp)
+        const stripped = await stripImageMetadata(input, 'webp')
+        expect(stripped.changed).toBe(true)
+        expect(webpChunkTypes(stripped.bytes)).not.toContain('XMP ')
+        const flags = webpVp8xFlags(stripped.bytes)
+        expect(flags & 0x08).toBe(0)
+        expect(flags & 0x04).toBe(0)
+        expect(flags & 0x02).toBe(0x02)
+    })
+
+    it('throws on truncated input instead of passing it through', async () => {
+        const jpeg = await jpegWithExif(1)
+        await expect(
+            stripImageMetadata(jpeg.subarray(0, Math.floor(jpeg.byteLength / 2)), 'jpeg')
+        ).rejects.toThrow()
+        const png = await smallPng()
+        await expect(
+            stripImageMetadata(png.subarray(0, png.byteLength - 8), 'png')
+        ).rejects.toThrow()
+        const webp = new Uint8Array(
+            await (
+                await new Bun.Image(new Blob([await smallPng()])).webp({ quality: 95 }).blob()
+            ).arrayBuffer()
+        )
+        await expect(
+            stripImageMetadata(webp.subarray(0, webp.byteLength - 3), 'webp')
+        ).rejects.toThrow()
+    })
+
     it('refuses formats outside the still image set', async () => {
         await expect(stripImageMetadata(new Uint8Array([1, 2, 3]), 'gif')).rejects.toThrow()
         expect(canStripImageMetadata('jpeg')).toBe(true)
         expect(canStripImageMetadata('png')).toBe(true)
         expect(canStripImageMetadata('webp')).toBe(true)
-        expect(canStripImageMetadata('heic')).toBe(true)
+        expect(canStripImageMetadata('heic')).toBe(false)
         expect(canStripImageMetadata('mp4')).toBe(false)
     })
 })

@@ -22,6 +22,7 @@ import {
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { normalizeServerUrl } from './server-url'
 import { tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
@@ -110,25 +111,42 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 }
                 try {
                     const parsed = JSON.parse(storedConnection) as Connection
-                    if (parsed.credentials.kind === 'cookie') {
-                        const user = await fetchSessionUser(
-                            parsed.serverUrl,
-                            parsed.credentials.cookie
-                        )
-                        if (user !== null) {
-                            if (!cancelled) setConnection(parsed)
-                        } else if (!cancelled) {
+                    // A stored address written before the https rule (for
+                    // example plain http for a public host) is refused
+                    // now: drop the session and let Connect explain that
+                    // https is required, instead of resuming on http.
+                    const normalizedServerUrl = normalizeServerUrl(parsed.serverUrl)
+                    if (normalizedServerUrl === null) {
+                        if (!cancelled) {
                             await clearStale()
+                            setSessionExpired(true)
+                            setExpiredServerUrl(parsed.serverUrl)
                         }
                     } else {
-                        const validation = await validateApiKey(
-                            parsed.serverUrl,
-                            parsed.credentials.token
-                        )
-                        if (validation === 'rejected') {
-                            if (!cancelled) await clearStale()
-                        } else if (!cancelled) {
-                            setConnection(parsed)
+                        const restored: Connection = {
+                            ...parsed,
+                            serverUrl: normalizedServerUrl,
+                        }
+                        if (parsed.credentials.kind === 'cookie') {
+                            const user = await fetchSessionUser(
+                                restored.serverUrl,
+                                parsed.credentials.cookie
+                            )
+                            if (user !== null) {
+                                if (!cancelled) setConnection(restored)
+                            } else if (!cancelled) {
+                                await clearStale()
+                            }
+                        } else {
+                            const validation = await validateApiKey(
+                                restored.serverUrl,
+                                parsed.credentials.token
+                            )
+                            if (validation === 'rejected') {
+                                if (!cancelled) await clearStale()
+                            } else if (!cancelled) {
+                                setConnection(restored)
+                            }
                         }
                     }
                 } catch {
