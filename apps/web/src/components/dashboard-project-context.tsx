@@ -112,7 +112,7 @@ function ContextSelector({
                                 compact &&
                                     'h-8 w-auto min-w-0 max-w-64 gap-1.5 overflow-hidden bg-surface-control p-0 pr-2 shadow-control hover:bg-surface-control-hover [&_[data-context-empty-icon]]:!h-full [&_[data-context-empty-icon]]:!w-8 [&_[data-context-empty-icon]]:!rounded-none [&_[data-resource-avatar]]:!h-full [&_[data-resource-avatar]]:!w-8 [&_[data-resource-avatar]]:!rounded-none',
                                 compact === 'workspace' &&
-                                    'max-w-52 max-sm:max-w-28 max-sm:flex-none max-sm:[&>svg]:hidden',
+                                    'max-w-52 max-sm:max-w-36 max-sm:flex-none max-sm:[&>svg]:hidden',
                                 compact === 'project' &&
                                     // At phone width the name keeps the chip: the tile
                                     // gives its width up, as the workspace label does.
@@ -126,6 +126,9 @@ function ContextSelector({
                                 <ContextOptionContent
                                     option={item}
                                     hideDescription={compact !== undefined}
+                                    hideMobileLabel={
+                                        compact !== undefined && hideCompactMobileLabel
+                                    }
                                 />
                             ) : (
                                 <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
@@ -196,14 +199,16 @@ function ContextSelector({
 function ContextOptionContent({
     option,
     hideDescription = false,
+    hideMobileLabel = false,
 }: {
     readonly option: ContextSelectorItem
     readonly hideDescription?: boolean
+    readonly hideMobileLabel?: boolean
 }) {
     return (
         <>
             {option.icon}
-            <span className="min-w-0 flex-1 text-left">
+            <span className={cn('min-w-0 flex-1 text-left', hideMobileLabel && 'max-sm:hidden')}>
                 <span className="block truncate font-medium">{option.label}</span>
                 {option.description && !hideDescription ? (
                     <span className="block truncate text-xs text-muted-foreground">
@@ -356,6 +361,7 @@ export function DashboardProjectContext({
                 <ContextSelector
                     ariaLabel={m.nav_select_workspace()}
                     compact="workspace"
+                    hideCompactMobileLabel={selectedProject !== null}
                     createLabel={m.nav_create_workspace()}
                     emptyLabel={m.nav_no_matching_workspaces()}
                     footerAction={close =>
