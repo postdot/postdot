@@ -239,6 +239,7 @@ export function createPublicationReadStore(
                posts.source_content as sourceContentJson,
                posts.updated_at as postUpdatedAt,
                channels.name as channelName,
+               channel_profiles.profile_id as channelProfileId,
                working_drafts.revision as draftRevision,
                working_drafts.review_state as draftReviewState,
                working_drafts.source_revision as draftSourceRevision,
@@ -266,6 +267,10 @@ export function createPublicationReadStore(
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
+        inner join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
         inner join publication_working_drafts as working_drafts
             on working_drafts.project_id = publications.project_id
            and working_drafts.publication_id = publications.id
@@ -348,6 +353,7 @@ export function createPublicationReadStore(
                posts.source_content as sourceContentJson,
                posts.updated_at as postUpdatedAt,
                channels.name as channelName,
+               channel_profiles.profile_id as channelProfileId,
                working_drafts.revision as draftRevision,
                working_drafts.review_state as draftReviewState,
                working_drafts.source_revision as draftSourceRevision,
@@ -377,6 +383,10 @@ export function createPublicationReadStore(
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
+        inner join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
         inner join publication_working_drafts as working_drafts
             on working_drafts.project_id = publications.project_id
            and working_drafts.publication_id = publications.id

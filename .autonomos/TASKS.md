@@ -7,6 +7,8 @@
 
 - [/] **[MOBPUB-1]** Mobile publication sheet: pressable queue and calendar rows, copy channel text, mark published with undo, reschedule, cancel and retry `Priority: 🟠` `Complexity: M`
 
+- [/] **[MOBDESIGN-1]** Mobile design debt: bundled Host Grotesk via expo-font, keyboard avoidance on sign-in, Compose and Approvals, labelled date and time pickers in Compose and Approvals with the project zone labelled when offsets differ, minimal copy in en/fr/de/es/it, per-surface load errors, one primary approval action with rejection in a dialog, and the channel platform mark in queue rows from the summary profile id `Priority: 🟠` `Complexity: M`
+
 - [/] **[MOBSEC-1]** Mobile companion security fixes (https default, request timeouts, session expiry, local cleartext) and upload image metadata stripping
 
 - [/] **[DOCS-709]** Add upgrade, troubleshooting and browser service guidance for self-hosting `Priority: 🔵` `Complexity: M`

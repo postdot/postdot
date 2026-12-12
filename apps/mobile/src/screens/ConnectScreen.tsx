@@ -151,13 +151,25 @@ export function ConnectScreen() {
         <ScrollScreen>
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
                 <SolarIcon name="layers" color={theme.foreground} size={36} />
-                <Text style={{ color: theme.foreground, fontSize: 20, fontWeight: '600' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 20,
+                        fontWeight: '600',
+                    }}>
                     {t('app_title')}
                 </Text>
             </View>
 
             <View style={{ gap: 8 }}>
-                <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 13,
+                        fontWeight: '500',
+                    }}>
                     {t('language_label')}
                 </Text>
                 <Segmented<MobileLocale>
@@ -175,6 +187,7 @@ export function ConnectScreen() {
                 <Text
                     style={{
                         color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
                         fontSize: 13,
                         fontWeight: '500',
                         marginTop: 4,
@@ -300,7 +313,6 @@ export function ConnectScreen() {
                         </>
                     )}
                     {isWebTarget ? <MutedText>{t('web_memory_note')}</MutedText> : null}
-                    <MutedText>{t('auth_note')}</MutedText>
                     <AppButton
                         label={t('switch_server')}
                         variant="quiet"
@@ -334,6 +346,7 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 15,
                                     fontWeight: '500',
                                 }}>

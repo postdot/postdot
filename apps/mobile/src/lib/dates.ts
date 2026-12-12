@@ -1,5 +1,6 @@
 import {
     deviceTimeZone,
+    getZonedDateTimeParts,
     parseDateTimeLocal,
     toDateTimeLocal,
     type DateTimeLocalResult,
@@ -125,6 +126,18 @@ export function scheduleErrorKey(result: unknown): MessageKey {
 
 export function toDateTimeInputValue(timestamp: number, timeZone?: string): string {
     return toDateTimeLocal(timestamp, timeZone ?? deviceTimeZone()).replace('T', ' ')
+}
+
+/** The wall-clock parts of an instant in the given zone, for seeding a picker. */
+export function civilFromTimestamp(timestamp: number, timeZone: string): CivilDateTime {
+    const parts = getZonedDateTimeParts(timestamp, timeZone)
+    return {
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+        hour: parts.hour,
+        minute: parts.minute,
+    }
 }
 
 /** Wall-clock parts with no zone of their own; the project zone gives them meaning. */

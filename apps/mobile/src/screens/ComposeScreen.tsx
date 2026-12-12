@@ -7,6 +7,7 @@ import { SolarIcon } from '../components/Icon'
 import {
     AppButton,
     CadenceConfirm,
+    DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
     MutedText,
@@ -28,7 +29,12 @@ import {
     type CreateIntent,
     type PickedMediaFile,
 } from '../lib/api'
-import { parseDateTimeInput, scheduleErrorKey, toDateTimeInputValue } from '../lib/dates'
+import {
+    civilFromTimestamp,
+    scheduleErrorKey,
+    timestampFromCivil,
+    type CivilDateTime,
+} from '../lib/dates'
 import { useApp } from '../lib/state'
 import {
     countGraphemes,
@@ -55,8 +61,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     const [title, setTitle] = useState('')
     const [text, setText] = useState('')
     const [mode, setMode] = useState<ScheduleMode>('now')
-    const [when, setWhen] = useState(() =>
-        toDateTimeInputValue(Date.now() + 24 * 3_600_000, projectTimeZone)
+    const [civil, setCivil] = useState<CivilDateTime>(() =>
+        civilFromTimestamp(Date.now() + 24 * 3_600_000, projectTimeZone)
     )
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
     const [error, setError] = useState<string | null>(null)
@@ -87,7 +93,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 void expireSession()
                 return
             }
-            setError(isTimeoutError(caught) ? t('request_timeout') : t('queue_load_failed'))
+            setError(isTimeoutError(caught) ? t('request_timeout') : t('compose_load_failed'))
         }
     }, [client, projectId, t, expireSession])
 
@@ -196,7 +202,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         if (action === 'draft') {
             intent = { kind: 'draft' }
         } else if (mode === 'later') {
-            const parsed = parseDateTimeInput(when, projectTimeZone)
+            const parsed = timestampFromCivil(civil, projectTimeZone)
             if (typeof parsed !== 'number') {
                 setError(t(scheduleErrorKey(parsed)))
                 return
@@ -273,7 +279,13 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             />
 
             <View style={{ gap: 8 }}>
-                <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 14,
+                        fontWeight: '500',
+                    }}>
                     {t('channels_label')}
                 </Text>
                 {channels === null ? <LoadingRow label={t('common_loading')} /> : null}
@@ -316,7 +328,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                     />
                                 ) : null}
                             </View>
-                            <Text style={{ color: theme.foreground, fontSize: 15 }}>
+                            <Text
+                                style={{
+                                    color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 15,
+                                }}>
                                 {channel.name}
                             </Text>
                         </Pressable>
@@ -325,7 +342,13 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             </View>
 
             <View style={{ gap: 8 }}>
-                <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 14,
+                        fontWeight: '500',
+                    }}>
                     {t('schedule_label')}
                 </Text>
                 <Segmented<ScheduleMode>
@@ -338,19 +361,19 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     ]}
                 />
                 {mode === 'later' ? (
-                    <TextField
-                        label={t('schedule_date_label')}
-                        value={when}
-                        onChangeText={setWhen}
-                        hint="YYYY-MM-DD HH:mm"
-                        testID="compose-when"
-                    />
+                    <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
                 ) : null}
                 <MutedText>{t('compose_hint_delivery')}</MutedText>
             </View>
 
             <View style={{ gap: 8 }}>
-                <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 14,
+                        fontWeight: '500',
+                    }}>
                     {t('media_label')}
                 </Text>
                 {media.length > 0 ? (
@@ -406,7 +429,11 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 <View style={{ gap: 8 }}>
                     <Text
                         accessibilityLiveRegion="polite"
-                        style={{ color: theme.foreground, fontSize: 14 }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: 'HostGrotesk',
+                            fontSize: 14,
+                        }}>
                         {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
                     </Text>
                     <AppButton label={t('nav_queue')} variant="secondary" onPress={onCreated} />

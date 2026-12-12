@@ -33,15 +33,12 @@ const en = {
     email_label: 'Email',
     password_label: 'Password',
     api_key_label: 'API key',
-    api_key_hint:
-        'Create a key in Studio under Settings, then paste it here. It needs project read, publication manage, publication approve, publication dispatch and media manage access.',
-    auth_note:
-        'For now the app signs in with your installation session or a personal API key. Sign-in with an identity provider arrives with the server OAuth work.',
+    api_key_hint: 'Create a key in Studio under Settings, then paste it here.',
     sign_in_button: 'Sign in',
     signing_in: 'Signing in',
     sign_in_failed: 'Sign in failed. Check your details and try again.',
     cookie_unavailable:
-        'This platform did not expose the sign-in cookie. Use a personal API key instead.',
+        'Email sign-in did not work on this device. Use a personal API key instead.',
     continue_button: 'Continue',
     project_label: 'Project',
     switch_server: 'Use another server',
@@ -59,7 +56,10 @@ const en = {
     queue_published: 'Published',
     queue_empty_title: 'Queue is empty',
     queue_empty_description: 'Create a publication to add work here.',
-    queue_load_failed: 'This page could not be loaded',
+    queue_load_failed: 'The queue could not be loaded.',
+    approvals_load_failed: 'Approvals could not be loaded.',
+    calendar_load_failed: 'The calendar could not be loaded.',
+    compose_load_failed: 'Channels could not be loaded.',
     retry: 'Retry',
     calendar_month_previous: 'Previous month',
     calendar_month_next: 'Next month',
@@ -90,6 +90,7 @@ const en = {
     approval_requests_approve: 'Approve & schedule',
     approval_requests_publish_now: 'Approve & publish now',
     approval_requests_reject: 'Reject',
+    approval_more_actions: 'More actions',
     approval_proposed_for: 'Proposed for',
     approval_note_label: 'Note (optional)',
     approval_note_hint: 'Sent with a rejection. Approvals do not carry a note.',
@@ -122,14 +123,13 @@ const en = {
         'This server uses plain HTTP on a local network. Only use it on a network you trust.',
     server_tls_error:
         'The server certificate could not be verified. Check the address, and trust the server certificate on this device if the server uses a private authority.',
-    web_memory_note:
-        'Development web preview: sign-in details are kept in memory only for this page and are not stored on this device.',
+    web_memory_note: 'This preview does not save your sign-in details on this device.',
     compose_save_draft: 'Save as draft',
     compose_draft_done: 'Draft saved. It is now in the Queue.',
     compose_create_failed: 'The post could not be created. Try again.',
     compose_text_too_long:
         'The text is too long for one of the selected channels. Shorten it and try again.',
-    schedule_error_invalid: 'Enter a date and time as YYYY-MM-DD HH:mm.',
+    schedule_error_invalid: 'Choose a valid date and time.',
     schedule_error_nonexistent:
         'That time does not exist in the project time zone, because the clocks move forward. Choose another time.',
     schedule_error_ambiguous:
@@ -207,15 +207,12 @@ const fr: Catalog = {
     email_label: 'E-mail',
     password_label: 'Mot de passe',
     api_key_label: 'Clé API',
-    api_key_hint:
-        'Créez une clé dans Studio sous Paramètres, puis collez-la ici. Elle doit disposer des accès lecture de projet, gestion des publications, approbation des publications, envoi des publications et gestion des médias.',
-    auth_note:
-        'Pour le moment, l’application se connecte avec la session de votre installation ou une clé API personnelle. La connexion par fournisseur d’identité arrivera avec le travail OAuth du serveur.',
+    api_key_hint: 'Créez une clé dans Studio sous Paramètres, puis collez-la ici.',
     sign_in_button: 'Se connecter',
     signing_in: 'Connexion',
     sign_in_failed: 'La connexion a échoué. Vérifiez vos informations et réessayez.',
     cookie_unavailable:
-        'Cette plateforme n’a pas exposé le cookie de session. Utilisez plutôt une clé API personnelle.',
+        'La connexion par e-mail n’a pas fonctionné sur cet appareil. Utilisez plutôt une clé API personnelle.',
     continue_button: 'Continuer',
     project_label: 'Projet',
     switch_server: 'Utiliser un autre serveur',
@@ -233,7 +230,10 @@ const fr: Catalog = {
     queue_published: 'Publiées',
     queue_empty_title: 'La file d’attente est vide',
     queue_empty_description: 'Créez une publication pour y ajouter du travail.',
-    queue_load_failed: 'Cette page n’a pas pu être chargée',
+    queue_load_failed: 'La file d’attente n’a pas pu être chargée.',
+    approvals_load_failed: 'Les approbations n’ont pas pu être chargées.',
+    calendar_load_failed: 'Le calendrier n’a pas pu être chargé.',
+    compose_load_failed: 'Les canaux n’ont pas pu être chargés.',
     retry: 'Réessayer',
     calendar_month_previous: 'Mois précédent',
     calendar_month_next: 'Mois suivant',
@@ -264,6 +264,7 @@ const fr: Catalog = {
     approval_requests_approve: 'Approuver et planifier',
     approval_requests_publish_now: 'Approuver et publier maintenant',
     approval_requests_reject: 'Refuser',
+    approval_more_actions: 'Plus d’actions',
     approval_proposed_for: 'Proposé pour le',
     approval_note_label: 'Note (facultatif)',
     approval_note_hint: 'Envoyée avec un refus. Les approbations n’emportent pas de note.',
@@ -296,14 +297,13 @@ const fr: Catalog = {
         'Ce serveur utilise HTTP en clair sur un réseau local. Utilisez-le uniquement sur un réseau de confiance.',
     server_tls_error:
         'Le certificat du serveur n’a pas pu être vérifié. Vérifiez l’adresse et faites confiance au certificat du serveur sur cet appareil s’il utilise une autorité privée.',
-    web_memory_note:
-        'Aperçu web de développement : les informations de connexion restent en mémoire pour cette page uniquement et ne sont pas stockées sur cet appareil.',
+    web_memory_note: 'Cet aperçu n’enregistre pas vos informations de connexion sur cet appareil.',
     compose_save_draft: 'Enregistrer comme brouillon',
     compose_draft_done: 'Brouillon enregistré. Il se trouve maintenant dans la file.',
     compose_create_failed: 'La publication n’a pas pu être créée. Réessayez.',
     compose_text_too_long:
         'Le texte est trop long pour l’un des canaux sélectionnés. Raccourcissez-le et réessayez.',
-    schedule_error_invalid: 'Saisissez une date et une heure au format AAAA-MM-JJ HH:mm.',
+    schedule_error_invalid: 'Choisissez une date et une heure valides.',
     schedule_error_nonexistent:
         'Cette heure n’existe pas dans le fuseau horaire du projet, car les horloges avancent. Choisissez une autre heure.',
     schedule_error_ambiguous:
@@ -382,15 +382,13 @@ const de: Catalog = {
     password_label: 'Passwort',
     api_key_label: 'API-Schlüssel',
     api_key_hint:
-        'Erstellen Sie einen Schlüssel in Studio unter Einstellungen und fügen Sie ihn hier ein. Er benötigt die Rechte Projekt lesen, Veröffentlichung verwalten, Veröffentlichung freigeben, Veröffentlichung versenden und Medien verwalten.',
-    auth_note:
-        'Die App meldet sich derzeit mit Ihrer Installation-Sitzung oder einem persönlichen API-Schlüssel an. Die Anmeldung über einen Identitätsanbieter kommt mit der OAuth-Arbeit des Servers.',
+        'Erstellen Sie einen Schlüssel in Studio unter Einstellungen und fügen Sie ihn hier ein.',
     sign_in_button: 'Anmelden',
     signing_in: 'Anmeldung läuft',
     sign_in_failed:
         'Die Anmeldung ist fehlgeschlagen. Prüfen Sie Ihre Angaben und versuchen Sie es erneut.',
     cookie_unavailable:
-        'Diese Plattform hat das Sitzungscookie nicht bereitgestellt. Verwenden Sie stattdessen einen persönlichen API-Schlüssel.',
+        'Die Anmeldung mit E-Mail hat auf diesem Gerät nicht funktioniert. Verwenden Sie stattdessen einen persönlichen API-Schlüssel.',
     continue_button: 'Weiter',
     project_label: 'Projekt',
     switch_server: 'Anderen Server verwenden',
@@ -408,7 +406,10 @@ const de: Catalog = {
     queue_published: 'Veröffentlicht',
     queue_empty_title: 'Warteschlange ist leer',
     queue_empty_description: 'Erstellen Sie eine Veröffentlichung, um hier Einträge hinzuzufügen.',
-    queue_load_failed: 'Diese Seite konnte nicht geladen werden',
+    queue_load_failed: 'Die Warteschlange konnte nicht geladen werden.',
+    approvals_load_failed: 'Genehmigungen konnten nicht geladen werden.',
+    calendar_load_failed: 'Der Kalender konnte nicht geladen werden.',
+    compose_load_failed: 'Kanäle konnten nicht geladen werden.',
     retry: 'Wiederholen',
     calendar_month_previous: 'Voriger Monat',
     calendar_month_next: 'Nächster Monat',
@@ -439,6 +440,7 @@ const de: Catalog = {
     approval_requests_approve: 'Genehmigen & planen',
     approval_requests_publish_now: 'Genehmigen & jetzt veröffentlichen',
     approval_requests_reject: 'Ablehnen',
+    approval_more_actions: 'Weitere Aktionen',
     approval_proposed_for: 'Vorgeschlagen für',
     approval_note_label: 'Notiz (optional)',
     approval_note_hint: 'Wird mit einer Ablehnung gesendet. Genehmigungen tragen keine Notiz.',
@@ -472,14 +474,13 @@ const de: Catalog = {
         'Dieser Server nutzt unverschlüsseltes HTTP in einem lokalen Netzwerk. Verwenden Sie ihn nur in einem vertrauenswürdigen Netzwerk.',
     server_tls_error:
         'Das Serverzertifikat konnte nicht überprüft werden. Prüfen Sie die Adresse und vertrauen Sie dem Serverzertifikat auf diesem Gerät, wenn der Server eine private Stelle verwendet.',
-    web_memory_note:
-        'Webvorschau für die Entwicklung: Anmeldedaten bleiben nur für diese Seite im Speicher und werden nicht auf diesem Gerät gespeichert.',
+    web_memory_note: 'Diese Vorschau speichert Ihre Anmeldedaten nicht auf diesem Gerät.',
     compose_save_draft: 'Als Entwurf speichern',
     compose_draft_done: 'Entwurf gespeichert. Er befindet sich jetzt in der Warteschlange.',
     compose_create_failed: 'Der Beitrag konnte nicht erstellt werden. Versuchen Sie es erneut.',
     compose_text_too_long:
         'Der Text ist für einen der ausgewählten Kanäle zu lang. Kürzen Sie ihn und versuchen Sie es erneut.',
-    schedule_error_invalid: 'Geben Sie ein Datum und eine Uhrzeit als JJJJ-MM-TT HH:mm ein.',
+    schedule_error_invalid: 'Wählen Sie ein gültiges Datum und eine gültige Uhrzeit.',
     schedule_error_nonexistent:
         'Diese Uhrzeit gibt es in der Zeitzone des Projekts nicht, weil die Uhren vorgestellt werden. Wählen Sie eine andere Uhrzeit.',
     schedule_error_ambiguous:
@@ -561,15 +562,12 @@ const es: Catalog = {
     email_label: 'Correo',
     password_label: 'Contraseña',
     api_key_label: 'Clave de API',
-    api_key_hint:
-        'Crea una clave en Studio en Configuración y pégala aquí. Necesita acceso de lectura de proyecto, gestión de publicaciones, aprobación de publicaciones, envío de publicaciones y gestión de medios.',
-    auth_note:
-        'Por ahora la app inicia sesión con la sesión de tu instalación o con una clave de API personal. El inicio de sesión con un proveedor de identidad llegará con el trabajo de OAuth del servidor.',
+    api_key_hint: 'Crea una clave en Studio en Configuración y pégala aquí.',
     sign_in_button: 'Iniciar sesión',
     signing_in: 'Iniciando sesión',
     sign_in_failed: 'El inicio de sesión falló. Comprueba tus datos e inténtalo de nuevo.',
     cookie_unavailable:
-        'Esta plataforma no expuso la cookie de sesión. Usa en su lugar una clave de API personal.',
+        'El inicio de sesión con correo no funcionó en este dispositivo. Usa en su lugar una clave de API personal.',
     continue_button: 'Continuar',
     project_label: 'Proyecto',
     switch_server: 'Usar otro servidor',
@@ -587,7 +585,10 @@ const es: Catalog = {
     queue_published: 'Publicadas',
     queue_empty_title: 'La cola está vacía',
     queue_empty_description: 'Crea una publicación para añadir tareas aquí.',
-    queue_load_failed: 'No se pudo cargar esta página',
+    queue_load_failed: 'No se pudo cargar la cola.',
+    approvals_load_failed: 'No se pudieron cargar las aprobaciones.',
+    calendar_load_failed: 'No se pudo cargar el calendario.',
+    compose_load_failed: 'No se pudieron cargar los canales.',
     retry: 'Reintentar',
     calendar_month_previous: 'Mes anterior',
     calendar_month_next: 'Mes siguiente',
@@ -618,6 +619,7 @@ const es: Catalog = {
     approval_requests_approve: 'Aprobar y programar',
     approval_requests_publish_now: 'Aprobar y publicar ahora',
     approval_requests_reject: 'Rechazar',
+    approval_more_actions: 'Más acciones',
     approval_proposed_for: 'Propuesto para el',
     approval_note_label: 'Nota (opcional)',
     approval_note_hint: 'Se envía con un rechazo. Las aprobaciones no llevan nota.',
@@ -651,13 +653,13 @@ const es: Catalog = {
     server_tls_error:
         'No se pudo verificar el certificado del servidor. Comprueba la dirección y confía en el certificado del servidor en este dispositivo si el servidor usa una autoridad privada.',
     web_memory_note:
-        'Vista previa web de desarrollo: los datos de inicio de sesión se guardan solo en memoria para esta página y no se almacenan en este dispositivo.',
+        'Esta vista previa no guarda tus datos de inicio de sesión en este dispositivo.',
     compose_save_draft: 'Guardar como borrador',
     compose_draft_done: 'Borrador guardado. Ya está en la cola.',
     compose_create_failed: 'No se pudo crear la publicación. Inténtalo de nuevo.',
     compose_text_too_long:
         'El texto es demasiado largo para uno de los canales seleccionados. Acórtalo e inténtalo de nuevo.',
-    schedule_error_invalid: 'Escribe una fecha y una hora como AAAA-MM-DD HH:mm.',
+    schedule_error_invalid: 'Elige una fecha y una hora válidas.',
     schedule_error_nonexistent:
         'Esa hora no existe en la zona horaria del proyecto porque los relojes se adelantan. Elige otra hora.',
     schedule_error_ambiguous:
@@ -733,15 +735,12 @@ const it: Catalog = {
     email_label: 'E-mail',
     password_label: 'Password',
     api_key_label: 'Chiave API',
-    api_key_hint:
-        'Crea una chiave in Studio in Impostazioni, poi incollala qui. Richiede l’accesso lettura progetto, gestione pubblicazioni, approvazione pubblicazioni, invio pubblicazioni e gestione media.',
-    auth_note:
-        'Per ora l’app accede con la sessione della tua installazione o una chiave API personale. L’accesso con un provider di identità arriva con il lavoro OAuth del server.',
+    api_key_hint: 'Crea una chiave in Studio in Impostazioni, poi incollala qui.',
     sign_in_button: 'Accedi',
     signing_in: 'Accesso in corso',
     sign_in_failed: 'Accesso non riuscito. Controlla i dati e riprova.',
     cookie_unavailable:
-        'Questa piattaforma non ha esposto il cookie di sessione. Usa invece una chiave API personale.',
+        'L’accesso con e-mail non ha funzionato su questo dispositivo. Usa invece una chiave API personale.',
     continue_button: 'Continua',
     project_label: 'Progetto',
     switch_server: 'Usa un altro server',
@@ -759,7 +758,10 @@ const it: Catalog = {
     queue_published: 'Pubblicate',
     queue_empty_title: 'La coda è vuota',
     queue_empty_description: 'Crea una pubblicazione per aggiungere lavoro qui.',
-    queue_load_failed: 'Non è stato possibile caricare questa pagina',
+    queue_load_failed: 'Non è stato possibile caricare la coda.',
+    approvals_load_failed: 'Non è stato possibile caricare le approvazioni.',
+    calendar_load_failed: 'Non è stato possibile caricare il calendario.',
+    compose_load_failed: 'Non è stato possibile caricare i canali.',
     retry: 'Riprova',
     calendar_month_previous: 'Mese precedente',
     calendar_month_next: 'Mese successivo',
@@ -790,6 +792,7 @@ const it: Catalog = {
     approval_requests_approve: 'Approva e programma',
     approval_requests_publish_now: 'Approva e pubblica ora',
     approval_requests_reject: 'Rifiuta',
+    approval_more_actions: 'Altre azioni',
     approval_proposed_for: 'Proposta per il',
     approval_note_label: 'Nota (facoltativa)',
     approval_note_hint: 'Inviata con un rifiuto. Le approvazioni non includono una nota.',
@@ -822,14 +825,13 @@ const it: Catalog = {
         'Questo server usa HTTP in chiaro su una rete locale. Usalo solo su una rete di cui ti fidi.',
     server_tls_error:
         'Non è stato possibile verificare il certificato del server. Controlla l’indirizzo e attendi il certificato del server su questo dispositivo se il server usa un’autorità privata.',
-    web_memory_note:
-        'Anteprima web di sviluppo: i dati di accesso restano solo in memoria per questa pagina e non sono salvati su questo dispositivo.',
+    web_memory_note: 'Questa anteprima non salva i tuoi dati di accesso su questo dispositivo.',
     compose_save_draft: 'Salva come bozza',
     compose_draft_done: 'Bozza salvata. Ora è nella coda.',
     compose_create_failed: 'Non è stato possibile creare il post. Riprova.',
     compose_text_too_long:
         'Il testo è troppo lungo per uno dei canali selezionati. Abbrevialo e riprova.',
-    schedule_error_invalid: 'Inserisci una data e un’ora nel formato AAAA-MM-GG HH:mm.',
+    schedule_error_invalid: 'Scegli una data e un’ora valide.',
     schedule_error_nonexistent:
         'Questa ora non esiste nel fuso orario del progetto, perché gli orologi avanzano. Scegli un’altra ora.',
     schedule_error_ambiguous:

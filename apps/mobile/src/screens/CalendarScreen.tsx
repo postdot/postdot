@@ -130,6 +130,7 @@ export function CalendarScreen() {
                             flex: 1,
                             textAlign: 'center',
                             color: theme.foreground,
+                            fontFamily: 'HostGrotesk',
                             fontSize: 16,
                             fontWeight: '600',
                         }}>
@@ -156,7 +157,13 @@ export function CalendarScreen() {
                             borderColor: theme.border,
                             backgroundColor: theme.raised,
                         }}>
-                        <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                        <Text
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: 'HostGrotesk',
+                                fontSize: 14,
+                                fontWeight: '500',
+                            }}>
                             {t('calendar_today')}
                         </Text>
                     </Pressable>
@@ -170,6 +177,7 @@ export function CalendarScreen() {
                                 flex: 1,
                                 textAlign: 'center',
                                 color: theme.mutedForeground,
+                                fontFamily: 'HostGrotesk',
                                 fontSize: 12,
                             }}>
                             {label}
@@ -203,6 +211,7 @@ export function CalendarScreen() {
                                 <Text
                                     style={{
                                         color: theme.foreground,
+                                        fontFamily: 'HostGrotesk',
                                         fontSize: 13,
                                         fontWeight: isToday ? '700' : '400',
                                         textDecorationLine: isToday ? 'underline' : 'none',
@@ -231,7 +240,7 @@ export function CalendarScreen() {
                 {error ? (
                     <ErrorBanner
                         message={
-                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                            error === 'timeout' ? t('request_timeout') : t('calendar_load_failed')
                         }
                         onRetry={() => void load()}
                     />
@@ -240,7 +249,12 @@ export function CalendarScreen() {
                 <View style={{ gap: 10 }}>
                     <Text
                         accessibilityRole="header"
-                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: 'HostGrotesk',
+                            fontSize: 15,
+                            fontWeight: '600',
+                        }}>
                         {formatDay(locale, selectedDate, projectTimeZone)}
                     </Text>
                     {selectedItems.length === 0 ? (
@@ -256,7 +270,12 @@ export function CalendarScreen() {
                     <View style={{ gap: 10 }}>
                         <Text
                             accessibilityRole="header"
-                            style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: 'HostGrotesk',
+                                fontSize: 15,
+                                fontWeight: '600',
+                            }}>
                             {t('calendar_unscheduled')}
                         </Text>
                         {unscheduled.map(item => (
@@ -302,7 +321,12 @@ function AgendaRow({
             style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
             <Card>
                 <Text
-                    style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: 'HostGrotesk',
+                        fontSize: 15,
+                        fontWeight: '600',
+                    }}
                     numberOfLines={2}>
                     {heading}
                 </Text>

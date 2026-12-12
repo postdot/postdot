@@ -669,6 +669,10 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             mediaCount: Type.Integer({ minimum: 0 }),
             lastEditedAt: Type.Integer({ minimum: 0 }),
             channelName: Type.String(),
+            channelProfileId: Type.String({
+                description:
+                    'Profile id of the channel this publication belongs to, for example bluesky or manual-message. Clients show the platform mark for this profile before the channel name.',
+            }),
             draftRevision: Type.Integer({ minimum: 1 }),
             draftSourceRevision: Type.Integer({ minimum: 1 }),
             draftReviewState: Type.Union([

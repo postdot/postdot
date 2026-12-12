@@ -502,12 +502,18 @@ export function PublicationSheet({
                                     numberOfLines={2}
                                     style={{
                                         color: theme.foreground,
+                                        fontFamily: 'HostGrotesk',
                                         fontSize: 17,
                                         fontWeight: '600',
                                     }}>
                                     {channelName}
                                 </Text>
-                                <Text style={{ color: theme.mutedForeground, fontSize: 13 }}>
+                                <Text
+                                    style={{
+                                        color: theme.mutedForeground,
+                                        fontFamily: 'HostGrotesk',
+                                        fontSize: 13,
+                                    }}>
                                     {subtitle}
                                 </Text>
                             </View>
@@ -532,6 +538,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 16,
                                     fontWeight: '600',
                                 }}>
@@ -560,7 +567,12 @@ export function PublicationSheet({
                         </View>
 
                         {item.errorMessage !== null && item.errorMessage.length > 0 ? (
-                            <Text style={{ color: theme.destructive, fontSize: 13 }}>
+                            <Text
+                                style={{
+                                    color: theme.destructive,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 13,
+                                }}>
                                 {item.errorMessage}
                             </Text>
                         ) : null}
@@ -571,14 +583,24 @@ export function PublicationSheet({
                                 accessibilityLabel={externalUrl}
                                 onPress={() => void openExternalUrl(externalUrl)}
                                 style={{ minHeight: 44, justifyContent: 'center' }}>
-                                <Text numberOfLines={2} style={{ color: theme.link, fontSize: 14 }}>
+                                <Text
+                                    numberOfLines={2}
+                                    style={{
+                                        color: theme.link,
+                                        fontFamily: 'HostGrotesk',
+                                        fontSize: 14,
+                                    }}>
                                     {item.externalUrl}
                                 </Text>
                             </Pressable>
                         ) : item.externalUrl !== null && item.externalUrl.length > 0 ? (
                             <Text
                                 numberOfLines={2}
-                                style={{ color: theme.mutedForeground, fontSize: 14 }}>
+                                style={{
+                                    color: theme.mutedForeground,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 14,
+                                }}>
                                 {item.externalUrl}
                             </Text>
                         ) : null}
@@ -590,7 +612,11 @@ export function PublicationSheet({
                         {notice !== null ? (
                             <Text
                                 accessibilityLiveRegion="polite"
-                                style={{ color: theme.published, fontSize: 14 }}>
+                                style={{
+                                    color: theme.published,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 14,
+                                }}>
                                 {t(notice)}
                             </Text>
                         ) : null}
@@ -617,6 +643,7 @@ export function PublicationSheet({
                                             accessibilityRole="header"
                                             style={{
                                                 color: theme.foreground,
+                                                fontFamily: 'HostGrotesk',
                                                 fontSize: 15,
                                                 fontWeight: '600',
                                             }}>
@@ -626,6 +653,7 @@ export function PublicationSheet({
                                             <Text
                                                 style={{
                                                     color: theme.foreground,
+                                                    fontFamily: 'HostGrotesk',
                                                     fontSize: 15,
                                                     fontWeight: '600',
                                                 }}>
@@ -637,6 +665,7 @@ export function PublicationSheet({
                                                 selectable
                                                 style={{
                                                     color: theme.foreground,
+                                                    fontFamily: 'HostGrotesk',
                                                     fontSize: 15,
                                                     lineHeight: 21,
                                                 }}>
@@ -664,7 +693,11 @@ export function PublicationSheet({
                                         {copied ? (
                                             <Text
                                                 accessibilityLiveRegion="polite"
-                                                style={{ color: theme.published, fontSize: 14 }}>
+                                                style={{
+                                                    color: theme.published,
+                                                    fontFamily: 'HostGrotesk',
+                                                    fontSize: 14,
+                                                }}>
                                                 {t('pub_copied')}
                                             </Text>
                                         ) : null}
@@ -679,6 +712,7 @@ export function PublicationSheet({
                                             accessibilityRole="header"
                                             style={{
                                                 color: theme.foreground,
+                                                fontFamily: 'HostGrotesk',
                                                 fontSize: 15,
                                                 fontWeight: '600',
                                             }}>
@@ -724,7 +758,12 @@ export function PublicationSheet({
                                 />
                                 {publishConfirmOpen && flags.needsMarkConfirm ? (
                                     <>
-                                        <Text style={{ color: theme.foreground, fontSize: 14 }}>
+                                        <Text
+                                            style={{
+                                                color: theme.foreground,
+                                                fontFamily: 'HostGrotesk',
+                                                fontSize: 14,
+                                            }}>
                                             {`${t('pub_scheduled_for')} ${item.scheduledAt !== null ? formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone) : ''}. ${t('pub_future_consequence')}`}
                                         </Text>
                                         <AppButton
@@ -761,7 +800,12 @@ export function PublicationSheet({
                         flags.needsReview &&
                         item.deliveryMode === 'manual' &&
                         item.state === 'scheduled' ? (
-                            <Text style={{ color: theme.foreground, fontSize: 14 }}>
+                            <Text
+                                style={{
+                                    color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 14,
+                                }}>
                                 {t('pub_review_required_note')}
                             </Text>
                         ) : null}
@@ -863,7 +907,11 @@ export function PublicationSheet({
                                         {scheduleError !== null ? (
                                             <Text
                                                 accessibilityLiveRegion="polite"
-                                                style={{ color: theme.destructive, fontSize: 13 }}>
+                                                style={{
+                                                    color: theme.destructive,
+                                                    fontFamily: 'HostGrotesk',
+                                                    fontSize: 13,
+                                                }}>
                                                 {t(scheduleError)}
                                             </Text>
                                         ) : null}
@@ -890,7 +938,12 @@ export function PublicationSheet({
                             <View style={{ gap: 10 }}>
                                 {cancelConfirmOpen ? (
                                     <>
-                                        <Text style={{ color: theme.foreground, fontSize: 14 }}>
+                                        <Text
+                                            style={{
+                                                color: theme.foreground,
+                                                fontFamily: 'HostGrotesk',
+                                                fontSize: 14,
+                                            }}>
                                             {t('pub_cancel_confirm')}
                                         </Text>
                                         <AppButton
@@ -1009,11 +1062,19 @@ function PickerRow({
                 backgroundColor: theme.raised,
                 opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
-            <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+            <Text
+                style={{
+                    color: theme.foreground,
+                    fontFamily: 'HostGrotesk',
+                    fontSize: 14,
+                    fontWeight: '500',
+                }}>
                 {label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ color: theme.foreground, fontSize: 15 }}>{value}</Text>
+                <Text style={{ color: theme.foreground, fontFamily: 'HostGrotesk', fontSize: 15 }}>
+                    {value}
+                </Text>
                 <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
             </View>
         </Pressable>

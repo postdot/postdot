@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -82,10 +83,21 @@ function Shell() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                         numberOfLines={1}
-                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: 'HostGrotesk',
+                            fontSize: 15,
+                            fontWeight: '600',
+                        }}>
                         {currentProject?.name ?? t('project_label')}
                     </Text>
-                    <Text numberOfLines={1} style={{ color: theme.mutedForeground, fontSize: 12 }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.mutedForeground,
+                            fontFamily: 'HostGrotesk',
+                            fontSize: 12,
+                        }}>
                         {serverHost}
                     </Text>
                 </View>
@@ -164,6 +176,7 @@ function Shell() {
                                         <Text
                                             style={{
                                                 color: theme.background,
+                                                fontFamily: 'HostGrotesk',
                                                 fontSize: 11,
                                                 fontWeight: '700',
                                             }}>
@@ -173,7 +186,12 @@ function Shell() {
                                 ) : null}
                             </View>
                             <Text
-                                style={{ color, fontSize: 11, fontWeight: active ? '600' : '400' }}>
+                                style={{
+                                    color,
+                                    fontFamily: 'HostGrotesk',
+                                    fontSize: 11,
+                                    fontWeight: active ? '600' : '400',
+                                }}>
                                 {t(item.labelKey)}
                             </Text>
                         </Pressable>
@@ -192,6 +210,7 @@ function Shell() {
                                 style={{
                                     flex: 1,
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 20,
                                     fontWeight: '600',
                                 }}>
@@ -209,6 +228,7 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 14,
                                     fontWeight: '500',
                                 }}>
@@ -231,6 +251,7 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 14,
                                     fontWeight: '500',
                                 }}>
@@ -251,6 +272,7 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: 'HostGrotesk',
                                     fontSize: 14,
                                     fontWeight: '500',
                                 }}>
@@ -282,6 +304,7 @@ function Shell() {
                                             style={{
                                                 flex: 1,
                                                 color: theme.foreground,
+                                                fontFamily: 'HostGrotesk',
                                                 fontSize: 15,
                                             }}>
                                             {project.name}
@@ -324,7 +347,10 @@ function Shell() {
 
 function Root() {
     const { ready, connection, projectId, theme, dark } = useApp()
-    if (!ready) {
+    const [fontsLoaded, fontError] = useFonts({
+        HostGrotesk: require('../assets/fonts/host-grotesk.ttf'),
+    })
+    if (!ready || (!fontsLoaded && fontError === null)) {
         return (
             <SafeAreaView
                 style={{

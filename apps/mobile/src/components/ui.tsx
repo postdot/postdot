@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
     Pressable,
     ScrollView,
     Text,
@@ -12,11 +15,20 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import {
+    civilFromPickerDate,
+    civilFromWebInput,
+    formatCivilDate,
+    formatCivilTime,
+    localeTag,
+    pickerDateFromCivil,
+    type CivilDateTime,
+} from '../lib/dates'
 import { useApp } from '../lib/state'
 import { radius } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
 
-const fontFamily = undefined
+const fontFamily = 'HostGrotesk'
 
 export function Screen({ children }: { readonly children: ReactNode }) {
     const { theme } = useApp()
@@ -32,11 +44,15 @@ export function Screen({ children }: { readonly children: ReactNode }) {
 export function ScrollScreen({ children }: { readonly children: ReactNode }) {
     return (
         <Screen>
-            <ScrollView
-                contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
-                keyboardShouldPersistTaps="handled">
-                {children}
-            </ScrollView>
+            <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+                <ScrollView
+                    contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
+                    keyboardShouldPersistTaps="handled">
+                    {children}
+                </ScrollView>
+            </KeyboardAvoidingView>
         </Screen>
     )
 }
@@ -65,7 +81,13 @@ export function TitleRow({
                     {title}
                 </Text>
                 {subtitle !== undefined ? (
-                    <Text style={{ color: theme.mutedForeground, fontSize: 13, marginTop: 2 }}>
+                    <Text
+                        style={{
+                            color: theme.mutedForeground,
+                            fontFamily,
+                            fontSize: 13,
+                            marginTop: 2,
+                        }}>
                         {subtitle}
                     </Text>
                 ) : null}
@@ -126,7 +148,9 @@ export function AppButton({
                 opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
             {icon !== undefined ? <SolarIcon name={icon} color={foreground} size={18} /> : null}
-            <Text style={{ color: foreground, fontSize: 15, fontWeight: '500' }}>{label}</Text>
+            <Text style={{ color: foreground, fontFamily, fontSize: 15, fontWeight: '500' }}>
+                {label}
+            </Text>
         </Pressable>
     )
 }
@@ -197,7 +221,7 @@ export function TextField({
     const { theme } = useApp()
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+            <Text style={{ color: theme.foreground, fontFamily, fontSize: 14, fontWeight: '500' }}>
                 {label}
             </Text>
             <TextInput
@@ -223,6 +247,7 @@ export function TextField({
                     paddingHorizontal: 12,
                     paddingVertical: multiline ? 10 : 12,
                     minHeight: multiline ? 110 : 44,
+                    fontFamily,
                     fontSize: 15,
                     textAlignVertical: multiline ? 'top' : 'center',
                 }}
@@ -230,11 +255,13 @@ export function TextField({
             {error !== undefined ? (
                 <Text
                     accessibilityLiveRegion="polite"
-                    style={{ color: theme.destructive, fontSize: 13 }}>
+                    style={{ color: theme.destructive, fontFamily, fontSize: 13 }}>
                     {error}
                 </Text>
             ) : hint !== undefined ? (
-                <Text style={{ color: theme.mutedForeground, fontSize: 13 }}>{hint}</Text>
+                <Text style={{ color: theme.mutedForeground, fontFamily, fontSize: 13 }}>
+                    {hint}
+                </Text>
             ) : null}
         </View>
     )
@@ -282,6 +309,7 @@ export function Segmented<T extends string>({
                         <Text
                             style={{
                                 color: selected ? theme.foreground : theme.mutedForeground,
+                                fontFamily,
                                 fontSize: 14,
                                 fontWeight: selected ? '600' : '400',
                             }}>
@@ -309,7 +337,7 @@ export function StateChip({ label, color }: { readonly label: string; readonly c
                 paddingVertical: 4,
             }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-            <Text style={{ color: theme.foreground, fontSize: 12, fontWeight: '500' }}>
+            <Text style={{ color: theme.foreground, fontFamily, fontSize: 12, fontWeight: '500' }}>
                 {label}
             </Text>
         </View>
@@ -332,6 +360,7 @@ export function EmptyState({
             <Text
                 style={{
                     color: theme.foreground,
+                    fontFamily,
                     fontSize: 17,
                     fontWeight: '600',
                     textAlign: 'center',
@@ -339,7 +368,13 @@ export function EmptyState({
                 {title}
             </Text>
             {description !== undefined ? (
-                <Text style={{ color: theme.mutedForeground, fontSize: 14, textAlign: 'center' }}>
+                <Text
+                    style={{
+                        color: theme.mutedForeground,
+                        fontFamily,
+                        fontSize: 14,
+                        textAlign: 'center',
+                    }}>
                     {description}
                 </Text>
             ) : null}
@@ -354,7 +389,7 @@ export function LoadingRow({ label }: { readonly label: string }) {
             <ActivityIndicator color={theme.action} />
             <Text
                 accessibilityLiveRegion="polite"
-                style={{ color: theme.mutedForeground, fontSize: 14 }}>
+                style={{ color: theme.mutedForeground, fontFamily, fontSize: 14 }}>
                 {label}
             </Text>
         </View>
@@ -382,7 +417,9 @@ export function ErrorBanner({
             }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
                 <SolarIcon name="alert" color={theme.destructive} size={18} />
-                <Text style={{ flex: 1, color: theme.foreground, fontSize: 14 }}>{message}</Text>
+                <Text style={{ flex: 1, color: theme.foreground, fontFamily, fontSize: 14 }}>
+                    {message}
+                </Text>
             </View>
             {onRetry !== undefined ? (
                 <AppButton label={t('retry')} variant="secondary" onPress={onRetry} icon="check" />
@@ -438,7 +475,7 @@ export function CadenceConfirm({
         <Card>
             <Text
                 accessibilityRole="header"
-                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                style={{ color: theme.foreground, fontFamily, fontSize: 15, fontWeight: '600' }}>
                 {t('cadence_title')}
             </Text>
             {warnings.map((warning, index) => (
@@ -470,8 +507,201 @@ export function MutedText({
     return (
         <Text
             numberOfLines={numberOfLines}
-            style={[{ color: theme.mutedForeground, fontSize: 13 }, style]}>
+            style={[{ color: theme.mutedForeground, fontFamily, fontSize: 13 }, style]}>
             {children}
         </Text>
+    )
+}
+
+function PickerRow({
+    label,
+    value,
+    onPress,
+    disabled = false,
+}: {
+    readonly label: string
+    readonly value: string
+    readonly onPress: () => void
+    readonly disabled?: boolean
+}) {
+    const { theme } = useApp()
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${value}`}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={onPress}
+            style={({ pressed }: { pressed: boolean }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                minHeight: 44,
+                paddingHorizontal: 12,
+                borderRadius: radius,
+                borderWidth: 1,
+                borderColor: theme.border,
+                backgroundColor: theme.raised,
+                opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
+            })}>
+            <Text
+                style={{
+                    color: theme.foreground,
+                    fontFamily,
+                    fontSize: 14,
+                    fontWeight: '500',
+                }}>
+                {label}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ color: theme.foreground, fontFamily, fontSize: 15 }}>{value}</Text>
+                <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
+            </View>
+        </Pressable>
+    )
+}
+
+function padPart(part: number): string {
+    return String(part).padStart(2, '0')
+}
+
+/**
+ * Labelled date and time controls for one wall-clock value in the project
+ * zone, as in the publication sheet: native pickers on device, separate
+ * date and time fields on web. The time value carries the project zone
+ * label when its offset differs from the viewer zone.
+ */
+export function DateTimePickerFields({
+    civil,
+    onChange,
+    disabled = false,
+}: {
+    readonly civil: CivilDateTime
+    readonly onChange: (civil: CivilDateTime) => void
+    readonly disabled?: boolean
+}) {
+    const { t, locale, projectTimeZone } = useApp()
+    const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null)
+    const [webDate, setWebDate] = useState(
+        () => `${civil.year}-${padPart(civil.month)}-${padPart(civil.day)}`
+    )
+    const [webTime, setWebTime] = useState(() => `${padPart(civil.hour)}:${padPart(civil.minute)}`)
+    const lastEmitted = useRef(civil)
+
+    useEffect(() => {
+        if (civil === lastEmitted.current) return
+        lastEmitted.current = civil
+        setWebDate(`${civil.year}-${padPart(civil.month)}-${padPart(civil.day)}`)
+        setWebTime(`${padPart(civil.hour)}:${padPart(civil.minute)}`)
+    }, [civil])
+
+    function emit(next: CivilDateTime) {
+        lastEmitted.current = next
+        onChange(next)
+    }
+
+    function onPickerChange(event: { readonly type: string }, selected?: Date) {
+        if (event.type === 'dismissed' || selected === undefined) {
+            setPickerMode(null)
+            return
+        }
+        const picked = civilFromPickerDate(selected)
+        if (pickerMode === 'date') {
+            emit({ ...civil, year: picked.year, month: picked.month, day: picked.day })
+        } else {
+            emit({ ...civil, hour: picked.hour, minute: picked.minute })
+        }
+        setPickerMode(null)
+    }
+
+    function onWebChange(dateValue: string, timeValue: string) {
+        setWebDate(dateValue)
+        setWebTime(timeValue)
+        emit(civilFromWebInput(dateValue, timeValue, civil))
+    }
+
+    if (Platform.OS === 'web') {
+        return (
+            <View style={{ gap: 8 }}>
+                <TextField
+                    label={t('pub_date_label')}
+                    value={webDate}
+                    onChangeText={value => onWebChange(value, webTime)}
+                    editable={!disabled}
+                    placeholder="YYYY-MM-DD"
+                />
+                <TextField
+                    label={t('pub_time_label')}
+                    value={webTime}
+                    onChangeText={value => onWebChange(webDate, value)}
+                    editable={!disabled}
+                    placeholder="HH:mm"
+                />
+            </View>
+        )
+    }
+
+    return (
+        <View style={{ gap: 8 }}>
+            <PickerRow
+                label={t('pub_date_label')}
+                value={formatCivilDate(locale, civil, projectTimeZone)}
+                disabled={disabled}
+                onPress={() => setPickerMode(pickerMode === 'date' ? null : 'date')}
+            />
+            <PickerRow
+                label={t('pub_time_label')}
+                value={formatCivilTime(locale, civil, projectTimeZone)}
+                disabled={disabled}
+                onPress={() => setPickerMode(pickerMode === 'time' ? null : 'time')}
+            />
+            {pickerMode !== null ? (
+                <DateTimePicker
+                    value={pickerDateFromCivil(civil)}
+                    mode={pickerMode}
+                    locale={localeTag(locale)}
+                    onChange={onPickerChange}
+                />
+            ) : null}
+        </View>
+    )
+}
+
+/**
+ * The channel mark before a channel name: the platform initial in a small
+ * box, or a pen when the channel follows no platform. Decorative; the row
+ * label carries the platform name.
+ */
+export function ChannelMark({ initial }: { readonly initial: string | null }) {
+    const { theme } = useApp()
+    return (
+        <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+                width: 22,
+                height: 22,
+                borderRadius: radius,
+                borderWidth: 1,
+                borderColor: theme.border,
+                backgroundColor: theme.recessed,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}>
+            {initial !== null ? (
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily,
+                        fontSize: 11,
+                        fontWeight: '600',
+                    }}>
+                    {initial}
+                </Text>
+            ) : (
+                <SolarIcon name="pen" color={theme.mutedForeground} size={12} />
+            )}
+        </View>
     )
 }
