@@ -544,7 +544,9 @@ test('workspace channels ask for the project in a dialog and carry it into creat
     const picker = userPage.getByRole('dialog', { name: en.channel_add, exact: true })
     await expect(picker).toBeVisible()
     await expect(picker).toContainText(`Isolated home ${suffix}`)
-    await picker.getByRole('combobox', { name: en.channel_transfer_choose, exact: true }).click()
+    await picker
+        .getByRole('combobox', { name: en.workspace_channel_initial_project, exact: true })
+        .click()
     await userPage.getByRole('option', { name: projectName, exact: true }).click()
     await picker.getByRole('button', { name: en.channel_add, exact: true }).click()
 
