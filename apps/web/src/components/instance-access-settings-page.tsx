@@ -24,7 +24,7 @@ import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -78,6 +78,7 @@ export function InstanceAccessSettingsPage({
     const [invitations, setInvitations] = useState<AccessInvitation[] | null>(null)
     const [email, setEmail] = useState('')
     const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationView | null>(null)
+    const invitationToastId = useRef<string | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
@@ -141,12 +142,16 @@ export function InstanceAccessSettingsPage({
     }, [reloadVersion])
 
     // The created invitation link is shown once: leaving or reloading the
-    // page (including a back-forward-cache restore) drops it, and the
-    // confirmation line with it, for good.
+    // page (including a back-forward-cache restore) drops it, and its
+    // confirmation toast with it, for good.
     useEffect(() => {
         if (createdInvitation === null) return
         const clear = () => {
             setCreatedInvitation(null)
+            if (invitationToastId.current !== null) {
+                toast.close(invitationToastId.current)
+                invitationToastId.current = null
+            }
         }
         const onPageShow = (event: PageTransitionEvent) => {
             if (event.persisted) clear()
@@ -181,7 +186,10 @@ export function InstanceAccessSettingsPage({
             setInvitations(current =>
                 current === null ? [response.invitation] : [response.invitation, ...current]
             )
-            toast.add({ title: m.access_invitation_created(), type: 'success' })
+            invitationToastId.current = toast.add({
+                title: m.access_invitation_created(),
+                type: 'success',
+            })
         })
     }
 
