@@ -521,6 +521,9 @@ export function useExistingPostComposition({
     }, [dirty, accessStatus, accessEpoch, data, recoveryKey, getAccessEpoch])
     const incomingStamp = JSON.stringify(initialData)
     const lastIncoming = useRef(incomingStamp)
+    // When this page life began: a fresher refetch of a change made before it (a stale
+    // cache catching up after a reload) is not a background change (QA2-publishing-02).
+    const mountedAt = useRef(Date.now())
     useEffect(() => {
         if (
             incomingStamp === lastIncoming.current ||
@@ -573,8 +576,14 @@ export function useExistingPostComposition({
             }
         } else {
             adopt(initialData)
-            setMessage(m.editor_background_update())
-            setPassive(true)
+            const latestChange = Math.max(
+                initialData.post.updatedAt ?? 0,
+                ...initialData.editors.map(editor => editor.publication.updatedAt ?? 0)
+            )
+            if (latestChange > mountedAt.current) {
+                setMessage(m.editor_background_update())
+                setPassive(true)
+            }
         }
     }, [incomingStamp, saving, changingSettings, applying, applyResults, accessStatus, initialData])
 
@@ -1090,6 +1099,10 @@ export function useExistingPostComposition({
             sourceRequired &&
             !sourceHasContent(compositionSource(composition, data.post.sourceContent)),
         passive,
+        dismissMessage: () => {
+            setMessage(null)
+            setPassive(false)
+        },
         saving,
         flush,
         reload,

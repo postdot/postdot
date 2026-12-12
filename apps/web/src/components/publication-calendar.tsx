@@ -22,6 +22,7 @@ import {
 
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import {
     CalendarStatusGlyph,
     calendarEntryStatus,
@@ -60,6 +61,7 @@ import {
     type PublicationCalendarView,
     toPublicationCalendarEvents,
 } from '@/lib/publication-calendar-events'
+import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day', 'agenda']
@@ -159,6 +161,7 @@ export function PublicationCalendar({
     const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
+    const [confirmPublicationId, setConfirmPublicationId] = useState<string | null>(null)
     const [selectionMode, setSelectionModeState] = useState(false)
     // The click that follows a menu Select lands before React re-renders: the ref is
     // the synchronous twin of the state (PUB-17).
@@ -409,7 +412,16 @@ export function PublicationCalendar({
     const entryActions = useMemo<EntryActions>(
         () => ({
             duePublicationIds,
-            onMarkPublished: publicationId => void onPublish(publicationId),
+            // Future-scheduled manual work confirms first, from the menu as from the
+            // queue and the detail page (PUB-22); due work publishes in one click.
+            onMarkPublished: publicationId => {
+                const target = publications.find(item => item.id === publicationId)
+                if (target !== undefined && needsManualPublishConfirmation(target)) {
+                    setConfirmPublicationId(publicationId)
+                } else {
+                    void onPublish(publicationId)
+                }
+            },
             onOpen: openPublication,
             onPreview: openPublicationPreview,
             onRetry: publicationId => void onRetryPublication(publicationId),
@@ -427,6 +439,7 @@ export function PublicationCalendar({
             onRetryPublication,
             openPublication,
             openPublicationPreview,
+            publications,
             readOnly,
             togglePublicationSelection,
         ]
@@ -556,7 +569,6 @@ export function PublicationCalendar({
                 }}>
                 {extractDays === undefined ? (
                     <EventCalendarToolbar
-                        hotkeyTarget={calendarShellRef}
                         onSelectionModeChange={enabled => {
                             setSelectionMode(enabled)
                             if (!enabled) onSelectedPublicationIdsChange([])
@@ -593,13 +605,26 @@ export function PublicationCalendar({
                 readOnly={readOnly}
                 timeZone={timeZone}
             />
+            {(() => {
+                const target = publications.find(item => item.id === confirmPublicationId)
+                return target === undefined ? null : (
+                    <ManualPublishConfirmDialog
+                        open={confirmPublicationId !== null}
+                        onOpenChange={open => {
+                            if (!open) setConfirmPublicationId(null)
+                        }}
+                        publication={target}
+                        timeZone={timeZone}
+                        onConfirm={externalUrl => onPublish(target.id, externalUrl)}
+                    />
+                )
+            })()}
         </div>
     )
 }
 
 function EventCalendarToolbar({
     filterControl,
-    hotkeyTarget,
     onSelectionModeChange,
     selectLabel,
     selectionAvailable,
@@ -607,7 +632,6 @@ function EventCalendarToolbar({
     shortcutsEnabled,
 }: {
     readonly filterControl?: React.ReactNode
-    readonly hotkeyTarget: RefObject<HTMLDivElement | null>
     readonly onSelectionModeChange: (enabled: boolean) => void
     readonly selectLabel: string
     readonly selectionAvailable: boolean
@@ -641,13 +665,14 @@ function EventCalendarToolbar({
                 options: { meta: { name: viewName(settings, availableView, dayCount) } },
             })),
         ],
+        // No scoped target (PUB-21): the keys belong to the overview page, so they work
+        // from the heading as well as from a focused day cell. Inputs stay ignored.
         {
             enabled: shortcutsEnabled,
             ignoreInputs: true,
             preventDefault: true,
             requireReset: true,
             stopPropagation: true,
-            target: hotkeyTarget,
         }
     )
 
@@ -1048,7 +1073,11 @@ function PublicationEventContent({
                     )}>
                     {time}
                 </span>
-                <span className="min-w-0 truncate font-medium">{occurrence.event.title}</span>
+                {/* Under about six characters of cell the title can only clip mid-word at
+                    the edge (PUB-01 phone month): the marks stay, the hover card names it. */}
+                <span className="min-w-0 truncate font-medium @max-[6rem]:hidden">
+                    {occurrence.event.title}
+                </span>
                 <span className={cn('sr-only', view === 'day' && '@[24rem]:hidden')}>
                     {channelNames}
                 </span>

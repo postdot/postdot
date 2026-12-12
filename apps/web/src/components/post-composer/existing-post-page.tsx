@@ -938,6 +938,7 @@ function ExistingPostEditor({
                 {session.passive ? (
                     <PublicationEditorStatus
                         message={session.message}
+                        onDismiss={session.dismissMessage}
                         passive={session.passive}
                         saveState={session.saveState}
                     />

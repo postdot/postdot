@@ -53,5 +53,11 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
         expect(box.width).toBeGreaterThan(0)
         expect(box.right).toBeLessThanOrEqual(390)
     }
-    await expect(page.getByText('Phone month post').first()).toBeVisible()
+    // PUB-01 residual: in a phone-width cell the chip shows its channel mark instead of
+    // clipping the title mid-word at the cell edge; the chip itself stays fully in view.
+    const chip = page.locator('[data-slot="event-calendar-event"]').first()
+    await expect(chip).toBeVisible()
+    const chipBox = await chip.boundingBox()
+    expect(chipBox).not.toBeNull()
+    expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(390)
 })

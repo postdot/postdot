@@ -19,6 +19,7 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
 import { formatProjectTime } from '@/lib/date-time'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { canRecordManualPublication } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
@@ -162,7 +163,13 @@ export function PublicationEntryMenu({
 }) {
     const lead = publications[0]
     if (lead === undefined) return children
-    const due = readOnly ? [] : publications.filter(item => duePublicationIds.has(item.id))
+    // Mark published is offered for every manual channel that can record it, due or
+    // merely scheduled: the queue menu offers it there too (PUB-17).
+    const due = readOnly
+        ? []
+        : publications.filter(
+              item => duePublicationIds.has(item.id) || canRecordManualPublication(item)
+          )
     const failed = readOnly ? [] : publications.filter(item => item.state === 'failed')
     const several = publications.length > 1
     return (
