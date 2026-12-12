@@ -422,24 +422,39 @@ function ExistingPostEditor({
         if (scheduling) return false
         setScheduling(true)
         try {
-            if (!(await session.flush())) return false
+            if (!(await session.flush())) {
+                toast.add({ title: m.post_schedule_save_failed(), type: 'error' })
+                return false
+            }
             // Flush may have bumped draft revisions: promote against a fresh read.
             const fresh = await loadExistingPost(project.id, data.post.id, undefined, userId)
             const drafts = fresh.editors.filter(editor => editor.publication.state === 'draft')
+            let scheduled = 0
+            let firstFailure: unknown = null
             for (const editor of drafts) {
-                await api.promotePublicationDraft(
-                    project.id,
-                    editor.publication.id,
-                    editor.draft.revision,
-                    scheduledAt,
-                    userId
-                )
+                try {
+                    await api.promotePublicationDraft(
+                        project.id,
+                        editor.publication.id,
+                        editor.draft.revision,
+                        scheduledAt,
+                        userId
+                    )
+                    scheduled += 1
+                } catch (caught) {
+                    firstFailure ??= caught
+                }
             }
             await session.reload()
-            return true
-        } catch (caught) {
-            toast.add({ title: formatApiError(caught), type: 'error' })
-            await session.reload()
+            if (scheduled === drafts.length) return true
+            if (scheduled > 0) {
+                toast.add({
+                    title: m.post_schedule_partial({ scheduled, total: drafts.length }),
+                    type: 'error',
+                })
+                return true
+            }
+            toast.add({ title: formatApiError(firstFailure), type: 'error' })
             return false
         } finally {
             setScheduling(false)

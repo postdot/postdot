@@ -59,7 +59,7 @@ import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { usePeopleHighlight } from '@/lib/people-highlight'
-import { isUnchangedSeedName, workspaceGroupName } from '@/lib/workspace-group-name'
+import { isUnchangedGroupName, workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
 
 interface WorkspaceGroupsSectionProps {
@@ -234,10 +234,11 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         event.preventDefault()
         const name = editingTeamName.trim()
         if (!canManage || name === '' || pendingAction !== null) return
-        // The field seeds the localized seed label (settings-22): saving it
-        // unchanged keeps the stored seed, so translations keep working.
+        // The field seeds the localized seed label (settings-22): saving the
+        // stored name or any locale's seed label unchanged is a no-op, so the
+        // seed keeps translating everywhere.
         const team = workspace?.teams.find(candidate => candidate.id === teamId)
-        if (team && isUnchangedSeedName(workspaceId, team, name)) {
+        if (team && isUnchangedGroupName(workspaceId, team, name)) {
             cancelRename()
             return
         }

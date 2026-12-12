@@ -513,6 +513,18 @@
     "approval_requests_action_failed": "Impossibile aggiornare la richiesta di approvazione.",
     "approval_requests_load_failed": "Impossibile caricare le richieste di approvazione.",
     "queue_bulk_actions": "Azioni sulle pubblicazioni",
+    "queue_bulk_draft_actions": "Azioni bozza",
+    "queue_bulk_selection_actions": "Azioni selezione",
+    "queue_selected_items": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} selezionato",
+                "countPlural=other": "{count} selezionati"
+            }
+        }
+    ],
     "queue_selected_publications": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -567,6 +579,8 @@
     "queue_delete_draft_description": "Questa bozza e il contenuto dei suoi canali verranno rimossi definitivamente.",
     "queue_delete_draft_submit": "Elimina bozza",
     "queue_discard_draft": "Scarta la bozza",
+    "queue_discard_draft_title": "Scartare questa bozza salvata automaticamente?",
+    "queue_discard_draft_description": "La bozza incompleta nel composer verrà eliminata.",
     "queue_no_scheduled_title": "Niente di programmato",
     "queue_no_scheduled_description": "I post impostati per una data e un’ora future compaiono qui.",
     "queue_no_manual_title": "Niente da pubblicare a mano",
@@ -1804,6 +1818,8 @@
     "publication_new_default_delivery": "Pubblicazione",
     "publication_new_default_schedule": "Programmazione",
     "publication_new_schedule_settings": "Quando e come",
+    "post_schedule_partial": "{scheduled} di {total} programmati. Gli altri restano bozze.",
+    "post_schedule_save_failed": "La bozza non è stata salvata, quindi non è stato programmato nulla.",
     "publication_new_customize_delivery": "Orario diverso per questo canale",
     "publication_new_use_defaults": "Usa le impostazioni condivise",
     "publication_new_uses_defaults": "Usa le impostazioni condivise",
@@ -4448,7 +4464,9 @@
     "usage_telemetry_saved": "Impostazioni di telemetria salvate.",
     "usage_telemetry_enable_description": "Solo conteggi indicativi. Nessun nome, link o contenuto.",
     "usage_telemetry_endpoint_unset": "Non viene inviato nulla finché non è configurato un servizio di ricezione.",
-    "usage_telemetry_do_not_track": "DO_NOT_TRACK=1 è impostato qui, quindi non viene inviato nulla anche se l’interruttore è attivo.",
+    "usage_telemetry_do_not_track": "Salvato: {state}. Bloccato da DO_NOT_TRACK, quindi non viene inviato nulla.",
+    "usage_telemetry_state_off": "disattivato",
+    "usage_telemetry_state_on": "attivato",
     "usage_telemetry_last_sent_never": "Non ancora inviato",
     "usage_telemetry_last_sent": "Ultimo invio: {date}",
     "usage_telemetry_next_due": "Prossimo invio: {date}",

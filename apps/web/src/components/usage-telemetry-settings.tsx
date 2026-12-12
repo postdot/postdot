@@ -93,7 +93,9 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
     // The row states its real sending status first: a legal opt-out wins, then
     // a missing receiving service, then what enabling would send.
     const description = settings.doNotTrack
-        ? m.usage_telemetry_do_not_track()
+        ? m.usage_telemetry_do_not_track({
+              state: enabled ? m.usage_telemetry_state_on() : m.usage_telemetry_state_off(),
+          })
         : !settings.endpointConfigured
           ? m.usage_telemetry_endpoint_unset()
           : m.usage_telemetry_enable_description()
@@ -104,9 +106,9 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                 <SettingsRow
                     control={
                         <Switch
-                            // Locked by the environment: show the effective state,
-                            // never an enabled-looking switch that cannot move (settings-16).
-                            checked={enabled && !settings.doNotTrack}
+                            // Locked by the environment (settings-16): disabled, but
+                            // showing the saved choice the description names in text.
+                            checked={enabled}
                             disabled={pending || settings.doNotTrack}
                             id="usage-telemetry-enabled"
                             onCheckedChange={setEnabled}

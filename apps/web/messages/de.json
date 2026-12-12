@@ -513,6 +513,18 @@
     "approval_requests_action_failed": "Genehmigungsanfrage konnte nicht aktualisiert werden.",
     "approval_requests_load_failed": "Genehmigungsanfragen konnten nicht geladen werden.",
     "queue_bulk_actions": "Aktionen für Veröffentlichungen",
+    "queue_bulk_draft_actions": "Entwurfsaktionen",
+    "queue_bulk_selection_actions": "Auswahlaktionen",
+    "queue_selected_items": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} ausgewählt",
+                "countPlural=other": "{count} ausgewählt"
+            }
+        }
+    ],
     "queue_selected_publications": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -567,6 +579,8 @@
     "queue_delete_draft_description": "Dieser Entwurf und seine Kanalinhalte werden dauerhaft entfernt.",
     "queue_delete_draft_submit": "Entwurf löschen",
     "queue_discard_draft": "Entwurf verwerfen",
+    "queue_discard_draft_title": "Diesen automatisch gespeicherten Entwurf verwerfen?",
+    "queue_discard_draft_description": "Dein unfertiger Entwurf im Composer wird gelöscht.",
     "queue_no_scheduled_title": "Nichts geplant",
     "queue_no_scheduled_description": "Beiträge, die für ein späteres Datum geplant sind, erscheinen hier.",
     "queue_no_manual_title": "Nichts von Hand zu veröffentlichen",
@@ -1804,6 +1818,8 @@
     "publication_new_default_delivery": "Veröffentlichung",
     "publication_new_default_schedule": "Zeitplan",
     "publication_new_schedule_settings": "Wann und wie",
+    "post_schedule_partial": "{scheduled} von {total} geplant. Die übrigen bleiben Entwürfe.",
+    "post_schedule_save_failed": "Der Entwurf konnte nicht gespeichert werden, also wurde nichts geplant.",
     "publication_new_customize_delivery": "Andere Zeit für diesen Kanal",
     "publication_new_use_defaults": "Gemeinsame Einstellungen verwenden",
     "publication_new_uses_defaults": "Verwendet gemeinsame Einstellungen",
@@ -4448,7 +4464,9 @@
     "usage_telemetry_saved": "Nutzungstelemetrie gespeichert.",
     "usage_telemetry_enable_description": "Nur grobe Zählungen. Keine Namen, Links oder Inhalte.",
     "usage_telemetry_endpoint_unset": "Es wird nichts gesendet, solange kein Empfangsdienst eingerichtet ist.",
-    "usage_telemetry_do_not_track": "DO_NOT_TRACK=1 ist hier gesetzt, also wird nichts gesendet, auch wenn der Schalter an ist.",
+    "usage_telemetry_do_not_track": "Gespeichert: {state}. Von DO_NOT_TRACK blockiert, also wird nichts gesendet.",
+    "usage_telemetry_state_off": "aus",
+    "usage_telemetry_state_on": "an",
     "usage_telemetry_last_sent_never": "Noch nicht gesendet",
     "usage_telemetry_last_sent": "Zuletzt gesendet: {date}",
     "usage_telemetry_next_due": "Nächste Sendung am {date}",

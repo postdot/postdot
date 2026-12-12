@@ -513,6 +513,18 @@
     "approval_requests_action_failed": "No se pudo actualizar la solicitud de aprobación.",
     "approval_requests_load_failed": "No se pudieron cargar las solicitudes de aprobación.",
     "queue_bulk_actions": "Acciones de publicaciones",
+    "queue_bulk_draft_actions": "Acciones del borrador",
+    "queue_bulk_selection_actions": "Acciones de la selección",
+    "queue_selected_items": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} seleccionado",
+                "countPlural=other": "{count} seleccionados"
+            }
+        }
+    ],
     "queue_selected_publications": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -567,6 +579,8 @@
     "queue_delete_draft_description": "Este borrador y el contenido de sus canales se eliminarán permanentemente.",
     "queue_delete_draft_submit": "Eliminar borrador",
     "queue_discard_draft": "Descartar el borrador",
+    "queue_discard_draft_title": "¿Descartar este borrador guardado automáticamente?",
+    "queue_discard_draft_description": "Tu borrador sin terminar en el editor se eliminará.",
     "queue_no_scheduled_title": "Nada programado",
     "queue_no_scheduled_description": "Las publicaciones programadas para una fecha futura aparecen aquí.",
     "queue_no_manual_title": "Nada que publicar a mano",
@@ -1804,6 +1818,8 @@
     "publication_new_default_delivery": "Publicación",
     "publication_new_default_schedule": "Programación",
     "publication_new_schedule_settings": "Cuándo y cómo",
+    "post_schedule_partial": "{scheduled} de {total} programados. Los demás siguen como borradores.",
+    "post_schedule_save_failed": "No se pudo guardar el borrador, así que no se programó nada.",
     "publication_new_customize_delivery": "Hora distinta para este canal",
     "publication_new_use_defaults": "Usar ajustes compartidos",
     "publication_new_uses_defaults": "Usa ajustes compartidos",
@@ -4448,7 +4464,9 @@
     "usage_telemetry_saved": "Ajustes de telemetría guardados.",
     "usage_telemetry_enable_description": "Solo conteos aproximados. Sin nombres, enlaces ni contenido.",
     "usage_telemetry_endpoint_unset": "No se envía nada mientras no haya un servicio receptor configurado.",
-    "usage_telemetry_do_not_track": "DO_NOT_TRACK=1 está definido aquí, así que no se envía nada aunque el interruptor esté activado.",
+    "usage_telemetry_do_not_track": "Guardado: {state}. Bloqueado por DO_NOT_TRACK, así que no se envía nada.",
+    "usage_telemetry_state_off": "desactivado",
+    "usage_telemetry_state_on": "activado",
     "usage_telemetry_last_sent_never": "Aún no enviado",
     "usage_telemetry_last_sent": "Último envío: {date}",
     "usage_telemetry_next_due": "Próximo envío: {date}",

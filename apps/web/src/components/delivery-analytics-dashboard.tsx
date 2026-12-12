@@ -45,6 +45,9 @@ export function DeliveryAnalyticsDashboard({
     const { locale } = useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
+    // Hover and focus preview a day in the caption without committing it;
+    // leaving the bar reverts the caption to the committed day (PUB-16).
+    const [previewDate, setPreviewDate] = useState<string | null>(null)
     const bars = useRef(new Map<string, HTMLButtonElement>())
     const query = useQuery({
         queryKey: [...projectQueryKeys.deliveryAnalytics(project.id), days, channelId ?? 'all'],
@@ -81,6 +84,7 @@ export function DeliveryAnalyticsDashboard({
         !!previous && !incomplete && !deliveryCoverageIncomplete(previous.coverage)
     const destinations = report ? deliveryDestinations(report) : []
     const selectedDay = daily.find(day => day.date === selectedDate) ?? daily.at(-1)
+    const displayDay = daily.find(day => day.date === previewDate) ?? selectedDay
     const maximum = Math.max(1, ...daily.map(day => day.published))
     const dayFormatter = useMemo(
         () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
@@ -290,9 +294,14 @@ export function DeliveryAnalyticsDashboard({
                                                         if (node) bars.current.set(day.date, node)
                                                         else bars.current.delete(day.date)
                                                     }}
-                                                    onClick={() => setSelectedDate(day.date)}
-                                                    onMouseEnter={() => setSelectedDate(day.date)}
-                                                    onFocus={() => setSelectedDate(day.date)}
+                                                    onClick={() => {
+                                                        setPreviewDate(null)
+                                                        setSelectedDate(day.date)
+                                                    }}
+                                                    onMouseEnter={() => setPreviewDate(day.date)}
+                                                    onMouseLeave={() => setPreviewDate(null)}
+                                                    onFocus={() => setPreviewDate(day.date)}
+                                                    onBlur={() => setPreviewDate(null)}
                                                     onKeyDown={event => {
                                                         const next =
                                                             event.key === 'ArrowRight'
@@ -341,12 +350,12 @@ export function DeliveryAnalyticsDashboard({
                                     <p
                                         className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground"
                                         aria-live="polite">
-                                        {selectedDay
+                                        {displayDay
                                             ? m.delivery_day_label({
-                                                  date: dayLabel(selectedDay.date),
-                                                  published: selectedDay.published,
-                                                  failed: selectedDay.failed,
-                                                  ambiguous: selectedDay.ambiguous,
+                                                  date: dayLabel(displayDay.date),
+                                                  published: displayDay.published,
+                                                  failed: displayDay.failed,
+                                                  ambiguous: displayDay.ambiguous,
                                               })
                                             : ''}
                                     </p>

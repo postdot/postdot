@@ -513,6 +513,18 @@
     "approval_requests_action_failed": "Impossible de traiter la demande.",
     "approval_requests_load_failed": "Impossible de charger les demandes.",
     "queue_bulk_actions": "Actions sur les publications",
+    "queue_bulk_draft_actions": "Actions du brouillon",
+    "queue_bulk_selection_actions": "Actions de la sélection",
+    "queue_selected_items": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} sélectionné",
+                "countPlural=other": "{count} sélectionnés"
+            }
+        }
+    ],
     "queue_selected_publications": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -567,6 +579,8 @@
     "queue_delete_draft_description": "Ce brouillon et son contenu de canal seront définitivement supprimés.",
     "queue_delete_draft_submit": "Supprimer le brouillon",
     "queue_discard_draft": "Ignorer le brouillon",
+    "queue_discard_draft_title": "Ignorer ce brouillon enregistré automatiquement ?",
+    "queue_discard_draft_description": "Votre brouillon en cours dans le composer sera supprimé.",
     "queue_no_scheduled_title": "Rien de planifié",
     "queue_no_scheduled_description": "Les posts programmés pour une date ultérieure apparaissent ici.",
     "queue_no_manual_title": "Rien à publier à la main",
@@ -1804,6 +1818,8 @@
     "publication_new_default_delivery": "Publication",
     "publication_new_default_schedule": "Planification",
     "publication_new_schedule_settings": "Quand et comment",
+    "post_schedule_partial": "{scheduled} sur {total} programmés. Les autres restent des brouillons.",
+    "post_schedule_save_failed": "Le brouillon n’a pas pu être enregistré, donc rien n’a été programmé.",
     "publication_new_customize_delivery": "Heure différente pour ce canal",
     "publication_new_use_defaults": "Utiliser les réglages partagés",
     "publication_new_uses_defaults": "Utilise les réglages partagés",
@@ -4448,7 +4464,9 @@
     "usage_telemetry_saved": "Réglages de télémétrie enregistrés.",
     "usage_telemetry_enable_description": "Comptages approximatifs uniquement. Aucun nom, lien ni contenu.",
     "usage_telemetry_endpoint_unset": "Rien n’est envoyé tant qu’aucun service de réception n’est configuré.",
-    "usage_telemetry_do_not_track": "DO_NOT_TRACK=1 est défini ici, donc rien n’est envoyé même quand l’interrupteur est activé.",
+    "usage_telemetry_do_not_track": "Enregistré : {state}. Bloqué par DO_NOT_TRACK, donc rien n’est envoyé.",
+    "usage_telemetry_state_off": "désactivé",
+    "usage_telemetry_state_on": "activé",
     "usage_telemetry_last_sent_never": "Pas encore envoyé",
     "usage_telemetry_last_sent": "Dernier envoi le {date}",
     "usage_telemetry_next_due": "Prochain envoi le {date}",
