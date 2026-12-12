@@ -846,3 +846,5 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 
 - [x] **[DELIVERY-001]** Persist delivery process and QA tools `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
   [Worklog](../../worklogs/2026-12-12-DELIVERY-001.md)
+- [x] **[DOCS-708]** Align first-run, draft and time-zone docs `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+  [Worklog](../../worklogs/2026-12-12-DOCS-708.md)
