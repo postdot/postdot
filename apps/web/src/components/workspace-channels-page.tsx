@@ -1,6 +1,13 @@
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
-import { Label } from '@postdot/ui/components/label'
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@postdot/ui/components/dialog'
+import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
     SelectContent,
@@ -62,8 +69,9 @@ function WorkspaceChannelContent({
     projectId?: string
 }) {
     const [includeArchived, setIncludeArchived] = useState(false)
-    const [creating, setCreating] = useState(false)
-    const [initialProjectId, setInitialProjectId] = useState<string | null>(null)
+    const [pickerOpen, setPickerOpen] = useState(false)
+    const [pickerProjectId, setPickerProjectId] = useState<string | null>(null)
+    const [dialogProjectId, setDialogProjectId] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [sharingChannelId, setSharingChannelId] = useState<string | null>(null)
@@ -97,21 +105,20 @@ function WorkspaceChannelContent({
             ),
         ])
     }
+    const workspaceName =
+        global.workspaces.find(workspace => workspace.id === workspaceId)?.name ?? null
     async function create(
         name: string,
         profile: ChannelCreationProfile,
         executionMode?: 'automatic' | 'manual'
     ): Promise<ChannelCreationOutcome> {
-        if (!initialProjectId) return { created: false, profileIssues: [], profileIssueCount: 0 }
+        if (dialogProjectId === null)
+            return { created: false, profileIssues: [], profileIssueCount: 0 }
         setPending(true)
         setError(null)
         try {
-            await api.createChannel(initialProjectId, name, profile, executionMode)
+            await api.createChannel(dialogProjectId, name, profile, executionMode)
             await refresh()
-            // The flow is done: close the inline form instead of leaving a
-            // completed creation open under a Cancel button.
-            setCreating(false)
-            setInitialProjectId(null)
             return { created: true, profileIssues: [], profileIssueCount: 0 }
         } catch (caught) {
             setError(formatApiError(caught))
@@ -130,72 +137,102 @@ function WorkspaceChannelContent({
             title={m.channels_title()}
             action={
                 canCreate.length ? (
-                    <Button onClick={() => setCreating(value => !value)}>
-                        {creating ? null : <AddIcon aria-hidden="true" />}
-                        {creating ? m.common_cancel() : m.channel_add()}
+                    <Button onClick={() => setPickerOpen(true)}>
+                        <AddIcon aria-hidden="true" />
+                        {m.channel_add()}
                     </Button>
                 ) : undefined
             }
             headerChildren={<ChannelScopeSwitch scope="workspace" projectId={projectId} />}>
             <div className="space-y-5">
-                {creating ? (
-                    <section
-                        className="max-w-xl space-y-3"
-                        aria-label={m.workspace_channel_initial_project()}>
-                        <Label htmlFor="workspace-channel-initial-project">
-                            {m.workspace_channel_initial_project()}
-                        </Label>
-                        <p
-                            id="workspace-channel-initial-project-description"
-                            className="text-sm text-muted-foreground">
-                            {m.channel_transfer_description()}
-                        </p>
-                        <Select
-                            value={initialProjectId}
-                            onValueChange={setInitialProjectId}
-                            items={canCreate.map(p => ({ value: p.id, label: p.name }))}>
-                            <SelectTrigger
-                                aria-describedby="workspace-channel-initial-project-description"
-                                id="workspace-channel-initial-project"
-                                className="w-full"
-                                disabled={pending}>
-                                <SelectValue placeholder={m.channel_transfer_choose()} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {canCreate.map(project => (
-                                    <SelectItem key={project.id} value={project.id}>
-                                        {project.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {initialProjectId ? (
-                            <ChannelCreationDialog
-                                projectId={initialProjectId}
-                                targetLabel={(() => {
-                                    const projectName = projects.find(
-                                        project => project.id === initialProjectId
-                                    )?.name
-                                    return projectName === undefined
-                                        ? undefined
-                                        : m.channel_create_in_project({ project: projectName })
-                                })()}
-                                channels={
-                                    data?.channels.filter(
-                                        channel =>
-                                            channel.state === 'active' &&
-                                            channel.usages.some(
-                                                usage =>
-                                                    usage.projectId === initialProjectId &&
-                                                    usage.state === 'active'
-                                            )
-                                    ) ?? []
-                                }
-                                pending={pending}
-                                onCreate={create}
-                            />
-                        ) : null}
-                    </section>
+                <Dialog
+                    open={pickerOpen}
+                    onOpenChange={open => {
+                        setPickerOpen(open)
+                        if (!open) setPickerProjectId(null)
+                    }}>
+                    <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>{m.channel_add()}</DialogTitle>
+                            {workspaceName !== null ? (
+                                <p className="text-sm text-muted-foreground">{workspaceName}</p>
+                            ) : null}
+                        </DialogHeader>
+                        <Field className="gap-1.5">
+                            <FieldLabel htmlFor="workspace-channel-initial-project">
+                                {m.channel_transfer_choose()}
+                            </FieldLabel>
+                            <Select
+                                value={pickerProjectId}
+                                onValueChange={setPickerProjectId}
+                                items={canCreate.map(project => ({
+                                    value: project.id,
+                                    label: project.name,
+                                }))}>
+                                <SelectTrigger
+                                    id="workspace-channel-initial-project"
+                                    className="w-full">
+                                    <SelectValue placeholder={m.channel_transfer_choose()} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {canCreate.map(project => (
+                                        <SelectItem key={project.id} value={project.id}>
+                                            {project.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setPickerOpen(false)}>
+                                {m.common_cancel()}
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={pickerProjectId === null}
+                                onClick={() => {
+                                    setDialogProjectId(pickerProjectId)
+                                    setPickerOpen(false)
+                                    setPickerProjectId(null)
+                                }}>
+                                {m.channel_add()}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+                {dialogProjectId !== null ? (
+                    <ChannelCreationDialog
+                        key={dialogProjectId}
+                        projectId={dialogProjectId}
+                        defaultOpen={true}
+                        targetLabel={(() => {
+                            const projectName = projects.find(
+                                project => project.id === dialogProjectId
+                            )?.name
+                            return projectName === undefined
+                                ? undefined
+                                : m.channel_create_in_project({ project: projectName })
+                        })()}
+                        channels={
+                            data?.channels.filter(
+                                channel =>
+                                    channel.state === 'active' &&
+                                    channel.usages.some(
+                                        usage =>
+                                            usage.projectId === dialogProjectId &&
+                                            usage.state === 'active'
+                                    )
+                            ) ?? []
+                        }
+                        pending={pending}
+                        onCreate={create}
+                        onOpenChange={open => {
+                            if (!open) setDialogProjectId(null)
+                        }}
+                    />
                 ) : null}
                 {query.isPending ? (
                     <p className="text-sm text-muted-foreground" role="status">

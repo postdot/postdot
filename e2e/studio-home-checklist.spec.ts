@@ -96,9 +96,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     expect(secondCreated.status()).toBe(201)
 
     await page2.goto(`/dashboard?workspaceId=${workspaceId}`)
-    await expect(
-        page2.getByRole('heading', { name: en.nav_projects, exact: true })
-    ).toBeVisible()
+    await expect(page2.getByRole('heading', { name: en.nav_projects, exact: true })).toBeVisible()
     await expect(
         page2.getByText(en.projects_home_next_label, { exact: false }).first()
     ).toBeVisible()
@@ -109,9 +107,7 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     // The explicit all-projects entry the links back to the project list
     // send (projectId=none) shows the same home rows, not the plain picker.
     await page2.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
-    await expect(
-        page2.getByRole('heading', { name: en.nav_projects, exact: true })
-    ).toBeVisible()
+    await expect(page2.getByRole('heading', { name: en.nav_projects, exact: true })).toBeVisible()
     await expect(
         page2.getByText(en.projects_home_next_label, { exact: false }).first()
     ).toBeVisible()
