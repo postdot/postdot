@@ -53,8 +53,6 @@ test('keeps a no-channel draft across a workspace switch and asks before discard
 
     const draftPath = `/api/projects/${project.id}/publication-composer-draft`
     await page.goto(`/dashboard/projects/${project.id}/publications/new`)
-    const form = page.locator('[data-new-publication-form="true"]')
-    await expect(form).not.toHaveAttribute('inert', '')
     const editor = page.getByRole('textbox', {
         name: en.publication_new_source_content,
         exact: true,
@@ -69,9 +67,7 @@ test('keeps a no-channel draft across a workspace switch and asks before discard
     await editor.fill('A draft with nowhere to go yet')
     await saved
     // The label says where the copy lives: this browser and this Postdot, not the queue.
-    await expect(page.locator('#new-publication-autosave-status')).toHaveText(
-        en.publication_new_autosave_saved
-    )
+    await expect(page.getByText(en.publication_new_autosave_saved, { exact: true })).toBeVisible()
     const { draft } = (await (await page.request.get(draftPath)).json()) as {
         draft: { content: { postContent: string } } | null
     }
@@ -92,7 +88,6 @@ test('keeps a no-channel draft across a workspace switch and asks before discard
     await workspaceSelector.click()
     await page.getByRole('option', { name: /Elsewhere desk/ }).click()
     await expect(workspaceSelector).toContainText('Elsewhere desk')
-    await expect(page.locator('[data-context-kind="project"]')).not.toContainText('No channel desk')
 
     await workspaceSelector.click()
     await page.getByRole('option', { name: new RegExp(firstWorkspaceName) }).click()

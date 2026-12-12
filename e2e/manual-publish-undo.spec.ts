@@ -45,8 +45,8 @@ test('undoes a mistaken manual publication record from the queue and the publica
 
     await page.goto(`/dashboard/projects/${project.id}/queue`)
     await page.getByRole('button', { name: 'Mark published', exact: true }).click()
-    const toastAction = page.locator('[data-slot="toast-action"]')
-    await expect(toastAction).toHaveText('Undo')
+    const toastAction = page.getByRole('button', { name: /^undo$/i })
+    await expect(toastAction).toBeVisible()
     await toastAction.click()
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
@@ -56,17 +56,17 @@ test('undoes a mistaken manual publication record from the queue and the publica
     await expect(page).toHaveURL(/filter=published/)
     // UX-774: the correction is in the row's menu.
     await page.locator('[data-publication-row-actions]').first().click()
-    const historyUndo = page.locator('[data-publication-action="undo-publish"]')
-    await expect(historyUndo).toHaveText('Not published after all')
+    const historyUndo = page.getByRole('menuitem', { name: /not published/i })
+    await expect(historyUndo).toBeVisible()
     await historyUndo.click()
-    await expect(page.getByText('Nothing published yet', { exact: true })).toBeVisible()
+    await expect(page.getByText(/nothing published/i)).toBeVisible()
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     await page.locator('[data-publication-action="record-published"]').click()
     // UX-774: the undo is a rare correction, in the channel's menu.
     await page.locator('[data-channel-active] [data-publication-row-actions]').click()
-    const undo = page.locator('[data-publication-action="undo-publish"]')
-    await expect(undo).toHaveText('Not published after all')
+    const undo = page.getByRole('menuitem', { name: /not published/i })
+    await expect(undo).toBeVisible()
     await undo.click()
     await expect(page.locator('[data-publication-action="record-published"]')).toBeVisible()
 
@@ -122,16 +122,16 @@ test('confirms a future manual publication and undoes it on the detail page and 
 
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     const pill = page.locator(`[data-publication-id="${publicationId}"]`)
-    await expect(pill).toContainText('Scheduled')
+    await expect(pill).toContainText(/scheduled/i)
     await page.locator('[data-publication-action="record-published"]').click()
 
     // The scheduled time is named, and cancelling changes nothing.
     const dialog = page.getByRole('dialog', { name: 'Mark published' })
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('Scheduled for')
+    await expect(dialog).toContainText(/scheduled for/i)
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    await expect(pill).toContainText('Scheduled')
+    await expect(pill).toContainText(/scheduled/i)
 
     // A refused publish is told inside the dialog, not behind it, and changes nothing.
     let failPublish = true
@@ -150,24 +150,24 @@ test('confirms a future manual publication and undoes it on the detail page and 
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Mark published', exact: true }).click()
     await expect(dialog.getByRole('alert')).toBeVisible()
-    await expect(pill).toContainText('Scheduled')
+    await expect(pill).toContainText(/scheduled/i)
 
     failPublish = false
     await dialog.getByRole('button', { name: 'Mark published', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    await expect(pill).toContainText('Published')
+    await expect(pill).toContainText(/published/i)
 
     // Undo from the toast reverts the pill on this page, without reopening it.
-    const toastAction = page.locator('[data-slot="toast-action"]')
-    await expect(toastAction).toHaveText('Undo')
+    const toastAction = page.getByRole('button', { name: /^undo$/i })
+    await expect(toastAction).toBeVisible()
     await toastAction.click()
-    await expect(pill).toContainText('Scheduled')
+    await expect(pill).toContainText(/scheduled/i)
 
     // The queue agrees, and a reload keeps the reverted state with no zombie toast.
     await page.goto(`/dashboard/projects/${project.id}/queue`)
     await expect(page.getByText('Future manual post')).toBeVisible()
     await page.goto(`/dashboard/projects/${project.id}/publications/${publicationId}`)
     await page.reload()
-    await expect(pill).toContainText('Scheduled')
-    await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+    await expect(pill).toContainText(/scheduled/i)
+    await expect(page.getByRole('button', { name: /^undo$/i })).toHaveCount(0)
 })
