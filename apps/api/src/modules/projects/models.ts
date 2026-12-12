@@ -685,14 +685,74 @@ export const publicationSummaryPageSchema = Type.Object({
     publications: Type.Array(publicationSummarySchema),
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
     summary: Type.Object({
-        total: Type.Integer({ minimum: 0 }),
-        active: Type.Integer({ minimum: 0 }),
-        manual: Type.Integer({ minimum: 0 }),
-        automatic: Type.Integer({ minimum: 0 }),
-        scheduled: Type.Integer({ minimum: 0 }),
-        draft: Type.Integer({ minimum: 0 }),
-        published: Type.Integer({ minimum: 0 }),
-        cancelled: Type.Integer({ minimum: 0 }),
+        total: Type.Integer({
+            minimum: 0,
+            description: 'Publications in the filtered set.',
+        }),
+        manual: Type.Integer({
+            minimum: 0,
+            description: 'Publications delivered by hand in the filtered set.',
+        }),
+        automatic: Type.Integer({
+            minimum: 0,
+            description: 'Publications delivered automatically in the filtered set.',
+        }),
+        scheduled: Type.Integer({
+            minimum: 0,
+            description: 'Scheduled publications in the filtered set.',
+        }),
+        draft: Type.Integer({
+            minimum: 0,
+            description: 'Draft publications in the filtered set.',
+        }),
+        published: Type.Integer({
+            minimum: 0,
+            description: 'Published publications in the filtered set.',
+        }),
+        cancelled: Type.Integer({
+            minimum: 0,
+            description: 'Cancelled publications in the filtered set.',
+        }),
+        posts: Type.Object(
+            {
+                total: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts touched by the filtered set.',
+                }),
+                active: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with at least one publication that is not cancelled.',
+                }),
+                manual: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a by-hand publication.',
+                }),
+                automatic: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with an automatic publication.',
+                }),
+                scheduled: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a scheduled publication.',
+                }),
+                draft: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a draft publication.',
+                }),
+                published: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a published publication.',
+                }),
+                cancelled: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a cancelled publication.',
+                }),
+            },
+            {
+                description:
+                    'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
+            }
+        ),
     }),
 })
 

@@ -627,13 +627,22 @@ describe('manual workflow store', () => {
                 )?.summary
             ).toEqual({
                 total: 1,
-                active: 1,
                 manual: 1,
                 automatic: 0,
                 scheduled: 0,
                 draft: 1,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
             expect(
                 await store.listPublicationSummaries(project.project.id, 'user-1', {
@@ -648,13 +657,22 @@ describe('manual workflow store', () => {
                 )?.summary
             ).toEqual({
                 total: 0,
-                active: 0,
                 manual: 0,
                 automatic: 0,
                 scheduled: 0,
                 draft: 0,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 0,
+                    active: 0,
+                    manual: 0,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 0,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
         } finally {
             await closeTestDatabase(database)
@@ -714,13 +732,22 @@ describe('manual workflow store', () => {
             expect(firstPage?.nextCursor).not.toBeNull()
             expect(firstPage?.summary).toEqual({
                 total: 101,
-                active: 101,
                 manual: 100,
                 automatic: 1,
                 scheduled: 100,
                 draft: 1,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 101,
+                    active: 101,
+                    manual: 100,
+                    automatic: 1,
+                    scheduled: 100,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
 
             const secondPage = await store.listPublicationSummaryPage(
@@ -751,13 +778,22 @@ describe('manual workflow store', () => {
             expect(range?.nextCursor).toBeNull()
             expect(range?.summary).toEqual({
                 total: 1,
-                active: 1,
                 manual: 1,
                 automatic: 0,
                 scheduled: 1,
                 draft: 0,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 1,
+                    draft: 0,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
 
             const drafts = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
@@ -852,7 +888,7 @@ describe('manual workflow store', () => {
         }
     })
 
-    it('counts posts, not publications, in the queue summary (verify-01)', async () => {
+    it('counts publications at top level and posts under posts in the summary (verify-01)', async () => {
         const database = (await openTestDatabase()).database
         const now = 1_800_000_000_000
 
@@ -892,14 +928,23 @@ describe('manual workflow store', () => {
             expect(
                 (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
             ).toEqual({
-                total: 1,
-                active: 1,
-                manual: 1,
+                total: 2,
+                manual: 2,
                 automatic: 0,
                 scheduled: 0,
-                draft: 1,
+                draft: 2,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
 
             await store.createPost({
@@ -922,7 +967,13 @@ describe('manual workflow store', () => {
             })
             expect(
                 (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
-            ).toMatchObject({ total: 2, active: 2, scheduled: 1, draft: 1 })
+            ).toMatchObject({
+                total: 4,
+                manual: 4,
+                scheduled: 2,
+                draft: 2,
+                posts: { total: 2, active: 2, manual: 2, scheduled: 1, draft: 1 },
+            })
         } finally {
             await closeTestDatabase(database)
         }

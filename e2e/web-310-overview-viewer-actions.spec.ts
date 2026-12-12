@@ -282,7 +282,23 @@ async function mockCalendarPublications(
                 body: JSON.stringify({
                     nextCursor: null,
                     publications,
-                    summary: { total: 1, manual: 0, automatic: 1, scheduled: 1, draft: 0 },
+                    summary: {
+                        total: 1,
+                        manual: 0,
+                        automatic: 1,
+                        scheduled: 1,
+                        draft: 0,
+                        posts: {
+                            total: 1,
+                            active: 1,
+                            manual: 0,
+                            automatic: 1,
+                            scheduled: 1,
+                            draft: 0,
+                            published: 0,
+                            cancelled: 0,
+                        },
+                    },
                 }),
             })
         }

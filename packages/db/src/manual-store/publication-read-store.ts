@@ -109,20 +109,50 @@ export type PublicationListSort =
     | 'scheduled_asc'
 
 /**
- * Queue tab counts, in posts: the queue renders one row per post (UX-774),
- * so a post fanned out to several channels counts once in every bucket it
- * touches, never once per channel (verify-01). `active` is the All tab:
- * posts with at least one publication that is not cancelled.
+ * Queue summary counts in two units. The top-level fields count
+ * publications and are the released API unit: API, MCP and CLI clients rely
+ * on them, so they never change meaning. `posts` counts posts instead, the
+ * unit Studio queue rows use (one row per post, UX-774): a post fanned out
+ * to several channels counts once in every `posts` bucket it touches
+ * (verify-01). `posts.active` is the All tab: posts with at least one
+ * publication that is not cancelled.
  */
 export interface PublicationSummaryCounts {
     readonly total: number
-    readonly active: number
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
     readonly draft: number
     readonly published: number
     readonly cancelled: number
+    readonly posts: {
+        readonly total: number
+        readonly active: number
+        readonly manual: number
+        readonly automatic: number
+        readonly scheduled: number
+        readonly draft: number
+        readonly published: number
+        readonly cancelled: number
+    }
+}
+
+interface PublicationSummaryCountsRow {
+    readonly total: number
+    readonly manual: number
+    readonly automatic: number
+    readonly scheduled: number
+    readonly draft: number
+    readonly published: number
+    readonly cancelled: number
+    readonly postsTotal: number
+    readonly postsActive: number
+    readonly postsManual: number
+    readonly postsAutomatic: number
+    readonly postsScheduled: number
+    readonly postsDraft: number
+    readonly postsPublished: number
+    readonly postsCancelled: number
 }
 
 export interface PublicationSummaryPage {
@@ -682,7 +712,7 @@ export function createPublicationReadStore(
         limit ?10
     `)
     const listPublicationSummaryCountsStatement = sql.statement<
-        PublicationSummaryCounts,
+        PublicationSummaryCountsRow,
         [
             projectId: string,
             tagIdsJson: string,
@@ -736,14 +766,21 @@ export function createPublicationReadStore(
               and (cast(?5 as text) is null or publications.channel_id = ?5)
               and (cast(?6 as text) is null or publications.post_id = ?6)
         )
-        select count(distinct postId) as total,
-               count(distinct case when state <> 'cancelled' then postId end) as active,
-               count(distinct case when delivery_mode = 'manual' then postId end) as manual,
-               count(distinct case when delivery_mode = 'automatic' then postId end) as automatic,
-               count(distinct case when state = 'scheduled' then postId end) as scheduled,
-               count(distinct case when state = 'draft' then postId end) as draft,
-               count(distinct case when state = 'published' then postId end) as published,
-               count(distinct case when state = 'cancelled' then postId end) as cancelled
+        select count(*) as total,
+               coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
+               coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
+               coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
+               coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
+               coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
+               coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled,
+               count(distinct postId) as postsTotal,
+               count(distinct case when state <> 'cancelled' then postId end) as postsActive,
+               count(distinct case when delivery_mode = 'manual' then postId end) as postsManual,
+               count(distinct case when delivery_mode = 'automatic' then postId end) as postsAutomatic,
+               count(distinct case when state = 'scheduled' then postId end) as postsScheduled,
+               count(distinct case when state = 'draft' then postId end) as postsDraft,
+               count(distinct case when state = 'published' then postId end) as postsPublished,
+               count(distinct case when state = 'cancelled' then postId end) as postsCancelled
         from visible_publications
     `)
 
@@ -897,7 +934,7 @@ export function createPublicationReadStore(
                     postId
                 )
             }
-            const summary = await listPublicationSummaryCountsStatement.get(
+            const countsRow = await listPublicationSummaryCountsStatement.get(
                 normalizedProjectId,
                 tagIdsJson,
                 from,
@@ -905,11 +942,30 @@ export function createPublicationReadStore(
                 channelId,
                 postId
             )
-            if (summary === null) {
+            if (countsRow === null) {
                 throw new DomainInvariantError(
                     'invalid_input',
                     `Publication summary counts are unavailable for project ${normalizedProjectId}`
                 )
+            }
+            const summary: PublicationSummaryCounts = {
+                total: countsRow.total,
+                manual: countsRow.manual,
+                automatic: countsRow.automatic,
+                scheduled: countsRow.scheduled,
+                draft: countsRow.draft,
+                published: countsRow.published,
+                cancelled: countsRow.cancelled,
+                posts: {
+                    total: countsRow.postsTotal,
+                    active: countsRow.postsActive,
+                    manual: countsRow.postsManual,
+                    automatic: countsRow.postsAutomatic,
+                    scheduled: countsRow.postsScheduled,
+                    draft: countsRow.postsDraft,
+                    published: countsRow.postsPublished,
+                    cancelled: countsRow.postsCancelled,
+                },
             }
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)

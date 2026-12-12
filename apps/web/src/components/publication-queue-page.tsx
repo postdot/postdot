@@ -291,21 +291,24 @@ export function PublicationQueuePage({
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
-    // Tab counts read in posts, the unit the rows use (verify-01): a post
-    // fanned out to several channels appears once in each tab it touches.
+    // Tab counts read the posts unit (summary.posts), the unit the rows use
+    // (verify-01): a post fanned out to several channels appears once in
+    // each tab it touches. The top-level summary fields count publications
+    // for API clients and stay untouched here.
+    const postCounts = queueSummary.posts
     const draftCount =
-        typeof queueSummary.draft === 'number' && Number.isFinite(queueSummary.draft)
-            ? queueSummary.draft
+        typeof postCounts.draft === 'number' && Number.isFinite(postCounts.draft)
+            ? postCounts.draft
             : new Set(
                   queuePublications
                       .filter(publication => publication.state === 'draft')
                       .map(publication => publication.postId)
               ).size
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
-    const cancelledCount = queueSummary.cancelled ?? 0
+    const cancelledCount = postCounts.cancelled
     const composerDraftCount = composerDraftItem === undefined ? 0 : 1
     const filterCounts: Record<QueueFilter, number> = {
-        all: queueSummary.active + composerDraftCount,
+        all: postCounts.active + composerDraftCount,
         attention: new Set(
             filterQueuePublications(
                 filterQueueByTags(scopePublications, tagIds),
@@ -314,10 +317,10 @@ export function PublicationQueuePage({
             ).map(publication => publication.postId)
         ).size,
         draft: draftCount + composerDraftCount,
-        scheduled: queueSummary.scheduled,
-        published: queueSummary.published ?? 0,
+        scheduled: postCounts.scheduled,
+        published: postCounts.published,
         cancelled: cancelledCount,
-        manual: queueSummary.manual,
+        manual: postCounts.manual,
         deleted: trashedPosts.length,
     }
     const filteredPublications = filterQueuePublications(
@@ -781,16 +784,24 @@ export function PublicationQueuePage({
                                           ]
                                         : []),
                                 ]}
-                                ariaLabel={m.queue_bulk_actions()}
+                                ariaLabel={
+                                    composerDraftSelected
+                                        ? selectedCount > 0
+                                            ? m.queue_bulk_selection_actions()
+                                            : m.queue_bulk_draft_actions()
+                                        : m.queue_bulk_actions()
+                                }
                                 allSelected={allVisibleSelected}
                                 clearLabel={m.queue_clear_selection()}
                                 onClear={clearPublicationSelection}
                                 onToggleAll={toggleAllVisiblePublications}
                                 toggleAllLabel={m.queue_select_all_visible()}
                                 selectedCount={selectionCount}
-                                selectionSummary={m.queue_selected_publications({
-                                    count: selectionCount,
-                                })}
+                                selectionSummary={
+                                    composerDraftSelected
+                                        ? m.queue_selected_items({ count: selectionCount })
+                                        : m.queue_selected_publications({ count: selectedCount })
+                                }
                             />
                         </div>
                     ) : null}
@@ -1047,9 +1058,9 @@ export function PublicationQueuePage({
                 onDelete={discardComposerDraft}
                 onOpenChange={setComposerDiscardOpen}
                 pending={pending || discardingComposer}
-                title={m.publication_new_discard_title()}
-                description={m.publication_new_discard_description()}
-                submitLabel={m.publication_new_recovery_discard()}
+                title={m.queue_discard_draft_title()}
+                description={m.queue_discard_draft_description()}
+                submitLabel={m.queue_discard_draft()}
             />
         </ProjectPage>
     )
