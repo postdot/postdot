@@ -23,6 +23,7 @@ export interface Channel {
     readonly id: string
     readonly name: string
     readonly state: 'active' | 'archived'
+    readonly profileId: string
 }
 
 export type PublicationState =
@@ -49,6 +50,49 @@ export interface PublicationSummary {
     readonly draftReviewState: 'compatible' | 'review_required'
     readonly errorMessage: string | null
     readonly mediaCount: number
+    readonly mediaAssetIds: readonly string[]
+    readonly externalUrl: string | null
+}
+
+/**
+ * The editor fields the publication sheet reads: the channel version text
+ * (working draft content, or the selected target once the publication is
+ * locked), the post source it came from, and the channel profile definition
+ * (kept opaque here; the sheet reads its field bindings structurally, like
+ * `getChannelProfile` in the app).
+ */
+export interface PublicationEditorState {
+    readonly publication: {
+        readonly id: string
+        readonly state: PublicationState
+        readonly deliveryMode: 'manual' | 'automatic'
+        readonly scheduledAt: number | null
+        readonly publishedAt: number | null
+        readonly externalUrl: string | null
+        readonly errorMessage: string | null
+    }
+    readonly post: {
+        readonly title: string | null
+        readonly sourceContent: {
+            readonly body?: {
+                readonly text: string
+                readonly format: 'plain_text' | 'markdown'
+            }
+            readonly headline?: string
+            readonly media: readonly {
+                readonly assetId: string
+                readonly accessibilityText?: string
+            }[]
+        }
+    }
+    readonly channel: {
+        readonly id: string
+        readonly name: string
+        readonly profileId: string
+    }
+    readonly profile: unknown
+    readonly draft: { readonly content: Readonly<Record<string, unknown>> }
+    readonly selectedTarget: { readonly content: Readonly<Record<string, unknown>> } | null
 }
 
 export interface PublicationApprovalRequest {
@@ -79,6 +123,28 @@ export interface ApproveRequestBody {
 
 export interface RejectRequestBody {
     readonly rejectionReason?: string
+}
+
+export interface PublishManualBody {
+    readonly externalId?: string
+    readonly externalUrl?: string
+}
+
+export interface RetryPublicationBody {
+    readonly cadenceConfirmation?: string
+}
+
+export interface ReschedulePublicationsBody {
+    readonly publicationIds: string[]
+    readonly scheduledAt: number
+    readonly cadenceConfirmation?: string
+    readonly scheduledTimes?: Record<string, number>
+    readonly expectedPublicationUpdatedAt?: number
+    readonly expectedUserId?: string
+}
+
+export interface CancelPublicationsBody {
+    readonly publicationIds: string[]
 }
 
 export type PublicationSort =
@@ -128,6 +194,24 @@ interface ProjectPublicationsRoute {
                 post(body: RejectRequestBody): Promise<TreatyResult<unknown>>
             }
         }
+        readonly editor: {
+            get(): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
+        }
+        readonly publish: {
+            post(body: PublishManualBody): Promise<TreatyResult<unknown>>
+            readonly undo: {
+                post(): Promise<TreatyResult<unknown>>
+            }
+        }
+        readonly retry: {
+            post(body: RetryPublicationBody): Promise<TreatyResult<unknown>>
+        }
+    }
+    readonly schedule: {
+        patch(body: ReschedulePublicationsBody): Promise<TreatyResult<unknown>>
+    }
+    readonly cancel: {
+        patch(body: CancelPublicationsBody): Promise<TreatyResult<unknown>>
     }
     readonly 'approval-requests': {
         get(): Promise<TreatyResult<{ readonly requests: readonly PublicationApprovalRequest[] }>>
