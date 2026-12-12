@@ -30,6 +30,7 @@
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
         "verify:changed": "bun run scripts/verify-changed.ts",
         "screenshots": "bun run scripts/product-screenshots.ts",
+        "demo": "bun scripts/dev-demo.ts",
         "test:e2e:parallel": "bun run scripts/e2e-parallel.ts",
         "test:container:browser": "bun run scripts/browser-container-verify.ts",
         "test:container:recovery": "bun run scripts/production-container-recovery.ts",

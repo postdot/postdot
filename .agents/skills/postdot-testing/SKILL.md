@@ -91,6 +91,8 @@ focus, live updates, several tabs or people, real browser APIs.
 
 ## Proof policy
 
+Delivery cadence lives in [postdot-delivery](../postdot-delivery/SKILL.md).
+
 - Before pushing, run `bun run verify:changed`. It reads the diff against `origin/main`
   (with uncommitted and untracked files), prints what it chose and why, and runs only that:
   format, lint and types of the touched workspaces, unit tests of those workspaces and
