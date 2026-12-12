@@ -148,8 +148,8 @@ export function PromptPreview({
                 tabIndex={0}
                 aria-label={label}
                 data-prompt-preview="true"
-                className={`max-w-full min-w-0 overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md bg-surface-inset px-3 py-3 text-xs leading-5 text-foreground ${
-                    showFull ? 'max-h-64' : 'max-h-32'
+                className={`max-w-full min-w-0 overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-md bg-surface-inset px-3 py-3 text-xs leading-5 text-foreground ${
+                    showFull ? 'overflow-y-visible' : 'max-h-32 overflow-y-auto'
                 }`}>
                 {text}
             </pre>
@@ -242,7 +242,7 @@ export function WaitingStepFooter({
                           })}
                 </p>
             ) : null}
-            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+            <DialogFooter className="sticky bottom-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
                 <div className="flex gap-2">
                     <Button type="button" variant="ghost" onClick={onBack}>
                         {m.agent_connect_back()}
@@ -753,7 +753,7 @@ export function AgentConnectDialog({
                                     {m.agent_connect_choose_first()}
                                 </p>
                             ) : null}
-                            <DialogFooter>
+                            <DialogFooter className="sticky bottom-0 bg-surface-raised pb-1 pt-3">
                                 <Button
                                     type="button"
                                     aria-describedby={
@@ -922,7 +922,7 @@ export function AgentConnectDialog({
                                     </div>
                                 </div>
                             ) : null}
-                            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                            <DialogFooter className="sticky bottom-0 flex-col-reverse gap-2 bg-surface-raised pb-1 pt-3 sm:flex-row sm:justify-between">
                                 <Button type="button" variant="ghost" onClick={() => setStep(1)}>
                                     {m.agent_connect_back()}
                                 </Button>
@@ -994,7 +994,7 @@ export function AgentConnectDialog({
                                             : m.agent_connect_next_review()}
                                     </p>
                                 </div>
-                                <DialogFooter>
+                                <DialogFooter className="sticky bottom-0 bg-surface-raised pb-1 pt-3">
                                     <a
                                         className="text-sm text-link hover:underline"
                                         href={guideUrl}
