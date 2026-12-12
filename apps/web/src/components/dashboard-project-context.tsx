@@ -60,6 +60,8 @@ interface ContextSelectorProps {
     readonly searchPlaceholder: string
     readonly value: string | null
     readonly compact?: 'workspace' | 'project'
+    /** Phone width: the compact chip keeps its tile only (see the workspace chip below). */
+    readonly hideCompactMobileLabel?: boolean
 }
 
 function ContextSelector({
@@ -74,6 +76,7 @@ function ContextSelector({
     searchPlaceholder,
     value,
     compact,
+    hideCompactMobileLabel = false,
 }: ContextSelectorProps) {
     const [open, setOpen] = useState(false)
     const { isMobile } = useSidebar()

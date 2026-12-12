@@ -585,10 +585,10 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     await userPage.keyboard.press('Escape')
     await expect(userPage.getByText(en.notifications_title, { exact: true })).toBeHidden()
 
-    // At phone width the header spells out the workspace, and the drawer
-    // X closes the drawer (onboarding-13).
+    // At phone width in the no-project context the header spells out the
+    // workspace, and the drawer X closes the drawer (onboarding-13).
     await userPage.setViewportSize({ width: 390, height: 844 })
-    await userPage.goto(`/dashboard/projects/${project.id}/overview`)
+    await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
     const workspaceTrigger = userPage.getByRole('combobox', {
         name: en.nav_select_workspace,
         exact: true,
