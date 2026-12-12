@@ -557,6 +557,9 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
     const checklistQuery = useQuery({
         queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+        // One fresh read shared by the card, the launcher and the pill:
+        // steps done elsewhere count without a reload (onboarding-17/18).
+        staleTime: 0,
     })
     // The empty state shows only once the checklist state is settled and
     // says the guide is not showing; while it loads, neither block renders
@@ -790,6 +793,9 @@ function ProjectSelectionShell() {
     const checklistQuery = useQuery({
         queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
+        // One fresh read shared by the card, the launcher and the pill:
+        // steps done elsewhere count without a reload (onboarding-17/18).
+        staleTime: 0,
     })
     // With no projects in this workspace the guide is the page's primary
     // content; the directory's own empty state must not stack under it.
@@ -837,6 +843,7 @@ function ProjectSelectionShell() {
                             <Suspense fallback={null}>
                                 <FirstRunChecklist
                                     onCreateProject={() => setCreateProjectOpen(true)}
+                                    state={checklistQuery.data}
                                     workspaceId={global.selectedWorkspaceId}
                                 />
                             </Suspense>

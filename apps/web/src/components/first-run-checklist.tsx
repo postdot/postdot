@@ -115,6 +115,12 @@ function useChecklistModel(args: {
     const query = useQuery({
         queryKey: onboardingChecklistQueryKey(effectiveWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(effectiveWorkspaceId),
+        // The app query cache otherwise never goes stale, so a step done
+        // in the composer or channel dialog would only count after a
+        // reload (onboarding-17). Guide state is one small read: refetch
+        // whenever a surface that shows it mounts again. The launcher
+        // also invalidates on navigation and on open.
+        staleTime: 0,
         enabled: args.state === undefined,
     })
     const dismissal = useMutation({
@@ -179,6 +185,109 @@ function stepActionLabel(id: FirstRunChecklistStepId): string {
     }
 }
 
+type ChecklistNavigate = ReturnType<typeof useNavigate>
+
+/** Lands the chosen project on the surface that completes the step. */
+function goToChecklistStep(
+    navigate: ChecklistNavigate,
+    id: FirstRunChecklistStepId,
+    projectId: string
+) {
+    if (id === 'channel') {
+        void navigate({
+            to: '/dashboard/projects/$projectId/channels',
+            params: { projectId },
+            search: { add: true },
+        })
+    } else if (id === 'draft') {
+        void navigate({
+            to: '/dashboard/projects/$projectId/publications/new',
+            params: { projectId },
+            search: { date: undefined },
+        })
+    } else if (id === 'scheduled') {
+        void navigate({
+            to: '/dashboard/projects/$projectId/queue',
+            params: { projectId },
+            search: { filter: 'draft', sort: undefined, tagIds: undefined },
+        })
+    }
+}
+
+/**
+ * Asks which project of the current workspace a step acts in. Rendered by
+ * the card itself and, for the launcher, beside the popover: the popover
+ * closes first (onboarding-22), so its content must not host this dialog.
+ */
+function ChecklistProjectPickerDialog({
+    step,
+    workspaceName,
+    workspaceProjects,
+    onClose,
+    onConfirm,
+}: {
+    readonly step: FirstRunChecklistStepId
+    readonly workspaceName: string | null
+    readonly workspaceProjects: readonly { readonly id: string; readonly name: string }[]
+    readonly onClose: () => void
+    readonly onConfirm: (projectId: string) => void
+}) {
+    const [projectId, setProjectId] = useState<string | null>(null)
+    const labels = stepLabels()
+    return (
+        <Dialog
+            open={true}
+            onOpenChange={open => {
+                if (!open) onClose()
+            }}>
+            <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{labels[step]}</DialogTitle>
+                    {workspaceName !== null ? (
+                        <p className="text-sm text-muted-foreground">{workspaceName}</p>
+                    ) : null}
+                </DialogHeader>
+                <Field className="gap-1.5">
+                    <FieldLabel htmlFor="checklist-project-picker">
+                        {m.channel_transfer_choose()}
+                    </FieldLabel>
+                    <Select
+                        value={projectId}
+                        onValueChange={setProjectId}
+                        items={workspaceProjects.map(project => ({
+                            value: project.id,
+                            label: project.name,
+                        }))}>
+                        <SelectTrigger id="checklist-project-picker" className="w-full">
+                            <SelectValue placeholder={m.channel_transfer_choose()} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {workspaceProjects.map(project => (
+                                <SelectItem key={project.id} value={project.id}>
+                                    {project.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={onClose}>
+                        {m.common_cancel()}
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={projectId === null}
+                        onClick={() => {
+                            if (projectId !== null) onConfirm(projectId)
+                        }}>
+                        {stepActionLabel(step)}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 /**
  * The step list shared by the Projects page card and the floating launcher
  * popover. Done steps carry a check, the one waiting step is highlighted
@@ -192,47 +301,26 @@ function ChecklistList({
     onCreateProject,
     onActionTaken,
     createProjectWorkspaceId,
+    onPickProjectStep,
 }: {
     readonly model: ChecklistModel
     readonly onCreateProject?: () => void
     readonly onActionTaken?: () => void
     readonly createProjectWorkspaceId?: string | null
+    /** Launcher hosts the picker beside its popover and closes the popover first. */
+    readonly onPickProjectStep?: (step: FirstRunChecklistStepId) => void
 }) {
     const navigate = useNavigate()
     const { openAgentConnect } = useAgentConnect()
     const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
-    const [pickerProjectId, setPickerProjectId] = useState<string | null>(null)
     const { state } = model
     const labels = stepLabels()
     const doneCount = firstRunChecklistStepIds.filter(id => state.steps[id]).length
     const next = nextChecklistStep(state.steps)
 
-    function closePicker() {
-        setPickerStep(null)
-        setPickerProjectId(null)
-    }
-
     function goToStep(id: FirstRunChecklistStepId, projectId: string) {
         onActionTaken?.()
-        if (id === 'channel') {
-            void navigate({
-                to: '/dashboard/projects/$projectId/channels',
-                params: { projectId },
-                search: { add: true },
-            })
-        } else if (id === 'draft') {
-            void navigate({
-                to: '/dashboard/projects/$projectId/publications/new',
-                params: { projectId },
-                search: { date: undefined },
-            })
-        } else if (id === 'scheduled') {
-            void navigate({
-                to: '/dashboard/projects/$projectId/queue',
-                params: { projectId },
-                search: { filter: 'draft', sort: undefined, tagIds: undefined },
-            })
-        }
+        goToChecklistStep(navigate, id, projectId)
     }
 
     function stepAction(id: FirstRunChecklistStepId) {
@@ -261,6 +349,7 @@ function ChecklistList({
             return createProjectWorkspaceId === undefined ? null : (
                 <Button
                     nativeButton={false}
+                    onClick={() => onActionTaken?.()}
                     render={
                         <Link
                             search={{
@@ -281,6 +370,7 @@ function ChecklistList({
                 return (
                     <Button
                         nativeButton={false}
+                        onClick={() => onActionTaken?.()}
                         render={
                             <Link
                                 params={{ projectId }}
@@ -297,6 +387,7 @@ function ChecklistList({
                 return (
                     <Button
                         nativeButton={false}
+                        onClick={() => onActionTaken?.()}
                         render={
                             <Link
                                 params={{ projectId }}
@@ -312,6 +403,7 @@ function ChecklistList({
             return (
                 <Button
                     nativeButton={false}
+                    onClick={() => onActionTaken?.()}
                     render={
                         <Link
                             params={{ projectId }}
@@ -330,8 +422,11 @@ function ChecklistList({
                 size="sm"
                 type="button"
                 onClick={() => {
-                    setPickerProjectId(null)
-                    setPickerStep(id)
+                    if (onPickProjectStep !== undefined) {
+                        onPickProjectStep(id)
+                    } else {
+                        setPickerStep(id)
+                    }
                 }}>
                 {stepActionLabel(id)}
             </Button>
@@ -341,9 +436,11 @@ function ChecklistList({
     return (
         <>
             <div className="flex items-center gap-3">
-                <h2 className="text-sm font-medium">{m.checklist_title()}</h2>
+                <h2 className="shrink-0 text-sm font-medium whitespace-nowrap">
+                    {m.checklist_title()}
+                </h2>
                 <span className="ml-auto flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
                             done: doneCount,
                             total: firstRunChecklistStepIds.length,
@@ -351,7 +448,7 @@ function ChecklistList({
                     </span>
                     <span
                         aria-hidden="true"
-                        className="h-1 w-16 overflow-hidden rounded-full bg-border">
+                        className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-border">
                         <span
                             className="block h-full bg-foreground"
                             style={{
@@ -412,60 +509,19 @@ function ChecklistList({
                     {model.dismissError}
                 </p>
             ) : null}
-            <Dialog
-                open={pickerStep !== null}
-                onOpenChange={open => {
-                    if (!open) closePicker()
-                }}>
-                <DialogContent aria-describedby={undefined} className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>{pickerStep === null ? '' : labels[pickerStep]}</DialogTitle>
-                        {model.workspaceName !== null ? (
-                            <p className="text-sm text-muted-foreground">{model.workspaceName}</p>
-                        ) : null}
-                    </DialogHeader>
-                    <Field className="gap-1.5">
-                        <FieldLabel htmlFor="checklist-project-picker">
-                            {m.channel_transfer_choose()}
-                        </FieldLabel>
-                        <Select
-                            value={pickerProjectId}
-                            onValueChange={setPickerProjectId}
-                            items={model.workspaceProjects.map(project => ({
-                                value: project.id,
-                                label: project.name,
-                            }))}>
-                            <SelectTrigger id="checklist-project-picker" className="w-full">
-                                <SelectValue placeholder={m.channel_transfer_choose()} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {model.workspaceProjects.map(project => (
-                                    <SelectItem key={project.id} value={project.id}>
-                                        {project.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={closePicker}>
-                            {m.common_cancel()}
-                        </Button>
-                        <Button
-                            type="button"
-                            disabled={pickerProjectId === null || pickerStep === null}
-                            onClick={() => {
-                                if (pickerStep === null || pickerProjectId === null) return
-                                const step = pickerStep
-                                const projectId = pickerProjectId
-                                closePicker()
-                                goToStep(step, projectId)
-                            }}>
-                            {pickerStep === null ? '' : stepActionLabel(pickerStep)}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            {pickerStep !== null ? (
+                <ChecklistProjectPickerDialog
+                    step={pickerStep}
+                    workspaceName={model.workspaceName}
+                    workspaceProjects={model.workspaceProjects}
+                    onClose={() => setPickerStep(null)}
+                    onConfirm={projectId => {
+                        const step = pickerStep
+                        setPickerStep(null)
+                        goToStep(step, projectId)
+                    }}
+                />
+            ) : null}
         </>
     )
 }
@@ -510,14 +566,20 @@ export function FirstRunChecklist({
  * ring, in the page flow so it never covers a control. It stays mounted
  * across navigation so the account menu and the command palette can
  * reopen the guide after dismissal; opening it restores the server
- * dismissal first. Hidden while the inline card already shows on the
- * Projects page.
+ * dismissal first. On the Projects page the inline card is the guide:
+ * the ring stands down while the card shows, and a reopen request
+ * refreshes the card instead of opening a popover over it
+ * (onboarding-19). After dismissal the ring stays as the visible way
+ * back on that page too.
  */
 export function FirstRunChecklistLauncher({
+    hostedInline = false,
     interactive = true,
     selectedProjectId,
     workspaceId,
 }: {
+    /** True on the Projects page, where the inline card hosts the guide. */
+    readonly hostedInline?: boolean
     readonly interactive?: boolean
     readonly selectedProjectId?: string | null
     readonly workspaceId?: string | null
@@ -527,17 +589,41 @@ export function FirstRunChecklistLauncher({
     const open = externalOpen?.open ?? localOpen
     const setOpen = externalOpen?.setOpen ?? setLocalOpen
     const queryClient = useQueryClient()
+    const navigate = useNavigate()
+    const { pathname } = useLocation()
     const { dialogOpen } = useAgentConnect()
     const model = useChecklistModel({ selectedProjectId, workspaceId })
     const wasDialogOpen = useRef(false)
+    const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
+    const checklistKey = onboardingChecklistQueryKey(model?.workspaceId ?? workspaceId ?? null)
 
+    // Reopen requests restore the dismissal server-side first (see
+    // reopenFirstRunChecklist), so the card or popover that follows reads
+    // the restored state. Where the inline card hosts the guide, the
+    // refresh alone brings it back; a popover would duplicate it.
     useEffect(() => {
         function onOpenRequest() {
-            setOpen(true)
+            if (hostedInline) {
+                void queryClient.invalidateQueries({ queryKey: ['onboarding-checklist'] })
+            } else {
+                setOpen(true)
+            }
         }
         window.addEventListener(gettingStartedOpenEvent, onOpenRequest)
         return () => window.removeEventListener(gettingStartedOpenEvent, onOpenRequest)
-    }, [])
+    }, [hostedInline, queryClient, setOpen])
+
+    // Navigation closes the popover so it never sits over the composer or
+    // a dialog the guide sent the person to (onboarding-22), and the
+    // fresh page reads fresh step state (onboarding-17).
+    const previousPathname = useRef(pathname)
+    useEffect(() => {
+        if (previousPathname.current === pathname) return
+        previousPathname.current = pathname
+        setOpen(false)
+        setPickerStep(null)
+        void queryClient.invalidateQueries({ queryKey: ['onboarding-checklist'] })
+    }, [pathname, queryClient, setOpen])
 
     // Minting a key in the connect wizard ticks the agent step on the
     // server; refresh when the wizard closes so the ring and the guide's
@@ -549,14 +635,16 @@ export function FirstRunChecklistLauncher({
         }
         if (!wasDialogOpen.current) return
         wasDialogOpen.current = false
-        void queryClient.invalidateQueries({
-            queryKey: onboardingChecklistQueryKey(model?.workspaceId ?? workspaceId ?? null),
-        })
-    }, [dialogOpen, model?.workspaceId, queryClient, workspaceId])
+        void queryClient.invalidateQueries({ queryKey: checklistKey })
+    }, [checklistKey, dialogOpen, queryClient])
 
     if (!interactive || model === null) return null
     const visible = isChecklistVisible(model.state)
-    if (!visible && !open) return null
+    if (hostedInline) {
+        if (visible && !open) return null
+    } else if (!visible && !open) {
+        return null
+    }
 
     const doneCount = firstRunChecklistStepIds.filter(id => model.state.steps[id]).length
     const total = firstRunChecklistStepIds.length
@@ -564,59 +652,85 @@ export function FirstRunChecklistLauncher({
     const circumference = 2 * Math.PI * radius
     const progressLabel = m.checklist_progress_done({ done: doneCount, total })
 
+    function handleOpenChange(nextOpen: boolean) {
+        // Refresh on open so the steps shown are the steps as they stand,
+        // not as they stood when this header last mounted.
+        if (nextOpen) void queryClient.invalidateQueries({ queryKey: checklistKey })
+        setOpen(nextOpen)
+    }
+
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-                render={
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        aria-label={`${m.checklist_title()}. ${progressLabel}`}
-                        aria-expanded={open}
-                        className="size-8 shrink-0 rounded-full bg-surface-raised p-0 text-foreground ring-1 ring-border hover:bg-surface-hover">
-                        <span
-                            aria-hidden="true"
-                            className="relative grid size-6 place-items-center">
-                            <svg
-                                viewBox="0 0 40 40"
-                                className="absolute inset-0 size-full -rotate-90">
-                                <circle
-                                    cx="20"
-                                    cy="20"
-                                    r={radius}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeOpacity="0.18"
-                                    strokeWidth="2.5"
-                                />
-                                <circle
-                                    cx="20"
-                                    cy="20"
-                                    r={radius}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                    strokeDasharray={circumference}
-                                    strokeDashoffset={circumference * (1 - doneCount / total)}
-                                />
-                            </svg>
-                        </span>
-                    </Button>
-                }
-            />
-            <PopoverContent
-                align="end"
-                side="bottom"
-                sideOffset={8}
-                className="w-[min(22rem,calc(100vw-2rem))] p-4"
-                aria-label={m.checklist_title()}>
-                <ChecklistList
-                    model={model}
-                    createProjectWorkspaceId={model.workspaceId}
-                    onActionTaken={() => setOpen(false)}
+        <>
+            <Popover open={open} onOpenChange={handleOpenChange}>
+                <PopoverTrigger
+                    render={
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            aria-label={`${m.checklist_title()}. ${progressLabel}`}
+                            aria-expanded={open}
+                            className="size-8 shrink-0 rounded-full bg-surface-raised p-0 text-foreground ring-1 ring-border hover:bg-surface-hover">
+                            <span
+                                aria-hidden="true"
+                                className="relative grid size-6 place-items-center">
+                                <svg
+                                    viewBox="0 0 40 40"
+                                    className="absolute inset-0 size-full -rotate-90">
+                                    <circle
+                                        cx="20"
+                                        cy="20"
+                                        r={radius}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeOpacity="0.18"
+                                        strokeWidth="2.5"
+                                    />
+                                    <circle
+                                        cx="20"
+                                        cy="20"
+                                        r={radius}
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.5"
+                                        strokeLinecap="round"
+                                        strokeDasharray={circumference}
+                                        strokeDashoffset={circumference * (1 - doneCount / total)}
+                                    />
+                                </svg>
+                            </span>
+                        </Button>
+                    }
                 />
-            </PopoverContent>
-        </Popover>
+                <PopoverContent
+                    align="end"
+                    side="bottom"
+                    sideOffset={8}
+                    className="w-[min(22rem,calc(100vw-2rem))] p-4"
+                    aria-label={m.checklist_title()}>
+                    <ChecklistList
+                        model={model}
+                        createProjectWorkspaceId={model.workspaceId}
+                        onActionTaken={() => setOpen(false)}
+                        onPickProjectStep={step => {
+                            setOpen(false)
+                            setPickerStep(step)
+                        }}
+                    />
+                </PopoverContent>
+            </Popover>
+            {pickerStep !== null ? (
+                <ChecklistProjectPickerDialog
+                    step={pickerStep}
+                    workspaceName={model.workspaceName}
+                    workspaceProjects={model.workspaceProjects}
+                    onClose={() => setPickerStep(null)}
+                    onConfirm={projectId => {
+                        const step = pickerStep
+                        setPickerStep(null)
+                        goToChecklistStep(navigate, step, projectId)
+                    }}
+                />
+            ) : null}
+        </>
     )
 }
