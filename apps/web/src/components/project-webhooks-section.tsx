@@ -22,7 +22,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { CopyableSecretBox } from '@/components/secret-box'
@@ -122,6 +122,24 @@ export function ProjectWebhooksSection({
     const [deleting, setDeleting] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
+
+    // The signing secret is shown once: leaving or reloading the page
+    // (including a back-forward-cache restore) drops it for good.
+    useEffect(() => {
+        if (secret === null) return
+        const clear = () => setSecret(null)
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+        // Re-subscribe only when the secret appears or goes away.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [secret !== null])
 
     if (!canManage) return null
 

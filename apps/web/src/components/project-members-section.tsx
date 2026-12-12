@@ -173,6 +173,28 @@ export function ProjectMembersSection({
         }
     }, [currentUserId, projectId, workspaceId, access?.revision])
 
+    // The created invitation link is shown once: leaving or reloading the
+    // page (including a back-forward-cache restore) drops it, and the
+    // confirmation line with it, for good.
+    useEffect(() => {
+        if (createdInvitation === null) return
+        const clear = () => {
+            setCreatedInvitation(null)
+            setNotice(null)
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+        // Re-subscribe only when the link appears or goes away.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [createdInvitation !== null])
+
     const accessSnapshotConfirmed =
         access === null ||
         (access.status === 'confirmed' && loadedAccessRevision === access.revision)
@@ -553,6 +575,9 @@ export function ProjectMembersSection({
                             {m.access_project_invitation_created_for({
                                 email: createdInvitation.email,
                             })}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            {m.access_invitation_copy_once()}
                         </p>
                         <SecretBox>{createdInvitation.link}</SecretBox>
                         <CopyButton

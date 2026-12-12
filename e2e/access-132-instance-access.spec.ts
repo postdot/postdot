@@ -80,6 +80,19 @@ test('an instance admin can create, copy, revoke, and accept invitations', async
     expect(pendingLink).toContain('/invite?token=')
     await page.getByRole('button', { name: 'Copy invitation link', exact: true }).click()
 
+    // The link is shown once: leaving the page for good (a reload, or a
+    // back-forward-cache restore after being frozen) drops it and the
+    // confirmation line instead of bringing the secret back.
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    )
+    await expect(page.locator('code')).toHaveCount(0)
+    await expect(page.getByText(pendingLink, { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Invitation created.', { exact: true })).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('code')).toHaveCount(0)
+    await expect(page.getByText(pendingLink, { exact: true })).toHaveCount(0)
+
     const pendingInvitation = page.locator('li').filter({ hasText: pendingEmail })
     await pendingInvitation.getByRole('button', { name: /Actions for/ }).click()
     await page.getByRole('menuitem', { name: 'Revoke', exact: true }).click()
