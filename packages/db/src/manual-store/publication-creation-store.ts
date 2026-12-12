@@ -33,7 +33,6 @@ import {
     invalidSourceContentError,
     invalidTargetContentError,
     isRecord,
-    parseJsonObject,
     parseProfile,
 } from './content-codec'
 import { toActor, toPost, toPublisher } from './mappers'
@@ -116,10 +115,10 @@ export function createPublicationCreationStore(
         from posts where project_id = ?1 and id = ?2
     `)
     const loadComposerDraftStatement = sql.statement<
-        { readonly id: string; readonly contentJson: string; readonly revision: number },
+        { readonly id: string; readonly revision: number },
         [projectId: string, ownerActorId: string]
     >(`
-        select id, content_json as contentJson, revision
+        select id, revision
         from publication_composer_drafts
         where project_id = ?1 and owner_actor_id = ?2
     `)
@@ -331,33 +330,22 @@ export function createPublicationCreationStore(
             if (actorRow === null || projectRow === null) return null
 
             // Promoting a composer composition consumes its autosave draft in this
-            // transaction (journeys-01). A named draft must still be the current one;
-            // an unnamed creation only cleans up a stale draft whose content this
-            // creation promoted, never an unrelated in-progress composition.
+            // transaction (journeys-01), but only when the creation names the exact
+            // draft that is still current. An absent named draft was already consumed
+            // (for example by another tab scheduling the same composition), and a
+            // different current draft is newer work in progress from another tab:
+            // creation proceeds either way and leaves that draft untouched, so an
+            // older tab can neither deadlock nor delete the newer recovery draft.
             let consumeComposerDraft = false
-            if (existingPost === undefined) {
+            if (existingPost === undefined && input.composerDraft !== undefined) {
                 const composerDraft = await loadComposerDraftStatement.get(
                     projectRow.id,
                     actorRow.id
                 )
-                if (input.composerDraft !== undefined) {
-                    if (
-                        composerDraft === null ||
-                        composerDraft.id !== input.composerDraft.expectedDraftId ||
-                        composerDraft.revision !== input.composerDraft.expectedRevision
-                    ) {
-                        throw new DomainInvariantError(
-                            'write_conflict',
-                            'The composer draft changed before the post could be created'
-                        )
-                    }
-                    consumeComposerDraft = true
-                } else if (
+                consumeComposerDraft =
                     composerDraft !== null &&
-                    composerDraftPromotes(composerDraft.contentJson, input)
-                ) {
-                    consumeComposerDraft = true
-                }
+                    composerDraft.id === input.composerDraft.expectedDraftId &&
+                    composerDraft.revision === input.composerDraft.expectedRevision
             }
 
             const timestamp = requireTimestamp(options.now(), 'now')
@@ -810,75 +798,4 @@ export function createPublicationCreationStore(
             })
         },
     }
-}
-
-/**
- * Whether a stored composer draft is the composition this creation promoted. Used
- * only to clean up a stale autosave left by an older client: title, body and channel
- * set must all agree, so an unrelated in-progress draft is never deleted.
- */
-function composerDraftPromotes(contentJson: string, input: CreatePostInput): boolean {
-    let content: Record<string, unknown>
-    try {
-        content = parseJsonObject(contentJson, 'publication composer draft content')
-    } catch {
-        return false
-    }
-
-    const draftTitle = typeof content.postTitle === 'string' ? content.postTitle.trim() : ''
-    const createdTitle = (input.title ?? input.sourceContent.headline ?? '').trim()
-    if (draftTitle !== createdTitle) return false
-
-    const targets = Array.isArray(content.publicationTargets)
-        ? content.publicationTargets.filter(isRecord)
-        : []
-    const draftChannelIds = new Set(
-        targets
-            .map(target => target.channelId)
-            .filter(
-                (channelId): channelId is string =>
-                    typeof channelId === 'string' && channelId !== ''
-            )
-    )
-    const createdChannelIds = new Set(input.publications.map(item => item.channelId))
-    if (
-        draftChannelIds.size === 0 ||
-        draftChannelIds.size !== createdChannelIds.size ||
-        [...draftChannelIds].some(channelId => !createdChannelIds.has(channelId))
-    ) {
-        return false
-    }
-
-    const draftBody = typeof content.postContent === 'string' ? content.postContent.trim() : ''
-    if (draftBody !== '') {
-        return draftBody === (input.sourceContent.body?.text ?? '').trim()
-    }
-
-    const customTargets = targets.filter(
-        target => typeof target.content === 'string' && target.content.trim() !== ''
-    )
-    if (customTargets.length > 0) {
-        const remaining = [...input.publications]
-        return customTargets.every(target => {
-            const index = remaining.findIndex(item => item.channelId === target.channelId)
-            if (index === -1) return false
-            const [publication] = remaining.splice(index, 1)
-            return (
-                targetContentText(publication?.targetContent) === (target.content as string).trim()
-            )
-        })
-    }
-
-    const draftMedia = Array.isArray(content.sourceMedia) ? content.sourceMedia.length : 0
-    return draftMedia > 0 && draftMedia === input.sourceContent.media.length
-}
-
-function targetContentText(targetContent: unknown): string {
-    if (!isRecord(targetContent)) return ''
-    if (isRecord(targetContent.body) && typeof targetContent.body.text === 'string') {
-        return targetContent.body.text.trim()
-    }
-    if (typeof targetContent.body === 'string') return targetContent.body.trim()
-    if (typeof targetContent.text === 'string') return targetContent.text.trim()
-    return ''
 }

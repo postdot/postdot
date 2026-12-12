@@ -202,9 +202,11 @@ export interface CreatePostInput {
     readonly sourceContent: SourceContent
     readonly publications: readonly CreatePostPublicationInput[]
     /**
-     * The composer's autosave draft this creation promotes. When present, the draft
-     * is consumed in the same transaction: a revision or identity mismatch refuses
-     * the creation instead of leaving a stale second copy behind (journeys-01).
+     * The composer's autosave draft this creation promotes. Only an exact match is
+     * consumed in the same transaction, instead of leaving a stale second copy
+     * behind (journeys-01). An absent draft was already consumed and a different
+     * current draft is newer work from another tab: creation proceeds either way
+     * and leaves that draft untouched.
      */
     readonly composerDraft?: {
         readonly expectedRevision: number

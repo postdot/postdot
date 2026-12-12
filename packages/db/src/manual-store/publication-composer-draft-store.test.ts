@@ -298,7 +298,7 @@ describe('composer draft promotion on createPost', () => {
         }
     })
 
-    it('refuses creation and keeps the draft when the named revision is stale', async () => {
+    it('creates without consuming when the named revision is stale, keeping the newer draft', async () => {
         const fixture = await createPostFixture()
         try {
             const first = (await fixture.store.savePublicationComposerDraft({
@@ -314,13 +314,14 @@ describe('composer draft promotion on createPost', () => {
                 expectedDraftId: first.id,
                 content: fixture.draftContent('Second tab text'),
             }))!
-            await expect(
-                fixture.createPost('First tab text', {
-                    expectedRevision: first.revision,
-                    expectedDraftId: first.id,
-                })
-            ).rejects.toThrow('composer draft changed')
-            expect(await fixture.postCount()).toBe(0)
+            // The older tab's post is created, but consumption needs an exact match:
+            // the newer recovery draft from the other tab survives untouched.
+            const created = await fixture.createPost('First tab text', {
+                expectedRevision: first.revision,
+                expectedDraftId: first.id,
+            })
+            expect(created?.post.id).toBeDefined()
+            expect(await fixture.postCount()).toBe(1)
             expect(
                 await fixture.store.getPublicationComposerDraft(
                     fixture.project.project.id,
@@ -332,23 +333,87 @@ describe('composer draft promotion on createPost', () => {
         }
     })
 
-    it('cleans up a stale autosave whose content was promoted without naming it', async () => {
+    it('keeps the autosave draft when creation does not name it, even for the same content', async () => {
         const fixture = await createPostFixture()
         try {
-            await fixture.store.savePublicationComposerDraft({
+            const draft = (await fixture.store.savePublicationComposerDraft({
                 projectId: fixture.project.project.id,
                 subjectId: 'user-1',
                 expectedRevision: 0,
                 content: fixture.draftContent('Promoted text'),
-            })
+            }))!
             await fixture.createPost('Promoted text', undefined, true)
             expect(
                 await fixture.store.getPublicationComposerDraft(
                     fixture.project.project.id,
                     'user-1'
                 )
-            ).toBeNull()
+            ).toEqual(draft)
             expect(await fixture.postCount()).toBe(1)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('creates from a stale pointer after another tab consumed the draft', async () => {
+        const fixture = await createPostFixture()
+        try {
+            const draft = (await fixture.store.savePublicationComposerDraft({
+                projectId: fixture.project.project.id,
+                subjectId: 'user-1',
+                expectedRevision: 0,
+                content: fixture.draftContent('Shared composition'),
+            }))!
+            const pointer = {
+                expectedRevision: draft.revision,
+                expectedDraftId: draft.id,
+            }
+            // Tab A schedules the shared composition, consuming the autosave draft.
+            await fixture.createPost('Shared composition', pointer, true)
+            expect(
+                await fixture.store.getPublicationComposerDraft(
+                    fixture.project.project.id,
+                    'user-1'
+                )
+            ).toBeNull()
+            // Tab B still holds the consumed pointer: its creation proceeds instead
+            // of failing forever on a draft that is already gone.
+            const secondTab = await fixture.createPost('Shared composition', pointer, true)
+            expect(secondTab?.post.id).toBeDefined()
+            expect(await fixture.postCount()).toBe(2)
+            expect(
+                await fixture.store.getPublicationComposerDraft(
+                    fixture.project.project.id,
+                    'user-1'
+                )
+            ).toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('treats discarding an absent draft as a no-op, even with a stale pointer', async () => {
+        const fixture = await createPostFixture()
+        try {
+            const draft = (await fixture.store.savePublicationComposerDraft({
+                projectId: fixture.project.project.id,
+                subjectId: 'user-1',
+                expectedRevision: 0,
+                content: fixture.draftContent('Shared composition'),
+            }))!
+            await fixture.createPost('Shared composition', {
+                expectedRevision: draft.revision,
+                expectedDraftId: draft.id,
+            })
+            // Tab B's Start over names the consumed draft: already gone, so a no-op.
+            expect(
+                await fixture.store.deletePublicationComposerDraft({
+                    projectId: fixture.project.project.id,
+                    subjectId: 'user-1',
+                    expectedRevision: draft.revision,
+                    expectedDraftId: draft.id,
+                })
+            ).toBe(false)
         } finally {
             await closeTestDatabase(fixture.database)
         }

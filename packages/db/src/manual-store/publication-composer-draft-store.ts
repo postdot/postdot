@@ -189,10 +189,14 @@ export function createPublicationComposerDraftStore(
             const actor = await options.loadActor(input.projectId, input.subjectId)
             if (actor === null) return false
             const current = await loadDraftStatement.get(input.projectId, actor.id)
+            // An absent draft was already discarded or consumed by creating its post
+            // (for example from another tab), so discarding it again is a no-op. Only
+            // a different current draft refuses, protecting newer work in progress.
+            if (current === null) return false
             if (
                 (input.expectedRevision !== undefined &&
-                    input.expectedRevision !== current?.revision) ||
-                (input.expectedDraftId !== undefined && input.expectedDraftId !== current?.id)
+                    input.expectedRevision !== current.revision) ||
+                (input.expectedDraftId !== undefined && input.expectedDraftId !== current.id)
             ) {
                 throw new DomainInvariantError(
                     'write_conflict',
