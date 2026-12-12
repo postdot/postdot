@@ -106,6 +106,10 @@ export function ExistingPostChannels({
                     // A chip is a tab: mark, name and state. The selected one also carries its
                     // time and its menu, so the row stays one line with several channels (UX-774).
                     const active = composition.activeContentScopeId === target.id
+                    // A draft's next step is scheduling it, so its pill names that action in
+                    // words even on the shared scope: after Save as draft the controls must
+                    // not shrink to a bare calendar glyph (PUB-11).
+                    const scheduleLabelled = active || editor.publication.state === 'draft'
                     return (
                         <div
                             key={target.id}
@@ -186,7 +190,7 @@ export function ExistingPostChannels({
                                     calendar glyph at the pill's end reads as a status mark (PUB-11). */}
                                 <PopoverTrigger
                                     render={
-                                        active ? (
+                                        scheduleLabelled ? (
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
@@ -201,7 +205,9 @@ export function ExistingPostChannels({
                                         )
                                     }>
                                     <CalendarMinimalisticIcon aria-hidden="true" />
-                                    {active ? m.publication_new_schedule_settings() : null}
+                                    {scheduleLabelled
+                                        ? m.publication_new_schedule_settings()
+                                        : null}
                                 </PopoverTrigger>
                                 <PopoverContent
                                     align="start"

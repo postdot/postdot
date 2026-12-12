@@ -11,6 +11,7 @@ import {
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
@@ -977,6 +978,17 @@ function ExistingPostEditor({
                                         locale
                                     )}
                                 </span>
+                                {editor.publication.state === 'draft' && !blocked ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        data-post-draft-schedule={editor.publication.id}
+                                        onClick={() => select(editor.publication.id)}>
+                                        <CalendarMinimalisticIcon aria-hidden="true" />
+                                        {m.publication_new_schedule_settings()}
+                                    </Button>
+                                ) : null}
                                 {editor.publication.errorMessage ? (
                                     <p data-publication-error className="text-sm text-state-failed">
                                         {editor.publication.errorMessage}

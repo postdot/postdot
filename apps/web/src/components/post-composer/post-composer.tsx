@@ -283,6 +283,14 @@ export function PostComposer({
                 // The editor, title and options draw their own surfaces; a frame around them
                 // would push the title label against its edge.
                 editorSurface={false}
+                // A channel read view takes the preview's place in the editor column; the
+                // frame keeps its two columns so switching scope never reflows the page
+                // around it (PUB-18).
+                className={
+                    readView !== null
+                        ? 'page-lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]'
+                        : undefined
+                }
                 channelNavigation={
                     channelNavigation ?? (
                         <PublicationChannelTabs
