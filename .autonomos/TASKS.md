@@ -15,6 +15,8 @@
 
 - [/] **[QA-001]** Batch A: first-run checklist follows the user in-context, channel target naming, phone drawer close, workspace-scoped Projects header `Priority: 🟠` `Complexity: L`
 
+- [x] **[QA-SETTINGS-R2]** Round-2 settings batch C follow-up: shared secret box against copy-error collapse, one save pattern and telemetry status on Installation General, shown-once key drops on leave, wizard reasons and check stamps, density tooltips, /settings short address `Priority: 🟠` `Complexity: M`
+
 - [x] **[WEB-288]** Trim verbose Studio copy: minimum settings text, tooltip detail, popover hierarchy, copy-length guardrail `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-11-WEB-288.md)
 
