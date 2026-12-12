@@ -131,7 +131,11 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     const secret = page.getByRole('dialog', { name: 'Signing secret' })
     await expect(secret).toContainText('whsec_once')
     await expect(secret).toContainText(en.webhooks_secret_hint)
-    await secret.getByRole('button', { name: 'Done', exact: true }).click()
+    // Shown once also across a back-forward-cache restore: the frozen
+    // page must not bring the signing secret back.
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    )
     await expect(secret).toHaveCount(0)
 
     await expect(section).toContainText('automation.example.test/postdot')

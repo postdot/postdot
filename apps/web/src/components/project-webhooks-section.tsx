@@ -137,9 +137,7 @@ export function ProjectWebhooksSection({
             window.removeEventListener('pagehide', clear)
             window.removeEventListener('pageshow', onPageShow)
         }
-        // Re-subscribe only when the secret appears or goes away.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [secret !== null])
+    }, [secret])
 
     if (!canManage) return null
 

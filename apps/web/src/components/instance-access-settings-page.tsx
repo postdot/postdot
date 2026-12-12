@@ -147,9 +147,12 @@ export function InstanceAccessSettingsPage({
     // confirmation line with it, for good.
     useEffect(() => {
         if (createdInvitation === null) return
+        // Only the confirmation this creation set is ours to clear; a
+        // later notice from another action on the page stays untouched.
+        const ownedNotice = notice
         const clear = () => {
             setCreatedInvitation(null)
-            setNotice(null)
+            setNotice(current => (current === ownedNotice ? null : current))
         }
         const onPageShow = (event: PageTransitionEvent) => {
             if (event.persisted) clear()
@@ -160,9 +163,7 @@ export function InstanceAccessSettingsPage({
             window.removeEventListener('pagehide', clear)
             window.removeEventListener('pageshow', onPageShow)
         }
-        // Re-subscribe only when the link appears or goes away.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [createdInvitation !== null])
+    }, [createdInvitation])
 
     const pendingInvitations =
         invitations?.filter(invitation => invitation.state === 'pending') ?? []

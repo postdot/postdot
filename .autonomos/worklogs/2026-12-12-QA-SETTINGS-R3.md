@@ -11,9 +11,8 @@ development and production bundles, after fresh loads and drawer navigation.
 `inert`, and no `pointer-events: none` ancestor. Pixel measurement of the
 tester screenshots shows the taps landed above the targets: the white
 Create button spans y169-194 while the tap used y161, and the password
-pencil box spans about y509-537 while the tap used y503. The one real
-interception found is the mobile drawer backdrop during its 150 ms close
-animation, which correctly takes a tap until it unmounts. A new e2e test
+pencil box spans about y509-537 while the tap used y503. The drawer
+backdrop takes taps only during its 150 ms close animation. A new e2e test
 now taps all four reported controls with raw mouse presses at phone width.
 
 Settings-10 (shown-once secrets): server reads never return secrets
@@ -24,9 +23,9 @@ project invite, and webhook signing secret did not: a back-forward cache restore
 revived them. All three now clear on `pagehide` and on persisted
 `pageshow`, mirroring the API key page. The project invite block also
 gains the shown-once line it was missing, so its copy matches its
-behaviour. Note: the QA driver F5 keypress does not reload headless
-Chromium (verified with a load counter), which made the round-3 reload
-observation look like persistence; a real reload always cleared state.
+behaviour. The QA driver F5
+does not reload headless Chromium (verified by load counter), so round 3
+looked like persistence; a real reload cleared state.
 
 ## Validation
 
@@ -36,8 +35,12 @@ observation look like persistence; a real reload always cleared state.
 - Invite pageshow assertions failed before the fix and pass after it
   (access-132, access-134). API key token text is now asserted absent
   after reload-before-Done (access-137).
-- `bun run verify:changed` passes (web unit suite, types, lint, format,
-  spelling, production build, affected browser scenarios).
+- `bun run verify:changed` passes all 12 steps.
+
+Review follow-up on PR #332 swept the same guard to the 2FA setup
+key, regenerated backup codes, and the agent-connect minted token,
+scoped invite notice clearing to the owned confirmation, and gave
+the webhook and API key flows persisted pageshow proofs.
 
 ## Open items
 

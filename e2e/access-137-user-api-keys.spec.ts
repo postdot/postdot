@@ -81,6 +81,15 @@ test('creates and edits user-owned API keys with bounded project and action acce
     const shownToken = (await page.locator('code').first().textContent())?.trim()
     if (shownToken === undefined || shownToken === '')
         throw new Error('The created API key token was not rendered')
+    // A back-forward-cache restore must drop it too. The persisted
+    // pageshow is the proof (a reload remounts either way); the reload
+    // below is a second guard.
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    )
+    await expect(generatedKeyHeading).toHaveCount(0)
+    await expect(page.getByText(en.api_keys_show_once, { exact: true })).toHaveCount(0)
+    await expect(page.getByText(shownToken, { exact: true })).toHaveCount(0)
     await page.reload()
     await expect(generatedKeyHeading).toHaveCount(0)
     await expect(page.getByText(en.api_keys_show_once, { exact: true })).toHaveCount(0)
