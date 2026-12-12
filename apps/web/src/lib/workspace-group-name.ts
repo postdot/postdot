@@ -22,3 +22,18 @@ export function workspaceGroupName(
     // Seeded groups can be renamed. Translate only the original name for that seed.
     return seed && team.name === seed[0] ? seed[1]({}, { locale }) : team.name
 }
+
+/**
+ * Whether a rename submission merely repeats the localized seed label the
+ * edit field was seeded with. Saving that would store one locale's word as
+ * the custom name and stop the seed translating everywhere else, so the
+ * rename is a no-op instead (settings-22).
+ */
+export function isUnchangedSeedName(
+    workspaceId: string,
+    team: Pick<WorkspaceTeam, 'id' | 'isDefault' | 'name'>,
+    submitted: string,
+    locale?: Locale
+): boolean {
+    return team.name !== submitted && workspaceGroupName(workspaceId, team, locale) === submitted
+}
