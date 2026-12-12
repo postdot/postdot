@@ -55,12 +55,16 @@ export interface DuplicateDraftPublicationInput {
     readonly projectId: string
     readonly publicationId: string
     readonly subjectId: string
+    /** The requester's locale: the copy marker is written in it (PUB-19). */
+    readonly locale?: string
 }
 
 export interface DuplicatePostInput {
     readonly projectId: string
     readonly postId: string
     readonly subjectId: string
+    /** The requester's locale: the copy marker is written in it (PUB-19). */
+    readonly locale?: string
 }
 
 export type DuplicatePostResult =
@@ -93,6 +97,73 @@ export type DuplicateDraftPublicationResult =
       }
     | { readonly kind: 'not_found' }
     | { readonly kind: 'not_draft' }
+
+const duplicateSuffixByLocale: Readonly<Record<string, string>> = {
+    en: '(copy)',
+    fr: '(copie)',
+    es: '(copia)',
+    de: '(Kopie)',
+    it: '(copia)',
+}
+const duplicateSuffixPattern = /\s+\((?:copy|copie|copia|Kopie)\)$/
+
+/**
+ * The title a duplicate carries (PUB-19): the original title with one localized copy
+ * marker, chosen from the requester's locale. Markers already present in any locale are
+ * stripped first, so duplicating a copy replaces its marker instead of stacking another.
+ * Untitled posts stay untitled.
+ */
+function duplicateTitle(
+    title: string | null | undefined,
+    locale?: string
+): string | null | undefined {
+    if (title === null || title === undefined) return title
+    let base = title.trim()
+    if (base === '') return title
+    while (duplicateSuffixPattern.test(base)) {
+        base = base.replace(duplicateSuffixPattern, '').trim()
+    }
+    if (base === '') return title
+    const language = (locale ?? 'en').slice(0, 2).toLowerCase()
+    const suffix = duplicateSuffixByLocale[language] ?? duplicateSuffixByLocale.en
+    return `${base} ${suffix}`
+}
+
+/** A source or target headline that was the post title takes the duplicate's title. */
+function withDuplicateHeadline<T extends { readonly headline?: string | null }>(
+    content: T,
+    originalTitle: string | null | undefined,
+    title: string | null | undefined
+): T {
+    if (
+        title === undefined ||
+        title === null ||
+        originalTitle === null ||
+        originalTitle === undefined ||
+        content.headline !== originalTitle
+    ) {
+        return content
+    }
+    return { ...content, headline: title }
+}
+
+/** A target title that was the post title takes the duplicate's title. */
+function withDuplicateTargetTitle(
+    content: TargetContent,
+    originalTitle: string | null | undefined,
+    title: string | null | undefined
+): TargetContent {
+    if (
+        title === undefined ||
+        title === null ||
+        originalTitle === null ||
+        originalTitle === undefined ||
+        content.title !== originalTitle
+    ) {
+        return content
+    }
+    return { ...content, title }
+}
 
 export function createPublicationDraftLifecycleStore(
     database: DatabaseHandle,
@@ -315,15 +386,27 @@ export function createPublicationDraftLifecycleStore(
                 }
                 if (copies.length === 0) return { kind: 'no_channels' }
                 const source = editors[0]!.post
-                const copiedSource = copySource(
-                    source,
-                    expired,
-                    copies.map(copy => copy.targetContent)
+                const title = duplicateTitle(source.title, input.locale)
+                for (const copy of copies) {
+                    copy.targetContent = withDuplicateTargetTitle(
+                        copy.targetContent,
+                        source.title,
+                        title
+                    )
+                }
+                const copiedSource = withDuplicateHeadline(
+                    copySource(
+                        source,
+                        expired,
+                        copies.map(copy => copy.targetContent)
+                    ),
+                    source.title,
+                    title
                 )
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: source.title,
+                    title,
                     sourceContent: copiedSource,
                     publications: copies,
                 })
@@ -373,15 +456,24 @@ export function createPublicationDraftLifecycleStore(
                     await listActivePublicationTagIdsStatement.all(projectId, publicationId)
                 ).map(tag => tag.tagId)
 
+                const title = duplicateTitle(editor.post.title, input.locale)
                 const created = await options.createPost({
                     projectId,
                     subjectId,
-                    title: editor.post.title,
-                    sourceContent: editor.post.sourceContent,
+                    title,
+                    sourceContent: withDuplicateHeadline(
+                        editor.post.sourceContent,
+                        editor.post.title,
+                        title
+                    ),
                     publications: [
                         {
                             channelId: editor.publication.channelId,
-                            targetContent: copyTarget(editor),
+                            targetContent: withDuplicateTargetTitle(
+                                copyTarget(editor),
+                                editor.post.title,
+                                title
+                            ),
                             deliveryMode: editor.publication.deliveryMode,
                             scheduledAt: null,
                             tagIds,

@@ -109,11 +109,12 @@ describe('post cancellation and duplication', () => {
                 projectId,
                 postId: post.id,
                 subjectId: 'user-1',
+                locale: 'fr',
             })
             if (duplicated.kind !== 'duplicated') throw new Error('Post was not duplicated')
             expect(duplicated.post.id).not.toBe(post.id)
             expect(duplicated.post).toMatchObject({
-                title: 'Autumn release',
+                title: 'Autumn release (copie)',
                 sourceContent: sourceContent('The autumn release opens on Monday.'),
             })
             expect(duplicated.publications.map(publication => publication.state)).toEqual([
@@ -145,6 +146,54 @@ describe('post cancellation and duplication', () => {
             expect(
                 await store.duplicatePost({ projectId, postId: 'missing', subjectId: 'user-1' })
             ).toEqual({ kind: 'not_found' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('never stacks the copy marker and leaves untitled posts untitled (PUB-19)', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const first = await store.duplicatePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                locale: 'fr',
+            })
+            if (first.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(first.post.title).toBe('Autumn release (copie)')
+            // Duplicating the copy in another locale replaces the marker, never stacks it.
+            const second = await store.duplicatePost({
+                projectId,
+                postId: first.post.id,
+                subjectId: 'user-1',
+                locale: 'en',
+            })
+            if (second.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(second.post.title).toBe('Autumn release (copy)')
+
+            const untitled = await store.createPost({
+                projectId,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('No headline here.'),
+                publications: [
+                    {
+                        channelId: publications[0]!.channelId,
+                        targetContent: { body: 'No headline here.', media: [] },
+                        deliveryMode: 'manual' as const,
+                    },
+                ],
+            })
+            if (untitled === null) throw new Error('Untitled post was not created')
+            const untitledCopy = await store.duplicatePost({
+                projectId,
+                postId: untitled.post.id,
+                subjectId: 'user-1',
+                locale: 'fr',
+            })
+            if (untitledCopy.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(untitledCopy.post.title ?? null).toBeNull()
         } finally {
             await closeTestDatabase(database)
         }

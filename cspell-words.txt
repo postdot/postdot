@@ -220,3 +220,6 @@ vérifie
 vouvoie
 jamais
 privated
+Kopie
+copia
+copie

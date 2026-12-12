@@ -366,6 +366,19 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     projectId: Type.String({ minLength: 1 }),
                     postId: Type.String({ minLength: 1 }),
                 }),
+                body: Type.Optional(
+                    Type.Object({
+                        locale: Type.Optional(
+                            Type.Union([
+                                Type.Literal('en'),
+                                Type.Literal('fr'),
+                                Type.Literal('es'),
+                                Type.Literal('de'),
+                                Type.Literal('it'),
+                            ])
+                        ),
+                    })
+                ),
                 response: {
                     201: Type.Object({
                         post: postSchema,
@@ -379,7 +392,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     422: errorResponse,
                 },
             },
-            async ({ params, authMethod, user, status }) => {
+            async ({ body, params, authMethod, user, status }) => {
                 if (
                     !(await canAccessProjectRole({
                         access,
@@ -390,7 +403,11 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     }))
                 )
                     return status(403, forbiddenProjectMutation())
-                const result = await manualStore.duplicatePost({ ...params, subjectId: user.id })
+                const result = await manualStore.duplicatePost({
+                    ...params,
+                    subjectId: user.id,
+                    locale: body?.locale,
+                })
                 if (result.kind === 'not_found')
                     return status(404, { error: { code: 'not_found', message: 'Post not found' } })
                 if (result.kind === 'no_channels')
