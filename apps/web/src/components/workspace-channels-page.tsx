@@ -7,7 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
     SelectContent,
@@ -164,8 +164,11 @@ function WorkspaceChannelContent({
                         </DialogHeader>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor="workspace-channel-initial-project">
-                                {m.channel_transfer_choose()}
+                                {m.workspace_channel_initial_project()}
                             </FieldLabel>
+                            <FieldDescription id="workspace-channel-initial-project-description">
+                                {m.channel_transfer_description()}
+                            </FieldDescription>
                             <Select
                                 value={pickerProjectId}
                                 onValueChange={setPickerProjectId}
@@ -174,6 +177,7 @@ function WorkspaceChannelContent({
                                     label: project.name,
                                 }))}>
                                 <SelectTrigger
+                                    aria-describedby="workspace-channel-initial-project-description"
                                     id="workspace-channel-initial-project"
                                     className="w-full">
                                     <SelectValue placeholder={m.channel_transfer_choose()} />

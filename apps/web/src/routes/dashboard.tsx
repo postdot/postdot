@@ -715,7 +715,7 @@ function ProjectDirectoryList({
     }
 
     return (
-        <PageColumn className="grid gap-2 page-sm:grid-cols-2" variant="management">
+        <PageColumn className="grid gap-2" variant="management">
             {projects.map(project => {
                 const projectChannels = channelsByProjectId?.get(project.id) ?? []
                 const visibleChannels = projectChannels.slice(0, 5)
@@ -800,11 +800,13 @@ function ProjectSelectionContent() {
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
     // Every entry that reaches this shell (a bare landing with nothing to
     // restore, a workspace link, or the explicit projectId=none the links
-    // back to the project list send) shows the same home rows at any
-    // project count, so the guide card and the list keep one width
-    // whether the workspace holds one project or several
-    // (onboarding-02/14). A bare landing with a valid last project never
-    // reaches here: the loader redirects it above.
+    // back to the project list send) keeps one heading and one list width
+    // at any project count, so the guide card and the project list line
+    // up whether the workspace holds one project or several
+    // (onboarding-02/14): a lone project fills the column instead of
+    // sitting in a half-width card under a full-width guide. A bare
+    // landing with a valid last project never reaches here: the loader
+    // redirects it above.
     const checklistQuery = useQuery({
         queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
@@ -862,6 +864,8 @@ function ProjectSelectionContent() {
                         checklistShown || !checklistSettled ? null : (
                             <ProjectDirectoryList projects={projects} />
                         )
+                    ) : projects.length === 1 ? (
+                        <ProjectDirectoryList projects={projects} />
                     ) : (
                         <Suspense fallback={null}>
                             <AllProjectsHome projects={projects} />
