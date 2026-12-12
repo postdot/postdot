@@ -195,7 +195,9 @@ describe('project overviews and onboarding checklist API', () => {
             })
             expect(((await restored.json()) as { dismissed: boolean }).dismissed).toBe(false)
 
-            // A minted key counts for the agent step but cannot read or dismiss the checklist.
+            // A personal key is not a connected agent (onboarding-18); a
+            // quick-start key minted by the connect wizard is. Keys cannot
+            // read or dismiss the checklist either way.
             const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
@@ -208,8 +210,24 @@ describe('project overviews and onboarding checklist API', () => {
             const { token } = (await keyResponse.json()) as { token: string }
             const afterKey = await jsonRequest(app, '/api/onboarding-checklist', cookie)
             expect(((await afterKey.json()) as { steps: { agent: boolean } }).steps.agent).toBe(
-                true
+                false
             )
+
+            const quickStartResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Claude Code',
+                    projectIds: null,
+                    actionAccess: ['project:read'],
+                    origin: 'quick-start',
+                    agent: 'claude-code',
+                }),
+            })
+            expect(quickStartResponse.status).toBe(201)
+            const afterQuickStart = await jsonRequest(app, '/api/onboarding-checklist', cookie)
+            expect(
+                ((await afterQuickStart.json()) as { steps: { agent: boolean } }).steps.agent
+            ).toBe(true)
 
             const byKey = await app.handle(
                 new Request(`${baseURL}/api/onboarding-checklist`, {
