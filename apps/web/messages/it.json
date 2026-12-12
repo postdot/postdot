@@ -3880,7 +3880,7 @@
     "project_policy_owner_only": "Solo i proprietari del progetto e i gestori dello spazio di lavoro possono modificarlo.",
     "trash_settings_title": "Post eliminati",
     "trash_settings_retention": "Conserva nel cestino",
-    "trash_settings_retention_description": "Giorni in cui un post eliminato resta ripristinabile ovunque. Più breve si applica subito.",
+    "trash_settings_retention_description": "Giorni in cui un post eliminato resta ripristinabile ovunque.",
     "trash_settings_days_unit": "giorni",
     "trash_settings_saved": "Conservazione del cestino salvata.",
     "trash_settings_load_failed": "Impossibile caricare la conservazione del cestino.",

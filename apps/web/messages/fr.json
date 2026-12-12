@@ -3880,7 +3880,7 @@
     "project_policy_owner_only": "Seuls les propriétaires du projet et les gestionnaires de l’espace de travail peuvent modifier ce réglage.",
     "trash_settings_title": "Posts supprimés",
     "trash_settings_retention": "Conserver dans la corbeille",
-    "trash_settings_retention_description": "Jours pendant lesquels un post supprimé reste restaurable partout. Plus court s’applique aussitôt.",
+    "trash_settings_retention_description": "Jours pendant lesquels un post supprimé reste restaurable partout.",
     "trash_settings_days_unit": "jours",
     "trash_settings_saved": "Durée de conservation enregistrée.",
     "trash_settings_load_failed": "Impossible de charger la durée de conservation.",

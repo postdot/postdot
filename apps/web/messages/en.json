@@ -3880,7 +3880,7 @@
     "project_policy_owner_only": "Only project owners and workspace managers can change this.",
     "trash_settings_title": "Deleted posts",
     "trash_settings_retention": "Keep in the trash",
-    "trash_settings_retention_description": "Days a deleted post stays restorable everywhere. Shorter applies at once.",
+    "trash_settings_retention_description": "Days a deleted post stays restorable everywhere.",
     "trash_settings_days_unit": "days",
     "trash_settings_saved": "Trash retention saved.",
     "trash_settings_load_failed": "The trash retention could not be loaded.",

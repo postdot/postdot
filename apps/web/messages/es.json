@@ -3880,7 +3880,7 @@
     "project_policy_owner_only": "Solo los propietarios del proyecto y los administradores del espacio de trabajo pueden cambiarlo.",
     "trash_settings_title": "Posts eliminados",
     "trash_settings_retention": "Conservar en la papelera",
-    "trash_settings_retention_description": "Días que un post eliminado puede restaurarse en todas partes. Más corto se aplica enseguida.",
+    "trash_settings_retention_description": "Días que un post eliminado puede restaurarse en todas partes.",
     "trash_settings_days_unit": "días",
     "trash_settings_saved": "Periodo de conservación guardado.",
     "trash_settings_load_failed": "No se pudo cargar el periodo de conservación.",

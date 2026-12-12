@@ -3880,7 +3880,7 @@
     "project_policy_owner_only": "Nur Projektinhaber und Verwalter des Arbeitsbereichs können dies ändern.",
     "trash_settings_title": "Gelöschte Beiträge",
     "trash_settings_retention": "Im Papierkorb behalten",
-    "trash_settings_retention_description": "Tage, an denen ein gelöschter Beitrag überall wiederherstellbar bleibt. Kürzer gilt sofort.",
+    "trash_settings_retention_description": "Tage, an denen ein gelöschter Beitrag überall wiederherstellbar bleibt.",
     "trash_settings_days_unit": "Tage",
     "trash_settings_saved": "Aufbewahrungsdauer gespeichert.",
     "trash_settings_load_failed": "Die Aufbewahrungsdauer konnte nicht geladen werden.",
