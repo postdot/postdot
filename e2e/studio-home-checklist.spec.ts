@@ -598,7 +598,7 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     ).toBeVisible()
 
     await userPage.locator('[data-slot="sidebar-trigger"]').click()
-    const sheet = userPage.locator('[data-slot="sheet-content"]')
+    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
     await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: en.common_close, exact: true }).click()
     await expect(sheet).toBeHidden()
