@@ -13,16 +13,16 @@ still signed in to the same sites.
 The browser is a [Labs](/docs/stability) feature and it starts off. An installation
 administrator turns on **Assistant browser** in **Settings → Installation → General → Labs** (or seeds
 `POSTDOT_LABS_ENABLED=assistant-browser`), and deploys the browser service described in
-[the installation guide](/docs/installation#assistant-browser-sidecar-labs). Until both
+[Browser service](/docs/browser-service). Until both
 are done, Studio says **The Assistant browser is turned off**.
 
 ## What runs where
 
 Chromium runs in a separate container, `postdot-browser`, next to your Postdot server.
 Postdot keeps the sign-in archive and the tab records; the service keeps the pages. The
-page is streamed to Studio as encoded frames over one WebSocket per viewer, so a still
-page costs no bandwidth. Typing, clicking and scrolling travel back on the same
-connection.
+page streams as encoded frames over one WebSocket per viewer. It sends changed frames and
+one settled still after activity stops instead of repeating an unchanged page. Typing,
+clicking and scrolling travel back on the same connection.
 
 Your Postdot server never stores page pixels, typed text or field values. An audit entry
 records that an action happened, on which site and by whom, never what was shown.
@@ -42,6 +42,13 @@ Press Enter in the address field to open a site. **Back**, **Forward**, **Reload
 strip and **New tab** work as they do in a normal browser. **Maximize** fills the
 application area, and **Restore** returns to the split. **Close** returns to the
 conversation and keeps the tabs, so reopening the panel restores them.
+
+On desktop, move the panel left or right, resize it, or maximize and restore it. Beside an
+Assistant conversation on a tablet, switch between **Conversation** and **Browser**. On a
+phone, the browser fills the screen; use the back control to return to the conversation.
+
+On desktop, turn on **Open the browser when the Assistant uses it** in **Browser options** to
+open the panel when the Assistant starts a browser action in a running conversation.
 
 ## One sign-in per project
 
@@ -85,14 +92,20 @@ signs in again, and the run reports **Needs attention** with **The project brows
 signed out** instead of clicking through a login page. A restore from backup also starts
 signed out, because backups carry the database and media, not the browser volume.
 
+An upgrade from per-person browser sessions signs out once. Those archives cannot be assigned
+to projects and are purged. Sign in again for each project.
+
 ## Tabs belong to a conversation
 
 A conversation keeps its own tab strip, up to twelve tabs, and restores it when you come
 back, even days later. A browser opened outside a conversation uses the project's strip,
 so you can browse before you talk to the Assistant. Both use the same project sign-in.
 
-A tab is a record until you activate it, so twelve saved tabs do not cost twelve pages.
-Postdot keeps one live page per project session.
+A saved tab becomes a live page when you activate it. Sites can open tabs with `window.open`,
+`target="_blank"` or an OAuth flow. Background popups get a dot until you open them. When the
+active popup closes itself, Studio returns to its opener. With the panel open, a site popup
+that exceeds the eight-page limit closes and shows **This site opened a window that could not
+be shown.**
 
 Read the strip, or drive it, from a terminal:
 
@@ -142,8 +155,6 @@ workflow.
   live. It shows nothing from a page.
 - The sign-in archive is encrypted with a key Postdot can rotate, and it is deleted when
   the project is deleted or someone signs out.
-- A search typed in the address field reaches DuckDuckGo as a normal query. Opening an
-  address sends nothing extra.
 
 ## Cost and limits
 
@@ -155,7 +166,8 @@ each frame, so the limits keep a small server responsive:
 | Live sessions  | 4 per installation, 2 per project, 2 per person                          |
 | Waiting starts | 16, thirty seconds at most                                               |
 | Viewers        | 3 watching and 1 controlling each session                                |
-| Tabs           | 12 per strip, one live page per project session                          |
+| Tabs           | 12 per strip                                                             |
+| Live pages     | 8 per project session, including the opener                              |
 | Idle           | a session closes its page after five minutes without viewers or commands |
 
 A start beyond the live limit waits in line, and Studio shows **Starting the browser,
@@ -169,9 +181,9 @@ limit stays in force if the process restarts.
 
 ## Reverse proxy
 
-The live view needs the WebSocket upgrade through your reverse proxy. If the upgrade is
-refused, Studio shows **Live view unavailable, still frames active** and keeps working with
-one still frame per second. Add the two lines in
-[reverse proxy requirement 5](/docs/reverse-proxy#proxy-requirements) and choose the upgrade
-check on the Diagnostics page. Turn the Labs switch off when a project no longer needs the
-browser: the setting hides the panel and stops new sessions.
+The live view needs a WebSocket upgrade through your reverse proxy. If the stream cannot
+connect before its first frame, Studio shows **Live view unavailable, still frames active**
+and updates the page with one screenshot per second. See [reverse proxy requirement
+5](/docs/reverse-proxy#proxy-requirements) for setup and the upgrade check. Turn the Labs
+switch off when a project no longer needs the browser: the setting hides the panel and stops
+new sessions.

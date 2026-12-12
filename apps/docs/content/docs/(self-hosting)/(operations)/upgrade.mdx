@@ -1,0 +1,63 @@
+---
+title: Upgrade Postdot
+description: Read release notes, back up your installation, deploy a release and recover if it fails.
+---
+
+Read the [release notes](/docs/releases) before each upgrade. Check the supported starting
+version, migration notes and topology-specific changes. Use the exact image tag or digest
+listed there. Do not overwrite an immutable version tag. Save the previous image and
+deployment configuration.
+
+## Prepare
+
+Create and verify a recovery set before changing the image. Include the database and
+media, Assistant transcripts if you need them, deployment configuration and required
+secrets. Follow [Backups and recovery](/docs/operations) for capture and restore steps.
+
+Postdot applies migrations when it starts. An image rollback does not reverse a
+migration or restore changed data. Release notes say which older images remain compatible
+with the new schema. For a full rollback, restore the pre-upgrade backup before you start
+the previous image.
+
+## Deploy the release
+
+Use the deployment guide for your topology. Keep the recovery set until you have verified
+the new release.
+
+| Topology                    | Apply the image                                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose              | Set `POSTDOT_IMAGE` in `.env` to the release tag or digest. Run `docker compose pull`, then `docker compose up -d --no-build --wait`.                                 |
+| Docker Swarm with SQLite    | Change the image in `stack.yaml`, then redeploy the stack with its stop-first update policy. Follow [Docker Swarm](/docs/docker-swarm).                               |
+| Kubernetes with SQLite      | Change the image in `postdot.yaml` and apply it. The deployment uses `Recreate` so the old pod releases the data volume first. Follow [Kubernetes](/docs/kubernetes). |
+| PostgreSQL with local media | Stop the single server, replace its image and start it again. See [PostgreSQL operations](/docs/postgresql).                                                          |
+| PostgreSQL with S3 media    | Update one Postdot server at a time. Wait for each server to become ready before updating the next. See [PostgreSQL operations](/docs/postgresql).                    |
+
+For a source-built Compose installation, leave `POSTDOT_IMAGE` unset and save the current
+image and source revision before rebuilding:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Check the release
+
+Wait for `GET /ready` to return HTTP `200` with `"status":"ready"`. Check each server
+in a multi-server deployment. Then sign in, open a project, and run the checks under
+**Settings → Installation → Diagnostics**. Review recent problems before you resume normal
+work. After a restore, also check whether recovery hold is active.
+
+## Roll back
+
+Stop or scale down every Postdot server before restoring data. Follow the [restore
+procedure](/docs/operations#verify-a-restore) with the pre-upgrade database and media.
+Restore the Assistant transcript copy too if you backed it up separately. Restore the
+matching deployment configuration and secrets, then set the previous image tag or digest.
+Start Postdot and wait for `/ready` before routing work to it. Check the recovery state
+before resuming delivery.
+
+For a source-built Compose installation, set `POSTDOT_IMAGE=postdot:before-update` to use
+the saved image, or rebuild the recorded source revision.

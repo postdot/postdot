@@ -203,11 +203,7 @@ if the database replacement fails. Keep the original media store available until
 restored copy is verified. PostgreSQL has no automatic recovery
 hold. Account for queued work before you let a restored PostgreSQL server reach providers.
 
-A backup does not carry the Assistant browser sidecar volume, so a restore
-whose database records project browser sessions starts those sessions signed
-out: scheduled browser runs report that the project browser is signed out
-instead of opening a sign-in page. Sign in again per project after a restore
-when the sidecar volume was not preserved.
+See [Browser](/docs/browser#sign-out) for the browser sign-in state after a restore.
 
 ## Inspect recovery hold before resuming
 
@@ -354,9 +350,8 @@ this does not repair unsupported media or reclaim a runtime lock automatically.
 
 ## Plan an update
 
-Read the target release's migration and upgrade evidence in
-[release records](/docs/releases), take a fresh backup and retain the previous
-image/configuration. Image rollback alone does not reverse schema migrations.
+Use [Upgrade Postdot](/docs/upgrade) for release notes, backups, rollout, readiness
+and rollback.
 After migration 0045, starting an older binary against the upgraded database
 is not supported: the migration's triggers stay in place. To go back, restore
 the backup you took before the upgrade and start the older image with it.

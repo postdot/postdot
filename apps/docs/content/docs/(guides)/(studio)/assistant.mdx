@@ -143,15 +143,20 @@ it under its own terms. Studio does not use browser speech recognition.
 ## Publish to your blog with the browser (Labs)
 
 An installation administrator must turn on **Assistant browser** in
-**Settings → Installation → General → Labs** and deploy its browser service. Read the
-[Browser guide](/docs/browser) for project access, sign-in, and controls.
+**Settings → Installation → General → Labs**, deploy its
+[browser service](/docs/browser-service), and confirm the service connects in the same
+settings view. Read the [Browser guide](/docs/browser) for project access, sign-in, saved
+tabs, restore behavior, and controls.
 
 To schedule a by-hand publication through a website, open **Assistant instruction** from the
 channel menu. Set its browser session name, instruction, and publishing mode, then schedule a
-publication. **Confirm before publishing** pauses before the final
-submit for your approval. **Publish autonomously** submits without pausing and can restrict the
-run to allowed domains. Check the website if a run stops before you retry; the publication
-stays in your Queue until you record it as published or reschedule it.
+publication. The run appears in the Assistant history of the person who saved the instruction.
+**Confirm before publishing** pauses before the final submit for your approval. The pause
+covers a submit click, an Enter press that would send a form, and standard post shortcuts,
+but filling in fields never pauses. **Publish autonomously** submits without pausing and can
+restrict the run to allowed domains. Check the website if a run stops before you retry; the
+publication stays in your Queue until you record it as published or reschedule it. Clear the
+instruction to publish by hand again.
 
 The CLI offers `postdot channels assistant-instruction` and
 `postdot channels set-assistant-instruction`. MCP offers
