@@ -107,7 +107,11 @@ async function scheduleChannel(
     channelName: string
 ) {
     await page.getByRole('button', { name: `${channelName}: When and how`, exact: true }).click()
-    await page.getByRole('button', { name: en.editor_deliver_at, exact: true }).click()
+    // Both channels' triggers stay mounted; the one being scheduled is still unset.
+    await page
+        .getByRole('button', { name: en.editor_deliver_at, exact: true })
+        .filter({ hasText: en.date_time_picker_placeholder })
+        .click()
     // The calendar opens focused on today; two days ahead at 10:00 is always future.
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
