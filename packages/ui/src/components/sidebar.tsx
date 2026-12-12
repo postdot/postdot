@@ -194,6 +194,7 @@ function Sidebar({
                         className
                     )}
                     closeLabel={mobileCloseLabel}
+                    onClose={() => setOpenMobile(false)}
                     style={
                         {
                             '--sidebar-width': SIDEBAR_WIDTH_MOBILE,

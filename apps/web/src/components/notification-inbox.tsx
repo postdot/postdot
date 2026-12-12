@@ -134,6 +134,30 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
         return () => window.clearInterval(timer)
     }, [open])
 
+    // Escape closes the panel wherever focus sits inside it
+    // (onboarding-12). The popover's own dismissal does not fire reliably
+    // once focus has Tabbed into the panel, and a React handler on the
+    // popup can be swallowed before it runs, so while the panel is open
+    // a capture-phase listener at the document closes it when the key
+    // lands inside the panel. Portaled layers opened from the panel
+    // live outside it, so their Escape still closes only themselves.
+    useEffect(() => {
+        if (!open) return
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return
+            const target = event.target
+            if (
+                target instanceof Element &&
+                target.closest('[data-slot="popover-content"]') !== null
+            ) {
+                event.stopPropagation()
+                setOpen(false)
+            }
+        }
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => document.removeEventListener('keydown', onKeyDown, true)
+    }, [open])
+
     const openSubject = async (notification: Notification) => {
         if (
             openingId !== null ||
