@@ -111,7 +111,7 @@ async function zoom(x: number, y: number, width: number, height: number) {
         },
         [x, y, width, height] as const
     )
-    await page.screenshot({ path: file, clip: { x, y, width, height }})
+    await page.screenshot({ path: file, clip: { x, y, width, height } })
     await page.evaluate(() => document.getElementById('__qa_zoom_grid')?.remove())
     return file
 }
@@ -181,7 +181,9 @@ Bun.serve({
                     return new Response(`${await shot(q('name') || undefined)}\n`)
                 case '/zoom':
                     await settle()
-                    return new Response(`${await zoom(n('x'), n('y'), n('w') || 200, n('h') || 120)}\n`)
+                    return new Response(
+                        `${await zoom(n('x'), n('y'), n('w') || 200, n('h') || 120)}\n`
+                    )
                 default:
                     return new Response('unknown command\n', { status: 404 })
             }
