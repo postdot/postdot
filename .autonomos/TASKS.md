@@ -5,6 +5,8 @@
 > **Complexity:** [S] Small (1h), [M] Medium (4h), [L] Large (1-2 days), [XL] Huge (Planning req.)
 > **Status:** [ ] Todo, [/] In Progress, [x] Done, [!] Blocked
 
+- [/] **[MOBSEC-1]** Mobile companion security fixes (https default, request timeouts, session expiry, local cleartext) and upload image metadata stripping
+
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
   [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
 

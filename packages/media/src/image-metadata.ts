@@ -1,0 +1,358 @@
+/**
+ * Strip privacy metadata (EXIF and GPS in particular) from still images.
+ *
+ * Uploads can carry the photographer's location plus camera, software,
+ * and description metadata. The stripper is lossless by default: it removes only the
+ * metadata segments, chunks, or boxes and keeps the encoded pixels
+ * byte-identical. When EXIF orientation asks for a correction other than
+ * the upright one, the pixels must move, so the image is decoded and
+ * re-encoded instead: the Bun decoder applies the orientation while
+ * decoding and the encoder writes no metadata at all. If that decode
+ * fails (a header the inspector accepted but pixels that do not decode),
+ * the lossless strip still removes the metadata. GIF and animated images
+ * are the caller's concern: re-encoding would drop frames, so callers
+ * skip animated images entirely. Videos are never passed here.
+ */
+
+export interface StrippedImageBytes {
+    readonly bytes: Uint8Array
+    /** False when the input carried no metadata and needed no correction. */
+    readonly changed: boolean
+    /** Post-correction width when known, otherwise null (pixels untouched). */
+    readonly width: number | null
+    /** Post-correction height when known, otherwise null (pixels untouched). */
+    readonly height: number | null
+}
+
+const metadataStripFormats: ReadonlySet<string> = new Set(['jpeg', 'png', 'webp', 'heic', 'heif'])
+
+export function canStripImageMetadata(format: string): boolean {
+    return metadataStripFormats.has(format.toLowerCase())
+}
+
+export async function stripImageMetadata(
+    bytes: Uint8Array,
+    format: string
+): Promise<StrippedImageBytes> {
+    const normalized = format.toLowerCase()
+    if (!canStripImageMetadata(normalized)) {
+        throw new Error(`Cannot strip metadata from image format "${format}"`)
+    }
+
+    const orientation = readOrientation(bytes, normalized)
+    if (orientation !== null && orientation !== 1) {
+        try {
+            const cleanImage = await encodeCleanImage(bytes, normalized)
+            return {
+                bytes: cleanImage.bytes,
+                changed: !bytesEqual(cleanImage.bytes, bytes),
+                width: cleanImage.width,
+                height: cleanImage.height,
+            }
+        } catch (error) {
+            const stripped = stripMetadataChunks(bytes, normalized)
+            if (stripped === null) throw error
+            return { bytes: stripped, changed: true, width: null, height: null }
+        }
+    }
+
+    if (normalized === 'heic' || normalized === 'heif') {
+        // No chunk-level strip exists for HEIC metadata boxes, and the
+        // accepted upload formats do not include HEIC today; decoding and
+        // re-encoding is the only correct path when one arrives.
+        const cleanImage = await encodeCleanImage(bytes, normalized)
+        return {
+            bytes: cleanImage.bytes,
+            changed: !bytesEqual(cleanImage.bytes, bytes),
+            width: cleanImage.width,
+            height: cleanImage.height,
+        }
+    }
+
+    const stripped = stripMetadataChunks(bytes, normalized)
+    if (stripped === null) {
+        return { bytes, changed: false, width: null, height: null }
+    }
+    return { bytes: stripped, changed: true, width: null, height: null }
+}
+
+async function encodeCleanImage(
+    bytes: Uint8Array,
+    format: string
+): Promise<{ readonly bytes: Uint8Array; readonly width: number; readonly height: number }> {
+    const image = new Bun.Image(new Blob([new Uint8Array(bytes)]))
+    const blob =
+        format === 'jpeg'
+            ? await image.jpeg({ quality: 95 }).blob()
+            : format === 'png'
+              ? await image.png().blob()
+              : format === 'webp'
+                ? await image.webp({ quality: 95 }).blob()
+                : await image.heic().blob()
+    const metadata = await new Bun.Image(blob).metadata()
+    return {
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+        width: metadata.width,
+        height: metadata.height,
+    }
+}
+
+function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
+    return (
+        left.byteLength === right.byteLength && left.every((value, index) => value === right[index])
+    )
+}
+
+/** EXIF orientation (1 to 8) carried by the image, or null when absent. */
+function readOrientation(bytes: Uint8Array, format: string): number | null {
+    try {
+        if (format === 'jpeg') return readJpegOrientation(bytes)
+        if (format === 'png') return readPngOrientation(bytes)
+        if (format === 'webp') return readWebpOrientation(bytes)
+        return null
+    } catch {
+        return null
+    }
+}
+
+function readJpegOrientation(bytes: Uint8Array): number | null {
+    if (bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+    let offset = 2
+    while (offset + 4 <= bytes.byteLength) {
+        if (bytes[offset] !== 0xff) return null
+        let markerOffset = offset + 1
+        while (bytes[markerOffset] === 0xff) markerOffset += 1
+        const marker = bytes[markerOffset]!
+        if (marker === 0xda || marker === 0xd9) return null
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+            offset = markerOffset + 1
+            continue
+        }
+        const length = readUint16BE(bytes, markerOffset + 1)
+        if (length < 2 || markerOffset + 1 + length > bytes.byteLength) return null
+        const segmentStart = markerOffset + 3
+        if (marker === 0xe1 && length >= 8 && readAscii(bytes, segmentStart, 6) === 'Exif\0\0') {
+            return tiffOrientation(bytes.subarray(segmentStart + 6, markerOffset + 1 + length))
+        }
+        offset = markerOffset + 1 + length
+    }
+    return null
+}
+
+const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10] as const
+
+function readPngOrientation(bytes: Uint8Array): number | null {
+    if (!startsWith(bytes, pngSignature)) return null
+    let offset = 8
+    while (offset + 12 <= bytes.byteLength) {
+        const length = readUint32BE(bytes, offset)
+        const type = readAscii(bytes, offset + 4, 4)
+        const dataStart = offset + 8
+        if (dataStart + length + 4 > bytes.byteLength) return null
+        if (type === 'eXIf') return tiffOrientation(bytes.subarray(dataStart, dataStart + length))
+        if (type === 'IDAT' || type === 'IEND') return null
+        offset = dataStart + length + 4
+    }
+    return null
+}
+
+function readWebpOrientation(bytes: Uint8Array): number | null {
+    const chunk = findWebpChunk(bytes, 'EXIF')
+    if (chunk === null) return null
+    return tiffOrientation(bytes.subarray(chunk.offset, chunk.offset + chunk.size))
+}
+
+/** Orientation tag 0x0112 from TIFF IFD0, in either byte order. */
+function tiffOrientation(tiff: Uint8Array): number | null {
+    if (tiff.byteLength < 8) return null
+    const littleEndian = tiff[0] === 0x49 && tiff[1] === 0x49
+    const bigEndian = tiff[0] === 0x4d && tiff[1] === 0x4d
+    if (!littleEndian && !bigEndian) return null
+    const read16 = (offset: number) =>
+        littleEndian ? readUint16LE(tiff, offset) : readUint16BE(tiff, offset)
+    const read32 = (offset: number) =>
+        littleEndian ? readUint32LE(tiff, offset) : readUint32BE(tiff, offset)
+    if (read16(2) !== 42) return null
+    const ifdOffset = read32(4)
+    if (ifdOffset + 2 > tiff.byteLength) return null
+    const count = read16(ifdOffset)
+    for (let index = 0; index < count; index += 1) {
+        const entry = ifdOffset + 2 + index * 12
+        if (entry + 12 > tiff.byteLength) return null
+        if (read16(entry) !== 0x0112) continue
+        const type = read16(entry + 2)
+        const elements = read32(entry + 4)
+        if (elements < 1) return null
+        if (type === 3) return read16(entry + 8)
+        if (type === 4) return read32(entry + 8)
+        return null
+    }
+    return null
+}
+
+function stripMetadataChunks(bytes: Uint8Array, format: string): Uint8Array | null {
+    if (format === 'jpeg') return stripJpegMetadata(bytes)
+    if (format === 'png') return stripPngMetadata(bytes)
+    if (format === 'webp') return stripWebpMetadata(bytes)
+    return null
+}
+
+/** Drop APP1 (EXIF/XMP), APP13 and COM segments before the scan data. */
+function stripJpegMetadata(bytes: Uint8Array): Uint8Array | null {
+    if (bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
+    const kept: Uint8Array[] = [bytes.subarray(0, 2)]
+    let removed = false
+    let offset = 2
+    let copiedRest = false
+    while (offset + 2 <= bytes.byteLength) {
+        if (bytes[offset] !== 0xff) return null
+        let markerOffset = offset + 1
+        while (markerOffset < bytes.byteLength && bytes[markerOffset] === 0xff) markerOffset += 1
+        if (markerOffset >= bytes.byteLength) return null
+        const marker = bytes[markerOffset]!
+        if (marker === 0xda || marker === 0xd9) {
+            kept.push(bytes.subarray(offset))
+            copiedRest = true
+            break
+        }
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+            kept.push(bytes.subarray(offset, markerOffset + 1))
+            offset = markerOffset + 1
+            continue
+        }
+        if (markerOffset + 3 > bytes.byteLength) return null
+        const length = readUint16BE(bytes, markerOffset + 1)
+        const segmentEnd = markerOffset + 1 + length
+        if (length < 2 || segmentEnd > bytes.byteLength) return null
+        if (marker === 0xe1 || marker === 0xed || marker === 0xfe) {
+            removed = true
+        } else {
+            kept.push(bytes.subarray(offset, segmentEnd))
+        }
+        offset = segmentEnd
+    }
+    if (!copiedRest) return null
+    return removed ? concatBytes(kept) : null
+}
+
+const pngMetadataChunks: ReadonlySet<string> = new Set(['tEXt', 'zTXt', 'iTXt', 'eXIf'])
+
+function stripPngMetadata(bytes: Uint8Array): Uint8Array | null {
+    if (!startsWith(bytes, pngSignature)) return null
+    const kept: Uint8Array[] = [bytes.subarray(0, 8)]
+    let removed = false
+    let offset = 8
+    let sawEnd = false
+    while (offset + 12 <= bytes.byteLength) {
+        const length = readUint32BE(bytes, offset)
+        const type = readAscii(bytes, offset + 4, 4)
+        const chunkEnd = offset + 12 + length
+        if (chunkEnd > bytes.byteLength) return null
+        if (pngMetadataChunks.has(type)) {
+            removed = true
+        } else {
+            kept.push(bytes.subarray(offset, chunkEnd))
+        }
+        offset = chunkEnd
+        if (type === 'IEND') {
+            sawEnd = true
+            break
+        }
+    }
+    if (!sawEnd) return null
+    return removed ? concatBytes(kept) : null
+}
+
+function stripWebpMetadata(bytes: Uint8Array): Uint8Array | null {
+    if (bytes.byteLength < 16 || readAscii(bytes, 0, 4) !== 'RIFF') return null
+    if (readAscii(bytes, 8, 4) !== 'WEBP') return null
+    const kept: Uint8Array[] = []
+    let removed = false
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = readAscii(bytes, offset, 4)
+        const size = readUint32LE(bytes, offset + 4)
+        const chunkEnd = offset + 8 + size + (size % 2)
+        if (chunkEnd > bytes.byteLength) return null
+        if (type === 'EXIF' || type === 'XMP ') {
+            removed = true
+        } else {
+            kept.push(bytes.subarray(offset, chunkEnd))
+        }
+        offset = chunkEnd
+    }
+    if (!removed) return null
+    const body = concatBytes([new TextEncoder().encode('WEBP'), ...kept])
+    const header = new Uint8Array(8)
+    header.set(new TextEncoder().encode('RIFF'))
+    new DataView(header.buffer).setUint32(4, body.byteLength, true)
+    return concatBytes([header, body])
+}
+
+function findWebpChunk(
+    bytes: Uint8Array,
+    wanted: string
+): { readonly offset: number; readonly size: number } | null {
+    if (bytes.byteLength < 16 || readAscii(bytes, 0, 4) !== 'RIFF') return null
+    if (readAscii(bytes, 8, 4) !== 'WEBP') return null
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = readAscii(bytes, offset, 4)
+        const size = readUint32LE(bytes, offset + 4)
+        if (offset + 8 + size > bytes.byteLength) return null
+        if (type === wanted) return { offset: offset + 8, size }
+        offset += 8 + size + (size % 2)
+    }
+    return null
+}
+
+function startsWith(bytes: Uint8Array, prefix: readonly number[]): boolean {
+    return (
+        bytes.byteLength >= prefix.length && prefix.every((value, index) => bytes[index] === value)
+    )
+}
+
+function concatBytes(parts: readonly Uint8Array[]): Uint8Array {
+    const total = parts.reduce((sum, part) => sum + part.byteLength, 0)
+    const out = new Uint8Array(total)
+    let offset = 0
+    for (const part of parts) {
+        out.set(part, offset)
+        offset += part.byteLength
+    }
+    return out
+}
+
+function readAscii(bytes: Uint8Array, offset: number, length: number): string {
+    let out = ''
+    for (let index = 0; index < length; index += 1) {
+        out += String.fromCharCode(bytes[offset + index] ?? 0)
+    }
+    return out
+}
+
+function readUint16BE(bytes: Uint8Array, offset: number): number {
+    return ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0)
+}
+
+function readUint16LE(bytes: Uint8Array, offset: number): number {
+    return (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)
+}
+
+function readUint32BE(bytes: Uint8Array, offset: number): number {
+    return (
+        ((bytes[offset] ?? 0) << 24) |
+        ((bytes[offset + 1] ?? 0) << 16) |
+        ((bytes[offset + 2] ?? 0) << 8) |
+        (bytes[offset + 3] ?? 0)
+    )
+}
+
+function readUint32LE(bytes: Uint8Array, offset: number): number {
+    return (
+        (bytes[offset] ?? 0) |
+        ((bytes[offset + 1] ?? 0) << 8) |
+        ((bytes[offset + 2] ?? 0) << 16) |
+        (((bytes[offset + 3] ?? 0) << 24) >>> 0)
+    )
+}

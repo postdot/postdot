@@ -16,7 +16,9 @@ import {
 } from '../components/ui'
 import {
     approveRequest,
+    isAuthenticationError,
     isCadenceConflict,
+    isTimeoutError,
     listApprovalRequests,
     listPublications,
     MobileApiError,
@@ -34,12 +36,12 @@ import { publicationTitle } from '../lib/queue'
 import { useApp } from '../lib/state'
 
 export function ApprovalsScreen() {
-    const { t, client, projectId, theme } = useApp()
+    const { t, client, projectId, theme, expireSession } = useApp()
     const [requests, setRequests] = useState<readonly PublicationApprovalRequest[] | null>(null)
     const [publications, setPublications] = useState<ReadonlyMap<string, QueuePublication>>(
         new Map()
     )
-    const [error, setError] = useState(false)
+    const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
 
     const load = useCallback(async () => {
@@ -51,11 +53,15 @@ export function ApprovalsScreen() {
             ])
             setRequests(loadedRequests)
             setPublications(new Map(loadedPublications.map(item => [item.id, item])))
-            setError(false)
-        } catch {
-            setError(true)
+            setError(null)
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setError(isTimeoutError(caught) ? 'timeout' : 'error')
         }
-    }, [client, projectId])
+    }, [client, projectId, expireSession])
 
     useEffect(() => {
         void load()
@@ -81,7 +87,12 @@ export function ApprovalsScreen() {
                 <TitleRow title={t('approvals_title')} />
                 {requests === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
-                    <ErrorBanner message={t('queue_load_failed')} onRetry={() => void load()} />
+                    <ErrorBanner
+                        message={
+                            error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
+                        }
+                        onRetry={() => void load()}
+                    />
                 ) : null}
                 {requests !== null && requests.length === 0 ? (
                     <EmptyState
@@ -112,7 +123,7 @@ function ApprovalCard({
     readonly publication: QueuePublication | undefined
     readonly onDecided: () => void
 }) {
-    const { t, client, projectId, theme, locale, projectTimeZone } = useApp()
+    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
     const [confirmReject, setConfirmReject] = useState(false)
@@ -151,6 +162,10 @@ function ApprovalCard({
             onDecided()
             return true
         } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return false
+            }
             if (isCadenceConflict(caught)) {
                 setCadence({ conflict: caught, input })
                 return false
@@ -185,7 +200,11 @@ function ApprovalCard({
             await rejectRequest(client, projectId, request.publicationId, note)
             setMessage(t('approval_done_rejected'))
             onDecided()
-        } catch {
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
             setFailed(true)
         } finally {
             setBusy(false)
@@ -273,7 +292,7 @@ function ApprovalCard({
             ) : null}
             <AppButton
                 label={t('approval_requests_approve')}
-                icon="checkCircle"
+                icon="check"
                 disabled={busy}
                 onPress={() => void decide('approve')}
             />

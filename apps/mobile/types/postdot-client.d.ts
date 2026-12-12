@@ -68,6 +68,7 @@ export interface PostdotClientOptions {
     readonly token?: string
     readonly credentials?: RequestCredentials
     readonly redirect?: RequestRedirect
+    readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 }
 
 export interface ApproveRequestBody {

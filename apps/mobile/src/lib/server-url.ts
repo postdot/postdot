@@ -1,15 +1,33 @@
-/** Normalize a user typed server address to an origin without a trailing slash. */
+/**
+ * Normalize a user typed server address to an origin without a trailing
+ * slash. A bare host defaults to https, so a typed public address never
+ * sends credentials in cleartext. An explicit http address is kept only
+ * for loopback, private-range, and `.local` hosts; public http returns
+ * null so the caller can explain that https is required there.
+ */
 export function normalizeServerUrl(input: string): string | null {
     const trimmed = input.trim()
     if (trimmed.length === 0) return null
-    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`
+    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
     try {
         const url = new URL(withScheme)
         if (url.username.length > 0 || url.password.length > 0) return null
         if (url.pathname !== '/' && url.pathname.length > 0) return null
+        if (url.protocol === 'http:' && !isLocalOrPrivateHost(url.origin)) return null
         return url.origin
     } catch {
         return null
+    }
+}
+
+/** True when the typed address explicitly uses plain http for a public host. */
+export function isPublicHttpServerUrl(input: string): boolean {
+    const trimmed = input.trim()
+    if (!/^http:\/\//i.test(trimmed)) return false
+    try {
+        return !isLocalOrPrivateHost(new URL(trimmed).origin)
+    } catch {
+        return false
     }
 }
 

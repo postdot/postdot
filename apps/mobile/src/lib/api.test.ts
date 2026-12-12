@@ -4,10 +4,14 @@ import type { PostdotClient } from '@postdot/client'
 
 import {
     assertUploadAllowed,
+    AuthenticationError,
     CadenceConflictError,
     checkServer,
     classifyConnectionError,
     extractSessionCookie,
+    fetchWithTimeout,
+    isAuthenticationError,
+    isTimeoutError,
     listAllPublications,
     listPublicationsPage,
     MobileApiError,
@@ -52,13 +56,74 @@ describe('parseApiError', () => {
         expect(error.code).toBe('forbidden')
         expect(error.message).toBe('No')
     })
-    it('reads a plain error body', () => {
+    it('maps a plain 401 body to an authentication error', () => {
         const error = parseApiError(401, { error: { code: 'unauthorized', message: 'Sign in' } })
-        expect(error.code).toBe('unauthorized')
+        expect(error).toBeInstanceOf(AuthenticationError)
+        expect(error.status).toBe(401)
+        expect(error.code).toBe('authentication_required')
+        expect(isAuthenticationError(error)).toBe(true)
     })
     it('falls back to request_failed for unknown shapes', () => {
         expect(parseApiError(500, null).code).toBe('request_failed')
         expect(parseApiError(500, 'nope').code).toBe('request_failed')
+    })
+})
+
+describe('request timeouts', () => {
+    const hangingFetcher = (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+                const error = new Error('aborted')
+                error.name = 'AbortError'
+                reject(error)
+            })
+        })
+    it('turns a deadline abort into a distinct timeout error', async () => {
+        await expect(
+            fetchWithTimeout(hangingFetcher, 'https://example.com', undefined, 5)
+        ).rejects.toMatchObject({ code: 'timeout', status: 0 })
+        try {
+            await fetchWithTimeout(hangingFetcher, 'https://example.com', undefined, 5)
+        } catch (error) {
+            expect(isTimeoutError(error)).toBe(true)
+            expect(classifyConnectionError(error)).toBe('timeout')
+        }
+    })
+    it('passes a caller abort through without relabelling it as a timeout', async () => {
+        const caller = new AbortController()
+        caller.abort()
+        await expect(
+            fetchWithTimeout(
+                hangingFetcher,
+                'https://example.com',
+                { signal: caller.signal },
+                60_000
+            )
+        ).rejects.toMatchObject({ name: 'AbortError' })
+    })
+    it('returns responses that beat the deadline', async () => {
+        const fetcher = async () => new Response('{}', { status: 200 })
+        const response = await fetchWithTimeout(fetcher, 'https://example.com', undefined, 60_000)
+        expect(response.status).toBe(200)
+    })
+    it('classifies abort failures as timeouts', () => {
+        const aborted = new Error('aborted')
+        aborted.name = 'AbortError'
+        expect(classifyConnectionError(aborted)).toBe('timeout')
+    })
+    it('preserves a timeout error through unwrap', () => {
+        expect(() =>
+            unwrap({
+                data: null,
+                error: new MobileApiError(0, 'timeout', ''),
+                status: 0,
+            })
+        ).toThrow(MobileApiError)
+        try {
+            unwrap({ data: null, error: new MobileApiError(0, 'timeout', ''), status: 0 })
+        } catch (error) {
+            expect(isTimeoutError(error)).toBe(true)
+        }
     })
 })
 
