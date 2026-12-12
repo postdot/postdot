@@ -142,6 +142,21 @@ export function platformLabel(profileId: string): string | null {
     return platformLabels[profileId] ?? null
 }
 
+export interface PlatformMark {
+    readonly label: string
+    readonly initial: string
+}
+
+/**
+ * The platform mark shown before a channel name: the platform label and its
+ * initial for the mark box, or null when the channel follows no platform.
+ */
+export function platformMark(profileId: string): PlatformMark | null {
+    const label = platformLabel(profileId)
+    if (label === null) return null
+    return { label, initial: label.charAt(0) }
+}
+
 export interface PublicationActionFlags {
     readonly canCopyText: boolean
     readonly needsReview: boolean

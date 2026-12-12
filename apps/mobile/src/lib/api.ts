@@ -82,6 +82,19 @@ export function isTimeoutError(error: unknown): boolean {
 }
 
 /**
+ * A 403 saying this API key lacks the capability the route needs
+ * (`insufficient_api_key_permissions`). Distinct from a project-role 403:
+ * the fix is a key with the missing access, not a role change.
+ */
+export function isInsufficientApiKeyError(error: unknown): boolean {
+    return (
+        error instanceof MobileApiError &&
+        error.status === 403 &&
+        error.code === 'insufficient_api_key_permissions'
+    )
+}
+
+/**
  * Normalize a person-entered published URL: bare hosts gain an https scheme,
  * only http and https survive, and anything else returns null. An empty
  * value is absent, not invalid, so it also returns null.

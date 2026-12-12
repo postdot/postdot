@@ -62,3 +62,21 @@ export const darkTheme: MobileTheme = {
 }
 
 export const radius = 3
+
+/** Weights the app uses; each ships as a static instance (see App.tsx). */
+export type FontWeight = 400 | 500 | 600 | 700
+
+const fontByWeight: Record<FontWeight, string> = {
+    400: 'HostGrotesk',
+    500: 'HostGroteskMedium',
+    600: 'HostGroteskSemiBold',
+    700: 'HostGroteskBold',
+}
+
+/**
+ * Family registered for a weight. Native cannot vary a custom font, so the
+ * weight selects the static instance instead of a `fontWeight` property.
+ */
+export function fontFor(weight: FontWeight = 400): string {
+    return fontByWeight[weight]
+}

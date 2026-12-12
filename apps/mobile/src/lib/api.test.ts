@@ -14,6 +14,7 @@ import {
     getPublicationEditor,
     isAuthenticationError,
     isCadenceConflict,
+    isInsufficientApiKeyError,
     isTimeoutError,
     lifecycleErrorKind,
     listAllPublications,
@@ -141,6 +142,23 @@ describe('request timeouts', () => {
         } catch (error) {
             expect(isTimeoutError(error)).toBe(true)
         }
+    })
+})
+
+describe('isInsufficientApiKeyError', () => {
+    it('matches only the capability 403, not a project-role 403', () => {
+        expect(
+            isInsufficientApiKeyError(
+                new MobileApiError(403, 'insufficient_api_key_permissions', '')
+            )
+        ).toBe(true)
+        expect(isInsufficientApiKeyError(new MobileApiError(403, 'forbidden', ''))).toBe(false)
+        expect(
+            isInsufficientApiKeyError(
+                new MobileApiError(401, 'insufficient_api_key_permissions', '')
+            )
+        ).toBe(false)
+        expect(isInsufficientApiKeyError(new Error('boom'))).toBe(false)
     })
 })
 

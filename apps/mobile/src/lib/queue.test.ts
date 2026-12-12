@@ -15,6 +15,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         postId: 'post-1',
         channelId: 'channel-1',
         channelName: 'Blog',
+        channelProfileId: 'manual-message',
         state: 'scheduled',
         scheduledAt: null,
         publishedAt: null,

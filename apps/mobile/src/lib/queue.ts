@@ -8,6 +8,7 @@ export type QueuePublication = Pick<
     | 'postId'
     | 'channelId'
     | 'channelName'
+    | 'channelProfileId'
     | 'state'
     | 'scheduledAt'
     | 'publishedAt'

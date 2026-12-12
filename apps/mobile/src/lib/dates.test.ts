@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     civilFromPickerDate,
+    civilFromTimestamp,
     civilFromWebInput,
     formatCivilDate,
     formatCivilTime,
@@ -27,6 +28,26 @@ describe('parseDateTimeInput', () => {
         expect(parseDateTimeInput('2026-11-01 01:30', newYork)).toBe('ambiguous')
         expect(parseDateTimeInput('2026-13-01 09:30', newYork)).toBe('invalid')
         expect(parseDateTimeInput('garbage', newYork)).toBe('invalid')
+    })
+})
+
+describe('civilFromTimestamp', () => {
+    it('reads wall-clock parts in the given zone for picker seeding', () => {
+        const winter = Date.UTC(2026, 0, 15, 8, 30)
+        expect(civilFromTimestamp(winter, 'Europe/Paris')).toEqual({
+            year: 2026,
+            month: 1,
+            day: 15,
+            hour: 9,
+            minute: 30,
+        })
+        expect(civilFromTimestamp(winter, 'UTC')).toEqual({
+            year: 2026,
+            month: 1,
+            day: 15,
+            hour: 8,
+            minute: 30,
+        })
     })
 })
 
