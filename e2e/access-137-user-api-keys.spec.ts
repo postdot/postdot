@@ -370,7 +370,9 @@ test('phone raw taps advance the connect wizard after drawer navigation', async 
     expect(wizardBox.y + wizardBox.height).toBeLessThanOrEqual(844)
 
     await rawTap(page, continueButton)
-    await expect(wizard.getByText(/En attente de|Waiting for/)).toBeVisible()
+    await expect(
+        wizard.getByRole('button', { name: fr.agent_connect_check_now, exact: true })
+    ).toBeVisible()
 
     const footerOverlap = await wizard.evaluate(dialog => {
         const link = [...dialog.querySelectorAll('a')].find(element =>
