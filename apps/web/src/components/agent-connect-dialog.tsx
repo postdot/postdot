@@ -21,7 +21,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ActionTooltip } from '@/components/action-tooltip'
 import type { PendingAgentConnection } from '@/components/agent-connect'
 import { AgentMark } from '@/components/agent-marks'
-import { CopyButton } from '@/components/secret-box'
+import { CopyButton, CopyableSecretBox } from '@/components/secret-box'
 import {
     agentDisplayName,
     agentIds,
@@ -750,30 +750,23 @@ export function AgentConnectDialog({
                                         </Button>
                                     </ActionTooltip>
                                 </div>
-                                <div className="flex min-w-0 items-start gap-2">
-                                    <code className="min-w-0 flex-1 rounded-md bg-surface-field px-3 py-2 text-xs break-words select-all [overflow-wrap:anywhere]">
-                                        {pasteText?.instruction}
-                                    </code>
-                                    <CopyButton
-                                        className="shrink-0"
-                                        copiedLabel={
-                                            pasteText !== null &&
-                                            pasteText.instruction !== pasteText.address
-                                                ? m.agent_connect_oauth_command_copied()
-                                                : m.agent_connect_oauth_copied()
-                                        }
-                                        failedLabel={m.agent_connect_copy_unavailable()}
-                                        label={
-                                            pasteText !== null &&
-                                            pasteText.instruction === pasteText.address
-                                                ? m.agent_connect_oauth_copy_url()
-                                                : m.agent_connect_oauth_copy_command()
-                                        }
-                                        size="sm"
-                                        text={pasteText?.instruction ?? ''}
-                                        variant="secondary"
-                                    />
-                                </div>
+                                <CopyableSecretBox
+                                    buttonProps={{ size: 'sm', variant: 'secondary' }}
+                                    copiedLabel={
+                                        pasteText !== null &&
+                                        pasteText.instruction !== pasteText.address
+                                            ? m.agent_connect_oauth_command_copied()
+                                            : m.agent_connect_oauth_copied()
+                                    }
+                                    failedLabel={m.agent_connect_copy_unavailable()}
+                                    label={
+                                        pasteText !== null &&
+                                        pasteText.instruction === pasteText.address
+                                            ? m.agent_connect_oauth_copy_url()
+                                            : m.agent_connect_oauth_copy_command()
+                                    }
+                                    text={pasteText?.instruction ?? ''}
+                                />
                                 <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
                                     <li>{oauthStepOne()}</li>
                                     <li>{m.agent_connect_oauth_step_signin()}</li>

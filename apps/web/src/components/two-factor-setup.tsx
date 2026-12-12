@@ -24,7 +24,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 
-import { CopyButton, SecretBox } from '@/components/secret-box'
+import { CopyButton, CopyableSecretBox } from '@/components/secret-box'
 import { SettingsRow } from '@/components/settings-layout'
 import { api, ApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
@@ -267,18 +267,17 @@ export function TwoFactorSetupFlow({
                         <span className="text-xs font-medium text-muted-foreground">
                             {m.two_factor_setup_key_label()}
                         </span>
-                        <div className="flex items-start gap-2">
-                            <SecretBox
-                                className="flex flex-1 flex-wrap gap-x-2"
-                                data-testid="two-factor-setup-key">
-                                {(setupKey.match(/.{1,4}/gu) ?? [setupKey]).map(group => (
-                                    <span key={group} className="whitespace-nowrap">
-                                        {group}
-                                    </span>
-                                ))}
-                            </SecretBox>
-                            <CopyButton size="sm" text={setupKey} variant="ghost" />
-                        </div>
+                        <CopyableSecretBox
+                            boxClassName="flex flex-wrap gap-x-2"
+                            buttonProps={{ size: 'sm', variant: 'ghost' }}
+                            data-testid="two-factor-setup-key"
+                            text={setupKey}>
+                            {(setupKey.match(/.{1,4}/gu) ?? [setupKey]).map(group => (
+                                <span key={group} className="whitespace-nowrap">
+                                    {group}
+                                </span>
+                            ))}
+                        </CopyableSecretBox>
                     </div>
                 ) : null}
                 <Field>

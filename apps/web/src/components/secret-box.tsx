@@ -122,7 +122,7 @@ export function CopyButton({
                     : (label ?? m.common_copy())}
             </Button>
             {state === 'failed' ? (
-                <span role="alert" className="text-sm text-state-failed">
+                <span role="alert" className="min-w-0 text-sm text-state-failed">
                     {failedLabel ?? m.common_copy_unavailable()}
                 </span>
             ) : null}
@@ -132,5 +132,61 @@ export function CopyButton({
                 </span>
             ) : null}
         </>
+    )
+}
+
+/**
+ * The one secret display with its copy action: the box always takes the full
+ * available width on its own row, and the copy button with its feedback sits
+ * on the row below. The failure alert therefore never competes for the box's
+ * width, so a refused copy can never squeeze the text to one character per
+ * line. Grouped children (for example a key shown in groups of four) can
+ * replace the plain text inside the box.
+ */
+export function CopyableSecretBox({
+    text,
+    children,
+    label,
+    copiedLabel,
+    failedLabel,
+    onCopied,
+    onFailed,
+    boxClassName,
+    buttonClassName,
+    buttonProps,
+    ...boxProps
+}: {
+    readonly text: string
+    readonly children?: ReactNode
+    readonly label?: string
+    readonly copiedLabel?: string
+    readonly failedLabel?: string
+    readonly onCopied?: () => void
+    readonly onFailed?: () => void
+    readonly boxClassName?: string
+    readonly buttonClassName?: string
+    readonly buttonProps?: Omit<
+        ComponentProps<typeof Button>,
+        'type' | 'onClick' | 'children' | 'className'
+    >
+} & Omit<ComponentProps<'code'>, 'children' | 'className'>) {
+    return (
+        <div className="grid min-w-0 gap-2">
+            <SecretBox {...boxProps} className={boxClassName}>
+                {children ?? text}
+            </SecretBox>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <CopyButton
+                    {...buttonProps}
+                    className={buttonClassName}
+                    copiedLabel={copiedLabel}
+                    failedLabel={failedLabel}
+                    label={label}
+                    onCopied={onCopied}
+                    onFailed={onFailed}
+                    text={text}
+                />
+            </div>
+        </div>
     )
 }
