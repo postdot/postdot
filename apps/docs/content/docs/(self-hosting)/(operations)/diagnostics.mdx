@@ -11,19 +11,20 @@ without access to the server or its logs.
 
 **Run checks** tests, in about twenty seconds at most:
 
-| Check                         | What it does                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Database                      | Runs a query and reports the database kind and its answer time                                           |
-| Scheduler and background work | Confirms that scheduling, media maintenance and notifications are running                                |
-| Assistant                     | Reports whether conversations can run, which server hosts them and the last known runtime or relay error |
-| Recovery hold                 | Says whether a restore left delivery on hold                                                             |
-| Media storage                 | Writes a small test file, reads it back and deletes it                                                   |
-| E-mail server                 | Connects to the SMTP server and checks that it answers. No e-mail is sent                                |
-| Single sign-on provider       | Reads the provider's OpenID configuration                                                                |
-| Platforms                     | Resolves and opens a secure connection to each platform you use. No request is made with your accounts   |
-| Server clock                  | Compares the server clock with PostgreSQL (not used with SQLite)                                         |
-| Free disk space               | Warns under 1 GB where SQLite and local media live                                                       |
-| OpenTelemetry export          | Says whether traces and logs are sent to a collector, and where (not in the shared report)               |
+| Check                         | What it does                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Database                      | Runs a query and reports the database kind and its answer time                                                      |
+| Scheduler and background work | Confirms that scheduling, media maintenance and notifications are running                                           |
+| Assistant                     | Reports whether conversations can run, which server hosts them and the last known runtime or relay error            |
+| Browser                       | Reports whether the Assistant browser service is connected, not configured or unreachable, and counts live sessions |
+| Recovery hold                 | Says whether a restore left delivery on hold                                                                        |
+| Media storage                 | Writes a small test file, reads it back and deletes it                                                              |
+| E-mail server                 | Connects to the SMTP server and checks that it answers. No e-mail is sent                                           |
+| Single sign-on provider       | Reads the provider's OpenID configuration                                                                           |
+| Platforms                     | Resolves and opens a secure connection to each platform you use. No request is made with your accounts              |
+| Server clock                  | Compares the server clock with PostgreSQL (not used with SQLite)                                                    |
+| Free disk space               | Warns under 1 GB where SQLite and local media live                                                                  |
+| OpenTelemetry export          | Says whether traces and logs are sent to a collector, and where (not in the shared report)                          |
 
 Checks that do not apply, for example e-mail when it is off, show **Not used**.
 Failures come first, each with a short explanation.
