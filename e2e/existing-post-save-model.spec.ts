@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
 
+import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { composerText } from './support/post-editor'
 import { authenticateAsAdmin } from './support/session'
-test.use({ timezoneId: 'UTC' })
+// The viewer reads Europe/Berlin while the project below runs UTC, so scheduled
+// times must carry their project zone label (PUB-05); with both UTC the label
+// would correctly be omitted and the assertion would prove nothing.
+test.use({ timezoneId: 'Europe/Berlin' })
 
 test('keeps scheduled changes visible and saves drafts while editing', async ({
     page,
@@ -69,15 +73,17 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await page
         .getByRole('button', { name: 'Product announcements: When and how', exact: true })
         .click()
-    const picker = page.locator(`#deliver-at-${publications[0].id}`)
-    await picker.click()
-    const time = page.locator(`#deliver-at-${publications[0].id}-time`)
+    await page.getByRole('button', { name: en.editor_deliver_at, exact: true }).click()
+    const time = page
+        .getByRole('dialog', { name: en.date_time_picker_date, exact: true })
+        .getByRole('textbox', { name: en.date_time_picker_time, exact: true })
     await time.fill('11:45 am')
     await time.press('Enter')
     await expect.poll(async () => (await editor(0)).publication.scheduledAt).toBe(at + 105 * 60_000)
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     const toast = page.locator('[data-slot="toast"]').filter({ hasText: /Scheduled for/ })
+    await expect(toast).toContainText('· UTC')
     await toast.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.scheduledAt).toBe(at)
 

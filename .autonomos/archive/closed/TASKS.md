@@ -851,3 +851,5 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
       [Worklog](../../worklogs/2026-12-12-DOCS-708.md)
 - [x] **[DOC-964]** Align agent sign-in documentation with implemented OAuth and API key flows `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
       [Worklog](../../worklogs/2026-12-12-DOC-964.md)
+- [x] **[DOCS-709]** Align browser documentation with the shipped panel `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+  [Worklog](../../worklogs/2026-12-12-DOCS-709.md)

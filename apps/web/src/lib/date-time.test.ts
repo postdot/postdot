@@ -73,6 +73,18 @@ describe('local date-time helpers', () => {
             formatProjectDateTime(timestamp, 'Europe/Berlin', 'en', undefined, 'Europe/Paris')
         ).not.toContain('· Europe/Berlin')
         expect(projectZoneSuffix('Asia/Kolkata', 'Asia/Calcutta', timestamp)).toBe('')
+        // The offset is compared at the instant shown: London matches UTC in winter
+        // and differs in summer, so the label follows the instant, not the date today.
+        const winter = Date.UTC(2026, 0, 15, 12)
+        const summer = Date.UTC(2026, 6, 15, 12)
+        expect(projectZoneSuffix('Europe/London', 'UTC', winter)).toBe('')
+        expect(projectZoneSuffix('Europe/London', 'UTC', summer)).toBe(' · Europe/London')
+        expect(
+            formatProjectDateTime(winter, 'Europe/London', 'en', undefined, 'UTC')
+        ).not.toContain('· Europe/London')
+        expect(formatProjectDateTime(summer, 'Europe/London', 'en', undefined, 'UTC')).toContain(
+            '· Europe/London'
+        )
     })
 
     it('omits the current year and keeps other years', () => {

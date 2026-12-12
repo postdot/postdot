@@ -585,6 +585,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                     sourceContent: body.sourceContent,
                     publications: body.publications,
                     cadenceConfirmation: body.cadenceConfirmation,
+                    composerDraft: body.composerDraft,
                 })
                 if (created === null) {
                     return status(404, {

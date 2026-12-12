@@ -21,7 +21,7 @@ import { ShieldCheckIcon } from '@solar-icons/react/linear/shield-check'
 import { ShieldKeyholeIcon } from '@solar-icons/react/linear/shield-keyhole'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 
 import { CopyButton, CopyableSecretBox } from '@/components/secret-box'
@@ -149,6 +149,30 @@ export function TwoFactorSetupFlow({
     const [error, setError] = useState<string | null>(null)
 
     const setupKey = useMemo(() => extractTotpSecret(totpURI), [totpURI])
+
+    // The setup key and backup codes are shown once: leaving or reloading
+    // the page (including a back-forward-cache restore) restarts the flow
+    // instead of reviving them.
+    useEffect(() => {
+        const clear = () => {
+            setStage('password')
+            setPassword('')
+            setTotpURI('')
+            setBackupCodes([])
+            setCode('')
+            setError(null)
+            updatePending(false)
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [])
 
     function updatePending(next: boolean) {
         setPending(next)
@@ -416,6 +440,25 @@ function RegenerateBackupCodesDialog() {
     const [codes, setCodes] = useState<readonly string[] | null>(null)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
+
+    // The new backup codes are shown once: leaving or reloading the page
+    // (including a back-forward-cache restore) drops them for good.
+    useEffect(() => {
+        const clear = () => {
+            setPassword('')
+            setCodes(null)
+            setError(null)
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [])
 
     function reset(nextOpen: boolean) {
         if (pending) return

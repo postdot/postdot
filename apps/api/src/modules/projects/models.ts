@@ -946,6 +946,18 @@ export const createPostBody = Type.Object(
     {
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
         cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
+        composerDraft: Type.Optional(
+            Type.Object(
+                {
+                    expectedRevision: Type.Integer({ minimum: 1 }),
+                    expectedDraftId: Type.String({ minLength: 1 }),
+                },
+                {
+                    description:
+                        'Optional Studio composer draft reference. When it names the current autosave draft, creating this post consumes that draft atomically. If the draft is already gone or a different draft is current, creation proceeds and leaves the draft untouched.',
+                }
+            )
+        ),
         title: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
         sourceContent: sourceContentSchema,
         publications: Type.Array(

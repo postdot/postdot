@@ -7,6 +7,8 @@
 
 - [/] **[MOBSEC-1]** Mobile companion security fixes (https default, request timeouts, session expiry, local cleartext) and upload image metadata stripping
 
+- [/] **[DOCS-709]** Add upgrade, troubleshooting and browser service guidance for self-hosting `Priority: 🔵` `Complexity: M`
+
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
   [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
 
@@ -17,9 +19,14 @@
 
 - [x] **[QA2-PUB]** Publishing QA round 2 residuals: PUB-01, PUB-05, PUB-08, PUB-10, PUB-11, PUB-16, PUB-17, PUB-18, PUB-19, PUB-20, PUB-21, QA2-publishing-01, QA2-publishing-02 `Priority: 🟠` `Complexity: L`
 
+- [x] **[QA3-JOURNEYS]** Round 3 journey majors: one post per composition when a composer autosave draft is saved, scheduled or published (journeys-01), and project zone label shown whenever its offset differs from the viewer zone (journeys-02, PUB-05) `Priority: 🟠` `Complexity: M`
+
 - [/] **[QA-001]** Batch A: first-run checklist follows the user in-context, channel target naming, phone drawer close, workspace-scoped Projects header `Priority: 🟠` `Complexity: L`
 
 - [x] **[QA-SETTINGS-R2]** Round-2 settings batch C follow-up: shared secret box against copy-error collapse, one save pattern and telemetry status on Installation General, shown-once key drops on leave, wizard reasons and check stamps, density tooltips, /settings short address `Priority: 🟠` `Complexity: M`
+
+- [x] **[QA-SETTINGS-R3]** Fix phone-width dead taps (settings-29) and shown-once secrets surviving reload (settings-10, invite link) `Priority: 🟠` `Complexity: M` Completed: 2026-12-12
+  [Worklog](worklogs/2026-12-12-QA-SETTINGS-R3.md)
 
 - [x] **[WEB-288]** Trim verbose Studio copy: minimum settings text, tooltip detail, popover hierarchy, copy-length guardrail `Priority: 🟠` `Complexity: M`
       [Worklog](worklogs/2026-12-11-WEB-288.md)
@@ -34,6 +41,9 @@
 
 - [x] **[BROWSER-323]** Show every popup window as a tab and present a normal desktop Chrome `Priority: 🟠` `Complexity: L`
       [Worklog](worklogs/2026-12-11-BROWSER-323.md)
+
+- [x] **[DOCS-962]** Split Assistant setup guidance from the Studio guide and repair related references `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+      [Worklog](worklogs/2026-12-12-DOCS-962.md)
 
 ## Current direction
 

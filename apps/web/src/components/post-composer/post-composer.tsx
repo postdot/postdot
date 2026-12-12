@@ -37,7 +37,7 @@ import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
 import { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
-import { formatCivilSchedule, projectZoneSuffix } from '@/lib/date-time'
+import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
@@ -254,10 +254,16 @@ export function PostComposer({
     // The schedule bar is read in the project zone: label it when that is not the
     // viewer's zone (PUB-05), like every other displayed scheduled time.
     const defaultScheduleCivil = formatCivilSchedule(defaultScheduledAt, locale)
+    const defaultScheduleInstant = parseDateTimeLocal(defaultScheduledAt, project.timeZone)
     const defaultScheduleLabel =
         defaultScheduleCivil === ''
             ? m.date_time_picker_placeholder()
-            : defaultScheduleCivil + projectZoneSuffix(project.timeZone)
+            : defaultScheduleCivil +
+              projectZoneSuffix(
+                  project.timeZone,
+                  undefined,
+                  typeof defaultScheduleInstant === 'number' ? defaultScheduleInstant : undefined
+              )
 
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)

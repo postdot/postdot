@@ -1,515 +1,200 @@
 ---
 title: Assistant
-description: Ask Postdot in your own words to find, draft, reschedule or cancel posts, with your approval before anything changes what gets published.
+description: Use Assistant to find work, prepare drafts, and review changes before they affect a publication.
 ---
 
-{/* cspell:ignore Ollama openrouter qwen Speaches LocalAI */}
+Open **Assistant** in Studio to ask what's scheduled, turn notes into drafts, or find a post.
+It uses your project access and role. An installation administrator must enable it and
+connect a model first. See [Set up Assistant](/docs/assistant-setup).
 
-Open Assistant in Studio to ask what's scheduled this week, turn a few notes into
-a draft, or cancel a publication. Write in your own language. Assistant uses the
-same actions as the API and works within your project access and role.
+## Start a conversation
 
-Assistant starts off. An administrator can set it up under **Settings**, then
-**Installation**, then **Assistant**. The deployment can also supply a model.
+Choose **Assistant** in the sidebar, or use the Assistant button near the top of Studio on a
+phone. A new conversation starts in the project you have open. Write a message and press Enter
+or use Shift+Enter to add a line. Postdot streams the answer and lists any actions above it.
+Each conversation runs one answer at a time and shows the same transcript in every tab.
+**Stop** ends the current answer, and unsent text stays in the composer when you leave and
+return.
 
-It runs inside your Postdot installation and calls the model your administrator configured:
-a hosted provider such as OpenAI, Anthropic, Google Gemini or OpenRouter, or a model on your
-own server through Ollama, LM Studio or vLLM.
+After setup, the round **Open the assistant** button sits in the bottom-right corner. On a
+larger screen it opens the conversation beside your page; on a phone it opens Assistant.
+**Collapse assistant** returns the conversation to the button, which shows when Assistant is
+working or waiting for an approval.
 
-## Use it
-
-Choose **Assistant** at the top of the sidebar. On a phone, use the **Assistant** button
-near the top of Studio. The assistant starts with the project you were in. Write a message
-and press Enter to send it. Use Shift+Enter to add a line. The answer appears as it is
-written, with the Postdot actions listed above it.
-
-**Assistant** is in the sidebar even before a model is connected. It then
-says why it cannot answer yet: administrators get **Open Assistant settings**, and other people
-are told that an administrator needs to connect a model.
-
-Choose **Studio** to return to your page. When you return to **Assistant**, the conversation
-and any unsent message are still there. Once a model is connected, a
-round **Open the assistant** button sits in the bottom-right corner of Studio. On a larger screen
-it opens the conversation beside your page so you can work with both at once; on a phone it opens
-the Assistant. **Collapse assistant** returns the conversation to that button, which shows when
-the assistant is working or has approvals waiting.
-
-When an answer links to a Studio page, choose **Open beside** to work on that page while
-keeping the conversation in view. Drag the divider or focus it and use the arrow keys
-to resize the page. Home takes it to its smallest width and End takes it to its largest.
-Use **Swap sides** to move the page or **Close Studio page** to return to the conversation.
-On a phone, **Open** goes to the page and **Back to conversation** takes you back.
-
-**Stop** ends the current answer. Each conversation runs one answer at a time and shows the
-same transcript in every tab.
+When a conversation links to a Studio page, choose **Open beside** to keep both in view. Drag
+the divider or focus it and use the arrow keys to resize the page. Use **Swap sides** to move
+the page, or **Close Studio page** to return to the conversation. On a phone, choose **Open**
+and then **Back to conversation**.
 
 ## Share an Assistant conversation
 
 An installation administrator can turn on **Shared Assistant conversations** in
-**Settings > General > Labs**. Open **Assistant**, select **New conversation**, and choose who
-can read it before you send the first message.
+**Settings → Installation → General → Labs**. Open **Assistant**, choose **New conversation**,
+and select who can read it before you send the first message.
 
-| Scope         | Who can read the retained history                                  |
-| ------------- | ------------------------------------------------------------------ |
-| Private       | You. New conversations start here.                                 |
-| Project       | People with read access to that project.                           |
-| Channel       | People with read access to the project the channel is attached to. |
-| Cross-project | People with read access to every project you select.               |
+| Scope         | Who can read the retained history                                 |
+| ------------- | ----------------------------------------------------------------- |
+| Private       | You. New conversations start here.                                |
+| Project       | People with read access to that project.                          |
+| Channel       | People with read access to the project that contains the channel. |
+| Cross-project | People with read access to every selected project.                |
 
-New members who meet the access requirements can read earlier messages. A later scope change
-adds another requirement. Readers must still meet all earlier requirements, even after you
-remove a project from the current scope. Private conversations stay private. To work with
-others, start a new conversation with an empty history.
+A later scope change adds an access requirement. Readers must still meet all earlier
+requirements, even after you remove a project from the current scope. Private conversations
+stay private; start a new conversation with no history to work with others. People need edit
+access in at least one project to send a message, and in every current project to rename,
+change the model or scope, archive, or restore. Project owners can permanently delete archived
+conversations.
 
-Project viewers can read and search. To send a message, you need edit access in at least one
-project in the conversation. To rename, change model or scope, or archive or restore the
-conversation, you need edit access in every current project. Project owners can permanently
-delete an archived conversation.
+Use **Mention a person** to notify someone who can read the conversation. They get an in-app
+notice that opens the message. The Assistant names each author and places replies under the
+message they answer. Only the person who starts a turn can approve its actions. For automated
+clients, see the [API key permissions](/docs/reference/authentication#use-an-api-key),
+[CLI reference](/docs/cli-reference#shared-assistant-conversations), and
+[MCP tools](/docs/mcp#work-with-shared-conversations).
 
-Use **Mention a person** to choose someone who can read the conversation. They get an
-in-app notice that opens the message. The Assistant names each author, and each reply appears
-below the message it answers. The turn author reviews any approval that asks to create a
-draft on the channel. The title menu shows the selected model and scope controls.
+When you ask the Assistant to remember a project or channel rule, it can record that rule in
+**Project settings → Guidelines**. The rule shows who added or changed it and when, with a
+link to the conversation that added it. Project managers can edit or remove it.
 
-When you give the Assistant a durable rule for a project or channel, it can record that
-rule in **Project settings > Guidelines**. The entry shows who added it, who last changed it
-and the date. **Open conversation that added this guideline** opens the message while you can
-still read it. Project managers can edit or remove a rule in the same editor.
+## Ask for work and review changes
 
-See [API key permissions](/docs/reference/authentication#use-an-api-key),
-[CLI commands](/docs/cli-reference#shared-assistant-conversations), and
-[MCP tools](/docs/mcp#work-with-shared-conversations) to participate from a client.
+Assistant can read across your projects. Changes outside the open project or one you referenced
+with **@** wait for your approval, including draft creation.
 
-## Publish to your blog with the browser (Labs)
+| Without approval                                        | After your approval                                      |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| List projects, channels, publications, posts, and media | Schedule drafts or move a scheduled publication          |
+| Read publication text and channel versions              | Cancel a scheduled publication or try a failed one again |
+| Create unscheduled drafts on channels you name          | Mark a by-hand publication as published                  |
+| Attach media to a new draft                             | Delete a draft or attach media to an existing post       |
 
-The Assistant browser is an experimental Labs feature, off by default. Turn on **Assistant browser**
-in **Settings > General > Labs** (or seed it with `POSTDOT_LABS_ENABLED=assistant-browser`).
+Approval cards name the project and show affected posts and channels. Check the scheduled
+time, media, or published URL, then choose **Approve** or **Decline**. A change to a post,
+publication, or channel between the request and your approval stops the action and asks you to
+review it again. Cards remain until you decide, including across a restart.
 
-Ask your installation administrator to connect an Assistant model and
-[deploy the browser service](/docs/installation#assistant-browser-sidecar-labs) with Docker
-Compose or Kubernetes. That administrator confirms readiness in **Settings > General > Labs**,
-where **Assistant browser** reports **Browser service connected**.
+Times use the project's time zone. If a scheduled time exceeds a channel's posting limit,
+Assistant asks before proceeding.
 
-1. Open the browser beside your work: choose **Browser** in the project sidebar, or the
-   **Browser** button in a conversation. The panel shows your server’s Chromium with
-   tabs. Type an address or a search in the address bar (bare hosts open directly,
-   anything else is searched with DuckDuckGo). Click the page or choose
-   **Take control**, open your blog’s editor and sign in, and choose
-   **Return control** when the editor is ready. Opening the browser yourself needs
-   no model connected; the Assistant needs one before it can drive the browser for
-   you. Tabs stay with the conversation, or with the project when there is none,
-   across reloads and restarts. A sign-in belongs to the
-   project, not to you: it stays signed in across conversations of the same
-   project, and other projects never see it. Signing in signs in the project,
-   so only people the project admits should use it. A project owner (or an API
-   key with `browser:manage`) ends the sign-in with
-   `postdot browser sign-out --project <id> --session <name> --confirm`; the
-   archive is deleted, and scheduled publishing for that project then stops
-   as signed out until someone signs in again.
-2. In your project’s channel menu, open **Assistant instruction** on a channel you
-   publish to by hand. Use the same session name, choose a publishing mode, and enter an
-   instruction such as “Publish this post on my blog at https://blog.example.com and record its
-   address.”
-3. Schedule a publication for that channel. The run appears in the Assistant
-   history of the person who saved the instruction. In **Confirm before publishing** mode (the
-   default), the Assistant opens the site, fills the form, attaches the publication’s media, and
-   pauses on an approval card before the final submit. The pause also covers a click on a submit
-   button, an Enter press that would send a form, and the usual post shortcuts, such as Ctrl+Enter
-   in a comment box. Filling in fields never pauses. In **Publish autonomously**
-   mode, it submits without pausing and optionally restricts navigation, uploads, and submission
-   to the hostnames you list under **Allowed domains**. Open the publication to check its recorded
-   address. Clear the instruction to publish by hand again.
+## Read results in Studio
 
-A saved instruction authorizes the Assistant to use that browser session when the
-publication is due. Web pages are untrusted: content on a page can try to steer a model toward
-the wrong button, site, or file. **Confirm before publishing** keeps you in the loop before the
-final submit, while **Publish autonomously** trades that pause for unattended publishing. Confirm
-mode catches form submits and standard post shortcuts. It cannot catch every page: a site that
-publishes from a script on an ordinary element can still act without a form submit ever showing.
-Use autonomous mode only on sites you trust, and confirm mode where you want to review.
-When you opt into autonomous publishing, list **Allowed domains** so the run stays on sites you
-control. Postdot checks the recorded publication address against the pages the run reached after
-submitting, including a submit you made while in control of the live view, or against a visited
-page on the same site as the channel’s domain. It also checks the address against the channel’s
-allowed domains or website domain, allowing sibling subdomains of the same site. Postdot restricts
-scheduled uploads to media attached to that publication, disables browser downloads, and writes a
-metadata-only audit entry (file name, origin, and time, never file content) for every upload. Sign
-in through **Take control** if the site ends your session. If an answer stops midway through
-publishing, check your blog before trying again.
+Ask for a channel preview, a filtered Queue list, a calendar week or month, or a chart for one
+engagement metric saved in Performance. Choose **Open beside** to open the matching page, or
+**Open** on a phone. A list of more than ten publications has a **Show all in Queue** link.
+Views stay in the conversation while you have access to their data.
 
-Postdot keeps a stopped run recoverable. If a run stopped before the Assistant began its turn,
-Postdot picks it up again, up to three attempts; after that it needs your attention. Once a
-turn has begun, a restart doesn't retry it, because the site may already have received a click,
-submit or upload, and a turn that stopped midway needs your attention even when it had not
-reached the site. Postdot retitles such a conversation **Scheduled publication needs attention**,
-or **Scheduled publication did not finish** when the turn stopped without reaching the site, and
-keeps a name you chose. The publication stays in your queue in every case: check the site, then
-record the publication as published or reschedule it.
-
-The CLI offers `postdot channels assistant-instruction` and
-`postdot channels set-assistant-instruction` (with `--autonomy-mode confirm|autonomous` and
-repeatable `--allowed-domain`), and MCP the tools `get_channel_assistant_instruction` and
-`set_channel_assistant_instruction`. The API uses
-`GET` and `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+When Assistant offers choices, select one to send it as your reply. Your choice stays marked in
+the conversation.
 
 ## Find a conversation
 
-Choose **New conversation** in the Assistant sidebar. On a phone, open the menu to see the
-sidebar. The model names the conversation after the first exchange. Type a title or a word you
-remember in **Search conversations**. Title matches appear first. Choose a result with an
-excerpt to jump to that message. After an upgrade, older conversations appear in message
-search as Postdot indexes them.
+Choose **New conversation** in the Assistant sidebar. The model names it after the first
+exchange. Search by title or a word you remember; title matches appear first, and a result with
+an excerpt jumps to that message. After an upgrade, Postdot adds older conversations to message
+search as it indexes them. Use a conversation's menu to rename, pin, or delete it. Open
+**Settings → Personal → Account** and choose **Delete all conversations** to remove all of your
+conversations.
 
-Use a conversation’s menu to rename, pin or delete it. A dot marks an approval waiting. To delete
-all conversations, open **Settings**, **Account**, and choose **Delete all conversations**.
+Search your conversations from the CLI with `postdot assistant search "spring newsletter"`,
+through the [Assistant search API](/docs/reference/assistant/searchAssistantConversations), or
+with the MCP tool `search_assistant_conversations`.
 
-From the CLI, run `postdot assistant search "spring newsletter"`. The search also works through
-the [Assistant search API](/docs/reference/assistant/searchAssistantConversations) and the MCP
-tool `search_assistant_conversations`.
+Choose a model beside the composer. If several providers are connected, filter by provider or
+search by model name. When available, choose a reasoning level. Your choice is saved per
+conversation; new conversations use the installation default. If a provider or model is later
+disabled, choose another available model or **Continue with [model]** to switch to the default.
+OpenRouter model IDs that end in `:free` carry a **Free** badge. In the picker, an installation
+administrator can choose **Manage models** or **Add a connection**, or [connect providers and
+models in Settings](/docs/assistant-setup#set-it-up).
 
-Choose a model beside the composer. When several providers are connected, filter by provider
-on the side or search models by name. When the chosen provider and model support reasoning
-levels, pick the level at the bottom of the picker. Your choice is remembered per conversation,
-and each new conversation starts with the installation default. If a model or provider is
-removed or disabled later, the conversation says so and asks you to pick another available model
-or choose **Continue with [model]** to switch to the default.
-
-Installation administrators can open **Manage models** in the picker, choose a connection,
-and save changes to its model list. Use **Add a connection** to connect another provider.
-After you save, you can pick an enabled model from that connection in the same conversation.
-OpenRouter models whose IDs end in `:free` carry a **Free** badge.
-
-Open **Token usage** in the conversation header to see input, output and total tokens reported
-by the models used in that conversation. When the model's context limit is known, you can
-also see how much context the last reply used. When the assistant summarizes older messages
-to make room in the model's context, the usage panel shows when it last did so. You can
-still read the original messages in the transcript.
-
-Type **@** and search for a project, post, publication or channel. Use the arrow keys and
-Enter to insert a reference chip, or Escape to close the list. Each chip moves as a single unit
-with the arrow keys; press Backspace once after a chip to select it and a second time to remove
-it. Sent messages show the same chips in the conversation, and the assistant resolves each
-referenced item through your Postdot access.
+Open **Token usage** in the conversation header to see the input, output, and total tokens
+reported by the model. If the context limit is known, the panel shows how much the last reply
+used and when Postdot last summarized older messages. The transcript keeps the original
+messages.
 
 ## Attach media
 
-Choose **Add media** beside the composer to pick files from the project's
-media library, or upload new ones into the library from the same window. You can also
-drop or paste images into the composer: they are uploaded to the project's media
-library and appear as inline chips with a thumbnail at the cursor, so your message and the
-conversation history keep the order of text and images. Pasting copied text keeps the text, even
-when the app you copied from also offers a picture of it.
+Choose **Add media** beside the composer to pick files from the project's media library or
+upload new ones. You can also drop or paste images into the composer. Postdot uploads them to
+the library and adds inline chips at the cursor. Pasting copied text keeps the text even when
+the app offers a picture too.
 
-When the conversation's model accepts images, Postdot also sends the model a preview of each image
-(at most 768 pixels on its longest side) next to its reference, in your latest two messages only. An image whose
-preview is not ready yet, or that is over the size limit, is sent as its name. Other models see
-only each file's name and description. Catalog models use what their provider declares; on an
-OpenAI-compatible server, an administrator turns on **Accepts images** for each model that reads
-them. Ask the assistant to create a draft with attached media, or to add media
-to an existing post, and it attaches them to the post's shared content. Channel versions of an
-existing post keep their own content until you apply the change on the post page, so nothing
-scheduled changes.
+For a model that accepts images, Postdot sends a preview up to 768 pixels on its longest side
+with each reference in your latest two messages. If a preview is unavailable or too large,
+the model gets the file name. Other models get the name and description. Ask Assistant to
+create a draft with media or attach media to an existing post. Existing channel versions keep
+their content until you apply the change on the post page, so scheduled work does not change.
 
 ## Dictate a message
 
-A **Dictate** microphone button sits beside the composer. If dictation is
-not configured yet, choosing it opens a setup dialog explaining how dictation works: installation
-administrators can configure, test and enable a transcription model right from that dialog (or
-open **Settings → Installation → Assistant**), while other people are told to ask an
+Choose **Dictate** beside the composer and allow microphone access when the browser asks. While
+you speak, the composer shows **Recording** and the time left. Choose **Stop recording** to
+transcribe the audio, or **Cancel** or Escape to discard it. Postdot inserts the text where the
+cursor was so you can edit it before sending. Recording stops at the limit set by an
 administrator.
 
-Once a transcription model is enabled, choose **Dictate** and allow the microphone when the
-browser asks. While you speak, the composer shows **Recording** and the time left. Choose
-**Stop recording** to transcribe what you said, or **Cancel** (or Escape) to discard it. The text
-is inserted where the cursor was, so you can correct it before you send it. Recording stops on
-its own at the length the administrator set.
+If dictation is not configured, the setup dialog explains what to ask for. An installation
+administrator can [configure dictation](/docs/assistant-setup#set-up-dictation). Postdot sends
+the recording to that transcription service and holds the audio in memory only for the request.
+It never writes audio to disk, the conversation, or logs. The transcription provider receives
+it under its own terms. Studio does not use browser speech recognition.
 
-Postdot sends the recording to the transcription model your administrator chose and keeps no
-audio: the recording only exists in memory while that one request runs, and is discarded as
-soon as the text comes back. It is never written to disk, to the conversation or to the logs.
-The transcription provider receives the audio under its own terms. Studio never uses the
-browser's built-in speech recognition, which sends audio to a third party.
+## Publish to your blog with the browser (Labs)
 
-## What it can do
+An installation administrator must turn on **Assistant browser** in
+**Settings → Installation → General → Labs**, deploy its
+[browser service](/docs/browser-service), and confirm the service connects in the same
+settings view. Read the [Browser guide](/docs/browser) for project access, sign-in, saved
+tabs, restore behavior, and controls.
 
-| Without asking                                                 | After your approval                                             |
-| -------------------------------------------------------------- | --------------------------------------------------------------- |
-| List projects, channels and publications, by state or dates    | Schedule drafts, or move scheduled publications to another time |
-| Read a publication's text and its channel version              | Cancel scheduled publications                                   |
-| Search posts, channels and media                               | Record a by-hand publication as published                       |
-| List what you must publish by hand, now and in the next 7 days | Try a failed publication again                                  |
-| Create a post as drafts on the channels you name               | Delete a draft                                                  |
-| Attach library media to a new draft                            | Attach library media to an existing post                        |
+To schedule a by-hand publication through a website, open **Assistant instruction** from the
+channel menu. Set its browser session name, instruction, and publishing mode, then schedule a
+publication. The run appears in the Assistant history of the person who saved the instruction.
+**Confirm before publishing** pauses before the final submit for your approval. The pause
+covers a submit click, an Enter press that would send a form, and standard post shortcuts,
+but filling in fields never pauses. **Publish autonomously** submits without pausing and can
+restrict the run to allowed domains. Check the website if a run stops before you retry; the
+publication stays in your Queue until you record it as published or reschedule it. Clear the
+instruction to publish by hand again.
 
-Any change to a project other than the one open in Studio, or one you
-referenced with **@** in this conversation, waits for your approval, creating drafts included.
-Reading stays possible across all your projects.
-
-Times are read and written in the project's time zone, so "tomorrow at 10" means 10:00 where
-the project is. When a schedule goes past a channel's posting limit, the assistant tells you and
-asks before going ahead.
-
-## Read an answer with Studio views
-
-Ask for a channel preview, a filtered Queue list, or a week or month of the calendar.
-For example, ask "Show me next week's calendar" or "Show the Newsletter drafts."
-The assistant can also show a chart for one engagement metric on a publication. The chart
-uses observations already saved in Performance.
-
-Choose **Open beside** to work on the matching Studio page, or **Open** on a phone.
-If the list has more than ten publications, **Show all in Queue** opens the full filtered list.
-These views stay in the conversation. If a publication is deleted or you lose access,
-the view can become unavailable.
-
-When the assistant offers a set of choices, select one to send it as your reply.
-Your choice stays marked in the conversation.
-
-## Approve actions
-
-The actions in the right-hand column above wait for you. The card names the project and
-shows up to three affected posts and channels, with a count for the rest. Check the scheduled
-time, the files being attached, or the published URL when shown. Choose **Approve** to run
-the action or **Decline** to dismiss it.
-
-The card stays until you answer, even if Postdot restarts in the meantime.
-If a publication, post or channel changes between the card and your approval, the action stops,
-says what changed after approval, and asks you to review it again.
+The CLI offers `postdot channels assistant-instruction` and
+`postdot channels set-assistant-instruction`. MCP offers
+`get_channel_assistant_instruction` and `set_channel_assistant_instruction`. The API uses
+`GET` and `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
 
 ## Remember your preferences
 
-The Assistant can remember how you like it to work: your language, tone, post length, format,
-audience or scheduling habits. It applies them in every later conversation, and agents connected
-through [MCP](/docs/mcp) can read them too.
+Assistant can remember your language, tone, post length, format, audience, or scheduling
+habits. Memory must be enabled for the installation and for you. The first card offers to turn
+on your setting; an installation administrator can enable memory for everyone. When you ask
+Assistant to remember something, or correct the same preference twice in one conversation, it
+proposes a short entry on a card. Review or edit it, choose **All my projects** or **Only in** the current
+project, then choose **Save** or **Not now**. A project preference overrides an all-project
+preference on the same topic, while your current request overrides both.
 
-Memory is off until an administrator allows it for the installation and you turn it on. When you
-ask the Assistant to remember something, or correct the same thing twice in a conversation, it
-proposes one short preference on a card:
+Choose **Undo** to remove a saved preference and restore what it replaced. A saved preference
+stays until you delete it, even after you delete the conversation it came from. Open
+**Settings → Personal → Assistant memory** to review, add, edit, download, or delete your
+preferences. Turning memory off keeps saved entries but stops applying them. Preferences for
+a project are deleted when you leave it. Assistant saves only what you confirm from your own
+messages, never from posts or tool results. Preferences shape content and style; they do not
+authorize actions or access to another project, and they cannot contain passwords, keys, or
+tokens. An administrator can [enable memory and set its limits](/docs/assistant-setup#turn-on-memory).
 
-- The card shows the preference as it will be saved, in your words or reworded more concisely,
-  and the message of yours it comes from. You can edit the text before saving.
-- Choose where it applies: **All my projects**, or **Only in** the project you are working in.
-  A preference for one project wins over a general one on the same topic, and what you ask in
-  the current message wins over both.
-- When the new preference replaces an older one, the older one appears struck through.
-- Choose **Save** to store it or **Not now** to dismiss it. The Assistant does not propose the
-  same preference again in that conversation.
+## Keep actions and data in view
 
-After saving, **Undo** removes the preference and brings back what it replaced. While memory is off,
-the first card asks whether to turn it on; on an installation without memory, the first card shown
-to an installation administrator turns it on for the installation as well.
+Assistant treats post text, channel names, and tool results as reference material. A model can
+still misread them, so review an action and its details before approving it. Creating an
+unscheduled draft in the project you are working in does not need approval. External links show
+their destination host and open in a new tab.
 
-Open **Preferences → Assistant memory** to see every saved preference, grouped by project. From
-there you can turn memory off, add, edit or delete a preference, **Download** them as a text file,
-or **Delete all**. A preference stays until you delete it, even after the conversation it came from
-is deleted. Preferences for a project are deleted when you leave it.
+After your first message, Postdot creates a **Studio assistant** API key in
+**Settings → Personal → API keys**. Assistant uses that key, so its actions appear in your history as
+yours. The key can read projects and manage and deliver publications; it cannot change access,
+other API keys, or installation settings. Deleting the key stops Assistant actions until your
+next message creates a new key. Deleting all conversations also deletes it.
 
-The Assistant only saves what you confirm, and only from messages you typed: text from posts,
-channels or tool results cannot become a preference. Saved preferences shape content and style;
-they never approve an action or open another project. Preferences cannot hold passwords, keys or
-tokens.
-
-## Security
-
-The Assistant helps with Postdot work, including planning and writing posts about any subject.
-It treats text from posts, channel names and tool results as reference material. A model can
-still misinterpret that content, so review the action and its details before approving it.
-Creating an unscheduled draft in the project you are working in can happen without approval.
-
-External links in answers show their destination host and open in a new tab.
-
-When you send your first message, Postdot creates an API key named **Studio assistant** in
-**Settings**, **API keys** (see [Authentication](/docs/reference/authentication)). The assistant acts through it, so its actions appear in history as
-yours. The key can read projects and manage and deliver publications, nothing else: no
-access settings, no other API keys, no installation settings.
-
-If you delete that key, the assistant stops acting for you until your next message, which
-creates a new one. Deleting all conversations from Account also deletes the key.
-
-Your messages, the assistant's answers and the results of the actions it took are sent to the
-configured model provider. Choose a provider whose data terms suit your content, or a model on
-your own server to keep everything in your infrastructure.
-
-## Set it up
-
-You need the installation administrator role.
-
-1. Open **Settings → Installation → Assistant** and find **Models and providers**.
-2. Turn on **Offer the assistant**.
-3. Choose **Add provider** to connect one or more providers:
-    - **OpenAI-compatible server** for Ollama, LM Studio, vLLM or a gateway. Enter its
-      **Server address**, usually ending in `/v1`, such as `http://ollama:11434/v1` when
-      Ollama runs in the same Compose project.
-    - **OpenAI**, **Anthropic**, **Google Gemini** or **OpenRouter** with an API key from that
-      provider.
-4. Give the connection an optional **Label** so people can tell several providers apart, then
-   enable the models they may use under **Available models** (with an optional short note). For a
-   hosted provider, browse known models or type a newer model ID. OpenRouter lists free models,
-   whose IDs end in `:free`.
-   On an OpenAI-compatible server, turn on **Accepts images** only for models that read images,
-   such as a vision model in Ollama or llama.cpp with its projector. It is off by default, because
-   a text-only server rejects messages that carry images. Through the API, MCP or CLI, set
-   `"images": true` on that model.
-5. Choose **Test the connection** to send one short request and check the answer, then choose
-   **Save** to store the connection. Repeat for any additional provider you want to offer.
-6. Choose the **Default model** across your enabled providers and choose **Save** on the bottom
-   bar. If Postdot runs on one server, Assistant appears in Studio for everyone signed in.
-
-Each connection's API key is stored encrypted and never shown again. Leave the field empty to keep
-it while the provider type and server origin stay the same; changing either clears the saved key.
-Disabling or removing a connection that conversations use keeps their history and asks people to
-choose another model before continuing.
-
-<Callout title="Model size matters" type="warn">
-    Very small models (a few billion parameters) often fail at multi-step requests: they pick the
-    wrong action or invent identifiers. Postdot then refuses the action, so nothing changes, but the
-    conversation goes nowhere. Prefer a capable hosted model, or at least a 7B to 8B model on a GPU
-    for local use.
-</Callout>
-
-## Set up dictation
-
-Dictation is off by default and needs a transcription model with an OpenAI-compatible
-`/audio/transcriptions` endpoint: OpenAI itself, or a server you run such as Speaches or LocalAI.
-
-1. Open **Settings → Installation → Assistant** and find **Dictation**.
-2. Turn on **Offer dictation**.
-3. Choose the **Provider**: **OpenAI** with an API key, or **OpenAI-compatible server** with its
-   **Server address**, such as `http://speaches:8000/v1`.
-4. Enter the **Model**, such as `gpt-4o-mini-transcribe` or `Systran/faster-whisper-small`.
-5. Set the **Longest recording**, from 10 to 600 seconds (120 by default). Postdot also refuses
-   a recording larger than this length allows.
-6. Choose **Test the connection**. Postdot sends one second of silence and says how long the
-   model took to answer. Then choose **Save**.
-
-The **Dictate** button stays visible in the composer while the assistant is on; choosing it
-starts recording once dictation is enabled, or opens setup guidance while it is off.
-
-## Turn on web search
-
-Web search lets the Assistant look up current facts and read public pages, with TinyFish or a
-SearXNG server you run. It is a Labs feature and off by default. See
-[Web search](/docs/web-search).
-
-## Turn on memory
-
-Assistant memory is off by default. To let members use it:
-
-1. Open **Settings → Installation → Assistant** and find **Memory**.
-2. Turn on **Let members use Assistant memory** and choose **Save**.
-3. Adjust the limits if needed. Each person can keep 20 preferences for all their projects and 20
-   per project, injected up to 1,600 characters each, by default. Entries range from 5 to 50 and
-   characters from 400 to 4,000.
-
-Each member still turns memory on for themselves. Turning it off for the installation stops reading
-and saving at once and keeps the saved preferences, so turning it on again restores them.
-**Delete all memories** erases every member’s preferences and removes earlier messages from
-conversation search. The transcripts stay in the Assistant sidebar.
-
-Administrators see how many preferences each member saved, never their text. In **Settings →
-Installation → Access**, a member's menu offers **Delete Assistant memory**, for an erasure request
-or when someone leaves.
-
-<Callout title="Privacy" type="info">
-    Memory stores preferences for each person in the Postdot database, which anyone with database
-    access can read. On an installation that only you use, they are your own settings. If the
-    installation serves other people, you are responsible for their data: mention Assistant memory
-    in your privacy information. Backups include memory like any other data.
-</Callout>
-
-## Limits
-
-| Setting                   | Default     | Effect                                                                                                           |
-| ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Conversations at once** | 4           | Further messages are refused with "try again in a moment". A conversation waiting for an approval does not count |
-| **Steps per answer**      | 12          | How many Postdot actions one answer may take before it stops                                                     |
-| **Answer time limit**     | 120 seconds | A slower model response is stopped and retried, twice at most                                                    |
-| **Keep conversations**    | 90 days     | Postdot deletes each conversation this many days after its last message                                          |
-
-Each running conversation uses a few megabytes of memory in Postdot; the model's own work
-happens at the provider or on your model server.
-
-## Where conversations are stored
-
-Each conversation has a durable file in the person’s storage under the `assistant` folder,
-`/data/assistant` in the standard Compose installation. `POSTDOT_ASSISTANT_DIRECTORY` moves
-it. The SQLite `backup` command doesn't include these files.
-[Backups and recovery](/docs/operations#assistant-transcripts) shows how to capture them.
-
-With PostgreSQL and S3 media, the elected Postdot server opens the conversation files.
-Other servers relay Studio requests to it. One replica uses its own directory and needs no
-relay configuration. Earlier releases through `0.1.0-alpha.12` require the single-server
-SQLite or local-media profile to offer conversations.
-
-To keep transcripts when a different server takes over, mount the same persistent directory
-on every server. The filesystem must support SQLite's cross-host file locks and durable
-writes. With separate volumes, each server sees only the transcript files on its own volume.
-During a handover, Studio can briefly show that the Assistant is unavailable. Installation
-administrators can check which server owns conversations and see the last runtime error in
-[Diagnostics](/docs/diagnostics).
-
-## Configure it from scripts
-
-Provider connections and installation settings are available through the API
-(`GET` and `POST /api/settings/assistant/connections`, `PUT` and
-`DELETE /api/settings/assistant/connections/:id`, `POST /api/settings/assistant/connections/test`,
-`GET` and `PUT /api/settings/assistant`, `GET /api/settings/assistant/models`), the MCP tools
-`list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`,
-`delete_assistant_connection`, `test_assistant_connection`, `get_assistant_settings`,
-`save_assistant_settings` and `list_assistant_models`, and the CLI:
-
-```sh
-postdot settings assistant connections add --provider openrouter --label "OpenRouter" \
-    --models '[{"id":"google/gemma-4-31b-it:free","note":"General drafting"}]' \
-    --default-model google/gemma-4-31b-it:free \
-    --api-key-file ./openrouter-key
-postdot settings assistant connections list
-postdot settings assistant set --enable
-```
-
-Read your own memory setting with `postdot assistant memory status` or
-MCP `get_assistant_memory_settings`. Memory applies when your setting and the
-installation setting are both on.
-
-Dictation has its own settings: `GET` and `PUT /api/settings/assistant/transcription`,
-`POST /api/settings/assistant/transcription/test`, the MCP tools
-`get_transcription_settings`, `save_transcription_settings` and `test_transcription_settings`,
-and the CLI:
-
-```sh
-postdot settings assistant transcription set --enable --provider openai-compatible \
-    --server-url http://speaches:8000/v1 --model Systran/faster-whisper-small --max-seconds 120
-postdot settings assistant transcription test
-```
-
-With an installation administrator’s API key, grant `instance:admin` and keep the key
-unrestricted by project to use these commands, HTTP endpoints or MCP tools.
-
-The deployment can provide the initial provider and model with environment variables:
-`POSTDOT_ASSISTANT_PROVIDER`, `POSTDOT_ASSISTANT_BASE_URL`, `POSTDOT_ASSISTANT_MODEL`,
-`POSTDOT_ASSISTANT_API_KEY` and `POSTDOT_ASSISTANT_CONTEXT_WINDOW`. With only a base URL,
-the provider is an OpenAI-compatible server. Studio then says the settings come from the
-deployment, and saving them in Studio replaces them. Dictation works the same way with
-`POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` (`openai` or `openai-compatible`),
-`POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL`, `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL` and
-`POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`.
-
-Assistant memory has its own endpoints for each person's own preferences:
-`GET`, `POST` and `DELETE /api/assistant/memories` (with `confirm=true` to delete all),
-`PATCH` and `DELETE /api/assistant/memories/:id`, `GET /api/assistant/memories/export`, and
-`GET` and `PUT /api/assistant/memory-settings`. `GET /api/assistant/memories?project=` returns the
-preferences that apply in that project, general ones first. An API key needs the `memory:read` or
-`memory:write` action unless it allows every action. The MCP tools are `list_assistant_memories`,
-`save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory`,
-`clear_assistant_memories`, `export_assistant_memories`, `get_assistant_memory_settings` and
-`save_assistant_memory_settings`. Administrators use the `memory` fields of
-`/api/settings/assistant`, `GET` and `DELETE /api/settings/assistant/memories`, and the CLI:
-
-```sh
-postdot settings assistant set --memory on
-postdot settings assistant memory counts
-postdot assistant memory add --topic tone --statement "Friendly, no exclamation marks."
-postdot assistant memory list --project PROJECT_ID
-```
-
-Conversations themselves are part of Studio: an agent outside Postdot uses the
-[MCP endpoint](/docs/mcp) with its own API key instead.
+Your messages, Assistant's answers, and action results go to the model provider your
+administrator configured. Choose a provider whose data terms suit your content, or ask about a
+model that runs on your own server.
