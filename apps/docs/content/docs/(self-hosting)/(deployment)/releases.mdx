@@ -10,11 +10,160 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
-## Unreleased
+## 0.6.0
 
-- New image and video uploads have location and other embedded metadata stripped
-  before they are stored for publication. Media uploaded before this change keeps
-  its metadata: there is no backfill.
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.6.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.6.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.6.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+- [Source integration CI](pending).
+
+### Upgrade from 0.5.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies one migration, 0058, on start:
+
+- 0058 adds the checklist milestones table. A first-run step you have
+  reached stays reached for you in that project, even when the work moves
+  on (a draft that gets scheduled is no longer a draft). The migration only
+  adds a table, and a 0.5.0 binary ignores it. There is still no downgrade
+  path on a migrated database beyond restoring your pre-upgrade backup with
+  the 0.5.0 image.
+
+Two API changes need attention:
+
+- The telemetry notice endpoints are removed:
+  `POST /api/settings/usage-telemetry/notice-dismiss` and
+  `POST /api/settings/usage-telemetry/notice-shown` return 404 now. The
+  settings read and save responses also drop the `noticeDismissedAt` and
+  `noticeShownAt` fields. Studio no longer calls them. If your own client
+  reads either field or calls either endpoint, remove that code.
+- Media uploaded before this release keeps its embedded metadata. New
+  image and video uploads have location and other embedded metadata
+  stripped before they are stored. There is no backfill.
+
+No operation is added in this release, and no existing request gains a
+required field. The CLI telemetry commands keep their names and options;
+only their help text now says telemetry instead of weekly usage counts. If
+you pin the CLI, `npm install -g @postdot/cli@0.5.0` replaces `0.4.0`. In
+n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release changes no
+n8n nodes.
+
+### Connect your agent: OAuth first
+
+The connect wizard now leads with sign-in. Assistants that support OAuth
+sign-in show the MCP address or command first, with one copy button and two
+short steps. The long-lived API key prompt sits below as a secondary path
+and its key is minted only when you open it. Grok and n8n keep the key
+prompt first. Selection tiles show a clear ring and check, the wizard also
+opens from the command palette, and long prompts wrap inside the dialog.
+
+### A quieter Studio
+
+Settings and Studio copy were trimmed across the board, and a copy-length
+guardrail now keeps new text short. The telemetry setting is quieter too:
+it sits on the Installation General page as one plain switch with its status,
+with no notice cycle to dismiss.
+
+### First-run guide, drafts and time zones
+
+The first-run guide stays in context with the step you are on, instead of
+only on the home page, until you finish it or dismiss it. Steps you have
+reached stay reached (migration 0058). Studio remembers your last project
+and opens there after sign-in, unless you follow a link that names a
+project or the all-projects home.
+
+Drafts say plainly what they are, scheduled times carry their zone label on
+every surface whenever the project zone differs from yours, and saving,
+scheduling or publishing from a composer now updates the one post instead
+of leaving a second draft behind.
+
+### Settings fixes and shown-once secrets
+
+Secret boxes share one pattern with one save flow, and a shown-once secret
+(API key, invite link) drops as soon as you leave the page or reload,
+instead of surviving in the client. Wizard feedback now names the reason a
+check failed. Phone-width dead taps in settings and the ending sheet are
+fixed. Dialog footers stay reachable on phones and settings switches apply
+at once; the connect wizard also gained Start over, and the first-run guide
+can reopen from Projects.
+
+### Assistant browser popups and presentation (Lab)
+
+Popups and new windows from a page (sign-in flows, `target=_blank`) now
+appear as tabs in the browser panel instead of getting lost, and closing a
+popup returns you to the tab that opened it. The sidecar browser also
+presents as a normal desktop Chrome: no headless user agent, no automation
+flag, and locale and time zone follow your Studio language and the project
+zone. It stays behind the **Assistant browser** Lab switch, off by default.
+
+### Website icons
+
+Channel website icons accept SVG in the identity image importer, and the
+public site ships raster icons, so a site icon keeps its transparency
+without hand conversion.
+
+### Telemetry: renamed, and still not sending
+
+The weekly usage pulse is now called telemetry everywhere: the setting, the
+API, MCP guidance and the CLI all use the shorter name. The receiver service
+exists in this release as a Cloudflare Worker on D1, but nothing points at
+it yet: the built-in endpoint stays empty, so shipped builds still send
+nothing. The switch stays on by default, and `DO_NOT_TRACK=1` still stops
+every send. See [Telemetry](/docs/usage-telemetry).
+
+### New uploads carry no location metadata
+
+Uploaded still images and MP4 videos have EXIF and GPS location, camera and
+description metadata stripped when the upload finishes, before storage.
+Stripping is lossless unless EXIF rotation must move pixels; animated
+images and other video formats are left as they are. Media you uploaded
+before this release is not rewritten.
+
+### Mobile prototype
+
+The Expo companion prototype gains a publication sheet: press a queue or
+calendar row to copy the channel text, mark it published (with undo),
+reschedule, cancel or retry. Sign-in is safer: bare server addresses default
+to https, every request times out with its own message, and a 401 clears the
+stored secret and returns you to sign-in. Uploaded photos are stripped of
+metadata on the phone as well. The app now bundles the Studio Host Grotesk
+font, uses the shared date-time pickers with project zone labels, and keeps
+inputs above the keyboard on small screens. The app stays a prototype from a checkout; it
+is not in the server image or any app store.
+
+### Documentation
+
+New and rewritten pages cover upgrading step by step, troubleshooting a
+broken installation, the browser sidecar service, first-run drafts and time
+zones, agent sign-in with OAuth and API keys, and Assistant setup in its own
+guide.
+
+### Other changes
+
+- Dependencies are refreshed. The assistant provider packages take their
+  1.10.0 minor, and `@cloudflare/workers-types` takes its latest patch.
+  Bun stays 1.4.5 and FFmpeg stays 9.1, with hybrid post-quantum key
+  exchange (`X25519MLKEM768`) unchanged.
+- This release ships with `@postdot/cli` `0.5.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an oversized
+  input can exhaust memory. Only an authenticated client or a Bluesky server you connect can
+  send one. The fix waits for the Bluesky libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The mobile prototype carries three moderate `css-what` advisories through
+  `react-native-svg`. The fix needs `css-what` 8.1.0, a major outside the
+  pinned Expo SDK 54 train, so it moves when that train moves. Triggering
+  one needs crafted CSS selectors fed to the prototype parser.
 
 ## 0.5.0
 
