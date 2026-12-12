@@ -690,11 +690,28 @@ export function DateTimePickerFields({
 
 /**
  * The channel mark before a channel name: the platform initial in a small
- * box, or a pen when the channel follows no platform. Decorative; the row
- * label carries the platform name.
+ * box, or a bare pen glyph when the channel follows no platform.
+ * Decorative; the row label carries the platform name.
  */
 export function ChannelMark({ initial }: { readonly initial: string | null }) {
     const { theme } = useApp()
+    if (initial === null) {
+        // Manual channel fallback: a bare glyph, no bordered square
+        // (DESIGN.md keeps Solar icons unwrapped).
+        return (
+            <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                    width: 22,
+                    height: 22,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}>
+                <SolarIcon name="pen" color={theme.mutedForeground} size={14} />
+            </View>
+        )
+    }
     return (
         <View
             accessibilityElementsHidden
@@ -709,18 +726,14 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
                 alignItems: 'center',
                 justifyContent: 'center',
             }}>
-            {initial !== null ? (
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(600),
-                        fontSize: 11,
-                    }}>
-                    {initial}
-                </Text>
-            ) : (
-                <SolarIcon name="pen" color={theme.mutedForeground} size={12} />
-            )}
+            <Text
+                style={{
+                    color: theme.foreground,
+                    fontFamily: fontFor(600),
+                    fontSize: 11,
+                }}>
+                {initial}
+            </Text>
         </View>
     )
 }
