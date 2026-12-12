@@ -432,28 +432,28 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     await userPage.keyboard.press('Escape')
 
     // Scheduling that same draft keeps the draft step done (onboarding-16).
-    // Follow the cadence-confirmation the schedule endpoint asks for, like
+    // Follow the cadence-confirmation the promote endpoint asks for, like
     // the app's own client does.
+    const publicationPath = `/api/projects/${project.id}/publications/${publicationId}`
+    const editor = (await (await userPage.request.get(`${publicationPath}/editor`)).json()) as {
+        editor: { draft: { revision: number } }
+    }
     const scheduleAt = Date.now() + 3_600_000
-    let scheduled = await userPage.request.patch(
-        `/api/projects/${project.id}/publications/schedule`,
-        { data: { publicationIds: [publicationId], scheduledAt: scheduleAt } }
-    )
+    let scheduled = await userPage.request.post(`${publicationPath}/draft/promote`, {
+        data: { expectedRevision: editor.editor.draft.revision, scheduledAt: scheduleAt },
+    })
     if (scheduled.status() === 409) {
         const conflict = (await scheduled.json()) as {
             error?: { code?: string; confirmation?: string }
         }
         if (conflict.error?.code === 'cadence_conflict' && conflict.error.confirmation) {
-            scheduled = await userPage.request.patch(
-                `/api/projects/${project.id}/publications/schedule`,
-                {
-                    data: {
-                        publicationIds: [publicationId],
-                        scheduledAt: scheduleAt,
-                        cadenceConfirmation: conflict.error.confirmation,
-                    },
-                }
-            )
+            scheduled = await userPage.request.post(`${publicationPath}/draft/promote`, {
+                data: {
+                    expectedRevision: editor.editor.draft.revision,
+                    scheduledAt: scheduleAt,
+                    cadenceConfirmation: conflict.error.confirmation,
+                },
+            })
         }
     }
     expect(scheduled.status(), await scheduled.text()).toBe(200)
