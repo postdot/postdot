@@ -53,7 +53,9 @@ Code review misses flow bugs. After each batch of UI work and before every relea
    ports with the screenshot seed: an empty personal workspace and a populated one).
 2. Testers use `scripts/qa-driver.ts`: screenshots, mouse coordinates and keyboard only. No
    source code, DOM queries, selectors, API calls or page scripts. One area per tester, at
-   most three in parallel, each with its own driver port.
+   most three in parallel, each with its own driver port. Use `/reload` to reload (F5 does
+   not reload headless Chromium) and aim at the centre of a control: a "dead tap" report
+   is first checked against the screenshot coordinates before it is filed as a bug.
 3. Each tester writes findings as they go: id, severity, steps from sign-in, expected and
    actual, screenshot paths.
 4. A different agent reproduces every blocker and major and half of the minors, marks

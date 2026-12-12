@@ -15,6 +15,7 @@
  *   /scroll?dy=400&x=..&y=..  mouse wheel at a point
  *   /resize?w=..&h=..      change the window size
  *   /back                  browser back button
+ *   /reload                browser reload (F5 via /key does not reload headless Chromium)
  *   /shot?name=step-01     screenshot, returns the PNG path (read it to see the screen)
  * Every action returns a fresh screenshot path after the page settles.
  */
@@ -103,6 +104,9 @@ Bun.serve({
                     break
                 case '/back':
                     await page.goBack().catch(() => {})
+                    break
+                case '/reload':
+                    await page.reload()
                     break
                 case '/shot':
                     return new Response(`${await shot(q('name') || undefined)}\n`)
