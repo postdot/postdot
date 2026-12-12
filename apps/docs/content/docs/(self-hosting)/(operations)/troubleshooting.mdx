@@ -1,0 +1,25 @@
+---
+title: Troubleshooting
+description: Check common sign-in, upload, proxy, browser and email failures, then prepare a diagnostics report.
+---
+
+Start with the first check for the symptom. Each guide has the full configuration or recovery steps.
+
+| Symptom                               | First check                                                                                                                                               | Guide                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sign-in loops behind a proxy          | Set `BETTER_AUTH_URL` and `POSTDOT_WEB_ORIGIN` to the public HTTPS origin. Confirm the proxy forwards `Host`, `X-Forwarded-Host` and `X-Forwarded-Proto`. | [Reverse proxy](/docs/reverse-proxy)                                                  |
+| Uploads fail with HTTP `413`          | Raise the proxy body limit to at least `POSTDOT_MEDIA_MAX_OBJECT_BYTES`, which defaults to 100 MB.                                                        | [Reverse proxy](/docs/reverse-proxy)                                                  |
+| Live updates stall                    | Disable response buffering for Server-Sent Events at `/api/projects/:projectId/events` and check that the proxy keeps the stream open.                    | [Reverse proxy](/docs/reverse-proxy)                                                  |
+| Browser view stops updating           | Confirm the proxy forwards the WebSocket `Upgrade` handshake and does not close an idle stream.                                                           | [Reverse proxy](/docs/reverse-proxy)                                                  |
+| Browser sidecar exits on Ubuntu 24.04 | Read the `postdot-browser` startup error. The default AppArmor policy can block Chromium's user-namespace sandbox.                                        | [Browser service](/docs/browser-service)                                              |
+| Email does not send                   | Run the E-mail server diagnostic, then check saved SMTP settings and recent email problems. The check connects and greets the server but sends no email.  | [Email delivery](/docs/installation#email-delivery), [Diagnostics](/docs/diagnostics) |
+
+## Prepare a diagnostics report
+
+1. Open **Settings > Installation > Diagnostics** and choose **Run checks**.
+2. Read the failed checks and recent problems. Follow their short explanations first.
+3. Choose **Prepare report**, review the text, then copy or download it for the person helping you.
+
+The report includes the release and image digest, configured services, check results,
+recent problems and counts. It excludes passwords, keys, email addresses, project names,
+identifiers and post content. Postdot does not send it anywhere.
