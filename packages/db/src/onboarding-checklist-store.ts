@@ -28,9 +28,9 @@ export interface OnboardingChecklistStore {
      * Derives every step from real data. The caller passes the projects the
      * user may access (already access-checked), so the queries below never
      * widen what the user can see. Step one is exactly that list being
-     * non-empty. Project, channel, draft and scheduled steps are "ever
-     * done" milestones per project: once the work is observed, the step
-     * stays done even when the underlying row moves on (a draft that gets
+     * non-empty. Channel, draft and scheduled steps are "ever done"
+     * milestones per project: once the work is observed, the step stays
+     * done even when the underlying row moves on (a draft that gets
      * scheduled is still a drafted post; a deleted draft was still
      * written). The agent step reflects a currently connected agent.
      */
@@ -48,12 +48,20 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
          values (?1, ?2) on conflict(user_id) do update set dismissed_at = excluded.dismissed_at`
     )
     const remove = sql.statement('delete from onboarding_checklist_dismissals where user_id = ?1')
-    const agentKeys = sql.statement<
-        { readonly name: string | null; readonly metadata: string | null },
+    const agentKeys = sql.statement<{ readonly metadata: string | null }, [string]>(
+        `select metadata from apikey
+         where reference_id = ?1 and enabled = 1`
+    )
+    // The built-in Studio assistant's key is the one the server linked
+    // into assistant_people when it minted it. That link is server-written;
+    // a key's display name is not, so the name never counts here.
+    const hasAssistantPeopleKey = sql.statement<
+        { readonly present: number | bigint | string },
         [string]
     >(
-        `select name, metadata from apikey
-         where reference_id = ?1 and enabled = 1`
+        `select 1 as present from apikey key
+         join assistant_people people on people.api_key_id = key.id
+         where people.user_id = ?1 and key.enabled = 1 limit 1`
     )
     const recordMilestone = sql.statement<never, [string, string, string, number]>(
         `insert into onboarding_checklist_milestones (user_id, project_id, step, recorded_at)
@@ -75,19 +83,28 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
         return new Set(rows.map(row => row.projectId))
     }
 
-    async function recordedSteps(
+    async function recordedStepsByProject(
         userId: string,
         projectIds: readonly string[]
-    ): Promise<ReadonlySet<string>> {
-        if (projectIds.length === 0) return new Set()
+    ): Promise<Map<string, Set<string>>> {
+        const byProject = new Map<string, Set<string>>()
+        if (projectIds.length === 0) return byProject
         const placeholders = projectIds.map((_, index) => `?${index + 2}`).join(', ')
         const rows = await sql
-            .statement<{ readonly step: string }, [string, ...string[]]>(
-                `select step from onboarding_checklist_milestones
+            .statement<
+                { readonly projectId: string; readonly step: string },
+                [string, ...string[]]
+            >(
+                `select project_id as "projectId", step from onboarding_checklist_milestones
                  where user_id = ?1 and project_id in (${placeholders})`
             )
             .all(userId, ...projectIds)
-        return new Set(rows.map(row => row.step))
+        for (const row of rows) {
+            const steps = byProject.get(row.projectId) ?? new Set<string>()
+            steps.add(row.step)
+            byProject.set(row.projectId, steps)
+        }
+        return byProject
     }
 
     return {
@@ -127,26 +144,32 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
             // written draft even when no draft-state row remains.
             const draftedProjects = new Set([...draftProjects, ...scheduledProjects])
 
-            // Record this observation so the step stays done when the work
+            // Record each newly observed step so it stays done when the work
             // moves on (a draft gets scheduled, a channel is detached).
+            // Already-recorded steps are left untouched: a steady-state
+            // read writes nothing.
+            const recorded = await recordedStepsByProject(userId, unique)
             const recordedAt = Date.now()
             for (const projectId of unique) {
-                await recordMilestone.run(userId, projectId, 'project', recordedAt)
-                if (channelProjects.has(projectId)) {
-                    await recordMilestone.run(userId, projectId, 'channel', recordedAt)
+                const done = recorded.get(projectId) ?? new Set<string>()
+                const observed: string[] = []
+                if (channelProjects.has(projectId)) observed.push('channel')
+                if (draftedProjects.has(projectId)) observed.push('draft')
+                if (scheduledProjects.has(projectId)) observed.push('scheduled')
+                for (const step of observed) {
+                    if (done.has(step)) continue
+                    await recordMilestone.run(userId, projectId, step, recordedAt)
+                    done.add(step)
                 }
-                if (draftedProjects.has(projectId)) {
-                    await recordMilestone.run(userId, projectId, 'draft', recordedAt)
-                }
-                if (scheduledProjects.has(projectId)) {
-                    await recordMilestone.run(userId, projectId, 'scheduled', recordedAt)
-                }
+                recorded.set(projectId, done)
             }
-            const milestones = await recordedSteps(userId, unique)
+            const milestones = new Set<string>()
+            for (const steps of recorded.values()) {
+                for (const step of steps) milestones.add(step)
+            }
 
             const keys = await agentKeys.all(userId)
-            const agent = keys.some(key => {
-                if (key.name === 'Studio assistant') return true
+            const quickStart = keys.some(key => {
                 if (key.metadata === null) return false
                 let metadata: unknown
                 try {
@@ -156,6 +179,7 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
                 }
                 return readUserApiKeyMetadata(metadata)?.postdotKeyOrigin === 'quick-start'
             })
+            const agent = quickStart || (await hasAssistantPeopleKey.get(userId)) !== null
             const steps: OnboardingChecklistSteps = {
                 project: unique.length > 0,
                 channel: milestones.has('channel'),

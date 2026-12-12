@@ -116,11 +116,11 @@ function useChecklistModel(args: {
         queryKey: onboardingChecklistQueryKey(effectiveWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(effectiveWorkspaceId),
         // The app query cache otherwise never goes stale, so a step done
-        // in the composer or channel dialog would only count after a
-        // reload (onboarding-17). Guide state is one small read: refetch
-        // whenever a surface that shows it mounts again. The launcher
-        // also invalidates on navigation and on open.
-        staleTime: 0,
+        // in the composer or channel dialog would linger. Guide state is
+        // one small read: a short stale window, with the launcher
+        // invalidating explicitly on navigation, on open, after dismissal
+        // changes and when the connect wizard closes (onboarding-17).
+        staleTime: 30_000,
         enabled: args.state === undefined,
     })
     const dismissal = useMutation({

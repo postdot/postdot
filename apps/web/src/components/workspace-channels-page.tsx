@@ -123,6 +123,8 @@ function WorkspaceChannelContent({
         try {
             await api.createChannel(dialogProjectId, name, profile, executionMode)
             await refresh()
+            // The channel step is now done; refresh guide surfaces at once.
+            void queryClient.invalidateQueries({ queryKey: ['onboarding-checklist'] })
             return { created: true, profileIssues: [], profileIssueCount: 0 }
         } catch (caught) {
             setError(formatApiError(caught))

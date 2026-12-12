@@ -191,7 +191,9 @@ describe('onboarding checklist store', () => {
                 agent: true,
             })
 
-            // The built-in Studio assistant key counts as connected too.
+            // The built-in Studio assistant key counts only through the
+            // server-written assistant_people link, never through its
+            // user-settable display name.
             await insertRow(database, 'apikey', {
                 id: 'key-studio-assistant',
                 referenceId: 'user-2',
@@ -201,6 +203,23 @@ describe('onboarding checklist store', () => {
                 createdAt: new Date(now),
                 updatedAt: new Date(now),
             })
+            expect((await checklist.getState('user-2', [])).steps.agent).toBe(false)
+            await database.sql
+                .statement(
+                    `insert into assistant_people
+                     (user_id, api_key_id, encryption_version, encryption_key_id, nonce, ciphertext, created_at, last_active_at)
+                     values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+                )
+                .run(
+                    'user-2',
+                    'key-studio-assistant',
+                    1,
+                    'test-key',
+                    Buffer.from('nonce'),
+                    Buffer.from('ciphertext'),
+                    now,
+                    now
+                )
             expect((await checklist.getState('user-2', [])).steps.agent).toBe(true)
         } finally {
             await closeTestDatabase(opened.database)
