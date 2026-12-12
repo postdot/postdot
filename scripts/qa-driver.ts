@@ -2,7 +2,7 @@
  * Human-like QA driver. Holds one Chromium page and exposes only what a person
  * has: a screen (screenshots), a mouse (coordinates) and a keyboard.
  *
- * Start:   bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale]
+ * Start:   bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId]
  * Control: curl -s localhost:<port>/<command>?...
  *   /goto?url=...          type a URL in the address bar
  *   /click?x=..&y=..       left click at viewport coordinates
@@ -24,9 +24,12 @@ import { join } from 'node:path'
 
 import { chromium } from '@playwright/test'
 
-const [, , mode, portArg, outDir, w = '1440', h = '900', locale = 'fr-FR'] = process.argv
+const [, , mode, portArg, outDir, w = '1440', h = '900', locale = 'fr-FR', timezoneId = 'UTC'] =
+    process.argv
 if (mode !== 'serve' || !portArg || !outDir) {
-    console.error('usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale]')
+    console.error(
+        'usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId]'
+    )
     process.exit(2)
 }
 const serverPort: string = portArg ?? ''
@@ -36,6 +39,7 @@ const browser = await chromium.launch({ args: ['--disable-gpu'] })
 const context = await browser.newContext({
     viewport: { width: Number(w), height: Number(h) },
     locale,
+    timezoneId,
     colorScheme: 'dark',
 })
 let page = await context.newPage()
@@ -148,4 +152,6 @@ Bun.serve({
         }
     },
 })
-console.log(`QA driver on http://127.0.0.1:${serverPort}, screenshots in ${screenshotDirectory}`)
+console.log(
+    `QA driver on http://127.0.0.1:${serverPort}, timezone ${timezoneId}, screenshots in ${screenshotDirectory}`
+)

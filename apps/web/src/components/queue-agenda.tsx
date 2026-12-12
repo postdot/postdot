@@ -79,6 +79,8 @@ export interface QueueAgendaActions {
     ) => void
     /** Moves the whole post to the trash (ADR-107). */
     readonly onDeletePost?: (postId: string, visible: readonly PublicationSummary[]) => void
+    /** Discards the unfinished composer draft (PUB-10 row): deletes its server recovery point. */
+    readonly onDiscardComposerDraft?: () => void
 }
 
 /**
@@ -94,6 +96,7 @@ export function QueueAgenda({
     browserSignedOutPublicationIds,
     channelsById,
     composerDraft,
+    composerDraftSelected = false,
     duePublicationIds,
     error,
     pending,
@@ -101,6 +104,7 @@ export function QueueAgenda({
     readOnly,
     selectedPublicationIds,
     onToggleSelection,
+    onToggleComposerDraft,
     sort,
     timeZone,
     view,
@@ -110,6 +114,7 @@ export function QueueAgenda({
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     /** The author's unfinished composer draft, listed with the drafts (PUB-10). */
     readonly composerDraft?: AgendaItem['composerDraft']
+    readonly composerDraftSelected?: boolean
     readonly duePublicationIds: ReadonlySet<string>
     /** The page's action error, surfaced inside the manual-publish confirmation. */
     readonly error?: string | null
@@ -121,6 +126,7 @@ export function QueueAgenda({
         publications: readonly PublicationSummary[],
         selected: boolean
     ) => void
+    readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly sort: PublicationQueueSort
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
@@ -158,17 +164,9 @@ export function QueueAgenda({
                                     section.id === 'attention' && 'text-state-attention'
                                 )}>
                                 {sectionLabel(section.id)}
-                                {/* Publications, like the tab counts above: a post row can carry several channels (PUB-09). */}
+                                {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(
-                                        section.items.reduce(
-                                            (count, item) =>
-                                                count +
-                                                (item.composerDraft ? 1 : item.publications.length),
-                                            0
-                                        ),
-                                        locale
-                                    )}
+                                    {formatNumber(section.items.length, locale)}
                                 </span>
                             </h2>
                         )}
@@ -193,16 +191,18 @@ export function QueueAgenda({
                                     pending={pending}
                                     readOnly={readOnly}
                                     selected={
-                                        item.composerDraft === undefined &&
-                                        item.publications.every(publication =>
-                                            selectedPublicationIds.has(publication.id)
-                                        )
+                                        item.composerDraft !== undefined
+                                            ? composerDraftSelected
+                                            : item.publications.every(publication =>
+                                                  selectedPublicationIds.has(publication.id)
+                                              )
                                     }
                                     partlySelected={item.publications.some(publication =>
                                         selectedPublicationIds.has(publication.id)
                                     )}
                                     selecting={selecting}
                                     onToggleSelection={onToggleSelection}
+                                    onToggleComposerDraft={onToggleComposerDraft}
                                     showEdited={section.id === 'all' && isEditSort(sort)}
                                     timeZone={timeZone}
                                     view={view}
@@ -259,6 +259,7 @@ const AgendaRow = memo(function AgendaRow({
     item,
     locale,
     onToggleSelection,
+    onToggleComposerDraft,
     partlySelected,
     pending,
     readOnly,
@@ -280,6 +281,7 @@ const AgendaRow = memo(function AgendaRow({
         publications: readonly PublicationSummary[],
         selected: boolean
     ) => void
+    readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly partlySelected: boolean
     readonly pending: boolean
     readonly readOnly: boolean
@@ -292,9 +294,14 @@ const AgendaRow = memo(function AgendaRow({
     if (item.composerDraft !== undefined) {
         return (
             <ComposerDraftRow
+                actions={actions}
                 channelsById={channelsById}
                 composerDraft={item.composerDraft}
                 locale={locale}
+                onToggleComposerDraft={onToggleComposerDraft}
+                readOnly={readOnly}
+                selected={selected}
+                selecting={selecting}
                 timeZone={timeZone}
                 view={view}
             />
@@ -477,19 +484,30 @@ const AgendaRow = memo(function AgendaRow({
 
 /**
  * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
- * composer, which restores the saved server draft. No checkbox or menu: it is not a
- * publication yet, and discarding it lives in the composer that owns it.
+ * composer, which restores the saved server draft. It carries the same checkbox
+ * and menu as a saved draft (verify-01): the checkbox joins the selection and
+ * the menu discards the server recovery point.
  */
 function ComposerDraftRow({
+    actions,
     channelsById,
     composerDraft,
     locale,
+    onToggleComposerDraft,
+    readOnly,
+    selected,
+    selecting,
     timeZone,
     view,
 }: {
+    readonly actions: QueueAgendaActions
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
     readonly locale: string
+    readonly onToggleComposerDraft?: (selected: boolean) => void
+    readonly readOnly: boolean
+    readonly selected: boolean
+    readonly selecting: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
@@ -500,12 +518,38 @@ function ComposerDraftRow({
     return (
         <li
             data-queue-row="composer-draft"
+            data-publication-selection-active={selected || undefined}
             className={cn(
                 'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
                 'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]'
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                selected && 'bg-primary/[0.07]'
             )}>
-            <span className="block w-0 [grid-area:check]" />
+            <div
+                className={cn(
+                    'relative z-10 [grid-area:check] max-page-sm:me-2.5',
+                    !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
+                )}>
+                {onToggleComposerDraft ? (
+                    <SelectionCheckbox
+                        checked={selected}
+                        dataPublicationSelectionToggle
+                        className={cn(
+                            selecting
+                                ? undefined
+                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                        )}
+                        label={
+                            selected
+                                ? m.queue_deselect_publication({ title })
+                                : m.queue_select_publication({ title })
+                        }
+                        onChange={checked => onToggleComposerDraft(checked)}
+                    />
+                ) : (
+                    <span className="block w-0" />
+                )}
+            </div>
             <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm">
                 {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
             </span>
@@ -558,6 +602,42 @@ function ComposerDraftRow({
                     </span>
                 ))}
             </div>
+            {!readOnly && actions.onDiscardComposerDraft ? (
+                <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger
+                            render={
+                                <IconButton
+                                    data-composer-draft-row-actions="true"
+                                    label={m.queue_row_actions({ title })}
+                                    size="icon-sm"
+                                    variant="ghost">
+                                    <MenuDotsVerticalIcon aria-hidden="true" />
+                                </IconButton>
+                            }
+                        />
+                        <DropdownMenuContent align="end" className="min-w-48">
+                            <DropdownMenuItem
+                                render={
+                                    <Link
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                        params={{ projectId: composerDraft.projectId }}
+                                        search={{ date: undefined }}
+                                    />
+                                }>
+                                <DocumentTextIcon aria-hidden="true" />
+                                {m.post_view()}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => actions.onDiscardComposerDraft?.()}>
+                                <TrashBinMinimalisticIcon aria-hidden="true" />
+                                {m.queue_discard_draft()}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            ) : null}
         </li>
     )
 }

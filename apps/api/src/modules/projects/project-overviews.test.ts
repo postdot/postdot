@@ -195,9 +195,11 @@ describe('project overviews and onboarding checklist API', () => {
             })
             expect(((await restored.json()) as { dismissed: boolean }).dismissed).toBe(false)
 
-            // A personal key is not a connected agent (onboarding-18); a
-            // quick-start key minted by the connect wizard is. Keys cannot
-            // read or dismiss the checklist either way.
+            // A personal key is not a connected agent (onboarding-18). A
+            // quick-start key counts only after the agent's first call: the
+            // wizard mints it mid-connection, so minting alone leaves the
+            // step undone (onboarding-06). Keys cannot read or dismiss the
+            // checklist either way.
             const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
                 method: 'POST',
                 body: JSON.stringify({
@@ -224,9 +226,26 @@ describe('project overviews and onboarding checklist API', () => {
                 }),
             })
             expect(quickStartResponse.status).toBe(201)
-            const afterQuickStart = await jsonRequest(app, '/api/onboarding-checklist', cookie)
+            const { token: quickStartToken } = (await quickStartResponse.json()) as {
+                token: string
+            }
+            const afterMint = await jsonRequest(app, '/api/onboarding-checklist', cookie)
+            expect(((await afterMint.json()) as { steps: { agent: boolean } }).steps.agent).toBe(
+                false
+            )
+
+            const firstUse = await app.handle(
+                new Request(`${baseURL}/api/projects`, {
+                    headers: {
+                        authorization: `Bearer ${quickStartToken}`,
+                        'user-agent': 'claude-code/2.0',
+                    },
+                })
+            )
+            expect(firstUse.status).toBe(200)
+            const afterFirstUse = await jsonRequest(app, '/api/onboarding-checklist', cookie)
             expect(
-                ((await afterQuickStart.json()) as { steps: { agent: boolean } }).steps.agent
+                ((await afterFirstUse.json()) as { steps: { agent: boolean } }).steps.agent
             ).toBe(true)
 
             const byKey = await app.handle(

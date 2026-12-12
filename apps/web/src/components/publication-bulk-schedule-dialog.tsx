@@ -28,6 +28,7 @@ export function PublicationBulkScheduleDialog({
     pending,
     selectedCount,
     timeZone,
+    title,
 }: {
     /** The selection's current time, when every selected publication shares one (PUB-07). */
     readonly currentScheduledAt?: number | null
@@ -37,6 +38,8 @@ export function PublicationBulkScheduleDialog({
     readonly pending: boolean
     readonly selectedCount: number
     readonly timeZone: string
+    /** First scheduling (PUB-11) is not a reschedule: the caller names it. */
+    readonly title?: string
 }) {
     const { locale } = useLanguage()
     const [scheduleValue, setScheduleValue] = useState('')
@@ -75,7 +78,9 @@ export function PublicationBulkScheduleDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{m.queue_reschedule_title({ count: selectedCount })}</DialogTitle>
+                    <DialogTitle>
+                        {title ?? m.queue_reschedule_title({ count: selectedCount })}
+                    </DialogTitle>
                 </DialogHeader>
 
                 <Field className="gap-1.5">

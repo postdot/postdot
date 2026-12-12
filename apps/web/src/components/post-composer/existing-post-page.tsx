@@ -23,11 +23,12 @@ import { LanguageCombobox } from '@/components/language-combobox'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
+import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
-import { ApiError } from '@/lib/api'
+import { api, ApiError, formatApiError } from '@/lib/api'
 import {
     applyPostToChannel,
     channelVersionFollowsSource,
@@ -54,6 +55,7 @@ import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
 import { compositionChannelContent, compositionSource } from './existing-post-composition'
 import { ExistingPostTags } from './existing-post-tags'
+import { loadExistingPost } from './load-existing-post'
 import { keepQuotesThenRewrite } from './pending-quote-keeping'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
@@ -121,9 +123,12 @@ function ExistingPostEditor({
     const postActions = useProjectPublicationActions()
     const [cancelAllOpen, setCancelAllOpen] = useState(false)
     const [deleteOpen, setDeleteOpen] = useState(false)
+    const [scheduleOpen, setScheduleOpen] = useState(false)
+    const [scheduling, setScheduling] = useState(false)
     const policy = useProjectPostPolicy(project.id, !readOnly)
     const trash = useTrashedPosts(project.id, deleteOpen)
     const scheduledEditors = data.editors.filter(editor => editor.publication.state === 'scheduled')
+    const draftEditors = data.editors.filter(editor => editor.publication.state === 'draft')
     // Nothing on "All channels" can reach a channel any more: show the post, offer reuse.
     const everyChannelLocked =
         composition.publicationTargets.length > 0 &&
@@ -410,6 +415,51 @@ function ExistingPostEditor({
             params: { projectId: project.id, postId },
         })
     }
+    // One schedule for every draft channel (PUB-11): the per-channel popovers
+    // stay for individual times, but a saved draft must offer scheduling the
+    // whole post without opening each channel in turn.
+    async function scheduleAllDrafts(scheduledAt: number): Promise<boolean> {
+        if (scheduling) return false
+        setScheduling(true)
+        try {
+            if (!(await session.flush())) {
+                toast.add({ title: m.post_schedule_save_failed(), type: 'error' })
+                return false
+            }
+            // Flush may have bumped draft revisions: promote against a fresh read.
+            const fresh = await loadExistingPost(project.id, data.post.id, undefined, userId)
+            const drafts = fresh.editors.filter(editor => editor.publication.state === 'draft')
+            let scheduled = 0
+            let firstFailure: unknown = null
+            for (const editor of drafts) {
+                try {
+                    await api.promotePublicationDraft(
+                        project.id,
+                        editor.publication.id,
+                        editor.draft.revision,
+                        scheduledAt,
+                        userId
+                    )
+                    scheduled += 1
+                } catch (caught) {
+                    firstFailure ??= caught
+                }
+            }
+            await session.reload()
+            if (scheduled === drafts.length) return true
+            if (scheduled > 0) {
+                toast.add({
+                    title: m.post_schedule_message({ scheduled, total: drafts.length }),
+                    type: 'error',
+                })
+                return true
+            }
+            toast.add({ title: formatApiError(firstFailure), type: 'error' })
+            return false
+        } finally {
+            setScheduling(false)
+        }
+    }
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
         <main className="min-w-0 px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
@@ -455,6 +505,16 @@ function ExistingPostEditor({
                                         disabled={blocked || postActions.pending}
                                         onClick={() => void duplicatePost()}>
                                         {m.post_duplicate_as_draft()}
+                                    </Button>
+                                ) : null}
+                                {draftEditors.length > 0 ? (
+                                    <Button
+                                        variant="secondary"
+                                        data-post-schedule-action
+                                        disabled={blocked || postActions.pending || scheduling}
+                                        onClick={() => setScheduleOpen(true)}>
+                                        <CalendarMinimalisticIcon aria-hidden="true" />
+                                        {m.publication_new_schedule_settings()}
                                     </Button>
                                 ) : null}
                                 <Button
@@ -513,6 +573,15 @@ function ExistingPostEditor({
                         {postActions.error}
                     </p>
                 ) : null}
+                <PublicationBulkScheduleDialog
+                    open={scheduleOpen}
+                    onOpenChange={setScheduleOpen}
+                    onSchedule={scheduleAllDrafts}
+                    pending={scheduling || postActions.pending}
+                    selectedCount={draftEditors.length}
+                    timeZone={project.timeZone}
+                    title={m.publication_new_schedule_settings()}
+                />
                 <PostCancellationDialog
                     open={cancelAllOpen}
                     onOpenChange={setCancelAllOpen}

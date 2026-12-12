@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -81,6 +82,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
             // switch and the sending state stay in step.
             await queryClient.invalidateQueries({ queryKey })
             await router.invalidate()
+            toast.add({ title: m.usage_telemetry_saved(), type: 'success' })
         } catch (failure) {
             setError(formatApiError(failure))
         } finally {
@@ -91,7 +93,9 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
     // The row states its real sending status first: a legal opt-out wins, then
     // a missing receiving service, then what enabling would send.
     const description = settings.doNotTrack
-        ? m.usage_telemetry_do_not_track()
+        ? m.usage_telemetry_do_not_track({
+              state: enabled ? m.usage_telemetry_state_on() : m.usage_telemetry_state_off(),
+          })
         : !settings.endpointConfigured
           ? m.usage_telemetry_endpoint_unset()
           : m.usage_telemetry_enable_description()
@@ -102,6 +106,8 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                 <SettingsRow
                     control={
                         <Switch
+                            // Locked by the environment (settings-16): disabled, but
+                            // showing the saved choice the description names in text.
                             checked={enabled}
                             disabled={pending || settings.doNotTrack}
                             id="usage-telemetry-enabled"

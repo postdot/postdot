@@ -1,4 +1,5 @@
 import { Input } from '@postdot/ui/components/input'
+import { toast } from '@postdot/ui/components/toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
@@ -64,6 +65,7 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
         try {
             const saved = await api.saveTrashSettings(days)
             client.setQueryData(queryKey, saved)
+            toast.add({ title: m.trash_settings_saved(), type: 'success' })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {

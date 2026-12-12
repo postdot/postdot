@@ -1,6 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
 
-import { ScrollRegion } from '@/components/scroll-region'
 import type { UserApiKeyCapability } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -207,10 +206,9 @@ export function ApiKeyActionAccessFieldset({
                 </span>
             </label>
             {scope === 'selected' ? (
-                <ScrollRegion
-                    className="grid max-h-60 gap-2 p-2"
-                    fadeClassName="from-surface-inset"
-                    rootClassName="rounded-md bg-surface-inset/45">
+                // No inner scroll cap (settings-12): the dialog body is the one
+                // scroll region, so no row ends half-clipped inside a nested box.
+                <div className="grid gap-2 rounded-md bg-surface-inset/45 p-2">
                     <div className="grid gap-1">
                         <p className="px-2 pt-1 text-xs font-medium text-muted-foreground">
                             {m.api_keys_actions_project_group()}
@@ -223,7 +221,7 @@ export function ApiKeyActionAccessFieldset({
                         </p>
                         {adminCapabilities.map(renderCapabilityRow)}
                     </div>
-                </ScrollRegion>
+                </div>
             ) : null}
             {showAllProjectsNotice ? (
                 <p className="text-xs text-muted-foreground" role="note">

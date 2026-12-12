@@ -633,6 +633,16 @@ describe('manual workflow store', () => {
                 draft: 1,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
             expect(
                 await store.listPublicationSummaries(project.project.id, 'user-1', {
@@ -653,6 +663,16 @@ describe('manual workflow store', () => {
                 draft: 0,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 0,
+                    active: 0,
+                    manual: 0,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 0,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
         } finally {
             await closeTestDatabase(database)
@@ -718,6 +738,16 @@ describe('manual workflow store', () => {
                 draft: 1,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 101,
+                    active: 101,
+                    manual: 100,
+                    automatic: 1,
+                    scheduled: 100,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
 
             const secondPage = await store.listPublicationSummaryPage(
@@ -754,6 +784,16 @@ describe('manual workflow store', () => {
                 draft: 0,
                 published: 0,
                 cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 1,
+                    draft: 0,
+                    published: 0,
+                    cancelled: 0,
+                },
             })
 
             const drafts = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
@@ -843,6 +883,97 @@ describe('manual workflow store', () => {
                     to: now,
                 })
             ).rejects.toThrow('publication list range')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('counts publications at top level and posts under posts in the summary (verify-01)', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Summary Unit Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const first = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'First destination',
+            })
+            const second = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Second destination',
+            })
+            if (first === null || second === null)
+                throw new Error('Summary channels were not created')
+
+            // One post fanned out to two channels: the queue renders one row,
+            // so every tab count must read one, in draft and scheduled alike.
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Fanned out',
+                sourceContent: sourceContent('Fanned out'),
+                publications: [
+                    { channelId: first.id, deliveryMode: 'manual' },
+                    { channelId: second.id, deliveryMode: 'manual' },
+                ],
+            })
+            expect(
+                (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
+            ).toEqual({
+                total: 2,
+                manual: 2,
+                automatic: 0,
+                scheduled: 0,
+                draft: 2,
+                published: 0,
+                cancelled: 0,
+                posts: {
+                    total: 1,
+                    active: 1,
+                    manual: 1,
+                    automatic: 0,
+                    scheduled: 0,
+                    draft: 1,
+                    published: 0,
+                    cancelled: 0,
+                },
+            })
+
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Scheduled pair',
+                sourceContent: sourceContent('Scheduled pair'),
+                publications: [
+                    {
+                        channelId: first.id,
+                        deliveryMode: 'manual',
+                        scheduledAt: now + 60_000,
+                    },
+                    {
+                        channelId: second.id,
+                        deliveryMode: 'manual',
+                        scheduledAt: now + 60_000,
+                    },
+                ],
+            })
+            expect(
+                (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
+            ).toMatchObject({
+                total: 4,
+                manual: 4,
+                scheduled: 2,
+                draft: 2,
+                posts: { total: 2, active: 2, manual: 2, scheduled: 1, draft: 1 },
+            })
         } finally {
             await closeTestDatabase(database)
         }

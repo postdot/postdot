@@ -32,7 +32,10 @@ export interface OnboardingChecklistStore {
      * milestones per project: once the work is observed, the step stays
      * done even when the underlying row moves on (a draft that gets
      * scheduled is still a drafted post; a deleted draft was still
-     * written). The agent step reflects a currently connected agent.
+     * written). The agent step reflects a currently connected agent: a
+     * quick-start key counts only after its first use (recorded usage, or the
+     * legacy request counters from before usage rows existed), never on mint,
+     * and an OAuth grant counts once it has a recorded first use.
      */
     getState(userId: string, projectIds: readonly string[]): Promise<OnboardingChecklistState>
 }
@@ -48,9 +51,28 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
          values (?1, ?2) on conflict(user_id) do update set dismissed_at = excluded.dismissed_at`
     )
     const remove = sql.statement('delete from onboarding_checklist_dismissals where user_id = ?1')
+    // A quick-start key counts only once the agent's first call is recorded:
+    // minting happens inside the connect wizard, before any connection
+    // exists, so a minted-but-unused key must not complete the step
+    // (onboarding-06 phantom step 5). Connections from before api_key_usage
+    // existed carry the legacy request counters instead, and count the same.
     const agentKeys = sql.statement<{ readonly metadata: string | null }, [string]>(
-        `select metadata from apikey
-         where reference_id = ?1 and enabled = 1`
+        `select key.metadata from apikey key
+         left join api_key_usage usage on usage.api_key_id = key.id
+         where key.reference_id = ?1 and key.enabled = 1
+           and (usage.api_key_id is not null
+                or key.last_request is not null
+                or coalesce(key.request_count, 0) > 0)`
+    )
+    // An OAuth agent connection counts once the grant has a recorded first
+    // use (touchGrantUse stamps last_used_at), so existing installations
+    // never regress to an undone step when only the grant remains.
+    const hasUsedOAuthGrant = sql.statement<
+        { readonly present: number | bigint | string },
+        [string]
+    >(
+        `select 1 as present from oauth_grants
+         where user_id = ?1 and last_used_at is not null and revoked_at is null limit 1`
     )
     // The built-in Studio assistant's key is the one the server linked
     // into assistant_people when it minted it. That link is server-written;
@@ -179,7 +201,10 @@ export function createOnboardingChecklistStore(database: DatabaseHandle): Onboar
                 }
                 return readUserApiKeyMetadata(metadata)?.postdotKeyOrigin === 'quick-start'
             })
-            const agent = quickStart || (await hasAssistantPeopleKey.get(userId)) !== null
+            const agent =
+                quickStart ||
+                (await hasAssistantPeopleKey.get(userId)) !== null ||
+                (await hasUsedOAuthGrant.get(userId)) !== null
             const steps: OnboardingChecklistSteps = {
                 project: unique.length > 0,
                 channel: milestones.has('channel'),

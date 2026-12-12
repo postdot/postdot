@@ -206,9 +206,10 @@ export function DashboardShell({
         }
     }, [showLauncher, workspace.assistant, workspace.showConversation])
 
-    const isPublicationRoute =
-        pathname.includes('/publications/') && !pathname.endsWith('/publications/new')
-    const activeSection = workspaceSection(pathname)
+    const activeSection = workspaceSection(
+        pathname,
+        new URLSearchParams(searchStr).get('from') === 'calendar'
+    )
     const isUserPreferences =
         activeSection === 'preferences' ||
         activeSection === 'preferences-api-keys' ||
@@ -271,7 +272,6 @@ export function DashboardShell({
                 isInstanceSettings={isInstanceSettings}
                 isWorkspaceSettings={isWorkspaceSettings}
                 isUserPreferences={isUserPreferences}
-                isPublicationRoute={isPublicationRoute}
                 onProjectCategoryChange={global.onProjectCategoryChange}
                 pending={pending}
                 projects={shellProjects}

@@ -92,7 +92,6 @@ interface DashboardSidebarProps {
     readonly isInstanceSettings: boolean
     readonly isWorkspaceSettings: boolean
     readonly isUserPreferences: boolean
-    readonly isPublicationRoute: boolean
     readonly onProjectCategoryChange: (projectId: string, categoryId: string | null) => void
     readonly pending: boolean
     readonly projects: readonly Project[]
@@ -110,7 +109,6 @@ export function DashboardSidebar({
     isInstanceSettings,
     isWorkspaceSettings,
     isUserPreferences,
-    isPublicationRoute,
     onProjectCategoryChange,
     pending,
     projects,
@@ -450,7 +448,7 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
-                                            active={activeSection === 'queue' || isPublicationRoute}
+                                            active={activeSection === 'queue'}
                                             destination="queue"
                                             icon={<ListIcon aria-hidden="true" />}
                                             label={m.nav_queue()}
@@ -580,7 +578,7 @@ export function DashboardSidebar({
     )
 }
 
-export function workspaceSection(pathname: string): DashboardSection {
+export function workspaceSection(pathname: string, fromCalendar = false): DashboardSection {
     if (pathname === '/dashboard/preferences/account') return 'preferences-account'
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
@@ -601,6 +599,10 @@ export function workspaceSection(pathname: string): DashboardSection {
     )
     if (installationPage) return installationPage.section
     if (pathname.includes('/publications/new')) return 'new-publication'
+    // A post detail reached from the calendar keeps the Overview section:
+    // its back link returns there, so the sidebar must not claim Queue (PUB-14).
+    if (fromCalendar && (pathname.includes('/publications/') || pathname.includes('/posts/')))
+        return 'overview'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/performance')) return 'performance'
     if (pathname.includes('/queue')) return 'queue'
