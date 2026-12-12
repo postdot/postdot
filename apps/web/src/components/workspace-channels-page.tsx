@@ -57,15 +57,21 @@ export function WorkspaceChannelsPage({ projectId }: { readonly projectId?: stri
         <WorkspaceChannelContent
             key={global.selectedWorkspaceId}
             workspaceId={global.selectedWorkspaceId}
+            workspaceName={
+                global.workspaces.find(workspace => workspace.id === global.selectedWorkspaceId)
+                    ?.name ?? null
+            }
             projectId={projectId}
         />
     )
 }
 function WorkspaceChannelContent({
     workspaceId,
+    workspaceName,
     projectId,
 }: {
     workspaceId: string
+    readonly workspaceName: string | null
     projectId?: string
 }) {
     const [includeArchived, setIncludeArchived] = useState(false)
@@ -105,8 +111,6 @@ function WorkspaceChannelContent({
             ),
         ])
     }
-    const workspaceName =
-        global.workspaces.find(workspace => workspace.id === workspaceId)?.name ?? null
     async function create(
         name: string,
         profile: ChannelCreationProfile,
