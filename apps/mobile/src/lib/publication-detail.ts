@@ -99,7 +99,11 @@ export function channelVersionText(editor: PublicationEditorState): ChannelVersi
     }
 }
 
-/** Media asset ids in channel order, from the ordered-media binding when declared. */
+/**
+ * Media asset ids in channel order, from the ordered-media binding only.
+ * A channel that binds no media shows none, never the post source media,
+ * matching the text rule above.
+ */
 export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
     const content = channelVersionContent(editor)
     const ids: string[] = []
@@ -116,15 +120,6 @@ export function channelMediaAssetIds(editor: PublicationEditorState): readonly s
         const items = readJsonPointer(content, binding.path)
         if (!Array.isArray(items)) continue
         for (const item of items) push(readJsonPointer(item, assetIdPath))
-    }
-    if (ids.length === 0) {
-        const media = isRecord(content) && Array.isArray(content.media) ? content.media : []
-        for (const item of media) {
-            if (isRecord(item)) push(item.assetId)
-        }
-    }
-    if (ids.length === 0) {
-        for (const item of editor.post.sourceContent.media) push(item.assetId)
     }
     return ids
 }
@@ -149,6 +144,7 @@ export function platformLabel(profileId: string): string | null {
 
 export interface PublicationActionFlags {
     readonly canCopyText: boolean
+    readonly needsReview: boolean
     readonly canMarkPublished: boolean
     /** Marking a future-scheduled manual post published now needs a confirmation (PUB-22). */
     readonly needsMarkConfirm: boolean
@@ -162,17 +158,21 @@ export interface PublicationActionFlags {
  * Which actions one publication offers, mirroring Studio: a manual scheduled
  * post can be recorded as published by hand at any time, only a manually
  * published one can be undone, only a failed automatic one can retry, and
- * only scheduled work can move or be cancelled.
+ * only scheduled work can move or be cancelled. A publication whose review
+ * state is not compatible is never offered for marking published: it must
+ * be reviewed first.
  */
 export function publicationActionFlags(
-    publication: Pick<QueuePublication, 'state' | 'deliveryMode' | 'scheduledAt'>,
+    publication: Pick<QueuePublication, 'state' | 'deliveryMode' | 'scheduledAt' | 'reviewState'>,
     hasText: boolean,
     now: number = Date.now()
 ): PublicationActionFlags {
+    const needsReview = publication.reviewState !== 'compatible'
     const canMarkPublished =
-        publication.deliveryMode === 'manual' && publication.state === 'scheduled'
+        !needsReview && publication.deliveryMode === 'manual' && publication.state === 'scheduled'
     return {
         canCopyText: hasText,
+        needsReview,
         canMarkPublished,
         needsMarkConfirm:
             canMarkPublished && publication.scheduledAt !== null && publication.scheduledAt > now,

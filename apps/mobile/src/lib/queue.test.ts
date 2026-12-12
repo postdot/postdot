@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test'
 
-import { buildMonthGrid, dayKey, groupByDay, groupQueue, type QueuePublication } from './queue'
+import {
+    buildMonthGrid,
+    dayKey,
+    deliveredAt,
+    groupByDay,
+    groupQueue,
+    type QueuePublication,
+} from './queue'
 
 function publication(overrides: Partial<QueuePublication> = {}): QueuePublication {
     return {
@@ -12,6 +19,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         scheduledAt: null,
         publishedAt: null,
         deliveryMode: 'automatic',
+        reviewState: 'compatible',
         postTitle: 'Launch',
         sourceExcerpt: 'Launch excerpt',
         draftReviewState: 'compatible',
@@ -22,6 +30,21 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         ...overrides,
     }
 }
+
+describe('deliveredAt', () => {
+    it('shows the published time for published work and the schedule otherwise', () => {
+        expect(
+            deliveredAt(publication({ state: 'published', scheduledAt: 100, publishedAt: 200 }))
+        ).toBe(200)
+        expect(
+            deliveredAt(publication({ state: 'published', scheduledAt: 100, publishedAt: null }))
+        ).toBe(100)
+        expect(
+            deliveredAt(publication({ state: 'scheduled', scheduledAt: 100, publishedAt: 200 }))
+        ).toBe(100)
+        expect(deliveredAt(publication({ state: 'draft', scheduledAt: null }))).toBeNull()
+    })
+})
 
 const now = new Date(2026, 11, 10, 12).getTime()
 

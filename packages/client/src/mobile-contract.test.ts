@@ -99,6 +99,7 @@ type _summaryFields = AssertAllTrue<
         Equals<MobilePublicationSummary['scheduledAt'], PublicationSummary['scheduledAt']>,
         Equals<MobilePublicationSummary['publishedAt'], PublicationSummary['publishedAt']>,
         Equals<MobilePublicationSummary['deliveryMode'], PublicationSummary['deliveryMode']>,
+        Equals<MobilePublicationSummary['reviewState'], PublicationSummary['reviewState']>,
         Equals<MobilePublicationSummary['postTitle'], PublicationSummary['postTitle']>,
         Equals<MobilePublicationSummary['sourceExcerpt'], PublicationSummary['sourceExcerpt']>,
         Equals<

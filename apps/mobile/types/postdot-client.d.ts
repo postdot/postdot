@@ -45,6 +45,7 @@ export interface PublicationSummary {
     readonly scheduledAt: number | null
     readonly publishedAt: number | null
     readonly deliveryMode: 'manual' | 'automatic'
+    readonly reviewState: 'compatible' | 'review_required'
     readonly postTitle: string | null
     readonly sourceExcerpt: string | null
     readonly draftReviewState: 'compatible' | 'review_required'

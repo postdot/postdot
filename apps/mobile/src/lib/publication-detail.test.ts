@@ -98,19 +98,18 @@ describe('channelMediaAssetIds', () => {
         })
         expect(channelMediaAssetIds(value)).toEqual(['a-1', 'a-2'])
     })
-    it('falls back to the chosen content media, then the post source media', () => {
-        const bound = editor({
-            bindings: [],
-            draftContent: { media: [{ assetId: 'content-1' }] },
-            sourceMedia: ['source-1'],
-        })
-        expect(channelMediaAssetIds(bound)).toEqual(['content-1'])
-        const sourceOnly = editor({
-            bindings: [],
-            draftContent: {},
+    it('shows no media when the channel binds none, never the post source media', () => {
+        const unbound = editor({
+            bindings: [{ id: 'body', semantic: 'primary_text', path: '/body' }],
+            draftContent: { body: 'Text', media: [{ assetId: 'content-1' }] },
             sourceMedia: ['source-1', 'source-2'],
         })
-        expect(channelMediaAssetIds(sourceOnly)).toEqual(['source-1', 'source-2'])
+        expect(channelMediaAssetIds(unbound)).toEqual([])
+        const boundEmpty = editor({
+            draftContent: { body: 'Text', media: [] },
+            sourceMedia: ['source-1'],
+        })
+        expect(channelMediaAssetIds(boundEmpty)).toEqual([])
     })
 })
 
@@ -126,14 +125,24 @@ describe('publicationActionFlags', () => {
     const now = 1_000
     it('offers mark published for manual scheduled work, confirming only future posts', () => {
         const future = publicationActionFlags(
-            { state: 'scheduled', deliveryMode: 'manual', scheduledAt: now + 60_000 },
+            {
+                state: 'scheduled',
+                deliveryMode: 'manual',
+                scheduledAt: now + 60_000,
+                reviewState: 'compatible',
+            },
             true,
             now
         )
         expect(future.canMarkPublished).toBe(true)
         expect(future.needsMarkConfirm).toBe(true)
         const due = publicationActionFlags(
-            { state: 'scheduled', deliveryMode: 'manual', scheduledAt: now - 60_000 },
+            {
+                state: 'scheduled',
+                deliveryMode: 'manual',
+                scheduledAt: now - 60_000,
+                reviewState: 'compatible',
+            },
             true,
             now
         )
@@ -144,7 +153,12 @@ describe('publicationActionFlags', () => {
     })
     it('offers undo only for manually published work and retry only for failed automatic work', () => {
         const undone = publicationActionFlags(
-            { state: 'published', deliveryMode: 'manual', scheduledAt: null },
+            {
+                state: 'published',
+                deliveryMode: 'manual',
+                scheduledAt: null,
+                reviewState: 'compatible',
+            },
             true,
             now
         )
@@ -152,29 +166,73 @@ describe('publicationActionFlags', () => {
         expect(undone.canMarkPublished).toBe(false)
         expect(undone.canCancel).toBe(false)
         const automatic = publicationActionFlags(
-            { state: 'published', deliveryMode: 'automatic', scheduledAt: null },
+            {
+                state: 'published',
+                deliveryMode: 'automatic',
+                scheduledAt: null,
+                reviewState: 'compatible',
+            },
             true,
             now
         )
         expect(automatic.canUndoPublish).toBe(false)
         const failed = publicationActionFlags(
-            { state: 'failed', deliveryMode: 'automatic', scheduledAt: null },
+            {
+                state: 'failed',
+                deliveryMode: 'automatic',
+                scheduledAt: null,
+                reviewState: 'compatible',
+            },
             false,
             now
         )
         expect(failed.canRetry).toBe(true)
         expect(failed.canCopyText).toBe(false)
         const failedManual = publicationActionFlags(
-            { state: 'failed', deliveryMode: 'manual', scheduledAt: null },
+            {
+                state: 'failed',
+                deliveryMode: 'manual',
+                scheduledAt: null,
+                reviewState: 'compatible',
+            },
             true,
             now
         )
         expect(failedManual.canRetry).toBe(false)
     })
+    it('withholds mark published while review is required', () => {
+        const gated = publicationActionFlags(
+            {
+                state: 'scheduled',
+                deliveryMode: 'manual',
+                scheduledAt: now + 60_000,
+                reviewState: 'review_required',
+            },
+            true,
+            now
+        )
+        expect(gated.canMarkPublished).toBe(false)
+        expect(gated.needsMarkConfirm).toBe(false)
+        expect(gated.needsReview).toBe(true)
+        expect(gated.canReschedule).toBe(true)
+        expect(gated.canCancel).toBe(true)
+        const compatible = publicationActionFlags(
+            {
+                state: 'scheduled',
+                deliveryMode: 'manual',
+                scheduledAt: now + 60_000,
+                reviewState: 'compatible',
+            },
+            true,
+            now
+        )
+        expect(compatible.needsReview).toBe(false)
+        expect(compatible.canMarkPublished).toBe(true)
+    })
     it('offers no lifecycle action for drafts or cancelled work', () => {
         for (const state of ['draft', 'cancelled'] as const) {
             const flags = publicationActionFlags(
-                { state, deliveryMode: 'manual', scheduledAt: null },
+                { state, deliveryMode: 'manual', scheduledAt: null, reviewState: 'compatible' },
                 true,
                 now
             )

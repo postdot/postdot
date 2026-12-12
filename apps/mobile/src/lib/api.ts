@@ -81,6 +81,55 @@ export function isTimeoutError(error: unknown): boolean {
     return error instanceof MobileApiError && error.code === 'timeout'
 }
 
+/**
+ * Normalize a person-entered published URL: bare hosts gain an https scheme,
+ * only http and https survive, and anything else returns null. An empty
+ * value is absent, not invalid, so it also returns null.
+ */
+export function normalizePublishedUrl(value: string): string | null {
+    const trimmed = value.trim()
+    if (trimmed === '' || /\s/.test(trimmed)) return null
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    if (!hasScheme) {
+        const schemeLike = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(trimmed)
+        // `host:port` is a bare host; `javascript:…` or `mailto:…` is a scheme.
+        if (
+            schemeLike !== null &&
+            !schemeLike[1]!.includes('.') &&
+            !/^\d+(\/|$)/.test(schemeLike[2]!)
+        ) {
+            return null
+        }
+    }
+    let url: URL
+    try {
+        url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
+    } catch {
+        return null
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.hostname === '') return null
+    return url.href
+}
+
+export type LifecycleErrorKind = 'timeout' | 'forbidden' | 'changed' | 'invalidUrl' | 'failed'
+
+/**
+ * How a failed lifecycle call reads: 403 is a permission problem, and a
+ * 404 or 409 on a publication that moved underneath means the publication
+ * changed and the sheet should reload. A cadence conflict is its own
+ * error type and never reaches this mapping from retry or reschedule.
+ */
+export function lifecycleErrorKind(error: unknown): LifecycleErrorKind {
+    if (isTimeoutError(error)) return 'timeout'
+    if (error instanceof MobileApiError) {
+        if (error.code === 'invalid_published_url') return 'invalidUrl'
+        if (error.status === 403) return 'forbidden'
+        if (error.status === 404 || error.status === 409) return 'changed'
+    }
+    return 'failed'
+}
+
 /** Every request times out so a hung server cannot hang the app. */
 export const REQUEST_TIMEOUT_MS = 20_000
 
@@ -598,19 +647,29 @@ export async function getPublicationEditor(
     ).editor
 }
 
-/** Record that a manual publication was posted by hand, with its published link when given. */
+/**
+ * Record that a manual publication was posted by hand, with its published
+ * link when given. The link is normalized first (bare hosts gain https);
+ * a value that is not an http or https URL is refused before any request.
+ */
 export async function publishManualPublication(
     client: PostdotClient,
     projectId: string,
     publicationId: string,
     externalUrl?: string
 ): Promise<unknown> {
-    const url = externalUrl?.trim()
+    const trimmed = externalUrl?.trim() ?? ''
+    let url: string | undefined
+    if (trimmed.length > 0) {
+        const normalized = normalizePublishedUrl(trimmed)
+        if (normalized === null) throw new MobileApiError(0, 'invalid_published_url', '')
+        url = normalized
+    }
     return unwrap(
         await client.api
             .projects({ projectId })
             .publications({ publicationId })
-            .publish.post(url !== undefined && url.length > 0 ? { externalUrl: url } : {})
+            .publish.post(url !== undefined ? { externalUrl: url } : {})
     )
 }
 

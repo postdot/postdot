@@ -15,10 +15,12 @@ import {
     isAuthenticationError,
     isCadenceConflict,
     isTimeoutError,
+    lifecycleErrorKind,
     listAllPublications,
     listPublicationsPage,
     mediaThumbnailSource,
     MobileApiError,
+    normalizePublishedUrl,
     parseApiError,
     publicationForIntent,
     publishManualPublication,
@@ -383,6 +385,39 @@ describe('listAllPublications pagination', () => {
     })
 })
 
+describe('normalizePublishedUrl', () => {
+    it('prefixes bare hosts with https and keeps http and https', () => {
+        expect(normalizePublishedUrl('example.com/post/1')).toBe('https://example.com/post/1')
+        expect(normalizePublishedUrl('example.com:8080/post')).toBe('https://example.com:8080/post')
+        expect(normalizePublishedUrl('http://example.com/post')).toBe('http://example.com/post')
+        expect(normalizePublishedUrl('  https://example.com/p/1  ')).toBe('https://example.com/p/1')
+    })
+    it('rejects other schemes, spaces, and empty input', () => {
+        expect(normalizePublishedUrl('ftp://example.com/file')).toBeNull()
+        expect(normalizePublishedUrl('javascript:alert(1)')).toBeNull()
+        expect(normalizePublishedUrl('mailto:a@example.com')).toBeNull()
+        expect(normalizePublishedUrl('not a url')).toBeNull()
+        expect(normalizePublishedUrl('')).toBeNull()
+        expect(normalizePublishedUrl('   ')).toBeNull()
+    })
+})
+
+describe('lifecycleErrorKind', () => {
+    it('maps 403 to forbidden and 404 or 409 to changed', () => {
+        expect(lifecycleErrorKind(new MobileApiError(403, 'forbidden', ''))).toBe('forbidden')
+        expect(lifecycleErrorKind(new MobileApiError(404, 'not_found', ''))).toBe('changed')
+        expect(lifecycleErrorKind(new MobileApiError(409, 'conflict', ''))).toBe('changed')
+    })
+    it('keeps timeouts, invalid urls, and generic failures distinct', () => {
+        expect(lifecycleErrorKind(new MobileApiError(0, 'timeout', ''))).toBe('timeout')
+        expect(lifecycleErrorKind(new MobileApiError(0, 'invalid_published_url', ''))).toBe(
+            'invalidUrl'
+        )
+        expect(lifecycleErrorKind(new MobileApiError(500, 'request_failed', ''))).toBe('failed')
+        expect(lifecycleErrorKind(new Error('boom'))).toBe('failed')
+    })
+})
+
 describe('publication sheet helpers', () => {
     function recordingClient(retryResult?: unknown) {
         const calls: { readonly name: string; readonly body?: unknown }[] = []
@@ -448,6 +483,22 @@ describe('publication sheet helpers', () => {
             },
             { name: 'cancel.patch', body: { publicationIds: ['pub-1'] } },
         ])
+    })
+
+    it('normalizes a bare published host and refuses a non-http link before sending', async () => {
+        const { client, calls } = recordingClient()
+        await publishManualPublication(client, 'project-1', 'pub-1', 'example.com/post/1')
+        expect(calls).toEqual([
+            { name: 'publish.post', body: { externalUrl: 'https://example.com/post/1' } },
+        ])
+        const failure = await publishManualPublication(
+            client,
+            'project-1',
+            'pub-1',
+            'ftp://example.com/file'
+        ).catch((caught: unknown) => caught)
+        expect(failure).toMatchObject({ code: 'invalid_published_url' })
+        expect(calls).toHaveLength(1)
     })
 
     it('surfaces a cadence conflict from retry for confirmation', async () => {
