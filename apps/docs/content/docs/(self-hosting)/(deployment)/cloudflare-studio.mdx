@@ -170,6 +170,9 @@ preserves API status, cookies and redirects, disables subrequest caching and add
 network failures, origin idle timeouts and Cloudflare runtime updates can still
 close it. Client reconnection remains necessary.
 
+This Worker removes WebSocket `Upgrade` headers, so live browser view uses the
+[still-frame fallback described in the Browser guide](/docs/browser#reverse-proxy).
+
 Preserve old hashed Studio assets during an update, keep API/Studio revisions
 paired and rehearse rollback of both. Backend probes, OpenAPI, MCP and metrics
 remain outside this recipe's public route set. Retain operator access through

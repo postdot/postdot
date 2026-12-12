@@ -507,10 +507,9 @@ approval before final submit) or `--autonomy-mode autonomous` with optional repe
 `--allowed-domain <hostname>` flags. An empty `--instruction` removes it. Saving an instruction
 with an API key needs `publication:dispatch`.
 
-`postdot browser sign-out --project <id> [--session <name>] --confirm` signs out of a
-project browser session: the archive and its wrapped key are deleted, and scheduled
-publishing for that project then stops as signed out until someone signs in again in
-Studio. It needs an API key with `browser:manage` for the project. There is no
+`postdot browser sign-out --project <id> [--session <name>] --confirm` signs out of a project
+browser session. See [Browser](/docs/browser#sign-out) for what sign-out removes and how it
+affects scheduled publishing. It needs an API key with `browser:manage` for the project. There is no
 `postdot browser watch`: a terminal cannot show a page.
 
 `postdot browser status --project <id>` reports whether the project has a browser session,

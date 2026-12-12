@@ -6,16 +6,9 @@ description: Configure the optional Assistant browser service in Docker Compose 
 The optional `postdot-browser` sidecar lets the Assistant open a browser session for
 manual publishing workflows. It is a Labs feature and starts off until an administrator
 turns on **Assistant browser** in **Settings > General > Labs** (or seeds
-`POSTDOT_LABS_ENABLED=assistant-browser`). Browser sign-ins belong to a project:
-signing in once keeps the project signed in across conversations, and projects
-never share cookies. Upgrading from a release with per-person browser sessions
-signs the browser out once: those sign-ins cannot be attributed to one project,
-so their archives are purged instead of attached to a project. Sign in again per
-project after upgrading. Backups carry the database and media, not the sidecar
-volume, so a restore also starts signed out. The live view streams over a WebSocket, so
-a reverse proxy in front of Postdot must forward the upgrade handshake. See
-[the WebSocket requirements](/docs/reverse-proxy#proxy-requirements) and its upgrade check. Without
-the upgrade the panel falls back to still frames at one frame per second.
+`POSTDOT_LABS_ENABLED=assistant-browser`). See [Browser](/docs/browser) for project sign-in,
+upgrade, restore and live-view behavior. Configure and check the WebSocket in [reverse proxy
+requirement 5](/docs/reverse-proxy#proxy-requirements).
 
 A project browser is a shared credential, so **Settings > General > Labs** offers
 **Project browser access**: **Editors and owners** (the default) or **Owners only**. Change
