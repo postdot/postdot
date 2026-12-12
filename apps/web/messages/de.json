@@ -580,7 +580,7 @@
     "queue_delete_draft_submit": "Entwurf löschen",
     "queue_discard_draft": "Entwurf verwerfen",
     "queue_discard_draft_title": "Diesen automatisch gespeicherten Entwurf verwerfen?",
-    "queue_discard_draft_description": "Dein unfertiger Entwurf im Composer wird gelöscht.",
+    "queue_discard_draft_description": "Ihr unfertiger Entwurf im Composer wird gelöscht.",
     "queue_no_scheduled_title": "Nichts geplant",
     "queue_no_scheduled_description": "Beiträge, die für ein späteres Datum geplant sind, erscheinen hier.",
     "queue_no_manual_title": "Nichts von Hand zu veröffentlichen",
