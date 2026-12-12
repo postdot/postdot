@@ -598,6 +598,19 @@ export function InstanceAccessSettingsPage({
                                                 {m.access_invite_button()}
                                             </Button>
                                         </form>
+                                        {/* Same Cancel as the workspace invite (settings-30):
+                                            the X alone left no named way out. */}
+                                        <DialogFooter>
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        variant="outline"
+                                                        disabled={pendingAction !== null}
+                                                    />
+                                                }>
+                                                {m.common_cancel()}
+                                            </DialogClose>
+                                        </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                                 <Dialog
