@@ -185,6 +185,12 @@ test('hides Assistant browser surfaces until assistant-browser is enabled in Lab
     await browserSwitch.click()
     await expect(browserSwitch).toBeChecked()
 
+    // The browser setup guide opens beside Studio, never instead of it
+    // (settings-20).
+    const setupGuide = page.getByRole('link', { name: en.labs_browser_setup_guide, exact: true })
+    await expect(setupGuide).toBeVisible()
+    await expect(setupGuide).toHaveAttribute('target', '_blank')
+
     // When the Labs switch is on and the browser is ready, the channel action appears.
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await expect(channelActions).toBeVisible()
