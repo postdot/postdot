@@ -491,8 +491,7 @@ export function AgentConnectDialog({
     // Closing the dialog drops the minted token for good, like the shown-once
     // key: the id and baseline stay so a reopened waiting step can still
     // detect the connection, but the prompt secret itself is gone.
-    useEffect(() => {
-        if (open) return
+    function blankMintedToken() {
         setShowFullPrompt(false)
         setMinted(current =>
             current === null || current.token === '' ? current : { id: current.id, token: '' }
@@ -500,7 +499,25 @@ export function AgentConnectDialog({
         if (mintedRef.current !== null && mintedRef.current.token !== '') {
             mintedRef.current = { id: mintedRef.current.id, token: '' }
         }
+    }
+
+    useEffect(() => {
+        if (!open) blankMintedToken()
     }, [open])
+
+    // Leaving or reloading the page (including a back-forward-cache
+    // restore with the dialog frozen open) drops the token the same way.
+    useEffect(() => {
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) blankMintedToken()
+        }
+        window.addEventListener('pagehide', blankMintedToken)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', blankMintedToken)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [])
 
     // Move focus to the new step heading so keyboard order matches the visual
     // order after each transition, including the automatic step after copying.

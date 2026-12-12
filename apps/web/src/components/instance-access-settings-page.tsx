@@ -142,6 +142,29 @@ export function InstanceAccessSettingsPage({
         }
     }, [reloadVersion])
 
+    // The created invitation link is shown once: leaving or reloading the
+    // page (including a back-forward-cache restore) drops it, and the
+    // confirmation line with it, for good.
+    useEffect(() => {
+        if (createdInvitation === null) return
+        // Only the confirmation this creation set is ours to clear; a
+        // later notice from another action on the page stays untouched.
+        const ownedNotice = notice
+        const clear = () => {
+            setCreatedInvitation(null)
+            setNotice(current => (current === ownedNotice ? null : current))
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [createdInvitation])
+
     const pendingInvitations =
         invitations?.filter(invitation => invitation.state === 'pending') ?? []
 

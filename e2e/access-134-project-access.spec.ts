@@ -59,6 +59,14 @@ test('an owner can invite, update, and remove project members', async ({ page })
         if (invitationLink === null)
             throw new Error('The resent project invitation link was not rendered')
 
+        // Shown once also across a back-forward-cache restore: the frozen
+        // page must not bring the link back.
+        await page.evaluate(() =>
+            window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+        )
+        await expect(page.locator('code').filter({ hasText: 'invitationId=' })).toHaveCount(0)
+        await expect(page.getByText(invitationLink, { exact: true })).toHaveCount(0)
+
         await memberPage.goto(invitationLink)
         await expect(memberPage).toHaveURL(/\/login\?continue=/)
         await memberPage.getByRole('button', { name: 'Create an account instead' }).click()

@@ -76,9 +76,22 @@ test('creates and edits user-owned API keys with bounded project and action acce
     await expect(copiedToast).toHaveCount(0)
     // Leaving before Done drops the shown-once key for good: a reload must
     // not resurrect the banner or the token.
+    const shownToken = (await page.locator('code').first().textContent())?.trim()
+    if (shownToken === undefined || shownToken === '')
+        throw new Error('The created API key token was not rendered')
+    // A back-forward-cache restore must drop it too. The persisted
+    // pageshow is the proof (a reload remounts either way); the reload
+    // below is a second guard.
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    )
+    await expect(generatedKeyHeading).toHaveCount(0)
+    await expect(page.getByText(en.api_keys_show_once, { exact: true })).toHaveCount(0)
+    await expect(page.getByText(shownToken, { exact: true })).toHaveCount(0)
     await page.reload()
     await expect(generatedKeyHeading).toHaveCount(0)
     await expect(page.getByText(en.api_keys_show_once, { exact: true })).toHaveCount(0)
+    await expect(page.getByText(shownToken, { exact: true })).toHaveCount(0)
     if (generatedName === undefined) throw new Error('The generated API key name was not rendered')
     await expect(page.getByText(generatedName, { exact: true })).toBeVisible()
     await expect(page.getByText('Sensitive', { exact: true })).toHaveCount(0)
@@ -195,6 +208,87 @@ test('API key dialogs open from a phone viewport', async ({ page }) => {
         wizard.getByRole('button', { name: fr.common_continue, exact: true })
     ).toBeDisabled()
 })
+
+// A real phone tap is a raw pointer press at the control centre, with no
+// actionability wait: after a fresh phone load and drawer navigation, the
+// API keys header buttons, the password pencil and the Groups tab must all
+// answer it (settings-29).
+test('phone raw taps open the API keys, password and groups controls', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `Raw tap project ${suffix}`)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+    await page.goto('/')
+    await expect(page.locator('[data-slot="sidebar-trigger"]').first()).toBeVisible()
+
+    const trigger = page.locator('[data-slot="sidebar-trigger"]').first()
+    await rawTap(page, trigger)
+    const settingsLink = page.getByRole('link', { name: fr.nav_settings, exact: true })
+    await expect(settingsLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, settingsLink)
+    // The drawer backdrop leaves with its close animation; a tap before it
+    // unmounts lands on the backdrop, exactly like a fast human tap.
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?|$)/)
+
+    await rawTap(page, trigger)
+    const apiKeysLink = page.getByRole('link', { name: fr.api_keys_title, exact: true })
+    await expect(apiKeysLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, apiKeysLink)
+    await expect(page.getByRole('heading', { name: fr.api_keys_title, exact: true })).toBeVisible()
+
+    await rawTap(page, page.getByRole('button', { name: fr.api_keys_create, exact: true }))
+    await expect(
+        page.getByRole('dialog').getByRole('heading', { name: fr.api_keys_create, exact: true })
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await rawTap(page, page.getByRole('button', { name: fr.agent_connect_title, exact: true }))
+    await expect(page.getByText(fr.agent_connect_pick_agent, { exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await page.goto('/dashboard/preferences/account')
+    const pencil = page.getByRole('button', { name: fr.account_change_password, exact: true })
+    await expect(pencil).toBeVisible()
+    await rawTap(page, pencil)
+    await expect(
+        page
+            .getByRole('dialog')
+            .getByRole('heading', { name: fr.account_change_password, exact: true })
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await page.goto('/dashboard/settings/workspace/people')
+    await expect(
+        page.getByRole('heading', { name: fr.access_workspace_title, exact: true }).first()
+    ).toBeVisible()
+    const groupsTab = page.getByRole('tab', {
+        name: fr.access_workspace_groups_title,
+        exact: true,
+    })
+    await expect(groupsTab).toBeVisible()
+    await rawTap(page, groupsTab)
+    await expect(groupsTab).toHaveAttribute('aria-selected', 'true')
+})
+
+async function rawTap(page: Page, locator: Locator) {
+    await expect(locator).toBeVisible()
+    // A route commit can detach the node between the visibility check and
+    // the box read; read it again once the settled node is back.
+    let box = await locator.boundingBox()
+    if (box === null) {
+        await expect(locator).toBeVisible()
+        box = await locator.boundingBox()
+    }
+    if (box === null) throw new Error('The raw tap target has no bounding box')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
 
 async function submitCreateKey(dialog: Locator, page: Page) {
     const responsePromise = page.waitForResponse(
