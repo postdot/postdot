@@ -108,8 +108,15 @@ export type PublicationListSort =
     | 'scheduled_desc'
     | 'scheduled_asc'
 
+/**
+ * Queue tab counts, in posts: the queue renders one row per post (UX-774),
+ * so a post fanned out to several channels counts once in every bucket it
+ * touches, never once per channel (verify-01). `active` is the All tab:
+ * posts with at least one publication that is not cancelled.
+ */
 export interface PublicationSummaryCounts {
     readonly total: number
+    readonly active: number
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
@@ -700,6 +707,7 @@ export function createPublicationReadStore(
         ),
         visible_publications as (
             select publications.id,
+                   publications.post_id as postId,
                    publications.delivery_mode,
                    publications.scheduled_at,
                    publications.state
@@ -728,13 +736,14 @@ export function createPublicationReadStore(
               and (cast(?5 as text) is null or publications.channel_id = ?5)
               and (cast(?6 as text) is null or publications.post_id = ?6)
         )
-        select count(*) as total,
-               coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
-               coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
-               coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
-               coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
-               coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
-               coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled
+        select count(distinct postId) as total,
+               count(distinct case when state <> 'cancelled' then postId end) as active,
+               count(distinct case when delivery_mode = 'manual' then postId end) as manual,
+               count(distinct case when delivery_mode = 'automatic' then postId end) as automatic,
+               count(distinct case when state = 'scheduled' then postId end) as scheduled,
+               count(distinct case when state = 'draft' then postId end) as draft,
+               count(distinct case when state = 'published' then postId end) as published,
+               count(distinct case when state = 'cancelled' then postId end) as cancelled
         from visible_publications
     `)
 

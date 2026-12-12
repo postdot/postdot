@@ -287,20 +287,28 @@ export function PublicationQueuePage({
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
+    // Tab counts read in posts, the unit the rows use (verify-01): a post
+    // fanned out to several channels appears once in each tab it touches.
     const draftCount =
         typeof queueSummary.draft === 'number' && Number.isFinite(queueSummary.draft)
             ? queueSummary.draft
-            : queuePublications.filter(publication => publication.state === 'draft').length
+            : new Set(
+                  queuePublications
+                      .filter(publication => publication.state === 'draft')
+                      .map(publication => publication.postId)
+              ).size
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
     const cancelledCount = queueSummary.cancelled ?? 0
     const composerDraftCount = composerDraftItem === undefined ? 0 : 1
     const filterCounts: Record<QueueFilter, number> = {
-        all: Math.max(0, queueSummary.total - cancelledCount) + composerDraftCount,
-        attention: filterQueuePublications(
-            filterQueueByTags(scopePublications, tagIds),
-            duePublicationIds,
-            'attention'
-        ).length,
+        all: queueSummary.active + composerDraftCount,
+        attention: new Set(
+            filterQueuePublications(
+                filterQueueByTags(scopePublications, tagIds),
+                duePublicationIds,
+                'attention'
+            ).map(publication => publication.postId)
+        ).size,
         draft: draftCount + composerDraftCount,
         scheduled: queueSummary.scheduled,
         published: queueSummary.published ?? 0,

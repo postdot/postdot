@@ -2184,6 +2184,7 @@ describe('Postdot API', () => {
                 nextCursor: null,
                 summary: {
                     total: 1,
+                    active: 1,
                     manual: 1,
                     automatic: 0,
                     scheduled: 0,
@@ -2245,6 +2246,7 @@ describe('Postdot API', () => {
                 nextCursor: null,
                 summary: {
                     total: 0,
+                    active: 0,
                     manual: 0,
                     automatic: 0,
                     scheduled: 0,

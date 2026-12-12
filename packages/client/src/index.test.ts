@@ -200,6 +200,7 @@ describe('Postdot client', () => {
                 nextCursor: null,
                 summary: {
                     total: 0,
+                    active: 0,
                     manual: 0,
                     automatic: 0,
                     scheduled: 0,

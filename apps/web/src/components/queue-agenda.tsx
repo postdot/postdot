@@ -158,17 +158,9 @@ export function QueueAgenda({
                                     section.id === 'attention' && 'text-state-attention'
                                 )}>
                                 {sectionLabel(section.id)}
-                                {/* Publications, like the tab counts above: a post row can carry several channels (PUB-09). */}
+                                {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(
-                                        section.items.reduce(
-                                            (count, item) =>
-                                                count +
-                                                (item.composerDraft ? 1 : item.publications.length),
-                                            0
-                                        ),
-                                        locale
-                                    )}
+                                    {formatNumber(section.items.length, locale)}
                                 </span>
                             </h2>
                         )}

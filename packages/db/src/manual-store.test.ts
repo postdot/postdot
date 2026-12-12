@@ -627,6 +627,7 @@ describe('manual workflow store', () => {
                 )?.summary
             ).toEqual({
                 total: 1,
+                active: 1,
                 manual: 1,
                 automatic: 0,
                 scheduled: 0,
@@ -647,6 +648,7 @@ describe('manual workflow store', () => {
                 )?.summary
             ).toEqual({
                 total: 0,
+                active: 0,
                 manual: 0,
                 automatic: 0,
                 scheduled: 0,
@@ -712,6 +714,7 @@ describe('manual workflow store', () => {
             expect(firstPage?.nextCursor).not.toBeNull()
             expect(firstPage?.summary).toEqual({
                 total: 101,
+                active: 101,
                 manual: 100,
                 automatic: 1,
                 scheduled: 100,
@@ -748,6 +751,7 @@ describe('manual workflow store', () => {
             expect(range?.nextCursor).toBeNull()
             expect(range?.summary).toEqual({
                 total: 1,
+                active: 1,
                 manual: 1,
                 automatic: 0,
                 scheduled: 1,
@@ -843,6 +847,82 @@ describe('manual workflow store', () => {
                     to: now,
                 })
             ).rejects.toThrow('publication list range')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('counts posts, not publications, in the queue summary (verify-01)', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Summary Unit Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const first = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'First destination',
+            })
+            const second = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Second destination',
+            })
+            if (first === null || second === null)
+                throw new Error('Summary channels were not created')
+
+            // One post fanned out to two channels: the queue renders one row,
+            // so every tab count must read one, in draft and scheduled alike.
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Fanned out',
+                sourceContent: sourceContent('Fanned out'),
+                publications: [
+                    { channelId: first.id, deliveryMode: 'manual' },
+                    { channelId: second.id, deliveryMode: 'manual' },
+                ],
+            })
+            expect(
+                (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
+            ).toEqual({
+                total: 1,
+                active: 1,
+                manual: 1,
+                automatic: 0,
+                scheduled: 0,
+                draft: 1,
+                published: 0,
+                cancelled: 0,
+            })
+
+            await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Scheduled pair',
+                sourceContent: sourceContent('Scheduled pair'),
+                publications: [
+                    {
+                        channelId: first.id,
+                        deliveryMode: 'manual',
+                        scheduledAt: now + 60_000,
+                    },
+                    {
+                        channelId: second.id,
+                        deliveryMode: 'manual',
+                        scheduledAt: now + 60_000,
+                    },
+                ],
+            })
+            expect(
+                (await store.listPublicationSummaryPage(project.project.id, 'user-1', {}))?.summary
+            ).toMatchObject({ total: 2, active: 2, scheduled: 1, draft: 1 })
         } finally {
             await closeTestDatabase(database)
         }

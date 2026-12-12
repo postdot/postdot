@@ -686,6 +686,7 @@ export const publicationSummaryPageSchema = Type.Object({
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
     summary: Type.Object({
         total: Type.Integer({ minimum: 0 }),
+        active: Type.Integer({ minimum: 0 }),
         manual: Type.Integer({ minimum: 0 }),
         automatic: Type.Integer({ minimum: 0 }),
         scheduled: Type.Integer({ minimum: 0 }),
