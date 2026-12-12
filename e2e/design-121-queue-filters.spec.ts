@@ -67,7 +67,13 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
         expect(metrics.clientWidth).toBeGreaterThan(0)
     }
 
-    await page.getByRole('tab', { name: 'Drafts 0', exact: true }).click()
+    // rc-journeys-01: at phone width a raw centre tap (no actionability
+    // wait) must switch the queue tab, exactly like a finger tap.
+    const draftsTab = page.getByRole('tab', { name: 'Drafts 0', exact: true })
+    await expect(draftsTab).toBeVisible()
+    const draftsBox = await draftsTab.boundingBox()
+    if (draftsBox === null) throw new Error('The Drafts tab has no bounding box')
+    await page.mouse.click(draftsBox.x + draftsBox.width / 2, draftsBox.y + draftsBox.height / 2)
     await expect(page).toHaveURL(/\/queue\?filter=draft$/)
     await expect(page.getByText('No drafts', { exact: true })).toBeVisible()
     await expect(page.locator('[data-publication-empty-state="true"]')).toBeVisible()

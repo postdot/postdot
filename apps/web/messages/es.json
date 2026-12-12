@@ -1434,6 +1434,7 @@
     "agent_connect_prompt_masked_note": "La clave está oculta aquí. Copiar envía el texto completo con la clave real, así que pégalo solo en tu propio agente.",
     "agent_connect_prompt_full_note": "Este texto incluye la clave real. Cualquiera que lo vea puede usarla hasta que revoques la clave en los ajustes.",
     "agent_connect_prompt_unavailable_message": "Creado antes, este prompt ya no se muestra. Empieza de nuevo para crear otro.",
+    "agent_connect_start_over_message": "Empezar de nuevo y revocar la clave de esta conexión?",
     "agent_connect_creating_key": "Creando la clave para tu agente…",
     "agent_connect_copy_prompt": "Copiar texto",
     "agent_connect_copied": "Texto copiado",

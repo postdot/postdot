@@ -474,15 +474,23 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     const atFour = await openGettingStarted(userPage, 4)
     await expect(atFour).toContainText('4 of 5 done')
 
-    // After dismissal, the palette entry restores the guide on the
-    // Projects page, where the ring also stays as the way back
-    // (onboarding-19).
+    // After dismissal, the Projects page shows the slim reopen row (title
+    // button plus progress) as the one way back, with no header ring
+    // beside it, and the palette entry restores the guide there
+    // (onboarding-19, rc-journeys-02).
     await atFour.getByRole('button', { name: en.checklist_dismiss, exact: true }).click()
     await expect(gettingStartedLauncher(userPage)).toHaveCount(0)
     await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
     await expect(
         userPage.getByRole('region', { name: en.checklist_title, exact: true })
     ).toHaveCount(0)
+    await expect(
+        userPage.getByRole('button', { name: en.checklist_title, exact: true })
+    ).toBeVisible()
+    await expect(userPage.getByText(/4 of 5 done/)).toBeVisible()
+    await expect(userPage.getByRole('button', { name: /Get started\. \d+ of 5 done/ })).toHaveCount(
+        0
+    )
     await expect(gettingStartedLauncher(userPage)).toBeVisible()
 
     await userPage.getByRole('button', { name: en.search_open, exact: true }).click()

@@ -1434,6 +1434,7 @@
     "agent_connect_prompt_masked_note": "La chiave è nascosta qui. Copia invia il testo completo con la chiave reale, quindi incollalo solo nel tuo agente.",
     "agent_connect_prompt_full_note": "Questo testo include la chiave reale. Chiunque lo veda può usarla finché non revochi la chiave nelle impostazioni.",
     "agent_connect_prompt_unavailable_message": "Creato prima, questo prompt non viene più mostrato. Ricomincia per crearne uno nuovo.",
+    "agent_connect_start_over_message": "Ricominciare e revocare la chiave di questa connessione?",
     "agent_connect_creating_key": "Creazione della chiave per il tuo agente…",
     "agent_connect_copy_prompt": "Copia testo",
     "agent_connect_copied": "Testo copiato",
