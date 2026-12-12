@@ -361,7 +361,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     await expect(reopenedByMenu).toContainText(/4 of 5/)
 
     // Step 5 opens the connect wizard without leaving the project, and
-    // minting its key completes the guide for good.
+    // the agent's first call with its key completes the guide for good.
     await reopenedByMenu
         .getByRole('button', { name: en.checklist_action_connect, exact: true })
         .click()
@@ -373,6 +373,15 @@ test('walks all five steps in My workspace without jumping context', async ({
     await expect(wizard.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
     await wizard.getByRole('button', { name: en.agent_connect_use_api_key }).click()
     await expect(wizard.locator('pre')).toContainText('postdot_pat_')
+    await wizard.getByRole('button', { name: en.agent_connect_show_full_prompt }).click()
+    // Minting alone no longer completes the step: the agent's first call does.
+    const promptText = (await wizard.locator('pre').allTextContents()).join('\n')
+    const token = /postdot_pat_[A-Za-z0-9_-]+/.exec(promptText)?.[0]
+    expect(token).toBeTruthy()
+    const firstUse = await page.request.get('/api/projects', {
+        headers: { authorization: `Bearer ${token}`, 'user-agent': 'claude-code/2.0' },
+    })
+    expect(firstUse.status()).toBe(200)
     await page.keyboard.press('Escape')
     await expect(wizard).toBeHidden()
 
