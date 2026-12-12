@@ -321,7 +321,7 @@ changes no n8n nodes.
 
 Labs are runtime switches for features we are still shaping. They are all off
 by default. An installation administrator turns them on or off in
-**Settings > General > Labs**, through the API, MCP or `postdot settings
+**Settings → Installation → General → Labs**, through the API, MCP or `postdot settings
 labs`, without redeploying. This release completes two Labs features.
 
 #### Assistant browser
@@ -355,7 +355,7 @@ own sandbox.
   publishing twice.
 - **Profiles and keys.** Browser profiles have a managed lifecycle, and the
   sidecar control key can be rotated.
-- **Readiness in Labs.** **Settings > General > Labs** reports whether the
+- **Readiness in Labs.** **Settings → Installation → General → Labs** reports whether the
   browser service is connected, so an administrator can confirm setup without
   opening a session.
 
@@ -458,7 +458,7 @@ Assistant web search from 0.3.0 is unchanged.
 ### Labs
 
 Labs are runtime switches for features we are still shaping. They are all off by default.
-An installation administrator turns them on or off in **Settings > General > Labs**,
+An installation administrator turns them on or off in **Settings → Installation → General → Labs**,
 through the API, MCP or `postdot settings labs`, without redeploying. Labs features may
 change or disappear before they become normal features. The first two are:
 
@@ -761,7 +761,7 @@ its configured Assistant without deployment changes. With more than one replica,
 becomes available once an upgraded server holds leadership. Keep the existing transcript
 directory and back it up separately before upgrading; for continuity across leader changes on
 several replicas, configure
-[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant#where-conversations-are-stored).
+[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant-setup#where-conversations-are-stored).
 
 ## 0.1.0-alpha.12
 

@@ -33,6 +33,9 @@
 - [x] **[BROWSER-323]** Show every popup window as a tab and present a normal desktop Chrome `Priority: 🟠` `Complexity: L`
       [Worklog](worklogs/2026-12-11-BROWSER-323.md)
 
+- [x] **[DOCS-962]** Split Assistant setup guidance from the Studio guide and repair related references `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+      [Worklog](worklogs/2026-12-12-DOCS-962.md)
+
 ## Current direction
 
 The current published image is `0.4.0` (`3579ca20`, RELEASE-998), with `@postdot/cli`
