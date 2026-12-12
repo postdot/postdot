@@ -152,7 +152,7 @@ describe('post cancellation and duplication', () => {
         }
     })
 
-    it('never stacks the copy marker and leaves untitled posts untitled (PUB-19)', async () => {
+    it('never stacks the copy marker and marks untitled copies by their first line (PUB-19)', async () => {
         const database = (await openTestDatabase()).database
         try {
             const { store, projectId, post, publications } = await seedPost(database)
@@ -194,7 +194,7 @@ describe('post cancellation and duplication', () => {
                 locale: 'fr',
             })
             if (untitledCopy.kind !== 'duplicated') throw new Error('Post was not duplicated')
-            expect(untitledCopy.post.title ?? null).toBeNull()
+            expect(untitledCopy.post.title).toBe('No headline here. (copie)')
         } finally {
             await closeTestDatabase(database)
         }
