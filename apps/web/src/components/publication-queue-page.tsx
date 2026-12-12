@@ -1,9 +1,10 @@
 import { Button } from '@postdot/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
@@ -62,6 +63,7 @@ export function PublicationQueuePage({
     readonly initialTagIds?: readonly string[]
 }) {
     const { locale } = useLanguage()
+    const queryClient = useQueryClient()
     const userId = useDashboardGlobal().session.user.id
     const { project, projectRole, channels } = useProjectDashboard()
     const { due, publications, publicationsNextCursor, publicationSummary } =
@@ -107,6 +109,8 @@ export function PublicationQueuePage({
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
+    const [composerDiscardOpen, setComposerDiscardOpen] = useState(false)
+    const [discardingComposer, setDiscardingComposer] = useState(false)
     const [postToCancel, setPostToCancel] = useState<{
         readonly postId: string
         readonly publications: readonly PublicationSummary[]
@@ -329,8 +333,15 @@ export function PublicationQueuePage({
         selectedPublicationIds.has(publication.id)
     )
     const selectedCount = selectedPublications.length
+    // The composer draft joins the same selection by its draft id (verify-01):
+    // its row carries the same checkbox as a saved draft.
+    const composerDraftSelected =
+        composerDraftItem !== undefined && selectedPublicationIds.has(composerDraftItem.id)
+    const selectionCount = selectedCount + (composerDraftSelected ? 1 : 0)
     const allVisibleSelected =
-        visiblePublications.length > 0 && selectedCount === visiblePublications.length
+        visiblePublications.length > 0 &&
+        selectedCount === visiblePublications.length &&
+        (composerDraftItem === undefined || composerDraftSelected)
     const canRescheduleSelection =
         selectedCount > 0 &&
         selectedPublications.every(publication => publication.state === 'scheduled')
@@ -348,13 +359,25 @@ export function PublicationQueuePage({
         })
     }
 
+    function toggleComposerDraftSelection(selected: boolean) {
+        if (composerDraftItem === undefined) return
+        setSelectedPublicationIds(current => {
+            const next = new Set(current)
+            if (selected) next.add(composerDraftItem.id)
+            else next.delete(composerDraftItem.id)
+            return next
+        })
+    }
+
     function toggleAllVisiblePublications() {
         setSelectedPublicationIds(current => {
             const next = new Set(current)
             if (allVisibleSelected) {
                 for (const publication of visiblePublications) next.delete(publication.id)
+                if (composerDraftItem !== undefined) next.delete(composerDraftItem.id)
             } else {
                 for (const publication of visiblePublications) next.add(publication.id)
+                if (composerDraftItem !== undefined) next.add(composerDraftItem.id)
             }
             return next
         })
@@ -389,6 +412,29 @@ export function PublicationQueuePage({
             clearPublicationSelection()
         }
         return succeeded
+    }
+
+    async function discardComposerDraft(): Promise<boolean> {
+        if (composerDraft === null || discardingComposer) return false
+        setDiscardingComposer(true)
+        try {
+            await api.deletePublicationComposerDraft(
+                project.id,
+                composerDraft.revision,
+                composerDraft.id,
+                userId
+            )
+            await queryClient.invalidateQueries({
+                queryKey: ['publication-composer-draft', project.id, userId],
+            })
+            clearPublicationSelection()
+            return true
+        } catch (caught) {
+            toast.add({ title: formatApiError(caught), type: 'error' })
+            return false
+        } finally {
+            setDiscardingComposer(false)
+        }
     }
 
     function duplicatePost(postId: string) {
@@ -695,7 +741,7 @@ export function PublicationQueuePage({
                     </div>
 
                     {/* The selection floats like the calendar's; the toolbar never changes shape. */}
-                    {selectedCount > 0 ? (
+                    {selectionCount > 0 ? (
                         <div
                             className="fixed bottom-5 left-1/2 z-40 w-[min(48rem,calc(100vw-2rem))] -translate-x-1/2"
                             data-queue-selection-bar="true">
@@ -718,6 +764,22 @@ export function PublicationQueuePage({
                                         onSelect: () => setCancelDialogOpen(true),
                                         variant: 'destructive',
                                     },
+                                    // The composer draft is the one selected row the
+                                    // scheduled-only actions cannot touch (verify-01).
+                                    ...(composerDraftSelected
+                                        ? [
+                                              {
+                                                  disabled: discardingComposer,
+                                                  icon: (
+                                                      <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                  ),
+                                                  id: 'discard-composer-draft',
+                                                  label: m.queue_discard_draft(),
+                                                  onSelect: () => setComposerDiscardOpen(true),
+                                                  variant: 'destructive' as const,
+                                              },
+                                          ]
+                                        : []),
                                 ]}
                                 ariaLabel={m.queue_bulk_actions()}
                                 allSelected={allVisibleSelected}
@@ -725,9 +787,9 @@ export function PublicationQueuePage({
                                 onClear={clearPublicationSelection}
                                 onToggleAll={toggleAllVisiblePublications}
                                 toggleAllLabel={m.queue_select_all_visible()}
-                                selectedCount={selectedCount}
+                                selectedCount={selectionCount}
                                 selectionSummary={m.queue_selected_publications({
-                                    count: selectedCount,
+                                    count: selectionCount,
                                 })}
                             />
                         </div>
@@ -855,12 +917,19 @@ export function PublicationQueuePage({
                             onDeletePost: canEditProject
                                 ? (postId, visible) => void openPostDeletion(postId, visible)
                                 : undefined,
+                            onDiscardComposerDraft: canEditProject
+                                ? () => setComposerDiscardOpen(true)
+                                : undefined,
                         }}
                         channelsById={channelsById}
                         composerDraft={composerDraftItem}
                         browserSignedOutPublicationIds={browserSignedOutPublicationIds}
                         duePublicationIds={duePublicationIds}
                         onToggleSelection={canEditProject ? changeRowSelection : undefined}
+                        composerDraftSelected={composerDraftSelected}
+                        onToggleComposerDraft={
+                            canEditProject ? toggleComposerDraftSelection : undefined
+                        }
                         pending={pending}
                         publications={visiblePublications}
                         readOnly={!canEditProject}
@@ -972,6 +1041,15 @@ export function PublicationQueuePage({
                     if (!open) setDraftToDelete(null)
                 }}
                 pending={pending}
+            />
+            <PublicationDraftDeletionDialog
+                open={composerDiscardOpen}
+                onDelete={discardComposerDraft}
+                onOpenChange={setComposerDiscardOpen}
+                pending={pending || discardingComposer}
+                title={m.publication_new_discard_title()}
+                description={m.publication_new_discard_description()}
+                submitLabel={m.publication_new_recovery_discard()}
             />
         </ProjectPage>
     )

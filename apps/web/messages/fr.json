@@ -566,6 +566,7 @@
     "queue_delete_draft_title": "Supprimer ce brouillon ?",
     "queue_delete_draft_description": "Ce brouillon et son contenu de canal seront définitivement supprimés.",
     "queue_delete_draft_submit": "Supprimer le brouillon",
+    "queue_discard_draft": "Ignorer le brouillon",
     "queue_no_scheduled_title": "Rien de planifié",
     "queue_no_scheduled_description": "Les posts programmés pour une date ultérieure apparaissent ici.",
     "queue_no_manual_title": "Rien à publier à la main",

@@ -566,6 +566,7 @@
     "queue_delete_draft_title": "Eliminare questa bozza?",
     "queue_delete_draft_description": "Questa bozza e il contenuto dei suoi canali verranno rimossi definitivamente.",
     "queue_delete_draft_submit": "Elimina bozza",
+    "queue_discard_draft": "Scarta la bozza",
     "queue_no_scheduled_title": "Niente di programmato",
     "queue_no_scheduled_description": "I post impostati per una data e un’ora future compaiono qui.",
     "queue_no_manual_title": "Niente da pubblicare a mano",

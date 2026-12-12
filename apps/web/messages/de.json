@@ -566,6 +566,7 @@
     "queue_delete_draft_title": "Diesen Entwurf löschen?",
     "queue_delete_draft_description": "Dieser Entwurf und seine Kanalinhalte werden dauerhaft entfernt.",
     "queue_delete_draft_submit": "Entwurf löschen",
+    "queue_discard_draft": "Entwurf verwerfen",
     "queue_no_scheduled_title": "Nichts geplant",
     "queue_no_scheduled_description": "Beiträge, die für ein späteres Datum geplant sind, erscheinen hier.",
     "queue_no_manual_title": "Nichts von Hand zu veröffentlichen",

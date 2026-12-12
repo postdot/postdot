@@ -566,6 +566,7 @@
     "queue_delete_draft_title": "¿Eliminar este borrador?",
     "queue_delete_draft_description": "Este borrador y el contenido de sus canales se eliminarán permanentemente.",
     "queue_delete_draft_submit": "Eliminar borrador",
+    "queue_discard_draft": "Descartar el borrador",
     "queue_no_scheduled_title": "Nada programado",
     "queue_no_scheduled_description": "Las publicaciones programadas para una fecha futura aparecen aquí.",
     "queue_no_manual_title": "Nada que publicar a mano",
