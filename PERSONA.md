@@ -40,8 +40,8 @@ media stay in one volume you can back up."
   feel free, don’t worry, note that, simply, easily, please.
 - Start directly: no promotional opening, mechanical contrast, repeated reassurance,
   restated conclusion, section eyebrow or decorative arrow (`postdot-writing`).
-- Keep technical names, labels, prerequisites and effect boundaries exact.
-- Match length to the task; pages do not share one outline.
+- Write the product name as Postdot. Keep technical names, labels, prerequisites and effect boundaries exact.
+- Use only the text readers need. Use headings and short paragraphs for a clear hierarchy, and break long passages at task boundaries.
 - No superlatives, fake customer proof, internal launch status or implied embedded AI
   writer. Open source is a characteristic, not a license pitch. Label demo data as an
   example (`PUBLIC-STYLE.md`).

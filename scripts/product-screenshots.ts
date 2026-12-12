@@ -55,7 +55,8 @@ const outputDirectory = join(rootDirectory, 'apps/docs/public/product')
 
 /** Wednesday 14 March 2035, 09:30 UTC: the "today" of every picture. */
 const FROZEN_NOW = Date.UTC(2035, 2, 14, 9, 30)
-const DEMO_PASSWORD = 'field-notes-demo-password'
+export const DEMO_EMAIL = 'avery.morgan@example.test'
+export const DEMO_PASSWORD = 'field-notes-demo-password'
 
 /**
  * Fixed demo entity ids presented to Studio during capture. Production derives
@@ -325,7 +326,7 @@ interface Installation {
     stop(): Promise<void>
 }
 
-async function startInstallation(): Promise<Installation> {
+export async function startInstallation(): Promise<Installation> {
     const runtime = await createE2ERuntimeResources({ ...process.env })
     const apiEnvironment: Record<string, string> = {
         ...(process.env as Record<string, string>),
@@ -466,11 +467,11 @@ async function renderCover(browser: Browser, hue: number, line: string): Promise
     return png
 }
 
-async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
+export async function seed(browser: Browser, webOrigin: string): Promise<Seeded> {
     const api = await request.newContext({ baseURL: webOrigin })
     const signedUp = await send<{ user?: { id: string } }>(api, 'POST', '/api/auth/sign-up/email', {
         name: 'Avery Morgan',
-        email: 'avery.morgan@example.test',
+        email: DEMO_EMAIL,
         password: DEMO_PASSWORD,
     })
     let userId = signedUp.user?.id

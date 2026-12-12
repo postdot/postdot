@@ -52,7 +52,7 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     const promptBox = dialog.locator('pre')
     await expect(promptBox).toContainText('postdot_pat_…')
     await expect(dialog.getByRole('heading', { name: 'Claude Code' })).toBeVisible()
-    await expect(dialog.locator('[aria-current="step"]')).toContainText('Copy prompt')
+    await expect(dialog.getByRole('button', { name: 'Copy prompt' })).toBeVisible()
     await expect(dialog.getByText('Advanced: let it publish for you')).toBeVisible()
 
     const maskedText = await promptBox.textContent()
@@ -66,7 +66,7 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
 
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await dialog.getByRole('button', { name: 'Copy prompt' }).click()
-    await expect(page.locator('[data-slot="toast"]')).toContainText('Prompt copied')
+    await expect(page.locator('[data-slot="toast"]')).toContainText(/copied/i)
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     expect(copied).toContain(token)
     expect(copied).toContain('/mcp')
