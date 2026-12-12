@@ -432,11 +432,31 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     await userPage.keyboard.press('Escape')
 
     // Scheduling that same draft keeps the draft step done (onboarding-16).
-    const scheduled = await userPage.request.patch(
+    // Follow the cadence-confirmation the schedule endpoint asks for, like
+    // the app's own client does.
+    const scheduleAt = Date.now() + 3_600_000
+    let scheduled = await userPage.request.patch(
         `/api/projects/${project.id}/publications/schedule`,
-        { data: { publicationIds: [publicationId], scheduledAt: Date.now() + 3_600_000 } }
+        { data: { publicationIds: [publicationId], scheduledAt: scheduleAt } }
     )
-    expect(scheduled.status()).toBe(200)
+    if (scheduled.status() === 409) {
+        const conflict = (await scheduled.json()) as {
+            error?: { code?: string; confirmation?: string }
+        }
+        if (conflict.error?.code === 'cadence_conflict' && conflict.error.confirmation) {
+            scheduled = await userPage.request.patch(
+                `/api/projects/${project.id}/publications/schedule`,
+                {
+                    data: {
+                        publicationIds: [publicationId],
+                        scheduledAt: scheduleAt,
+                        cadenceConfirmation: conflict.error.confirmation,
+                    },
+                }
+            )
+        }
+    }
+    expect(scheduled.status(), await scheduled.text()).toBe(200)
     await userPage.locator('[data-navigation-destination="queue"]').click()
     await userPage.locator('[data-navigation-destination="overview"]').click()
     const atFour = await openGettingStarted(userPage, 4)
@@ -475,7 +495,7 @@ test('workspace creation dialog closes on success and empty names validate inlin
 
     // Creating a workspace lands in it with the dialog closed
     // (onboarding-20).
-    await page.getByRole('button', { name: en.nav_select_workspace, exact: true }).click()
+    await page.getByRole('combobox', { name: en.nav_select_workspace, exact: true }).click()
     await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
     const workspaceDialog = page.getByRole('dialog', {
         name: en.nav_create_workspace,
@@ -569,7 +589,7 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     // X closes the drawer (onboarding-13).
     await userPage.setViewportSize({ width: 390, height: 844 })
     await userPage.goto(`/dashboard/projects/${project.id}/overview`)
-    const workspaceTrigger = userPage.getByRole('button', {
+    const workspaceTrigger = userPage.getByRole('combobox', {
         name: en.nav_select_workspace,
         exact: true,
     })

@@ -552,6 +552,14 @@ function GlobalSettingsShell({
 }
 
 function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContextValue }) {
+    return (
+        <ProjectRealtimeProvider projectId={null}>
+            <EmptyProjectContent global={global} />
+        </ProjectRealtimeProvider>
+    )
+}
+
+function EmptyProjectContent({ global }: { readonly global: DashboardGlobalContextValue }) {
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
     const checklistQuery = useQuery({
@@ -569,74 +577,72 @@ function EmptyProjectShell({ global }: { readonly global: DashboardGlobalContext
         checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
-        <ProjectRealtimeProvider projectId={null}>
-            <DashboardShell
-                channels={[]}
-                error={global.error}
-                onCreateProject={global.onCreateProject}
-                onProjectChange={global.onProjectChange}
-                onProjectNameChange={global.onProjectNameChange}
-                onSignOut={global.onSignOut}
-                pending={global.pending}
-                projectName={global.projectName}
-                projects={global.projects}
-                publisherConnections={[]}
-                projectRole={null}
-                selectedProject={null}
-                session={global.session}>
-                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-                    <div className="w-full">
-                        <DashboardPageHeader
-                            column="management"
-                            action={
-                                <Button
-                                    onClick={() => setCreateProjectOpen(true)}
-                                    ref={createProjectTriggerRef}
-                                    type="button">
-                                    <AddIcon aria-hidden="true" />
-                                    {m.nav_create_project()}
-                                </Button>
+        <DashboardShell
+            channels={[]}
+            error={global.error}
+            onCreateProject={global.onCreateProject}
+            onProjectChange={global.onProjectChange}
+            onProjectNameChange={global.onProjectNameChange}
+            onSignOut={global.onSignOut}
+            pending={global.pending}
+            projectName={global.projectName}
+            projects={global.projects}
+            publisherConnections={[]}
+            projectRole={null}
+            selectedProject={null}
+            session={global.session}>
+            <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                <div className="w-full">
+                    <DashboardPageHeader
+                        column="management"
+                        action={
+                            <Button
+                                onClick={() => setCreateProjectOpen(true)}
+                                ref={createProjectTriggerRef}
+                                type="button">
+                                <AddIcon aria-hidden="true" />
+                                {m.nav_create_project()}
+                            </Button>
+                        }
+                        title={m.nav_projects()}
+                    />
+                    <PageColumn variant="management">
+                        <Suspense fallback={null}>
+                            <FirstRunChecklist
+                                onCreateProject={() => setCreateProjectOpen(true)}
+                                state={checklistQuery.data}
+                                workspaceId={global.selectedWorkspaceId}
+                            />
+                        </Suspense>
+                        {checklistShown || !checklistSettled ? null : (
+                            <EmptyState
+                                description={m.overview_create_first_project_description()}
+                                illustration="data"
+                                title={m.overview_no_projects()}
+                            />
+                        )}
+                    </PageColumn>
+                    <ProjectCreationDialog
+                        finalFocusRef={createProjectTriggerRef}
+                        id="empty-state-new-project"
+                        name={global.projectName}
+                        onNameChange={global.onProjectNameChange}
+                        onOpenChange={open => {
+                            setCreateProjectOpen(open)
+                            if (!open) {
+                                global.onProjectNameChange('')
+                                global.onProjectTimeZoneChange(detectDefaultProjectTimeZone())
                             }
-                            title={m.nav_projects()}
-                        />
-                        <PageColumn variant="management">
-                            <Suspense fallback={null}>
-                                <FirstRunChecklist
-                                    onCreateProject={() => setCreateProjectOpen(true)}
-                                    state={checklistQuery.data}
-                                    workspaceId={global.selectedWorkspaceId}
-                                />
-                            </Suspense>
-                            {checklistShown || !checklistSettled ? null : (
-                                <EmptyState
-                                    description={m.overview_create_first_project_description()}
-                                    illustration="data"
-                                    title={m.overview_no_projects()}
-                                />
-                            )}
-                        </PageColumn>
-                        <ProjectCreationDialog
-                            finalFocusRef={createProjectTriggerRef}
-                            id="empty-state-new-project"
-                            name={global.projectName}
-                            onNameChange={global.onProjectNameChange}
-                            onOpenChange={open => {
-                                setCreateProjectOpen(open)
-                                if (!open) {
-                                    global.onProjectNameChange('')
-                                    global.onProjectTimeZoneChange(detectDefaultProjectTimeZone())
-                                }
-                            }}
-                            onSubmit={global.onCreateProject}
-                            onTimeZoneChange={global.onProjectTimeZoneChange}
-                            open={createProjectOpen}
-                            pending={global.pending}
-                            timeZone={global.projectTimeZone}
-                        />
-                    </div>
-                </main>
-            </DashboardShell>
-        </ProjectRealtimeProvider>
+                        }}
+                        onSubmit={global.onCreateProject}
+                        onTimeZoneChange={global.onProjectTimeZoneChange}
+                        open={createProjectOpen}
+                        pending={global.pending}
+                        timeZone={global.projectTimeZone}
+                    />
+                </div>
+            </main>
+        </DashboardShell>
     )
 }
 
@@ -777,6 +783,14 @@ function ProjectDirectoryList({
 }
 
 function ProjectSelectionShell() {
+    return (
+        <ProjectRealtimeProvider projectId={null}>
+            <ProjectSelectionContent />
+        </ProjectRealtimeProvider>
+    )
+}
+
+function ProjectSelectionContent() {
     const global = useDashboardGlobal()
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const createProjectTriggerRef = useRef<HTMLButtonElement>(null)
@@ -805,77 +819,75 @@ function ProjectSelectionShell() {
         checklistQuery.data !== undefined && isChecklistVisible(checklistQuery.data)
 
     return (
-        <ProjectRealtimeProvider projectId={null}>
-            <DashboardShell
-                channels={[]}
-                error={global.error}
-                onCreateProject={global.onCreateProject}
-                onProjectChange={global.onProjectChange}
-                onProjectNameChange={global.onProjectNameChange}
-                onSignOut={global.onSignOut}
-                pending={global.pending}
-                projectName={global.projectName}
-                projects={global.projects}
-                publisherConnections={[]}
-                projectRole={null}
-                selectedProject={null}
-                session={global.session}>
-                <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-                    <div className="w-full">
-                        <DashboardPageHeader
-                            column="management"
-                            action={
-                                <Button
-                                    onClick={() => setCreateProjectOpen(true)}
-                                    ref={createProjectTriggerRef}
-                                    type="button">
-                                    <AddIcon aria-hidden="true" />
-                                    {m.nav_create_project()}
-                                </Button>
+        <DashboardShell
+            channels={[]}
+            error={global.error}
+            onCreateProject={global.onCreateProject}
+            onProjectChange={global.onProjectChange}
+            onProjectNameChange={global.onProjectNameChange}
+            onSignOut={global.onSignOut}
+            pending={global.pending}
+            projectName={global.projectName}
+            projects={global.projects}
+            publisherConnections={[]}
+            projectRole={null}
+            selectedProject={null}
+            session={global.session}>
+            <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                <div className="w-full">
+                    <DashboardPageHeader
+                        column="management"
+                        action={
+                            <Button
+                                onClick={() => setCreateProjectOpen(true)}
+                                ref={createProjectTriggerRef}
+                                type="button">
+                                <AddIcon aria-hidden="true" />
+                                {m.nav_create_project()}
+                            </Button>
+                        }
+                        description={m.dashboard_select_project_description()}
+                        title={m.nav_projects()}
+                    />
+                    <PageColumn variant="management">
+                        <Suspense fallback={null}>
+                            <FirstRunChecklist
+                                onCreateProject={() => setCreateProjectOpen(true)}
+                                state={checklistQuery.data}
+                                workspaceId={global.selectedWorkspaceId}
+                            />
+                        </Suspense>
+                    </PageColumn>
+                    {projects.length === 0 ? (
+                        checklistShown || !checklistSettled ? null : (
+                            <ProjectDirectoryList projects={projects} />
+                        )
+                    ) : (
+                        <Suspense fallback={null}>
+                            <AllProjectsHome projects={projects} />
+                        </Suspense>
+                    )}
+                    <ProjectCreationDialog
+                        finalFocusRef={createProjectTriggerRef}
+                        id="project-selection-new-project"
+                        name={global.projectName}
+                        onNameChange={global.onProjectNameChange}
+                        onOpenChange={open => {
+                            setCreateProjectOpen(open)
+                            if (!open) {
+                                global.onProjectNameChange('')
+                                global.onProjectTimeZoneChange(detectDefaultProjectTimeZone())
                             }
-                            description={m.dashboard_select_project_description()}
-                            title={m.nav_projects()}
-                        />
-                        <PageColumn variant="management">
-                            <Suspense fallback={null}>
-                                <FirstRunChecklist
-                                    onCreateProject={() => setCreateProjectOpen(true)}
-                                    state={checklistQuery.data}
-                                    workspaceId={global.selectedWorkspaceId}
-                                />
-                            </Suspense>
-                        </PageColumn>
-                        {projects.length === 0 ? (
-                            checklistShown || !checklistSettled ? null : (
-                                <ProjectDirectoryList projects={projects} />
-                            )
-                        ) : (
-                            <Suspense fallback={null}>
-                                <AllProjectsHome projects={projects} />
-                            </Suspense>
-                        )}
-                        <ProjectCreationDialog
-                            finalFocusRef={createProjectTriggerRef}
-                            id="project-selection-new-project"
-                            name={global.projectName}
-                            onNameChange={global.onProjectNameChange}
-                            onOpenChange={open => {
-                                setCreateProjectOpen(open)
-                                if (!open) {
-                                    global.onProjectNameChange('')
-                                    global.onProjectTimeZoneChange(detectDefaultProjectTimeZone())
-                                }
-                            }}
-                            onSubmit={global.onCreateProject}
-                            onTimeZoneChange={global.onProjectTimeZoneChange}
-                            open={createProjectOpen}
-                            pending={global.pending}
-                            timeZone={global.projectTimeZone}
-                        />
-                    </div>
-                </main>
-            </DashboardShell>
-        </ProjectRealtimeProvider>
+                        }}
+                        onSubmit={global.onCreateProject}
+                        onTimeZoneChange={global.onProjectTimeZoneChange}
+                        open={createProjectOpen}
+                        pending={global.pending}
+                        timeZone={global.projectTimeZone}
+                    />
+                </div>
+            </main>
+        </DashboardShell>
     )
 }
 
