@@ -1157,7 +1157,7 @@ export function NewPublicationPage({
                                     if (discarded) setDiscardConfirmOpen(false)
                                 })
                             }}>
-                            {m.publication_new_recovery_discard()}
+                            {m.editor_discard_changes()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
