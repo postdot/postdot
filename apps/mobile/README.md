@@ -10,7 +10,14 @@ Screens:
 - **Connect**: server address check, sign-in, project choice, plus language
   and theme settings.
 - **Queue**: publications grouped into needs attention, upcoming and published.
+  Tap a row to open its publication sheet.
 - **Calendar**: month view with scheduled work and an unscheduled list.
+  Tap a day's row to open the same sheet.
+- **Publication sheet**: the full channel text with copy, media thumbnails,
+  delivery mode and schedule, plus the actions the state allows: mark a
+  manual post as published (with an optional published URL, confirmed when
+  scheduled for the future), undo that record, reschedule, cancel, and retry
+  a failed automatic delivery.
 - **Compose**: plain text post to selected channels, with photo library pickup
   and upload.
 - **Approvals**: pending approval requests with approve at the proposed time,
@@ -65,6 +72,12 @@ target is for development only: the app never persists credentials on web.
 Sign-in details live in memory for the page session only, and the connect
 screen shows a visible note saying so. Native iOS and Android keep using the
 device secure store (SecureStore).
+
+One web preview limit: browser image requests cannot carry the session
+cookie or API key headers the native image component sends, so media
+thumbnails in the publication sheet cannot load in the browser preview.
+The sheet shows a media icon in their place there. On iOS and Android the
+thumbnails load with the signed-in headers as on native.
 
 ## Cleartext (plain http) rules
 

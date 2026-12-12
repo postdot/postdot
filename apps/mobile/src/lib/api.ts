@@ -4,6 +4,7 @@ import {
     type PostdotClient,
     type Project,
     type PublicationApprovalRequest,
+    type PublicationEditorState,
     type PublicationSummary,
 } from '@postdot/client'
 
@@ -78,6 +79,55 @@ export function isAuthenticationError(error: unknown): boolean {
 
 export function isTimeoutError(error: unknown): boolean {
     return error instanceof MobileApiError && error.code === 'timeout'
+}
+
+/**
+ * Normalize a person-entered published URL: bare hosts gain an https scheme,
+ * only http and https survive, and anything else returns null. An empty
+ * value is absent, not invalid, so it also returns null.
+ */
+export function normalizePublishedUrl(value: string): string | null {
+    const trimmed = value.trim()
+    if (trimmed === '' || /\s/.test(trimmed)) return null
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    if (!hasScheme) {
+        const schemeLike = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(trimmed)
+        // `host:port` is a bare host; `javascript:…` or `mailto:…` is a scheme.
+        if (
+            schemeLike !== null &&
+            !schemeLike[1]!.includes('.') &&
+            !/^\d+(\/|$)/.test(schemeLike[2]!)
+        ) {
+            return null
+        }
+    }
+    let url: URL
+    try {
+        url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
+    } catch {
+        return null
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.hostname === '') return null
+    return url.href
+}
+
+export type LifecycleErrorKind = 'timeout' | 'forbidden' | 'changed' | 'invalidUrl' | 'failed'
+
+/**
+ * How a failed lifecycle call reads: 403 is a permission problem, and a
+ * 404 or 409 on a publication that moved underneath means the publication
+ * changed and the sheet should reload. A cadence conflict is its own
+ * error type and never reaches this mapping from retry or reschedule.
+ */
+export function lifecycleErrorKind(error: unknown): LifecycleErrorKind {
+    if (isTimeoutError(error)) return 'timeout'
+    if (error instanceof MobileApiError) {
+        if (error.code === 'invalid_published_url') return 'invalidUrl'
+        if (error.status === 403) return 'forbidden'
+        if (error.status === 404 || error.status === 409) return 'changed'
+    }
+    return 'failed'
 }
 
 /** Every request times out so a hung server cannot hang the app. */
@@ -580,6 +630,128 @@ export async function rejectRequest(
                 note !== undefined && note.length > 0 ? { rejectionReason: note } : {}
             )
     )
+}
+
+/**
+ * The publication editor state behind the publication sheet: the channel
+ * version text, its media and the channel identity. The sheet reads the
+ * profile definition structurally (see publication-detail.ts).
+ */
+export async function getPublicationEditor(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<PublicationEditorState> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+    ).editor
+}
+
+/**
+ * Record that a manual publication was posted by hand, with its published
+ * link when given. The link is normalized first (bare hosts gain https);
+ * a value that is not an http or https URL is refused before any request.
+ */
+export async function publishManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    externalUrl?: string
+): Promise<unknown> {
+    const trimmed = externalUrl?.trim() ?? ''
+    let url: string | undefined
+    if (trimmed.length > 0) {
+        const normalized = normalizePublishedUrl(trimmed)
+        if (normalized === null) throw new MobileApiError(0, 'invalid_published_url', '')
+        url = normalized
+    }
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .publish.post(url !== undefined ? { externalUrl: url } : {})
+    )
+}
+
+/** Undo a mistaken manual "published" record; the publication becomes scheduled again. */
+export async function undoManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).publish.undo.post()
+    )
+}
+
+/**
+ * Requeue a failed automatic publication. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function retryPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .retry.post(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {})
+    )
+}
+
+/** Move one scheduled publication to a new time through the bulk schedule endpoint. */
+export async function reschedulePublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    scheduledAt: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.schedule.patch({
+            publicationIds: [publicationId],
+            scheduledAt,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled publication. */
+export async function cancelPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.cancel.patch({
+            publicationIds: [publicationId],
+        })
+    )
+}
+
+export interface MediaThumbnailSource {
+    readonly uri: string
+    readonly headers: Record<string, string>
+}
+
+/**
+ * Authenticated thumbnail source for one project media asset. React Native
+ * `Image` sends these headers with the request, so the same session cookie
+ * or API key that authenticates the typed client authenticates the bytes.
+ */
+export function mediaThumbnailSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content?variant=thumbnail`,
+        headers: { ...authHeaders(credentials) },
+    }
 }
 
 /**

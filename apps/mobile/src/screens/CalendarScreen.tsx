@@ -16,6 +16,7 @@ import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { PublicationSheet } from './PublicationSheet'
 
 export function CalendarScreen() {
     const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
@@ -31,6 +32,9 @@ export function CalendarScreen() {
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
     const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
+    const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const selectedItem =
+        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
     const viewCivil = useMemo(() => {
         const shifted = new Date(Date.UTC(todayCivil.year, todayCivil.month - 1 + monthOffset, 1))
@@ -63,8 +67,8 @@ export function CalendarScreen() {
         return typeof parsed === 'number' ? parsed : (cells[0]?.timestamp ?? Date.now())
     }, [selectedKey, projectTimeZone, cells])
 
-    const load = useCallback(async () => {
-        if (client === null || projectId === null) return
+    const load = useCallback(async (): Promise<boolean> => {
+        if (client === null || projectId === null) return false
         const first = cells[0]?.timestamp ?? Date.now()
         const last = cells[cells.length - 1]?.timestamp ?? first
         try {
@@ -80,12 +84,14 @@ export function CalendarScreen() {
             for (const item of [...ranged, ...all]) merged.set(item.id, item)
             setItems([...merged.values()])
             setError(null)
+            return true
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
-                return
+                return false
             }
             setError(isTimeoutError(caught) ? 'timeout' : 'error')
+            return false
         }
     }, [client, projectId, cells, expireSession])
 
@@ -240,7 +246,9 @@ export function CalendarScreen() {
                     {selectedItems.length === 0 ? (
                         <MutedText>{t('calendar_empty_day')}</MutedText>
                     ) : (
-                        selectedItems.map(item => <AgendaRow key={item.id} item={item} />)
+                        selectedItems.map(item => (
+                            <AgendaRow key={item.id} item={item} onPress={setSelected} />
+                        ))
                     )}
                 </View>
 
@@ -252,7 +260,7 @@ export function CalendarScreen() {
                             {t('calendar_unscheduled')}
                         </Text>
                         {unscheduled.map(item => (
-                            <AgendaRow key={item.id} item={item} />
+                            <AgendaRow key={item.id} item={item} onPress={setSelected} />
                         ))}
                     </View>
                 ) : null}
@@ -265,25 +273,46 @@ export function CalendarScreen() {
                     />
                 ) : null}
             </ScrollView>
+            {selectedItem !== null ? (
+                <PublicationSheet
+                    key={selectedItem.id}
+                    item={selectedItem}
+                    onClose={() => setSelected(null)}
+                    onChanged={load}
+                />
+            ) : null}
         </Screen>
     )
 }
 
-function AgendaRow({ item }: { readonly item: QueuePublication }) {
+function AgendaRow({
+    item,
+    onPress,
+}: {
+    readonly item: QueuePublication
+    readonly onPress: (item: QueuePublication) => void
+}) {
     const { theme, locale, projectTimeZone } = useApp()
+    const heading = publicationTitle(item) || item.channelName
     return (
-        <Card>
-            <Text
-                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}
-                numberOfLines={2}>
-                {publicationTitle(item) || item.channelName}
-            </Text>
-            <MutedText>
-                {item.channelName}
-                {item.scheduledAt !== null
-                    ? ` · ${formatDateTime(locale, item.scheduledAt, projectTimeZone)}`
-                    : ''}
-            </MutedText>
-        </Card>
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${heading}, ${item.channelName}`}
+            onPress={() => onPress(item)}
+            style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
+            <Card>
+                <Text
+                    style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}
+                    numberOfLines={2}>
+                    {heading}
+                </Text>
+                <MutedText>
+                    {item.channelName}
+                    {item.scheduledAt !== null
+                        ? ` · ${formatDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                        : ''}
+                </MutedText>
+            </Card>
+        </Pressable>
     )
 }

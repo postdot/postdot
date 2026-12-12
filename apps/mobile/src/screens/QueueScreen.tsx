@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import {
     AppButton,
@@ -15,8 +15,9 @@ import {
 import { isAuthenticationError, isTimeoutError, listPublicationsPage } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
-import { groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
+import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { PublicationSheet } from './PublicationSheet'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
@@ -45,40 +46,66 @@ function stateColor(state: string, theme: ReturnType<typeof useApp>['theme']): s
     }
 }
 
-function PublicationRow({ item }: { readonly item: QueuePublication }) {
+function PublicationRow({
+    item,
+    onPress,
+}: {
+    readonly item: QueuePublication
+    readonly onPress: (item: QueuePublication) => void
+}) {
     const { t, theme, locale, projectTimeZone } = useApp()
     const stateKey = stateKeys[item.state] ?? 'state_draft'
-    const when = item.scheduledAt ?? item.publishedAt
+    const when = deliveredAt(item)
+    const heading = publicationTitle(item) || item.channelName
     return (
-        <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <StateChip label={t(stateKey)} color={stateColor(item.state, theme)} />
-                {item.draftReviewState === 'review_required' ? (
-                    <StateChip label={t('review_required')} color={theme.attention} />
-                ) : null}
-                {when !== null ? (
-                    <MutedText>{formatDateTime(locale, when, projectTimeZone)}</MutedText>
-                ) : null}
-            </View>
-            <Text
-                style={{ color: theme.foreground, fontSize: 16, fontWeight: '600' }}
-                numberOfLines={2}>
-                {publicationTitle(item) || item.channelName}
-            </Text>
-            <MutedText numberOfLines={3}>{item.sourceExcerpt ?? item.channelName}</MutedText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${heading}, ${item.channelName}`}
+            onPress={() => onPress(item)}
+            style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
+            <Card>
                 <View
-                    style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.link }}
-                />
-                <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
-                    {item.channelName}
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                    }}>
+                    <StateChip label={t(stateKey)} color={stateColor(item.state, theme)} />
+                    {item.draftReviewState === 'review_required' ? (
+                        <StateChip label={t('review_required')} color={theme.attention} />
+                    ) : null}
+                    {when !== null ? (
+                        <MutedText>{formatDateTime(locale, when, projectTimeZone)}</MutedText>
+                    ) : null}
+                </View>
+                <Text
+                    style={{ color: theme.foreground, fontSize: 16, fontWeight: '600' }}
+                    numberOfLines={2}>
+                    {publicationTitle(item) || item.channelName}
                 </Text>
-                {item.mediaCount > 0 ? <MutedText>{`· ${item.mediaCount}`}</MutedText> : null}
-            </View>
-            {item.errorMessage !== null && item.errorMessage.length > 0 ? (
-                <Text style={{ color: theme.destructive, fontSize: 13 }}>{item.errorMessage}</Text>
-            ) : null}
-        </Card>
+                <MutedText numberOfLines={3}>{item.sourceExcerpt ?? item.channelName}</MutedText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View
+                        style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: 4,
+                            backgroundColor: theme.link,
+                        }}
+                    />
+                    <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
+                        {item.channelName}
+                    </Text>
+                    {item.mediaCount > 0 ? <MutedText>{`· ${item.mediaCount}`}</MutedText> : null}
+                </View>
+                {item.errorMessage !== null && item.errorMessage.length > 0 ? (
+                    <Text style={{ color: theme.destructive, fontSize: 13 }}>
+                        {item.errorMessage}
+                    </Text>
+                ) : null}
+            </Card>
+        </Pressable>
     )
 }
 
@@ -89,6 +116,9 @@ export function QueueScreen() {
     const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
     const [loadingMore, setLoadingMore] = useState(false)
+    const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const selectedItem =
+        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
     const load = useCallback(async () => {
         if (client === null || projectId === null) return false
@@ -176,16 +206,32 @@ export function QueueScreen() {
                 {groups !== null ? (
                     <>
                         {groups.attention.length > 0 ? (
-                            <Section title={t('queue_attention')} items={groups.attention} />
+                            <Section
+                                title={t('queue_attention')}
+                                items={groups.attention}
+                                onOpen={setSelected}
+                            />
                         ) : null}
                         {groups.upcoming.length > 0 ? (
-                            <Section title={t('queue_upcoming')} items={groups.upcoming} />
+                            <Section
+                                title={t('queue_upcoming')}
+                                items={groups.upcoming}
+                                onOpen={setSelected}
+                            />
                         ) : null}
                         {groups.drafts.length > 0 ? (
-                            <Section title={t('state_draft')} items={groups.drafts} />
+                            <Section
+                                title={t('state_draft')}
+                                items={groups.drafts}
+                                onOpen={setSelected}
+                            />
                         ) : null}
                         {groups.published.length > 0 ? (
-                            <Section title={t('queue_published')} items={groups.published} />
+                            <Section
+                                title={t('queue_published')}
+                                items={groups.published}
+                                onOpen={setSelected}
+                            />
                         ) : null}
                         {nextCursor !== null ? (
                             <AppButton
@@ -198,6 +244,14 @@ export function QueueScreen() {
                     </>
                 ) : null}
             </ScrollView>
+            {selectedItem !== null ? (
+                <PublicationSheet
+                    key={selectedItem.id}
+                    item={selectedItem}
+                    onClose={() => setSelected(null)}
+                    onChanged={load}
+                />
+            ) : null}
         </Screen>
     )
 }
@@ -205,9 +259,11 @@ export function QueueScreen() {
 function Section({
     title,
     items,
+    onOpen,
 }: {
     readonly title: string
     readonly items: readonly QueuePublication[]
+    readonly onOpen: (item: QueuePublication) => void
 }) {
     const { theme } = useApp()
     return (
@@ -218,7 +274,7 @@ function Section({
                 {title}
             </Text>
             {items.map(item => (
-                <PublicationRow key={item.id} item={item} />
+                <PublicationRow key={item.id} item={item} onPress={onOpen} />
             ))}
         </View>
     )
