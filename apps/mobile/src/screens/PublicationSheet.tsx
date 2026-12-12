@@ -1,5 +1,4 @@
 import type { PublicationEditorState } from '@postdot/client'
-import DateTimePicker from '@react-native-community/datetimepicker'
 import * as Clipboard from 'expo-clipboard'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -21,6 +20,7 @@ import { SolarIcon } from '../components/Icon'
 import {
     AppButton,
     CadenceConfirm,
+    DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
     MutedText,
@@ -45,13 +45,7 @@ import {
 } from '../lib/api'
 import { getZonedDateTimeParts } from '../lib/date-time'
 import {
-    civilFromPickerDate,
-    civilFromWebInput,
-    formatCivilDate,
-    formatCivilTime,
     formatScheduledDateTime,
-    localeTag,
-    pickerDateFromCivil,
     scheduleErrorKey,
     timestampFromCivil,
     type CivilDateTime,
@@ -81,10 +75,6 @@ const stateKeys: Record<string, MessageKey> = {
 type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel'
 
 type CivilParts = CivilDateTime
-
-function pad(part: number): string {
-    return String(part).padStart(2, '0')
-}
 
 function initialCivil(timestamp: number | null, timeZone: string): CivilParts {
     const parts = getZonedDateTimeParts(timestamp ?? Date.now() + 24 * 3_600_000, timeZone)
@@ -135,9 +125,6 @@ export function PublicationSheet({
     const [civil, setCivil] = useState<CivilParts>(() =>
         initialCivil(item.scheduledAt, projectTimeZone)
     )
-    const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null)
-    const [webDate, setWebDate] = useState('')
-    const [webTime, setWebTime] = useState('')
     const [scheduleError, setScheduleError] = useState<MessageKey | null>(null)
 
     const loadEditor = useCallback(
@@ -323,10 +310,7 @@ export function PublicationSheet({
     }
 
     function openReschedule() {
-        const next = initialCivil(item.scheduledAt, projectTimeZone)
-        setCivil(next)
-        setWebDate(`${next.year}-${pad(next.month)}-${pad(next.day)}`)
-        setWebTime(`${pad(next.hour)}:${pad(next.minute)}`)
+        setCivil(initialCivil(item.scheduledAt, projectTimeZone))
         setScheduleError(null)
         setNotice(null)
         setCopied(false)
@@ -334,15 +318,10 @@ export function PublicationSheet({
         setRescheduleOpen(true)
     }
 
-    function civilFromPickers(): CivilParts {
-        if (Platform.OS === 'web') return civilFromWebInput(webDate, webTime, civil)
-        return civil
-    }
-
     async function doReschedule(cadenceConfirmation?: string) {
         if (client === null || projectId === null || busyRef.current) return
         if (cadenceConfirmation === undefined) {
-            const parsed = timestampFromCivil(civilFromPickers(), projectTimeZone)
+            const parsed = timestampFromCivil(civil, projectTimeZone)
             if (typeof parsed !== 'number') {
                 setScheduleError(scheduleErrorKey(parsed))
                 return
@@ -358,13 +337,8 @@ export function PublicationSheet({
     }
 
     async function rescheduleAt(scheduledAt?: number, cadenceConfirmation?: string) {
-        const parts = civilFromPickers()
-        const target =
-            scheduledAt ??
-            (() => {
-                const parsed = timestampFromCivil(parts, projectTimeZone)
-                return typeof parsed === 'number' ? parsed : null
-            })()
+        const parsed = timestampFromCivil(civil, projectTimeZone)
+        const target = scheduledAt ?? (typeof parsed === 'number' ? parsed : null)
         if (target === null) {
             setScheduleError('schedule_error_invalid')
             return
@@ -415,37 +389,11 @@ export function PublicationSheet({
         .filter((part): part is string => part !== null)
         .join(' · ')
     const postTitle = editor?.post.title ?? item.postTitle
-    const pickerDate = pickerDateFromCivil(civil)
-    const dateLabel = formatCivilDate(locale, civil, projectTimeZone)
-    const timeLabel = formatCivilTime(locale, civil, projectTimeZone)
     const shownAt = deliveredAt(item)
     const externalUrl =
         item.externalUrl !== null && item.externalUrl.length > 0
             ? normalizePublishedUrl(item.externalUrl)
             : null
-
-    function onPickerChange(event: { readonly type: string }, selected?: Date) {
-        if (event.type === 'dismissed' || selected === undefined) {
-            setPickerMode(null)
-            return
-        }
-        const picked = civilFromPickerDate(selected)
-        if (pickerMode === 'date') {
-            setCivil(current => ({
-                ...current,
-                year: picked.year,
-                month: picked.month,
-                day: picked.day,
-            }))
-        } else {
-            setCivil(current => ({
-                ...current,
-                hour: picked.hour,
-                minute: picked.minute,
-            }))
-        }
-        setPickerMode(null)
-    }
 
     async function openExternalUrl(url: string): Promise<void> {
         setActionError(null)
@@ -850,55 +798,11 @@ export function PublicationSheet({
                                 />
                                 {rescheduleOpen ? (
                                     <>
-                                        {Platform.OS === 'web' ? (
-                                            <>
-                                                <TextField
-                                                    label={t('pub_date_label')}
-                                                    value={webDate}
-                                                    onChangeText={setWebDate}
-                                                    editable={busy === null}
-                                                    placeholder="YYYY-MM-DD"
-                                                />
-                                                <TextField
-                                                    label={t('pub_time_label')}
-                                                    value={webTime}
-                                                    onChangeText={setWebTime}
-                                                    editable={busy === null}
-                                                    placeholder="HH:mm"
-                                                />
-                                            </>
-                                        ) : (
-                                            <>
-                                                <PickerRow
-                                                    label={t('pub_date_label')}
-                                                    value={dateLabel}
-                                                    disabled={busy !== null}
-                                                    onPress={() =>
-                                                        setPickerMode(
-                                                            pickerMode === 'date' ? null : 'date'
-                                                        )
-                                                    }
-                                                />
-                                                <PickerRow
-                                                    label={t('pub_time_label')}
-                                                    value={timeLabel}
-                                                    disabled={busy !== null}
-                                                    onPress={() =>
-                                                        setPickerMode(
-                                                            pickerMode === 'time' ? null : 'time'
-                                                        )
-                                                    }
-                                                />
-                                                {pickerMode !== null ? (
-                                                    <DateTimePicker
-                                                        value={pickerDate}
-                                                        mode={pickerMode}
-                                                        locale={localeTag(locale)}
-                                                        onChange={onPickerChange}
-                                                    />
-                                                ) : null}
-                                            </>
-                                        )}
+                                        <DateTimePickerFields
+                                            civil={civil}
+                                            onChange={setCivil}
+                                            disabled={busy !== null}
+                                        />
                                         {scheduleError !== null ? (
                                             <Text
                                                 accessibilityLiveRegion="polite"
@@ -1022,55 +926,5 @@ function MediaThumbnail({
                 backgroundColor: theme.recessed,
             }}
         />
-    )
-}
-
-function PickerRow({
-    label,
-    value,
-    onPress,
-    disabled = false,
-}: {
-    readonly label: string
-    readonly value: string
-    readonly onPress: () => void
-    readonly disabled?: boolean
-}) {
-    const { theme } = useApp()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${label}: ${value}`}
-            accessibilityState={{ disabled }}
-            disabled={disabled}
-            onPress={onPress}
-            style={({ pressed }: { pressed: boolean }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                minHeight: 44,
-                paddingHorizontal: 12,
-                borderRadius: radius,
-                borderWidth: 1,
-                borderColor: theme.border,
-                backgroundColor: theme.raised,
-                opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-            })}>
-            <Text
-                style={{
-                    color: theme.foreground,
-                    fontFamily: fontFor(500),
-                    fontSize: 14,
-                }}>
-                {label}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ color: theme.foreground, fontFamily: fontFor(), fontSize: 15 }}>
-                    {value}
-                </Text>
-                <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
-            </View>
-        </Pressable>
     )
 }

@@ -604,17 +604,20 @@ export function DateTimePickerFields({
     }
 
     function onPickerChange(event: { readonly type: string }, selected?: Date) {
-        if (event.type === 'dismissed' || selected === undefined) {
+        if (event.type === 'dismissed') {
             setPickerMode(null)
             return
         }
+        if (selected === undefined) return
         const picked = civilFromPickerDate(selected)
         if (pickerMode === 'date') {
             emit({ ...civil, year: picked.year, month: picked.month, day: picked.day })
         } else {
             emit({ ...civil, hour: picked.hour, minute: picked.minute })
         }
-        setPickerMode(null)
+        // Android shows a dialog that closes on set. The iOS wheel stays
+        // open for the next change and closes from its Done control.
+        if (Platform.OS !== 'ios') setPickerMode(null)
     }
 
     function onWebChange(dateValue: string, timeValue: string) {
@@ -659,12 +662,22 @@ export function DateTimePickerFields({
                 onPress={() => setPickerMode(pickerMode === 'time' ? null : 'time')}
             />
             {pickerMode !== null ? (
-                <DateTimePicker
-                    value={pickerDateFromCivil(civil)}
-                    mode={pickerMode}
-                    locale={localeTag(locale)}
-                    onChange={onPickerChange}
-                />
+                <View style={{ gap: 8 }}>
+                    <DateTimePicker
+                        value={pickerDateFromCivil(civil)}
+                        mode={pickerMode}
+                        locale={localeTag(locale)}
+                        timeZoneName="UTC"
+                        onChange={onPickerChange}
+                    />
+                    {Platform.OS === 'ios' ? (
+                        <AppButton
+                            label={t('picker_done')}
+                            variant="secondary"
+                            onPress={() => setPickerMode(null)}
+                        />
+                    ) : null}
+                </View>
             ) : null}
         </View>
     )
