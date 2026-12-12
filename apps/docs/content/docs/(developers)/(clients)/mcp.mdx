@@ -3,10 +3,10 @@ title: Connect an agent with MCP
 description: Let an MCP-compatible assistant read and prepare your Postdot work by signing in with OAuth or with a scoped API key.
 ---
 
-Connect your agent to `/mcp` on your Postdot installation so it can read and prepare
-work for you. Postdot serves the Model Context Protocol endpoint directly. Your
-agent connects to a remote installation by signing in with OAuth or with an API
-key, and no companion software is involved.
+Connect your agent to `/mcp` on your Postdot installation. Postdot serves the
+Model Context Protocol endpoint directly. Use browser sign-in when your client
+supports OAuth. Use a scoped API key when it needs a Bearer credential. The
+[Connect your agent guide](/docs/connect-your-agent) walks through both paths.
 
 The agent acts as your account within the same project and action limits that
 apply to an approved connection or a key in the [API](/docs/automation).
@@ -24,12 +24,12 @@ flow itself:
 3. In the browser window that opens, sign in to Postdot and approve the projects
    and actions shown. By default the connection can read projects and prepare
    drafts. Publishing stays off unless you allow it on the approval screen.
-4. Return to the agent. It renews the connection on its own before it expires.
+4. Return to the agent. It renews the connection before it expires.
 
 You manage these connections in Studio under **Settings > API keys > Connected
 agents**. Revoking one ends its access at the next call.
 
-### Or connect with an API key
+### Use an API key
 
 Create a key in Studio under **Settings**, then **API keys**. Limit it to the
 projects the agent needs, and grant only the actions it should have. A key limited
@@ -37,37 +37,41 @@ to `project:read` and `publication:manage` can read and prepare drafts but canno
 schedule or publish. See [authentication](/docs/reference/authentication) for every
 action.
 
-Add the server to your assistant over HTTP and pass the key in a Bearer header.
-Each entry below gives the values for one client. Replace `https://postdot.example.com`
-with your address, and keep the key out of shared configuration files. Revoke it in
-Studio when the agent no longer needs it. Postdot rejects the next call made with it.
+Add the server over HTTP and pass the key in a Bearer header. Replace
+`https://postdot.example.com` with your address. Keep the key in the client's
+secret settings, not a shared configuration file. Revoke it in Studio when the
+agent no longer needs it.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Cursor', 'Grok', 'n8n']}
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
     className="agent-tabs">
     <Tab value="Claude Code">
-        Claude Code keeps the header with the server entry:
+        For OAuth, add Postdot and then run `/mcp` in Claude Code to sign in:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        For an API key, pass it in the server's Bearer header:
 
         ```bash
         claude mcp add --transport http postdot https://postdot.example.com/mcp \
           --header "Authorization: Bearer $POSTDOT_API_KEY"
         ```
 
-        `claude mcp list` prints a health status next to every configured server.
-
         Paste this to Claude Code:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp with the API key I give you. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="Codex">
-        For OAuth instead, add the server with
+        For OAuth, add the server with
         `codex mcp add postdot --url https://postdot.example.com/mcp`, then run
         `codex mcp login postdot` to sign in.
 
-        For a key, Codex, the ChatGPT desktop app and the IDE extension read one file. Add the server
-        to `~/.codex/config.toml`:
+        For an API key, add the server to `~/.codex/config.toml` and set the
+        environment variable through your secure configuration:
 
         ```toml
         [mcp_servers.postdot]
@@ -81,7 +85,7 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         Paste this to Codex:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="ChatGPT">
@@ -90,14 +94,12 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         **Add custom MCP server**, name it Postdot, enter
         `https://postdot.example.com/mcp` under **Connection**, and choose
         OAuth authentication. Then select **Create as a plugin** and approve
-        the connection in the browser window that opens. No key to copy. The
-        desktop app supports the same OAuth sign-in, or the Codex configuration
-        in the Codex tab when you prefer a key from `POSTDOT_API_KEY`.
+        the connection in the browser window that opens. No key to copy.
 
-        Paste this to the desktop app:
+        Paste this to ChatGPT:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="Claude">
@@ -121,25 +123,6 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
-    <Tab value="Cursor">
-        Cursor adds remote MCP servers from its MCP settings. Add this entry, then
-        choose the OAuth sign-in Cursor offers for the server and approve the
-        connection in the browser:
-
-        ```json
-        {
-            "mcpServers": {
-                "postdot": { "url": "https://postdot.example.com/mcp" }
-            }
-        }
-        ```
-
-        Or paste this to the agent in Cursor:
-
-        ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
-        ```
-    </Tab>
     <Tab value="Grok">
         Grok reads server entries from its `mcp.json` configuration. A remote
         server takes a `url`, and authentication headers go under `headers`:
@@ -158,7 +141,7 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         Paste this to Grok:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp. The key is in POSTDOT_API_KEY. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="n8n">
@@ -174,21 +157,34 @@ Studio when the agent no longer needs it. Postdot rejects the next call made wit
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
         ```
     </Tab>
+    <Tab value="Other">
+        For OAuth, add a remote MCP server with this address and sign in with Postdot:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        If the client needs an API key, use a Bearer header:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        For a client that supports OAuth, paste this to the agent:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
 
 </Tabs>
-
-A client that reads a JSON configuration uses the same two values:
-
-```json
-{
-    "mcpServers": {
-        "postdot": {
-            "url": "https://postdot.example.com/mcp",
-            "headers": { "Authorization": "Bearer postdot_pat_…" }
-        }
-    }
-}
-```
 
 ## What the agent can do
 
@@ -265,7 +261,7 @@ If a quote post was published, include its platform identifier.
 ### Confirmation and secret handling
 
 Calls that can change what is published, when or where, as well as administrative,
-access, API-key, workspace, connection, approval, and installation-settings mutations
+access, API key, workspace, connection, approval, and installation setting changes
 require `confirm: true`. Without it Postdot executes nothing and tells the agent
 to ask you first. Creating a post with automatic delivery or a scheduled time
 counts; creating unscheduled drafts does not.
