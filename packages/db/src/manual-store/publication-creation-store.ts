@@ -114,6 +114,21 @@ export function createPublicationCreationStore(
                created_at as createdAt, updated_at as updatedAt
         from posts where project_id = ?1 and id = ?2
     `)
+    const loadComposerDraftStatement = sql.statement<
+        { readonly id: string; readonly revision: number },
+        [projectId: string, ownerActorId: string]
+    >(`
+        select id, revision
+        from publication_composer_drafts
+        where project_id = ?1 and owner_actor_id = ?2
+    `)
+    const deleteComposerDraftStatement = sql.statement<
+        { changes: number },
+        [projectId: string, ownerActorId: string]
+    >(`
+        delete from publication_composer_drafts
+        where project_id = ?1 and owner_actor_id = ?2
+    `)
 
     const insertPostStatement = sql.statement<
         void,
@@ -313,6 +328,25 @@ export function createPublicationCreationStore(
             const actorRow = await options.loadActor(input.projectId, input.subjectId)
             const projectRow = await loadProjectStatement.get(input.projectId)
             if (actorRow === null || projectRow === null) return null
+
+            // Promoting a composer composition consumes its autosave draft in this
+            // transaction (journeys-01), but only when the creation names the exact
+            // draft that is still current. An absent named draft was already consumed
+            // (for example by another tab scheduling the same composition), and a
+            // different current draft is newer work in progress from another tab:
+            // creation proceeds either way and leaves that draft untouched, so an
+            // older tab can neither deadlock nor delete the newer recovery draft.
+            let consumeComposerDraft = false
+            if (existingPost === undefined && input.composerDraft !== undefined) {
+                const composerDraft = await loadComposerDraftStatement.get(
+                    projectRow.id,
+                    actorRow.id
+                )
+                consumeComposerDraft =
+                    composerDraft !== null &&
+                    composerDraft.id === input.composerDraft.expectedDraftId &&
+                    composerDraft.revision === input.composerDraft.expectedRevision
+            }
 
             const timestamp = requireTimestamp(options.now(), 'now')
             const project = toProject(projectRow)
@@ -618,6 +652,10 @@ export function createPublicationCreationStore(
                         createdAt: timestamp,
                     })
                 }
+            }
+
+            if (consumeComposerDraft) {
+                await deleteComposerDraftStatement.run(project.id, actor.id)
             }
 
             return { post, publications }

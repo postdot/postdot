@@ -23,7 +23,13 @@ import { PostComposer } from '@/components/post-composer/post-composer'
 import { initialPostComposition } from '@/components/post-composer/use-post-composition'
 import { publicationSharedTabId } from '@/components/publication-target-list'
 import { QueryErrorState } from '@/components/query-error-state'
-import { ApiError, api, formatApiError, type PublicationComposerDraft } from '@/lib/api'
+import {
+    ApiError,
+    api,
+    formatApiError,
+    type Publication,
+    type PublicationComposerDraft,
+} from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
@@ -131,6 +137,10 @@ export function NewPublicationPage({
     const blankComposerContent = useRef<PublicationComposerDraftContent | null>(null)
     const currentComposerHasContent = useRef(hasCurrentComposerContent)
     const serverDraftRef = useRef<PublicationComposerDraft | null>(null)
+    // The draft creation consumed on the server. It must never be discarded again:
+    // clearing the composer after creation would otherwise DELETE a gone draft and
+    // latch a false autosave conflict while the page navigates away.
+    const consumedDraftIdRef = useRef<string | null>(null)
     const autosaveQueue = useRef(Promise.resolve())
     const autosaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const selectedPublicationCount = publicationTargets.filter(
@@ -173,13 +183,59 @@ export function NewPublicationPage({
             mediaPreparationPendingRef.current
         )
             return
-        const publications = await currentCreatePost.current(event, mode, pauseForSessionError)
+        // Creating the post promotes the autosave draft atomically on the server:
+        // name the draft being promoted so a stale copy can never survive the save.
+        // Clear the local pointer before the await, state included, so the render
+        // mirror cannot resurrect it while creation clears the composer; remember
+        // the consumed id so nothing discards that draft again. The pointer is
+        // restored only when creation did not happen.
+        const promotedDraft = serverDraftRef.current
+        const composerDraft =
+            promotedDraft === null
+                ? undefined
+                : {
+                      expectedRevision: promotedDraft.revision,
+                      expectedDraftId: promotedDraft.id,
+                  }
+        if (composerDraft !== undefined && promotedDraft !== null) {
+            consumedDraftIdRef.current = promotedDraft.id
+            serverDraftRef.current = null
+            setServerDraft(null)
+        }
+        let publications: Publication[] | null
+        try {
+            publications = await currentCreatePost.current(
+                event,
+                mode,
+                pauseForSessionError,
+                composerDraft
+            )
+        } catch (caught) {
+            if (composerDraft !== undefined && promotedDraft !== null) {
+                consumedDraftIdRef.current = null
+                serverDraftRef.current = promotedDraft
+                setServerDraft(promotedDraft)
+            }
+            if (access.isCurrent(accessEpoch) && !pauseForSessionError(caught)) {
+                setAutosaveError(formatApiError(caught))
+            }
+            return
+        }
         if (!access.isCurrent(accessEpoch)) return
         if (publications !== null) {
             clearPublicationRecovery(project.id, userId)
-            await discardServerDraft()
+            if (composerDraft !== undefined) {
+                setAutosaveState('idle')
+                setAutosaveError(null)
+            } else {
+                await discardServerDraft()
+            }
             recoveryPromptOpen.current = false
             setRecovery(null)
+        } else if (composerDraft !== undefined && promotedDraft !== null) {
+            consumedDraftIdRef.current = null
+            serverDraftRef.current = promotedDraft
+            setServerDraft(promotedDraft)
         }
         const publication = publications?.[0]
         if (publication === undefined) return
@@ -242,16 +298,21 @@ export function NewPublicationPage({
 
     async function discardServerDraft() {
         if (!access.canWrite()) return false
-        if (serverDraftRef.current === null) return true
+        const draft = serverDraftRef.current
+        if (draft === null) return true
+        // A draft consumed by creating its post is already gone on the server:
+        // never DELETE it again, or the refusal would latch a false conflict.
+        if (consumedDraftIdRef.current !== null && draft.id === consumedDraftIdRef.current) {
+            serverDraftRef.current = null
+            setServerDraft(null)
+            setAutosaveState('idle')
+            setAutosaveError(null)
+            return true
+        }
         const accessEpoch = access.captureEpoch()
 
         try {
-            await api.deletePublicationComposerDraft(
-                project.id,
-                serverDraftRef.current.revision,
-                serverDraftRef.current.id,
-                userId
-            )
+            await api.deletePublicationComposerDraft(project.id, draft.revision, draft.id, userId)
             if (!access.isCurrent(accessEpoch)) return false
             serverDraftRef.current = null
             setServerDraft(null)

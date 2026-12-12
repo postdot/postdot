@@ -29,6 +29,11 @@ import { providerRegistry } from '@/providers/registry'
 
 export type PublicationCreationMode = 'draft' | 'schedule'
 
+export interface ComposerDraftConsumption {
+    readonly expectedRevision: number
+    readonly expectedDraftId: string
+}
+
 function useComposerSession() {
     const { project, channels, activeChannels, access } = useProjectDashboard()
     const userId = useDashboardGlobal().session.user.id
@@ -82,7 +87,8 @@ function useComposerSession() {
     async function handleCreatePost(
         event: FormEvent<HTMLFormElement>,
         mode: PublicationCreationMode = 'schedule',
-        onFailure?: (error: unknown) => void
+        onFailure?: (error: unknown) => void,
+        composerDraft?: ComposerDraftConsumption
     ): Promise<Publication[] | null> {
         event.preventDefault()
         const hasSharedText = postContent.trim() !== ''
@@ -198,6 +204,7 @@ function useComposerSession() {
                 if (!access.isCurrent(accessEpoch) || !access.canWrite()) return
                 const response = await api.createPost(project.id, {
                     expectedUserId: userId,
+                    composerDraft,
                     title: postTitle.trim() === '' ? undefined : postTitle,
                     sourceContent: {
                         ...(postTitle.trim() === '' ? {} : { headline: postTitle.trim() }),
