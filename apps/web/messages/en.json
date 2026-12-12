@@ -2815,7 +2815,7 @@
     "publication_new_schedule_moved": "We moved the time to the next available time because the saved one has passed.",
     "publication_new_recovery_start_over": "Start over",
     "publication_new_discard_title": "Discard this draft?",
-    "publication_new_discard_description": "This copy is kept in this browser and on your Postdot, not in the queue. Discarding removes it.",
+    "publication_new_discard_description": "This draft is saved in your Drafts. Discarding deletes it.",
     "channel_platform_setup_missing": "This platform is not set up on this installation yet, so the channel cannot connect until it is.",
     "common_undo": "Undo",
     "publication_marked_published": "Marked as published.",

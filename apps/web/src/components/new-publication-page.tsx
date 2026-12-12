@@ -137,7 +137,9 @@ export function NewPublicationPage({
     ).length
 
     currentComposerHasContent.current = hasCurrentComposerContent
-    if (blankComposerContent.current === null && recovery === null) {
+    // The blank snapshot is what Start over returns to (QA2-01): capturing it while the
+    // provider already holds restored text would make discarding reapply that same text.
+    if (blankComposerContent.current === null && recovery === null && !hasCurrentComposerContent) {
         blankComposerContent.current = composerDraftContent()
     }
     serverDraftRef.current = serverDraft
@@ -281,9 +283,9 @@ export function NewPublicationPage({
         try {
             if (!(await discardServerDraft())) return false
             clearPublicationRecovery(project.id, userId)
-            if (blankComposerContent.current !== null) {
-                applyComposerContent(blankComposerContent.current)
-            }
+            // Discarding removes the draft copy itself, restored or freshly typed alike:
+            // fall back to a constructed blank when no clean snapshot was ever captured.
+            applyComposerContent(blankComposerContent.current ?? blankComposerContentFallback())
             setRestoredNotice(false)
             setScheduleMovedNotice(false)
             return true
@@ -315,6 +317,26 @@ export function NewPublicationPage({
             publicationTagIds: [...publicationTagIds],
             publicationTargets: compositionDraftTargets(),
             sourceMedia: sourceMedia.map(selection => ({ ...selection })),
+        }
+    }
+
+    function blankComposerContentFallback(): PublicationComposerDraftContent {
+        return {
+            postTitle: '',
+            postContent: '',
+            sourceMedia: [],
+            publicationTagIds: [],
+            defaultDeliveryMode: 'manual',
+            defaultScheduledAt: '',
+            publicationTargets: [
+                {
+                    ...createPublicationTarget(activeChannels[0]?.id ?? '', project.timeZone),
+                },
+            ],
+            customizedTargetIds: [],
+            customizedContentTargetIds: [],
+            activeContentScopeId: publicationSharedTabId,
+            activePublicationTabId: publicationSharedTabId,
         }
     }
 
@@ -721,7 +743,7 @@ export function NewPublicationPage({
             discardingRecovery
         )
             return
-        if (blankComposerContent.current === null) {
+        if (blankComposerContent.current === null && !hasCurrentComposerContent) {
             blankComposerContent.current = composerDraftContent()
         }
         restoreRecovery()
@@ -1115,10 +1137,12 @@ export function NewPublicationPage({
                             {discardError} {m.publication_new_draft_read_retry()}
                         </p>
                     ) : null}
-                    <DialogFooter>
+                    {/* Long locale labels wrap instead of clipping at the dialog edge (QA2-01). */}
+                    <DialogFooter className="flex-wrap">
                         <Button
                             type="button"
                             variant="ghost"
+                            className="whitespace-normal"
                             disabled={discardingRecovery}
                             onClick={() => setDiscardConfirmOpen(false)}>
                             {m.editor_keep_changes()}
@@ -1126,13 +1150,14 @@ export function NewPublicationPage({
                         <Button
                             type="button"
                             variant="outline"
+                            className="whitespace-normal"
                             disabled={discardingRecovery}
                             onClick={() => {
                                 void startOver().then(discarded => {
                                     if (discarded) setDiscardConfirmOpen(false)
                                 })
                             }}>
-                            {m.editor_discard_changes()}
+                            {m.publication_new_recovery_discard()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

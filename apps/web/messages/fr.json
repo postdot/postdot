@@ -2815,7 +2815,7 @@
     "publication_new_schedule_moved": "Nous avons déplacé l’heure à la prochaine heure disponible, car l’heure enregistrée est déjà passée.",
     "publication_new_recovery_start_over": "Recommencer",
     "publication_new_discard_title": "Ignorer ce brouillon ?",
-    "publication_new_discard_description": "Cette copie est conservée dans ce navigateur et sur votre Postdot, pas dans la file. La retirer la supprime.",
+    "publication_new_discard_description": "Ce brouillon est enregistré dans vos brouillons. L'ignorer le supprime.",
     "channel_platform_setup_missing": "Cette plateforme n’est pas encore configurée sur cette installation. Le canal ne pourra pas se connecter avant.",
     "common_undo": "Annuler",
     "publication_marked_published": "Marquée comme publiée.",

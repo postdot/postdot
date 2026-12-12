@@ -163,6 +163,20 @@ export interface AgendaItem {
     /** When the item happens: its next delivery, or when it went out. */
     readonly time: number | null
     readonly attention: boolean
+    /**
+     * The author's own unfinished composer draft (PUB-10): the autosave is a server
+     * draft like any other, so the queue shows it in Drafts instead of hiding it in
+     * the composer. It has no publications yet; opening it returns to the composer.
+     */
+    readonly composerDraft?: {
+        readonly id: string
+        readonly projectId: string
+        readonly updatedAt: number
+        readonly title: string
+        readonly excerpt: string | null
+        readonly channelIds: readonly string[]
+        readonly hasMedia: boolean
+    }
 }
 
 export function isEditSort(sort: PublicationQueueSort) {
@@ -203,7 +217,8 @@ export function agendaSections(
     sort: PublicationQueueSort,
     due: ReadonlySet<string>,
     timeZone: string,
-    now = Date.now()
+    now = Date.now(),
+    composerDraft?: AgendaItem['composerDraft']
 ): { readonly id: AgendaSectionId; readonly items: readonly AgendaItem[] }[] {
     const groups =
         view === 'posts'
@@ -232,6 +247,32 @@ export function agendaSections(
             attention: group.publications.some(publication => needsAttention(publication, due)),
         }
     })
+    if (composerDraft !== undefined) {
+        const composerItem: AgendaItem = {
+            key: `composer-draft:${composerDraft.id}`,
+            postId: composerDraft.id,
+            publications: [],
+            time: null,
+            attention: false,
+            composerDraft,
+        }
+        if (isEditSort(sort)) {
+            const index = items.findIndex(item => {
+                const lead = item.publications[0]
+                const at =
+                    lead === undefined
+                        ? 0
+                        : Number(lead.lastEditedAt ?? lead.updatedAt ?? lead.createdAt)
+                return sort === 'updated_asc'
+                    ? at > composerDraft.updatedAt
+                    : at < composerDraft.updatedAt
+            })
+            if (index === -1) items.push(composerItem)
+            else items.splice(index, 0, composerItem)
+        } else {
+            items.push(composerItem)
+        }
+    }
     // The order a person asked for (edited, created) is kept as one list.
     if (isEditSort(sort)) return items.length ? [{ id: 'all', items }] : []
 
