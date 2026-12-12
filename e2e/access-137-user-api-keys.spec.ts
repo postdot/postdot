@@ -75,7 +75,11 @@ test('creates and edits user-owned API keys with bounded project and action acce
     await page.keyboard.press('F6')
     await copiedToast.getByRole('button', { name: 'Dismiss message', exact: true }).click()
     await expect(copiedToast).toHaveCount(0)
-    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    // Leaving before Done drops the shown-once key for good: a reload must
+    // not resurrect the banner or the token.
+    await page.reload()
+    await expect(generatedKeyHeading).toHaveCount(0)
+    await expect(page.getByText(en.api_keys_show_once, { exact: true })).toHaveCount(0)
     if (generatedName === undefined) throw new Error('The generated API key name was not rendered')
     await expect(page.getByText(generatedName, { exact: true })).toBeVisible()
     await expect(page.getByText('Sensitive', { exact: true })).toHaveCount(0)
@@ -174,6 +178,34 @@ test('creates and edits user-owned API keys with bounded project and action acce
     const projectRoute = `/dashboard/projects/${projectId}/overview`
     await page.goto(projectRoute)
     await expect(page).toHaveURL(new RegExp(`${projectRoute}$`))
+})
+
+test('API key dialogs open from a phone viewport', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `Phone project ${suffix}`)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/dashboard/preferences/api-keys')
+    await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Create an API key', exact: true }).click()
+    const createDialog = page.getByRole('dialog')
+    await expect(
+        createDialog.getByRole('heading', { name: 'Create an API key', exact: true })
+    ).toBeVisible()
+    await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(createDialog).toHaveCount(0)
+
+    await page.getByRole('button', { name: en.agent_connect_title, exact: true }).click()
+    const wizard = page.getByRole('dialog')
+    await expect(wizard.getByText(en.agent_connect_pick_agent, { exact: true })).toBeVisible()
+    // Continue is disabled until a tile is picked, and says why on screen.
+    await expect(wizard.getByText(en.agent_connect_choose_first, { exact: true })).toBeVisible()
+    await expect(
+        wizard.getByRole('button', { name: en.common_continue, exact: true })
+    ).toBeDisabled()
 })
 
 async function submitCreateKey(dialog: Locator, page: Page) {

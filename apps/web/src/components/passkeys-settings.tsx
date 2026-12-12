@@ -26,7 +26,7 @@ import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
+import { isPasskeyPromptDismissed, isPasskeyUnavailable, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 const passkeysQueryKey = ['account', 'passkeys'] as const
@@ -55,9 +55,8 @@ export function PasskeysSettingsRows() {
     return (
         <>
             <SettingsRow
-                description={
-                    supported ? m.passkeys_description() : m.passkeys_unsupported_description()
-                }
+                description={supported ? undefined : m.passkeys_unsupported_description()}
+                info={supported ? m.passkeys_description() : undefined}
                 icon={<FingerprintIcon />}
                 title={m.passkeys_title()}
                 control={supported ? <AddPasskeyDialog onAdded={refresh} /> : undefined}
@@ -147,7 +146,9 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
             setError(
                 isPasskeyPromptDismissed(caught)
                     ? m.passkeys_prompt_dismissed()
-                    : formatApiError(caught)
+                    : isPasskeyUnavailable(caught)
+                      ? m.passkeys_no_authenticator()
+                      : formatApiError(caught)
             )
             setPending(false)
         }

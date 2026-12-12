@@ -339,7 +339,8 @@ export function TwoFactorSettingsRow() {
 
     return (
         <SettingsRow
-            description={enabled ? m.two_factor_description_on() : m.two_factor_description_off()}
+            description={enabled ? m.two_factor_description_on() : undefined}
+            info={enabled ? undefined : m.two_factor_description_off()}
             icon={enabled ? <ShieldCheckIcon /> : <ShieldKeyholeIcon />}
             title={m.two_factor_title()}
             control={

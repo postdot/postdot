@@ -20,7 +20,7 @@ import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { useRouter } from '@tanstack/react-router'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -52,6 +52,16 @@ export function UserAccountPage() {
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useTransientStatus()
     const fileInput = useRef<HTMLInputElement>(null)
+
+    // Dismissing the photo chooser without a file leaves the page as it was:
+    // clear the "choose a photo" prompt instead of leaving it hanging.
+    useEffect(() => {
+        const input = fileInput.current
+        if (!input) return
+        const onCancel = () => setNotice(null)
+        input.addEventListener('cancel', onCancel)
+        return () => input.removeEventListener('cancel', onCancel)
+    }, [setNotice])
 
     async function update(action: () => Promise<unknown>, message: string) {
         setPending(true)
@@ -109,7 +119,10 @@ export function UserAccountPage() {
                                 <Button
                                     aria-label={m.account_change_photo()}
                                     disabled={pending}
-                                    onClick={() => fileInput.current?.click()}
+                                    onClick={() => {
+                                        setNotice(m.account_photo_choose())
+                                        fileInput.current?.click()
+                                    }}
                                     size="sm"
                                     type="button"
                                     variant="outline">

@@ -376,8 +376,13 @@ export function AssistantMemoryPage() {
                                             </InstallationSettingLink>
                                         </>
                                     ) : (
-                                        m.memory_installation_off()
+                                        m.memory_installation_off_short()
                                     )
+                                }
+                                info={
+                                    installationOff && !isInstanceAdmin
+                                        ? m.memory_installation_off()
+                                        : undefined
                                 }
                                 control={
                                     <Switch

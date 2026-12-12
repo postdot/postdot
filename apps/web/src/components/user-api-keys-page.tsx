@@ -53,6 +53,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
 import { EmptyState } from '@/components/empty-state'
+import { ScrollRegion } from '@/components/scroll-region'
 import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
@@ -262,6 +263,24 @@ export function UserApiKeysPage() {
             cancelled = true
         }
     }, [reloadVersion])
+
+    // The shown-once key lives only in memory: leaving or reloading the page
+    // (including a back-forward-cache restore) drops it for good.
+    useEffect(() => {
+        if (createdKey === null) return
+        const clear = () => setCreatedKey(null)
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+        // Re-subscribe only when the banner appears or goes away.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [createdKey !== null])
 
     useEffect(() => {
         let cancelled = false
@@ -614,167 +633,176 @@ export function UserApiKeysPage() {
                         resetCreateForm()
                     }
                 }}>
-                <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface-raised sm:max-w-xl">
-                    <DialogHeader>
+                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                    <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_create()}</DialogTitle>
                         <DialogDescription className="sr-only">
                             {m.api_keys_create_description()}
                         </DialogDescription>
                     </DialogHeader>
                     {error ? (
-                        <Alert variant="destructive">
-                            <AlertTitle>{m.access_action_failed()}</AlertTitle>
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
+                        <div className="shrink-0">
+                            <Alert variant="destructive">
+                                <AlertTitle>{m.access_action_failed()}</AlertTitle>
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
+                        </div>
                     ) : null}
-                    <form className="grid gap-4" onSubmit={handleCreate}>
-                        <Field className="gap-1.5">
-                            <FieldLabel htmlFor="user-api-key-name">{m.api_keys_name()}</FieldLabel>
-                            <Input
-                                id="user-api-key-name"
-                                maxLength={100}
-                                onChange={event => setName(event.target.value)}
-                                placeholder={m.api_keys_name_placeholder()}
-                                value={name}
-                            />
-                        </Field>
-                        <fieldset className="grid gap-2">
-                            <legend className="text-sm font-medium">{m.api_keys_scope()}</legend>
-                            <label
-                                className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${scope === 'all' ? 'bg-secondary' : 'bg-surface-control hover:bg-muted'}`}>
-                                <input
-                                    checked={scope === 'all'}
-                                    className="size-4 accent-primary"
-                                    name="user-api-key-scope"
-                                    onChange={() => setScope('all')}
-                                    type="radio"
-                                    value="all"
+                    <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={handleCreate}>
+                        <ScrollRegion
+                            className="grid min-h-0 flex-1 content-start gap-4 pe-1"
+                            rootClassName="flex min-h-0 flex-1 flex-col">
+                            <Field className="gap-1.5">
+                                <FieldLabel htmlFor="user-api-key-name">
+                                    {m.api_keys_name()}
+                                </FieldLabel>
+                                <Input
+                                    id="user-api-key-name"
+                                    maxLength={100}
+                                    onChange={event => setName(event.target.value)}
+                                    placeholder={m.api_keys_name_placeholder()}
+                                    value={name}
                                 />
-                                <span className="min-w-0 truncate font-medium">
-                                    {m.api_keys_scope_all()}
-                                </span>
-                            </label>
-                            <label
-                                className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${scope === 'selected' ? 'bg-secondary' : 'bg-surface-control hover:bg-muted'}`}>
-                                <input
-                                    checked={scope === 'selected'}
-                                    className="size-4 accent-primary"
-                                    name="user-api-key-scope"
-                                    onChange={() => setScope('selected')}
-                                    type="radio"
-                                    value="selected"
-                                />
-                                <span className="min-w-0 truncate font-medium">
-                                    {m.api_keys_scope_selected_label()}
-                                </span>
-                            </label>
-                        </fieldset>
+                            </Field>
+                            <fieldset className="grid gap-2">
+                                <legend className="text-sm font-medium">
+                                    {m.api_keys_scope()}
+                                </legend>
+                                <label
+                                    className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${scope === 'all' ? 'bg-secondary' : 'bg-surface-control hover:bg-muted'}`}>
+                                    <input
+                                        checked={scope === 'all'}
+                                        className="size-4 accent-primary"
+                                        name="user-api-key-scope"
+                                        onChange={() => setScope('all')}
+                                        type="radio"
+                                        value="all"
+                                    />
+                                    <span className="min-w-0 truncate font-medium">
+                                        {m.api_keys_scope_all()}
+                                    </span>
+                                </label>
+                                <label
+                                    className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${scope === 'selected' ? 'bg-secondary' : 'bg-surface-control hover:bg-muted'}`}>
+                                    <input
+                                        checked={scope === 'selected'}
+                                        className="size-4 accent-primary"
+                                        name="user-api-key-scope"
+                                        onChange={() => setScope('selected')}
+                                        type="radio"
+                                        value="selected"
+                                    />
+                                    <span className="min-w-0 truncate font-medium">
+                                        {m.api_keys_scope_selected_label()}
+                                    </span>
+                                </label>
+                            </fieldset>
 
-                        {scope === 'selected' ? (
-                            <div className="grid gap-1.5">
-                                <Combobox
-                                    autoHighlight
-                                    items={projects}
-                                    itemToStringLabel={(project: Project) => project.name}
-                                    multiple
-                                    onValueChange={values =>
-                                        setSelectedProjectIds(values.map(project => project.id))
-                                    }
-                                    value={selectedProjects}>
-                                    <ComboboxLabel className="sr-only">
-                                        {m.api_keys_projects_placeholder()}
-                                    </ComboboxLabel>
-                                    <ComboboxTrigger
-                                        aria-label={m.api_keys_projects_placeholder()}
-                                        className="bg-surface-control">
-                                        <ComboboxValue
-                                            placeholder={m.api_keys_projects_placeholder()}>
-                                            {(items: Project[]) => (
-                                                <span className="min-w-0 flex-1 truncate text-left">
-                                                    {items.length === 0
-                                                        ? m.api_keys_projects_placeholder()
-                                                        : items.length === 1
-                                                          ? items[0]?.name
-                                                          : m.api_keys_projects_selected({
-                                                                count: items.length,
-                                                            })}
-                                                </span>
-                                            )}
-                                        </ComboboxValue>
-                                    </ComboboxTrigger>
-                                    <ComboboxPortal>
-                                        <ComboboxPositioner align="start" sideOffset={4}>
-                                            <ComboboxPopup>
-                                                <div className="p-2">
-                                                    <ComboboxInput
-                                                        aria-label={m.api_keys_projects_search()}
-                                                        placeholder={m.api_keys_projects_search()}
-                                                    />
-                                                </div>
-                                                <ComboboxList>
-                                                    {(project, index) => (
-                                                        <ComboboxItem
-                                                            index={index}
-                                                            key={project.id}
-                                                            value={project}>
-                                                            <span className="min-w-0 flex-1 truncate">
-                                                                {project.name}
-                                                            </span>
-                                                            <ComboboxItemIndicator />
-                                                        </ComboboxItem>
-                                                    )}
-                                                </ComboboxList>
-                                                <ComboboxEmpty>
-                                                    <div className="px-3 py-4 text-center">
-                                                        {m.api_keys_no_projects()}
+                            {scope === 'selected' ? (
+                                <div className="grid gap-1.5">
+                                    <Combobox
+                                        autoHighlight
+                                        items={projects}
+                                        itemToStringLabel={(project: Project) => project.name}
+                                        multiple
+                                        onValueChange={values =>
+                                            setSelectedProjectIds(values.map(project => project.id))
+                                        }
+                                        value={selectedProjects}>
+                                        <ComboboxLabel className="sr-only">
+                                            {m.api_keys_projects_placeholder()}
+                                        </ComboboxLabel>
+                                        <ComboboxTrigger
+                                            aria-label={m.api_keys_projects_placeholder()}
+                                            className="bg-surface-control">
+                                            <ComboboxValue
+                                                placeholder={m.api_keys_projects_placeholder()}>
+                                                {(items: Project[]) => (
+                                                    <span className="min-w-0 flex-1 truncate text-left">
+                                                        {items.length === 0
+                                                            ? m.api_keys_projects_placeholder()
+                                                            : items.length === 1
+                                                              ? items[0]?.name
+                                                              : m.api_keys_projects_selected({
+                                                                    count: items.length,
+                                                                })}
+                                                    </span>
+                                                )}
+                                            </ComboboxValue>
+                                        </ComboboxTrigger>
+                                        <ComboboxPortal>
+                                            <ComboboxPositioner align="start" sideOffset={4}>
+                                                <ComboboxPopup>
+                                                    <div className="p-2">
+                                                        <ComboboxInput
+                                                            aria-label={m.api_keys_projects_search()}
+                                                            placeholder={m.api_keys_projects_search()}
+                                                        />
                                                     </div>
-                                                </ComboboxEmpty>
-                                            </ComboboxPopup>
-                                        </ComboboxPositioner>
-                                    </ComboboxPortal>
-                                </Combobox>
-                            </div>
-                        ) : null}
+                                                    <ComboboxList>
+                                                        {(project, index) => (
+                                                            <ComboboxItem
+                                                                index={index}
+                                                                key={project.id}
+                                                                value={project}>
+                                                                <span className="min-w-0 flex-1 truncate">
+                                                                    {project.name}
+                                                                </span>
+                                                                <ComboboxItemIndicator />
+                                                            </ComboboxItem>
+                                                        )}
+                                                    </ComboboxList>
+                                                    <ComboboxEmpty>
+                                                        <div className="px-3 py-4 text-center">
+                                                            {m.api_keys_no_projects()}
+                                                        </div>
+                                                    </ComboboxEmpty>
+                                                </ComboboxPopup>
+                                            </ComboboxPositioner>
+                                        </ComboboxPortal>
+                                    </Combobox>
+                                </div>
+                            ) : null}
 
-                        <ApiKeyActionAccessFieldset
-                            isInstanceAdmin={isInstanceAdmin}
-                            name="create"
-                            projectScope={scope}
-                            scope={actionScope}
-                            selectedCapabilities={selectedCapabilities}
-                            onScopeChange={setActionScope}
-                            onCapabilitiesChange={setSelectedCapabilities}
-                        />
+                            <ApiKeyActionAccessFieldset
+                                isInstanceAdmin={isInstanceAdmin}
+                                name="create"
+                                projectScope={scope}
+                                scope={actionScope}
+                                selectedCapabilities={selectedCapabilities}
+                                onScopeChange={setActionScope}
+                                onCapabilitiesChange={setSelectedCapabilities}
+                            />
 
-                        <Field className="gap-1.5">
-                            <FieldLabel htmlFor="user-api-key-expiration">
-                                {m.api_keys_expiration()}
-                            </FieldLabel>
-                            <Select
-                                value={expirationDays}
-                                onValueChange={value => {
-                                    if (value !== null) setExpirationDays(value)
-                                }}>
-                                <SelectTrigger id="user-api-key-expiration">
-                                    <SelectValue>
-                                        {expirationLabel(
-                                            keyExpirationDays.find(
-                                                days => String(days) === expirationDays
-                                            ) ?? 180
-                                        )}
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent align="start">
-                                    {keyExpirationDays.map(days => (
-                                        <SelectItem key={days} value={String(days)}>
-                                            {expirationLabel(days)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </Field>
-
-                        <DialogFooter>
+                            <Field className="gap-1.5">
+                                <FieldLabel htmlFor="user-api-key-expiration">
+                                    {m.api_keys_expiration()}
+                                </FieldLabel>
+                                <Select
+                                    value={expirationDays}
+                                    onValueChange={value => {
+                                        if (value !== null) setExpirationDays(value)
+                                    }}>
+                                    <SelectTrigger id="user-api-key-expiration">
+                                        <SelectValue>
+                                            {expirationLabel(
+                                                keyExpirationDays.find(
+                                                    days => String(days) === expirationDays
+                                                ) ?? 180
+                                            )}
+                                        </SelectValue>
+                                    </SelectTrigger>
+                                    <SelectContent align="start">
+                                        {keyExpirationDays.map(days => (
+                                            <SelectItem key={days} value={String(days)}>
+                                                {expirationLabel(days)}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        </ScrollRegion>
+                        <DialogFooter className="shrink-0">
                             <DialogClose render={<Button type="button" variant="ghost" />}>
                                 {m.common_cancel()}
                             </DialogClose>
@@ -797,30 +825,38 @@ export function UserApiKeysPage() {
             <Dialog
                 open={keyToEditActions !== null}
                 onOpenChange={open => !open && !pending && setKeyToEditActions(null)}>
-                <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface-raised sm:max-w-xl">
-                    <DialogHeader>
+                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                    <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_edit_actions_title()}</DialogTitle>
                         <DialogDescription>{keyToEditActions?.name ?? ''}</DialogDescription>
                     </DialogHeader>
                     {error ? (
-                        <Alert variant="destructive">
-                            <AlertTitle>{m.access_action_failed()}</AlertTitle>
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
+                        <div className="shrink-0">
+                            <Alert variant="destructive">
+                                <AlertTitle>{m.access_action_failed()}</AlertTitle>
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
+                        </div>
                     ) : null}
-                    <form className="grid gap-4" onSubmit={handleUpdateActions}>
-                        <ApiKeyActionAccessFieldset
-                            isInstanceAdmin={isInstanceAdmin}
-                            name="edit"
-                            projectScope={
-                                keyToEditActions?.projectAccess === 'all' ? 'all' : 'selected'
-                            }
-                            scope={actionScope}
-                            selectedCapabilities={selectedCapabilities}
-                            onScopeChange={setActionScope}
-                            onCapabilitiesChange={setSelectedCapabilities}
-                        />
-                        <DialogFooter>
+                    <form
+                        className="flex min-h-0 flex-1 flex-col gap-4"
+                        onSubmit={handleUpdateActions}>
+                        <ScrollRegion
+                            className="min-h-0 flex-1"
+                            rootClassName="flex min-h-0 flex-1 flex-col">
+                            <ApiKeyActionAccessFieldset
+                                isInstanceAdmin={isInstanceAdmin}
+                                name="edit"
+                                projectScope={
+                                    keyToEditActions?.projectAccess === 'all' ? 'all' : 'selected'
+                                }
+                                scope={actionScope}
+                                selectedCapabilities={selectedCapabilities}
+                                onScopeChange={setActionScope}
+                                onCapabilitiesChange={setSelectedCapabilities}
+                            />
+                        </ScrollRegion>
+                        <DialogFooter className="shrink-0">
                             <Button
                                 type="button"
                                 variant="ghost"
