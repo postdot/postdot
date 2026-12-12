@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
@@ -187,24 +188,25 @@ test('API key dialogs open from a phone viewport', async ({ page }) => {
     await createAccountAndProject(page, suffix, `Phone project ${suffix}`)
 
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
     await page.goto('/dashboard/preferences/api-keys')
-    await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: fr.api_keys_title, exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Create an API key', exact: true }).click()
+    await page.getByRole('button', { name: fr.api_keys_create, exact: true }).click()
     const createDialog = page.getByRole('dialog')
     await expect(
-        createDialog.getByRole('heading', { name: 'Create an API key', exact: true })
+        createDialog.getByRole('heading', { name: fr.api_keys_create, exact: true })
     ).toBeVisible()
-    await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await createDialog.getByRole('button', { name: fr.common_cancel, exact: true }).click()
     await expect(createDialog).toHaveCount(0)
 
-    await page.getByRole('button', { name: en.agent_connect_title, exact: true }).click()
+    await page.getByRole('button', { name: fr.agent_connect_title, exact: true }).click()
     const wizard = page.getByRole('dialog')
-    await expect(wizard.getByText(en.agent_connect_pick_agent, { exact: true })).toBeVisible()
+    await expect(wizard.getByText(fr.agent_connect_pick_agent, { exact: true })).toBeVisible()
     // Continue is disabled until a tile is picked, and says why on screen.
-    await expect(wizard.getByText(en.agent_connect_choose_first, { exact: true })).toBeVisible()
+    await expect(wizard.getByText(fr.agent_connect_choose_first, { exact: true })).toBeVisible()
     await expect(
-        wizard.getByRole('button', { name: en.common_continue, exact: true })
+        wizard.getByRole('button', { name: fr.common_continue, exact: true })
     ).toBeDisabled()
 })
 
