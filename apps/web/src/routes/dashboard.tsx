@@ -786,10 +786,11 @@ function ProjectSelectionShell() {
             : global.projects.filter(project => project.workspaceId === global.selectedWorkspaceId)
     // Every entry that reaches this shell (a bare landing with nothing to
     // restore, a workspace link, or the explicit projectId=none the links
-    // back to the project list send) shows the all-projects home rows when
-    // the workspace holds several projects. A bare landing with a valid
-    // last project never reaches here: the loader redirects it above.
-    const allProjectsHome = projects.length >= 2
+    // back to the project list send) shows the same home rows at any
+    // project count, so the guide card and the list keep one width
+    // whether the workspace holds one project or several
+    // (onboarding-02/14). A bare landing with a valid last project never
+    // reaches here: the loader redirects it above.
     const checklistQuery = useQuery({
         queryKey: onboardingChecklistQueryKey(global.selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(global.selectedWorkspaceId),
@@ -832,12 +833,8 @@ function ProjectSelectionShell() {
                                     {m.nav_create_project()}
                                 </Button>
                             }
-                            description={
-                                allProjectsHome
-                                    ? undefined
-                                    : m.dashboard_select_project_description()
-                            }
-                            title={allProjectsHome ? m.nav_all_projects() : m.nav_projects()}
+                            description={m.dashboard_select_project_description()}
+                            title={m.nav_projects()}
                         />
                         <PageColumn variant="management">
                             <Suspense fallback={null}>
@@ -848,13 +845,14 @@ function ProjectSelectionShell() {
                                 />
                             </Suspense>
                         </PageColumn>
-                        {allProjectsHome ? (
+                        {projects.length === 0 ? (
+                            checklistShown || !checklistSettled ? null : (
+                                <ProjectDirectoryList projects={projects} />
+                            )
+                        ) : (
                             <Suspense fallback={null}>
                                 <AllProjectsHome projects={projects} />
                             </Suspense>
-                        ) : projects.length === 0 &&
-                          (checklistShown || !checklistSettled) ? null : (
-                            <ProjectDirectoryList projects={projects} />
                         )}
                         <ProjectCreationDialog
                             finalFocusRef={createProjectTriggerRef}
