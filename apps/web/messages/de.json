@@ -4165,7 +4165,7 @@
     "search_aliases_section_labs": "labs experimentell funktionen vorschau schalter beta",
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Websuche des Assistenten",
-    "labs_feature_assistant_web_search_description": "Der Assistent kann im Web suchen und öffentliche Seiten lesen. Wählen Sie den Dienst unter Einstellungen, Installation, Assistent.",
+    "labs_feature_assistant_web_search_description": "Der Assistent sucht im Web und liest öffentliche Seiten. Hier aktivieren, dann den Dienst bei Installation, Assistent wählen.",
     "labs_feature_assistant_browser_name": "Assistenten-Browser",
     "labs_feature_assistant_browser_description": "Websites aufrufen, Sitzungen nutzen, nach Plan veröffentlichen. Seiten sind nicht vertrauenswürdig. Aktivieren akzeptiert dieses Risiko.",
     "labs_browser_connected": "Browserdienst verbunden",

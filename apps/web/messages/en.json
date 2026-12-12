@@ -4165,7 +4165,7 @@
     "search_aliases_section_labs": "labs experimental features flags preview switches beta",
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Assistant web search",
-    "labs_feature_assistant_web_search_description": "The assistant can search the web and read public pages. Pick the service in Settings, Installation, Assistant.",
+    "labs_feature_assistant_web_search_description": "Let the assistant search the web and read pages. Turn on, then pick the service in Installation Assistant.",
     "labs_feature_assistant_browser_name": "Assistant browser",
     "labs_feature_assistant_browser_description": "Browse websites, reuse saved sessions, publish on a schedule. Pages are untrusted. On means accepting that risk.",
     "labs_browser_connected": "Browser service connected",

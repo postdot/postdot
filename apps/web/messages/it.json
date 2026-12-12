@@ -4165,7 +4165,7 @@
     "search_aliases_section_labs": "labs sperimentali funzioni anteprima interruttori beta",
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Ricerca web dell’assistente",
-    "labs_feature_assistant_web_search_description": "L’assistente può cercare sul web e leggere pagine pubbliche. Scegli il servizio in Impostazioni, Installazione, Assistente.",
+    "labs_feature_assistant_web_search_description": "L’assistente cerca sul web e legge pagine pubbliche. Attivalo qui, poi scegli il servizio in Installazione, Assistente.",
     "labs_feature_assistant_browser_name": "Browser dell’assistente",
     "labs_feature_assistant_browser_description": "Navigare sui siti, riutilizzare le sessioni e pubblicare secondo un programma. Le pagine non sono attendibili. Attivarlo accetta questo rischio.",
     "labs_browser_connected": "Servizio del browser connesso",

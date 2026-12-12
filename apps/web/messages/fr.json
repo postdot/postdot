@@ -4165,7 +4165,7 @@
     "search_aliases_section_labs": "labs expérimental fonctionnalités aperçu interrupteurs bêta",
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Recherche web de l’assistant",
-    "labs_feature_assistant_web_search_description": "L’assistant peut chercher sur le web et lire des pages publiques. Choisissez le service dans Réglages, Installation, Assistant.",
+    "labs_feature_assistant_web_search_description": "L’assistant cherche sur le web et lit des pages publiques. Activez, puis choisissez le service dans Installation, Assistant.",
     "labs_feature_assistant_browser_name": "Navigateur de l’assistant",
     "labs_feature_assistant_browser_description": "Parcourir des sites, réutiliser des sessions et publier selon un calendrier. Les pages ne sont pas fiables. L’activation accepte ce risque.",
     "labs_browser_connected": "Service de navigation connecté",

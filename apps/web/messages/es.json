@@ -4165,7 +4165,7 @@
     "search_aliases_section_labs": "labs experimental funciones vista previa interruptores beta",
     "labs_settings_title": "Labs",
     "labs_feature_assistant_web_search_name": "Búsqueda web del asistente",
-    "labs_feature_assistant_web_search_description": "El asistente puede buscar en la web y leer páginas públicas. Elige el servicio en Ajustes, Instalación, Asistente.",
+    "labs_feature_assistant_web_search_description": "Que el asistente busque en la web y lea páginas públicas. Actívalo y elige el servicio en Instalación, Asistente.",
     "labs_feature_assistant_browser_name": "Navegador del asistente",
     "labs_feature_assistant_browser_description": "Navegar por sitios, reutilizar sesiones y publicar según un calendario. Las páginas no son de confianza. Activarlo acepta ese riesgo.",
     "labs_browser_connected": "Servicio del navegador conectado",
