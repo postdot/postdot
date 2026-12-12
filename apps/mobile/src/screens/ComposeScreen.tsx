@@ -18,7 +18,9 @@ import {
 import {
     createPost,
     getChannelProfile,
+    isAuthenticationError,
     isCadenceConflict,
+    isTimeoutError,
     listChannels,
     MobileApiError,
     uploadPickedMedia,
@@ -44,7 +46,7 @@ interface PendingCadence {
 }
 
 export function ComposeScreen({ onCreated }: { readonly onCreated: () => void }) {
-    const { t, client, projectId, theme, connection, projectTimeZone } = useApp()
+    const { t, client, projectId, theme, connection, projectTimeZone, expireSession } = useApp()
     const [channels, setChannels] = useState<readonly Channel[] | null>(null)
     const [constraints, setConstraints] = useState<ReadonlyMap<string, BodyTextConstraint | null>>(
         new Map()
@@ -80,10 +82,14 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 })
             )
             setConstraints(new Map(profiles))
-        } catch {
-            setError(t('queue_load_failed'))
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
+            setError(isTimeoutError(caught) ? t('request_timeout') : t('queue_load_failed'))
         }
-    }, [client, projectId, t])
+    }, [client, projectId, t, expireSession])
 
     useEffect(() => {
         void loadChannels()
@@ -120,6 +126,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
 
     function errorMessageFor(caught: unknown): string {
         if (caught instanceof MobileApiError) {
+            if (caught.code === 'timeout') return t('request_timeout')
             if (caught.code === 'file_too_large') return t('media_file_too_large')
             if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
             if (caught.status === 422 && caught.message.length > 0) return caught.message
@@ -149,6 +156,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             setMedia([])
             return true
         } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return false
+            }
             if (isCadenceConflict(caught)) {
                 setCadence({ conflict: caught, intent, assetIds })
                 return false
@@ -214,6 +225,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             }
             await attemptCreate(intent, assetIds)
         } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return
+            }
             setError(errorMessageFor(caught))
         } finally {
             setBusy(false)
@@ -355,23 +370,16 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={t('media_remove')}
+                                    hitSlop={8}
                                     onPress={() =>
                                         setMedia(current => current.filter((_, i) => i !== index))
                                     }
                                     style={{
                                         position: 'absolute',
-                                        top: -8,
-                                        right: -8,
-                                        width: 28,
-                                        height: 28,
-                                        borderRadius: 14,
-                                        backgroundColor: theme.raised,
-                                        borderWidth: 1,
-                                        borderColor: theme.border,
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
+                                        top: 4,
+                                        right: 4,
                                     }}>
-                                    <SolarIcon name="close" color={theme.foreground} size={15} />
+                                    <SolarIcon name="close" color={theme.foreground} size={18} />
                                 </Pressable>
                             </View>
                         ))}

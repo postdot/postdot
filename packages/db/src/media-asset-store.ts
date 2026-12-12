@@ -19,7 +19,13 @@ import {
     type MediaUploadIntent,
     type PublicationState,
 } from '@postdot/core'
-import { MediaStoreError, type MediaObjectMetadata, type MediaStore } from '@postdot/media'
+import {
+    MediaStoreError,
+    canStripImageMetadata,
+    stripImageMetadata,
+    type MediaObjectMetadata,
+    type MediaStore,
+} from '@postdot/media'
 
 import { defineTransaction, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
@@ -34,6 +40,7 @@ import {
     createInstallationMediaSettingsStore,
     type InstallationMediaSettingsWrite,
 } from './installation-media-settings-store'
+import { analyzeMp4Metadata, mp4MetadataStream, withMp4StripLock } from './mp4-metadata'
 import {
     jsonContainsTextScalarSql,
     jsonExtractJsonTextSql,
@@ -1965,10 +1972,196 @@ export function createMediaAssetStore(
                 )
             }
 
+            let effectiveInspection = inspection
+            let effectiveSize = scanned.size
+            let effectiveSha256 = scanned.sha256
             if (
                 inspection.family === 'image' &&
                 inspection.isAnimated !== true &&
-                ['image/jpeg', 'image/png', 'image/webp'].includes(inspection.contentType)
+                canStripImageMetadata(inspection.format)
+            ) {
+                try {
+                    const stored = await mediaStore.open(inspecting.representation.objectKey, {
+                        maxBytes: mediaStore.maxObjectBytes,
+                    })
+                    if (stored === null) {
+                        return failFinalization(
+                            projectId,
+                            intentId,
+                            inspecting,
+                            timestamp,
+                            'storage_missing',
+                            'The stored media object is no longer available',
+                            opened.metadata.size
+                        )
+                    }
+                    const originalBytes = new Uint8Array(
+                        await new Response(stored.stream).arrayBuffer()
+                    )
+                    const stripped = await stripImageMetadata(originalBytes, inspection.format)
+                    if (stripped.parseBailed) {
+                        try {
+                            options.onProcessingFailure?.({
+                                projectId,
+                                assetId: inspecting.asset.id,
+                                source: 'media',
+                                code: 'metadata_strip_skipped',
+                                message:
+                                    'Image metadata stripping was skipped because the file could not be parsed.',
+                            })
+                        } catch {
+                            // Reporting a diagnostic problem must never break finalization.
+                        }
+                    }
+                    if (stripped.changed) {
+                        await mediaStore.put(
+                            inspecting.representation.objectKey,
+                            readableBytes(stripped.bytes),
+                            {
+                                contentType: inspection.contentType,
+                                expectedSize: stripped.bytes.byteLength,
+                                maxBytes: mediaStore.maxObjectBytes,
+                            }
+                        )
+                        effectiveSize = stripped.bytes.byteLength
+                        effectiveSha256 = createHash('sha256').update(stripped.bytes).digest('hex')
+                        effectiveInspection = {
+                            ...inspection,
+                            width: stripped.width ?? inspection.width,
+                            height: stripped.height ?? inspection.height,
+                        }
+                    }
+                } catch (error) {
+                    if (error instanceof MediaStoreError) throw error
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_failed',
+                            message: 'Image metadata stripping failed.',
+                            error,
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
+                    return failFinalization(
+                        projectId,
+                        intentId,
+                        inspecting,
+                        timestamp,
+                        'metadata_strip_failed',
+                        "This image's location data could not be removed",
+                        opened.metadata.size
+                    )
+                }
+            }
+
+            if (inspection.family === 'video' && inspection.format === 'mp4') {
+                let videoStripSkipped = false
+                try {
+                    await withMp4StripLock(async () => {
+                        const stored = await mediaStore.open(inspecting.representation.objectKey, {
+                            maxBytes: mediaStore.maxObjectBytes,
+                        })
+                        if (stored === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        let analysis: Awaited<ReturnType<typeof analyzeMp4Metadata>>
+                        try {
+                            analysis = await analyzeMp4Metadata(
+                                stored.stream,
+                                opened.metadata.size,
+                                inspectionLimits.maxHeaderBytes
+                            )
+                        } catch {
+                            // Analysis found no provable location metadata
+                            // to remove (or could not parse): keep the
+                            // original bytes byte-identical and report
+                            // the skip instead of failing the upload.
+                            videoStripSkipped = true
+                            return
+                        }
+                        if (!analysis.changed) return
+                        const reopened = await mediaStore.open(
+                            inspecting.representation.objectKey,
+                            { maxBytes: mediaStore.maxObjectBytes }
+                        )
+                        if (reopened === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        await mediaStore.put(
+                            inspecting.representation.objectKey,
+                            mp4MetadataStream(reopened.stream, analysis),
+                            {
+                                contentType: inspection.contentType,
+                                expectedSize: analysis.finalSize,
+                                maxBytes: mediaStore.maxObjectBytes,
+                            }
+                        )
+                        const cleaned = await mediaStore.open(inspecting.representation.objectKey, {
+                            maxBytes: mediaStore.maxObjectBytes,
+                        })
+                        if (cleaned === null) {
+                            throw new Error('The stored media object is no longer available')
+                        }
+                        const rescanned = await scanObject(cleaned, inspectionLimits)
+                        if (
+                            rescanned.size !== analysis.finalSize ||
+                            rescanned.video === null ||
+                            rescanned.video.width !== inspection.width ||
+                            rescanned.video.height !== inspection.height ||
+                            rescanned.video.durationMs !== inspection.durationMs
+                        ) {
+                            throw new Error('MP4 metadata stripping changed the video')
+                        }
+                        effectiveSize = rescanned.size
+                        effectiveSha256 = rescanned.sha256
+                    })
+                } catch (error) {
+                    if (error instanceof MediaStoreError) throw error
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_failed',
+                            message: 'Video metadata stripping failed.',
+                            error,
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
+                    return failFinalization(
+                        projectId,
+                        intentId,
+                        inspecting,
+                        timestamp,
+                        'metadata_strip_failed',
+                        "This video's location data could not be removed",
+                        opened.metadata.size
+                    )
+                }
+                if (videoStripSkipped) {
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_skipped',
+                            message:
+                                'Video metadata stripping was skipped because the file could not be parsed.',
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
+                }
+            }
+
+            if (
+                effectiveInspection.family === 'image' &&
+                effectiveInspection.isAnimated !== true &&
+                ['image/jpeg', 'image/png', 'image/webp'].includes(effectiveInspection.contentType)
             ) {
                 await ensureImagePreviews(
                     projectId,
@@ -1983,9 +2176,9 @@ export function createMediaAssetStore(
                 at: timestamp,
                 projectId,
                 reservation: inspecting,
-                inspection,
-                byteSize: scanned.size,
-                sha256: scanned.sha256,
+                inspection: effectiveInspection,
+                byteSize: effectiveSize,
+                sha256: effectiveSha256,
             })
             const ready = await loadReservation(projectId, intentId)
             if (ready?.asset.state === 'ready' && inspection.family === 'video') {
@@ -2926,6 +3119,15 @@ export function createMediaAssetStore(
 }
 
 export type MediaAssetStore = ReturnType<typeof createMediaAssetStore>
+
+function readableBytes(bytes: Uint8Array): ReadableStream<Uint8Array> {
+    return new ReadableStream({
+        start(controller) {
+            controller.enqueue(bytes)
+            controller.close()
+        },
+    })
+}
 
 async function scanObject(
     object: { readonly metadata: MediaObjectMetadata; readonly stream: ReadableStream<Uint8Array> },

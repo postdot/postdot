@@ -127,6 +127,46 @@ export const icons = [ChatRoundIcon, UserPlusRoundedIcon, UndoLeftRoundIcon]
         expect(findWrappedSolarIcons('example.tsx', source)).toEqual([])
     })
 
+    test('flags a hand-copied glyph wrapped in a badge circle', () => {
+        const source = `
+const glyphs = {
+    close: {
+        paths: ['M14.5 9.5L9.5 14.5'],
+        circles: [{ cx: 12, cy: 12, r: 10 }],
+    },
+}
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([{ line: 3, name: 'close' }])
+    })
+
+    test('accepts a hand-copied clock face and small glyph dots', () => {
+        const source = `
+const glyphs = {
+    clock: {
+        paths: ['M12 8V12L14.5 14.5'],
+        circles: [{ cx: 12, cy: 12, r: 10 }],
+    },
+    gallery: {
+        paths: ['M2 12.5L3.7 10.9'],
+        circles: [{ cx: 16, cy: 8, r: 2 }],
+    },
+    settings: {
+        paths: ['M12 2C12.9 2 13.4 2 13.8 2.2'],
+        circles: [{ cx: 12, cy: 12, r: 3 }],
+    },
+}
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([])
+    })
+
+    test('flags a literal badge-sized Circle element but not a sun dot', () => {
+        const source = `
+export const badge = <Circle cx={12} cy={12} r={10} />
+export const sun = <Circle cx={16} cy={8} r={2} />
+`
+        expect(findWrappedSolarIcons('example.tsx', source)).toEqual([{ line: 2, name: 'Circle' }])
+    })
+
     test('accepts bare glyph paths in dynamic imports and string literals', () => {
         const source = `
 export const penPath = '@solar-icons/react/linear/pen'

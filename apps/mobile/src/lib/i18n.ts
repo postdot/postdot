@@ -142,6 +142,11 @@ const en = {
     media_file_too_large: 'This photo is larger than the server allows.',
     media_file_type_not_allowed: 'This file type is not accepted by the server.',
     common_load_more: 'Load more',
+    server_timeout: 'The server took too long to answer. Check your connection and try again.',
+    request_timeout: 'Loading took too long. Check your connection and try again.',
+    session_expired: 'Your session has ended. Sign in again.',
+    server_http_public_error:
+        'Public servers must use https. Plain HTTP would send your password without encryption.',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -280,6 +285,12 @@ const fr: Catalog = {
     media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
     media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
     common_load_more: 'Charger plus',
+    server_timeout:
+        'Le serveur a mis trop de temps à répondre. Vérifiez votre connexion et réessayez.',
+    request_timeout: 'Le chargement a pris trop de temps. Vérifiez votre connexion et réessayez.',
+    session_expired: 'Votre session est terminée. Connectez-vous à nouveau.',
+    server_http_public_error:
+        'Les serveurs publics doivent utiliser https. Le HTTP en clair enverrait votre mot de passe sans chiffrement.',
 }
 
 const de: Catalog = {
@@ -418,6 +429,13 @@ const de: Catalog = {
     media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
     media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
     common_load_more: 'Mehr laden',
+    server_timeout:
+        'Der Server hat zu lange zum Antworten gebraucht. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    request_timeout:
+        'Das Laden hat zu lange gedauert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    session_expired: 'Ihre Sitzung ist beendet. Melden Sie sich erneut an.',
+    server_http_public_error:
+        'Öffentliche Server müssen https verwenden. Unverschlüsseltes HTTP würde Ihr Passwort ohne Verschlüsselung senden.',
 }
 
 const es: Catalog = {
@@ -552,6 +570,12 @@ const es: Catalog = {
     media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
     media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
     common_load_more: 'Cargar más',
+    server_timeout:
+        'El servidor tardó demasiado en responder. Comprueba tu conexión e inténtalo de nuevo.',
+    request_timeout: 'La carga tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.',
+    session_expired: 'Tu sesión ha terminado. Inicia sesión de nuevo.',
+    server_http_public_error:
+        'Los servidores públicos deben usar https. El HTTP sin cifrar enviaría tu contraseña sin protección.',
 }
 
 /* cspell:enable */
