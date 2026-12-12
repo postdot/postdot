@@ -65,7 +65,7 @@ import {
 } from '../lib/publication-detail'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { radius } from '../lib/theme'
+import { fontFor, radius } from '../lib/theme'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
@@ -502,16 +502,15 @@ export function PublicationSheet({
                                     numberOfLines={2}
                                     style={{
                                         color: theme.foreground,
-                                        fontFamily: 'HostGrotesk',
+                                        fontFamily: fontFor(600),
                                         fontSize: 17,
-                                        fontWeight: '600',
                                     }}>
                                     {channelName}
                                 </Text>
                                 <Text
                                     style={{
                                         color: theme.mutedForeground,
-                                        fontFamily: 'HostGrotesk',
+                                        fontFamily: fontFor(),
                                         fontSize: 13,
                                     }}>
                                     {subtitle}
@@ -538,9 +537,8 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(600),
                                     fontSize: 16,
-                                    fontWeight: '600',
                                 }}>
                                 {postTitle}
                             </Text>
@@ -570,7 +568,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.destructive,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(),
                                     fontSize: 13,
                                 }}>
                                 {item.errorMessage}
@@ -587,7 +585,7 @@ export function PublicationSheet({
                                     numberOfLines={2}
                                     style={{
                                         color: theme.link,
-                                        fontFamily: 'HostGrotesk',
+                                        fontFamily: fontFor(),
                                         fontSize: 14,
                                     }}>
                                     {item.externalUrl}
@@ -598,7 +596,7 @@ export function PublicationSheet({
                                 numberOfLines={2}
                                 style={{
                                     color: theme.mutedForeground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(),
                                     fontSize: 14,
                                 }}>
                                 {item.externalUrl}
@@ -614,7 +612,7 @@ export function PublicationSheet({
                                 accessibilityLiveRegion="polite"
                                 style={{
                                     color: theme.published,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(),
                                     fontSize: 14,
                                 }}>
                                 {t(notice)}
@@ -643,9 +641,8 @@ export function PublicationSheet({
                                             accessibilityRole="header"
                                             style={{
                                                 color: theme.foreground,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(600),
                                                 fontSize: 15,
-                                                fontWeight: '600',
                                             }}>
                                             {t('pub_channel_text')}
                                         </Text>
@@ -653,9 +650,8 @@ export function PublicationSheet({
                                             <Text
                                                 style={{
                                                     color: theme.foreground,
-                                                    fontFamily: 'HostGrotesk',
+                                                    fontFamily: fontFor(600),
                                                     fontSize: 15,
-                                                    fontWeight: '600',
                                                 }}>
                                                 {text.headline}
                                             </Text>
@@ -665,7 +661,7 @@ export function PublicationSheet({
                                                 selectable
                                                 style={{
                                                     color: theme.foreground,
-                                                    fontFamily: 'HostGrotesk',
+                                                    fontFamily: fontFor(),
                                                     fontSize: 15,
                                                     lineHeight: 21,
                                                 }}>
@@ -695,7 +691,7 @@ export function PublicationSheet({
                                                 accessibilityLiveRegion="polite"
                                                 style={{
                                                     color: theme.published,
-                                                    fontFamily: 'HostGrotesk',
+                                                    fontFamily: fontFor(),
                                                     fontSize: 14,
                                                 }}>
                                                 {t('pub_copied')}
@@ -712,9 +708,8 @@ export function PublicationSheet({
                                             accessibilityRole="header"
                                             style={{
                                                 color: theme.foreground,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(600),
                                                 fontSize: 15,
-                                                fontWeight: '600',
                                             }}>
                                             {t('media_label')}
                                         </Text>
@@ -761,7 +756,7 @@ export function PublicationSheet({
                                         <Text
                                             style={{
                                                 color: theme.foreground,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(),
                                                 fontSize: 14,
                                             }}>
                                             {`${t('pub_scheduled_for')} ${item.scheduledAt !== null ? formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone) : ''}. ${t('pub_future_consequence')}`}
@@ -803,7 +798,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(),
                                     fontSize: 14,
                                 }}>
                                 {t('pub_review_required_note')}
@@ -909,7 +904,7 @@ export function PublicationSheet({
                                                 accessibilityLiveRegion="polite"
                                                 style={{
                                                     color: theme.destructive,
-                                                    fontFamily: 'HostGrotesk',
+                                                    fontFamily: fontFor(),
                                                     fontSize: 13,
                                                 }}>
                                                 {t(scheduleError)}
@@ -941,7 +936,7 @@ export function PublicationSheet({
                                         <Text
                                             style={{
                                                 color: theme.foreground,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(),
                                                 fontSize: 14,
                                             }}>
                                             {t('pub_cancel_confirm')}
@@ -1065,14 +1060,13 @@ function PickerRow({
             <Text
                 style={{
                     color: theme.foreground,
-                    fontFamily: 'HostGrotesk',
+                    fontFamily: fontFor(500),
                     fontSize: 14,
-                    fontWeight: '500',
                 }}>
                 {label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ color: theme.foreground, fontFamily: 'HostGrotesk', fontSize: 15 }}>
+                <Text style={{ color: theme.foreground, fontFamily: fontFor(), fontSize: 15 }}>
                     {value}
                 </Text>
                 <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />

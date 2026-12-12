@@ -19,6 +19,7 @@ import type { MessageKey } from '../lib/i18n'
 import { platformMark } from '../lib/publication-detail'
 import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { fontFor } from '../lib/theme'
 import { PublicationSheet } from './PublicationSheet'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -89,9 +90,8 @@ function PublicationRow({
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(600),
                         fontSize: 16,
-                        fontWeight: '600',
                     }}
                     numberOfLines={2}>
                     {publicationTitle(item) || item.channelName}
@@ -102,9 +102,8 @@ function PublicationRow({
                     <Text
                         style={{
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(500),
                             fontSize: 13,
-                            fontWeight: '500',
                         }}>
                         {item.channelName}
                     </Text>
@@ -114,7 +113,7 @@ function PublicationRow({
                     <Text
                         style={{
                             color: theme.destructive,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(),
                             fontSize: 13,
                         }}>
                         {item.errorMessage}
@@ -288,9 +287,8 @@ function Section({
                 accessibilityRole="header"
                 style={{
                     color: theme.foreground,
-                    fontFamily: 'HostGrotesk',
+                    fontFamily: fontFor(600),
                     fontSize: 15,
-                    fontWeight: '600',
                 }}>
                 {title}
             </Text>

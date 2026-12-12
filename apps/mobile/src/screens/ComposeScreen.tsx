@@ -42,6 +42,7 @@ import {
     getBodyTextConstraint,
     type BodyTextConstraint,
 } from '../lib/text-constraints'
+import { fontFor } from '../lib/theme'
 
 type ScheduleMode = 'now' | 'later'
 
@@ -282,9 +283,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(500),
                         fontSize: 14,
-                        fontWeight: '500',
                     }}>
                     {t('channels_label')}
                 </Text>
@@ -331,7 +331,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(),
                                     fontSize: 15,
                                 }}>
                                 {channel.name}
@@ -345,9 +345,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(500),
                         fontSize: 14,
-                        fontWeight: '500',
                     }}>
                     {t('schedule_label')}
                 </Text>
@@ -370,9 +369,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(500),
                         fontSize: 14,
-                        fontWeight: '500',
                     }}>
                     {t('media_label')}
                 </Text>
@@ -431,7 +429,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                         accessibilityLiveRegion="polite"
                         style={{
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(),
                             fontSize: 14,
                         }}>
                         {done === 'draft' ? t('compose_draft_done') : t('compose_done')}

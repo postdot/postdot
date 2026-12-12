@@ -16,6 +16,7 @@ import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { fontFor } from '../lib/theme'
 import { PublicationSheet } from './PublicationSheet'
 
 export function CalendarScreen() {
@@ -130,9 +131,8 @@ export function CalendarScreen() {
                             flex: 1,
                             textAlign: 'center',
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(600),
                             fontSize: 16,
-                            fontWeight: '600',
                         }}>
                         {formatMonth(locale, viewCivil.year, viewCivil.month)}
                     </Text>
@@ -160,9 +160,8 @@ export function CalendarScreen() {
                         <Text
                             style={{
                                 color: theme.foreground,
-                                fontFamily: 'HostGrotesk',
+                                fontFamily: fontFor(500),
                                 fontSize: 14,
-                                fontWeight: '500',
                             }}>
                             {t('calendar_today')}
                         </Text>
@@ -177,7 +176,7 @@ export function CalendarScreen() {
                                 flex: 1,
                                 textAlign: 'center',
                                 color: theme.mutedForeground,
-                                fontFamily: 'HostGrotesk',
+                                fontFamily: fontFor(),
                                 fontSize: 12,
                             }}>
                             {label}
@@ -211,9 +210,8 @@ export function CalendarScreen() {
                                 <Text
                                     style={{
                                         color: theme.foreground,
-                                        fontFamily: 'HostGrotesk',
+                                        fontFamily: fontFor(isToday ? 700 : 400),
                                         fontSize: 13,
-                                        fontWeight: isToday ? '700' : '400',
                                         textDecorationLine: isToday ? 'underline' : 'none',
                                     }}>
                                     {cell.day}
@@ -251,9 +249,8 @@ export function CalendarScreen() {
                         accessibilityRole="header"
                         style={{
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(600),
                             fontSize: 15,
-                            fontWeight: '600',
                         }}>
                         {formatDay(locale, selectedDate, projectTimeZone)}
                     </Text>
@@ -272,9 +269,8 @@ export function CalendarScreen() {
                             accessibilityRole="header"
                             style={{
                                 color: theme.foreground,
-                                fontFamily: 'HostGrotesk',
+                                fontFamily: fontFor(600),
                                 fontSize: 15,
-                                fontWeight: '600',
                             }}>
                             {t('calendar_unscheduled')}
                         </Text>
@@ -323,9 +319,8 @@ function AgendaRow({
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(600),
                         fontSize: 15,
-                        fontWeight: '600',
                     }}
                     numberOfLines={2}>
                     {heading}

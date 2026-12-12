@@ -25,6 +25,7 @@ import type { MobileLocale } from '../lib/i18n'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
 import { isWebTarget } from '../lib/storage'
+import { fontFor } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
@@ -154,9 +155,8 @@ export function ConnectScreen() {
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(600),
                         fontSize: 20,
-                        fontWeight: '600',
                     }}>
                     {t('app_title')}
                 </Text>
@@ -166,9 +166,8 @@ export function ConnectScreen() {
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(500),
                         fontSize: 13,
-                        fontWeight: '500',
                     }}>
                     {t('language_label')}
                 </Text>
@@ -187,9 +186,8 @@ export function ConnectScreen() {
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(500),
                         fontSize: 13,
-                        fontWeight: '500',
                         marginTop: 4,
                     }}>
                     {t('theme_label')}
@@ -346,9 +344,8 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(500),
                                     fontSize: 15,
-                                    fontWeight: '500',
                                 }}>
                                 {project.name}
                             </Text>

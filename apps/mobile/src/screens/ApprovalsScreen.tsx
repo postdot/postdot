@@ -46,7 +46,7 @@ import {
 import type { QueuePublication } from '../lib/queue'
 import { publicationTitle } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { radius } from '../lib/theme'
+import { fontFor, radius } from '../lib/theme'
 
 export function ApprovalsScreen() {
     const { t, client, projectId, theme, expireSession } = useApp()
@@ -273,9 +273,8 @@ function ApprovalCard({
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily: 'HostGrotesk',
+                        fontFamily: fontFor(600),
                         fontSize: 16,
-                        fontWeight: '600',
                     }}
                     numberOfLines={2}>
                     {title.length > 0 ? title : t('approval_requests_title')}
@@ -294,7 +293,7 @@ function ApprovalCard({
                         accessibilityLiveRegion="polite"
                         style={{
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(),
                             fontSize: 14,
                         }}>
                         {message}
@@ -396,9 +395,8 @@ function ApprovalCard({
                             accessibilityRole="header"
                             style={{
                                 color: theme.foreground,
-                                fontFamily: 'HostGrotesk',
+                                fontFamily: fontFor(600),
                                 fontSize: 16,
-                                fontWeight: '600',
                             }}>
                             {t('approval_reject_confirm')}
                         </Text>

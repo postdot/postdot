@@ -25,10 +25,8 @@ import {
     type CivilDateTime,
 } from '../lib/dates'
 import { useApp } from '../lib/state'
-import { radius } from '../lib/theme'
+import { fontFor, radius } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
-
-const fontFamily = 'HostGrotesk'
 
 export function Screen({ children }: { readonly children: ReactNode }) {
     const { theme } = useApp()
@@ -73,10 +71,9 @@ export function TitleRow({
                 <Text
                     accessibilityRole="header"
                     style={{
-                        fontFamily,
+                        fontFamily: fontFor(600),
                         color: theme.foreground,
                         fontSize: 22,
-                        fontWeight: '600',
                     }}>
                     {title}
                 </Text>
@@ -84,7 +81,7 @@ export function TitleRow({
                     <Text
                         style={{
                             color: theme.mutedForeground,
-                            fontFamily,
+                            fontFamily: fontFor(),
                             fontSize: 13,
                             marginTop: 2,
                         }}>
@@ -148,7 +145,7 @@ export function AppButton({
                 opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
             })}>
             {icon !== undefined ? <SolarIcon name={icon} color={foreground} size={18} /> : null}
-            <Text style={{ color: foreground, fontFamily, fontSize: 15, fontWeight: '500' }}>
+            <Text style={{ color: foreground, fontFamily: fontFor(500), fontSize: 15 }}>
                 {label}
             </Text>
         </Pressable>
@@ -221,7 +218,7 @@ export function TextField({
     const { theme } = useApp()
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.foreground, fontFamily, fontSize: 14, fontWeight: '500' }}>
+            <Text style={{ color: theme.foreground, fontFamily: fontFor(500), fontSize: 14 }}>
                 {label}
             </Text>
             <TextInput
@@ -247,7 +244,7 @@ export function TextField({
                     paddingHorizontal: 12,
                     paddingVertical: multiline ? 10 : 12,
                     minHeight: multiline ? 110 : 44,
-                    fontFamily,
+                    fontFamily: fontFor(),
                     fontSize: 15,
                     textAlignVertical: multiline ? 'top' : 'center',
                 }}
@@ -255,11 +252,11 @@ export function TextField({
             {error !== undefined ? (
                 <Text
                     accessibilityLiveRegion="polite"
-                    style={{ color: theme.destructive, fontFamily, fontSize: 13 }}>
+                    style={{ color: theme.destructive, fontFamily: fontFor(), fontSize: 13 }}>
                     {error}
                 </Text>
             ) : hint !== undefined ? (
-                <Text style={{ color: theme.mutedForeground, fontFamily, fontSize: 13 }}>
+                <Text style={{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 13 }}>
                     {hint}
                 </Text>
             ) : null}
@@ -309,9 +306,8 @@ export function Segmented<T extends string>({
                         <Text
                             style={{
                                 color: selected ? theme.foreground : theme.mutedForeground,
-                                fontFamily,
+                                fontFamily: fontFor(selected ? 600 : 400),
                                 fontSize: 14,
-                                fontWeight: selected ? '600' : '400',
                             }}>
                             {option.label}
                         </Text>
@@ -337,7 +333,7 @@ export function StateChip({ label, color }: { readonly label: string; readonly c
                 paddingVertical: 4,
             }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-            <Text style={{ color: theme.foreground, fontFamily, fontSize: 12, fontWeight: '500' }}>
+            <Text style={{ color: theme.foreground, fontFamily: fontFor(500), fontSize: 12 }}>
                 {label}
             </Text>
         </View>
@@ -360,9 +356,8 @@ export function EmptyState({
             <Text
                 style={{
                     color: theme.foreground,
-                    fontFamily,
+                    fontFamily: fontFor(600),
                     fontSize: 17,
-                    fontWeight: '600',
                     textAlign: 'center',
                 }}>
                 {title}
@@ -371,7 +366,7 @@ export function EmptyState({
                 <Text
                     style={{
                         color: theme.mutedForeground,
-                        fontFamily,
+                        fontFamily: fontFor(),
                         fontSize: 14,
                         textAlign: 'center',
                     }}>
@@ -389,7 +384,7 @@ export function LoadingRow({ label }: { readonly label: string }) {
             <ActivityIndicator color={theme.action} />
             <Text
                 accessibilityLiveRegion="polite"
-                style={{ color: theme.mutedForeground, fontFamily, fontSize: 14 }}>
+                style={{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 14 }}>
                 {label}
             </Text>
         </View>
@@ -417,7 +412,13 @@ export function ErrorBanner({
             }}>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
                 <SolarIcon name="alert" color={theme.destructive} size={18} />
-                <Text style={{ flex: 1, color: theme.foreground, fontFamily, fontSize: 14 }}>
+                <Text
+                    style={{
+                        flex: 1,
+                        color: theme.foreground,
+                        fontFamily: fontFor(),
+                        fontSize: 14,
+                    }}>
                     {message}
                 </Text>
             </View>
@@ -475,7 +476,7 @@ export function CadenceConfirm({
         <Card>
             <Text
                 accessibilityRole="header"
-                style={{ color: theme.foreground, fontFamily, fontSize: 15, fontWeight: '600' }}>
+                style={{ color: theme.foreground, fontFamily: fontFor(600), fontSize: 15 }}>
                 {t('cadence_title')}
             </Text>
             {warnings.map((warning, index) => (
@@ -507,7 +508,7 @@ export function MutedText({
     return (
         <Text
             numberOfLines={numberOfLines}
-            style={[{ color: theme.mutedForeground, fontFamily, fontSize: 13 }, style]}>
+            style={[{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 13 }, style]}>
             {children}
         </Text>
     )
@@ -548,14 +549,15 @@ function PickerRow({
             <Text
                 style={{
                     color: theme.foreground,
-                    fontFamily,
+                    fontFamily: fontFor(500),
                     fontSize: 14,
-                    fontWeight: '500',
                 }}>
                 {label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ color: theme.foreground, fontFamily, fontSize: 15 }}>{value}</Text>
+                <Text style={{ color: theme.foreground, fontFamily: fontFor(), fontSize: 15 }}>
+                    {value}
+                </Text>
                 <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
             </View>
         </Pressable>
@@ -693,9 +695,8 @@ export function ChannelMark({ initial }: { readonly initial: string | null }) {
                 <Text
                     style={{
                         color: theme.foreground,
-                        fontFamily,
+                        fontFamily: fontFor(600),
                         fontSize: 11,
-                        fontWeight: '600',
                     }}>
                     {initial}
                 </Text>

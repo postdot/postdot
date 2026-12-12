@@ -9,6 +9,7 @@ import { AppButton, MutedText, Segmented } from './components/ui'
 import { listApprovalRequests } from './lib/api'
 import type { MobileLocale } from './lib/i18n'
 import { AppProvider, useApp, type ThemePreference } from './lib/state'
+import { fontFor } from './lib/theme'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { ComposeScreen } from './screens/ComposeScreen'
@@ -85,9 +86,8 @@ function Shell() {
                         numberOfLines={1}
                         style={{
                             color: theme.foreground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(600),
                             fontSize: 15,
-                            fontWeight: '600',
                         }}>
                         {currentProject?.name ?? t('project_label')}
                     </Text>
@@ -95,7 +95,7 @@ function Shell() {
                         numberOfLines={1}
                         style={{
                             color: theme.mutedForeground,
-                            fontFamily: 'HostGrotesk',
+                            fontFamily: fontFor(),
                             fontSize: 12,
                         }}>
                         {serverHost}
@@ -176,9 +176,8 @@ function Shell() {
                                         <Text
                                             style={{
                                                 color: theme.background,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(700),
                                                 fontSize: 11,
-                                                fontWeight: '700',
                                             }}>
                                             {approvalCount}
                                         </Text>
@@ -188,9 +187,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(active ? 600 : 400),
                                     fontSize: 11,
-                                    fontWeight: active ? '600' : '400',
                                 }}>
                                 {t(item.labelKey)}
                             </Text>
@@ -210,9 +208,8 @@ function Shell() {
                                 style={{
                                     flex: 1,
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(600),
                                     fontSize: 20,
-                                    fontWeight: '600',
                                 }}>
                                 {t('theme_label')}
                             </Text>
@@ -228,9 +225,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('language_label')}
                             </Text>
@@ -251,9 +247,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('theme_label')}
                             </Text>
@@ -272,9 +267,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
-                                    fontFamily: 'HostGrotesk',
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('project_label')}
                             </Text>
@@ -304,7 +298,7 @@ function Shell() {
                                             style={{
                                                 flex: 1,
                                                 color: theme.foreground,
-                                                fontFamily: 'HostGrotesk',
+                                                fontFamily: fontFor(),
                                                 fontSize: 15,
                                             }}>
                                             {project.name}
@@ -348,7 +342,10 @@ function Shell() {
 function Root() {
     const { ready, connection, projectId, theme, dark } = useApp()
     const [fontsLoaded, fontError] = useFonts({
-        HostGrotesk: require('../assets/fonts/host-grotesk.ttf'),
+        HostGrotesk: require('../assets/fonts/host-grotesk-400.ttf'),
+        HostGroteskMedium: require('../assets/fonts/host-grotesk-500.ttf'),
+        HostGroteskSemiBold: require('../assets/fonts/host-grotesk-600.ttf'),
+        HostGroteskBold: require('../assets/fonts/host-grotesk-700.ttf'),
     })
     if (!ready || (!fontsLoaded && fontError === null)) {
         return (
