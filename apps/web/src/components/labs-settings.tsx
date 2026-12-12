@@ -122,17 +122,42 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         client.setQueryData(queryKey, saved)
         void client.invalidateQueries({ queryKey: ['assistant-status'] })
         void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
-        toast.add({ title: m.labs_settings_saved(), type: 'success' })
-        await router.invalidate()
+        toast.add({
+            id: 'installation-settings-saved',
+            title: m.labs_settings_saved(),
+            type: 'success',
+        })
+        // The write already landed; a failed refresh must not roll it back
+        // or read as a save error.
+        await router.invalidate().catch(() => undefined)
     }
 
     async function chooseBrowserAccess(access: 'editors' | 'owners') {
         if (pendingId !== null || access === currentBrowserAccess) return
+        const previous = client.getQueryData<LabsSettingsData>(queryKey)
+        if (previous?.browserAccess) {
+            client.setQueryData(queryKey, {
+                ...previous,
+                browserAccess: { ...previous.browserAccess, access },
+            })
+        }
         setPendingId('browser-access')
         setError(null)
         try {
             await save([], access)
         } catch (cause) {
+            // Roll back only this choice, never a newer value of another field.
+            const previousAccess = previous?.browserAccess?.access
+            if (previousAccess) {
+                client.setQueryData<LabsSettingsData>(queryKey, current =>
+                    current?.browserAccess
+                        ? {
+                              ...current,
+                              browserAccess: { ...current.browserAccess, access: previousAccess },
+                          }
+                        : current
+                )
+            }
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)
@@ -141,11 +166,35 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
 
     async function toggle(featureId: string, enabled: boolean) {
         if (pendingId !== null) return
+        const previous = client.getQueryData<LabsSettingsData>(queryKey)
+        if (previous) {
+            client.setQueryData(queryKey, {
+                ...previous,
+                features: previous.features.map(feature =>
+                    feature.id === featureId ? { ...feature, enabled } : feature
+                ),
+            })
+        }
         setPendingId(featureId)
         setError(null)
         try {
             await save([{ id: featureId, enabled }])
         } catch (cause) {
+            // Roll back only this feature, never a newer value of another field.
+            const previousEnabled =
+                previous?.features.find(feature => feature.id === featureId)?.enabled ?? !enabled
+            client.setQueryData<LabsSettingsData>(queryKey, current =>
+                current
+                    ? {
+                          ...current,
+                          features: current.features.map(feature =>
+                              feature.id === featureId
+                                  ? { ...feature, enabled: previousEnabled }
+                                  : feature
+                          ),
+                      }
+                    : current
+            )
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)
@@ -195,6 +244,11 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                     <SettingsRow icon={<FlaskIcon />} title={m.labs_settings_empty()} />
                 </SettingsCard>
                 <SettingsCard>{browserAccessRow}</SettingsCard>
+                {error ? (
+                    <p className="mt-2 text-sm text-state-failed" role="alert">
+                        {error}
+                    </p>
+                ) : null}
             </div>
         )
     }

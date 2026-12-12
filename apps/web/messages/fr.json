@@ -1434,6 +1434,7 @@
     "agent_connect_prompt_masked_note": "La clé est masquée ici. Copier envoie le texte complet avec la vraie clé, alors collez-le uniquement dans votre propre assistant.",
     "agent_connect_prompt_full_note": "Ce texte contient la vraie clé. Toute personne qui le voit peut l’utiliser jusqu’à ce que vous révoquiez la clé dans les paramètres.",
     "agent_connect_prompt_unavailable_message": "Créé plus tôt, ce prompt n’est plus affiché. Recommencez pour en créer un nouveau.",
+    "agent_connect_start_over_message": "Recommencer et révoquer la clé de cette connexion ?",
     "agent_connect_creating_key": "Création de la clé pour votre assistant…",
     "agent_connect_copy_prompt": "Copier le texte",
     "agent_connect_copied": "Texte copié",

@@ -1434,6 +1434,7 @@
     "agent_connect_prompt_masked_note": "Der Schlüssel ist hier ausgeblendet. Kopieren sendet den vollständigen Text mit dem echten Schlüssel. Fügen Sie ihn daher nur in Ihren eigenen Agenten ein.",
     "agent_connect_prompt_full_note": "Dieser Text enthält den echten Schlüssel. Jeder, der ihn sieht, kann ihn verwenden, bis Sie den Schlüssel in den Einstellungen widerrufen.",
     "agent_connect_prompt_unavailable_message": "Früher erstellt, daher wird dieser Prompt nicht mehr angezeigt. Beginnen Sie erneut für einen neuen Prompt.",
+    "agent_connect_start_over_message": "Neu starten und den Schlüssel dieser Verbindung widerrufen?",
     "agent_connect_creating_key": "Schlüssel für Ihren Agenten wird erstellt…",
     "agent_connect_copy_prompt": "Text kopieren",
     "agent_connect_copied": "Text kopiert",

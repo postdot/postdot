@@ -473,7 +473,7 @@ image`), offered only when there is an image to replace.
   then as a confirmation of that consequence, never as a mandatory stage.
   Limits read as sentences with units (`At most _ posts per day`), numbers use
   the locale's grouping, and every invalid field shows its own message beside
-  it, all at once.
+  it, all at once. Switches apply at once; text fields use the save bar.
 
 ## Anti-default tests
 
