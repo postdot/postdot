@@ -35,16 +35,18 @@ test('unselected tile has no ring or check and stays keyboard reachable by rovin
     expect(html).not.toContain('<svg')
 })
 
-test('full prompt wraps inside the dialog with vertical scroll only', () => {
+test('full prompt wraps whole inside the dialog, clipped by nothing of its own', () => {
+    // settings-27: the revealed prompt expands in the dialog body scroll
+    // region instead of clipping inside a nested capped box.
     const longToken = `https://postdot.example.com/mcp?token=${'x'.repeat(120)}`
     const html = renderToStaticMarkup(
         <PromptPreview label="Paste this into your agent" showFull={true} text={longToken} />
     )
     expect(html).toContain('whitespace-pre-wrap')
     expect(html).toContain('overflow-x-hidden')
-    expect(html).toContain('overflow-y-auto')
     expect(html).toContain('[overflow-wrap:anywhere]')
-    expect(html).toContain('max-h-64')
+    expect(html).not.toContain('overflow-y-auto')
+    expect(html).not.toContain('max-h-')
     expect(html).not.toContain('overflow-x-auto')
     expect(html).not.toContain('bg-gradient-to-t')
 })
