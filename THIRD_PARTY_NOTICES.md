@@ -28,7 +28,7 @@ code and definition licenses must be considered separately.
 
 Full available notice texts are retained in [distribution notices](licenses/README.md)
 and copied into the runtime image. The conservative production dependency closure
-contains 671 installed package versions. 648 ship notice files.
+contains 668 installed package versions. 644 ship notice files.
 The distribution notes list packages whose installed archives lack notice files.
 Use the inventory with the release bundle verification.
 
