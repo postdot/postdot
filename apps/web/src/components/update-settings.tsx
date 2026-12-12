@@ -3,7 +3,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import {
     SettingsCard,
@@ -12,7 +12,6 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
-import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -58,21 +57,26 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
         setSyncedInitial(initial)
         setChecked(initial)
     }
-    const dirty = checked !== initial
 
-    async function submit(event: FormEvent) {
-        event.preventDefault()
-        if (!dirty || pending) return
-        setPending(true)
+    async function toggle(next: boolean) {
+        if (pending) return
+        const previous = checked
+        setChecked(next)
         setError(null)
+        setPending(true)
         try {
             queryClient.setQueryData(
                 queryKey,
-                await api.saveUpdateSettings({ checkForUpdates: checked })
+                await api.saveUpdateSettings({ checkForUpdates: next })
             )
             await router.invalidate()
-            toast.add({ title: m.installation_updates_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.installation_updates_saved(),
+                type: 'success',
+            })
         } catch (failure) {
+            setChecked(previous)
             setError(formatApiError(failure))
         } finally {
             setPending(false)
@@ -80,10 +84,7 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
     }
 
     return (
-        <form
-            id="installation-update-settings-form"
-            noValidate
-            onSubmit={event => void submit(event)}>
+        <div>
             <SettingsCard>
                 <SettingsRow
                     control={
@@ -91,7 +92,7 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
                             checked={checked}
                             disabled={pending}
                             id="installation-updates-enabled"
-                            onCheckedChange={setChecked}
+                            onCheckedChange={next => void toggle(next)}
                         />
                     }
                     description={m.installation_updates_check_for_updates_description()}
@@ -100,18 +101,11 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
                     title={m.installation_updates_check_for_updates()}
                 />
             </SettingsCard>
-            {dirty ? (
-                <UnsavedChangesBar
-                    error={error}
-                    message={m.common_unsaved_changes()}
-                    pending={pending}
-                    onSave={() => submitForm('installation-update-settings-form')}
-                    onDiscard={() => {
-                        setChecked(initial)
-                        setError(null)
-                    }}
-                />
+            {error ? (
+                <p className="mt-2 text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
             ) : null}
-        </form>
+        </div>
     )
 }

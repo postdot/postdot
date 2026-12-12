@@ -5,7 +5,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import {
     SettingsCard,
@@ -14,7 +14,6 @@ import {
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
-import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
 import { formatProjectDate, getBrowserTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -69,21 +68,26 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [payloadOpen, setPayloadOpen] = useState(false)
-    const dirty = enabled !== settings.savedEnabled
 
-    async function submit(event: FormEvent) {
-        event.preventDefault()
-        if (!dirty || pending) return
-        setPending(true)
+    async function toggle(next: boolean) {
+        if (pending) return
+        const previous = enabled
+        setEnabled(next)
         setError(null)
+        setPending(true)
         try {
-            await api.saveUsageTelemetrySettings({ enabled })
+            await api.saveUsageTelemetrySettings({ enabled: next })
             // The save response carries no preview; reload the read so the
             // switch and the sending state stay in step.
             await queryClient.invalidateQueries({ queryKey })
             await router.invalidate()
-            toast.add({ title: m.usage_telemetry_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.usage_telemetry_saved(),
+                type: 'success',
+            })
         } catch (failure) {
+            setEnabled(previous)
             setError(formatApiError(failure))
         } finally {
             setPending(false)
@@ -101,7 +105,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
           : m.usage_telemetry_enable_description()
 
     return (
-        <form id="usage-telemetry-settings-form" noValidate onSubmit={event => void submit(event)}>
+        <div>
             <SettingsCard>
                 <SettingsRow
                     control={
@@ -111,7 +115,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                             checked={enabled}
                             disabled={pending || settings.doNotTrack}
                             id="usage-telemetry-enabled"
-                            onCheckedChange={setEnabled}
+                            onCheckedChange={next => void toggle(next)}
                         />
                     }
                     description={description}
@@ -187,18 +191,11 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                     </div>
                 </DialogContent>
             </Dialog>
-            {dirty ? (
-                <UnsavedChangesBar
-                    error={error}
-                    message={m.common_unsaved_changes()}
-                    pending={pending}
-                    onSave={() => submitForm('usage-telemetry-settings-form')}
-                    onDiscard={() => {
-                        setEnabled(settings.savedEnabled)
-                        setError(null)
-                    }}
-                />
+            {error ? (
+                <p className="mt-2 text-sm text-state-failed" role="alert">
+                    {error}
+                </p>
             ) : null}
-        </form>
+        </div>
     )
 }

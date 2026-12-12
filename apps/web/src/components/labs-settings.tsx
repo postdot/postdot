@@ -122,17 +122,29 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         client.setQueryData(queryKey, saved)
         void client.invalidateQueries({ queryKey: ['assistant-status'] })
         void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
-        toast.add({ title: m.labs_settings_saved(), type: 'success' })
+        toast.add({
+            id: 'installation-settings-saved',
+            title: m.labs_settings_saved(),
+            type: 'success',
+        })
         await router.invalidate()
     }
 
     async function chooseBrowserAccess(access: 'editors' | 'owners') {
         if (pendingId !== null || access === currentBrowserAccess) return
+        const previous = client.getQueryData<LabsSettingsData>(queryKey)
+        if (previous?.browserAccess) {
+            client.setQueryData(queryKey, {
+                ...previous,
+                browserAccess: { ...previous.browserAccess, access },
+            })
+        }
         setPendingId('browser-access')
         setError(null)
         try {
             await save([], access)
         } catch (cause) {
+            if (previous) client.setQueryData(queryKey, previous)
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)
@@ -141,11 +153,21 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
 
     async function toggle(featureId: string, enabled: boolean) {
         if (pendingId !== null) return
+        const previous = client.getQueryData<LabsSettingsData>(queryKey)
+        if (previous) {
+            client.setQueryData(queryKey, {
+                ...previous,
+                features: previous.features.map(feature =>
+                    feature.id === featureId ? { ...feature, enabled } : feature
+                ),
+            })
+        }
         setPendingId(featureId)
         setError(null)
         try {
             await save([{ id: featureId, enabled }])
         } catch (cause) {
+            if (previous) client.setQueryData(queryKey, previous)
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)

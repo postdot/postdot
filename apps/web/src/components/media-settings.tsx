@@ -89,7 +89,11 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
                 temporaryVideoRetentionDays: retentionDays,
             })
             client.setQueryData(queryKey, saved)
-            toast.add({ title: m.media_settings_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.media_settings_saved(),
+                type: 'success',
+            })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {

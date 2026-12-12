@@ -50,15 +50,33 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
     const [value, setValue] = useState(settings.dsn ?? '')
     const dsn = value.trim() || null
     const invalid = dsn === null ? enabled : parseErrorReportingDsn(dsn) === null
-    const changed = enabled !== settings.enabled || dsn !== settings.dsn
+    // The switch applies at once; only the DSN text waits for the save bar.
+    const changed = dsn !== settings.dsn
     const save = useMutation({
         mutationFn: api.saveErrorReportingSettings,
         onSuccess: saved => {
             client.setQueryData(queryKey, saved)
             void router.invalidate()
-            toast.add({ title: m.error_reporting_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.error_reporting_saved(),
+                type: 'success',
+            })
         },
     })
+
+    function toggleEnabled(next: boolean) {
+        if (save.isPending) return
+        const previous = enabled
+        setEnabled(next)
+        const payloadDsn = dsn !== null && parseErrorReportingDsn(dsn) !== null ? dsn : settings.dsn
+        save.mutate(
+            { enabled: next, dsn: payloadDsn },
+            {
+                onError: () => setEnabled(previous),
+            }
+        )
+    }
 
     return (
         <form
@@ -75,7 +93,7 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
                             checked={enabled}
                             disabled={save.isPending}
                             id="error-reporting-enabled"
-                            onCheckedChange={setEnabled}
+                            onCheckedChange={toggleEnabled}
                         />
                     }
                     description={m.error_reporting_description()}

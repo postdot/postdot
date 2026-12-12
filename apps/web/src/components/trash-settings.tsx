@@ -65,7 +65,11 @@ function TrashSettingsForm({ initialDays }: { readonly initialDays: number }) {
         try {
             const saved = await api.saveTrashSettings(days)
             client.setQueryData(queryKey, saved)
-            toast.add({ title: m.trash_settings_saved(), type: 'success' })
+            toast.add({
+                id: 'installation-settings-saved',
+                title: m.trash_settings_saved(),
+                type: 'success',
+            })
         } catch (cause) {
             setError(formatApiError(cause))
         } finally {
