@@ -66,15 +66,12 @@ test('one composition stays one post from autosave through save and schedule', a
     )
     await editor.fill(body)
     await autosaved
-    await expect(page.locator('#new-publication-autosave-status')).toHaveText(
-        en.publication_new_autosave_saved
-    )
+    await expect(page.getByText(en.publication_new_autosave_saved, { exact: true })).toBeVisible()
     expect(await readComposerDraft()).not.toBeNull()
 
     // The autosave is listed in Drafts while the composition is unfinished.
     await page.goto(`/dashboard/projects/${project.id}/queue`)
-    const composerRow = page.locator('[data-queue-row="composer-draft"]').filter({ hasText: title })
-    await expect(composerRow).toBeVisible()
+    await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible()
 
     // Reopen, keep the restored copy, then save as a draft: the autosave is promoted.
     await page.goto(`/dashboard/projects/${project.id}/publications/new`)
@@ -98,8 +95,7 @@ test('one composition stays one post from autosave through save and schedule', a
 
     // The queue row opens the scheduled post, not a stale draft copy.
     await page.goto(`/dashboard/projects/${project.id}/queue`)
-    const row = page.locator('[data-queue-row-link]').filter({ hasText: title }).first()
-    await row.click()
+    await page.getByRole('link').filter({ hasText: title }).first().click()
     await expect(page).toHaveURL(new RegExp(`/posts/${postId}`))
     await expect(page.getByText(en.publication_state_queued, { exact: true }).first()).toBeVisible()
 })
@@ -111,13 +107,14 @@ async function scheduleChannel(
     channelName: string
 ) {
     await page.getByRole('button', { name: `${channelName}: When and how`, exact: true }).click()
-    const picker = page.locator('[id^="deliver-at-"]:not([id$="-time"])').last()
-    await picker.click()
+    await page.getByRole('button', { name: en.editor_deliver_at, exact: true }).click()
     // The calendar opens focused on today; two days ahead at 10:00 is always future.
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('Enter')
-    const time = page.locator('[id^="deliver-at-"][id$="-time"]').last()
+    const time = page
+        .getByRole('dialog', { name: en.date_time_picker_date, exact: true })
+        .getByRole('textbox', { name: en.date_time_picker_time, exact: true })
     await time.fill('10:00 am')
     await time.press('Enter')
     await expect
