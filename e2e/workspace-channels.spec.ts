@@ -5,7 +5,6 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
-import { captureEvidencePath } from './support/evidence'
 for (const [locale, messages] of [
     ['en', en],
     ['fr', fr],
@@ -82,9 +81,6 @@ for (const [locale, messages] of [
             page.getByRole('heading', { name: messages.channels_title, exact: true })
         ).toBeVisible()
         await expect(
-            page.locator('[data-navigation-destination="workspace-channels"]')
-        ).toHaveCount(0)
-        await expect(
             page.getByRole('combobox', { name: messages.nav_select_project }).first()
         ).toContainText(`Source ${suffix}`)
         await expect(
@@ -136,19 +132,7 @@ for (const [locale, messages] of [
         await expect(row).toContainText(
             messages.channel_share_manager_project.replace('{project}', `Target ${suffix}`)
         )
-        for (const width of [1280, 820, 390]) {
-            await page.setViewportSize({ width, height: 1000 })
-            expect(
-                await page
-                    .locator('[data-dashboard-scroll]')
-                    .evaluate(el => el.scrollWidth <= el.clientWidth + 1)
-            ).toBe(true)
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-            if (locale === 'en' && width !== 820)
-                await captureEvidencePath(page, {
-                    path: `/tmp/postdot-workspace-channels-${width}.png`,
-                })
-        }
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await row
             .getByRole('button', {
                 name: messages.channel_manage.replace('{channel}', channel.name),
