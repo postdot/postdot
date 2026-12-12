@@ -14,6 +14,9 @@
 - [/] **[TELEMETRY-1]** Cloudflare Worker receiver for telemetry pulses (`services/telemetry`)
   [Worklog](worklogs/2026-12-11-TELEMETRY-1.md)
 
+- [/] **[RELEASE-1001]** Prepare Postdot 0.6.0: dependency baseline PR first, then release branch with notes from 0.5.0; stop before publication for the owner go `Priority: 🟠` `Complexity: M`
+  [Worklog](worklogs/2026-12-12-RELEASE-1001.md)
+
 - [/] **[RELEASE-1000]** Prepare Postdot 0.5.0 (PR #274) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-10-RELEASE-1000.md)
 
