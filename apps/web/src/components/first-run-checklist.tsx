@@ -546,12 +546,36 @@ export function FirstRunChecklist({
     readonly state?: OnboardingChecklist
     readonly workspaceId?: string | null
 }) {
+    const queryClient = useQueryClient()
     const model = useChecklistModel({
         selectedProjectId,
         state: stateProp,
         workspaceId: workspaceIdProp,
     })
-    if (!interactive || model === null || !isChecklistVisible(model.state)) return null
+    if (!interactive || model === null) return null
+    if (!isChecklistVisible(model.state)) {
+        // Dismissed but not finished: the Projects page keeps a visible way
+        // back, beside the header ring (rc-journeys-02).
+        if (!model.state.dismissed || model.state.complete) return null
+        const doneCount = firstRunChecklistStepIds.filter(id => model.state.steps[id]).length
+        return (
+            <section aria-label={m.checklist_title()} className="mb-4 flex items-center gap-3">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void reopenFirstRunChecklist(queryClient, model.workspaceId)}>
+                    {m.checklist_title()}
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                    {m.checklist_progress_done({
+                        done: doneCount,
+                        total: firstRunChecklistStepIds.length,
+                    })}
+                </span>
+            </section>
+        )
+    }
     return (
         <section
             aria-label={m.checklist_title()}
