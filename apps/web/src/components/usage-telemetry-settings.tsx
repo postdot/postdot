@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@postdot/ui/components/dialog'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -81,6 +82,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
             // switch and the sending state stay in step.
             await queryClient.invalidateQueries({ queryKey })
             await router.invalidate()
+            toast.add({ title: m.usage_telemetry_saved(), type: 'success' })
         } catch (failure) {
             setError(formatApiError(failure))
         } finally {

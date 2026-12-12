@@ -18,7 +18,7 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { CheckIcon } from '@solar-icons/react/linear/check'
+import { toast } from '@postdot/ui/components/toast'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
@@ -80,7 +80,6 @@ export function InstanceAccessSettingsPage({
     const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationView | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
@@ -106,7 +105,6 @@ export function InstanceAccessSettingsPage({
             setMembers(null)
             setInvitations(null)
             setError(null)
-            setNotice(null)
             try {
                 const summary = await api.getInstanceAccess()
                 if (cancelled) return
@@ -147,12 +145,8 @@ export function InstanceAccessSettingsPage({
     // confirmation line with it, for good.
     useEffect(() => {
         if (createdInvitation === null) return
-        // Only the confirmation this creation set is ours to clear; a
-        // later notice from another action on the page stays untouched.
-        const ownedNotice = notice
         const clear = () => {
             setCreatedInvitation(null)
-            setNotice(current => (current === ownedNotice ? null : current))
         }
         const onPageShow = (event: PageTransitionEvent) => {
             if (event.persisted) clear()
@@ -187,7 +181,7 @@ export function InstanceAccessSettingsPage({
             setInvitations(current =>
                 current === null ? [response.invitation] : [response.invitation, ...current]
             )
-            setNotice(m.access_invitation_created())
+            toast.add({ title: m.access_invitation_created(), type: 'success' })
         })
     }
 
@@ -202,7 +196,7 @@ export function InstanceAccessSettingsPage({
             setCreatedInvitation(current =>
                 current?.invitation.id === invitationId ? null : current
             )
-            setNotice(m.access_invitation_revoked())
+            toast.add({ title: m.access_invitation_revoked(), type: 'success' })
         })
     }
 
@@ -223,7 +217,7 @@ export function InstanceAccessSettingsPage({
                         candidate.userId === userId ? response.membership : candidate
                     ) ?? null
             )
-            setNotice(m.access_member_updated())
+            toast.add({ title: m.access_member_updated(), type: 'success' })
         })
     }
 
@@ -235,7 +229,7 @@ export function InstanceAccessSettingsPage({
             setAccess(current =>
                 current === null ? current : { ...current, membership: response.instanceMembership }
             )
-            setNotice(m.access_invitation_accepted())
+            toast.add({ title: m.access_invitation_accepted(), type: 'success' })
             await onInvitationHandled()
         })
     }
@@ -245,18 +239,19 @@ export function InstanceAccessSettingsPage({
 
         await runAction('accept-project', async () => {
             await api.acceptOrganizationInvitation(organizationInvitationId)
-            setNotice(
-                organizationInvitationProjectId === undefined
-                    ? m.access_workspace_invitation_accepted()
-                    : m.access_project_invitation_accepted()
-            )
+            toast.add({
+                title:
+                    organizationInvitationProjectId === undefined
+                        ? m.access_workspace_invitation_accepted()
+                        : m.access_project_invitation_accepted(),
+                type: 'success',
+            })
             await onInvitationHandled()
         })
     }
 
     async function runAction(action: string, operation: () => Promise<void>) {
         setError(null)
-        setNotice(null)
         setPendingAction(action)
         try {
             await operation()
@@ -286,12 +281,6 @@ export function InstanceAccessSettingsPage({
                     retryLabel={m.common_retry()}
                     title={m.access_action_failed()}
                 />
-            ) : null}
-            {notice ? (
-                <div className="flex items-center gap-2 text-sm text-state-success" role="status">
-                    <CheckIcon aria-hidden="true" className="size-4" />
-                    <span>{notice}</span>
-                </div>
             ) : null}
 
             {loading ? (

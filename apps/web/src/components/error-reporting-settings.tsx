@@ -2,6 +2,7 @@ import { errorReportingDsnMaxLength, parseErrorReportingDsn } from '@postdot/bro
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -55,6 +56,7 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
         onSuccess: saved => {
             client.setQueryData(queryKey, saved)
             void router.invalidate()
+            toast.add({ title: m.error_reporting_saved(), type: 'success' })
         },
     })
 

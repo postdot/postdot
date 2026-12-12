@@ -27,8 +27,8 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
@@ -102,7 +102,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     >(null)
     const [invitationToRevoke, setInvitationToRevoke] = useState<WorkspaceInvitation | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
 
     useEffect(() => {
@@ -120,7 +119,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             setInviteEmail('')
             setInviteTeamId('')
             setError(null)
-            setNotice(null)
 
             try {
                 const summary = await api.getWorkspace(workspaceId)
@@ -193,7 +191,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     async function runAction(action: string, operation: () => Promise<void>) {
         setPendingAction(action)
         setError(null)
-        setNotice(null)
         try {
             await operation()
         } catch (caughtError) {
@@ -217,7 +214,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             )
             setTeamMembers(current => ({ ...current, [response.team.id]: [] }))
             setNewTeamName('')
-            setNotice(m.access_workspace_group_created())
+            toast.add({ title: m.access_workspace_group_created(), type: 'success' })
             setActiveForm(null)
         })
     }
@@ -226,7 +223,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         setEditingTeamId(teamId)
         setEditingTeamName(name)
         setError(null)
-        setNotice(null)
     }
 
     function cancelRename() {
@@ -259,7 +255,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                       }
             )
             cancelRename()
-            setNotice(m.access_workspace_group_updated())
+            toast.add({ title: m.access_workspace_group_updated(), type: 'success' })
         })
     }
 
@@ -273,7 +269,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     ? current
                     : { ...current, teams: current.teams.filter(team => team.id !== teamId) }
             )
-            setNotice(m.access_workspace_group_deleted())
+            toast.add({ title: m.access_workspace_group_deleted(), type: 'success' })
         })
     }
 
@@ -289,7 +285,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             }))
             updateTeamMemberCount(teamId, 1)
             setSelectedMemberByTeam(current => ({ ...current, [teamId]: '' }))
-            setNotice(m.access_workspace_group_member_added())
+            toast.add({ title: m.access_workspace_group_member_added(), type: 'success' })
         })
     }
 
@@ -303,7 +299,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                 [teamId]: (current[teamId] ?? []).filter(member => member.userId !== userId),
             }))
             updateTeamMemberCount(teamId, -1)
-            setNotice(m.access_workspace_group_member_removed())
+            toast.add({ title: m.access_workspace_group_member_removed(), type: 'success' })
         })
     }
 
@@ -319,7 +315,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             setInvitations(current => [response.invitation, ...current])
             setInviteEmail('')
             setInviteTeamId('')
-            setNotice(m.access_workspace_invite_created())
+            toast.add({ title: m.access_workspace_invite_created(), type: 'success' })
             setActiveForm(null)
         })
     }
@@ -330,7 +326,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         await runAction(`revoke-invite:${invitationId}`, async () => {
             await api.cancelWorkspaceInvitation(workspaceId, invitationId)
             setInvitations(current => current.filter(invitation => invitation.id !== invitationId))
-            setNotice(m.access_workspace_invite_revoked())
+            toast.add({ title: m.access_workspace_invite_revoked(), type: 'success' })
         })
     }
 
@@ -349,7 +345,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                           ),
                       }
             )
-            setNotice(m.access_workspace_member_updated())
+            toast.add({ title: m.access_workspace_member_updated(), type: 'success' })
         })
     }
 
@@ -384,7 +380,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     ])
                 )
             )
-            setNotice(m.access_workspace_member_removed())
+            toast.add({ title: m.access_workspace_member_removed(), type: 'success' })
         })
     }
 
@@ -477,14 +473,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                             <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
-                    ) : null}
-                    {notice ? (
-                        <p
-                            className="flex items-center gap-2 text-sm text-state-success"
-                            role="status">
-                            <CheckIcon aria-hidden="true" className="size-4" />
-                            {notice}
-                        </p>
                     ) : null}
 
                     <Tabs
