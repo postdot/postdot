@@ -178,6 +178,7 @@ export function TextField({
     multiline = false,
     keyboardType,
     autoCapitalize = 'none',
+    editable = true,
     testID,
 }: {
     readonly label: string
@@ -190,6 +191,7 @@ export function TextField({
     readonly multiline?: boolean
     readonly keyboardType?: 'default' | 'email-address' | 'url'
     readonly autoCapitalize?: 'none' | 'sentences'
+    readonly editable?: boolean
     readonly testID?: string
 }) {
     const { theme } = useApp()
@@ -211,6 +213,7 @@ export function TextField({
                 keyboardType={keyboardType}
                 autoCapitalize={autoCapitalize}
                 autoCorrect={false}
+                editable={editable}
                 style={{
                     backgroundColor: theme.raised,
                     color: theme.foreground,
