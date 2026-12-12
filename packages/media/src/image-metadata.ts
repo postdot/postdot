@@ -11,8 +11,10 @@
  * decoding and the encoder writes no metadata at all. A decode failure
  * on that path is fatal, never a metadata-only strip that would drop
  * the orientation tag without applying it. Malformed or truncated
- * input on a supported format throws instead of passing through
- * unstripped. JPEG data after the primary EOI (Ultra HDR gain maps,
+ * input throws when metadata signatures are present; with none
+ * present there is nothing to remove, so the bytes pass through
+ * unchanged and the caller is told the parse bailed. JPEG data after
+ * the primary EOI (Ultra HDR gain maps,
  * MPF secondary images, motion-photo appendages) is dropped rather
  * than walked, so no embedded stream can smuggle metadata past the
  * strip. The result is scanned for EXIF, XMP, and GPS IFD signatures
@@ -32,6 +34,13 @@ export interface StrippedImageBytes {
     readonly width: number | null
     /** Post-correction height when known, otherwise null (pixels untouched). */
     readonly height: number | null
+    /**
+     * True when parsing bailed and the original bytes passed through
+     * unchanged because they carry no metadata signatures. Callers
+     * surface this as a processing failure without failing the upload:
+     * there was provably nothing to remove.
+     */
+    readonly parseBailed: boolean
 }
 
 const metadataStripFormats: ReadonlySet<string> = new Set(['jpeg', 'png', 'webp'])
@@ -63,25 +72,41 @@ async function stripImageMetadataNow(
         throw new Error(`Cannot strip metadata from image format "${format}"`)
     }
 
-    const orientation = readOrientation(bytes, normalized)
-    let result: StrippedImageBytes
-    if (orientation !== null && orientation !== 1) {
-        const cleanImage = await encodeCleanImage(bytes, normalized)
-        result = {
-            bytes: cleanImage.bytes,
-            changed: !bytesEqual(cleanImage.bytes, bytes),
-            width: cleanImage.width,
-            height: cleanImage.height,
+    try {
+        const orientation = readOrientation(bytes, normalized)
+        let result: StrippedImageBytes
+        if (orientation !== null && orientation !== 1) {
+            const cleanImage = await encodeCleanImage(bytes, normalized)
+            result = {
+                bytes: cleanImage.bytes,
+                changed: !bytesEqual(cleanImage.bytes, bytes),
+                width: cleanImage.width,
+                height: cleanImage.height,
+                parseBailed: false,
+            }
+        } else {
+            const stripped = stripMetadataChunks(bytes, normalized)
+            result =
+                stripped === null
+                    ? { bytes, changed: false, width: null, height: null, parseBailed: false }
+                    : {
+                          bytes: stripped.bytes,
+                          changed: stripped.changed,
+                          width: null,
+                          height: null,
+                          parseBailed: false,
+                      }
         }
-    } else {
-        const stripped = stripMetadataChunks(bytes, normalized)
-        result =
-            stripped === null
-                ? { bytes, changed: false, width: null, height: null }
-                : { bytes: stripped.bytes, changed: stripped.changed, width: null, height: null }
+        assertMetadataRemoved(result.bytes)
+        return result
+    } catch (error) {
+        // A parse or decode bail on a file with no metadata signatures
+        // has nothing to remove: pass the bytes through unchanged
+        // instead of failing the upload. When signatures are present
+        // the metadata cannot be proven gone, so stay fail-closed.
+        if (findMetadataSignature(bytes) !== null) throw error
+        return { bytes, changed: false, width: null, height: null, parseBailed: true }
     }
-    assertMetadataRemoved(result.bytes)
-    return result
 }
 
 async function encodeCleanImage(
@@ -182,14 +207,17 @@ const xmpSignature = new TextEncoder().encode('http://ns.adobe.com/xap/1.0/')
 
 /** Fail closed when a metadata signature survives the strip. */
 function assertMetadataRemoved(bytes: Uint8Array): void {
-    for (const signature of metadataSignatures) {
-        if (indexOfBytes(bytes, signature) >= 0) {
-            throw new Error('Image location metadata could not be removed')
-        }
-    }
-    if (indexOfBytes(bytes, xmpSignature) >= 0) {
+    if (findMetadataSignature(bytes) !== null) {
         throw new Error('Image location metadata could not be removed')
     }
+}
+
+function findMetadataSignature(bytes: Uint8Array): string | null {
+    for (const signature of metadataSignatures) {
+        if (indexOfBytes(bytes, signature) >= 0) return 'exif'
+    }
+    if (indexOfBytes(bytes, xmpSignature) >= 0) return 'xmp'
+    return null
 }
 
 function indexOfBytes(bytes: Uint8Array, needle: Uint8Array | readonly number[]): number {

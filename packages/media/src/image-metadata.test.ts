@@ -416,23 +416,39 @@ describe('stripImageMetadata', () => {
         expect(flags & 0x02).toBe(0x02)
     })
 
-    it('throws on truncated input instead of passing it through', async () => {
+    it('throws on truncated input that carries metadata', async () => {
         const jpeg = await jpegWithExif(1)
         await expect(
             stripImageMetadata(jpeg.subarray(0, Math.floor(jpeg.byteLength / 2)), 'jpeg')
         ).rejects.toThrow()
+    })
+
+    it('passes truncated clean input through byte-identical with a bail flag', async () => {
         const png = await smallPng()
-        await expect(
-            stripImageMetadata(png.subarray(0, png.byteLength - 8), 'png')
-        ).rejects.toThrow()
+        const truncatedPng = png.subarray(0, png.byteLength - 8)
+        const strippedPng = await stripImageMetadata(truncatedPng, 'png')
+        expect(strippedPng.changed).toBe(false)
+        expect(strippedPng.parseBailed).toBe(true)
+        expect(strippedPng.bytes).toBe(truncatedPng)
+
+        // A header-only PNG (signature plus IHDR, as synthetic upload
+        // fixtures use) has no metadata to remove and must not change.
+        const headerOnlyPng = png.subarray(0, 33)
+        const strippedHeader = await stripImageMetadata(headerOnlyPng, 'png')
+        expect(strippedHeader.changed).toBe(false)
+        expect(strippedHeader.parseBailed).toBe(true)
+        expect(strippedHeader.bytes).toBe(headerOnlyPng)
+
         const webp = new Uint8Array(
             await (
                 await new Bun.Image(new Blob([await smallPng()])).webp({ quality: 95 }).blob()
             ).arrayBuffer()
         )
-        await expect(
-            stripImageMetadata(webp.subarray(0, webp.byteLength - 3), 'webp')
-        ).rejects.toThrow()
+        const truncatedWebp = webp.subarray(0, webp.byteLength - 3)
+        const strippedWebp = await stripImageMetadata(truncatedWebp, 'webp')
+        expect(strippedWebp.changed).toBe(false)
+        expect(strippedWebp.parseBailed).toBe(true)
+        expect(strippedWebp.bytes).toBe(truncatedWebp)
     })
 
     it('refuses formats outside the still image set', async () => {

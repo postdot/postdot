@@ -29,33 +29,6 @@ function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
     return new Blob([bytes]).stream()
 }
 
-/** Direct child box types of moov, plus any nested udta found below them. */
-function mp4MoovChildTypes(bytes: Uint8Array): string[] {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    const childrenOf = (start: number, end: number): string[] => {
-        const types: string[] = []
-        let offset = start
-        while (offset < end) {
-            const size = view.getUint32(offset)
-            const type = new TextDecoder().decode(bytes.subarray(offset + 4, offset + 8))
-            types.push(type)
-            if (['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf'].includes(type)) {
-                types.push(...childrenOf(offset + 8, offset + size))
-            }
-            offset += size
-        }
-        return types
-    }
-    let offset = 0
-    while (offset < bytes.byteLength) {
-        const size = view.getUint32(offset)
-        const type = new TextDecoder().decode(bytes.subarray(offset + 4, offset + 8))
-        if (type === 'moov') return childrenOf(offset + 8, offset + size)
-        offset += size
-    }
-    return []
-}
-
 function exifTiffWithGps(orientation: number): Uint8Array {
     const bytes: number[] = []
     const push16 = (value: number) => bytes.push(value & 0xff, (value >> 8) & 0xff)
@@ -1541,12 +1514,11 @@ describe('optional video posters', () => {
                     reservation.asset.id,
                     subjectId
                 )
-                const storedBytes = new Uint8Array(
-                    await new Response(original!.stream).arrayBuffer()
+                // The fixture udta holds only an encoder tag, no location
+                // data, so stripping leaves the file byte-identical.
+                expect(new Uint8Array(await new Response(original!.stream).arrayBuffer())).toEqual(
+                    bytes
                 )
-                expect(storedBytes.byteLength).toBeLessThan(bytes.byteLength)
-                expect(original!.representation.byteSize).toBe(storedBytes.byteLength)
-                expect(mp4MoovChildTypes(storedBytes)).not.toContain('udta')
                 const preview = await media.openAssetContent(
                     projectId,
                     reservation.asset.id,

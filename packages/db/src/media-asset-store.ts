@@ -1999,6 +1999,20 @@ export function createMediaAssetStore(
                         await new Response(stored.stream).arrayBuffer()
                     )
                     const stripped = await stripImageMetadata(originalBytes, inspection.format)
+                    if (stripped.parseBailed) {
+                        try {
+                            options.onProcessingFailure?.({
+                                projectId,
+                                assetId: inspecting.asset.id,
+                                source: 'media',
+                                code: 'metadata_strip_skipped',
+                                message:
+                                    'Image metadata stripping was skipped because the file could not be parsed.',
+                            })
+                        } catch {
+                            // Reporting a diagnostic problem must never break finalization.
+                        }
+                    }
                     if (stripped.changed) {
                         await mediaStore.put(
                             inspecting.representation.objectKey,
@@ -2044,6 +2058,7 @@ export function createMediaAssetStore(
             }
 
             if (inspection.family === 'video' && inspection.format === 'mp4') {
+                let videoStripSkipped = false
                 try {
                     await withMp4StripLock(async () => {
                         const stored = await mediaStore.open(inspecting.representation.objectKey, {
@@ -2052,11 +2067,21 @@ export function createMediaAssetStore(
                         if (stored === null) {
                             throw new Error('The stored media object is no longer available')
                         }
-                        const analysis = await analyzeMp4Metadata(
-                            stored.stream,
-                            opened.metadata.size,
-                            inspectionLimits.maxHeaderBytes
-                        )
+                        let analysis: Awaited<ReturnType<typeof analyzeMp4Metadata>>
+                        try {
+                            analysis = await analyzeMp4Metadata(
+                                stored.stream,
+                                opened.metadata.size,
+                                inspectionLimits.maxHeaderBytes
+                            )
+                        } catch {
+                            // Analysis found no provable location metadata
+                            // to remove (or could not parse): keep the
+                            // original bytes byte-identical and report
+                            // the skip instead of failing the upload.
+                            videoStripSkipped = true
+                            return
+                        }
                         if (!analysis.changed) return
                         const reopened = await mediaStore.open(
                             inspecting.representation.objectKey,
@@ -2116,6 +2141,20 @@ export function createMediaAssetStore(
                         "This video's location data could not be removed",
                         opened.metadata.size
                     )
+                }
+                if (videoStripSkipped) {
+                    try {
+                        options.onProcessingFailure?.({
+                            projectId,
+                            assetId: inspecting.asset.id,
+                            source: 'media',
+                            code: 'metadata_strip_skipped',
+                            message:
+                                'Video metadata stripping was skipped because the file could not be parsed.',
+                        })
+                    } catch {
+                        // Reporting a diagnostic problem must never break finalization.
+                    }
                 }
             }
 

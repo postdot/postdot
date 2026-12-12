@@ -37,9 +37,12 @@ function moovWithChunkOffset(chunkOffset: number, withUdta: boolean): Uint8Array
     const stbl = box('stbl', box('stco', stcoBody))
     const trak = box('trak', box('mdia', box('minf', stbl)))
     const mvhd = box('mvhd', new Uint8Array(8))
-    const children = withUdta
-        ? [mvhd, trak, box('udta', box('©xyz', new TextEncoder().encode('+48.85+002.35/')))]
-        : [mvhd, trak]
+    const xyzPayload = new TextEncoder().encode('+48.85+002.35/')
+    const xyzBox = new Uint8Array(8 + xyzPayload.byteLength)
+    new DataView(xyzBox.buffer).setUint32(0, xyzBox.byteLength)
+    xyzBox.set([0xa9, 0x78, 0x79, 0x7a], 4)
+    xyzBox.set(xyzPayload, 8)
+    const children = withUdta ? [mvhd, trak, box('udta', xyzBox)] : [mvhd, trak]
     return box('moov', ...children)
 }
 

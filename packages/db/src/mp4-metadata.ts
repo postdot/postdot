@@ -1,4 +1,4 @@
-// cspell:words isom trak ftyp moov mdat stsz mdia minf stbl edts dinf udta stco co64
+// cspell:words isom trak ftyp moov mdat stsz mdia minf stbl edts dinf udta stco co64 ilst ISO6709
 /**
  * Remove location metadata from MP4 videos by dropping `udta` boxes
  * (which carry ©xyz and QuickTime location keys) anywhere inside
@@ -371,7 +371,11 @@ function collectUdtaRanges(
     if (depth > maxDepth) throw new Error('MP4 metadata nesting too deep')
     for (const box of parseMoovBoxes(bytes, start, end)) {
         if (box.type === 'udta') {
-            removals.push({ start: box.start, end: box.start + box.size })
+            // An empty or unrelated udta carries nothing to remove;
+            // leaving it keeps clean files byte-identical.
+            if (udtaHasLocation(bytes, box.start + box.headerSize, box.start + box.size, depth)) {
+                removals.push({ start: box.start, end: box.start + box.size })
+            }
         } else if (containerTypes.has(box.type)) {
             collectUdtaRanges(
                 bytes,
@@ -392,6 +396,22 @@ function collectUdtaRanges(
     }
 }
 
+const locationContainers: ReadonlySet<string> = new Set([...containerTypes, 'meta', 'ilst', 'keys'])
+
+/** True when a udta subtree holds a location entry or an ISO6709 key. */
+function udtaHasLocation(bytes: Uint8Array, start: number, end: number, depth: number): boolean {
+    if (depth > maxDepth) return false
+    for (const box of parseMoovBoxes(bytes, start, end)) {
+        if (box.type === '©xyz') return true
+        if (locationContainers.has(box.type)) {
+            const bodyStart = box.start + box.headerSize + (box.type === 'meta' ? 4 : 0)
+            if (udtaHasLocation(bytes, bodyStart, box.start + box.size, depth + 1)) return true
+        }
+    }
+    const text = new TextDecoder('latin1').decode(bytes.subarray(start, end))
+    return text.includes('ISO6709')
+}
+
 function rebuildContainer(
     bytes: Uint8Array,
     start: number,
@@ -402,7 +422,12 @@ function rebuildContainer(
     if (depth > maxDepth) throw new Error('MP4 metadata nesting too deep')
     const parts: Uint8Array[] = []
     for (const box of parseMoovBoxes(bytes, start, end)) {
-        if (box.type === 'udta') continue
+        if (
+            box.type === 'udta' &&
+            udtaHasLocation(bytes, box.start + box.headerSize, box.start + box.size, depth)
+        ) {
+            continue
+        }
         if (containerTypes.has(box.type)) {
             const inner = rebuildContainer(
                 bytes,
