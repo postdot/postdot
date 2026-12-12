@@ -2,6 +2,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import {
     Sidebar,
     SidebarContent,
+    useSidebar,
     SidebarFooter,
     SidebarGroup,
     SidebarGroupContent,
@@ -31,8 +32,8 @@ import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Widget5Icon } from '@solar-icons/react/linear/widget-5'
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { Link, useLocation } from '@tanstack/react-router'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import { AgentConnectPill } from '@/components/agent-connect'
 import { AssistantHistory } from '@/components/assistant-history'
@@ -91,7 +92,6 @@ interface DashboardSidebarProps {
     readonly isInstanceSettings: boolean
     readonly isWorkspaceSettings: boolean
     readonly isUserPreferences: boolean
-    readonly isPublicationRoute: boolean
     readonly onProjectCategoryChange: (projectId: string, categoryId: string | null) => void
     readonly pending: boolean
     readonly projects: readonly Project[]
@@ -109,7 +109,6 @@ export function DashboardSidebar({
     isInstanceSettings,
     isWorkspaceSettings,
     isUserPreferences,
-    isPublicationRoute,
     onProjectCategoryChange,
     pending,
     projects,
@@ -119,6 +118,16 @@ export function DashboardSidebar({
     workspaces,
 }: DashboardSidebarProps) {
     useLanguage()
+    const { pathname } = useLocation()
+    const { setOpenMobile } = useSidebar()
+    const previousPathname = useRef(pathname)
+    // The phone drawer closes itself on navigation; the sheet's own close
+    // button and scrim keep their usual behavior.
+    useEffect(() => {
+        if (previousPathname.current === pathname) return
+        previousPathname.current = pathname
+        setOpenMobile(false)
+    }, [pathname, setOpenMobile])
     const { assistant, browserOpen, closeBrowser, enabled, openBrowser, phonePage, sharedEnabled } =
         useAssistantWorkspace()
     const browserLabsEnabled = useIsLabsFeatureEnabled('assistant-browser')
@@ -439,7 +448,7 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
-                                            active={activeSection === 'queue' || isPublicationRoute}
+                                            active={activeSection === 'queue'}
                                             destination="queue"
                                             icon={<ListIcon aria-hidden="true" />}
                                             label={m.nav_queue()}
@@ -569,7 +578,7 @@ export function DashboardSidebar({
     )
 }
 
-export function workspaceSection(pathname: string): DashboardSection {
+export function workspaceSection(pathname: string, fromCalendar = false): DashboardSection {
     if (pathname === '/dashboard/preferences/account') return 'preferences-account'
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
@@ -590,6 +599,10 @@ export function workspaceSection(pathname: string): DashboardSection {
     )
     if (installationPage) return installationPage.section
     if (pathname.includes('/publications/new')) return 'new-publication'
+    // A post detail reached from the calendar keeps the Overview section:
+    // its back link returns there, so the sidebar must not claim Queue (PUB-14).
+    if (fromCalendar && (pathname.includes('/publications/') || pathname.includes('/posts/')))
+        return 'overview'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
     if (pathname.includes('/performance')) return 'performance'
     if (pathname.includes('/queue')) return 'queue'
@@ -675,6 +688,7 @@ function WorkspaceMenuItem({
                 }
                 render={workspaceLink(destination, projectId, workspaceId, label, active)}
                 isActive={active}
+                className="h-auto min-h-9 py-2 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
                 tooltip={label}>
                 {icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>

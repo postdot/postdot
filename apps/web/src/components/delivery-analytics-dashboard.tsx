@@ -1,5 +1,4 @@
 import { Button } from '@postdot/ui/components/button'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
@@ -46,6 +45,9 @@ export function DeliveryAnalyticsDashboard({
     const { locale } = useLanguage()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
     const [selectedDate, setSelectedDate] = useState<string | null>(null)
+    // Hover and focus preview a day in the caption without committing it;
+    // leaving the bar reverts the caption to the committed day (PUB-16).
+    const [previewDate, setPreviewDate] = useState<string | null>(null)
     const bars = useRef(new Map<string, HTMLButtonElement>())
     const query = useQuery({
         queryKey: [...projectQueryKeys.deliveryAnalytics(project.id), days, channelId ?? 'all'],
@@ -82,6 +84,7 @@ export function DeliveryAnalyticsDashboard({
         !!previous && !incomplete && !deliveryCoverageIncomplete(previous.coverage)
     const destinations = report ? deliveryDestinations(report) : []
     const selectedDay = daily.find(day => day.date === selectedDate) ?? daily.at(-1)
+    const displayDay = daily.find(day => day.date === previewDate) ?? selectedDay
     const maximum = Math.max(1, ...daily.map(day => day.published))
     const dayFormatter = useMemo(
         () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
@@ -273,93 +276,64 @@ export function DeliveryAnalyticsDashboard({
                                             role="group"
                                             aria-label={m.delivery_daily()}>
                                             {daily.map((day, index) => (
-                                                <Tooltip>
-                                                    <TooltipTrigger
-                                                        render={
-                                                            <button
-                                                                key={day.date}
-                                                                type="button"
-                                                                data-delivery-day={day.date}
-
-                                                                aria-pressed={
-                                                                    selectedDay?.date === day.date
-                                                                }
-                                                                tabIndex={
-                                                                    selectedDay?.date === day.date
-                                                                        ? 0
-                                                                        : -1
-                                                                }
-                                                                aria-label={m.delivery_day_label({
-                                                                    date: dayLabel(day.date),
-                                                                    published: day.published,
-                                                                    failed: day.failed,
-                                                                    ambiguous: day.ambiguous,
-                                                                })}
-                                                                ref={node => {
-                                                                    if (node)
-                                                                        bars.current.set(
-                                                                            day.date,
-                                                                            node
-                                                                        )
-                                                                    else
-                                                                        bars.current.delete(
-                                                                            day.date
-                                                                        )
-                                                                }}
-                                                                onClick={() =>
-                                                                    setSelectedDate(day.date)
-                                                                }
-                                                                onKeyDown={event => {
-                                                                    const next =
-                                                                        event.key === 'ArrowRight'
-                                                                            ? Math.min(
-                                                                                  daily.length - 1,
-                                                                                  index + 1
-                                                                              )
-                                                                            : event.key ===
-                                                                                'ArrowLeft'
-                                                                              ? Math.max(
-                                                                                    0,
-                                                                                    index - 1
-                                                                                )
-                                                                              : event.key === 'Home'
-                                                                                ? 0
-                                                                                : event.key ===
-                                                                                    'End'
-                                                                                  ? daily.length - 1
-                                                                                  : null
-                                                                    if (next !== null) {
-                                                                        event.preventDefault()
-                                                                        const date =
-                                                                            daily[next]!.date
-                                                                        setSelectedDate(date)
-                                                                        bars.current
-                                                                            .get(date)
-                                                                            ?.focus()
-                                                                    }
-                                                                }}
-                                                                className="group flex h-full min-w-2 flex-1 items-end rounded-t-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    className={`block w-full rounded-t-sm ${selectedDay?.date === day.date ? 'bg-primary' : 'bg-foreground/50 group-hover:bg-foreground/70'}`}
-                                                                    style={{
-                                                                        height: day.published
-                                                                            ? `${Math.max(2, (day.published / maximum) * 100)}%`
-                                                                            : 2,
-                                                                    }}
-                                                                />
-                                                            </button>
+                                                <button
+                                                    key={day.date}
+                                                    type="button"
+                                                    data-delivery-day={day.date}
+                                                    aria-pressed={selectedDay?.date === day.date}
+                                                    tabIndex={
+                                                        selectedDay?.date === day.date ? 0 : -1
+                                                    }
+                                                    aria-label={m.delivery_day_label({
+                                                        date: dayLabel(day.date),
+                                                        published: day.published,
+                                                        failed: day.failed,
+                                                        ambiguous: day.ambiguous,
+                                                    })}
+                                                    ref={node => {
+                                                        if (node) bars.current.set(day.date, node)
+                                                        else bars.current.delete(day.date)
+                                                    }}
+                                                    onClick={() => {
+                                                        setPreviewDate(null)
+                                                        setSelectedDate(day.date)
+                                                    }}
+                                                    onMouseEnter={() => setPreviewDate(day.date)}
+                                                    onMouseLeave={() => setPreviewDate(null)}
+                                                    onFocus={() => setPreviewDate(day.date)}
+                                                    onBlur={() => setPreviewDate(null)}
+                                                    onKeyDown={event => {
+                                                        const next =
+                                                            event.key === 'ArrowRight'
+                                                                ? Math.min(
+                                                                      daily.length - 1,
+                                                                      index + 1
+                                                                  )
+                                                                : event.key === 'ArrowLeft'
+                                                                  ? Math.max(0, index - 1)
+                                                                  : event.key === 'Home'
+                                                                    ? 0
+                                                                    : event.key === 'End'
+                                                                      ? daily.length - 1
+                                                                      : null
+                                                        if (next !== null) {
+                                                            event.preventDefault()
+                                                            const date = daily[next]!.date
+                                                            setSelectedDate(date)
+                                                            bars.current.get(date)?.focus()
                                                         }
+                                                    }}
+                                                    className="group flex h-full min-w-2 flex-1 items-end rounded-t-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`block w-full rounded-t-sm ${selectedDay?.date === day.date ? 'bg-primary' : 'bg-foreground/50 group-hover:bg-foreground/70'}`}
+                                                        style={{
+                                                            height: day.published
+                                                                ? `${Math.max(2, (day.published / maximum) * 100)}%`
+                                                                : 2,
+                                                        }}
                                                     />
-                                                    <TooltipContent>
-                                                        {m.delivery_day_label({
-                                                            date: dayLabel(day.date),
-                                                            published: day.published,
-                                                            failed: day.failed,
-                                                            ambiguous: day.ambiguous,
-                                                        })}
-                                                    </TooltipContent>
-                                                </Tooltip>
+                                                </button>
                                             ))}
                                         </div>
                                         <div
@@ -371,15 +345,17 @@ export function DeliveryAnalyticsDashboard({
                                             </span>
                                         </div>
                                     </div>
+                                    {/* The one day summary (PUB-16): hover, focus and click
+                                        all select the day, so no tooltip repeats this text. */}
                                     <p
                                         className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground"
                                         aria-live="polite">
-                                        {selectedDay
+                                        {displayDay
                                             ? m.delivery_day_label({
-                                                  date: dayLabel(selectedDay.date),
-                                                  published: selectedDay.published,
-                                                  failed: selectedDay.failed,
-                                                  ambiguous: selectedDay.ambiguous,
+                                                  date: dayLabel(displayDay.date),
+                                                  published: displayDay.published,
+                                                  failed: displayDay.failed,
+                                                  ambiguous: displayDay.ambiguous,
                                               })
                                             : ''}
                                     </p>

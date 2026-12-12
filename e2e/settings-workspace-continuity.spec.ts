@@ -8,6 +8,22 @@ import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { signUpFreshAccount } from './support/session'
+
+test('the short /settings address opens the settings home', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    await signUpFreshAccount(page, {
+        name: `Settings address ${randomUUID().slice(0, 8)}`,
+    })
+
+    await page.goto('/settings')
+    await expect(page).toHaveURL(/\/dashboard\/settings\/general$/)
+    await expect(
+        page.getByRole('heading', { name: en.installation_general_title, exact: true })
+    ).toBeVisible()
+    await expect(page.getByText(en.common_not_found_title, { exact: true })).toHaveCount(0)
+})
+
 test('keeps personal and installation settings open when changing workspace context', async ({
     page,
 }, testInfo) => {

@@ -25,7 +25,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { UserCrossRoundedIcon } from '@solar-icons/react/linear/user-cross-rounded'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
@@ -37,6 +36,7 @@ import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { ProjectPostPolicySection } from '@/components/project-post-policy-section'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import { StatusText } from '@/components/status-text'
 import {
     api,
@@ -52,6 +52,7 @@ import {
 import { useLanguage } from '@/lib/i18n'
 import { usePeopleHighlight } from '@/lib/people-highlight'
 import { useOptionalProjectAccess } from '@/lib/project-access'
+import { workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
 
 type EditableProjectRole = Exclude<ProjectMemberRole, 'owner'>
@@ -112,9 +113,8 @@ export function ProjectMembersSection({
     const [createdInvitation, setCreatedInvitation] = useState<CreatedProjectInvitation | null>(
         null
     )
-    const [copied, setCopied] = useState(false)
-    const [copyError, setCopyError] = useState(false)
     const [removalTarget, setRemovalTarget] = useState<AccessRemovalTarget | null>(null)
+    const [invitationToCancel, setInvitationToCancel] = useState<ProjectInvitation | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [notice, setNotice] = useState<string | null>(null)
@@ -173,6 +173,29 @@ export function ProjectMembersSection({
             cancelled = true
         }
     }, [currentUserId, projectId, workspaceId, access?.revision])
+
+    // The created invitation link is shown once: leaving or reloading the
+    // page (including a back-forward-cache restore) drops it, and the
+    // confirmation line with it, for good.
+    useEffect(() => {
+        if (createdInvitation === null) return
+        // Only the confirmation this creation set is ours to clear; a
+        // later notice from another action on the page stays untouched.
+        const ownedNotice = notice
+        const clear = () => {
+            setCreatedInvitation(null)
+            setNotice(current => (current === ownedNotice ? null : current))
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [createdInvitation])
 
     const accessSnapshotConfirmed =
         access === null ||
@@ -275,7 +298,11 @@ export function ProjectMembersSection({
     async function handleCreateInvitation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const normalizedEmail = email.trim().toLowerCase()
-        if (normalizedEmail === '' || pendingAction !== null || !canManageWorkspace) return
+        if (normalizedEmail === '') {
+            setError(m.access_invite_email_required())
+            return
+        }
+        if (pendingAction !== null || !canManageWorkspace) return
 
         await runAction('invite', async () => {
             const response = await api.createProjectInvitation(
@@ -293,25 +320,11 @@ export function ProjectMembersSection({
                     response.invitation.id
                 ),
             })
-            setCopied(false)
-            setCopyError(false)
             setEmail('')
             setInvitations(invitationResponse.invitations)
             setForm(null)
             setNotice(m.access_project_invitation_created())
         })
-    }
-
-    async function handleCopyInvitation() {
-        if (createdInvitation === null) return
-
-        setCopyError(false)
-        try {
-            await navigator.clipboard.writeText(createdInvitation.link)
-            setCopied(true)
-        } catch {
-            setCopyError(true)
-        }
     }
 
     async function handleCancelInvitation(invitationId: string) {
@@ -346,8 +359,6 @@ export function ProjectMembersSection({
                     response.invitation.id
                 ),
             })
-            setCopied(false)
-            setCopyError(false)
             setNotice(m.access_project_invitation_resent())
         })
     }
@@ -550,9 +561,7 @@ export function ProjectMembersSection({
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 variant="destructive"
-                                                onClick={() =>
-                                                    void handleCancelInvitation(invitation.id)
-                                                }>
+                                                onClick={() => setInvitationToCancel(invitation)}>
                                                 {m.access_project_cancel_invitation()}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
@@ -569,18 +578,17 @@ export function ProjectMembersSection({
                                 email: createdInvitation.email,
                             })}
                         </p>
-                        <code className="block break-all text-xs text-muted-foreground">
-                            {createdInvitation.link}
-                        </code>
-                        {copyError ? (
-                            <p role="alert" className="text-sm text-destructive">
-                                {m.access_project_copy_link_unavailable()}
-                            </p>
-                        ) : null}
-                        <Button variant="outline" onClick={() => void handleCopyInvitation()}>
-                            <CopyIcon aria-hidden="true" />
-                            {copied ? m.access_copied() : m.access_project_copy_link()}
-                        </Button>
+                        <p className="text-xs text-muted-foreground">
+                            {m.access_invitation_copy_once()}
+                        </p>
+                        <SecretBox>{createdInvitation.link}</SecretBox>
+                        <CopyButton
+                            copiedLabel={m.access_copied()}
+                            failedLabel={m.access_project_copy_link_unavailable()}
+                            label={m.access_project_copy_link()}
+                            text={createdInvitation.link}
+                            variant="outline"
+                        />
                     </div>
                 ) : null}
                 {workspace !== null &&
@@ -592,6 +600,8 @@ export function ProjectMembersSection({
                             pendingAction={pendingAction}
                             selectedTeamId={selectedTeamId}
                             role={groupRole}
+                            workspaceId={workspace.workspace.id}
+                            teams={workspace.teams}
                             assignableTeams={assignableTeams}
                             onRoleChange={setGroupRole}
                             onSelectTeam={setSelectedTeamId}
@@ -736,7 +746,15 @@ export function ProjectMembersSection({
                         <DialogDescription>
                             {removalTarget?.kind === 'team'
                                 ? m.access_project_remove_group_description({
-                                      name: removalTarget.grant.teamName,
+                                      name: (() => {
+                                          const team = workspace?.teams.find(
+                                              candidate =>
+                                                  candidate.id === removalTarget.grant.teamId
+                                          )
+                                          return team && workspaceId !== null
+                                              ? workspaceGroupName(workspaceId, team)
+                                              : removalTarget.grant.teamName
+                                      })(),
                                   })
                                 : m.access_project_remove_description()}
                         </DialogDescription>
@@ -757,6 +775,41 @@ export function ProjectMembersSection({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <Dialog
+                open={invitationToCancel !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToCancel(null)
+                }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{m.access_invitation_revoke_title()}</DialogTitle>
+                        <DialogDescription>
+                            {invitationToCancel
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToCancel.email,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button variant="ghost" />}>
+                            {m.common_cancel()}
+                        </DialogClose>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToCancel === null) return
+                                void handleCancelInvitation(invitationToCancel.id).finally(() =>
+                                    setInvitationToCancel(null)
+                                )
+                            }}>
+                            {m.access_invitation_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     )
 }
@@ -767,6 +820,8 @@ function GroupAccessSection({
     pendingAction,
     selectedTeamId,
     role,
+    workspaceId,
+    teams,
     assignableTeams,
     onRoleChange,
     onSelectTeam,
@@ -779,6 +834,8 @@ function GroupAccessSection({
     readonly pendingAction: string | null
     readonly selectedTeamId: string
     readonly role: EditableProjectRole
+    readonly workspaceId: string
+    readonly teams: WorkspaceSummary['teams']
     readonly assignableTeams: WorkspaceSummary['teams']
     readonly onRoleChange: (role: EditableProjectRole) => void
     readonly onSelectTeam: (teamId: string) => void
@@ -786,6 +843,12 @@ function GroupAccessSection({
     readonly onUpdate: (grant: ProjectTeamGrant) => void
     readonly onRemove: (grant: ProjectTeamGrant) => void
 }) {
+    // Default groups keep their English seed names in storage: every surface
+    // that names a group goes through the localized display name (settings-22).
+    const teamDisplayName = (teamId: string, storedName: string) => {
+        const team = teams.find(candidate => candidate.id === teamId)
+        return team ? workspaceGroupName(workspaceId, team) : storedName
+    }
     if (grants?.length === 0 && !canManage) return null
 
     return (
@@ -809,6 +872,7 @@ function GroupAccessSection({
                     {grants.map(grant => {
                         const isOwner = grant.role === 'owner'
                         const isPending = pendingAction?.includes(grant.teamId) ?? false
+                        const displayName = teamDisplayName(grant.teamId, grant.teamName)
                         return (
                             <li
                                 key={grant.id}
@@ -823,7 +887,7 @@ function GroupAccessSection({
                                     </span>
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-medium">
-                                            {grant.teamName}
+                                            {displayName}
                                         </p>
                                     </div>
                                 </div>
@@ -843,7 +907,7 @@ function GroupAccessSection({
                                                 }}>
                                                 <SelectTrigger
                                                     aria-label={m.access_project_role_label({
-                                                        email: grant.teamName,
+                                                        email: displayName,
                                                     })}
                                                     className="min-w-28"
                                                     disabled={pendingAction !== null}
@@ -863,7 +927,7 @@ function GroupAccessSection({
                                             </Select>
                                             <IconButton
                                                 type="button"
-                                                label={`${m.access_project_remove_member()} ${grant.teamName}`}
+                                                label={`${m.access_project_remove_member()} ${displayName}`}
                                                 size="icon-sm"
                                                 variant="ghost"
                                                 disabled={pendingAction !== null}
@@ -896,7 +960,7 @@ function GroupAccessSection({
                         <SelectContent align="start">
                             {assignableTeams.map(team => (
                                 <SelectItem key={team.id} value={team.id}>
-                                    {team.name}
+                                    {workspaceGroupName(workspaceId, team)}
                                 </SelectItem>
                             ))}
                         </SelectContent>

@@ -11,24 +11,35 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { useEffect, useState } from 'react'
 
 import { DateTimePicker } from '@/components/date-time-picker'
-import { dateTimeLocalErrorMessage, parseDateTimeLocal, toDateTimeLocal } from '@/lib/date-time'
+import {
+    dateTimeLocalErrorMessage,
+    futureScheduleSeed,
+    parseDateTimeLocal,
+    toDateTimeLocal,
+} from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationBulkScheduleDialog({
+    currentScheduledAt,
     onOpenChange,
     onSchedule,
     open,
     pending,
     selectedCount,
     timeZone,
+    title,
 }: {
+    /** The selection's current time, when every selected publication shares one (PUB-07). */
+    readonly currentScheduledAt?: number | null
     readonly onOpenChange: (open: boolean) => void
     readonly onSchedule: (scheduledAt: number) => Promise<boolean>
     readonly open: boolean
     readonly pending: boolean
     readonly selectedCount: number
     readonly timeZone: string
+    /** First scheduling (PUB-11) is not a reschedule: the caller names it. */
+    readonly title?: string
 }) {
     const { locale } = useLanguage()
     const [scheduleValue, setScheduleValue] = useState('')
@@ -36,10 +47,12 @@ export function PublicationBulkScheduleDialog({
 
     useEffect(() => {
         if (!open) return
-        const nextHour = Math.ceil((Date.now() + 60 * 60 * 1_000) / 60_000) * 60_000
-        setScheduleValue(toDateTimeLocal(nextHour, timeZone))
+        // Rescheduling starts from where the work already sits, not from today (PUB-07),
+        // but never on a past time: overdue work seeds the next valid future time.
+        const seed = futureScheduleSeed(currentScheduledAt, Date.now())
+        setScheduleValue(toDateTimeLocal(seed, timeZone))
         setScheduleError(null)
-    }, [open, timeZone])
+    }, [open, timeZone, currentScheduledAt])
 
     function handleSchedule() {
         const parsed = parseDateTimeLocal(scheduleValue, timeZone)
@@ -65,7 +78,9 @@ export function PublicationBulkScheduleDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{m.queue_reschedule_title({ count: selectedCount })}</DialogTitle>
+                    <DialogTitle>
+                        {title ?? m.queue_reschedule_title({ count: selectedCount })}
+                    </DialogTitle>
                 </DialogHeader>
 
                 <Field className="gap-1.5">
@@ -87,6 +102,7 @@ export function PublicationBulkScheduleDialog({
                         placeholder={m.date_time_picker_placeholder()}
                         timeLabel={m.date_time_picker_time()}
                         timeZone={timeZone}
+                        popoverSide="top"
                     />
                     {scheduleError !== null ? (
                         <p className="text-sm text-destructive" role="alert">

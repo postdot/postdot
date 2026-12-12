@@ -8,15 +8,19 @@ export type QueuePublication = Pick<
     | 'postId'
     | 'channelId'
     | 'channelName'
+    | 'channelProfileId'
     | 'state'
     | 'scheduledAt'
     | 'publishedAt'
+    | 'externalUrl'
     | 'deliveryMode'
+    | 'reviewState'
     | 'postTitle'
     | 'sourceExcerpt'
     | 'draftReviewState'
     | 'errorMessage'
     | 'mediaCount'
+    | 'mediaAssetIds'
 >
 
 export interface QueueGroups {
@@ -131,6 +135,16 @@ export function buildMonthGrid(
 
 function resolveTimeZone(timeZone?: string): string {
     return timeZone !== undefined && isValidTimeZone(timeZone) ? timeZone : deviceTimeZone()
+}
+
+/**
+ * The one time a row shows, chosen by state like the web `deliveredAt`:
+ * published work reads when it went out, everything else when it is due.
+ */
+export function deliveredAt(
+    item: Pick<QueuePublication, 'state' | 'scheduledAt' | 'publishedAt'>
+): number | null {
+    return item.state === 'published' ? (item.publishedAt ?? item.scheduledAt) : item.scheduledAt
 }
 
 export function publicationTitle(item: QueuePublication): string {

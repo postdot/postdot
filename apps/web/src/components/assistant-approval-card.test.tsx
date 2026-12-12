@@ -288,3 +288,42 @@ describe('ApprovalCard', () => {
         expect(html).not.toContain('disabled=""')
     })
 })
+
+describe('scheduled time zone label', () => {
+    // The viewer zone is injected by stubbing the default Intl formatter, the one
+    // getBrowserTimeZone() reads, so both directions run on every machine timezone.
+    function renderWithViewerTimeZone(viewerTimeZone: string) {
+        const RealDateTimeFormat = Intl.DateTimeFormat
+        // A callable stand-in, not a class: React DOM also calls Intl.DateTimeFormat
+        // as a plain function, which a class constructor would reject.
+        const InjectedDateTimeFormat = function (
+            this: unknown,
+            locales?: string | string[],
+            options?: Intl.DateTimeFormatOptions
+        ) {
+            const instance = new RealDateTimeFormat(locales, options)
+            if (options?.timeZone === undefined) {
+                const resolvedOptions = instance.resolvedOptions.bind(instance)
+                instance.resolvedOptions = () => ({
+                    ...resolvedOptions(),
+                    timeZone: viewerTimeZone,
+                })
+            }
+            return instance
+        }
+        Intl.DateTimeFormat = InjectedDateTimeFormat as typeof Intl.DateTimeFormat
+        try {
+            return render('cancel_publications', { project, targets: [target('a')] })
+        } finally {
+            Intl.DateTimeFormat = RealDateTimeFormat
+        }
+    }
+
+    test('labels the project zone when the viewer reads another zone', () => {
+        expect(renderWithViewerTimeZone('Europe/Berlin')).toContain('· UTC')
+    })
+
+    test('omits the project zone when the viewer shares it', () => {
+        expect(renderWithViewerTimeZone('UTC')).not.toContain('· UTC')
+    })
+})

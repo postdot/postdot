@@ -9,10 +9,11 @@
         "channels",
         "shared-channels",
         "projects",
+        "connect-your-agent",
+        "browser",
         "sign-in-and-security",
         "assistant",
-        "browser",
-        "connect-your-agent",
+        "assistant-setup",
         "web-search",
         "application-privacy",
         "delete-application-data"

@@ -733,6 +733,7 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 ## From TASKS.md (moved 2026-11-28)
 
 - [x] **[ISSUE-229]** Bound API request bodies before parsing `Priority: 🟠` `Complexity: M` `Completed: 2026-11-28`
+
 ## Closed 2026-11-28
 
 - [x] **[A11Y-730]** Align accessible names with visible labels `Priority: 🔵` `Complexity: M` `Completed: 2026-11-28` ([ISSUE-230](../../ISSUES.md#issue-230-accessible-names-leave-out-the-visible-text-of-some-controls))
@@ -827,17 +828,28 @@ UX-262 validation: full `bun run check` passed (44 browser journeys, 2 password-
 - [x] **[AI-827]** Build the shared Assistant conversation foundation (SPEC-021 Step 1) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-AI-827.md)
 - [x] **[AI-231]** Address shared Assistant conversation review findings (PR #231) `Priority: 🟠` `Complexity: S` `Completed: 2026-12-07` Covered by [AI-827](../../worklogs/2026-12-07-AI-827.md).
 - [x] **[AI-829]** Persist shared Assistant transcripts and turn control (SPEC-021 Step 2) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07`
-  [Worklog](../../worklogs/2026-12-07-AI-829.md)
+      [Worklog](../../worklogs/2026-12-07-AI-829.md)
 - [x] **[DB-233]** Close shared Assistant turn review findings in PR #233 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-07` [Worklog](../../worklogs/2026-12-07-DB-233.md)
 - [x] **[AI-830]** Isolate shared Assistant context and record project memory (SPEC-021 Step 3) `Priority: 🟠` `Complexity: L` `Completed: 2026-12-07`
-  [Worklog](../../worklogs/2026-12-07-AI-830.md)
+      [Worklog](../../worklogs/2026-12-07-AI-830.md)
 
 ## Closed 2026-12-10
 
 - [x] **[RELEASE-998]** Publish Postdot 0.4.0 (PR #242) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
-  [Worklog](../../worklogs/2026-12-09-RELEASE-998.md)
+      [Worklog](../../worklogs/2026-12-09-RELEASE-998.md)
 - [x] **[RELEASE-996]** Publish Postdot 0.3.0 (PR #221) `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
-  [Worklog](../../worklogs/2026-12-06-RELEASE-996.md)
+      [Worklog](../../worklogs/2026-12-06-RELEASE-996.md)
 - [x] **[WEB-239]** Keep web imports free of browser globals so the suite is deterministic `Priority: 🟠` `Complexity: S` `Completed: 2026-12-10` #239
 - [x] **[DEPS-999]** Refresh the dependency baseline for 0.5.0 `Priority: 🟠` `Complexity: M` `Completed: 2026-12-10`
-  [Worklog](../0.5.0/worklogs/2026-12-10-DEPS-999.md)
+      [Worklog](../0.5.0/worklogs/2026-12-10-DEPS-999.md)
+
+## Closed 2026-12-12
+
+- [x] **[DELIVERY-001]** Persist delivery process and QA tools `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+  [Worklog](../../worklogs/2026-12-12-DELIVERY-001.md)
+- [x] **[DOCS-708]** Align first-run, draft and time-zone docs `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+      [Worklog](../../worklogs/2026-12-12-DOCS-708.md)
+- [x] **[DOC-964]** Align agent sign-in documentation with implemented OAuth and API key flows `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+      [Worklog](../../worklogs/2026-12-12-DOC-964.md)
+- [x] **[DOCS-709]** Align browser documentation with the shipped panel `Priority: 🔵` `Complexity: M` `Completed: 2026-12-12`
+  [Worklog](../../worklogs/2026-12-12-DOCS-709.md)

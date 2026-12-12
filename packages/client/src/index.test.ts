@@ -206,6 +206,16 @@ describe('Postdot client', () => {
                     draft: 0,
                     published: 0,
                     cancelled: 0,
+                    posts: {
+                        total: 0,
+                        active: 0,
+                        manual: 0,
+                        automatic: 0,
+                        scheduled: 0,
+                        draft: 0,
+                        published: 0,
+                        cancelled: 0,
+                    },
                 },
             })
         } finally {

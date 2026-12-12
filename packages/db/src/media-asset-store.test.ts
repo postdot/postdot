@@ -1,4 +1,6 @@
+// cspell:words moov udta trak mdia minf stbl edts dinf stco ftyp mdat mvhd
 import { describe, expect, it } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,22 +20,87 @@ import { closeTestDatabase, openTestDatabase, seedTestWorkspace, toDbValue } fro
 const now = 1_800_000_000_000
 
 function createPng(width = 4, height = 3): Uint8Array {
-    const bytes = new Uint8Array(33)
-    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
-    bytes.set([0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52], 8)
-    bytes[16] = (width >>> 24) & 0xff
-    bytes[17] = (width >>> 16) & 0xff
-    bytes[18] = (width >>> 8) & 0xff
-    bytes[19] = width & 0xff
-    bytes[20] = (height >>> 24) & 0xff
-    bytes[21] = (height >>> 16) & 0xff
-    bytes[22] = (height >>> 8) & 0xff
-    bytes[23] = height & 0xff
-    return bytes
+    // Complete decodable PNG: finalization strips metadata by parsing
+    // the real chunk structure, so header-only fixtures no longer pass.
+    return previewFixturePng(width, height)
 }
 
 function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
     return new Blob([bytes]).stream()
+}
+
+function exifTiffWithGps(orientation: number): Uint8Array {
+    const bytes: number[] = []
+    const push16 = (value: number) => bytes.push(value & 0xff, (value >> 8) & 0xff)
+    const push32 = (value: number) =>
+        bytes.push(value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff)
+    bytes.push(0x49, 0x49)
+    push16(42)
+    push32(8)
+    push16(2)
+    push16(0x0112)
+    push16(3)
+    push32(1)
+    push16(orientation)
+    push16(0)
+    push16(0x8825)
+    push16(4)
+    push32(1)
+    push32(38)
+    push32(0)
+    push16(2)
+    push16(0x0001)
+    push16(2)
+    push32(2)
+    bytes.push(0x4e, 0x00, 0x00, 0x00)
+    push16(0x0002)
+    push16(5)
+    push32(3)
+    push32(68)
+    push32(0)
+    push32(48)
+    push32(1)
+    push32(51)
+    push32(1)
+    push32(0)
+    push32(1)
+    return new Uint8Array(bytes)
+}
+
+async function jpegWithGps(orientation: number): Promise<Uint8Array> {
+    const plain = new Uint8Array(
+        await (
+            await new Bun.Image(new Blob([previewFixturePng(3, 2)])).jpeg({ quality: 95 }).blob()
+        ).arrayBuffer()
+    )
+    const tiff = exifTiffWithGps(orientation)
+    const segment = new Uint8Array(10 + tiff.byteLength)
+    segment[0] = 0xff
+    segment[1] = 0xe1
+    new DataView(segment.buffer).setUint16(2, segment.byteLength - 2)
+    segment.set(new TextEncoder().encode('Exif\0\0'), 4)
+    segment.set(tiff, 10)
+    const out = new Uint8Array(2 + segment.byteLength + plain.byteLength - 2)
+    out.set(plain.subarray(0, 2), 0)
+    out.set(segment, 2)
+    out.set(plain.subarray(2), 2 + segment.byteLength)
+    return out
+}
+
+function jpegHasExifSegment(bytes: Uint8Array): boolean {
+    let offset = 2
+    while (offset + 1 < bytes.byteLength && bytes[offset] === 0xff) {
+        const marker = bytes[offset + 1]!
+        if (marker === 0xda || marker === 0xd9) return false
+        if (marker === 0xe1) return true
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+            offset += 2
+            continue
+        }
+        const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!
+        offset += 2 + length
+    }
+    return false
 }
 
 async function seedProject(database: DatabaseHandle, suffix: string) {
@@ -53,6 +120,7 @@ async function seedProject(database: DatabaseHandle, suffix: string) {
 interface MediaFixtureOptions {
     readonly videoPoster?: MediaAssetStoreOptions['videoPoster']
     readonly onVideoReady?: MediaAssetStoreOptions['onVideoReady']
+    readonly onProcessingFailure?: MediaAssetStoreOptions['onProcessingFailure']
     readonly now?: () => number
     readonly uploadIntentTtlMs?: number
     readonly maxSourceBytes?: number
@@ -82,6 +150,7 @@ async function withFixture<T>(
     const media = createMediaAssetStore(database, store, {
         videoPoster: options.videoPoster,
         onVideoReady: options.onVideoReady,
+        onProcessingFailure: options.onProcessingFailure,
         now: options.now ?? (() => now),
         createId: (() => {
             let value = 0
@@ -171,7 +240,7 @@ describe('installation source media budget', () => {
                 ).toBe('deleted')
                 expect(await media.reserveUpload(input)).not.toBeNull()
             },
-            { maxSourceBytes: 50 }
+            { maxSourceBytes: 150 }
         )
     })
 
@@ -256,7 +325,7 @@ describe('installation source media budget', () => {
                     }
                     expect(await media.reserveUpload(input)).not.toBeNull()
                 },
-                { maxSourceBytes: 50 }
+                { maxSourceBytes: 150 }
             )
         }
     )
@@ -1308,9 +1377,13 @@ describe('project media lifecycle', () => {
                 missingObjects: 1,
                 deletedAssets: 0,
             })
-            expect(await media.getAsset(projectId, reservation.asset.id, subjectId)).toMatchObject({
+            const asset = (await media.getAsset(projectId, reservation.asset.id, subjectId))!
+            expect(asset).toMatchObject({
                 asset: { state: 'failed', failureCode: 'storage_missing' },
-                representations: [{ state: 'failed', failureCode: 'storage_missing' }],
+            })
+            expect(asset.representations.find(item => item.kind === 'original')).toMatchObject({
+                state: 'failed',
+                failureCode: 'storage_missing',
             })
         })
     })
@@ -1441,6 +1514,8 @@ describe('optional video posters', () => {
                     reservation.asset.id,
                     subjectId
                 )
+                // The fixture udta holds only an encoder tag, no location
+                // data, so stripping leaves the file byte-identical.
                 expect(new Uint8Array(await new Response(original!.stream).arrayBuffer())).toEqual(
                     bytes
                 )
@@ -1524,6 +1599,114 @@ describe('optional video posters', () => {
             {
                 videoPoster: async () => {
                     throw new Error('Private decoder detail')
+                },
+            }
+        )
+    })
+})
+
+describe('upload metadata stripping', () => {
+    async function uploadJpeg(
+        media: ReturnType<typeof createMediaAssetStore>,
+        projectId: string,
+        subjectId: string,
+        bytes: Uint8Array
+    ) {
+        const reservation = (await media.reserveUpload({
+            projectId,
+            subjectId,
+            originalFilename: 'photo.jpg',
+            contentType: 'image/jpeg',
+            expectedSize: bytes.byteLength,
+        }))!
+        await media.upload({
+            projectId,
+            subjectId,
+            intentId: reservation.intent.id,
+            source: streamOf(bytes),
+        })
+        return media.finalizeUpload({
+            projectId,
+            subjectId,
+            intentId: reservation.intent.id,
+        })
+    }
+
+    async function storedOriginal(
+        store: ReturnType<typeof createLocalMediaStore>,
+        representation: { readonly objectKey: string }
+    ): Promise<Uint8Array> {
+        const opened = await store.open(representation.objectKey, {
+            maxBytes: store.maxObjectBytes,
+        })
+        return new Uint8Array(await new Response(opened!.stream).arrayBuffer())
+    }
+
+    it('stores the cleaned bytes and records their size, hash, and dimensions', async () => {
+        await withFixture(async ({ media, store, projectId, subjectId }) => {
+            const bytes = await jpegWithGps(1)
+            const result = await uploadJpeg(media, projectId, subjectId, bytes)
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            const representation = result.reservation.representation
+            const stored = await storedOriginal(store, representation)
+            expect(jpegHasExifSegment(stored)).toBe(false)
+            expect(stored.byteLength).toBeLessThan(bytes.byteLength)
+            expect(representation.byteSize).toBe(stored.byteLength)
+            expect(representation.sha256).toBe(createHash('sha256').update(stored).digest('hex'))
+            expect(representation.width).toBe(3)
+            expect(representation.height).toBe(2)
+        })
+    })
+
+    it('applies orientation before recording dimensions and deriving previews', async () => {
+        await withFixture(async ({ media, store, projectId, subjectId }) => {
+            const bytes = await jpegWithGps(6)
+            const result = await uploadJpeg(media, projectId, subjectId, bytes)
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            const representation = result.reservation.representation
+            expect(representation.width).toBe(2)
+            expect(representation.height).toBe(3)
+            const stored = await storedOriginal(store, representation)
+            expect(jpegHasExifSegment(stored)).toBe(false)
+            expect(representation.byteSize).toBe(stored.byteLength)
+            expect(representation.sha256).toBe(createHash('sha256').update(stored).digest('hex'))
+            const asset = (await media.getAsset(projectId, result.reservation.asset.id, subjectId))!
+            const derived = asset.representations.filter(item => item.kind === 'derived')
+            expect(derived.length).toBeGreaterThan(0)
+            for (const item of derived) {
+                expect(item.height!).toBeGreaterThan(item.width!)
+            }
+        })
+    })
+
+    it('fails visibly when a truncated image cannot be stripped', async () => {
+        const failures: Array<{ readonly code: string; readonly source: string }> = []
+        await withFixture(
+            async ({ media, projectId, subjectId }) => {
+                const bytes = await jpegWithGps(1)
+                const truncated = bytes.subarray(0, Math.floor(bytes.byteLength * 0.6))
+                const result = await uploadJpeg(media, projectId, subjectId, truncated)
+                expect(result.kind).toBe('failed')
+                if (result.kind === 'failed') {
+                    expect(result.reservation.representation.failureCode).toBe(
+                        'metadata_strip_failed'
+                    )
+                    expect(result.reservation.representation.failureMessage).toBe(
+                        "This image's location data could not be removed"
+                    )
+                }
+                expect(
+                    failures.some(
+                        failure =>
+                            failure.code === 'metadata_strip_failed' && failure.source === 'media'
+                    )
+                ).toBe(true)
+            },
+            {
+                onProcessingFailure: failure => {
+                    failures.push(failure)
                 },
             }
         )

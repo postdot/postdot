@@ -87,7 +87,8 @@ export function formatProjectDateTime(
     timestamp: number | null,
     timeZone: string,
     locale: string = getLocale(),
-    unscheduledLabel = m.publication_unscheduled()
+    unscheduledLabel = m.publication_unscheduled(),
+    viewerTimeZone?: string
 ): string {
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
     const date = new Date(timestamp)
@@ -96,7 +97,43 @@ export function formatProjectDateTime(
     const sameYear =
         getZonedDateTimeParts(timestamp, timeZone).year ===
         getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear).format(date)
+    return (
+        getDisplayFormatter(timeZone, locale, sameYear).format(date) +
+        projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
+    )
+}
+
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function zoneOffsetAt(timestamp: number, timeZone: string): string {
+    let formatter = offsetFormatters.get(timeZone)
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
+        offsetFormatters.set(timeZone, formatter)
+    }
+    return (
+        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
+            ?.value ?? timeZone
+    )
+}
+
+/**
+ * A scheduled time is read in the project's zone. When the project's UTC offset at that
+ * instant differs from the viewer's, the wall time alone would silently change meaning
+ * with the project zone, so it carries its zone (PUB-05) — compared by offset, not by
+ * name, so two names for one offset (Asia/Kolkata and Asia/Calcutta) stay unlabelled.
+ * The viewer zone is injectable so tests never depend on the machine timezone they run in.
+ */
+export function projectZoneSuffix(
+    timeZone: string,
+    viewerTimeZone?: string,
+    timestamp: number = Date.now()
+): string {
+    const viewer = viewerTimeZone ?? getBrowserTimeZone()
+    if (timeZone === viewer) return ''
+    return zoneOffsetAt(timestamp, timeZone) !== zoneOffsetAt(timestamp, viewer)
+        ? ` · ${timeZone}`
+        : ''
 }
 
 export function formatProjectDate(
@@ -306,14 +343,35 @@ export function formatProjectTime(
     timestamp: number,
     timeZone: string,
     locale: string = getLocale(),
-    { weekday = false }: { readonly weekday?: boolean } = {}
+    {
+        weekday = false,
+        viewerTimeZone,
+    }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
-    return new Intl.DateTimeFormat(locale, {
-        ...(weekday ? { weekday: 'short' as const } : {}),
-        hour: hourStyle(locale),
-        minute: '2-digit',
-        timeZone,
-    }).format(new Date(timestamp))
+    return (
+        new Intl.DateTimeFormat(locale, {
+            ...(weekday ? { weekday: 'short' as const } : {}),
+            hour: hourStyle(locale),
+            minute: '2-digit',
+            timeZone,
+        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
+    )
+}
+
+/**
+ * The seed a reschedule dialog opens on: the selection's current time when it is
+ * still in the future, otherwise the next full hour from now. A seed in the past
+ * (an overdue publication, or a sub-minute future time the minute display would
+ * truncate into the past) would only greet the person with a validation error.
+ */
+export function futureScheduleSeed(
+    currentScheduledAt: number | null | undefined,
+    now: number
+): number {
+    const fallback = Math.ceil((now + 3_600_000) / 60_000) * 60_000
+    if (currentScheduledAt === null || currentScheduledAt === undefined) return fallback
+    const minuteSeed = Math.floor(currentScheduledAt / 60_000) * 60_000
+    return minuteSeed > now ? currentScheduledAt : fallback
 }
 
 /** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */

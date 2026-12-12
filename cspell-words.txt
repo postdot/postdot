@@ -30,6 +30,7 @@ Deutsch
 devhelp
 DEVto
 distroless
+domcontentloaded
 Drizzle
 duckduckgo
 dynamicconfig
@@ -118,6 +119,7 @@ quasis
 quicktime
 qwen
 ratelimits
+rclick
 reblog
 reblogged
 reblogs
@@ -220,3 +222,8 @@ vérifie
 vouvoie
 jamais
 privated
+Kopie
+copia
+copie
+Kolkata
+Calcutta

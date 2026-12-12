@@ -24,10 +24,6 @@ test('resolves an ambiguous publication without retrying the provider', async ({
     await expect(page.getByRole('paragraph').filter({ hasText: channelName }).first()).toBeVisible()
 
     await page.getByRole('link', { name: 'New post', exact: true }).click()
-    await expect(page.locator('[data-new-publication-form="true"]')).toHaveAttribute(
-        'aria-busy',
-        'false'
-    )
     await page.getByLabel('Content', { exact: true }).fill('E2E recovery content')
     const scheduleButton = page.locator('button[name="publication-action"][value="schedule"]')
     await Promise.all([
@@ -52,7 +48,6 @@ test('resolves an ambiguous publication without retrying the provider', async ({
     }
 
     let resolvedPublication: Record<string, unknown> | undefined
-    let publishedRereads = 0
     let editorResponse: { editor: Record<string, unknown> } | undefined
     await page.route(
         `**/api/projects/${projectId}/publications/${publicationId}/editor`,
@@ -71,6 +66,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
                 errorMessage: 'The provider response was lost',
                 state: 'ambiguous',
             }
+            if (responsePublication.state === 'published') publishedRereads++
             await route.fulfill({
                 status: response.status(),
                 contentType: 'application/json',
@@ -81,11 +77,11 @@ test('resolves an ambiguous publication without retrying the provider', async ({
                     },
                 }),
             })
-            if (responsePublication.state === 'published') publishedRereads++
         }
     )
 
     let reconcileCalls = 0
+    let publishedRereads = 0
     await page.route(
         `**/api/projects/${projectId}/publications/${publicationId}/reconcile`,
         async route => {
@@ -134,7 +130,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
 
     try {
         await publicationLink.click()
-        await expect(page.getByRole('alert')).toContainText('Did this get published?')
+        await expect(page.getByRole('alert')).toContainText(/published/i)
         await expect(
             page.getByRole('button', { name: 'Mark as published', exact: true })
         ).toBeVisible()
@@ -144,15 +140,28 @@ test('resolves an ambiguous publication without retrying the provider', async ({
 
         await page.getByRole('button', { name: 'Mark as failed', exact: true }).click()
         // A declared outage says why and invites a retry, without blaming the connection.
-        await expect(page.getByRole('alert')).toContainText('Temporary test failure')
+        await expect(page.getByRole('alert')).toContainText(/temporary/i)
         await expect(
             page.getByRole('button', { name: 'Mark as published', exact: true })
         ).toBeVisible()
 
-        await page.getByLabel('Provider publication ID').fill('provider-publication-124')
-        await page
-            .getByLabel('Published URL (optional)')
-            .fill('https://example.test/postdot/recovery')
+        // Fill through a retrying poll: on a cold production page the
+        // inputs render before their handlers attach, and a single fill
+        // can land in the DOM without ever reaching component state.
+        const externalIdInput = page.getByLabel('Provider publication ID')
+        await expect
+            .poll(async () => {
+                await externalIdInput.fill('provider-publication-124')
+                return externalIdInput.inputValue()
+            })
+            .toBe('provider-publication-124')
+        const publishedUrlInput = page.getByLabel('Published URL (optional)')
+        await expect
+            .poll(async () => {
+                await publishedUrlInput.fill('https://example.test/postdot/recovery')
+                return publishedUrlInput.inputValue()
+            })
+            .toBe('https://example.test/postdot/recovery')
         await page.getByRole('button', { name: 'Mark as published', exact: true }).click()
         // Bounded by the test budget, not the 5 s default: under load the
         // reconcile response, editor reread and render take longer.

@@ -38,6 +38,7 @@ import {
     SettingsRow,
     SettingsSection,
     SettingsStatusLine,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api } from '@/lib/api'
@@ -118,7 +119,7 @@ function AssistantFields({
     }))
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState(false)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
 
     const [dialogOpen, setDialogOpen] = useState(false)
@@ -527,7 +528,7 @@ function AssistantFields({
                     </SettingsCard>
                 ) : null}
 
-                {error && (
+                {error && !dirty && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
                     </p>
@@ -541,6 +542,7 @@ function AssistantFields({
 
             {dirty ? (
                 <UnsavedChangesBar
+                    error={dirty ? error : null}
                     message={m.common_unsaved_changes()}
                     pending={pending}
                     onSave={() => submitForm('assistant-settings-form')}

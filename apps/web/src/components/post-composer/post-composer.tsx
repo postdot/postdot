@@ -37,7 +37,7 @@ import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
 import { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
-import { formatCivilSchedule } from '@/lib/date-time'
+import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
@@ -251,6 +251,19 @@ export function PostComposer({
     const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null)
     const readView =
         activeContentTarget && channelReadView ? channelReadView(activeContentTarget) : null
+    // The schedule bar is read in the project zone: label it when that is not the
+    // viewer's zone (PUB-05), like every other displayed scheduled time.
+    const defaultScheduleCivil = formatCivilSchedule(defaultScheduledAt, locale)
+    const defaultScheduleInstant = parseDateTimeLocal(defaultScheduledAt, project.timeZone)
+    const defaultScheduleLabel =
+        defaultScheduleCivil === ''
+            ? m.date_time_picker_placeholder()
+            : defaultScheduleCivil +
+              projectZoneSuffix(
+                  project.timeZone,
+                  undefined,
+                  typeof defaultScheduleInstant === 'number' ? defaultScheduleInstant : undefined
+              )
 
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
@@ -276,6 +289,14 @@ export function PostComposer({
                 // The editor, title and options draw their own surfaces; a frame around them
                 // would push the title label against its edge.
                 editorSurface={false}
+                // A channel read view takes the preview's place in the editor column; the
+                // frame keeps its two columns so switching scope never reflows the page
+                // around it (PUB-18).
+                className={
+                    readView !== null
+                        ? 'page-lg:grid-cols-[minmax(0,1.2fr)_minmax(17rem,0.8fr)]'
+                        : undefined
+                }
                 channelNavigation={
                     channelNavigation ?? (
                         <PublicationChannelTabs
@@ -626,8 +647,7 @@ export function PostComposer({
                                     {m.publication_new_schedule_settings()}
                                 </span>
                                 <span className="min-w-0 flex-1 truncate font-medium">
-                                    {formatCivilSchedule(defaultScheduledAt, locale) ||
-                                        m.date_time_picker_placeholder()}
+                                    {defaultScheduleLabel}
                                 </span>
                                 <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
                                     {defaultDeliveryMode === 'automatic'

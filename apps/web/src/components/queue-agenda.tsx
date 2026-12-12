@@ -31,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 
 import {
     SelectionCheckbox,
@@ -41,13 +41,18 @@ import {
     useCopyPublicationLink,
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import { statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
-import { canEditPublication, canRecordManualPublication } from '@/lib/publication-lifecycle'
+import {
+    canEditPublication,
+    canRecordManualPublication,
+    needsManualPublishConfirmation,
+} from '@/lib/publication-lifecycle'
 import {
     agendaSections,
     deliveredAt,
@@ -61,7 +66,7 @@ import * as m from '@/paraglide/messages.js'
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
 
 export interface QueueAgendaActions {
-    readonly onPublish?: (publicationId: string) => Promise<boolean>
+    readonly onPublish?: (publicationId: string, externalUrl?: string) => Promise<boolean>
     readonly onUndoPublish?: (publicationId: string) => Promise<boolean>
     readonly onRetry?: (publicationId: string) => Promise<boolean>
     readonly onDeleteDraft?: (publication: PublicationSummary) => void
@@ -74,6 +79,8 @@ export interface QueueAgendaActions {
     ) => void
     /** Moves the whole post to the trash (ADR-107). */
     readonly onDeletePost?: (postId: string, visible: readonly PublicationSummary[]) => void
+    /** Discards the unfinished composer draft (PUB-10 row): deletes its server recovery point. */
+    readonly onDiscardComposerDraft?: () => void
 }
 
 /**
@@ -88,12 +95,16 @@ export function QueueAgenda({
     actions,
     browserSignedOutPublicationIds,
     channelsById,
+    composerDraft,
+    composerDraftSelected = false,
     duePublicationIds,
+    error,
     pending,
     publications,
     readOnly,
     selectedPublicationIds,
     onToggleSelection,
+    onToggleComposerDraft,
     sort,
     timeZone,
     view,
@@ -101,7 +112,12 @@ export function QueueAgenda({
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    /** The author's unfinished composer draft, listed with the drafts (PUB-10). */
+    readonly composerDraft?: AgendaItem['composerDraft']
+    readonly composerDraftSelected?: boolean
     readonly duePublicationIds: ReadonlySet<string>
+    /** The page's action error, surfaced inside the manual-publish confirmation. */
+    readonly error?: string | null
     readonly pending: boolean
     readonly publications: readonly PublicationSummary[]
     readonly readOnly: boolean
@@ -110,14 +126,24 @@ export function QueueAgenda({
         publications: readonly PublicationSummary[],
         selected: boolean
     ) => void
+    readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly sort: PublicationQueueSort
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
     const { locale } = useLanguage()
     const sections = useMemo(
-        () => agendaSections(publications, view, sort, duePublicationIds, timeZone),
-        [publications, view, sort, duePublicationIds, timeZone]
+        () =>
+            agendaSections(
+                publications,
+                view,
+                sort,
+                duePublicationIds,
+                timeZone,
+                Date.now(),
+                composerDraft
+            ),
+        [publications, view, sort, duePublicationIds, timeZone, composerDraft]
     )
     const selecting = selectedPublicationIds.size > 0
     return (
@@ -138,6 +164,7 @@ export function QueueAgenda({
                                     section.id === 'attention' && 'text-state-attention'
                                 )}>
                                 {sectionLabel(section.id)}
+                                {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
                                 <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                     {formatNumber(section.items.length, locale)}
                                 </span>
@@ -149,6 +176,7 @@ export function QueueAgenda({
                                     key={item.key}
                                     actions={actions}
                                     channelsById={channelsById}
+                                    error={error}
                                     timeStyle={
                                         clockSections.has(section.id)
                                             ? 'clock'
@@ -162,14 +190,19 @@ export function QueueAgenda({
                                     locale={locale}
                                     pending={pending}
                                     readOnly={readOnly}
-                                    selected={item.publications.every(publication =>
-                                        selectedPublicationIds.has(publication.id)
-                                    )}
+                                    selected={
+                                        item.composerDraft !== undefined
+                                            ? composerDraftSelected
+                                            : item.publications.every(publication =>
+                                                  selectedPublicationIds.has(publication.id)
+                                              )
+                                    }
                                     partlySelected={item.publications.some(publication =>
                                         selectedPublicationIds.has(publication.id)
                                     )}
                                     selecting={selecting}
                                     onToggleSelection={onToggleSelection}
+                                    onToggleComposerDraft={onToggleComposerDraft}
                                     showEdited={section.id === 'all' && isEditSort(sort)}
                                     timeZone={timeZone}
                                     view={view}
@@ -220,11 +253,13 @@ const AgendaRow = memo(function AgendaRow({
     actions,
     browserSignedOutPublicationIds,
     channelsById,
+    error,
     timeStyle,
     duePublicationIds,
     item,
     locale,
     onToggleSelection,
+    onToggleComposerDraft,
     partlySelected,
     pending,
     readOnly,
@@ -237,6 +272,7 @@ const AgendaRow = memo(function AgendaRow({
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly error?: string | null
     readonly timeStyle: 'clock' | 'weekday' | 'date'
     readonly duePublicationIds: ReadonlySet<string>
     readonly item: AgendaItem
@@ -245,6 +281,7 @@ const AgendaRow = memo(function AgendaRow({
         publications: readonly PublicationSummary[],
         selected: boolean
     ) => void
+    readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly partlySelected: boolean
     readonly pending: boolean
     readonly readOnly: boolean
@@ -254,6 +291,22 @@ const AgendaRow = memo(function AgendaRow({
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
+    if (item.composerDraft !== undefined) {
+        return (
+            <ComposerDraftRow
+                actions={actions}
+                channelsById={channelsById}
+                composerDraft={item.composerDraft}
+                locale={locale}
+                onToggleComposerDraft={onToggleComposerDraft}
+                readOnly={readOnly}
+                selected={selected}
+                selecting={selecting}
+                timeZone={timeZone}
+                view={view}
+            />
+        )
+    }
     const lead = item.publications[0]!
     const title = publicationIdentityLabel(lead)
     const excerpt =
@@ -300,7 +353,7 @@ const AgendaRow = memo(function AgendaRow({
                 // Phones read time and menu, then title and thumbnail, then channels and the
                 // one action; wider pages read one line from time to menu.
                 'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_8.75rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
@@ -317,7 +370,7 @@ const AgendaRow = memo(function AgendaRow({
                         className={cn(
                             selecting
                                 ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
                         )}
                         label={
                             selected
@@ -330,23 +383,37 @@ const AgendaRow = memo(function AgendaRow({
                     <span className="block w-0" />
                 )}
             </div>
-            <span
-                className={cn(
-                    'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
-                    item.attention && !showEdited && 'text-state-attention'
-                )}>
-                {time}
-            </span>
+            <Tooltip disabled={!time}>
+                <TooltipTrigger
+                    render={
+                        <span
+                            className={cn(
+                                'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
+                                item.attention && !showEdited && 'text-state-attention'
+                            )}
+                        />
+                    }>
+                    {time}
+                </TooltipTrigger>
+                <TooltipContent>{time}</TooltipContent>
+            </Tooltip>
             <div className="[grid-area:thumb] max-page-sm:ms-3">
                 {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
             </div>
             <div className="min-w-0 [grid-area:main]">
-                <Link
-                    {...linkProps}
-                    data-queue-row-link
-                    className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
-                    {title}
-                </Link>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Link
+                                {...linkProps}
+                                data-queue-row-link
+                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>{title}</TooltipContent>
+                </Tooltip>
                 {excerpt || reviewRequired || browserSignedOut ? (
                     <p className="truncate text-xs text-muted-foreground">
                         {browserSignedOut ? (
@@ -365,7 +432,14 @@ const AgendaRow = memo(function AgendaRow({
                                 {excerpt ? ' · ' : ''}
                             </span>
                         ) : null}
-                        {excerpt}
+                        {excerpt ? (
+                            <Tooltip>
+                                <TooltipTrigger render={<span className="block truncate" />}>
+                                    {excerpt}
+                                </TooltipTrigger>
+                                <TooltipContent>{excerpt}</TooltipContent>
+                            </Tooltip>
+                        ) : null}
                     </p>
                 ) : null}
             </div>
@@ -394,10 +468,12 @@ const AgendaRow = memo(function AgendaRow({
             <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
                 <RowMenu
                     actions={actions}
+                    error={error}
                     item={item}
                     lead={work?.publication.id}
                     pending={pending}
                     readOnly={readOnly}
+                    timeZone={timeZone}
                     title={title}
                     view={view}
                 />
@@ -405,6 +481,166 @@ const AgendaRow = memo(function AgendaRow({
         </li>
     )
 })
+
+/**
+ * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
+ * composer, which restores the saved server draft. It carries the same checkbox
+ * and menu as a saved draft (verify-01): the checkbox joins the selection and
+ * the menu discards the server recovery point.
+ */
+function ComposerDraftRow({
+    actions,
+    channelsById,
+    composerDraft,
+    locale,
+    onToggleComposerDraft,
+    readOnly,
+    selected,
+    selecting,
+    timeZone,
+    view,
+}: {
+    readonly actions: QueueAgendaActions
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly composerDraft: NonNullable<AgendaItem['composerDraft']>
+    readonly locale: string
+    readonly onToggleComposerDraft?: (selected: boolean) => void
+    readonly readOnly: boolean
+    readonly selected: boolean
+    readonly selecting: boolean
+    readonly timeZone: string
+    readonly view: 'posts' | 'queue'
+}) {
+    const title = composerDraft.title
+    const channels = composerDraft.channelIds
+        .map(channelId => channelsById.get(channelId))
+        .filter(channel => channel !== undefined)
+    return (
+        <li
+            data-queue-row="composer-draft"
+            data-publication-selection-active={selected || undefined}
+            className={cn(
+                'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
+                'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
+                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                selected && 'bg-primary/[0.07]'
+            )}>
+            <div
+                className={cn(
+                    'relative z-10 [grid-area:check] max-page-sm:me-2.5',
+                    !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
+                )}>
+                {onToggleComposerDraft ? (
+                    <SelectionCheckbox
+                        checked={selected}
+                        dataPublicationSelectionToggle
+                        className={cn(
+                            selecting
+                                ? undefined
+                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                        )}
+                        label={
+                            selected
+                                ? m.queue_deselect_publication({ title })
+                                : m.queue_select_publication({ title })
+                        }
+                        onChange={checked => onToggleComposerDraft(checked)}
+                    />
+                ) : (
+                    <span className="block w-0" />
+                )}
+            </div>
+            <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm">
+                {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
+            </span>
+            <div className="[grid-area:thumb] max-page-sm:ms-3">
+                {composerDraft.hasMedia ? (
+                    <span
+                        aria-hidden="true"
+                        className="relative flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
+                        <GalleryIcon className="size-4" />
+                    </span>
+                ) : null}
+            </div>
+            <div className="min-w-0 [grid-area:main]">
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Link
+                                to="/dashboard/projects/$projectId/publications/new"
+                                params={{ projectId: composerDraft.projectId }}
+                                search={{ date: undefined }}
+                                data-queue-row-link
+                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                            />
+                        }>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>{title}</TooltipContent>
+                </Tooltip>
+                {composerDraft.excerpt ? (
+                    <p className="truncate text-xs text-muted-foreground">
+                        {composerDraft.excerpt}
+                    </p>
+                ) : null}
+            </div>
+            <div className="relative z-10 flex min-w-0 items-center gap-2 [grid-area:channels]">
+                {channels.map(channel => (
+                    <span key={channel.id} className="flex min-w-0 items-center gap-2">
+                        <ChannelAvatar
+                            channel={channel}
+                            size="sm"
+                            className="shrink-0 rounded-full"
+                        />
+                        <span
+                            className={cn(
+                                'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                view === 'posts' && 'hidden page-sm:block'
+                            )}>
+                            {channel.name}
+                        </span>
+                    </span>
+                ))}
+            </div>
+            {!readOnly && actions.onDiscardComposerDraft ? (
+                <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger
+                            render={
+                                <IconButton
+                                    data-composer-draft-row-actions="true"
+                                    label={m.queue_row_actions({ title })}
+                                    size="icon-sm"
+                                    variant="ghost">
+                                    <MenuDotsVerticalIcon aria-hidden="true" />
+                                </IconButton>
+                            }
+                        />
+                        <DropdownMenuContent align="end" className="min-w-48">
+                            <DropdownMenuItem
+                                render={
+                                    <Link
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                        params={{ projectId: composerDraft.projectId }}
+                                        search={{ date: undefined }}
+                                    />
+                                }>
+                                <DocumentTextIcon aria-hidden="true" />
+                                {m.post_view()}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => actions.onDiscardComposerDraft?.()}>
+                                <TrashBinMinimalisticIcon aria-hidden="true" />
+                                {m.queue_discard_draft()}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            ) : null}
+        </li>
+    )
+}
 
 function RowThumbnail({ publication }: { readonly publication: PublicationSummary }) {
     const assetId = publication.mediaAssetIds?.[0]
@@ -508,7 +744,7 @@ function ChannelMarks({
                                         {withName || withNameWide ? (
                                             <span
                                                 className={cn(
-                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56',
                                                     !withName && 'hidden page-sm:block'
                                                 )}>
                                                 {publication.channelName}
@@ -589,23 +825,29 @@ function RowWork({
 
 function RowMenu({
     actions,
+    error,
     item,
     lead,
     pending,
     readOnly,
+    timeZone,
     title,
     view,
 }: {
     readonly actions: QueueAgendaActions
+    readonly error?: string | null
     readonly item: AgendaItem
     /** The publication whose action is already in view. */
     readonly lead: string | undefined
     readonly pending: boolean
     readonly readOnly: boolean
+    readonly timeZone: string
     readonly title: string
     readonly view: 'posts' | 'queue'
 }) {
     const [copyLink, copyDialog] = useCopyPublicationLink()
+    // Lives outside the menu content, which unmounts when the menu closes (PUB-22).
+    const [confirmPublication, setConfirmPublication] = useState<PublicationSummary | null>(null)
     const first = item.publications[0]!
     const scheduled = item.publications.filter(publication => publication.state === 'scheduled')
     const channelItems = (publication: PublicationSummary) => (
@@ -613,6 +855,10 @@ function RowMenu({
             actions={actions}
             copyLink={copyLink}
             lead={lead}
+            onRequestPublish={target => {
+                if (needsManualPublishConfirmation(target)) setConfirmPublication(target)
+                else void actions.onPublish?.(target.id)
+            }}
             pending={pending}
             publication={publication}
             readOnly={readOnly}
@@ -689,6 +935,20 @@ function RowMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
             {copyDialog}
+            {confirmPublication !== null && actions.onPublish ? (
+                <ManualPublishConfirmDialog
+                    error={error}
+                    open={confirmPublication !== null}
+                    onOpenChange={open => {
+                        if (!open) setConfirmPublication(null)
+                    }}
+                    publication={confirmPublication}
+                    timeZone={timeZone}
+                    onConfirm={externalUrl =>
+                        actions.onPublish!(confirmPublication.id, externalUrl)
+                    }
+                />
+            ) : null}
         </>
     )
 }
@@ -698,6 +958,7 @@ function ChannelItems({
     actions,
     copyLink,
     lead,
+    onRequestPublish,
     pending,
     publication,
     readOnly,
@@ -705,6 +966,7 @@ function ChannelItems({
     readonly actions: QueueAgendaActions
     readonly copyLink: (publication: PublicationSummary) => void
     readonly lead: string | undefined
+    readonly onRequestPublish: (publication: PublicationSummary) => void
     readonly pending: boolean
     readonly publication: PublicationSummary
     readonly readOnly: boolean
@@ -735,7 +997,7 @@ function ChannelItems({
                 <DropdownMenuItem
                     data-publication-action="record-published"
                     disabled={pending}
-                    onClick={() => void actions.onPublish?.(publication.id)}>
+                    onClick={() => onRequestPublish(publication)}>
                     <CheckIcon aria-hidden="true" />
                     {m.publication_record_published()}
                 </DropdownMenuItem>

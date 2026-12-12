@@ -28,7 +28,7 @@ test('configures single sign-on in Studio and signs in through the provider', as
         await page.goto('/dashboard/settings/security')
         const section = page.locator('section[aria-labelledby="sso-title"]')
         await section.getByRole('switch', { name: en.sso_enabled }).click()
-        await expect(section.getByLabel(en.sso_callback_url, { exact: true })).toHaveValue(
+        await expect(section.getByLabel(en.sso_callback_url, { exact: true })).toContainText(
             /\/api\/auth\/callback\/postdot-oidc$/u
         )
         await section.getByLabel(en.sso_issuer, { exact: true }).fill(provider.issuer)

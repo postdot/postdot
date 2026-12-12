@@ -16,7 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { Input } from '@postdot/ui/components/input'
+import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
@@ -41,6 +41,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { providerRegistry } from '@/providers/registry'
 
 import { ChannelAvatar } from './identity-visuals'
+import { CopyButton } from './secret-box'
 
 export type PublicationState = PublicationSummary['state']
 
@@ -53,7 +54,7 @@ export function useCopyPublicationLink(): [
     ReactNode,
 ] {
     const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
-    const input = useRef<HTMLInputElement>(null)
+    const input = useRef<HTMLTextAreaElement>(null)
     async function copy(publication: Pick<PublicationSummary, 'id' | 'projectId'>) {
         const url = new URL(
             `/dashboard/projects/${encodeURIComponent(publication.projectId)}/publications/${encodeURIComponent(publication.id)}`,
@@ -81,14 +82,26 @@ export function useCopyPublicationLink(): [
                     <DialogTitle>{m.publication_copy_link()}</DialogTitle>
                     <DialogDescription>{m.publication_link_manual_copy()}</DialogDescription>
                 </DialogHeader>
-                <Input
+                {/* The whole address stays readable: a one-line field hid all but its tail (PUB-08). */}
+                <Textarea
                     aria-label={m.publication_link_label()}
+                    className="break-all"
                     onFocus={event => event.currentTarget.select()}
                     readOnly
                     ref={input}
+                    rows={3}
                     value={fallbackUrl ?? ''}
                 />
-                <DialogFooter>
+                <DialogFooter className="flex-wrap items-center">
+                    {/* The shared copy pattern (PUB-08): success flips the button, failure
+                        says so here instead of failing silently behind a refused clipboard. */}
+                    <CopyButton
+                        key={fallbackUrl ?? ''}
+                        text={fallbackUrl ?? ''}
+                        variant="outline"
+                        label={m.publication_copy_link()}
+                        copiedLabel={m.publication_link_copied()}
+                    />
                     <DialogClose render={<Button type="button" variant="outline" />}>
                         {m.common_close()}
                     </DialogClose>

@@ -10,7 +10,14 @@ Screens:
 - **Connect**: server address check, sign-in, project choice, plus language
   and theme settings.
 - **Queue**: publications grouped into needs attention, upcoming and published.
+  Tap a row to open its publication sheet.
 - **Calendar**: month view with scheduled work and an unscheduled list.
+  Tap a day's row to open the same sheet.
+- **Publication sheet**: the full channel text with copy, media thumbnails,
+  delivery mode and schedule, plus the actions the state allows: mark a
+  manual post as published (with an optional published URL, confirmed when
+  scheduled for the future), undo that record, reschedule, cancel, and retry
+  a failed automatic delivery.
 - **Compose**: plain text post to selected channels, with photo library pickup
   and upload.
 - **Approvals**: pending approval requests with approve at the proposed time,
@@ -27,12 +34,13 @@ You need Bun (the repo toolchain) and the Expo Go app on your phone.
 3. Start the app: `bun run --cwd apps/mobile start`
 4. Scan the QR code in the terminal with Expo Go. Keep the phone and the
    computer on the same Wi-Fi network.
-5. In the app, enter the server address as
-   `http://<your-computer-LAN-address>:3000`, for example
-   `http://192.168.1.20:3000`. The app checks that the address answers as a
-   Postdot installation before it offers sign-in. Plain http on a private
-   network works for local trying; the app notes when a public address is not
-   using https.
+5. In the app, enter the server address. A bare host such as
+   `postdot.example.com` uses https. For a local trying server, type the
+   scheme yourself, for example `http://192.168.1.20:3000`: plain http is
+   accepted only for loopback, private-network, and `.local` addresses, the
+   app warns before sign-in that the connection is not encrypted, and plain
+   http for a public address is refused. The app checks that the address
+   answers as a Postdot installation before it offers sign-in.
 
 To stop the dev server, press Ctrl+C in its terminal.
 
@@ -47,7 +55,10 @@ app to your installation:
   the app. The key needs all five capabilities the app uses: project read,
   publication manage, publication approve, publication dispatch and media
   manage. The app validates a stored key at startup and clears it when the
-  server rejects it.
+  server rejects it. Any later request the server answers with 401 ends the
+  session the same way: the stored secret is cleared and the app returns to
+  sign-in. Requests time out after 20 seconds (2 minutes for photo uploads)
+  and say so instead of hanging.
 
 Some native runtimes do not expose the sign-in cookie to the app. When that
 happens the app says so and offers the API key path instead. Sign-in through
@@ -61,6 +72,30 @@ target is for development only: the app never persists credentials on web.
 Sign-in details live in memory for the page session only, and the connect
 screen shows a visible note saying so. Native iOS and Android keep using the
 device secure store (SecureStore).
+
+One web preview limit: browser image requests cannot carry the session
+cookie or API key headers the native image component sends, so media
+thumbnails in the publication sheet cannot load in the browser preview.
+The sheet shows a media icon in their place there. On iOS and Android the
+thumbnails load with the signed-in headers as on native.
+
+## Cleartext (plain http) rules
+
+The app config matches the address rules above. On iOS, `app.json` permits
+local networking only (`NSAllowsLocalNetworking`) and keeps arbitrary
+cleartext loads off. On Android, Expo config has no cleartext option yet, so
+a development build needs a network security config that permits cleartext
+only for the local server address and keeps everything else encrypted:
+
+```xml
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="true">local</domain>
+    <domain>192.168.1.20</domain>
+  </domain-config>
+</network-security-config>
+```
 
 ## Certificates (TLS trust step)
 

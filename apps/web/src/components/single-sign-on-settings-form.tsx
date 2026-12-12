@@ -10,12 +10,12 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { LoginIcon } from '@solar-icons/react/linear/login'
 import { UserPlusIcon } from '@solar-icons/react/linear/user-plus'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { CopyableSecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -23,6 +23,7 @@ import {
     SettingsRow,
     SettingsSection,
     SettingsStatusLine,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
@@ -70,9 +71,8 @@ function SingleSignOnFields({
     const [saved, setSaved] = useState(initial)
     const [dirty, setDirty] = useState(false)
     const [pending, setPending] = useState(false)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const [error, setError] = useState<string | null>(null)
-    const [copied, setCopied] = useState(false)
     const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
 
     function update(patch: Partial<typeof form>) {
@@ -115,19 +115,16 @@ function SingleSignOnFields({
         }
     }
 
-    function copyCallback() {
-        void navigator.clipboard.writeText(saved.callbackUrl).then(() => {
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        })
-    }
-
     return (
         <SettingsSection info={m.sso_description()} id="sso-title" title={m.sso_title()}>
             {saved.source === 'deployment' ? (
                 <SettingsStatusLine>{m.sso_deployment()}</SettingsStatusLine>
             ) : null}
-            <form id="single-sign-on-settings-form" className="space-y-4" onSubmit={save}>
+            <form
+                id="single-sign-on-settings-form"
+                className="space-y-4"
+                noValidate
+                onSubmit={save}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
                         <SettingsRow
@@ -146,25 +143,14 @@ function SingleSignOnFields({
                         {form.enabled ? (
                             <div className="space-y-5 border-t border-border p-4">
                                 <Field>
-                                    <FieldLabel htmlFor="sso-callback">
+                                    <FieldLabel id="sso-callback-label">
                                         {m.sso_callback_url()}
                                     </FieldLabel>
-                                    <div className="flex gap-2">
-                                        <Input
-                                            id="sso-callback"
-                                            readOnly
-                                            value={saved.callbackUrl}
-                                            className="font-mono text-xs"
-                                            onFocus={event => event.currentTarget.select()}
-                                        />
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={copyCallback}>
-                                            <CopyIcon aria-hidden="true" />
-                                            {copied ? m.two_factor_copied() : m.common_copy()}
-                                        </Button>
-                                    </div>
+                                    <CopyableSecretBox
+                                        aria-labelledby="sso-callback-label"
+                                        buttonProps={{ variant: 'outline' }}
+                                        text={saved.callbackUrl}
+                                    />
                                     <FieldDescription>{m.sso_callback_url_hint()}</FieldDescription>
                                 </Field>
                                 <Field>
@@ -172,7 +158,6 @@ function SingleSignOnFields({
                                     <Input
                                         id="sso-issuer"
                                         type="url"
-                                        required
                                         value={form.issuerUrl}
                                         onChange={event =>
                                             update({ issuerUrl: event.target.value })
@@ -189,7 +174,6 @@ function SingleSignOnFields({
                                         </FieldLabel>
                                         <Input
                                             id="sso-client-id"
-                                            required
                                             value={form.clientId}
                                             onChange={event =>
                                                 update({ clientId: event.target.value })
@@ -232,7 +216,6 @@ function SingleSignOnFields({
                                     <FieldLabel htmlFor="sso-label">{m.sso_label()}</FieldLabel>
                                     <Input
                                         id="sso-label"
-                                        required
                                         maxLength={40}
                                         value={form.buttonLabel}
                                         onChange={event =>
@@ -270,11 +253,6 @@ function SingleSignOnFields({
                         ) : null}
                     </fieldset>
                 </SettingsCard>
-                {error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
                 {notice && (
                     <p role="status" className="text-sm">
                         {notice}
@@ -283,6 +261,7 @@ function SingleSignOnFields({
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    error={error}
                     message={m.common_unsaved_changes()}
                     pending={pending}
                     onSave={() => submitForm('single-sign-on-settings-form')}

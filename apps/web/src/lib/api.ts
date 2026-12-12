@@ -33,6 +33,7 @@ import {
 } from '@postdot/client'
 
 import * as m from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 import { formatChannelLifecycleConflict } from './channel-lifecycle-feedback'
 
@@ -1045,6 +1046,10 @@ export const api = {
         return unwrap(
             await client.api.workspaces({ workspaceId }).teams({ teamId }).patch({ name })
         )
+    },
+
+    async deleteWorkspaceTeam(workspaceId: string, teamId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).teams({ teamId }).delete())
     },
 
     async listWorkspaceTeamMembers(workspaceId: string, teamId: string) {
@@ -2090,7 +2095,13 @@ export const api = {
     },
 
     async duplicatePost(projectId: string, postId: string) {
-        return unwrap(await client.api.projects({ projectId }).posts({ postId }).duplicate.post())
+        // The copy marker is written in the requester's locale at creation (PUB-19).
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .duplicate.post({ locale: getLocale() })
+        )
     },
 
     async getPublicationPlatformEdit(projectId: string, publicationId: string) {
@@ -2316,7 +2327,7 @@ export const api = {
             await client.api
                 .projects({ projectId })
                 .publications({ publicationId })
-                .duplicate.post({})
+                .duplicate.post({ locale: getLocale() })
         )
     },
 
@@ -2572,6 +2583,10 @@ function apiErrorMessage(code: string): string | null {
             return m.api_invalid_instance()
         case 'network_policy_denied':
             return m.api_network_policy_denied()
+        case 'network_resolution_failed':
+            return m.api_network_resolution_failed()
+        case 'invalid_webhook_url':
+            return m.api_invalid_webhook_url()
         case 'unknown_channel':
             return m.api_unknown_channel()
         case 'unsupported_channel':

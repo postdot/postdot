@@ -17,9 +17,10 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { EyeClosedIcon } from '@solar-icons/react/linear/eye-closed'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
+import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import { useRouter } from '@tanstack/react-router'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { UserAvatar } from '@/components/identity-visuals'
@@ -29,6 +30,7 @@ import {
     SettingsSection,
     SettingsCard,
     SettingsRow,
+    useTransientStatus,
 } from '@/components/settings-layout'
 import { TwoFactorSettingsRow } from '@/components/two-factor-setup'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
@@ -48,8 +50,18 @@ export function UserAccountPage() {
     const [savedName, setSavedName] = useState(session.user.name)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
+    const [notice, setNotice] = useTransientStatus()
     const fileInput = useRef<HTMLInputElement>(null)
+
+    // Dismissing the photo chooser without a file leaves the page as it was:
+    // clear the "choose a photo" prompt instead of leaving it hanging.
+    useEffect(() => {
+        const input = fileInput.current
+        if (!input) return
+        const onCancel = () => setNotice(null)
+        input.addEventListener('cancel', onCancel)
+        return () => input.removeEventListener('cancel', onCancel)
+    }, [setNotice])
 
     async function update(action: () => Promise<unknown>, message: string) {
         setPending(true)
@@ -78,10 +90,15 @@ export function UserAccountPage() {
                 <SettingsCard>
                     <form
                         id="account-profile-form"
+                        noValidate
                         aria-busy={pending}
                         onSubmit={(event: FormEvent) => {
                             event.preventDefault()
                             const next = name.trim()
+                            if (next === '') {
+                                setError(m.account_name_required())
+                                return
+                            }
                             void update(async () => {
                                 await api.updateProfile(name)
                                 setSavedName(next)
@@ -102,7 +119,10 @@ export function UserAccountPage() {
                                 <Button
                                     aria-label={m.account_change_photo()}
                                     disabled={pending}
-                                    onClick={() => fileInput.current?.click()}
+                                    onClick={() => {
+                                        setNotice(m.account_photo_choose())
+                                        fileInput.current?.click()
+                                    }}
                                     size="sm"
                                     type="button"
                                     variant="outline">
@@ -117,6 +137,7 @@ export function UserAccountPage() {
                             icon={<UserIcon />}
                             control={
                                 <Input
+                                    aria-invalid={name.trim() === ''}
                                     autoComplete="name"
                                     disabled={pending}
                                     id="account-name"
@@ -125,7 +146,6 @@ export function UserAccountPage() {
                                         setName(event.target.value)
                                         setNotice(null)
                                     }}
-                                    required
                                     value={name}
                                 />
                             }
@@ -150,7 +170,7 @@ export function UserAccountPage() {
                             type="file"
                         />
                         {session.user.image ? (
-                            <div className="mt-5">
+                            <div className="px-4 pb-3">
                                 <Button
                                     disabled={pending}
                                     onClick={() =>
@@ -167,12 +187,12 @@ export function UserAccountPage() {
                             </div>
                         ) : null}
                         {error ? (
-                            <p className="mt-3 text-sm text-state-failed" role="alert">
+                            <p className="px-4 pb-3 text-sm text-state-failed" role="alert">
                                 {error}
                             </p>
                         ) : null}
                         {notice ? (
-                            <p className="mt-3 text-sm text-state-success" role="status">
+                            <p className="px-4 pb-3 text-sm text-state-success" role="status">
                                 {notice}
                             </p>
                         ) : null}
@@ -181,7 +201,7 @@ export function UserAccountPage() {
                 {name.trim() !== savedName ? (
                     <UnsavedChangesBar
                         message={m.common_unsaved_changes()}
-                        pending={pending || name.trim() === ''}
+                        pending={pending}
                         onSave={() => submitForm('account-profile-form')}
                         onDiscard={() => {
                             setName(savedName)
@@ -268,8 +288,16 @@ function PasswordChangeDialog() {
     async function submit(event: FormEvent) {
         event.preventDefault()
         setError(null)
+        if (currentPassword === '' || newPassword === '' || confirmation === '') {
+            setError(m.account_password_required())
+            return
+        }
         if (newPassword !== confirmation) {
             setError(m.auth_password_reset_mismatch())
+            return
+        }
+        if (newPassword.length < 8) {
+            setError(m.account_password_failed())
             return
         }
         setPending(true)
@@ -303,8 +331,16 @@ function PasswordChangeDialog() {
                     setConfirmation('')
                 }}
                 open={open}>
-                <DialogTrigger render={<Button size="sm" variant="secondary" />}>
-                    {m.account_change_password()}
+                <DialogTrigger
+                    render={
+                        <Button
+                            aria-label={m.account_change_password()}
+                            size="icon-sm"
+                            type="button"
+                            variant="outline"
+                        />
+                    }>
+                    <Pen2Icon aria-hidden="true" />
                 </DialogTrigger>
                 <DialogContent
                     className="bg-surface-raised"
@@ -333,6 +369,7 @@ function PasswordChangeDialog() {
                     <form
                         aria-busy={pending}
                         className="grid gap-4"
+                        noValidate
                         onSubmit={event => void submit(event)}>
                         <AccountPasswordField
                             id="account-current-password"
@@ -349,8 +386,6 @@ function PasswordChangeDialog() {
                             value={newPassword}
                             onChange={setNewPassword}
                             disabled={pending}
-                            minLength={8}
-                            maxLength={128}
                         />
                         <AccountPasswordField
                             id="account-confirm-password"
@@ -359,8 +394,6 @@ function PasswordChangeDialog() {
                             value={confirmation}
                             onChange={setConfirmation}
                             disabled={pending}
-                            minLength={8}
-                            maxLength={128}
                         />
                         {error ? (
                             <p className="text-sm text-state-failed" role="alert">
@@ -368,8 +401,14 @@ function PasswordChangeDialog() {
                             </p>
                         ) : null}
                         <DialogFooter className="bg-transparent">
+                            <DialogClose
+                                render={
+                                    <Button disabled={pending} type="button" variant="ghost" />
+                                }>
+                                {m.common_cancel()}
+                            </DialogClose>
                             <Button disabled={pending} type="submit">
-                                {m.account_change_password()}
+                                {m.common_save()}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -391,8 +430,6 @@ function AccountPasswordField({
     value,
     onChange,
     disabled,
-    minLength,
-    maxLength,
 }: {
     readonly id: string
     readonly label: string
@@ -400,8 +437,6 @@ function AccountPasswordField({
     readonly value: string
     readonly onChange: (value: string) => void
     readonly disabled: boolean
-    readonly minLength?: number
-    readonly maxLength?: number
 }) {
     const [visible, setVisible] = useState(false)
     return (
@@ -414,10 +449,7 @@ function AccountPasswordField({
                     value={value}
                     onChange={event => onChange(event.target.value)}
                     type={visible ? 'text' : 'password'}
-                    required
                     disabled={disabled}
-                    minLength={minLength}
-                    maxLength={maxLength}
                     className="pr-10"
                 />
                 <IconButton

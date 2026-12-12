@@ -51,6 +51,26 @@ test('publication writes refresh observed feature data without reading navigatio
     }
 })
 
+test('publication writes refresh the inbox query the panel actually reads', async () => {
+    const client = new QueryClient()
+    const keys = {
+        projectInbox: ['notifications', 'one'],
+        allInbox: ['notifications', 'all'],
+        foreignInbox: ['notifications', 'two'],
+        projectRootNotifications: projectQueryKeys.notifications('one'),
+    }
+    try {
+        for (const key of Object.values(keys)) client.setQueryData(key, 'snapshot')
+        await refreshPublicationResources(client, 'one')
+        expect(client.getQueryState(keys.projectInbox)?.isInvalidated).toBe(true)
+        expect(client.getQueryState(keys.allInbox)?.isInvalidated).toBe(true)
+        expect(client.getQueryState(keys.foreignInbox)?.isInvalidated).toBe(false)
+        expect(client.getQueryState(keys.projectRootNotifications)?.isInvalidated).toBe(false)
+    } finally {
+        client.clear()
+    }
+})
+
 test('channel mutations invalidate their navigation data and publication projections while preserving membership and tag catalog', async () => {
     const client = new QueryClient()
     const keys = {

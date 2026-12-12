@@ -27,11 +27,12 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
+import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UserCrossRoundedIcon } from '@solar-icons/react/linear/user-cross-rounded'
 import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
@@ -55,9 +56,10 @@ import {
     type WorkspaceTeamMember,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { usePeopleHighlight } from '@/lib/people-highlight'
-import { workspaceGroupName } from '@/lib/workspace-group-name'
+import { isUnchangedGroupName, workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
 
 interface WorkspaceGroupsSectionProps {
@@ -76,7 +78,7 @@ interface WorkspaceTeamProject {
 type TeamProjectsById = Record<string, WorkspaceTeamProject[]>
 
 export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsSectionProps) {
-    useLanguage()
+    const { locale } = useLanguage()
     const highlight = usePeopleHighlight(person)
     const { session } = useDashboardGlobal()
     const [workspace, setWorkspace] = useState<WorkspaceSummary | null>(null)
@@ -89,6 +91,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     const [activeForm, setActiveForm] = useState<'invite' | 'group' | null>(null)
     const [newTeamName, setNewTeamName] = useState('')
     const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
+    const [teamToDelete, setTeamToDelete] = useState<WorkspaceSummary['teams'][number] | null>(null)
     const [editingTeamName, setEditingTeamName] = useState('')
     const [selectedMemberByTeam, setSelectedMemberByTeam] = useState<Record<string, string>>({})
     const [inviteEmail, setInviteEmail] = useState('')
@@ -97,8 +100,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     const [memberToRemove, setMemberToRemove] = useState<
         WorkspaceSummary['members'][number] | null
     >(null)
+    const [invitationToRevoke, setInvitationToRevoke] = useState<WorkspaceInvitation | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     const [reloadVersion, setReloadVersion] = useState(0)
 
     useEffect(() => {
@@ -116,7 +119,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             setInviteEmail('')
             setInviteTeamId('')
             setError(null)
-            setNotice(null)
 
             try {
                 const summary = await api.getWorkspace(workspaceId)
@@ -189,7 +191,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
     async function runAction(action: string, operation: () => Promise<void>) {
         setPendingAction(action)
         setError(null)
-        setNotice(null)
         try {
             await operation()
         } catch (caughtError) {
@@ -213,7 +214,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             )
             setTeamMembers(current => ({ ...current, [response.team.id]: [] }))
             setNewTeamName('')
-            setNotice(m.access_workspace_group_created())
+            toast.add({ title: m.access_workspace_group_created(), type: 'success' })
             setActiveForm(null)
         })
     }
@@ -222,7 +223,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         setEditingTeamId(teamId)
         setEditingTeamName(name)
         setError(null)
-        setNotice(null)
     }
 
     function cancelRename() {
@@ -234,6 +234,14 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         event.preventDefault()
         const name = editingTeamName.trim()
         if (!canManage || name === '' || pendingAction !== null) return
+        // The field seeds the localized seed label (settings-22): saving the
+        // stored name or any locale's seed label unchanged is a no-op, so the
+        // seed keeps translating everywhere.
+        const team = workspace?.teams.find(candidate => candidate.id === teamId)
+        if (team && isUnchangedGroupName(workspaceId, team, name)) {
+            cancelRename()
+            return
+        }
 
         await runAction(`rename:${teamId}`, async () => {
             const response = await api.renameWorkspaceTeam(workspaceId, teamId, name)
@@ -248,7 +256,21 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                       }
             )
             cancelRename()
-            setNotice(m.access_workspace_group_updated())
+            toast.add({ title: m.access_workspace_group_updated(), type: 'success' })
+        })
+    }
+
+    async function handleDeleteTeam(teamId: string) {
+        if (!canManage || pendingAction !== null) return
+
+        await runAction(`delete:${teamId}`, async () => {
+            await api.deleteWorkspaceTeam(workspaceId, teamId)
+            setWorkspace(current =>
+                current === null
+                    ? current
+                    : { ...current, teams: current.teams.filter(team => team.id !== teamId) }
+            )
+            toast.add({ title: m.access_workspace_group_deleted(), type: 'success' })
         })
     }
 
@@ -264,7 +286,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             }))
             updateTeamMemberCount(teamId, 1)
             setSelectedMemberByTeam(current => ({ ...current, [teamId]: '' }))
-            setNotice(m.access_workspace_group_member_added())
+            toast.add({ title: m.access_workspace_group_member_added(), type: 'success' })
         })
     }
 
@@ -278,7 +300,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                 [teamId]: (current[teamId] ?? []).filter(member => member.userId !== userId),
             }))
             updateTeamMemberCount(teamId, -1)
-            setNotice(m.access_workspace_group_member_removed())
+            toast.add({ title: m.access_workspace_group_member_removed(), type: 'success' })
         })
     }
 
@@ -294,7 +316,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
             setInvitations(current => [response.invitation, ...current])
             setInviteEmail('')
             setInviteTeamId('')
-            setNotice(m.access_workspace_invite_created())
+            toast.add({ title: m.access_workspace_invite_created(), type: 'success' })
             setActiveForm(null)
         })
     }
@@ -305,7 +327,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
         await runAction(`revoke-invite:${invitationId}`, async () => {
             await api.cancelWorkspaceInvitation(workspaceId, invitationId)
             setInvitations(current => current.filter(invitation => invitation.id !== invitationId))
-            setNotice(m.access_workspace_invite_revoked())
+            toast.add({ title: m.access_workspace_invite_revoked(), type: 'success' })
         })
     }
 
@@ -324,7 +346,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                           ),
                       }
             )
-            setNotice(m.access_workspace_member_updated())
+            toast.add({ title: m.access_workspace_member_updated(), type: 'success' })
         })
     }
 
@@ -359,7 +381,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     ])
                 )
             )
-            setNotice(m.access_workspace_member_removed())
+            toast.add({ title: m.access_workspace_member_removed(), type: 'success' })
         })
     }
 
@@ -452,14 +474,6 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                             <AlertTitle>{m.access_workspace_groups_action_failed()}</AlertTitle>
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
-                    ) : null}
-                    {notice ? (
-                        <p
-                            className="flex items-center gap-2 text-sm text-state-success"
-                            role="status">
-                            <CheckIcon aria-hidden="true" className="size-4" />
-                            {notice}
-                        </p>
                     ) : null}
 
                     <Tabs
@@ -643,8 +657,8 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                                                             pendingAction !== null
                                                                         }
                                                                         onClick={() =>
-                                                                            void handleRevokeInvitation(
-                                                                                invitation.id
+                                                                            setInvitationToRevoke(
+                                                                                invitation
                                                                             )
                                                                         }>
                                                                         {m.access_workspace_invite_revoke()}
@@ -701,16 +715,32 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                                 }
                                                 control={
                                                     canManage && !isRenaming ? (
-                                                        <GroupIconButton
-                                                            disabled={pendingAction !== null}
-                                                            label={m.access_workspace_group_rename_label(
-                                                                { name }
+                                                        <div className="flex items-center gap-1">
+                                                            <GroupIconButton
+                                                                disabled={pendingAction !== null}
+                                                                label={m.access_workspace_group_rename_label(
+                                                                    { name }
+                                                                )}
+                                                                onClick={() =>
+                                                                    beginRename(team.id, name)
+                                                                }>
+                                                                <PenIcon aria-hidden="true" />
+                                                            </GroupIconButton>
+                                                            {team.isDefault ? null : (
+                                                                <GroupIconButton
+                                                                    disabled={
+                                                                        pendingAction !== null
+                                                                    }
+                                                                    label={m.access_workspace_group_delete_label(
+                                                                        { name }
+                                                                    )}
+                                                                    onClick={() =>
+                                                                        setTeamToDelete(team)
+                                                                    }>
+                                                                    <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                                </GroupIconButton>
                                                             )}
-                                                            onClick={() =>
-                                                                beginRename(team.id, team.name)
-                                                            }>
-                                                            <PenIcon aria-hidden="true" />
-                                                        </GroupIconButton>
+                                                        </div>
                                                     ) : undefined
                                                 }
                                             />
@@ -1088,6 +1118,124 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <Dialog
+                open={invitationToRevoke !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToRevoke(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {invitationToRevoke
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToRevoke.email,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setInvitationToRevoke(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToRevoke === null) return
+                                const invitationId = invitationToRevoke.id
+                                void handleRevokeInvitation(invitationId).finally(() =>
+                                    setInvitationToRevoke(null)
+                                )
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_invitation_revoke()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={teamToDelete !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setTeamToDelete(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {teamToDelete ? m.access_workspace_group_delete_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {teamToDelete
+                                ? m.access_workspace_group_delete_description({
+                                      name: teamToDelete.name,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                        {teamToDelete !== null &&
+                        (teamProjects[teamToDelete.id] ?? []).length > 0 ? (
+                            <p className="wrap-anywhere text-sm text-muted-foreground">
+                                {groupDeleteAccessLine(
+                                    (teamProjects[teamToDelete.id] ?? []).map(
+                                        project => project.name
+                                    ),
+                                    locale
+                                )}
+                            </p>
+                        ) : null}
+                        {teamToDelete !== null &&
+                        invitations.filter(invitation => invitation.teamId === teamToDelete.id)
+                            .length > 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {m.access_workspace_group_delete_invitations_description({
+                                    count: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
+                                    total: formatNumber(
+                                        invitations.filter(
+                                            invitation => invitation.teamId === teamToDelete.id
+                                        ).length,
+                                        locale
+                                    ),
+                                })}
+                            </p>
+                        ) : null}
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setTeamToDelete(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (teamToDelete === null) return
+                                const teamId = teamToDelete.id
+                                void handleDeleteTeam(teamId).finally(() => setTeamToDelete(null))
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_workspace_group_delete()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     )
 }
@@ -1108,6 +1256,21 @@ function GroupIconButton({
 
 function hasWorkspaceMemberRole(role: string, expected: 'owner' | 'admin') {
     return role.split(',').some(part => part.trim() === expected)
+}
+
+/**
+ * One short line for the group-delete confirm: names the projects the group
+ * grants access to, or only the count when the list is long.
+ */
+export function groupDeleteAccessLine(projectNames: readonly string[], locale: string): string {
+    if (projectNames.length <= 3) {
+        return m.access_workspace_group_delete_projects_description({
+            projects: projectNames.join(', '),
+        })
+    }
+    return m.access_workspace_group_delete_project_count_description({
+        count: formatNumber(projectNames.length, locale),
+    })
 }
 
 function workspaceGroupsErrorMessage(error: unknown) {

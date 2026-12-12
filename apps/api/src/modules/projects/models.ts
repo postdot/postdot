@@ -669,6 +669,10 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             mediaCount: Type.Integer({ minimum: 0 }),
             lastEditedAt: Type.Integer({ minimum: 0 }),
             channelName: Type.String(),
+            channelProfileId: Type.String({
+                description:
+                    'Profile id of the channel this publication belongs to. Clients show the platform mark for this profile before the channel name.',
+            }),
             draftRevision: Type.Integer({ minimum: 1 }),
             draftSourceRevision: Type.Integer({ minimum: 1 }),
             draftReviewState: Type.Union([
@@ -685,13 +689,74 @@ export const publicationSummaryPageSchema = Type.Object({
     publications: Type.Array(publicationSummarySchema),
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
     summary: Type.Object({
-        total: Type.Integer({ minimum: 0 }),
-        manual: Type.Integer({ minimum: 0 }),
-        automatic: Type.Integer({ minimum: 0 }),
-        scheduled: Type.Integer({ minimum: 0 }),
-        draft: Type.Integer({ minimum: 0 }),
-        published: Type.Integer({ minimum: 0 }),
-        cancelled: Type.Integer({ minimum: 0 }),
+        total: Type.Integer({
+            minimum: 0,
+            description: 'Publications in the filtered set.',
+        }),
+        manual: Type.Integer({
+            minimum: 0,
+            description: 'Publications delivered by hand in the filtered set.',
+        }),
+        automatic: Type.Integer({
+            minimum: 0,
+            description: 'Publications delivered automatically in the filtered set.',
+        }),
+        scheduled: Type.Integer({
+            minimum: 0,
+            description: 'Scheduled publications in the filtered set.',
+        }),
+        draft: Type.Integer({
+            minimum: 0,
+            description: 'Draft publications in the filtered set.',
+        }),
+        published: Type.Integer({
+            minimum: 0,
+            description: 'Published publications in the filtered set.',
+        }),
+        cancelled: Type.Integer({
+            minimum: 0,
+            description: 'Cancelled publications in the filtered set.',
+        }),
+        posts: Type.Object(
+            {
+                total: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts touched by the filtered set.',
+                }),
+                active: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with at least one publication that is not cancelled.',
+                }),
+                manual: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a by-hand publication.',
+                }),
+                automatic: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with an automatic publication.',
+                }),
+                scheduled: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a scheduled publication.',
+                }),
+                draft: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a draft publication.',
+                }),
+                published: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a published publication.',
+                }),
+                cancelled: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a cancelled publication.',
+                }),
+            },
+            {
+                description:
+                    'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
+            }
+        ),
     }),
 })
 
@@ -946,6 +1011,18 @@ export const createPostBody = Type.Object(
     {
         expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
         cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
+        composerDraft: Type.Optional(
+            Type.Object(
+                {
+                    expectedRevision: Type.Integer({ minimum: 1 }),
+                    expectedDraftId: Type.String({ minLength: 1 }),
+                },
+                {
+                    description:
+                        'Optional Studio composer draft reference. When it names the current autosave draft, creating this post consumes that draft atomically. If the draft is already gone or a different draft is current, creation proceeds and leaves the draft untouched.',
+                }
+            )
+        ),
         title: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
         sourceContent: sourceContentSchema,
         publications: Type.Array(

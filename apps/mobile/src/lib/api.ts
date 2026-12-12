@@ -4,6 +4,7 @@ import {
     type PostdotClient,
     type Project,
     type PublicationApprovalRequest,
+    type PublicationEditorState,
     type PublicationSummary,
 } from '@postdot/client'
 
@@ -57,15 +58,150 @@ export function isCadenceConflict(error: unknown): error is CadenceConflictError
     return error instanceof CadenceConflictError
 }
 
-/** TLS failures get their own message so the person checks the trust step, not the network. */
-export type ConnectionErrorKind = 'tls' | 'network'
+/**
+ * A 401 from the server: the stored secret no longer authenticates.
+ * Callers clear the stored secret and return to sign-in instead of
+ * showing a generic load failure.
+ */
+export class AuthenticationError extends MobileApiError {
+    constructor(status: number, message: string) {
+        super(status, 'authentication_required', message)
+        this.name = 'AuthenticationError'
+    }
+}
+
+export function isAuthenticationError(error: unknown): boolean {
+    return (
+        error instanceof AuthenticationError ||
+        (error instanceof MobileApiError && error.status === 401)
+    )
+}
+
+export function isTimeoutError(error: unknown): boolean {
+    return error instanceof MobileApiError && error.code === 'timeout'
+}
+
+/**
+ * A 403 saying this API key lacks the capability the route needs
+ * (`insufficient_api_key_permissions`). Distinct from a project-role 403:
+ * the fix is a key with the missing access, not a role change.
+ */
+export function isInsufficientApiKeyError(error: unknown): boolean {
+    return (
+        error instanceof MobileApiError &&
+        error.status === 403 &&
+        error.code === 'insufficient_api_key_permissions'
+    )
+}
+
+/**
+ * Normalize a person-entered published URL: bare hosts gain an https scheme,
+ * only http and https survive, and anything else returns null. An empty
+ * value is absent, not invalid, so it also returns null.
+ */
+export function normalizePublishedUrl(value: string): string | null {
+    const trimmed = value.trim()
+    if (trimmed === '' || /\s/.test(trimmed)) return null
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    if (!hasScheme) {
+        const schemeLike = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(trimmed)
+        // `host:port` is a bare host; `javascript:…` or `mailto:…` is a scheme.
+        if (
+            schemeLike !== null &&
+            !schemeLike[1]!.includes('.') &&
+            !/^\d+(\/|$)/.test(schemeLike[2]!)
+        ) {
+            return null
+        }
+    }
+    let url: URL
+    try {
+        url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
+    } catch {
+        return null
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.hostname === '') return null
+    return url.href
+}
+
+export type LifecycleErrorKind = 'timeout' | 'forbidden' | 'changed' | 'invalidUrl' | 'failed'
+
+/**
+ * How a failed lifecycle call reads: 403 is a permission problem, and a
+ * 404 or 409 on a publication that moved underneath means the publication
+ * changed and the sheet should reload. A cadence conflict is its own
+ * error type and never reaches this mapping from retry or reschedule.
+ */
+export function lifecycleErrorKind(error: unknown): LifecycleErrorKind {
+    if (isTimeoutError(error)) return 'timeout'
+    if (error instanceof MobileApiError) {
+        if (error.code === 'invalid_published_url') return 'invalidUrl'
+        if (error.status === 403) return 'forbidden'
+        if (error.status === 404 || error.status === 409) return 'changed'
+    }
+    return 'failed'
+}
+
+/** Every request times out so a hung server cannot hang the app. */
+export const REQUEST_TIMEOUT_MS = 20_000
+
+/** Uploads stream whole files, so they get a longer budget. */
+export const UPLOAD_TIMEOUT_MS = 120_000
+
+/**
+ * TLS failures get their own message so the person checks the trust step, not the network.
+ * Timeouts get their own kind so a slow server is not reported as a dead one.
+ */
+export type ConnectionErrorKind = 'tls' | 'network' | 'timeout'
 
 export function classifyConnectionError(error: unknown): ConnectionErrorKind {
+    if (isTimeoutError(error)) return 'timeout'
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        return 'timeout'
+    }
     const message = error instanceof Error ? error.message : String(error)
     return /ssl|tls|certificate|cert\b|handshake|trust/i.test(message) ? 'tls' : 'network'
 }
 
 type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+
+/**
+ * Run one fetch with an abort deadline. A caller-supplied signal (for
+ * example from the typed client) still aborts the request; when our own
+ * deadline fires, the failure is a distinct `timeout` API error.
+ */
+export async function fetchWithTimeout(
+    fetcher: Fetcher,
+    input: string | URL | Request,
+    init: RequestInit | undefined,
+    timeoutMs: number
+): Promise<Response> {
+    const controller = new AbortController()
+    let timedOut = false
+    const timer = setTimeout(() => {
+        timedOut = true
+        controller.abort()
+    }, timeoutMs)
+    const callerSignal = init?.signal ?? undefined
+    const forwardAbort = () => controller.abort()
+    if (callerSignal !== undefined) {
+        if (callerSignal.aborted) {
+            controller.abort()
+        } else {
+            callerSignal.addEventListener?.('abort', forwardAbort, { once: true })
+        }
+    }
+    try {
+        return await fetcher(input, { ...init, signal: controller.signal })
+    } catch (error) {
+        if (timedOut) throw new MobileApiError(0, 'timeout', '')
+        throw error
+    } finally {
+        clearTimeout(timer)
+        callerSignal?.removeEventListener?.('abort', forwardAbort)
+    }
+}
 
 interface TreatyLikeResult<T> {
     readonly data: T | null
@@ -80,6 +216,7 @@ export function unwrap<T>(result: TreatyLikeResult<T>): T {
 }
 
 export function parseApiError(status: number, value: unknown): MobileApiError {
+    if (value instanceof MobileApiError) return value
     const envelope =
         typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
     const payload =
@@ -100,6 +237,7 @@ export function parseApiError(status: number, value: unknown): MobileApiError {
             parseCadenceWarnings(details.warnings)
         )
     }
+    if (status === 401) return new AuthenticationError(status, message)
     return new MobileApiError(status, code, message)
 }
 
@@ -128,6 +266,18 @@ function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
     return warnings
 }
 
+async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new MobileApiError(0, 'timeout', '')), timeoutMs)
+    })
+    try {
+        return await Promise.race([pending, timeout])
+    } finally {
+        if (timer !== undefined) clearTimeout(timer)
+    }
+}
+
 function authHeaders(credentials: MobileCredentials): Record<string, string> {
     return credentials.kind === 'cookie'
         ? { cookie: credentials.cookie }
@@ -142,13 +292,15 @@ function authHeaders(credentials: MobileCredentials): Record<string, string> {
  */
 export function createMobileClient(
     serverUrl: string,
-    credentials: MobileCredentials
+    credentials: MobileCredentials,
+    fetcher: Fetcher = fetch
 ): PostdotClient {
     return createPostdotClient(serverUrl, {
         credentials: 'omit',
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
         token: credentials.kind === 'apiKey' ? credentials.token : undefined,
+        fetcher: (input, init) => fetchWithTimeout(fetcher, input, init, REQUEST_TIMEOUT_MS),
     })
 }
 
@@ -160,7 +312,7 @@ export interface ServerCheckOk {
 
 export interface ServerCheckFailed {
     readonly ok: false
-    readonly reason: 'unreachable' | 'not_postdot' | 'tls'
+    readonly reason: 'unreachable' | 'not_postdot' | 'tls' | 'timeout'
 }
 
 export async function checkServer(
@@ -169,15 +321,21 @@ export async function checkServer(
 ): Promise<ServerCheckOk | ServerCheckFailed> {
     let response: Response
     try {
-        response = await fetcher(`${serverUrl}/api/version`, {
-            method: 'GET',
-            credentials: 'omit',
-            redirect: 'error',
-        })
+        response = await fetchWithTimeout(
+            fetcher,
+            `${serverUrl}/api/version`,
+            {
+                method: 'GET',
+                credentials: 'omit',
+                redirect: 'error',
+            },
+            REQUEST_TIMEOUT_MS
+        )
     } catch (caught) {
+        const kind = classifyConnectionError(caught)
         return {
             ok: false,
-            reason: classifyConnectionError(caught) === 'tls' ? 'tls' : 'unreachable',
+            reason: kind === 'tls' ? 'tls' : kind === 'timeout' ? 'timeout' : 'unreachable',
         }
     }
     if (!response.ok) return { ok: false, reason: 'not_postdot' }
@@ -230,17 +388,23 @@ export async function signInWithEmail(
 ): Promise<EmailSignInResult> {
     let response: Response
     try {
-        response = await fetcher(`${serverUrl}/api/auth/sign-in/email`, {
-            method: 'POST',
-            credentials: 'omit',
-            redirect: 'error',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ email: email.trim(), password }),
-        })
+        response = await fetchWithTimeout(
+            fetcher,
+            `${serverUrl}/api/auth/sign-in/email`,
+            {
+                method: 'POST',
+                credentials: 'omit',
+                redirect: 'error',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ email: email.trim(), password }),
+            },
+            REQUEST_TIMEOUT_MS
+        )
     } catch (caught) {
+        const kind = classifyConnectionError(caught)
         throw new MobileApiError(
             0,
-            classifyConnectionError(caught) === 'tls' ? 'tls_error' : 'network_error',
+            kind === 'timeout' ? 'timeout' : kind === 'tls' ? 'tls_error' : 'network_error',
             ''
         )
     }
@@ -264,12 +428,17 @@ export async function fetchSessionUser(
     fetcher: Fetcher = fetch
 ): Promise<{ readonly email: string } | null> {
     try {
-        const response = await fetcher(`${serverUrl}/api/auth/get-session`, {
-            method: 'GET',
-            credentials: 'omit',
-            redirect: 'error',
-            headers: { cookie },
-        })
+        const response = await fetchWithTimeout(
+            fetcher,
+            `${serverUrl}/api/auth/get-session`,
+            {
+                method: 'GET',
+                credentials: 'omit',
+                redirect: 'error',
+                headers: { cookie },
+            },
+            REQUEST_TIMEOUT_MS
+        )
         if (!response.ok) return null
         const body = (await response.json().catch(() => null)) as {
             user?: { email?: unknown }
@@ -294,12 +463,17 @@ export async function validateApiKey(
     fetcher: Fetcher = fetch
 ): Promise<ApiKeyValidation> {
     try {
-        const response = await fetcher(`${serverUrl}/api/projects`, {
-            method: 'GET',
-            credentials: 'omit',
-            redirect: 'error',
-            headers: { authorization: `Bearer ${token}` },
-        })
+        const response = await fetchWithTimeout(
+            fetcher,
+            `${serverUrl}/api/projects`,
+            {
+                method: 'GET',
+                credentials: 'omit',
+                redirect: 'error',
+                headers: { authorization: `Bearer ${token}` },
+            },
+            REQUEST_TIMEOUT_MS
+        )
         if (response.ok) return 'ok'
         return response.status === 401 || response.status === 403 ? 'rejected' : 'unreachable'
     } catch {
@@ -313,13 +487,18 @@ export async function signOut(
     fetcher: Fetcher = fetch
 ): Promise<void> {
     try {
-        await fetcher(`${serverUrl}/api/auth/sign-out`, {
-            method: 'POST',
-            credentials: 'omit',
-            redirect: 'error',
-            headers: { ...authHeaders(credentials), 'content-type': 'application/json' },
-            body: JSON.stringify({}),
-        })
+        await fetchWithTimeout(
+            fetcher,
+            `${serverUrl}/api/auth/sign-out`,
+            {
+                method: 'POST',
+                credentials: 'omit',
+                redirect: 'error',
+                headers: { ...authHeaders(credentials), 'content-type': 'application/json' },
+                body: JSON.stringify({}),
+            },
+            REQUEST_TIMEOUT_MS
+        )
     } catch {
         // The local credential is dropped either way by the caller.
     }
@@ -464,6 +643,128 @@ export async function rejectRequest(
                 note !== undefined && note.length > 0 ? { rejectionReason: note } : {}
             )
     )
+}
+
+/**
+ * The publication editor state behind the publication sheet: the channel
+ * version text, its media and the channel identity. The sheet reads the
+ * profile definition structurally (see publication-detail.ts).
+ */
+export async function getPublicationEditor(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<PublicationEditorState> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
+    ).editor
+}
+
+/**
+ * Record that a manual publication was posted by hand, with its published
+ * link when given. The link is normalized first (bare hosts gain https);
+ * a value that is not an http or https URL is refused before any request.
+ */
+export async function publishManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    externalUrl?: string
+): Promise<unknown> {
+    const trimmed = externalUrl?.trim() ?? ''
+    let url: string | undefined
+    if (trimmed.length > 0) {
+        const normalized = normalizePublishedUrl(trimmed)
+        if (normalized === null) throw new MobileApiError(0, 'invalid_published_url', '')
+        url = normalized
+    }
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .publish.post(url !== undefined ? { externalUrl: url } : {})
+    )
+}
+
+/** Undo a mistaken manual "published" record; the publication becomes scheduled again. */
+export async function undoManualPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications({ publicationId }).publish.undo.post()
+    )
+}
+
+/**
+ * Requeue a failed automatic publication. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function retryPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .retry.post(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {})
+    )
+}
+
+/** Move one scheduled publication to a new time through the bulk schedule endpoint. */
+export async function reschedulePublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    scheduledAt: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.schedule.patch({
+            publicationIds: [publicationId],
+            scheduledAt,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled publication. */
+export async function cancelPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api.projects({ projectId }).publications.cancel.patch({
+            publicationIds: [publicationId],
+        })
+    )
+}
+
+export interface MediaThumbnailSource {
+    readonly uri: string
+    readonly headers: Record<string, string>
+}
+
+/**
+ * Authenticated thumbnail source for one project media asset. React Native
+ * `Image` sends these headers with the request, so the same session cookie
+ * or API key that authenticates the typed client authenticates the bytes.
+ */
+export function mediaThumbnailSource(
+    serverUrl: string,
+    credentials: MobileCredentials,
+    projectId: string,
+    assetId: string
+): MediaThumbnailSource {
+    return {
+        uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content?variant=thumbnail`,
+        headers: { ...authHeaders(credentials) },
+    }
 }
 
 /**
@@ -627,7 +928,9 @@ export async function uploadPickedMedia(
     }
     let blob: Blob | null = null
     if (size === undefined && nativeFileSystem === null) {
-        blob = await (await fetcher(file.uri)).blob()
+        blob = await (
+            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
+        ).blob()
         size = blob.size
     }
     assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
@@ -647,10 +950,16 @@ export async function uploadPickedMedia(
     }
 
     if (nativeFileSystem !== null) {
-        const uploaded = await nativeFileSystem.uploadAsync(uploadUrl, file.uri, {
-            httpHeaders: headers,
-            uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
-        })
+        // The native uploader cannot be aborted; the race only bounds how
+        // long the person waits. A late finish leaves an unused reservation
+        // that expires on the server.
+        const uploaded = await withUploadTimeout(
+            nativeFileSystem.uploadAsync(uploadUrl, file.uri, {
+                httpHeaders: headers,
+                uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
+            }),
+            UPLOAD_TIMEOUT_MS
+        )
         if (uploaded.status < 200 || uploaded.status >= 300) {
             let details: unknown = null
             try {
@@ -661,14 +970,21 @@ export async function uploadPickedMedia(
             throw parseApiError(uploaded.status, details)
         }
     } else {
-        blob ??= await (await fetcher(file.uri)).blob()
-        const uploaded = await fetcher(uploadUrl, {
-            method: 'PUT',
-            credentials: 'omit',
-            redirect: 'error',
-            headers,
-            body: blob,
-        })
+        blob ??= await (
+            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
+        ).blob()
+        const uploaded = await fetchWithTimeout(
+            fetcher,
+            uploadUrl,
+            {
+                method: 'PUT',
+                credentials: 'omit',
+                redirect: 'error',
+                headers,
+                body: blob,
+            },
+            UPLOAD_TIMEOUT_MS
+        )
         if (!uploaded.ok) {
             throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
         }

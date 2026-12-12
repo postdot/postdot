@@ -30,6 +30,7 @@
         "test:e2e:affected": "bun run scripts/e2e-affected.ts",
         "verify:changed": "bun run scripts/verify-changed.ts",
         "screenshots": "bun run scripts/product-screenshots.ts",
+        "demo": "bun scripts/dev-demo.ts",
         "test:e2e:parallel": "bun run scripts/e2e-parallel.ts",
         "test:container:browser": "bun run scripts/browser-container-verify.ts",
         "test:container:recovery": "bun run scripts/production-container-recovery.ts",
@@ -57,7 +58,7 @@
     "devDependencies": {
         "@autonomos/cli": "^0.9.0",
         "@axe-core/playwright": "4.14.1",
-        "@cloudflare/workers-types": "5.20261209.1",
+        "@cloudflare/workers-types": "5.20261210.1",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
         "@playwright/test": "1.66.0",

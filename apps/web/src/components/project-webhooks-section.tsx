@@ -22,9 +22,10 @@ import { toast } from '@postdot/ui/components/toast'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { PlugIcon } from '@solar-icons/react/linear/plug'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
+import { CopyableSecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -122,6 +123,22 @@ export function ProjectWebhooksSection({
     const [error, setError] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
 
+    // The signing secret is shown once: leaving or reloading the page
+    // (including a back-forward-cache restore) drops it for good.
+    useEffect(() => {
+        if (secret === null) return
+        const clear = () => setSecret(null)
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [secret])
+
     if (!canManage) return null
 
     async function run(action: () => Promise<unknown>) {
@@ -154,13 +171,13 @@ export function ProjectWebhooksSection({
                     type: 'success',
                 })
             } else {
-                const detail = delivery.responseExcerpt?.trim() || undefined
+                // Status only: the response body stays in the deliveries
+                // dialog, never dumped into a toast.
                 toast.add({
                     title:
                         delivery.responseStatus !== null
                             ? m.webhooks_test_failed_status({ status: delivery.responseStatus })
                             : m.webhooks_test_failed(),
-                    description: detail,
                     type: 'error',
                 })
             }
@@ -361,11 +378,25 @@ function CreateWebhookDialog({
             <DialogContent className="sm:max-w-lg">
                 <form
                     className="grid gap-4"
+                    noValidate
                     onSubmit={event => {
                         event.preventDefault()
-                        setPending(true)
                         setError(null)
-                        onCreate(url.trim(), [...events])
+                        const target = url.trim()
+                        let valid = target.length > 0
+                        if (valid) {
+                            try {
+                                new URL(target)
+                            } catch {
+                                valid = false
+                            }
+                        }
+                        if (!valid) {
+                            setError(m.api_invalid_webhook_url())
+                            return
+                        }
+                        setPending(true)
+                        onCreate(target, [...events])
                             .then(() => {
                                 setUrl('')
                                 setEvents(DEFAULT_EVENTS)
@@ -381,8 +412,7 @@ function CreateWebhookDialog({
                         <FieldLabel htmlFor="webhook-url">{m.webhooks_url()}</FieldLabel>
                         <Input
                             id="webhook-url"
-                            type="url"
-                            required
+                            type="text"
                             inputMode="url"
                             placeholder="https://"
                             value={url}
@@ -416,9 +446,7 @@ function CreateWebhookDialog({
                         <Button type="button" variant="ghost" onClick={() => reset(false)}>
                             {m.common_cancel()}
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={pending || url.trim() === '' || events.length === 0}>
+                        <Button type="submit" disabled={pending || events.length === 0}>
                             {m.webhooks_create()}
                         </Button>
                     </DialogFooter>
@@ -435,15 +463,11 @@ function SecretDialog({
     readonly secret: { value: string; rotated: boolean } | null
     readonly onClose: () => void
 }) {
-    const [copied, setCopied] = useState(false)
     return (
         <Dialog
             open={secret !== null}
             onOpenChange={open => {
-                if (!open) {
-                    setCopied(false)
-                    onClose()
-                }
+                if (!open) onClose()
             }}>
             <DialogContent>
                 <DialogHeader>
@@ -452,27 +476,14 @@ function SecretDialog({
                         {secret?.rotated ? m.webhooks_secret_rotated() : m.webhooks_secret_hint()}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex items-center gap-2">
-                    <Input readOnly value={secret?.value ?? ''} className="font-mono text-xs" />
-                    <Button
-                        variant="outline"
-                        onClick={() => {
-                            if (!secret) return
-                            void navigator.clipboard
-                                .writeText(secret.value)
-                                .then(() => setCopied(true))
-                        }}>
-                        {copied ? m.webhooks_copied() : m.webhooks_copy()}
-                    </Button>
-                </div>
+                <CopyableSecretBox
+                    buttonProps={{ variant: 'outline' }}
+                    copiedLabel={m.webhooks_copied()}
+                    label={m.webhooks_copy()}
+                    text={secret?.value ?? ''}
+                />
                 <DialogFooter>
-                    <Button
-                        onClick={() => {
-                            setCopied(false)
-                            onClose()
-                        }}>
-                        {m.webhooks_done()}
-                    </Button>
+                    <Button onClick={onClose}>{m.webhooks_done()}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -555,6 +566,11 @@ function DeliveriesDialog({
                                                 : m.webhooks_status_pending()}
                                     </StatusText>
                                 </span>
+                                {delivery.responseExcerpt ? (
+                                    <p className="w-full text-xs break-all text-muted-foreground">
+                                        {delivery.responseExcerpt}
+                                    </p>
+                                ) : null}
                             </li>
                         ))}
                     </ul>

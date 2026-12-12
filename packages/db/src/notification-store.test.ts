@@ -208,6 +208,88 @@ describe('notification store', () => {
         }
     })
 
+    it('supersedes an undone delivered notice in lists and unread counts, per member, without resurrection', async () => {
+        const fixture = await createFixture()
+        try {
+            const appendPublished = (id: string, subjectId: string, occurredAt: number) =>
+                fixture.journal.append({
+                    id,
+                    projectId: fixture.project.project.id,
+                    actorId: fixture.project.actor.id,
+                    name: 'publication.published',
+                    version: 1,
+                    subject: { type: 'publication', id: subjectId },
+                    occurredAt,
+                })
+            await appendPublished('delivered-a', 'publication-a', eventTime)
+            await appendPublished('delivered-b', 'publication-b', eventTime + 1_000)
+            await fixture.notifications.project(fixture.project.project.id)
+
+            const projectList = () =>
+                fixture.notifications.list({
+                    projectId: fixture.project.project.id,
+                    subjectId: 'human-1',
+                })
+            const before = (await projectList())?.items ?? []
+            expect(before.map(item => item.subject.id).sort()).toEqual([
+                'publication-a',
+                'publication-b',
+            ])
+            const retiredId = before.find(item => item.subject.id === 'publication-a')?.id
+            expect(
+                await fixture.notifications.countUnread(fixture.project.project.id, 'human-1')
+            ).toBe(2)
+            expect(await fixture.notifications.countUnreadForUser('human-1')).toBe(2)
+
+            // Undoing publication-a's manual publish supersedes only its notice, in
+            // the project list, the user list and both unread counts (PUB-03).
+            await fixture.database.sql
+                .statement(
+                    `insert into audit_events (
+                        id, project_id, actor_id, action, entity_type, entity_id, metadata_json, created_at
+                    ) values ('undo-a', ?1, ?2, 'publication.publish_undone', 'publication', 'publication-a', '{}', ?3)`
+                )
+                .run(fixture.project.project.id, fixture.project.actor.id, eventTime + 5_000)
+
+            expect(((await projectList())?.items ?? []).map(item => item.subject.id)).toEqual([
+                'publication-b',
+            ])
+            expect(
+                (await fixture.notifications.listForUser({ userId: 'human-1' })).items.map(
+                    item => item.subject.id
+                )
+            ).toEqual(['publication-b'])
+            expect(
+                await fixture.notifications.countUnread(fixture.project.project.id, 'human-1')
+            ).toBe(1)
+            expect(await fixture.notifications.countUnreadForUser('human-1')).toBe(1)
+            expect(
+                (
+                    await fixture.notifications.list({
+                        projectId: fixture.project.project.id,
+                        subjectId: 'human-1',
+                        includeArchived: true,
+                    })
+                )?.items.map(item => item.id)
+            ).not.toContain(retiredId)
+
+            // Re-publishing projects a fresh notice; the retired one never resurrects.
+            await appendPublished('delivered-a-again', 'publication-a', eventTime + 9_000)
+            await fixture.notifications.project(fixture.project.project.id)
+            const after = (await projectList())?.items ?? []
+            expect(after.map(item => item.subject.id).sort()).toEqual([
+                'publication-a',
+                'publication-b',
+            ])
+            expect(after.map(item => item.id)).not.toContain(retiredId)
+            expect(
+                await fixture.notifications.countUnread(fixture.project.project.id, 'human-1')
+            ).toBe(2)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('keeps read and archive transitions idempotent and project isolated', async () => {
         const fixture = await createFixture()
         try {

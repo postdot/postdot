@@ -7,7 +7,7 @@ import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PageColumn } from '@/components/page-column'
@@ -21,6 +21,32 @@ import { PageColumn } from '@/components/page-column'
  * title (`info`), shown on hover and focus, never to a paragraph under the
  * heading. Sections therefore take no description prop.
  */
+/**
+ * A status notice that clears itself after a few seconds (and on unmount), so
+ * a "saved" line never lingers as stale state next to the value it describes.
+ * Takes the place of a plain useState<string | null> notice.
+ */
+export function useTransientStatus(): readonly [string | null, (next: string | null) => void] {
+    const [status, setStatus] = useState<string | null>(null)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(
+        () => () => {
+            if (timer.current !== null) clearTimeout(timer.current)
+        },
+        []
+    )
+    return [
+        status,
+        (next: string | null) => {
+            if (timer.current !== null) clearTimeout(timer.current)
+            setStatus(next)
+            if (next !== null) {
+                timer.current = setTimeout(() => setStatus(null), 4_000)
+            }
+        },
+    ] as const
+}
+
 export function SettingsPage({
     action,
     children,
@@ -142,6 +168,8 @@ export function SettingsStatusLine({
 interface SettingsRowContent {
     readonly description?: ReactNode
     readonly icon?: ReactNode
+    /** One short sentence of extra detail behind the title info icon (hover and focus). */
+    readonly info?: string
     /** An identity (avatar, brand mark) shown at its own size instead of an icon. */
     readonly media?: ReactNode
     readonly title: ReactNode
@@ -150,6 +178,7 @@ interface SettingsRowContent {
 function RowText({
     description,
     icon,
+    info,
     media,
     title,
     htmlFor,
@@ -160,18 +189,29 @@ function RowText({
             {icon && !media ? (
                 <span
                     aria-hidden="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-inset text-muted-foreground [&_svg]:size-[18px]">
+                    className="flex w-8 shrink-0 justify-center text-muted-foreground [&_svg]:size-[18px]">
                     {icon}
                 </span>
             ) : null}
             <span className="min-w-0">
-                {htmlFor ? (
-                    <label className="block text-sm font-medium" htmlFor={htmlFor}>
-                        {title}
-                    </label>
-                ) : (
-                    <span className="block text-sm font-medium">{title}</span>
-                )}
+                <span className="flex items-center gap-1.5">
+                    {htmlFor ? (
+                        <label className="text-sm font-medium" htmlFor={htmlFor}>
+                            {title}
+                        </label>
+                    ) : (
+                        <span className="text-sm font-medium">{title}</span>
+                    )}
+                    {info ? (
+                        <IconButton
+                            label={info}
+                            size="icon-sm"
+                            variant="ghost"
+                            className="size-6 shrink-0 text-muted-foreground hover:text-foreground">
+                            <InfoCircleIcon aria-hidden="true" className="size-4" />
+                        </IconButton>
+                    ) : null}
+                </span>
                 {description ? (
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                         {description}

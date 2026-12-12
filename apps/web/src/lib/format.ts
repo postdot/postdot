@@ -37,6 +37,11 @@ export function formatBytes(bytes: number, locale: string) {
     }).format(bytes / (1_024 * 1_024))
 }
 
+/**
+ * The suffix-free shared formatter. It never names the zone: publishing surfaces that
+ * must label a project time use `formatProjectDateTime` instead, so a stand-in zone
+ * such as UTC can never leak into the label as if it were the project's zone.
+ */
 export function formatDateTime(timestamp: number, timeZone: string, locale: string) {
     const key = `${locale}:${timeZone}`
     const cached = dateFormatters.get(key)

@@ -28,6 +28,8 @@ export function groupNotifications(notifications: readonly Notification[]): Noti
         if (group) group.members.push(notification)
         else groups.push({ notification, members: [notification] })
     }
+    // Superseding undone publications happens server-side, per member, in the query
+    // and the unread counts — the renderer groups exactly what the API returns.
     return groups
 }
 

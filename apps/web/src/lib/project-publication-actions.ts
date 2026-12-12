@@ -13,9 +13,9 @@ export function useProjectPublicationActions() {
     const queryClient = useQueryClient()
     const { error, pending, runAction } = useProjectAction()
     const refreshProject = () => refreshPublicationResources(queryClient, project.id)
-    async function handlePublish(publicationId: string): Promise<boolean> {
+    async function handlePublish(publicationId: string, externalUrl?: string): Promise<boolean> {
         const published = await runAction(async () => {
-            await api.publishManualPublication(project.id, publicationId)
+            await api.publishManualPublication(project.id, publicationId, externalUrl)
             await refreshProject()
         })
         // ADR-103 §6: a one-click state change from a list offers undo.

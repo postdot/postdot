@@ -22,17 +22,28 @@ import {
     type MobileCredentials,
 } from '../lib/api'
 import type { MobileLocale } from '../lib/i18n'
-import { isLocalOrPrivateHost, normalizeServerUrl } from '../lib/server-url'
+import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
 import { isWebTarget } from '../lib/storage'
+import { fontFor } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
-    const { t, locale, setLocale, themePreference, setThemePreference, theme, connect } = useApp()
+    const {
+        t,
+        locale,
+        setLocale,
+        themePreference,
+        setThemePreference,
+        theme,
+        connect,
+        sessionExpired,
+        expiredServerUrl,
+    } = useApp()
     const [step, setStep] = useState<Step>('server')
-    const [serverInput, setServerInput] = useState('')
+    const [serverInput, setServerInput] = useState(() => expiredServerUrl ?? '')
     const [serverUrl, setServerUrl] = useState<string | null>(null)
     const [serverVersion, setServerVersion] = useState<string | null>(null)
     const [serverError, setServerError] = useState<string | null>(null)
@@ -51,7 +62,11 @@ export function ConnectScreen() {
     async function checkEnteredServer() {
         const normalized = normalizeServerUrl(serverInput)
         if (normalized === null) {
-            setServerError(t('server_url_error'))
+            setServerError(
+                isPublicHttpServerUrl(serverInput)
+                    ? t('server_http_public_error')
+                    : t('server_url_error')
+            )
             return
         }
         setChecking(true)
@@ -62,9 +77,11 @@ export function ConnectScreen() {
             setServerError(
                 result.reason === 'tls'
                     ? t('server_tls_error')
-                    : result.reason === 'unreachable'
-                      ? t('server_unreachable')
-                      : t('not_postdot')
+                    : result.reason === 'timeout'
+                      ? t('server_timeout')
+                      : result.reason === 'unreachable'
+                        ? t('server_unreachable')
+                        : t('not_postdot')
             )
             return
         }
@@ -112,6 +129,8 @@ export function ConnectScreen() {
                 setMethod('apiKey')
             } else if (error instanceof MobileApiError && error.code === 'tls_error') {
                 setAuthError(t('server_tls_error'))
+            } else if (error instanceof MobileApiError && error.code === 'timeout') {
+                setAuthError(t('request_timeout'))
             } else {
                 setAuthError(t('sign_in_failed'))
             }
@@ -125,20 +144,31 @@ export function ConnectScreen() {
         await finishSignIn({ kind: 'apiKey', token }, t('auth_method_key'))
     }
 
-    const showInsecureNote =
-        serverUrl !== null && serverUrl.startsWith('http://') && !isLocalOrPrivateHost(serverUrl)
+    // Only local addresses may use plain http now; the note warns before
+    // any credential is typed or sent on that connection.
+    const showInsecureNote = serverUrl !== null && serverUrl.startsWith('http://')
 
     return (
         <ScrollScreen>
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
                 <SolarIcon name="layers" color={theme.foreground} size={36} />
-                <Text style={{ color: theme.foreground, fontSize: 20, fontWeight: '600' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 20,
+                    }}>
                     {t('app_title')}
                 </Text>
             </View>
 
             <View style={{ gap: 8 }}>
-                <Text style={{ color: theme.foreground, fontSize: 13, fontWeight: '500' }}>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(500),
+                        fontSize: 13,
+                    }}>
                     {t('language_label')}
                 </Text>
                 <Segmented<MobileLocale>
@@ -150,13 +180,14 @@ export function ConnectScreen() {
                         { value: 'fr', label: 'Français' },
                         { value: 'de', label: 'Deutsch' },
                         { value: 'es', label: 'Español' },
+                        { value: 'it', label: 'Italiano' },
                     ]}
                 />
                 <Text
                     style={{
                         color: theme.foreground,
+                        fontFamily: fontFor(500),
                         fontSize: 13,
-                        fontWeight: '500',
                         marginTop: 4,
                     }}>
                     {t('theme_label')}
@@ -175,6 +206,15 @@ export function ConnectScreen() {
 
             {step === 'server' ? (
                 <>
+                    {sessionExpired ? (
+                        <ErrorBanner
+                            message={
+                                expiredServerUrl !== null && isPublicHttpServerUrl(expiredServerUrl)
+                                    ? t('server_http_public_error')
+                                    : t('session_expired')
+                            }
+                        />
+                    ) : null}
                     <TitleRow title={t('connect_title')} />
                     <MutedText>{t('connect_intro')}</MutedText>
                     <TextField
@@ -183,7 +223,9 @@ export function ConnectScreen() {
                         onChangeText={setServerInput}
                         hint={serverError ?? t('server_url_hint')}
                         error={
-                            serverError !== null && serverError === t('server_url_error')
+                            serverError !== null &&
+                            (serverError === t('server_url_error') ||
+                                serverError === t('server_http_public_error'))
                                 ? serverError
                                 : undefined
                         }
@@ -269,7 +311,6 @@ export function ConnectScreen() {
                         </>
                     )}
                     {isWebTarget ? <MutedText>{t('web_memory_note')}</MutedText> : null}
-                    <MutedText>{t('auth_note')}</MutedText>
                     <AppButton
                         label={t('switch_server')}
                         variant="quiet"
@@ -303,8 +344,8 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: fontFor(500),
                                     fontSize: 15,
-                                    fontWeight: '500',
                                 }}>
                                 {project.name}
                             </Text>

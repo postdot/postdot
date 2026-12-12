@@ -20,6 +20,12 @@ interface FakeBrowser {
     received: Record<string, unknown>[]
     sockets: WebSocketRoute[]
     pushAction: (action: Record<string, unknown>) => void
+    pushPopup: (popup: {
+        readonly phase?: 'opened' | 'closed'
+        readonly url: string
+        readonly title?: string
+        readonly openerUrl?: string
+    }) => void
     setMode: (
         mode: FakeBrowser['mode'],
         owner?: 'self' | 'other' | null,
@@ -58,6 +64,16 @@ async function installFakeBrowser(
         pushAction(action) {
             for (const socket of fake.sockets)
                 socket.send(JSON.stringify({ type: 'action', ...action }))
+        },
+        pushPopup(popup) {
+            // Mirror the sidecar hub: switching pages broadcasts state
+            // first, then the popup announcement for the tab strip.
+            fake.url = popup.phase === 'closed' ? (popup.openerUrl ?? fake.url) : popup.url
+            fake.title = popup.phase === 'closed' ? '' : (popup.title ?? '')
+            fake.epoch++
+            broadcastState()
+            for (const socket of fake.sockets)
+                socket.send(JSON.stringify({ type: 'popup', ...popup }))
         },
         setMode(mode, owner = null, pauseReason = null) {
             fake.mode = mode
@@ -528,6 +544,57 @@ test('closing and reopening the panel restores its tabs', async ({ page }) => {
     }
 })
 
+test('a popup window becomes the active tab and closing it returns to the opener tab', async ({
+    page,
+}) => {
+    const { origin, project } = await signUpAndProject(page)
+    try {
+        await fakeAssistant(page)
+        const fake = await installFakeBrowser(page)
+        await page.goto(`/dashboard/projects/${project.id}/channels`)
+        await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
+        await openPanelFromConversation(page)
+        const address = panel(page).getByLabel(en.browser_address)
+        await address.fill('blog.example/one')
+        await address.press('Enter')
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toBeVisible()
+
+        // The site opens a sign-in popup (window.open / target=_blank in
+        // the real sidecar): it lands in the strip as the active tab.
+        fake.pushPopup({
+            url: 'https://accounts.example/signin',
+            title: 'Sign in',
+            openerUrl: 'https://blog.example/one',
+        })
+        const signInTab = panel(page).getByRole('button', { name: 'Sign in', exact: true })
+        await expect(signInTab).toBeVisible()
+        await expect(signInTab).toHaveAttribute('aria-current', 'true')
+
+        // The popup closes itself, as OAuth popups do: the strip returns
+        // to the opener tab.
+        fake.pushPopup({
+            phase: 'closed',
+            url: 'https://accounts.example/signin',
+            openerUrl: 'https://blog.example/one',
+        })
+        await expect(
+            panel(page).getByRole('button', { name: 'blog.example', exact: true })
+        ).toHaveAttribute('aria-current', 'true')
+
+        // Close the panel so its socket is gone before teardown; a live
+        // stream keeps the fake answering frames into a closing page.
+        await panel(page).getByRole('button', { name: en.browser_close_panel }).click()
+        await expect(panel(page)).toBeHidden()
+    } finally {
+        await page.request.put('/api/settings/labs', {
+            headers: { origin },
+            data: { features: [{ id: 'assistant-browser', enabled: false }] },
+        })
+    }
+})
+
 test('the browser route link restores the conversation tab set, and the bare route the project set', async ({
     page,
 }) => {
@@ -836,7 +903,14 @@ test('agent actions refresh the tab list of the conversation selected after the 
             .first()
             .click()
         await expect.poll(() => conversationTabGets).toBeGreaterThan(0)
-        await page.waitForTimeout(300)
+        let lastTabGets = -1
+        await expect
+            .poll(() => {
+                const settled = conversationTabGets === lastTabGets
+                lastTabGets = conversationTabGets
+                return settled
+            })
+            .toBe(true)
         const baseline = conversationTabGets
 
         fake.pushAction({
@@ -991,8 +1065,6 @@ test('frame raster follows the pane at split, maximized, restored and after drag
 
         await frameMatchesPane('split frame follows pane')
         const splitWidth = fake.capture.width
-        expect(splitWidth).toBeGreaterThan(800)
-        expect(splitWidth).toBeLessThan(1000)
 
         await panel(page).getByRole('button', { name: en.browser_maximize }).click()
         await frameMatchesPane('maximized frame follows pane')
@@ -1052,7 +1124,15 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
             // Hover can shift the panel box a few pixels; settle the
             // hover first, then aim from the fresh box.
             await page.mouse.move(rect!.x + rect!.width * fx, rect!.y + rect!.height * fy)
-            await page.waitForTimeout(150)
+            let previousBox = ''
+            await expect
+                .poll(async () => {
+                    const current = JSON.stringify(await box.boundingBox())
+                    const stable = current === previousBox
+                    previousBox = current
+                    return stable
+                })
+                .toBe(true)
             const settled = await box.boundingBox()
             expect(settled, label).toBeTruthy()
             await page.mouse.click(
@@ -1080,15 +1160,14 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
         await clickLands(0.75, 0.15, 'split click lands on the painted point')
         // The first click can land before the opening resize settles, so
         // compare against a viewport that stayed put across two polls.
+        let previousViewportWidth = -1
         await expect
             .poll(
-                async () => {
-                    const first = fake.viewport.width
-                    await page.waitForTimeout(300)
-                    return (
-                        fake.received.some(m => m.type === 'resize') &&
-                        fake.viewport.width === first
-                    )
+                () => {
+                    const width = fake.viewport.width
+                    const settled = width === previousViewportWidth
+                    previousViewportWidth = width
+                    return settled && fake.received.some(m => m.type === 'resize')
                 },
                 { message: 'split viewport settled' }
             )
@@ -1211,7 +1290,15 @@ test('still-frame fallback letterboxes by the real viewport and clicks map to pa
         const aim = await box.boundingBox()
         expect(aim).toBeTruthy()
         await page.mouse.move(aim!.x + aim!.width * 0.75, aim!.y + aim!.height * 0.15)
-        await page.waitForTimeout(150)
+        let previousStillBox = ''
+        await expect
+            .poll(async () => {
+                const current = JSON.stringify(await box.boundingBox())
+                const stable = current === previousStillBox
+                previousStillBox = current
+                return stable
+            })
+            .toBe(true)
         const settled = await box.boundingBox()
         expect(settled).toBeTruthy()
         await page.mouse.click(

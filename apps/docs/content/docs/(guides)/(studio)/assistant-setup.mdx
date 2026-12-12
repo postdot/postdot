@@ -1,0 +1,148 @@
+---
+title: Set up Assistant
+description: Configure Assistant models, dictation, memory, and transcript storage for your Postdot installation.
+---
+
+Use this guide if you administer the installation. You can configure a model, enable dictation,
+set memory limits, and choose where conversations live. For everyday use, see the
+[Assistant guide](/docs/assistant).
+
+## Set it up
+
+You need the installation administrator role. Open **Settings → Installation → Assistant**.
+Under **Models and providers**, turn on **Offer the assistant**, then connect a provider:
+
+- **OpenAI**, **Anthropic**, **Google Gemini**, or **OpenRouter** with an API key from the provider.
+- **OpenAI-compatible server** for Ollama, LM Studio, vLLM, or a gateway. Enter its server
+  address, usually ending in `/v1`, such as `http://ollama:11434/v1` for Ollama in the same
+  Compose project.
+
+Give each connection an optional label, then select the models to offer. Hosted providers list
+known models; you can also enter a newer model ID. On an OpenAI-compatible server, turn on
+**Accepts images** only for models that read images. Catalog providers use the capabilities
+reported by their catalogs. Choose **Test the connection** to send a short request, then save
+the connection. Choose an enabled default model and save the installation settings.
+
+Postdot encrypts each connection's API key and never shows it again. Leave the key field empty
+to keep the saved key while the provider and server address stay the same. Changing either
+clears the key. If you disable or remove a connection used by a conversation, Postdot keeps the
+history and asks the person to choose another model before continuing.
+
+## Set up dictation
+
+Dictation is off by default. It needs a transcription model with an OpenAI-compatible
+`/audio/transcriptions` endpoint: OpenAI or a server you run, such as Speaches or LocalAI.
+
+1. Open **Settings → Installation → Assistant** and find **Dictation**.
+2. Turn on **Offer dictation**.
+3. Choose **OpenAI** with an API key, or **OpenAI-compatible server** with its address, such as
+   `http://speaches:8000/v1`.
+4. Enter the model ID, such as `gpt-4o-mini-transcribe` or
+   `Systran/faster-whisper-small`.
+5. Set **Longest recording** from 10 to 600 seconds. The default is 120 seconds.
+6. Choose **Test the connection**. Postdot sends one second of silence and reports the response
+   time. Then choose **Save**.
+
+The **Dictate** button is available while Assistant is enabled. Recordings exist in memory only
+for the transcription request and are then discarded. The transcription provider receives the
+audio under its own terms.
+
+## Turn on web search
+
+Web search is optional and requires the `assistant-web-search` Labs feature. Enable it in
+**Settings → Installation → General → Labs**, then configure its service in Assistant settings.
+The [Web search guide](/docs/web-search) covers providers, budgets, environment variables, and
+API, MCP, and CLI controls.
+
+## Turn on memory
+
+Assistant memory is off by default. To allow it, open **Settings → Installation → Assistant**,
+turn on **Let members use Assistant memory**, adjust the limits if needed, and save. Each person
+must also turn on their own memory in **Settings → Personal → Assistant memory**.
+
+| Memory scope | Default entries | Allowed entries | Default characters | Allowed characters |
+| ------------ | --------------: | --------------: | -----------------: | -----------------: |
+| All projects |              20 |         5 to 50 |              1,600 |       400 to 4,000 |
+| Each project |              20 |         5 to 50 |              1,600 |       400 to 4,000 |
+
+The entry and character limits apply to each person's saved preferences. A preference can be up
+to 200 characters. The Assistant applies all-project preferences first, then preferences for
+the current project. Administrators can see entry counts, never the saved text. Turning memory
+off for the installation stops reading and saving but keeps the entries. **Delete all
+memories** erases them and removes their source messages from conversation search. To erase one
+member's entries, open **Settings → Installation → Access** and choose **Delete Assistant
+memory** from that member's menu.
+
+Preferences live in the Postdot database and its backups. If your installation serves other
+people, include Assistant memory in your privacy information.
+
+## Limits
+
+These settings apply across the installation:
+
+| Setting                         |     Default |     Allowed range | Effect                                                             |
+| ------------------------------- | ----------: | ----------------: | ------------------------------------------------------------------ |
+| Conversations answering at once |           4 |           1 to 50 | A conversation waiting for approval does not count.                |
+| Steps per answer                |          12 |           1 to 50 | Maximum Postdot actions in one answer.                             |
+| Model response time limit       | 120 seconds | 10 to 900 seconds | Maximum time for one model response.                               |
+| Conversation retention          |     90 days |   1 to 3,650 days | Days after the last message before Postdot deletes a conversation. |
+
+These limits are under **Settings → Installation → Assistant**. Each running conversation uses a
+few megabytes of memory in Postdot; the model's work happens at its provider or model server.
+
+## Where conversations are stored
+
+Postdot stores each conversation in a durable file under the `assistant` folder beside
+`DB_FILE_NAME`. In the standard Compose installation, that folder is
+`/data/assistant`. Set `POSTDOT_ASSISTANT_DIRECTORY` to use another path. The SQLite backup
+command does not include these files, so back them up with the database and media. See
+[Backups and recovery](/docs/operations#assistant-transcripts).
+
+With PostgreSQL and S3 media, the elected Postdot server opens the conversation files and other
+servers relay Studio requests to it. Mount the same persistent directory on each candidate
+leader, on a filesystem that supports cross-host SQLite locks and durable writes. Set
+`POSTDOT_ASSISTANT_INTERNAL_URL` to a private HTTP or HTTPS origin for each server so peers can
+reach it. See [Assistant deployment settings](/docs/provider-configuration#assistant-deployment-settings)
+for the relay requirements. During a handover, Studio can briefly report that Assistant is
+unavailable; [Diagnostics](/docs/diagnostics) shows the server handling conversations and the
+last runtime error.
+
+## Use environment variables
+
+Environment variables seed initial settings. Values saved later in Studio, the API, MCP, or the
+CLI replace them. Compose examples are in `compose.env.example`.
+
+| Variable                                   | Purpose                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POSTDOT_ASSISTANT_PROVIDER`               | `openai-compatible`, `openai`, `anthropic`, `google`, or `openrouter`.                                                                                                   |
+| `POSTDOT_ASSISTANT_BASE_URL`               | Server address for an OpenAI-compatible provider. When `POSTDOT_ASSISTANT_MODEL` is set and you omit the provider, Postdot infers `openai-compatible` from this address. |
+| `POSTDOT_ASSISTANT_MODEL`                  | Model ID to seed as the initial Assistant model. Set a provider or compatible server address with it.                                                                    |
+| `POSTDOT_ASSISTANT_API_KEY`                | Initial provider key.                                                                                                                                                    |
+| `POSTDOT_ASSISTANT_CONTEXT_WINDOW`         | Initial model context size in tokens; minimum 4,000.                                                                                                                     |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_PROVIDER` | `openai` or `openai-compatible`.                                                                                                                                         |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_BASE_URL` | Address for an OpenAI-compatible transcription server.                                                                                                                   |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_MODEL`    | Initial transcription model ID.                                                                                                                                          |
+| `POSTDOT_ASSISTANT_TRANSCRIPTION_API_KEY`  | Initial transcription key.                                                                                                                                               |
+| `POSTDOT_ASSISTANT_DIRECTORY`              | Conversation file directory; defaults to `assistant` beside the database.                                                                                                |
+| `POSTDOT_ASSISTANT_INTERNAL_URL`           | This server's private origin for PostgreSQL and S3 conversation relay.                                                                                                   |
+
+Dictation's maximum recording length defaults to 120 seconds and can be changed in Assistant
+settings. The deployment does not seed this limit. For web search variables, see the
+[Web search guide](/docs/web-search).
+
+## Configure it from scripts
+
+Use an installation administrator's API key with `instance:admin` and no project restriction.
+The same setup is available through Studio, the HTTP API, MCP, and the CLI:
+
+| Task                                   | HTTP API                                                                                                                                                                                                                             | MCP                                                                                                                                                                                                                                  | CLI                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Provider connections and default model | `GET`/`POST /api/settings/assistant/connections`, `PUT`/`DELETE /api/settings/assistant/connections/:id`, `POST /api/settings/assistant/connections/test`, `GET`/`PUT /api/settings/assistant`, `GET /api/settings/assistant/models` | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection`, `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings` | `postdot settings assistant connections` and `postdot settings assistant`                           |
+| Dictation                              | `GET`/`PUT /api/settings/assistant/transcription`, `POST /api/settings/assistant/transcription/test`                                                                                                                                 | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                                                                                                           | `postdot settings assistant transcription`                                                          |
+| Installation memory settings           | `GET`/`PUT /api/settings/assistant`, `GET`/`DELETE /api/settings/assistant/memories`                                                                                                                                                 | `get_assistant_settings`, `save_assistant_settings`                                                                                                                                                                                  | `postdot settings assistant set --memory` and `postdot settings assistant memory counts` or `erase` |
+
+See the [API reference](/docs/reference), [MCP guide](/docs/mcp), and
+[CLI reference](/docs/cli-reference) for request fields and command options. Personal memory
+uses separate `/api/assistant/memories` and `/api/assistant/memory-settings` routes, the MCP
+memory tools, and `postdot assistant memory` commands. People need `memory:read` or
+`memory:write` for API keys that manage their own preferences.

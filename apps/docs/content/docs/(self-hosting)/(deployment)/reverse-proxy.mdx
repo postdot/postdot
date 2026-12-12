@@ -49,8 +49,8 @@ A reverse proxy in front of Postdot must satisfy five operational requirements:
    timeout. The Nginx example below already sets the `Upgrade` and `Connection`
    headers for every path. Caddy `reverse_proxy` and Traefik forward WebSocket
    upgrades by default, so they need no extra lines beyond the streaming settings
-   shown below. When a proxy refuses the upgrade, the panel falls back to still
-   frames at one frame per second instead of the live stream.
+   shown below. See [Browser](/docs/browser#reverse-proxy) for the panel's fallback
+   when the upgrade fails.
 
 ## Caddy
 

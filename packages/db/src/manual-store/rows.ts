@@ -202,6 +202,7 @@ export interface PublicationSummaryRow extends PublicationRow {
     readonly sourceContentJson: string
     readonly postUpdatedAt: number
     readonly channelName: string
+    readonly channelProfileId: string
     readonly draftRevision: number
     readonly draftReviewState: PublicationReviewState
     readonly draftSourceRevision: number

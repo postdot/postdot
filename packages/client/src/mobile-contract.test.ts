@@ -2,19 +2,25 @@ import { describe, expect, it } from 'bun:test'
 
 import type {
     ApproveRequestBody as MobileApproveBody,
+    CancelPublicationsBody as MobileCancelBody,
     Channel as MobileChannel,
     CreatePostBody as MobileCreatePostBody,
     Project as MobileProject,
     PublicationApprovalRequest as MobilePublicationApprovalRequest,
+    PublicationEditorState as MobilePublicationEditorState,
     PublicationSort as MobilePublicationSort,
     PublicationSummary as MobilePublicationSummary,
+    PublishManualBody as MobilePublishBody,
     RejectRequestBody as MobileRejectBody,
+    ReschedulePublicationsBody as MobileRescheduleBody,
+    RetryPublicationBody as MobileRetryBody,
 } from '../../../apps/mobile/types/postdot-client'
 import type {
     Channel,
     PostdotClient,
     Project,
     PublicationApprovalRequest,
+    PublicationEditorState,
     PublicationSummary,
 } from './index'
 
@@ -45,6 +51,14 @@ type RealPublicationSort = NonNullable<
         NonNullable<Parameters<RealProjectRoute['publications']['get']>[0]>['query']
     >['sort']
 >
+type RealPublishBody = NonNullable<Parameters<RealPublicationRoute['publish']['post']>[0]>
+type RealRetryBody = NonNullable<Parameters<RealPublicationRoute['retry']['post']>[0]>
+type RealRescheduleBody = NonNullable<
+    Parameters<RealProjectRoute['publications']['schedule']['patch']>[0]
+>
+type RealCancelBody = NonNullable<
+    Parameters<RealProjectRoute['publications']['cancel']['patch']>[0]
+>
 
 // Server responses fit the mobile contract (mobile fields are a typed subset).
 type _projectFitsMobile = AssertTrue<Project extends MobileProject ? true : false>
@@ -54,6 +68,9 @@ type _summaryFitsMobile = AssertTrue<
 >
 type _requestFitsMobile = AssertTrue<
     PublicationApprovalRequest extends MobilePublicationApprovalRequest ? true : false
+>
+type _editorFitsMobile = AssertTrue<
+    PublicationEditorState extends MobilePublicationEditorState ? true : false
 >
 
 // Every mobile field keeps the exact server type (no widening or narrowing drift).
@@ -69,6 +86,7 @@ type _channelFields = AssertAllTrue<
         Equals<MobileChannel['id'], Channel['id']>,
         Equals<MobileChannel['name'], Channel['name']>,
         Equals<MobileChannel['state'], Channel['state']>,
+        Equals<MobileChannel['profileId'], Channel['profileId']>,
     ]
 >
 type _summaryFields = AssertAllTrue<
@@ -77,10 +95,15 @@ type _summaryFields = AssertAllTrue<
         Equals<MobilePublicationSummary['postId'], PublicationSummary['postId']>,
         Equals<MobilePublicationSummary['channelId'], PublicationSummary['channelId']>,
         Equals<MobilePublicationSummary['channelName'], PublicationSummary['channelName']>,
+        Equals<
+            MobilePublicationSummary['channelProfileId'],
+            PublicationSummary['channelProfileId']
+        >,
         Equals<MobilePublicationSummary['state'], PublicationSummary['state']>,
         Equals<MobilePublicationSummary['scheduledAt'], PublicationSummary['scheduledAt']>,
         Equals<MobilePublicationSummary['publishedAt'], PublicationSummary['publishedAt']>,
         Equals<MobilePublicationSummary['deliveryMode'], PublicationSummary['deliveryMode']>,
+        Equals<MobilePublicationSummary['reviewState'], PublicationSummary['reviewState']>,
         Equals<MobilePublicationSummary['postTitle'], PublicationSummary['postTitle']>,
         Equals<MobilePublicationSummary['sourceExcerpt'], PublicationSummary['sourceExcerpt']>,
         Equals<
@@ -89,6 +112,32 @@ type _summaryFields = AssertAllTrue<
         >,
         Equals<MobilePublicationSummary['errorMessage'], PublicationSummary['errorMessage']>,
         Equals<MobilePublicationSummary['mediaCount'], PublicationSummary['mediaCount']>,
+        Equals<MobilePublicationSummary['mediaAssetIds'], PublicationSummary['mediaAssetIds']>,
+        Equals<MobilePublicationSummary['externalUrl'], PublicationSummary['externalUrl']>,
+    ]
+>
+type _editorFields = AssertAllTrue<
+    [
+        Equals<
+            MobilePublicationEditorState['publication']['state'],
+            PublicationEditorState['publication']['state']
+        >,
+        Equals<
+            MobilePublicationEditorState['publication']['deliveryMode'],
+            PublicationEditorState['publication']['deliveryMode']
+        >,
+        Equals<
+            MobilePublicationEditorState['publication']['scheduledAt'],
+            PublicationEditorState['publication']['scheduledAt']
+        >,
+        Equals<
+            MobilePublicationEditorState['channel']['profileId'],
+            PublicationEditorState['channel']['profileId']
+        >,
+        Equals<
+            MobilePublicationEditorState['post']['title'],
+            PublicationEditorState['post']['title']
+        >,
     ]
 >
 type _requestFields = AssertAllTrue<
@@ -112,6 +161,12 @@ type _sortUnion = AssertTrue<Equals<MobilePublicationSort, RealPublicationSort>>
 type _createBodyFits = AssertTrue<MobileCreatePostBody extends RealCreatePostBody ? true : false>
 type _approveBodyFits = AssertTrue<MobileApproveBody extends RealApproveBody ? true : false>
 type _rejectBodyFits = AssertTrue<MobileRejectBody extends RealRejectBody ? true : false>
+type _publishBodyFits = AssertTrue<MobilePublishBody extends RealPublishBody ? true : false>
+type _retryBodyFits = AssertTrue<MobileRetryBody extends RealRetryBody ? true : false>
+type _rescheduleBodyFits = AssertTrue<
+    MobileRescheduleBody extends RealRescheduleBody ? true : false
+>
+type _cancelBodyFits = AssertTrue<MobileCancelBody extends RealCancelBody ? true : false>
 
 describe('mobile client contract', () => {
     it('accepts full server fixtures as mobile contract values', () => {
@@ -170,6 +225,7 @@ describe('mobile client contract', () => {
             mediaCount: 0,
             lastEditedAt: 2,
             channelName: 'Blog',
+            channelProfileId: 'mastodon',
             draftRevision: 1,
             draftSourceRevision: 1,
             draftReviewState: 'compatible',
@@ -178,6 +234,7 @@ describe('mobile client contract', () => {
         }
         const mobileSummary: MobilePublicationSummary = summary
         expect(mobileSummary.channelName).toBe('Blog')
+        expect(mobileSummary.channelProfileId).toBe('mastodon')
 
         const request: PublicationApprovalRequest = {
             id: 'request-1',
@@ -225,5 +282,54 @@ describe('mobile client contract', () => {
         const rejectBody: MobileRejectBody = { rejectionReason: 'Not yet' }
         const realRejectBody: RealRejectBody = rejectBody
         expect(realRejectBody.rejectionReason).toBe('Not yet')
+
+        const publishBody: MobilePublishBody = { externalUrl: 'https://example.com/post/1' }
+        const realPublishBody: RealPublishBody = publishBody
+        expect(realPublishBody.externalUrl).toBe('https://example.com/post/1')
+
+        const retryBody: MobileRetryBody = { cadenceConfirmation: 'z'.repeat(64) }
+        const realRetryBody: RealRetryBody = retryBody
+        expect(realRetryBody.cadenceConfirmation).toHaveLength(64)
+
+        const rescheduleBody: MobileRescheduleBody = {
+            publicationIds: ['pub-1'],
+            scheduledAt: 400,
+            cadenceConfirmation: 'w'.repeat(64),
+        }
+        const realRescheduleBody: RealRescheduleBody = rescheduleBody
+        expect(realRescheduleBody.scheduledAt).toBe(400)
+
+        const cancelBody: MobileCancelBody = { publicationIds: ['pub-1'] }
+        const realCancelBody: RealCancelBody = cancelBody
+        expect(realCancelBody.publicationIds).toEqual(['pub-1'])
+    })
+
+    it('accepts a mobile editor state with the fields the sheet reads', () => {
+        const editor: MobilePublicationEditorState = {
+            publication: {
+                id: 'pub-1',
+                state: 'scheduled',
+                deliveryMode: 'manual',
+                scheduledAt: 100,
+                publishedAt: null,
+                externalUrl: null,
+                errorMessage: null,
+            },
+            post: {
+                title: 'Launch',
+                sourceContent: {
+                    body: { text: 'Hello world', format: 'plain_text' },
+                    media: [{ assetId: 'asset-1' }],
+                },
+            },
+            channel: { id: 'channel-1', name: 'Blog', profileId: 'mastodon' },
+            profile: {
+                fieldBindings: [{ id: 'body', semantic: 'primary_text', path: '/body' }],
+            },
+            draft: { content: { body: 'Hello world' } },
+            selectedTarget: null,
+        }
+        expect(editor.draft.content.body).toBe('Hello world')
+        expect(editor.channel.profileId).toBe('mastodon')
     })
 })

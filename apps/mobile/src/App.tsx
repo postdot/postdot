@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -8,6 +9,7 @@ import { AppButton, MutedText, Segmented } from './components/ui'
 import { listApprovalRequests } from './lib/api'
 import type { MobileLocale } from './lib/i18n'
 import { AppProvider, useApp, type ThemePreference } from './lib/state'
+import { fontFor } from './lib/theme'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { ComposeScreen } from './screens/ComposeScreen'
@@ -82,10 +84,20 @@ function Shell() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                         numberOfLines={1}
-                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: fontFor(600),
+                            fontSize: 15,
+                        }}>
                         {currentProject?.name ?? t('project_label')}
                     </Text>
-                    <Text numberOfLines={1} style={{ color: theme.mutedForeground, fontSize: 12 }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.mutedForeground,
+                            fontFamily: fontFor(),
+                            fontSize: 12,
+                        }}>
                         {serverHost}
                     </Text>
                 </View>
@@ -164,8 +176,8 @@ function Shell() {
                                         <Text
                                             style={{
                                                 color: theme.background,
+                                                fontFamily: fontFor(700),
                                                 fontSize: 11,
-                                                fontWeight: '700',
                                             }}>
                                             {approvalCount}
                                         </Text>
@@ -173,7 +185,11 @@ function Shell() {
                                 ) : null}
                             </View>
                             <Text
-                                style={{ color, fontSize: 11, fontWeight: active ? '600' : '400' }}>
+                                style={{
+                                    color,
+                                    fontFamily: fontFor(active ? 600 : 400),
+                                    fontSize: 11,
+                                }}>
                                 {t(item.labelKey)}
                             </Text>
                         </Pressable>
@@ -192,8 +208,8 @@ function Shell() {
                                 style={{
                                     flex: 1,
                                     color: theme.foreground,
+                                    fontFamily: fontFor(600),
                                     fontSize: 20,
-                                    fontWeight: '600',
                                 }}>
                                 {t('theme_label')}
                             </Text>
@@ -209,8 +225,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('language_label')}
                             </Text>
@@ -223,6 +239,7 @@ function Shell() {
                                     { value: 'fr', label: 'Français' },
                                     { value: 'de', label: 'Deutsch' },
                                     { value: 'es', label: 'Español' },
+                                    { value: 'it', label: 'Italiano' },
                                 ]}
                             />
                         </View>
@@ -230,8 +247,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('theme_label')}
                             </Text>
@@ -250,8 +267,8 @@ function Shell() {
                             <Text
                                 style={{
                                     color: theme.foreground,
+                                    fontFamily: fontFor(500),
                                     fontSize: 14,
-                                    fontWeight: '500',
                                 }}>
                                 {t('project_label')}
                             </Text>
@@ -281,6 +298,7 @@ function Shell() {
                                             style={{
                                                 flex: 1,
                                                 color: theme.foreground,
+                                                fontFamily: fontFor(),
                                                 fontSize: 15,
                                             }}>
                                             {project.name}
@@ -323,7 +341,13 @@ function Shell() {
 
 function Root() {
     const { ready, connection, projectId, theme, dark } = useApp()
-    if (!ready) {
+    const [fontsLoaded, fontError] = useFonts({
+        HostGrotesk: require('../assets/fonts/host-grotesk-400.ttf'),
+        HostGroteskMedium: require('../assets/fonts/host-grotesk-500.ttf'),
+        HostGroteskSemiBold: require('../assets/fonts/host-grotesk-600.ttf'),
+        HostGroteskBold: require('../assets/fonts/host-grotesk-700.ttf'),
+    })
+    if (!ready || (!fontsLoaded && fontError === null)) {
         return (
             <SafeAreaView
                 style={{

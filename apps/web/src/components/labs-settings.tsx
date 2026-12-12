@@ -1,4 +1,6 @@
+import { Badge } from '@postdot/ui/components/badge'
 import { Switch } from '@postdot/ui/components/switch'
+import { toast } from '@postdot/ui/components/toast'
 import { FlaskIcon } from '@solar-icons/react/linear/flask'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -110,7 +112,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
     const router = useRouter()
     const [pendingId, setPendingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
 
     async function save(
         features: readonly { readonly id: string; readonly enabled: boolean }[],
@@ -121,7 +122,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         client.setQueryData(queryKey, saved)
         void client.invalidateQueries({ queryKey: ['assistant-status'] })
         void client.invalidateQueries({ queryKey: ['assistant-labs-access'] })
-        setNotice(m.labs_settings_saved())
+        toast.add({ title: m.labs_settings_saved(), type: 'success' })
         await router.invalidate()
     }
 
@@ -129,7 +130,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         if (pendingId !== null || access === currentBrowserAccess) return
         setPendingId('browser-access')
         setError(null)
-        setNotice(null)
         try {
             await save([], access)
         } catch (cause) {
@@ -143,7 +143,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         if (pendingId !== null) return
         setPendingId(featureId)
         setError(null)
-        setNotice(null)
         try {
             await save([{ id: featureId, enabled }])
         } catch (cause) {
@@ -223,44 +222,46 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                                 />
                             }
                             description={
-                                <>
-                                    <span>{copy?.description() ?? feature.description}</span>{' '}
-                                    <span className="text-muted-foreground/80">
-                                        {m.labs_settings_experimental_note()}
-                                    </span>
-                                    {readiness ? (
-                                        <span className="mt-2 block space-y-1">
-                                            <span className="block" role="status">
-                                                <StatusText
-                                                    className="whitespace-normal"
-                                                    tone={
-                                                        readiness.state === 'connected'
-                                                            ? 'positive'
-                                                            : 'attention'
-                                                    }>
-                                                    {browserReadinessLabels[readiness.state]?.() ??
-                                                        readiness.label}
-                                                </StatusText>
-                                                {readiness.lastError ? (
-                                                    <span className="block">
-                                                        {browserReadinessError(readiness.lastError)}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                            <a
-                                                className="text-link underline underline-offset-2"
-                                                href={readiness.setupUrl}
-                                                rel="noreferrer"
-                                                target="_blank">
-                                                {m.labs_browser_setup_guide()}
-                                            </a>
+                                readiness ? (
+                                    <span className="block space-y-1">
+                                        <span className="block" role="status">
+                                            <StatusText
+                                                className="whitespace-normal"
+                                                tone={
+                                                    readiness.state === 'connected'
+                                                        ? 'positive'
+                                                        : 'attention'
+                                                }>
+                                                {browserReadinessLabels[readiness.state]?.() ??
+                                                    readiness.label}
+                                            </StatusText>
+                                            {readiness.lastError ? (
+                                                <span className="block">
+                                                    {browserReadinessError(readiness.lastError)}
+                                                </span>
+                                            ) : null}
                                         </span>
-                                    ) : null}
-                                </>
+                                        <a
+                                            className="text-link underline underline-offset-2"
+                                            href={readiness.setupUrl}
+                                            rel="noreferrer"
+                                            target="_blank">
+                                            {m.labs_browser_setup_guide()}
+                                        </a>
+                                    </span>
+                                ) : undefined
                             }
                             htmlFor={switchId}
                             icon={<FlaskIcon />}
-                            title={name}
+                            info={copy?.description() ?? feature.description}
+                            title={
+                                <span className="flex flex-wrap items-center gap-2">
+                                    <span>{name}</span>
+                                    <Badge variant="outline">
+                                        {m.labs_settings_experimental_badge()}
+                                    </Badge>
+                                </span>
+                            }
                         />
                     )
                 })}
@@ -268,11 +269,6 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             {error ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
                     {error}
-                </p>
-            ) : null}
-            {notice ? (
-                <p className="mt-2 text-sm text-state-success" role="status">
-                    {notice}
                 </p>
             ) : null}
         </div>

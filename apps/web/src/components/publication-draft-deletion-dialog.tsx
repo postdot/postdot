@@ -17,11 +17,18 @@ export function PublicationDraftDeletionDialog({
     onOpenChange,
     open,
     pending,
+    title,
+    description,
+    submitLabel,
 }: {
     readonly onDelete: () => Promise<boolean>
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
     readonly pending: boolean
+    /** Overrides for the composer-draft discard, which is not a deletion. */
+    readonly title?: string
+    readonly description?: string
+    readonly submitLabel?: string
 }) {
     useLanguage()
 
@@ -35,8 +42,10 @@ export function PublicationDraftDeletionDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{m.queue_delete_draft_title()}</DialogTitle>
-                    <DialogDescription>{m.queue_delete_draft_description()}</DialogDescription>
+                    <DialogTitle>{title ?? m.queue_delete_draft_title()}</DialogTitle>
+                    <DialogDescription>
+                        {description ?? m.queue_delete_draft_description()}
+                    </DialogDescription>
                 </DialogHeader>
 
                 <DialogFooter>
@@ -54,7 +63,9 @@ export function PublicationDraftDeletionDialog({
                         onClick={handleDelete}
                         disabled={pending}>
                         <TrashBinMinimalisticIcon aria-hidden="true" />
-                        {pending ? m.common_loading() : m.queue_delete_draft_submit()}
+                        {pending
+                            ? m.common_loading()
+                            : (submitLabel ?? m.queue_delete_draft_submit())}
                     </Button>
                 </DialogFooter>
             </DialogContent>

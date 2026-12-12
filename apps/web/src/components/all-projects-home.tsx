@@ -26,60 +26,67 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
     })
     const summaries = query.data?.projects ?? []
     const byId = new Map(summaries.map(summary => [summary.projectId, summary]))
-    const summaryLine = query.data === undefined ? null : summaryText(summaries, projects.length)
+    // The header line counts only the projects on display (the current
+    // workspace), never every overview the API returned.
+    const displayedIds = new Set(projects.map(project => project.id))
+    const visibleSummaries = summaries.filter(summary => displayedIds.has(summary.projectId))
+    const summaryLine =
+        query.data === undefined ? null : summaryText(visibleSummaries, projects.length)
 
     return (
         <PageColumn variant="management">
-            {summaryLine === null ? null : (
-                <p className="mb-3 text-sm text-muted-foreground">{summaryLine}</p>
-            )}
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised shadow-surface">
-                {projects.map(project => {
-                    const summary = byId.get(project.id)
-                    const attention = summary === undefined ? [] : attentionPhrases(summary)
-                    return (
-                        <li key={project.id}>
-                            <Link
-                                className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] page-sm:px-5"
-                                params={{ projectId: project.id }}
-                                to="/dashboard/projects/$projectId/overview">
-                                <ResourceAvatar
-                                    imageUrl={project.imageUrl}
-                                    kind="project"
-                                    name={project.name}
-                                    seed={project.id}
-                                    size="lg"
-                                />
-                                <span className="min-w-0 truncate text-sm font-medium">
-                                    {project.name}
-                                </span>
-                                <span className="col-span-2 col-start-2 grid gap-1 page-sm:col-span-3 page-sm:col-start-3 page-sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)] page-sm:gap-x-4">
-                                    <span className="block truncate text-xs text-muted-foreground">
-                                        {nextText(summary, locale)}
+            <section aria-label={m.nav_all_projects()}>
+                {summaryLine === null ? null : (
+                    <p className="mb-3 text-sm text-muted-foreground">{summaryLine}</p>
+                )}
+                <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised shadow-surface">
+                    {projects.map(project => {
+                        const summary = byId.get(project.id)
+                        const attention = summary === undefined ? [] : attentionPhrases(summary)
+                        return (
+                            <li key={project.id}>
+                                <Link
+                                    className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] page-sm:px-5"
+                                    params={{ projectId: project.id }}
+                                    to="/dashboard/projects/$projectId/overview">
+                                    <ResourceAvatar
+                                        imageUrl={project.imageUrl}
+                                        kind="project"
+                                        name={project.name}
+                                        seed={project.id}
+                                        size="lg"
+                                    />
+                                    <span className="min-w-0 truncate text-sm font-medium">
+                                        {project.name}
                                     </span>
-                                    <span className="block truncate text-xs text-muted-foreground">
-                                        {lastText(summary, locale)}
+                                    <span className="col-span-2 col-start-2 grid gap-1 page-sm:col-span-3 page-sm:col-start-3 page-sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)] page-sm:gap-x-4">
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {nextText(summary, locale)}
+                                        </span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {lastText(summary, locale)}
+                                        </span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {attention.length === 0
+                                                ? ' '
+                                                : attention.map((phrase, index) => (
+                                                      <span key={index}>
+                                                          {index > 0 ? ' · ' : null}
+                                                          {phrase}
+                                                      </span>
+                                                  ))}
+                                        </span>
                                     </span>
-                                    <span className="block truncate text-xs text-muted-foreground">
-                                        {attention.length === 0
-                                            ? ' '
-                                            : attention.map((phrase, index) => (
-                                                  <span key={index}>
-                                                      {index > 0 ? ' · ' : null}
-                                                      {phrase}
-                                                  </span>
-                                              ))}
-                                    </span>
-                                </span>
-                                <AltArrowRightIcon
-                                    aria-hidden="true"
-                                    className="col-start-3 row-start-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground page-sm:col-start-6"
-                                />
-                            </Link>
-                        </li>
-                    )
-                })}
-            </ul>
+                                    <AltArrowRightIcon
+                                        aria-hidden="true"
+                                        className="col-start-3 row-start-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground page-sm:col-start-6"
+                                    />
+                                </Link>
+                            </li>
+                        )
+                    })}
+                </ul>
+            </section>
         </PageColumn>
     )
 }

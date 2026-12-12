@@ -1,5 +1,6 @@
 import {
     deviceTimeZone,
+    getZonedDateTimeParts,
     parseDateTimeLocal,
     toDateTimeLocal,
     type DateTimeLocalResult,
@@ -11,6 +12,7 @@ const tags: Record<MobileLocale, string> = {
     fr: 'fr-FR',
     de: 'de-DE',
     es: 'es-ES',
+    it: 'it-IT',
 }
 
 export function localeTag(locale: MobileLocale): string {
@@ -25,6 +27,49 @@ export function formatDateTime(locale: MobileLocale, timestamp: number, timeZone
         minute: '2-digit',
         timeZone: timeZone ?? deviceTimeZone(),
     }).format(new Date(timestamp))
+}
+
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function zoneOffsetAt(timestamp: number, timeZone: string): string {
+    let formatter = offsetFormatters.get(timeZone)
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
+        offsetFormatters.set(timeZone, formatter)
+    }
+    return (
+        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
+            ?.value ?? timeZone
+    )
+}
+
+/**
+ * ` · Europe/Paris` when the project zone offset at that instant differs
+ * from the device zone, else empty. Compared by offset, not by name, so two
+ * names for one offset stay unlabelled (mirrors the web PUB-05 rule).
+ */
+export function projectZoneSuffix(
+    timestamp: number,
+    projectTimeZone: string,
+    viewerTimeZone: string = deviceTimeZone()
+): string {
+    if (projectTimeZone === viewerTimeZone) return ''
+    return zoneOffsetAt(timestamp, projectTimeZone) !== zoneOffsetAt(timestamp, viewerTimeZone)
+        ? ` · ${projectTimeZone}`
+        : ''
+}
+
+/** A scheduled time in the project zone, carrying its zone label when the offset differs. */
+export function formatScheduledDateTime(
+    locale: MobileLocale,
+    timestamp: number,
+    projectTimeZone: string,
+    viewerTimeZone?: string
+): string {
+    return (
+        formatDateTime(locale, timestamp, projectTimeZone) +
+        projectZoneSuffix(timestamp, projectTimeZone, viewerTimeZone)
+    )
 }
 
 export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: string): string {
@@ -81,4 +126,134 @@ export function scheduleErrorKey(result: unknown): MessageKey {
 
 export function toDateTimeInputValue(timestamp: number, timeZone?: string): string {
     return toDateTimeLocal(timestamp, timeZone ?? deviceTimeZone()).replace('T', ' ')
+}
+
+/** The wall-clock parts of an instant in the given zone, for seeding a picker. */
+export function civilFromTimestamp(timestamp: number, timeZone: string): CivilDateTime {
+    const parts = getZonedDateTimeParts(timestamp, timeZone)
+    return {
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+        hour: parts.hour,
+        minute: parts.minute,
+    }
+}
+
+/** Wall-clock parts with no zone of their own; the project zone gives them meaning. */
+export interface CivilDateTime {
+    readonly year: number
+    readonly month: number
+    readonly day: number
+    readonly hour: number
+    readonly minute: number
+}
+
+function padPart(part: number): string {
+    return String(part).padStart(2, '0')
+}
+
+/** Resolve wall-clock parts in the project zone, keeping DST errors distinct. */
+export function timestampFromCivil(
+    civil: CivilDateTime,
+    projectTimeZone: string
+): DateTimeLocalResult {
+    return parseDateTimeInput(
+        `${civil.year}-${padPart(civil.month)}-${padPart(civil.day)} ${padPart(civil.hour)}:${padPart(civil.minute)}`,
+        projectTimeZone
+    )
+}
+
+/**
+ * Seed for the native picker: the wall-clock parts anchored in UTC. A
+ * device-local date inside a device DST gap would be normalized by the
+ * platform and silently change the value; a UTC anchor never gaps, and
+ * reading it back with UTC parts returns the same wall-clock value.
+ */
+export function pickerDateFromCivil(civil: CivilDateTime): Date {
+    return new Date(Date.UTC(civil.year, civil.month - 1, civil.day, civil.hour, civil.minute))
+}
+
+/** Wall-clock parts of a picker date, read in UTC to match `pickerDateFromCivil`. */
+export function civilFromPickerDate(date: Date): CivilDateTime {
+    return {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth() + 1,
+        day: date.getUTCDate(),
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+    }
+}
+
+/**
+ * The web picker's text fields as wall-clock parts. An empty or unreadable
+ * field keeps the current part instead of becoming zero or NaN.
+ */
+export function civilFromWebInput(
+    dateValue: string,
+    timeValue: string,
+    fallback: CivilDateTime
+): CivilDateTime {
+    const part = (value: string | undefined, current: number): number => {
+        if (value === undefined || value.trim() === '') return current
+        const parsed = Number(value)
+        return Number.isFinite(parsed) ? parsed : current
+    }
+    const [year, month, day] = dateValue.trim().split('-')
+    const [hour, minute] = timeValue.trim().split(':')
+    return {
+        year: part(year, fallback.year),
+        month: part(month, fallback.month),
+        day: part(day, fallback.day),
+        hour: part(hour, fallback.hour),
+        minute: part(minute, fallback.minute),
+    }
+}
+
+function formattedCivil(
+    locale: MobileLocale,
+    civil: CivilDateTime,
+    projectTimeZone: string,
+    viewerTimeZone?: string
+): { readonly dateLabel: string; readonly timeLabel: string } {
+    const parsed = timestampFromCivil(civil, projectTimeZone)
+    // A wall-clock time that does not exist or happens twice in the project
+    // zone still has one exact label: its own parts, shown in UTC.
+    const timestamp = typeof parsed === 'number' ? parsed : pickerDateFromCivil(civil).getTime()
+    const zone = typeof parsed === 'number' ? projectTimeZone : 'UTC'
+    const base = new Intl.DateTimeFormat(localeTag(locale), {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: zone,
+    }).format(new Date(timestamp))
+    const time = new Intl.DateTimeFormat(localeTag(locale), {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: zone,
+    }).format(new Date(timestamp))
+    return {
+        dateLabel: base,
+        timeLabel: time + projectZoneSuffix(timestamp, projectTimeZone, viewerTimeZone),
+    }
+}
+
+/** The picker date value for wall-clock parts, in the project zone. */
+export function formatCivilDate(
+    locale: MobileLocale,
+    civil: CivilDateTime,
+    projectTimeZone: string,
+    viewerTimeZone?: string
+): string {
+    return formattedCivil(locale, civil, projectTimeZone, viewerTimeZone).dateLabel
+}
+
+/** The picker time value for wall-clock parts, with the project zone suffix when offsets differ. */
+export function formatCivilTime(
+    locale: MobileLocale,
+    civil: CivilDateTime,
+    projectTimeZone: string,
+    viewerTimeZone?: string
+): string {
+    return formattedCivil(locale, civil, projectTimeZone, viewerTimeZone).timeLabel
 }

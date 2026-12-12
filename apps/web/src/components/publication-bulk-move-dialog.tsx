@@ -19,7 +19,6 @@ import { useState } from 'react'
 import type { PublicationSummary } from '@/lib/api'
 import {
     dateTimeLocalErrorMessage,
-    getBrowserTimeZone,
     moveProjectSchedule,
     formatProjectDateTime,
 } from '@/lib/date-time'
@@ -159,11 +158,26 @@ export function PublicationBulkMoveDialog({
                         </p>
                     ) : null}
                     {valid ? (
-                        <p className="text-sm text-muted-foreground" data-move-preview="true">
-                            {formatProjectDateTime(Math.min(...values), timeZone, locale)} →{' '}
-                            {formatProjectDateTime(Math.max(...values), timeZone, locale)}{' '}
-                            {timeZone !== getBrowserTimeZone() ? `· ${timeZone}` : null}
-                        </p>
+                        <ul
+                            className="space-y-1 text-sm text-muted-foreground"
+                            data-move-preview="true">
+                            {publications.map((publication, index) => {
+                                const target = results[index]?.[1]
+                                return (
+                                    <li key={publication.id}>
+                                        {formatProjectDateTime(
+                                            publication.scheduledAt,
+                                            timeZone,
+                                            locale
+                                        )}{' '}
+                                        →{' '}
+                                        {typeof target === 'number'
+                                            ? formatProjectDateTime(target, timeZone, locale)
+                                            : null}
+                                    </li>
+                                )
+                            })}
+                        </ul>
                     ) : null}
                     {blocked.length > 0 || expired ? (
                         <div role="alert" className="text-sm text-destructive">

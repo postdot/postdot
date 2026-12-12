@@ -17,8 +17,9 @@ import type { ReactNode } from 'react'
 import { PublicationStatus, publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
-import { formatTime } from '@/lib/format'
+import { formatProjectTime } from '@/lib/date-time'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { canRecordManualPublication } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
@@ -119,7 +120,7 @@ export function PublicationHoverCard({
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                             {item.scheduledAt === null
                                 ? null
-                                : formatTime(item.scheduledAt, timeZone, locale)}
+                                : formatProjectTime(item.scheduledAt, timeZone, locale)}
                         </span>
                         <PublicationStatus
                             due={duePublicationIds.has(item.id)}
@@ -162,7 +163,13 @@ export function PublicationEntryMenu({
 }) {
     const lead = publications[0]
     if (lead === undefined) return children
-    const due = readOnly ? [] : publications.filter(item => duePublicationIds.has(item.id))
+    // Mark published is offered for every manual channel that can record it, due or
+    // merely scheduled: the queue menu offers it there too (PUB-17).
+    const due = readOnly
+        ? []
+        : publications.filter(
+              item => duePublicationIds.has(item.id) || canRecordManualPublication(item)
+          )
     const failed = readOnly ? [] : publications.filter(item => item.state === 'failed')
     const several = publications.length > 1
     return (

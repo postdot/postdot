@@ -7,7 +7,11 @@ import type {
     InstallationLabsSettingsStore,
     ProjectBrowserSessionsStore,
 } from '@postdot/db'
-import { BrowserTabConversationGoneError, BrowserTabProjectMismatchError } from '@postdot/db'
+import {
+    BrowserTabConversationGoneError,
+    BrowserTabPopupRateLimitedError,
+    BrowserTabProjectMismatchError,
+} from '@postdot/db'
 import { Type } from 'typebox'
 
 import { AssistantBrowserError } from '../assistant/browser'
@@ -103,6 +107,8 @@ const openTabBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
+    activate: Type.Optional(Type.Boolean()),
+    source: Type.Optional(Type.Union([Type.Literal('user'), Type.Literal('popup')])),
 })
 
 const openConversationTabBody = Type.Object({
@@ -110,6 +116,8 @@ const openConversationTabBody = Type.Object({
     url: Type.String({ minLength: 1, maxLength: 2_048 }),
     title: Type.Optional(Type.String({ maxLength: 500 })),
     session: Type.Optional(sessionNameSchema),
+    activate: Type.Optional(Type.Boolean()),
+    source: Type.Optional(Type.Union([Type.Literal('user'), Type.Literal('popup')])),
 })
 
 const recordNavigationBody = Type.Object({
@@ -1236,9 +1244,19 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                             url: body.url,
                             title: body.title,
                             sessionName: body.session,
+                            activate: body.activate,
+                            source: body.source,
                         }
                     )
                 } catch (error) {
+                    if (error instanceof BrowserTabPopupRateLimitedError) {
+                        return status(409, {
+                            error: {
+                                code: 'browser_popup_rate_limited',
+                                message: 'Too many popup tabs opened in a short time.',
+                            },
+                        })
+                    }
                     if (error instanceof BrowserTabProjectMismatchError) {
                         return status(409, {
                             error: {
@@ -1250,12 +1268,10 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     }
                     throw error
                 }
-                const outcome = await materialize(
-                    projectId,
-                    opened.set.sessionName,
-                    opened.tab,
-                    user.id
-                )
+                const outcome =
+                    body.activate === false
+                        ? { materialization: 'skipped' as const }
+                        : await materialize(projectId, opened.set.sessionName, opened.tab, user.id)
                 return status(201, { tab: opened.tab, ...toTabSet(opened.set), ...outcome })
             }
         )
@@ -1517,8 +1533,18 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                         url: body.url,
                         title: body.title,
                         sessionName: body.session,
+                        activate: body.activate,
+                        source: body.source,
                     })
                 } catch (error) {
+                    if (error instanceof BrowserTabPopupRateLimitedError) {
+                        return status(409, {
+                            error: {
+                                code: 'browser_popup_rate_limited',
+                                message: 'Too many popup tabs opened in a short time.',
+                            },
+                        })
+                    }
                     if (error instanceof BrowserTabConversationGoneError) {
                         return status(404, conversationNotFound)
                     }
@@ -1533,12 +1559,15 @@ export function registerProjectBrowserRoutes<const Routes extends Record<string,
                     }
                     throw error
                 }
-                const outcome = await materialize(
-                    body.projectId,
-                    opened.set.sessionName,
-                    opened.tab,
-                    user.id
-                )
+                const outcome =
+                    body.activate === false
+                        ? { materialization: 'skipped' as const }
+                        : await materialize(
+                              body.projectId,
+                              opened.set.sessionName,
+                              opened.tab,
+                              user.id
+                          )
                 return status(201, {
                     tab: opened.tab,
                     ...toConversationTabSet(params.id, opened.set),

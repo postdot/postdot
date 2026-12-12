@@ -30,8 +30,9 @@ test('reports only to the configured tracker and keeps an unsaved draft on a chu
         await expect(enabled).not.toBeChecked()
         await page.getByLabel(en.error_reporting_dsn).fill(tracker.href)
         await enabled.click()
-        const section = page.getByRole('region', { name: en.error_reporting_title })
-        const save = section.getByRole('button', { name: en.common_save, exact: true })
+        const save = page
+            .locator('[data-unsaved-changes-bar]')
+            .getByRole('button', { name: en.common_save, exact: true })
         const saved = page.waitForResponse(
             response =>
                 new URL(response.url()).pathname === settingsPath &&

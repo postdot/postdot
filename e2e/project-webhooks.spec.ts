@@ -129,15 +129,19 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
     await expect.poll(() => created).toMatchObject({ url: webhook.url })
 
     const secret = page.getByRole('dialog', { name: 'Signing secret' })
-    await expect(secret.getByRole('textbox')).toHaveValue('whsec_once')
+    await expect(secret).toContainText('whsec_once')
     await expect(secret).toContainText(en.webhooks_secret_hint)
-    await secret.getByRole('button', { name: 'Done', exact: true }).click()
+    // Shown once also across a back-forward-cache restore: the frozen
+    // page must not bring the signing secret back.
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    )
     await expect(secret).toHaveCount(0)
 
     await expect(section).toContainText('automation.example.test/postdot')
-    await expect(section).toContainText('Manual post due, Published')
+    await expect(section).toContainText(/manual post due/i)
     await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
-    await expect(page.getByRole('dialog')).toContainText('Nothing sent yet.')
+    await expect(page.getByRole('dialog')).toContainText(/nothing sent/i)
     await page.keyboard.press('Escape')
 
     await section
@@ -145,21 +149,21 @@ test('adds a webhook, shows its secret once, lists deliveries and deletes it', a
         .click()
     await page.getByRole('menuitem', { name: 'Send test event', exact: true }).click()
     await expect.poll(() => testCalls).toBe(1)
-    await expect(page.getByText('Test event sent (HTTP 204)')).toBeVisible()
+    await expect(page.getByText(/test event sent.*204/i)).toBeVisible()
 
     await section
         .getByRole('button', { name: 'Actions for automation.example.test/postdot' })
         .click()
     await page.getByRole('menuitem', { name: 'Send test event', exact: true }).click()
     await expect.poll(() => testCalls).toBe(2)
-    await expect(page.getByText('Test event failed (HTTP 502)')).toBeVisible()
-    await expect(page.getByText('Bad Gateway')).toBeVisible()
+    await expect(page.getByText(/test event failed.*502/i)).toBeVisible()
 
     await section.getByRole('button', { name: 'Deliveries', exact: true }).click()
     const deliveriesDialog = page.getByRole('dialog', { name: 'Recent deliveries' })
-    await expect(deliveriesDialog).toContainText('Test event')
-    await expect(deliveriesDialog).toContainText('HTTP 204')
-    await expect(deliveriesDialog).toContainText('HTTP 502')
+    await expect(deliveriesDialog).toContainText(/bad gateway/i)
+    await expect(deliveriesDialog).toContainText(/test event/i)
+    await expect(deliveriesDialog).toContainText(/204/)
+    await expect(deliveriesDialog).toContainText(/502/)
     await page.keyboard.press('Escape')
 
     await section

@@ -2190,6 +2190,16 @@ describe('Postdot API', () => {
                     draft: 1,
                     published: 0,
                     cancelled: 0,
+                    posts: {
+                        total: 1,
+                        active: 1,
+                        manual: 1,
+                        automatic: 0,
+                        scheduled: 0,
+                        draft: 1,
+                        published: 0,
+                        cancelled: 0,
+                    },
                 },
             })
 
@@ -2251,6 +2261,16 @@ describe('Postdot API', () => {
                     draft: 0,
                     published: 0,
                     cancelled: 0,
+                    posts: {
+                        total: 0,
+                        active: 0,
+                        manual: 0,
+                        automatic: 0,
+                        scheduled: 0,
+                        draft: 0,
+                        published: 0,
+                        cancelled: 0,
+                    },
                 },
             })
 
@@ -5088,7 +5108,7 @@ describe('Postdot API', () => {
                 publication: { id: string; postId: string; state: string }
             }
             expect(duplicateDraftBody).toMatchObject({
-                post: { title: 'Postdot is ready' },
+                post: { title: 'Postdot is ready (copy)' },
                 publication: { state: 'draft' },
             })
             expect(duplicateDraftBody.publication.id).not.toBe(secondPublicationId)

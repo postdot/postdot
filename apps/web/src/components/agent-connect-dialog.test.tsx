@@ -2,7 +2,15 @@ import { expect, test } from 'bun:test'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { AgentChoiceTile, findNewConnection, PromptPreview } from './agent-connect-dialog'
+import { LanguageProvider } from '@/lib/i18n'
+
+import {
+    AgentChoiceTile,
+    findNewConnection,
+    isStaleGeneration,
+    PromptPreview,
+    WaitingStepFooter,
+} from './agent-connect-dialog'
 
 test('selected tile shows a ring, a check and pressed radio state', () => {
     const html = renderToStaticMarkup(
@@ -27,16 +35,18 @@ test('unselected tile has no ring or check and stays keyboard reachable by rovin
     expect(html).not.toContain('<svg')
 })
 
-test('full prompt wraps inside the dialog with vertical scroll only', () => {
+test('full prompt wraps whole inside the dialog, clipped by nothing of its own', () => {
+    // settings-27: the revealed prompt expands in the dialog body scroll
+    // region instead of clipping inside a nested capped box.
     const longToken = `https://postdot.example.com/mcp?token=${'x'.repeat(120)}`
     const html = renderToStaticMarkup(
         <PromptPreview label="Paste this into your agent" showFull={true} text={longToken} />
     )
     expect(html).toContain('whitespace-pre-wrap')
     expect(html).toContain('overflow-x-hidden')
-    expect(html).toContain('overflow-y-auto')
     expect(html).toContain('[overflow-wrap:anywhere]')
-    expect(html).toContain('max-h-64')
+    expect(html).not.toContain('overflow-y-auto')
+    expect(html).not.toContain('max-h-')
     expect(html).not.toContain('overflow-x-auto')
     expect(html).not.toContain('bg-gradient-to-t')
 })
@@ -76,6 +86,67 @@ test('the minted key counts only when it was unused at the baseline', () => {
     expect(
         findNewConnection({ baseline: { keyUsed: true, usedGrantIds: new Set() }, grants: [], key })
     ).toBeNull()
+})
+
+test('waiting step always offers Back and Start over with one guide link', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedAt={null}
+                checkedOnce={false}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('>Back<')
+    expect(html).toContain('Start over')
+    expect(html).toContain('check now')
+    // The guide is linked exactly once on the waiting step.
+    expect(html.split('Read the guide')).toHaveLength(2)
+    expect(html).not.toContain('Not detected yet')
+})
+
+test('waiting step answers a fruitless check with a status line', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedAt={null}
+                checkedOnce={true}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Not detected yet.')
+})
+
+test('waiting step stamps a manual check so a repeated click visibly answers', () => {
+    const html = renderToStaticMarkup(
+        <LanguageProvider>
+            <WaitingStepFooter
+                checkedAt={1_700_000_000_000}
+                checkedOnce={true}
+                checking={false}
+                onBack={() => {}}
+                onCheckNow={() => {}}
+                onStartOver={() => {}}
+            />
+        </LanguageProvider>
+    )
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Not detected yet. Checked at')
+})
+
+test('work captured before a reset is stale, current work is not', () => {
+    expect(isStaleGeneration(3, 4)).toBe(true)
+    expect(isStaleGeneration(4, 4)).toBe(false)
+    expect(isStaleGeneration(4, 3)).toBe(true)
 })
 
 test('no connection is new when nothing was used', () => {

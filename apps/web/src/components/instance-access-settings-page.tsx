@@ -18,17 +18,17 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { AddIcon } from '@solar-icons/react/linear/add'
-import { CheckIcon } from '@solar-icons/react/linear/check'
-import { CopyIcon } from '@solar-icons/react/linear/copy'
+import { toast } from '@postdot/ui/components/toast'
 import { KeyMinimalisticIcon } from '@solar-icons/react/linear/key-minimalistic'
 import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
+import { UserPlusRoundedIcon } from '@solar-icons/react/linear/user-plus-rounded'
 import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
+import { CopyButton, SecretBox } from '@/components/secret-box'
 import {
     SettingsCard,
     SettingsErrorState,
@@ -78,14 +78,13 @@ export function InstanceAccessSettingsPage({
     const [invitations, setInvitations] = useState<AccessInvitation[] | null>(null)
     const [email, setEmail] = useState('')
     const [createdInvitation, setCreatedInvitation] = useState<CreatedInvitationView | null>(null)
-    const [copied, setCopied] = useState(false)
-    const [copyError, setCopyError] = useState(false)
+    const invitationToastId = useRef<string | null>(null)
     const [pendingAction, setPendingAction] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
-    const [notice, setNotice] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [inviteOpen, setInviteOpen] = useState(false)
     const [memberToDisable, setMemberToDisable] = useState<AccessInstanceMembership | null>(null)
+    const [invitationToRevoke, setInvitationToRevoke] = useState<AccessInvitation | null>(null)
     // Administrators see how many preferences each member saved, never their text (ADR-106 §8).
     const queryClient = useQueryClient()
     const memoryCounts = useQuery({
@@ -107,7 +106,6 @@ export function InstanceAccessSettingsPage({
             setMembers(null)
             setInvitations(null)
             setError(null)
-            setNotice(null)
             try {
                 const summary = await api.getInstanceAccess()
                 if (cancelled) return
@@ -143,40 +141,56 @@ export function InstanceAccessSettingsPage({
         }
     }, [reloadVersion])
 
+    // The created invitation link is shown once: leaving or reloading the
+    // page (including a back-forward-cache restore) drops it, and its
+    // confirmation toast with it, for good.
+    useEffect(() => {
+        if (createdInvitation === null) return
+        const clear = () => {
+            setCreatedInvitation(null)
+            if (invitationToastId.current !== null) {
+                toast.close(invitationToastId.current)
+                invitationToastId.current = null
+            }
+        }
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) clear()
+        }
+        window.addEventListener('pagehide', clear)
+        window.addEventListener('pageshow', onPageShow)
+        return () => {
+            window.removeEventListener('pagehide', clear)
+            window.removeEventListener('pageshow', onPageShow)
+        }
+    }, [createdInvitation])
+
     const pendingInvitations =
         invitations?.filter(invitation => invitation.state === 'pending') ?? []
 
     async function handleCreateInvitation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const targetEmail = email.trim().toLowerCase()
-        if (targetEmail === '' || pendingAction !== null) return
+        if (targetEmail === '') {
+            setError(m.access_invite_email_required())
+            return
+        }
+        if (pendingAction !== null) return
 
         await runAction('create', async () => {
             const response = await api.createAccessInvitation(targetEmail)
             const url = new URL('/invite', window.location.origin)
             url.searchParams.set('token', response.token)
             setCreatedInvitation({ invitation: response.invitation, link: url.toString() })
-            setCopied(false)
-            setCopyError(false)
             setEmail('')
             setInviteOpen(false)
             setInvitations(current =>
                 current === null ? [response.invitation] : [response.invitation, ...current]
             )
-            setNotice(m.access_invitation_created())
+            invitationToastId.current = toast.add({
+                title: m.access_invitation_created(),
+                type: 'success',
+            })
         })
-    }
-
-    async function handleCopyInvitation() {
-        if (createdInvitation === null) return
-
-        setCopyError(false)
-        try {
-            await navigator.clipboard.writeText(createdInvitation.link)
-            setCopied(true)
-        } catch {
-            setCopyError(true)
-        }
     }
 
     async function handleRevokeInvitation(invitationId: string) {
@@ -190,7 +204,7 @@ export function InstanceAccessSettingsPage({
             setCreatedInvitation(current =>
                 current?.invitation.id === invitationId ? null : current
             )
-            setNotice(m.access_invitation_revoked())
+            toast.add({ title: m.access_invitation_revoked(), type: 'success' })
         })
     }
 
@@ -211,7 +225,7 @@ export function InstanceAccessSettingsPage({
                         candidate.userId === userId ? response.membership : candidate
                     ) ?? null
             )
-            setNotice(m.access_member_updated())
+            toast.add({ title: m.access_member_updated(), type: 'success' })
         })
     }
 
@@ -223,7 +237,7 @@ export function InstanceAccessSettingsPage({
             setAccess(current =>
                 current === null ? current : { ...current, membership: response.instanceMembership }
             )
-            setNotice(m.access_invitation_accepted())
+            toast.add({ title: m.access_invitation_accepted(), type: 'success' })
             await onInvitationHandled()
         })
     }
@@ -233,18 +247,19 @@ export function InstanceAccessSettingsPage({
 
         await runAction('accept-project', async () => {
             await api.acceptOrganizationInvitation(organizationInvitationId)
-            setNotice(
-                organizationInvitationProjectId === undefined
-                    ? m.access_workspace_invitation_accepted()
-                    : m.access_project_invitation_accepted()
-            )
+            toast.add({
+                title:
+                    organizationInvitationProjectId === undefined
+                        ? m.access_workspace_invitation_accepted()
+                        : m.access_project_invitation_accepted(),
+                type: 'success',
+            })
             await onInvitationHandled()
         })
     }
 
     async function runAction(action: string, operation: () => Promise<void>) {
         setError(null)
-        setNotice(null)
         setPendingAction(action)
         try {
             await operation()
@@ -261,7 +276,7 @@ export function InstanceAccessSettingsPage({
             action={
                 access?.isAdmin ? (
                     <Button size="sm" onClick={() => setInviteOpen(true)}>
-                        <AddIcon aria-hidden="true" />
+                        <UserPlusRoundedIcon aria-hidden="true" />
                         {m.access_invite_button()}
                     </Button>
                 ) : undefined
@@ -274,12 +289,6 @@ export function InstanceAccessSettingsPage({
                     retryLabel={m.common_retry()}
                     title={m.access_action_failed()}
                 />
-            ) : null}
-            {notice ? (
-                <div className="flex items-center gap-2 text-sm text-state-success" role="status">
-                    <CheckIcon aria-hidden="true" className="size-4" />
-                    <span>{notice}</span>
-                </div>
             ) : null}
 
             {loading ? (
@@ -563,6 +572,7 @@ export function InstanceAccessSettingsPage({
                                             </Alert>
                                         ) : null}
                                         <form
+                                            noValidate
                                             className="mt-3 flex flex-col gap-3 page-sm:flex-row page-sm:items-end"
                                             aria-label={m.access_invite_to_scope({
                                                 name: 'Postdot',
@@ -575,17 +585,29 @@ export function InstanceAccessSettingsPage({
                                                 <Input
                                                     id="instance-access-email"
                                                     type="email"
-                                                    required
                                                     value={email}
                                                     onChange={event => setEmail(event.target.value)}
                                                     placeholder={m.access_invite_email_placeholder()}
                                                 />
                                             </Field>
                                             <Button type="submit" disabled={pendingAction !== null}>
-                                                <AddIcon aria-hidden="true" />
+                                                <UserPlusRoundedIcon aria-hidden="true" />
                                                 {m.access_invite_button()}
                                             </Button>
                                         </form>
+                                        {/* Same Cancel as the workspace invite (settings-30):
+                                            the X alone left no named way out. */}
+                                        <DialogFooter>
+                                            <DialogClose
+                                                render={
+                                                    <Button
+                                                        variant="outline"
+                                                        disabled={pendingAction !== null}
+                                                    />
+                                                }>
+                                                {m.common_cancel()}
+                                            </DialogClose>
+                                        </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                                 <Dialog
@@ -696,8 +718,8 @@ export function InstanceAccessSettingsPage({
                                                                                 null
                                                                             }
                                                                             onClick={() =>
-                                                                                void handleRevokeInvitation(
-                                                                                    invitation.id
+                                                                                setInvitationToRevoke(
+                                                                                    invitation
                                                                                 )
                                                                             }>
                                                                             {m.access_revoke_invitation()}
@@ -712,27 +734,16 @@ export function InstanceAccessSettingsPage({
                                                                 <p className="text-xs text-muted-foreground">
                                                                     {m.access_invitation_copy_once()}
                                                                 </p>
-                                                                <code className="block overflow-x-auto rounded-md bg-surface-field px-3 py-2 text-xs leading-5 text-foreground shadow-field">
+                                                                <SecretBox>
                                                                     {createdInvitation.link}
-                                                                </code>
-                                                                {copyError ? (
-                                                                    <p
-                                                                        className="text-xs text-state-failed"
-                                                                        role="alert">
-                                                                        {m.access_copy_link_unavailable()}
-                                                                    </p>
-                                                                ) : null}
-                                                                <Button
-                                                                    type="button"
+                                                                </SecretBox>
+                                                                <CopyButton
+                                                                    copiedLabel={m.access_copied()}
+                                                                    failedLabel={m.access_copy_link_unavailable()}
+                                                                    label={m.access_copy_link()}
                                                                     size="sm"
-                                                                    onClick={() =>
-                                                                        void handleCopyInvitation()
-                                                                    }>
-                                                                    <CopyIcon aria-hidden="true" />
-                                                                    {copied
-                                                                        ? m.access_copied()
-                                                                        : m.access_copy_link()}
-                                                                </Button>
+                                                                    text={createdInvitation.link}
+                                                                />
                                                             </div>
                                                         ) : null}
                                                     </li>
@@ -784,6 +795,52 @@ export function InstanceAccessSettingsPage({
                                 })
                             }}>
                             {m.memory_member_delete()}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={invitationToRevoke !== null}
+                onOpenChange={open => {
+                    if (!open && pendingAction === null) setInvitationToRevoke(null)
+                }}>
+                <DialogContent
+                    className="bg-surface-raised sm:max-w-md"
+                    showCloseButton={pendingAction === null}>
+                    <DialogHeader className="pr-8">
+                        <DialogTitle>
+                            {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {invitationToRevoke
+                                ? m.access_invitation_revoke_description({
+                                      email: invitationToRevoke.targetEmail,
+                                  })
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => setInvitationToRevoke(null)}
+                            size="sm"
+                            type="button"
+                            variant="outline">
+                            {m.common_cancel()}
+                        </Button>
+                        <Button
+                            disabled={pendingAction !== null}
+                            onClick={() => {
+                                if (invitationToRevoke === null) return
+                                const invitationId = invitationToRevoke.id
+                                void handleRevokeInvitation(invitationId).finally(() =>
+                                    setInvitationToRevoke(null)
+                                )
+                            }}
+                            size="sm"
+                            type="button"
+                            variant="destructive">
+                            {m.access_invitation_revoke()}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

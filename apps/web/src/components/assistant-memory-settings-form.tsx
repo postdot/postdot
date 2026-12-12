@@ -135,6 +135,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
             <form
                 id="assistant-memory-settings-form"
                 className="space-y-4"
+                noValidate
                 onSubmit={event => void save(event)}>
                 <SettingsCard>
                     <fieldset disabled={pending}>
@@ -161,9 +162,12 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                                         id={`assistant-memory-${field.key}`}
                                         type="text"
                                         inputMode="numeric"
-                                        required
-                                        min={assistantMemoryLimitRanges[field.key].minimum}
-                                        max={assistantMemoryLimitRanges[field.key].maximum}
+                                        aria-invalid={
+                                            form[field.key] <
+                                                assistantMemoryLimitRanges[field.key].minimum ||
+                                            form[field.key] >
+                                                assistantMemoryLimitRanges[field.key].maximum
+                                        }
                                         value={formatNumber(form[field.key], locale)}
                                         onChange={event => {
                                             const parsed = parseLocalizedNumber(
@@ -179,6 +183,18 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                             <p className="text-xs text-muted-foreground page-sm:col-span-2">
                                 {m.memory_settings_limits_hint()}
                             </p>
+                            {limitFields.some(
+                                field =>
+                                    form[field.key] <
+                                        assistantMemoryLimitRanges[field.key].minimum ||
+                                    form[field.key] > assistantMemoryLimitRanges[field.key].maximum
+                            ) ? (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive page-sm:col-span-2">
+                                    {m.settings_limits_out_of_range()}
+                                </p>
+                            ) : null}
                         </div>
                         <SettingsRow
                             title={m.memory_settings_count({ count: saved.entryCount })}
@@ -196,7 +212,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                         />
                     </fieldset>
                 </SettingsCard>
-                {error ? (
+                {error && !dirty ? (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
                     </p>
@@ -204,6 +220,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
             </form>
             {dirty ? (
                 <UnsavedChangesBar
+                    error={error}
                     message={m.common_unsaved_changes()}
                     pending={pending}
                     onSave={() => submitForm('assistant-memory-settings-form')}

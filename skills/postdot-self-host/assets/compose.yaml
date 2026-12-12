@@ -43,6 +43,8 @@ services:
             POSTDOT_BROWSER_CONTROL_INTERFACE: control0
             POSTDOT_BROWSER_BLOCKED_ORIGINS: ${POSTDOT_BROWSER_BLOCKED_ORIGINS:-${BETTER_AUTH_URL:-},${POSTDOT_WEB_ORIGIN:-}}
             POSTDOT_BROWSER_ALLOW_UNSANDBOXED: ${POSTDOT_BROWSER_ALLOW_UNSANDBOXED:-false}
+            POSTDOT_BROWSER_LOCALE: ${POSTDOT_BROWSER_LOCALE:-}
+            POSTDOT_BROWSER_TIME_ZONE: ${POSTDOT_BROWSER_TIME_ZONE:-}
         # Entrypoint uses these capabilities only to apply firewall rules and drop to UIDs 65000/65100.
         cap_drop:
             - ALL

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { isLocalOrPrivateHost, normalizeServerUrl } from './server-url'
+import { isLocalOrPrivateHost, isPublicHttpServerUrl, normalizeServerUrl } from './server-url'
 
 describe('normalizeServerUrl', () => {
     it('keeps an https origin and drops the trailing slash', () => {
@@ -8,8 +8,32 @@ describe('normalizeServerUrl', () => {
             'https://postdot.example.com'
         )
     })
-    it('adds http for a bare host with a port', () => {
-        expect(normalizeServerUrl('192.168.1.20:3000')).toBe('http://192.168.1.20:3000')
+    it('defaults a bare host to https, never plain http', () => {
+        expect(normalizeServerUrl('postdot.example.com')).toBe('https://postdot.example.com')
+        expect(normalizeServerUrl('192.168.1.20:3000')).toBe('https://192.168.1.20:3000')
+    })
+    it('keeps explicit http only for local addresses', () => {
+        expect(normalizeServerUrl('http://192.168.1.20:3000')).toBe('http://192.168.1.20:3000')
+        expect(normalizeServerUrl('http://localhost:3000')).toBe('http://localhost:3000')
+        expect(normalizeServerUrl('http://127.0.0.1:3000')).toBe('http://127.0.0.1:3000')
+        expect(normalizeServerUrl('http://10.0.2.2:3000')).toBe('http://10.0.2.2:3000')
+        expect(normalizeServerUrl('http://nas.local:3000')).toBe('http://nas.local:3000')
+    })
+    it('treats unspecified, dotted, and link-local hosts as local', () => {
+        expect(normalizeServerUrl('http://0.0.0.0:3000')).toBe('http://0.0.0.0:3000')
+        expect(isLocalOrPrivateHost('http://localhost.:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[fe80::1]:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[febf::1]:3000')).toBe(true)
+        expect(isLocalOrPrivateHost('http://[fec0::1]:3000')).toBe(false)
+        expect(isPublicHttpServerUrl('http://0.0.0.0:3000')).toBe(false)
+    })
+    it('rejects explicit http for public hosts', () => {
+        expect(normalizeServerUrl('http://postdot.example.com')).toBeNull()
+        expect(normalizeServerUrl('http://8.8.8.8:3000')).toBeNull()
+        expect(isPublicHttpServerUrl('http://postdot.example.com')).toBe(true)
+        expect(isPublicHttpServerUrl('http://192.168.1.20:3000')).toBe(false)
+        expect(isPublicHttpServerUrl('https://postdot.example.com')).toBe(false)
+        expect(isPublicHttpServerUrl('postdot.example.com')).toBe(false)
     })
     it('trims surrounding whitespace', () => {
         expect(normalizeServerUrl('  http://10.0.2.2:3000 ')).toBe('http://10.0.2.2:3000')

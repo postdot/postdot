@@ -90,8 +90,7 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
     })
     await expect(featureSwitch).toBeVisible()
     await expect(featureSwitch).not.toBeChecked()
-    await expect(page.getByText(en.labs_settings_experimental_note)).toBeVisible()
-
+    await expect(page.getByText(en.labs_settings_experimental_badge, { exact: true })).toBeVisible()
     await featureSwitch.click()
     await expect(featureSwitch).toBeChecked()
     await expect(page.getByText(en.labs_settings_saved)).toBeVisible()
@@ -185,6 +184,12 @@ test('hides Assistant browser surfaces until assistant-browser is enabled in Lab
     await expect(browserSwitch).not.toBeChecked()
     await browserSwitch.click()
     await expect(browserSwitch).toBeChecked()
+
+    // The browser setup guide opens beside Studio, never instead of it
+    // (settings-20).
+    const setupGuide = page.getByRole('link', { name: en.labs_browser_setup_guide, exact: true })
+    await expect(setupGuide).toBeVisible()
+    await expect(setupGuide).toHaveAttribute('target', '_blank')
 
     // When the Labs switch is on and the browser is ready, the channel action appears.
     await page.goto(`/dashboard/projects/${project.id}/channels`)

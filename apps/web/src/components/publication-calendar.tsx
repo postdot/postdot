@@ -22,6 +22,7 @@ import {
 
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import {
     CalendarStatusGlyph,
     calendarEntryStatus,
@@ -48,8 +49,7 @@ import type {
     EventCalendarSlotInfo,
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
-import { getZonedDateTimeParts } from '@/lib/date-time'
-import { formatDateTime, formatTime } from '@/lib/format'
+import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -61,6 +61,7 @@ import {
     type PublicationCalendarView,
     toPublicationCalendarEvents,
 } from '@/lib/publication-calendar-events'
+import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
 const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day', 'agenda']
@@ -160,7 +161,16 @@ export function PublicationCalendar({
     const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
-    const [selectionMode, setSelectionMode] = useState(false)
+    const [confirmPublicationId, setConfirmPublicationId] = useState<string | null>(null)
+    const [selectionMode, setSelectionModeState] = useState(false)
+    // The click that follows a menu Select lands before React re-renders: the ref is
+    // the synchronous twin of the state (PUB-17).
+    const selectionModeRef = useRef(false)
+    const setSelectionMode = useCallback((enabled: boolean) => {
+        selectionModeRef.current = enabled
+        setSelectionModeState(enabled)
+        if (enabled) setPreviewPublicationId(null)
+    }, [])
     const calendarShellRef = useRef<HTMLDivElement>(null)
     const isNarrow = useNarrowCalendar(calendarShellRef)
     const calendarApiRef = useRef<EventCalendarApi<PublicationCalendarEventData> | null>(null)
@@ -249,7 +259,11 @@ export function PublicationCalendar({
                     },
                     timeout: 10_000,
                     title: m.calendar_moved({
-                        time: formatDateTime(Math.min(...Object.values(next)), timeZone, locale),
+                        time: formatProjectDateTime(
+                            Math.min(...Object.values(next)),
+                            timeZone,
+                            locale
+                        ),
                     }),
                     type: 'success',
                 })
@@ -319,6 +333,8 @@ export function PublicationCalendar({
         [calendarDate, navigate, projectId, timeZone, view]
     )
     const openPublicationPreview = useCallback((publicationId: string) => {
+        // Selecting and previewing never stack: one surface at a time (PUB-17).
+        if (selectionModeRef.current) return
         setPreviewPublicationId(publicationId)
     }, [])
     const createOnDate = useCallback(
@@ -392,11 +408,25 @@ export function PublicationCalendar({
         },
         [onSelectedPublicationIdsChange, selectedPublicationIds]
     )
-    const { onPublish, onRetryPublication, pending: actionPending } = useProjectPublicationActions()
+    const {
+        error: actionError,
+        onPublish,
+        onRetryPublication,
+        pending: actionPending,
+    } = useProjectPublicationActions()
     const entryActions = useMemo<EntryActions>(
         () => ({
             duePublicationIds,
-            onMarkPublished: publicationId => void onPublish(publicationId),
+            // Future-scheduled manual work confirms first, from the menu as from the
+            // queue and the detail page (PUB-22); due work publishes in one click.
+            onMarkPublished: publicationId => {
+                const target = publications.find(item => item.id === publicationId)
+                if (target !== undefined && needsManualPublishConfirmation(target)) {
+                    setConfirmPublicationId(publicationId)
+                } else {
+                    void onPublish(publicationId)
+                }
+            },
             onOpen: openPublication,
             onPreview: openPublicationPreview,
             onRetry: publicationId => void onRetryPublication(publicationId),
@@ -414,6 +444,7 @@ export function PublicationCalendar({
             onRetryPublication,
             openPublication,
             openPublicationPreview,
+            publications,
             readOnly,
             togglePublicationSelection,
         ]
@@ -422,7 +453,7 @@ export function PublicationCalendar({
         (occurrence: EventCalendarOccurrence<PublicationCalendarEventData>, event: MouseEvent) => {
             const publication = occurrence.event.data?.publication
             if (publication === undefined) return
-            if (selectionMode) {
+            if (selectionModeRef.current) {
                 event.preventDefault()
                 if (calendarApiRef.current === null) {
                     togglePublicationSelection(
@@ -436,7 +467,7 @@ export function PublicationCalendar({
             event.preventDefault()
             openPublicationPreview(publication.id)
         },
-        [openPublicationPreview, selectionMode, togglePublicationSelection]
+        [openPublicationPreview, togglePublicationSelection]
     )
     const renderEvent = useCallback(
         ({ occurrence, view }: EventCalendarRenderEventProps<PublicationCalendarEventData>) => (
@@ -543,7 +574,6 @@ export function PublicationCalendar({
                 }}>
                 {extractDays === undefined ? (
                     <EventCalendarToolbar
-                        hotkeyTarget={calendarShellRef}
                         onSelectionModeChange={enabled => {
                             setSelectionMode(enabled)
                             if (!enabled) onSelectedPublicationIdsChange([])
@@ -580,13 +610,27 @@ export function PublicationCalendar({
                 readOnly={readOnly}
                 timeZone={timeZone}
             />
+            {(() => {
+                const target = publications.find(item => item.id === confirmPublicationId)
+                return target === undefined ? null : (
+                    <ManualPublishConfirmDialog
+                        open={confirmPublicationId !== null}
+                        error={actionError}
+                        onOpenChange={open => {
+                            if (!open) setConfirmPublicationId(null)
+                        }}
+                        publication={target}
+                        timeZone={timeZone}
+                        onConfirm={externalUrl => onPublish(target.id, externalUrl)}
+                    />
+                )
+            })()}
         </div>
     )
 }
 
 function EventCalendarToolbar({
     filterControl,
-    hotkeyTarget,
     onSelectionModeChange,
     selectLabel,
     selectionAvailable,
@@ -594,7 +638,6 @@ function EventCalendarToolbar({
     shortcutsEnabled,
 }: {
     readonly filterControl?: React.ReactNode
-    readonly hotkeyTarget: RefObject<HTMLDivElement | null>
     readonly onSelectionModeChange: (enabled: boolean) => void
     readonly selectLabel: string
     readonly selectionAvailable: boolean
@@ -628,13 +671,14 @@ function EventCalendarToolbar({
                 options: { meta: { name: viewName(settings, availableView, dayCount) } },
             })),
         ],
+        // No scoped target (PUB-21): the keys belong to the overview page, so they work
+        // from the heading as well as from a focused day cell. Inputs stay ignored.
         {
             enabled: shortcutsEnabled,
             ignoreInputs: true,
             preventDefault: true,
             requireReset: true,
             stopPropagation: true,
-            target: hotkeyTarget,
         }
     )
 
@@ -780,10 +824,12 @@ function CalendarBody({
         )
     }
 
-    const month = <EventCalendarMonthView maxEventsPerCell={3} />
+    // The month fits the width it is given, phones included: a 60rem floor left most
+    // columns off-screen with no pan affordance (PUB-01). The agenda stays the phone
+    // default; an explicit month is narrow but whole.
     return (
-        <div className="overflow-x-auto pb-1" data-calendar-view="month">
-            <div className="min-w-[60rem]">{month}</div>
+        <div data-calendar-view="month">
+            <EventCalendarMonthView maxEventsPerCell={3} />
         </div>
     )
 }
@@ -906,12 +952,12 @@ function PublicationCalendarAgenda({
                                             {occurrence.event.title}
                                         </span>
                                         <span className="ml-auto shrink-0 text-xs">
-                                            {formatTime(taken.at, timeZone, locale)}
+                                            {formatProjectTime(taken.at, timeZone, locale)}
                                         </span>
                                     </div>
                                 )
                             }
-                            const time = formatTime(
+                            const time = formatProjectTime(
                                 publication.scheduledAt as number,
                                 timeZone,
                                 locale
@@ -1002,12 +1048,12 @@ function PublicationEventContent({
                 <span aria-hidden="true" className="h-3 w-px shrink-0 self-center bg-current" />
                 <span className="min-w-0 truncate">{occurrence.event.title}</span>
                 <span className="hidden shrink-0 @[12rem]:inline">
-                    {formatTime(occurrence.event.data.occupancy.at, timeZone, locale)}
+                    {formatProjectTime(occurrence.event.data.occupancy.at, timeZone, locale)}
                 </span>
             </span>
         )
     }
-    const time = formatTime(publication.scheduledAt as number, timeZone, locale)
+    const time = formatProjectTime(publication.scheduledAt as number, timeZone, locale)
     const members = occurrence.event.data?.publications ?? [publication]
     const channelNames = members.map(item => item.channelName).join(', ')
 
@@ -1022,7 +1068,14 @@ function PublicationEventContent({
                     publications={members}
                     status={calendarEntryStatus(members, actions.duePublicationIds)}
                 />
-                <ChannelMarks channelsById={channelsById} publications={members} size="xs" />
+                {/* In a phone-width month cell the truncated title wins over the marks:
+                    touch has no hover to recover it from (PUB-01 residual). */}
+                <ChannelMarks
+                    channelsById={channelsById}
+                    publications={members}
+                    size="xs"
+                    className={view === 'month' ? '@max-[6rem]:hidden' : undefined}
+                />
                 {/* In the week grid the position already says the time; the title gets the room. */}
                 {/* In a narrow month cell the title wins; the hover card still gives each time. */}
                 <span
@@ -1052,17 +1105,19 @@ const MAX_CHANNEL_MARKS = 3
 /** The channels of one calendar entry: brand marks overlapping, then a count. */
 function ChannelMarks({
     channelsById,
+    className,
     publications,
     size,
 }: {
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly className?: string
     readonly publications: readonly PublicationSummary[]
     readonly size: 'xs' | 'sm'
 }) {
     const shown = publications.slice(0, MAX_CHANNEL_MARKS)
     const hidden = publications.length - shown.length
     return (
-        <span className="flex shrink-0 items-center" data-channel-marks="true">
+        <span className={cn('flex shrink-0 items-center', className)} data-channel-marks="true">
             {shown.map((publication, index) => (
                 <ChannelAvatar
                     channel={
@@ -1180,7 +1235,7 @@ function createCalendarI18n(locale: string, timeZone: string) {
             ) => formatCalendarTitle(view, date, activeRange, locale, timeZone),
             formatDayRange: (range: { start: Date; end: Date }) =>
                 formatCalendarTitle('week', range.start, range, locale, timeZone),
-            formatEventTime: (start: Date) => formatTime(start.getTime(), timeZone, locale),
+            formatEventTime: (start: Date) => formatProjectTime(start.getTime(), timeZone, locale),
         },
     }
 }

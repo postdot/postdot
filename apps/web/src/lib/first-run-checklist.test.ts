@@ -2,8 +2,11 @@ import { describe, expect, it } from 'bun:test'
 
 import type { OnboardingChecklist } from './api'
 import {
+    canUseFirstRunChecklist,
     isChecklistVisible,
     nextChecklistStep,
+    onboardingChecklistQueryKey,
+    resolveChecklistTargetProjectId,
     shouldShowAgentConnectPill,
 } from './first-run-checklist'
 
@@ -57,6 +60,46 @@ describe('first-run checklist derivation', () => {
                     },
                 }).steps
             )
+        ).toBeNull()
+    })
+
+    it('lets viewers inside a project neither use nor reopen the guide', () => {
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'viewer' })).toBe(false)
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'editor' })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: 'p1', projectRole: 'owner' })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: null, projectRole: null })).toBe(true)
+        expect(canUseFirstRunChecklist({ projectId: null, projectRole: 'viewer' })).toBe(true)
+    })
+
+    it('keys checklist cache entries by workspace under one prefix', () => {
+        expect(onboardingChecklistQueryKey('ws-1')).toEqual(['onboarding-checklist', 'ws-1'])
+        expect(onboardingChecklistQueryKey(null)).toEqual(['onboarding-checklist', null])
+        // Dismissal is per user server-side, so prefix invalidation must
+        // reach every workspace entry from this key shape.
+        expect(onboardingChecklistQueryKey('ws-1')[0]).toBe('onboarding-checklist')
+    })
+
+    it('acts only in the selected project of the current workspace', () => {
+        const workspaceProjectIds = ['mine-1', 'mine-2']
+        expect(
+            resolveChecklistTargetProjectId({
+                workspaceProjectIds,
+                selectedProjectId: 'mine-2',
+            })
+        ).toBe('mine-2')
+        // No project selected: the caller must ask, never guess another one.
+        expect(
+            resolveChecklistTargetProjectId({ workspaceProjectIds, selectedProjectId: null })
+        ).toBeNull()
+        // A project from another workspace is not a target here.
+        expect(
+            resolveChecklistTargetProjectId({
+                workspaceProjectIds,
+                selectedProjectId: 'theirs-1',
+            })
+        ).toBeNull()
+        expect(
+            resolveChecklistTargetProjectId({ workspaceProjectIds: [], selectedProjectId: 'x' })
         ).toBeNull()
     })
 

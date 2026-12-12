@@ -26,7 +26,7 @@ import { SettingsRow } from '@/components/settings-layout'
 import { api, formatApiError, type PasskeySummary } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
+import { isPasskeyPromptDismissed, isPasskeyUnavailable, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 const passkeysQueryKey = ['account', 'passkeys'] as const
@@ -131,6 +131,10 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (name.trim() === '') {
+            setError(m.passkeys_name_required())
+            return
+        }
         setPending(true)
         setError(null)
         try {
@@ -143,7 +147,9 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
             setError(
                 isPasskeyPromptDismissed(caught)
                     ? m.passkeys_prompt_dismissed()
-                    : formatApiError(caught)
+                    : isPasskeyUnavailable(caught)
+                      ? m.passkeys_no_authenticator_message()
+                      : formatApiError(caught)
             )
             setPending(false)
         }
@@ -160,7 +166,7 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
                         <DialogTitle>{m.passkeys_add_title()}</DialogTitle>
                         <DialogDescription>{m.passkeys_add_description()}</DialogDescription>
                     </DialogHeader>
-                    <form className="grid gap-4" onSubmit={event => void submit(event)}>
+                    <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
                         <Field>
                             <FieldLabel htmlFor="passkey-name">
                                 {m.passkeys_name_label()}
@@ -170,7 +176,6 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
                                 autoComplete="off"
                                 maxLength={60}
                                 placeholder={m.passkeys_name_placeholder()}
-                                required
                                 value={name}
                                 onChange={event => setName(event.target.value)}
                             />
@@ -181,7 +186,7 @@ function AddPasskeyDialog({ onAdded }: { readonly onAdded: () => Promise<void> }
                             <Button type="button" variant="ghost" onClick={() => reset(false)}>
                                 {m.common_cancel()}
                             </Button>
-                            <Button type="submit" disabled={pending || name.trim() === ''}>
+                            <Button type="submit" disabled={pending}>
                                 {pending ? m.passkeys_waiting() : m.common_continue()}
                             </Button>
                         </DialogFooter>
@@ -214,6 +219,10 @@ function RenamePasskeyDialog({
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         if (passkey === null) return
+        if (name.trim() === '') {
+            setError(m.passkeys_name_required())
+            return
+        }
         setPending(true)
         setError(null)
         try {
@@ -241,14 +250,13 @@ function RenamePasskeyDialog({
                 <DialogHeader>
                     <DialogTitle>{m.passkeys_rename_title()}</DialogTitle>
                 </DialogHeader>
-                <form className="grid gap-4" onSubmit={event => void submit(event)}>
+                <form className="grid gap-4" noValidate onSubmit={event => void submit(event)}>
                     <Field>
                         <FieldLabel htmlFor="passkey-rename">{m.passkeys_name_label()}</FieldLabel>
                         <Input
                             id="passkey-rename"
                             autoComplete="off"
                             maxLength={60}
-                            required
                             value={name}
                             onChange={event => setName(event.target.value)}
                         />
@@ -264,7 +272,7 @@ function RenamePasskeyDialog({
                             }}>
                             {m.common_cancel()}
                         </Button>
-                        <Button type="submit" disabled={pending || name.trim() === ''}>
+                        <Button type="submit" disabled={pending}>
                             {m.common_save()}
                         </Button>
                     </DialogFooter>

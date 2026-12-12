@@ -10,6 +10,12 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## Unreleased
+
+- New image and video uploads have location and other embedded metadata stripped
+  before they are stored for publication. Media uploaded before this change keeps
+  its metadata: there is no backfill.
+
 ## 0.5.0
 
 - Released: December 11, 2026
@@ -321,7 +327,7 @@ changes no n8n nodes.
 
 Labs are runtime switches for features we are still shaping. They are all off
 by default. An installation administrator turns them on or off in
-**Settings > General > Labs**, through the API, MCP or `postdot settings
+**Settings → Installation → General → Labs**, through the API, MCP or `postdot settings
 labs`, without redeploying. This release completes two Labs features.
 
 #### Assistant browser
@@ -355,7 +361,7 @@ own sandbox.
   publishing twice.
 - **Profiles and keys.** Browser profiles have a managed lifecycle, and the
   sidecar control key can be rotated.
-- **Readiness in Labs.** **Settings > General > Labs** reports whether the
+- **Readiness in Labs.** **Settings → Installation → General → Labs** reports whether the
   browser service is connected, so an administrator can confirm setup without
   opening a session.
 
@@ -458,7 +464,7 @@ Assistant web search from 0.3.0 is unchanged.
 ### Labs
 
 Labs are runtime switches for features we are still shaping. They are all off by default.
-An installation administrator turns them on or off in **Settings > General > Labs**,
+An installation administrator turns them on or off in **Settings → Installation → General → Labs**,
 through the API, MCP or `postdot settings labs`, without redeploying. Labs features may
 change or disappear before they become normal features. The first two are:
 
@@ -471,7 +477,7 @@ change or disappear before they become normal features. The first two are:
   service, built from a source checkout. Hosts on Ubuntu 24.04 or later need the shipped
   AppArmor profile, or the explicit `POSTDOT_BROWSER_ALLOW_UNSANDBOXED=true` opt-out, which
   turns off Chromium's own sandbox. See the
-  [Assistant browser sidecar](/docs/installation#assistant-browser-sidecar-labs).
+  [Assistant browser sidecar](/docs/browser-service).
 
 ### Optional browser error reporting
 
@@ -761,7 +767,7 @@ its configured Assistant without deployment changes. With more than one replica,
 becomes available once an upgraded server holds leadership. Keep the existing transcript
 directory and back it up separately before upgrading; for continuity across leader changes on
 several replicas, configure
-[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant#where-conversations-are-stored).
+[shared transcript storage with reliable cross-host file locking and private relay access](/docs/assistant-setup#where-conversations-are-stored).
 
 ## 0.1.0-alpha.12
 

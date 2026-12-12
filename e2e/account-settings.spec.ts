@@ -149,7 +149,7 @@ test('edits personal identity and safely changes the password across settings la
     await dialog
         .getByLabel(fr.account_confirm_password, { exact: true })
         .fill('replacement-password')
-    await dialog.getByRole('button', { name: fr.account_change_password, exact: true }).click()
+    await dialog.getByRole('button', { name: fr.common_save, exact: true }).click()
     await expect(dialog.getByRole('alert')).toHaveText(fr.account_password_invalid)
     await expect(dialog.getByLabel(fr.account_new_password, { exact: true })).toHaveValue(
         'replacement-password'
@@ -171,7 +171,7 @@ test('edits personal identity and safely changes the password across settings la
     await dialog
         .getByLabel(fr.account_current_password, { exact: true })
         .fill('original-account-password')
-    await dialog.getByRole('button', { name: fr.account_change_password, exact: true }).click()
+    await dialog.getByRole('button', { name: fr.common_save, exact: true }).click()
     await expect(dialog).not.toBeVisible()
     await expect(page.getByRole('status')).toHaveText(fr.account_password_changed)
     await page.reload()

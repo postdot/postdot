@@ -11,14 +11,16 @@ import {
     Screen,
     TitleRow,
 } from '../components/ui'
-import { listAllPublications } from '../lib/api'
+import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { fontFor } from '../lib/theme'
+import { PublicationSheet } from './PublicationSheet'
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale, projectTimeZone } = useApp()
+    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
     const todayCivil = useMemo(
         () => getZonedDateTimeParts(Date.now(), projectTimeZone),
         [projectTimeZone]
@@ -29,8 +31,11 @@ export function CalendarScreen() {
     const [pickedKey, setPickedKey] = useState<string | null>(null)
     const selectedKey = pickedKey ?? todayKey
     const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
-    const [error, setError] = useState(false)
+    const [error, setError] = useState<'error' | 'timeout' | null>(null)
     const [refreshing, setRefreshing] = useState(false)
+    const [selected, setSelected] = useState<QueuePublication | null>(null)
+    const selectedItem =
+        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
     const viewCivil = useMemo(() => {
         const shifted = new Date(Date.UTC(todayCivil.year, todayCivil.month - 1 + monthOffset, 1))
@@ -63,8 +68,8 @@ export function CalendarScreen() {
         return typeof parsed === 'number' ? parsed : (cells[0]?.timestamp ?? Date.now())
     }, [selectedKey, projectTimeZone, cells])
 
-    const load = useCallback(async () => {
-        if (client === null || projectId === null) return
+    const load = useCallback(async (): Promise<boolean> => {
+        if (client === null || projectId === null) return false
         const first = cells[0]?.timestamp ?? Date.now()
         const last = cells[cells.length - 1]?.timestamp ?? first
         try {
@@ -79,11 +84,17 @@ export function CalendarScreen() {
             const merged = new Map<string, QueuePublication>()
             for (const item of [...ranged, ...all]) merged.set(item.id, item)
             setItems([...merged.values()])
-            setError(false)
-        } catch {
-            setError(true)
+            setError(null)
+            return true
+        } catch (caught) {
+            if (isAuthenticationError(caught)) {
+                void expireSession()
+                return false
+            }
+            setError(isTimeoutError(caught) ? 'timeout' : 'error')
+            return false
         }
-    }, [client, projectId, cells])
+    }, [client, projectId, cells, expireSession])
 
     useEffect(() => {
         void load()
@@ -120,8 +131,8 @@ export function CalendarScreen() {
                             flex: 1,
                             textAlign: 'center',
                             color: theme.foreground,
+                            fontFamily: fontFor(600),
                             fontSize: 16,
-                            fontWeight: '600',
                         }}>
                         {formatMonth(locale, viewCivil.year, viewCivil.month)}
                     </Text>
@@ -146,7 +157,12 @@ export function CalendarScreen() {
                             borderColor: theme.border,
                             backgroundColor: theme.raised,
                         }}>
-                        <Text style={{ color: theme.foreground, fontSize: 14, fontWeight: '500' }}>
+                        <Text
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: fontFor(500),
+                                fontSize: 14,
+                            }}>
                             {t('calendar_today')}
                         </Text>
                     </Pressable>
@@ -160,6 +176,7 @@ export function CalendarScreen() {
                                 flex: 1,
                                 textAlign: 'center',
                                 color: theme.mutedForeground,
+                                fontFamily: fontFor(),
                                 fontSize: 12,
                             }}>
                             {label}
@@ -193,8 +210,8 @@ export function CalendarScreen() {
                                 <Text
                                     style={{
                                         color: theme.foreground,
+                                        fontFamily: fontFor(isToday ? 700 : 400),
                                         fontSize: 13,
-                                        fontWeight: isToday ? '700' : '400',
                                         textDecorationLine: isToday ? 'underline' : 'none',
                                     }}>
                                     {cell.day}
@@ -219,19 +236,30 @@ export function CalendarScreen() {
 
                 {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
-                    <ErrorBanner message={t('queue_load_failed')} onRetry={() => void load()} />
+                    <ErrorBanner
+                        message={
+                            error === 'timeout' ? t('request_timeout') : t('calendar_load_failed')
+                        }
+                        onRetry={() => void load()}
+                    />
                 ) : null}
 
                 <View style={{ gap: 10 }}>
                     <Text
                         accessibilityRole="header"
-                        style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: fontFor(600),
+                            fontSize: 15,
+                        }}>
                         {formatDay(locale, selectedDate, projectTimeZone)}
                     </Text>
                     {selectedItems.length === 0 ? (
                         <MutedText>{t('calendar_empty_day')}</MutedText>
                     ) : (
-                        selectedItems.map(item => <AgendaRow key={item.id} item={item} />)
+                        selectedItems.map(item => (
+                            <AgendaRow key={item.id} item={item} onPress={setSelected} />
+                        ))
                     )}
                 </View>
 
@@ -239,11 +267,15 @@ export function CalendarScreen() {
                     <View style={{ gap: 10 }}>
                         <Text
                             accessibilityRole="header"
-                            style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}>
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: fontFor(600),
+                                fontSize: 15,
+                            }}>
                             {t('calendar_unscheduled')}
                         </Text>
                         {unscheduled.map(item => (
-                            <AgendaRow key={item.id} item={item} />
+                            <AgendaRow key={item.id} item={item} onPress={setSelected} />
                         ))}
                     </View>
                 ) : null}
@@ -256,25 +288,50 @@ export function CalendarScreen() {
                     />
                 ) : null}
             </ScrollView>
+            {selectedItem !== null ? (
+                <PublicationSheet
+                    key={selectedItem.id}
+                    item={selectedItem}
+                    onClose={() => setSelected(null)}
+                    onChanged={load}
+                />
+            ) : null}
         </Screen>
     )
 }
 
-function AgendaRow({ item }: { readonly item: QueuePublication }) {
+function AgendaRow({
+    item,
+    onPress,
+}: {
+    readonly item: QueuePublication
+    readonly onPress: (item: QueuePublication) => void
+}) {
     const { theme, locale, projectTimeZone } = useApp()
+    const heading = publicationTitle(item) || item.channelName
     return (
-        <Card>
-            <Text
-                style={{ color: theme.foreground, fontSize: 15, fontWeight: '600' }}
-                numberOfLines={2}>
-                {publicationTitle(item) || item.channelName}
-            </Text>
-            <MutedText>
-                {item.channelName}
-                {item.scheduledAt !== null
-                    ? ` · ${formatDateTime(locale, item.scheduledAt, projectTimeZone)}`
-                    : ''}
-            </MutedText>
-        </Card>
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${heading}, ${item.channelName}`}
+            onPress={() => onPress(item)}
+            style={({ pressed }: { pressed: boolean }) => ({ opacity: pressed ? 0.82 : 1 })}>
+            <Card>
+                <Text
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 15,
+                    }}
+                    numberOfLines={2}>
+                    {heading}
+                </Text>
+                <MutedText>
+                    {item.channelName}
+                    {item.scheduledAt !== null
+                        ? ` · ${formatDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                        : ''}
+                </MutedText>
+            </Card>
+        </Pressable>
     )
 }

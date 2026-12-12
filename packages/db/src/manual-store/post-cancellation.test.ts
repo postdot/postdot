@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test'
 import { createManualStore } from '../manual-store'
 import { createTaxonomyStore } from '../taxonomy-store'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '../testing'
+import { duplicateTitle } from './publication-draft-lifecycle-store'
 
 const now = 1_800_000_000_000
 const sourceContent = (text: string) => ({
@@ -109,11 +110,12 @@ describe('post cancellation and duplication', () => {
                 projectId,
                 postId: post.id,
                 subjectId: 'user-1',
+                locale: 'fr',
             })
             if (duplicated.kind !== 'duplicated') throw new Error('Post was not duplicated')
             expect(duplicated.post.id).not.toBe(post.id)
             expect(duplicated.post).toMatchObject({
-                title: 'Autumn release',
+                title: 'Autumn release (copie)',
                 sourceContent: sourceContent('The autumn release opens on Monday.'),
             })
             expect(duplicated.publications.map(publication => publication.state)).toEqual([
@@ -145,6 +147,54 @@ describe('post cancellation and duplication', () => {
             expect(
                 await store.duplicatePost({ projectId, postId: 'missing', subjectId: 'user-1' })
             ).toEqual({ kind: 'not_found' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('never stacks the copy marker and marks untitled copies by their first line (PUB-19)', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const { store, projectId, post, publications } = await seedPost(database)
+            const first = await store.duplicatePost({
+                projectId,
+                postId: post.id,
+                subjectId: 'user-1',
+                locale: 'fr',
+            })
+            if (first.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(first.post.title).toBe('Autumn release (copie)')
+            // Duplicating the copy in another locale replaces the marker, never stacks it.
+            const second = await store.duplicatePost({
+                projectId,
+                postId: first.post.id,
+                subjectId: 'user-1',
+                locale: 'en',
+            })
+            if (second.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(second.post.title).toBe('Autumn release (copy)')
+
+            const untitled = await store.createPost({
+                projectId,
+                subjectId: 'user-1',
+                sourceContent: sourceContent('No headline here.'),
+                publications: [
+                    {
+                        channelId: publications[0]!.channelId,
+                        targetContent: { body: 'No headline here.', media: [] },
+                        deliveryMode: 'manual' as const,
+                    },
+                ],
+            })
+            if (untitled === null) throw new Error('Untitled post was not created')
+            const untitledCopy = await store.duplicatePost({
+                projectId,
+                postId: untitled.post.id,
+                subjectId: 'user-1',
+                locale: 'fr',
+            })
+            if (untitledCopy.kind !== 'duplicated') throw new Error('Post was not duplicated')
+            expect(untitledCopy.post.title).toBe('No headline here. (copie)')
         } finally {
             await closeTestDatabase(database)
         }
@@ -241,5 +291,19 @@ describe('post cancellation and duplication', () => {
         } finally {
             await closeTestDatabase(database)
         }
+    })
+
+    it('keeps the marked title inside the smallest copied-channel limit (PUB-19)', () => {
+        const longTitle = 'A'.repeat(98)
+        // YouTube caps titles at 100: the base trims so the marker still fits.
+        expect(duplicateTitle(longTitle, 'en', 100)).toBe(`${'A'.repeat(93)} (copy)`)
+        expect(duplicateTitle(longTitle, 'fr', 100)?.length).toBeLessThanOrEqual(100)
+        // Already-marked titles are stripped before the limit applies, never stacked.
+        expect(duplicateTitle(`${longTitle} (copy)`, 'fr', 100)).toBe(`${'A'.repeat(92)} (copie)`)
+        // A limit too small for the marker drops it and keeps the base in bounds.
+        expect(duplicateTitle('A repeated title', 'en', 5)).toBe('A rep')
+        // No limit declared: behaviour is unchanged.
+        expect(duplicateTitle(longTitle, 'en')).toBe(`${longTitle} (copy)`)
+        expect(duplicateTitle(null, 'en', 100)).toBeNull()
     })
 })

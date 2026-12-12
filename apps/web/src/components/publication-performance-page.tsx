@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import {
@@ -18,7 +19,7 @@ import { DeliveryAnalyticsDashboard } from '@/components/delivery-analytics-dash
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu } from '@/components/filter-controls'
 import { QueryErrorState } from '@/components/query-error-state'
-import { api, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
+import { api, formatApiError, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
 import { formatDate as formatLocalizedDate, formatNumber } from '@/lib/format'
@@ -154,8 +155,8 @@ export function PublicationPerformancePage({
     const queryClient = useQueryClient()
     const navigate = useNavigate({ from: '/dashboard/projects/$projectId/performance' })
     const [historyPublicationId, setHistoryPublicationId] = useState<string | null>(null)
-    const [refreshErrors, setRefreshErrors] = useState<Record<string, true>>({})
-    const [accountRefreshErrors, setAccountRefreshErrors] = useState<Record<string, true>>({})
+    const [refreshErrors, setRefreshErrors] = useState<Record<string, string>>({})
+    const [accountRefreshErrors, setAccountRefreshErrors] = useState<Record<string, string>>({})
     const canRefresh = projectRole === 'owner' || projectRole === 'editor'
     const [tagIds, setTagIds] = useState<string[]>(() =>
         normalizePerformanceTagSelection(initialTagIds)
@@ -245,10 +246,10 @@ export function PublicationPerformancePage({
                 return next
             })
         },
-        onError: (_error, input) => {
+        onError: (error, input) => {
             setAccountRefreshErrors(current => ({
                 ...current,
-                [input.channelId]: true,
+                [input.channelId]: formatApiError(error),
             }))
         },
         onSuccess: async (_response, input) => {
@@ -332,10 +333,10 @@ export function PublicationPerformancePage({
                 return next
             })
         },
-        onError: (_error, input) => {
+        onError: (error, input) => {
             setRefreshErrors(current => ({
                 ...current,
-                [input.publicationId]: true,
+                [input.publicationId]: formatApiError(error),
             }))
         },
         onSuccess: async (_response, input) => {
@@ -375,6 +376,7 @@ export function PublicationPerformancePage({
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000)
             }
             setExportState('idle')
+            toast.add({ title: m.performance_export_done(), type: 'success' })
         } catch {
             if (!controller.signal.aborted) setExportState('failed')
         } finally {
@@ -476,7 +478,7 @@ export function PublicationPerformancePage({
                     </p>
                     {refreshErrors[publication.id] !== undefined ? (
                         <p role="alert" className="mt-2 text-xs leading-5 text-state-failed">
-                            {m.performance_refresh_failed()}
+                            {m.performance_refresh_failed()} {refreshErrors[publication.id]}
                         </p>
                     ) : null}
                 </div>
@@ -605,10 +607,9 @@ export function PublicationPerformancePage({
                 title={m.performance_title()}
                 action={
                     <>
-                        {view !== 'engagement' ||
-                        (publicationsQuery.isSuccess &&
-                            publications.length === 0 &&
-                            !publicationsQuery.hasNextPage) ? undefined : (
+                        {publicationsQuery.isSuccess &&
+                        publications.length === 0 &&
+                        !publicationsQuery.hasNextPage ? undefined : (
                             <div className="flex items-center gap-2">
                                 {exportState === 'pending' ? (
                                     <Button
@@ -713,7 +714,8 @@ export function PublicationPerformancePage({
                                                     <p
                                                         role="alert"
                                                         className="mt-2 text-xs leading-5 text-state-failed">
-                                                        {m.performance_refresh_failed()}
+                                                        {m.performance_refresh_failed()}{' '}
+                                                        {accountRefreshErrors[entry.channel.id]}
                                                     </p>
                                                 ) : null}
                                             </div>

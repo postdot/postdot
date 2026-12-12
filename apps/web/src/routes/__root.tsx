@@ -1,13 +1,14 @@
 import { SolarProvider } from '@solar-icons/react'
 import { createRootRoute, Outlet, type ErrorComponentProps } from '@tanstack/react-router'
 
-import { AppErrorState } from '@/components/app-error-state'
+import { AppErrorState, NotFoundState } from '@/components/app-error-state'
 import { LanguageProvider } from '@/lib/i18n'
 import { ThemeProvider } from '@/lib/theme'
 
 export const Route = createRootRoute({
     component: RootLayout,
     errorComponent: RootError,
+    notFoundComponent: NotFoundState,
 })
 
 function RootError({ reset }: ErrorComponentProps) {

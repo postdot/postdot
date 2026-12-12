@@ -66,6 +66,15 @@ interface NotificationInboxProps {
 
 type NotificationPanel = 'inbox' | 'preferences'
 
+/**
+ * Escape closes the panel wherever focus sits inside it. The popover's own
+ * dismissal depends on the focused element, so the panel handles the key
+ * itself: Tabbing into the panel must never strand it open.
+ */
+export function closePanelOnEscape(event: { readonly key: string }, onClose: () => void): void {
+    if (event.key === 'Escape') onClose()
+}
+
 export function NotificationInbox({ projectId, projects }: NotificationInboxProps) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
@@ -123,6 +132,30 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
         setNow(Date.now())
         const timer = window.setInterval(() => setNow(Date.now()), 30_000)
         return () => window.clearInterval(timer)
+    }, [open])
+
+    // Escape closes the panel wherever focus sits inside it
+    // (onboarding-12). The popover's own dismissal does not fire reliably
+    // once focus has Tabbed into the panel, and a React handler on the
+    // popup can be swallowed before it runs, so while the panel is open
+    // a capture-phase listener at the document closes it when the key
+    // lands inside the panel. Portaled layers opened from the panel
+    // live outside it, so their Escape still closes only themselves.
+    useEffect(() => {
+        if (!open) return
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return
+            const target = event.target
+            if (
+                target instanceof Element &&
+                target.closest('[data-slot="popover-content"]') !== null
+            ) {
+                event.stopPropagation()
+                setOpen(false)
+            }
+        }
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => document.removeEventListener('keydown', onKeyDown, true)
     }, [open])
 
     const openSubject = async (notification: Notification) => {
@@ -311,7 +344,8 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                 <PopoverContent
                     padded={false}
                     align="end"
-                    className="flex w-[min(26rem,calc(100vw-1rem))] flex-col sm:w-[26rem]">
+                    className="flex w-[min(26rem,calc(100vw-1rem))] flex-col sm:w-[26rem]"
+                    onKeyDown={event => closePanelOnEscape(event, () => setOpen(false))}>
                     <div className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="flex min-w-0 items-center gap-2">
                             <PopoverTitle>

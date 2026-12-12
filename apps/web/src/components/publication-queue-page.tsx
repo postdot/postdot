@@ -1,9 +1,10 @@
 import { Button } from '@postdot/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
+import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
@@ -22,7 +23,7 @@ import { PublicationDraftDeletionDialog } from '@/components/publication-draft-d
 import { QueryErrorState } from '@/components/query-error-state'
 import { QueueAgenda } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
-import { useProjectDashboard } from '@/lib/dashboard-context'
+import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { loadPostPublications } from '@/lib/post-publications'
@@ -34,6 +35,7 @@ import {
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
 import { useProjectTagCatalog } from '@/lib/project-tags'
+import { shortExcerpt } from '@/lib/publication-identity'
 import {
     defaultPublicationQueueSort,
     filterQueueByTags,
@@ -41,6 +43,7 @@ import {
     isQueueFilter,
     isPublicationQueueSort,
     prioritizeQueuePublications,
+    uniformScheduledAt,
     type PublicationQueueSort,
     type QueueFilter,
 } from '@/lib/publication-queue'
@@ -60,6 +63,8 @@ export function PublicationQueuePage({
     readonly initialTagIds?: readonly string[]
 }) {
     const { locale } = useLanguage()
+    const queryClient = useQueryClient()
+    const userId = useDashboardGlobal().session.user.id
     const { project, projectRole, channels } = useProjectDashboard()
     const { due, publications, publicationsNextCursor, publicationSummary } =
         useProjectPublicationData(project.id)
@@ -104,6 +109,8 @@ export function PublicationQueuePage({
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
+    const [composerDiscardOpen, setComposerDiscardOpen] = useState(false)
+    const [discardingComposer, setDiscardingComposer] = useState(false)
     const [postToCancel, setPostToCancel] = useState<{
         readonly postId: string
         readonly publications: readonly PublicationSummary[]
@@ -175,8 +182,60 @@ export function PublicationQueuePage({
     )
     const channel = channels.find(item => item.id === channelId)
     const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
+    // The author's unfinished composer draft is a server draft like any other (PUB-10):
+    // the queue lists it in Drafts instead of the composer hiding it.
+    const composerDraftQuery = useQuery({
+        queryKey: ['publication-composer-draft', project.id, userId],
+        queryFn: () => api.getPublicationComposerDraft(project.id, userId),
+        staleTime: 0,
+        retry: 1,
+    })
+    const composerDraft = composerDraftQuery.data?.draft ?? null
+    const composerDraftVisible =
+        composerDraft !== null &&
+        canEditProject &&
+        (filter === 'all' || filter === 'draft') &&
+        channelId === undefined &&
+        tagIds.length === 0
+    const composerDraftItem = composerDraftVisible
+        ? (() => {
+              const content = composerDraft.content
+              const targetText =
+                  content.publicationTargets.find(target => target.content.trim() !== '')
+                      ?.content ?? ''
+              const bodyText = content.postContent.trim() !== '' ? content.postContent : targetText
+              const labelled = content.postTitle.trim() !== '' || bodyText.trim() !== ''
+              const title =
+                  content.postTitle.trim() !== ''
+                      ? content.postTitle.trim()
+                      : bodyText.trim() !== ''
+                        ? shortExcerpt(bodyText, 90)
+                        : content.sourceMedia.length > 0
+                          ? m.publication_media_count({ count: content.sourceMedia.length })
+                          : m.publication_untitled()
+              return {
+                  id: composerDraft.id,
+                  projectId: project.id,
+                  updatedAt: composerDraft.updatedAt,
+                  title,
+                  excerpt:
+                      labelled && content.postTitle.trim() !== '' && bodyText.trim() !== ''
+                          ? shortExcerpt(bodyText, 140)
+                          : null,
+                  channelIds: [
+                      ...new Set(
+                          content.publicationTargets
+                              .map(target => target.channelId)
+                              .filter(channelId => channelId !== '')
+                      ),
+                  ],
+                  hasMedia: content.sourceMedia.length > 0,
+              }
+          })()
+        : undefined
     const queueHasWork =
         publicationSummary.total > 0 ||
+        composerDraft !== null ||
         hasActiveFilters ||
         filter !== 'all' ||
         trashedPosts.length > 0
@@ -232,24 +291,36 @@ export function PublicationQueuePage({
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
+    // Tab counts read the posts unit (summary.posts), the unit the rows use
+    // (verify-01): a post fanned out to several channels appears once in
+    // each tab it touches. The top-level summary fields count publications
+    // for API clients and stay untouched here.
+    const postCounts = queueSummary.posts
     const draftCount =
-        typeof queueSummary.draft === 'number' && Number.isFinite(queueSummary.draft)
-            ? queueSummary.draft
-            : queuePublications.filter(publication => publication.state === 'draft').length
+        typeof postCounts.draft === 'number' && Number.isFinite(postCounts.draft)
+            ? postCounts.draft
+            : new Set(
+                  queuePublications
+                      .filter(publication => publication.state === 'draft')
+                      .map(publication => publication.postId)
+              ).size
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
-    const cancelledCount = queueSummary.cancelled ?? 0
+    const cancelledCount = postCounts.cancelled
+    const composerDraftCount = composerDraftItem === undefined ? 0 : 1
     const filterCounts: Record<QueueFilter, number> = {
-        all: Math.max(0, queueSummary.total - cancelledCount),
-        attention: filterQueuePublications(
-            filterQueueByTags(scopePublications, tagIds),
-            duePublicationIds,
-            'attention'
-        ).length,
-        draft: draftCount,
-        scheduled: queueSummary.scheduled,
-        published: queueSummary.published ?? 0,
+        all: postCounts.active + composerDraftCount,
+        attention: new Set(
+            filterQueuePublications(
+                filterQueueByTags(scopePublications, tagIds),
+                duePublicationIds,
+                'attention'
+            ).map(publication => publication.postId)
+        ).size,
+        draft: draftCount + composerDraftCount,
+        scheduled: postCounts.scheduled,
+        published: postCounts.published,
         cancelled: cancelledCount,
-        manual: queueSummary.manual,
+        manual: postCounts.manual,
         deleted: trashedPosts.length,
     }
     const filteredPublications = filterQueuePublications(
@@ -265,8 +336,15 @@ export function PublicationQueuePage({
         selectedPublicationIds.has(publication.id)
     )
     const selectedCount = selectedPublications.length
+    // The composer draft joins the same selection by its draft id (verify-01):
+    // its row carries the same checkbox as a saved draft.
+    const composerDraftSelected =
+        composerDraftItem !== undefined && selectedPublicationIds.has(composerDraftItem.id)
+    const selectionCount = selectedCount + (composerDraftSelected ? 1 : 0)
     const allVisibleSelected =
-        visiblePublications.length > 0 && selectedCount === visiblePublications.length
+        visiblePublications.length > 0 &&
+        selectedCount === visiblePublications.length &&
+        (composerDraftItem === undefined || composerDraftSelected)
     const canRescheduleSelection =
         selectedCount > 0 &&
         selectedPublications.every(publication => publication.state === 'scheduled')
@@ -284,13 +362,25 @@ export function PublicationQueuePage({
         })
     }
 
+    function toggleComposerDraftSelection(selected: boolean) {
+        if (composerDraftItem === undefined) return
+        setSelectedPublicationIds(current => {
+            const next = new Set(current)
+            if (selected) next.add(composerDraftItem.id)
+            else next.delete(composerDraftItem.id)
+            return next
+        })
+    }
+
     function toggleAllVisiblePublications() {
         setSelectedPublicationIds(current => {
             const next = new Set(current)
             if (allVisibleSelected) {
                 for (const publication of visiblePublications) next.delete(publication.id)
+                if (composerDraftItem !== undefined) next.delete(composerDraftItem.id)
             } else {
                 for (const publication of visiblePublications) next.add(publication.id)
+                if (composerDraftItem !== undefined) next.add(composerDraftItem.id)
             }
             return next
         })
@@ -325,6 +415,29 @@ export function PublicationQueuePage({
             clearPublicationSelection()
         }
         return succeeded
+    }
+
+    async function discardComposerDraft(): Promise<boolean> {
+        if (composerDraft === null || discardingComposer) return false
+        setDiscardingComposer(true)
+        try {
+            await api.deletePublicationComposerDraft(
+                project.id,
+                composerDraft.revision,
+                composerDraft.id,
+                userId
+            )
+            await queryClient.invalidateQueries({
+                queryKey: ['publication-composer-draft', project.id, userId],
+            })
+            clearPublicationSelection()
+            return true
+        } catch (caught) {
+            toast.add({ title: formatApiError(caught), type: 'error' })
+            return false
+        } finally {
+            setDiscardingComposer(false)
+        }
     }
 
     function duplicatePost(postId: string) {
@@ -550,7 +663,10 @@ export function PublicationQueuePage({
                     </div>
 
                     {filter !== 'deleted' &&
-                    (visiblePublications.length > 0 || hasActiveFilters) ? (
+                    (visiblePublications.length > 0 ||
+                        composerDraftItem !== undefined ||
+                        hasActiveFilters ||
+                        filter !== 'all') ? (
                         <div
                             aria-label={m.queue_delivery_filter()}
                             className="mt-4 flex min-w-0 flex-wrap items-center gap-2"
@@ -628,7 +744,7 @@ export function PublicationQueuePage({
                     </div>
 
                     {/* The selection floats like the calendar's; the toolbar never changes shape. */}
-                    {selectedCount > 0 ? (
+                    {selectionCount > 0 ? (
                         <div
                             className="fixed bottom-5 left-1/2 z-40 w-[min(48rem,calc(100vw-2rem))] -translate-x-1/2"
                             data-queue-selection-bar="true">
@@ -651,17 +767,41 @@ export function PublicationQueuePage({
                                         onSelect: () => setCancelDialogOpen(true),
                                         variant: 'destructive',
                                     },
+                                    // The composer draft is the one selected row the
+                                    // scheduled-only actions cannot touch (verify-01).
+                                    ...(composerDraftSelected
+                                        ? [
+                                              {
+                                                  disabled: discardingComposer,
+                                                  icon: (
+                                                      <TrashBinMinimalisticIcon aria-hidden="true" />
+                                                  ),
+                                                  id: 'discard-composer-draft',
+                                                  label: m.queue_discard_draft(),
+                                                  onSelect: () => setComposerDiscardOpen(true),
+                                                  variant: 'destructive' as const,
+                                              },
+                                          ]
+                                        : []),
                                 ]}
-                                ariaLabel={m.queue_bulk_actions()}
+                                ariaLabel={
+                                    composerDraftSelected
+                                        ? selectedCount > 0
+                                            ? m.queue_bulk_selection_actions()
+                                            : m.queue_bulk_draft_actions()
+                                        : m.queue_bulk_actions()
+                                }
                                 allSelected={allVisibleSelected}
                                 clearLabel={m.queue_clear_selection()}
                                 onClear={clearPublicationSelection}
                                 onToggleAll={toggleAllVisiblePublications}
                                 toggleAllLabel={m.queue_select_all_visible()}
-                                selectedCount={selectedCount}
-                                selectionSummary={m.queue_selected_publications({
-                                    count: selectedCount,
-                                })}
+                                selectedCount={selectionCount}
+                                selectionSummary={
+                                    composerDraftSelected
+                                        ? m.queue_selected_items({ count: selectionCount })
+                                        : m.queue_selected_publications({ count: selectedCount })
+                                }
                             />
                         </div>
                     ) : null}
@@ -693,7 +833,7 @@ export function PublicationQueuePage({
                     )
                 ) : queueQuery.isError && useServerQueue ? (
                     <QueryErrorState onRetry={() => void queueQuery.refetch()} />
-                ) : visiblePublications.length === 0 ? (
+                ) : visiblePublications.length === 0 && composerDraftItem === undefined ? (
                     <EmptyState
                         action={
                             hasActiveFilters ? (
@@ -771,6 +911,7 @@ export function PublicationQueuePage({
                     />
                 ) : (
                     <QueueAgenda
+                        error={actionError}
                         actions={{
                             onPublish: canEditProject ? onPublish : undefined,
                             onUndoPublish: canEditProject ? onUndoPublish : undefined,
@@ -787,11 +928,19 @@ export function PublicationQueuePage({
                             onDeletePost: canEditProject
                                 ? (postId, visible) => void openPostDeletion(postId, visible)
                                 : undefined,
+                            onDiscardComposerDraft: canEditProject
+                                ? () => setComposerDiscardOpen(true)
+                                : undefined,
                         }}
                         channelsById={channelsById}
+                        composerDraft={composerDraftItem}
                         browserSignedOutPublicationIds={browserSignedOutPublicationIds}
                         duePublicationIds={duePublicationIds}
                         onToggleSelection={canEditProject ? changeRowSelection : undefined}
+                        composerDraftSelected={composerDraftSelected}
+                        onToggleComposerDraft={
+                            canEditProject ? toggleComposerDraftSelection : undefined
+                        }
                         pending={pending}
                         publications={visiblePublications}
                         readOnly={!canEditProject}
@@ -833,6 +982,7 @@ export function PublicationQueuePage({
                 onOpenChange={setScheduleDialogOpen}
                 onSchedule={rescheduleSelection}
                 pending={pending}
+                currentScheduledAt={uniformScheduledAt(selectedPublications)}
                 selectedCount={selectedCount}
                 timeZone={project.timeZone}
             />
@@ -902,6 +1052,15 @@ export function PublicationQueuePage({
                     if (!open) setDraftToDelete(null)
                 }}
                 pending={pending}
+            />
+            <PublicationDraftDeletionDialog
+                open={composerDiscardOpen}
+                onDelete={discardComposerDraft}
+                onOpenChange={setComposerDiscardOpen}
+                pending={pending || discardingComposer}
+                title={m.queue_discard_draft_title()}
+                description={m.queue_discard_draft_description()}
+                submitLabel={m.queue_discard_draft()}
             />
         </ProjectPage>
     )

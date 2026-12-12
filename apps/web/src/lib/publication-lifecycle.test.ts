@@ -4,6 +4,7 @@ import {
     canEditPublication,
     canRecordManualPublication,
     isManualPublicationDue,
+    needsManualPublishConfirmation,
 } from './publication-lifecycle'
 
 describe('publication lifecycle helpers', () => {
@@ -33,6 +34,21 @@ describe('publication lifecycle helpers', () => {
         expect(isManualPublicationDue({ ...due, state: 'draft' }, 2_000)).toBe(false)
         expect(isManualPublicationDue({ ...due, scheduledAt: null }, 2_000)).toBe(false)
     })
+})
+
+test('only a future-scheduled manual publication needs publish confirmation', () => {
+    const future = {
+        deliveryMode: 'manual' as const,
+        scheduledAt: 2_000,
+        state: 'scheduled' as const,
+    }
+    expect(needsManualPublishConfirmation(future, 1_000)).toBe(true)
+    expect(needsManualPublishConfirmation(future, 2_000)).toBe(false)
+    expect(needsManualPublishConfirmation({ ...future, scheduledAt: null }, 1_000)).toBe(false)
+    expect(needsManualPublishConfirmation({ ...future, deliveryMode: 'automatic' }, 1_000)).toBe(
+        false
+    )
+    expect(needsManualPublishConfirmation({ ...future, state: 'draft' }, 1_000)).toBe(false)
 })
 
 test('a scheduled manual publication can be recorded before its time', () => {

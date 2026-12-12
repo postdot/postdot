@@ -18,7 +18,7 @@ import {
 import { AgentMark } from '@/components/agent-marks'
 import { api, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { shouldShowAgentConnectPill } from '@/lib/first-run-checklist'
+import { onboardingChecklistQueryKey, shouldShowAgentConnectPill } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -26,12 +26,25 @@ const AgentConnectDialog = lazy(() =>
     import('./agent-connect-dialog').then(module => ({ default: module.AgentConnectDialog }))
 )
 
+/** A connection the wizard started but has not finished, reported by the dialog. */
+export interface PendingAgentConnection {
+    /** Display name of the chosen agent, such as "Claude Code". */
+    readonly agent: string
+    /** The minted quick-start key id, when the wizard created one. */
+    readonly keyId: string | null
+}
+
 interface AgentConnectContextValue {
     readonly openAgentConnect: () => void
     readonly dismissPill: () => void
     /** Null while the server answer is still in flight. */
     readonly pillDismissed: boolean | null
     readonly dialogOpen: boolean
+    /** The unfinished connection, shown on the API keys page so it can be abandoned there. */
+    readonly pendingConnection: PendingAgentConnection | null
+    readonly cancelPendingConnection: () => Promise<boolean>
+    /** Why the last abandon attempt failed; the row stays so it can be retried. */
+    readonly cancelError: string | null
 }
 
 const AgentConnectContext = createContext<AgentConnectContextValue | null>(null)
@@ -48,6 +61,9 @@ export function useAgentConnect(): AgentConnectContextValue {
             dismissPill: () => {},
             pillDismissed: true,
             dialogOpen: false,
+            pendingConnection: null,
+            cancelPendingConnection: async () => false,
+            cancelError: null,
         }
     )
 }
@@ -63,6 +79,9 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
     const [dismissed, setDismissed] = useState<boolean | null>(null)
     const [open, setOpen] = useState(false)
     const [hasOpened, setHasOpened] = useState(false)
+    const [pendingConnection, setPendingConnection] = useState<PendingAgentConnection | null>(null)
+    const [cancelVersion, setCancelVersion] = useState(0)
+    const [cancelError, setCancelError] = useState<string | null>(null)
 
     useEffect(() => {
         let cancelled = false
@@ -103,6 +122,30 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
         void api.setAgentOnboardingDismissal(true).catch(() => {})
     }, [])
 
+    // Abandoning revokes the minted key first. Only a confirmed revoke (or a
+    // connection with no key) clears the row and resets the dialog; a failure
+    // keeps the row and says why, so the attempt can be retried.
+    const cancelPendingConnection = useCallback(async (): Promise<boolean> => {
+        const keyId = pendingConnection?.keyId ?? null
+        if (keyId !== null) {
+            try {
+                await api.revokeUserApiKey(keyId)
+            } catch {
+                setCancelError(m.agent_connect_cancel_failed())
+                return false
+            }
+        }
+        setCancelError(null)
+        setPendingConnection(null)
+        setCancelVersion(version => version + 1)
+        return true
+    }, [pendingConnection])
+
+    const handlePendingChange = useCallback((pending: PendingAgentConnection | null) => {
+        setPendingConnection(pending)
+        if (pending === null) setCancelError(null)
+    }, [])
+
     return (
         <AgentConnectContext.Provider
             value={{
@@ -110,14 +153,19 @@ export function AgentConnectProvider({ children }: { readonly children: ReactNod
                 dismissPill: dismiss,
                 pillDismissed: dismissed,
                 dialogOpen: open,
+                pendingConnection,
+                cancelPendingConnection,
+                cancelError,
             }}>
             {children}
             {hasOpened ? (
                 <Suspense fallback={null}>
                     <AgentConnectDialog
+                        cancelVersion={cancelVersion}
                         open={open}
                         onOpenChange={setOpen}
                         onConnected={handleConnected}
+                        onPendingChange={handlePendingChange}
                     />
                 </Suspense>
             ) : null}
@@ -147,8 +195,9 @@ export function AgentConnectPill() {
     const { setOpenMobile } = useSidebar()
     const { selectedWorkspaceId } = useDashboardGlobal()
     const checklistQuery = useQuery({
-        queryKey: ['onboarding-checklist', selectedWorkspaceId] as const,
+        queryKey: onboardingChecklistQueryKey(selectedWorkspaceId),
         queryFn: () => api.getOnboardingChecklist(selectedWorkspaceId),
+        staleTime: 30_000,
     })
     if (
         dialogOpen ||
@@ -189,8 +238,8 @@ export function AgentConnectPill() {
                             <AgentMark
                                 key={agent}
                                 agent={agent}
-                                className={`size-[18px] rounded-full ring-1 ring-secondary ${
-                                    index > 0 ? '-ms-1.5' : ''
+                                className={`size-4 rounded-full ring-1 ring-secondary ${
+                                    index > 0 ? '-ms-2' : ''
                                 }`}
                             />
                         ))}

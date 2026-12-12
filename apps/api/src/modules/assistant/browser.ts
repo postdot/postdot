@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { parseAssistantReferences } from '@postdot/core'
 import type { BrowserTabStore, ProjectBrowserSessionsStore } from '@postdot/db'
 import {
+    BrowserTabPopupRateLimitedError,
     createBrowserTabRecorder,
     ProjectBrowserSessionLimitError,
     type ProjectBrowserSessionKey,
@@ -27,7 +28,13 @@ export interface AssistantBrowserConfig {
      * never fail the browser command itself, but failures are logged.
      */
     readonly tabs?: BrowserTabStore
-    /** Clock for the popup rate limiter; tests inject a fixed time. */
+    /**
+     * Project scheduling time zone for the browser presentation (SPEC-022):
+     * pages see the project's zone so sign-in prompts and timestamps match
+     * the installation. Optional; failures keep the sidecar default zone.
+     */
+    readonly projectTimeZone?: (projectId: string) => Promise<string | null>
+    /** Clock for presentation zone caching; tests inject a fixed time. */
     readonly now?: () => number
     /**
      * Whether this person may use the project's browser (SPEC-022 PR 5).
@@ -51,8 +58,8 @@ export interface AssistantBrowserConfig {
 
 /** Popups recorded from one command at most; the sidecar drains the same cap. */
 export const maxBrowserPopupTabsPerCommand = 3
-/** Popups recorded per conversation strip in a rolling minute at most. */
-export const maxBrowserPopupTabsPerMinute = 6
+// The per-minute popup cap lives in the tab store write path now, so the
+// command drain and the panel announce share one budget (review).
 
 export interface AssistantBrowserCommandOptions {
     readonly signal?: AbortSignal
@@ -82,6 +89,8 @@ export interface BrowserStreamTarget {
     readonly ownerId: string
     readonly origin: string
     readonly token: string
+    /** Project time zone for the browser presentation; absent keeps the default. */
+    readonly timeZone?: string
 }
 
 /** Actions that change the destination site or the saved session. */
@@ -211,14 +220,31 @@ function isRecordableTabUrl(value: unknown): value is string {
 export function createAssistantBrowser(config: AssistantBrowserConfig): AssistantBrowserCommand {
     const defaultTimeoutMs = config.timeoutMs ?? defaultCommandTimeoutMs
     const nowFn = config.now ?? Date.now
-    const popupOpenedAt = new Map<string, number[]>()
-    function popupRateAllows(scopeKey: string): boolean {
-        const cutoff = nowFn() - 60_000
-        const kept = (popupOpenedAt.get(scopeKey) ?? []).filter(timestamp => timestamp > cutoff)
-        popupOpenedAt.set(scopeKey, kept)
-        if (kept.length >= maxBrowserPopupTabsPerMinute) return false
-        kept.push(nowFn())
-        return true
+    // Project zones change rarely and every command would otherwise pay a
+    // read for presentation alone. A stale zone for a few minutes only
+    // shifts displayed times, never scheduling, which reads the project.
+    const zoneCache = new Map<string, { readonly zone: string | null; readonly at: number }>()
+    async function projectTimeZoneFor(projectId: string): Promise<string | null> {
+        if (config.projectTimeZone === undefined) return null
+        const cached = zoneCache.get(projectId)
+        if (cached && nowFn() - cached.at < 5 * 60_000) return cached.zone
+        let zone: string | null = null
+        try {
+            const value = await config.projectTimeZone(projectId)
+            zone =
+                typeof value === 'string' && value.length > 0 && value.length <= 64 ? value : null
+        } catch {
+            zone = null
+        }
+        // Bounded: a long-lived process must not grow one entry per
+        // project ever seen. Oldest entries drop out first; a dropped
+        // zone just costs one re-read next command.
+        if (zoneCache.size >= 256 && !zoneCache.has(projectId)) {
+            const oldest = zoneCache.keys().next().value
+            if (oldest !== undefined) zoneCache.delete(oldest)
+        }
+        zoneCache.set(projectId, { zone, at: nowFn() })
+        return zone
     }
     const tabRecorder =
         config.tabs === undefined
@@ -312,12 +338,14 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         if (created && actorUserId !== undefined) {
             await auditOpened(projectId, actorUserId, profile, keyRecord.archiveId)
         }
+        const timeZone = await projectTimeZoneFor(projectId)
         return {
             archiveId: keyRecord.archiveId,
             profileKey: keyRecord.profileKey,
             ownerId: projectDigest(projectId),
             origin: config.origin,
             token: config.token,
+            ...(timeZone !== null ? { timeZone } : {}),
         }
     }
 
@@ -434,6 +462,7 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
             const signal = options.signal
                 ? AbortSignal.any([timeoutSignal, options.signal])
                 : timeoutSignal
+            const presentationTimeZone = await projectTimeZoneFor(projectId)
             try {
                 let response: Response
                 if (action === 'upload' && isReadableStream(input.stream)) {
@@ -451,6 +480,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                             : {}),
                         ...(options.expectedEpoch !== undefined
                             ? { expectedEpoch: options.expectedEpoch }
+                            : {}),
+                        ...(presentationTimeZone !== null
+                            ? { timeZone: presentationTimeZone }
                             : {}),
                     }
                     const mimeType =
@@ -490,6 +522,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                             ...(options.expectedEpoch !== undefined
                                 ? { expectedEpoch: options.expectedEpoch }
                                 : {}),
+                            ...(presentationTimeZone !== null
+                                ? { timeZone: presentationTimeZone }
+                                : {}),
                         }),
                         redirect: 'error',
                         signal,
@@ -524,7 +559,6 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                         userId: options.actorUserId,
                         conversationId: options.conversationId,
                     } as const
-                    const scopeKey = `${scope.userId}:${scope.conversationId}`
                     const openedTabs = Array.isArray(body.openedTabs) ? body.openedTabs : []
                     let recordedPopup = false
                     let popupCount = 0
@@ -536,7 +570,6 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                         if (!isRecordableTabUrl(candidate.url)) continue
                         if (seenPopupUrls.has(candidate.url)) continue
                         seenPopupUrls.add(candidate.url)
-                        if (!popupRateAllows(scopeKey)) continue
                         try {
                             await config.tabs.openTab(scope, {
                                 projectId,
@@ -551,6 +584,9 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                             recordedPopup = true
                             popupCount += 1
                         } catch (error) {
+                            // The store rate limit is the designed cap, not
+                            // a failure: skip quietly like the old limiter.
+                            if (error instanceof BrowserTabPopupRateLimitedError) continue
                             console.error('[postdot-browser] popup tab recording failed', error)
                         }
                     }
