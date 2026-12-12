@@ -28,7 +28,9 @@ if (mode !== 'serve' || !portArg || !outDir) {
     console.error('usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale]')
     process.exit(2)
 }
-mkdirSync(outDir, { recursive: true })
+const serverPort: string = portArg ?? ''
+const screenshotDirectory: string = outDir ?? ''
+mkdirSync(screenshotDirectory, { recursive: true })
 const browser = await chromium.launch({ args: ['--disable-gpu'] })
 const context = await browser.newContext({
     viewport: { width: Number(w), height: Number(h) },
@@ -47,13 +49,16 @@ async function settle() {
 }
 async function shot(name?: string) {
     counter += 1
-    const file = join(outDir, `${String(counter).padStart(3, '0')}${name ? `-${name}` : ''}.png`)
+    const file = join(
+        screenshotDirectory,
+        `${String(counter).padStart(3, '0')}${name ? `-${name}` : ''}.png`
+    )
     await page.screenshot({ path: file })
     return file
 }
 
 Bun.serve({
-    port: Number(portArg),
+    port: Number(serverPort),
     hostname: '127.0.0.1',
     idleTimeout: 120,
     async fetch(request) {
@@ -113,4 +118,4 @@ Bun.serve({
         }
     },
 })
-console.log(`QA driver on http://127.0.0.1:${portArg}, screenshots in ${outDir}`)
+console.log(`QA driver on http://127.0.0.1:${serverPort}, screenshots in ${screenshotDirectory}`)
