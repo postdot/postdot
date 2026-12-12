@@ -5,17 +5,20 @@ export function passkeysSupported(): boolean {
 }
 
 /**
- * No authenticator answered: the device has no fingerprint, face, screen lock
- * or security key the browser can use. Named so the person is told to connect
- * one instead of a generic failure. The ceremony library wraps the browser's
- * own error as its cause, so the whole chain is checked.
+ * The ceremony found no credential at all: the device has no fingerprint,
+ * face, screen lock or security key the browser can use. Named so the person
+ * is told to connect one instead of a generic failure. Only the absence
+ * wording counts: a bare NotSupportedError also covers RP-ID and algorithm
+ * mismatches, which keep the generic message. The ceremony library wraps the
+ * browser's own error as its cause, so the whole chain is checked.
  */
 export function isPasskeyUnavailable(error: unknown): boolean {
     let current: unknown = error
     for (let depth = 0; depth < 4 && current instanceof Error; depth += 1) {
         if (
-            current.name === 'NotSupportedError' ||
-            /no available authenticator|no authenticator|not supported/iu.test(current.message)
+            /no (available )?authenticator|authenticator (was )?not (found|available)|could not find (an )?authenticator/iu.test(
+                current.message
+            )
         ) {
             return true
         }

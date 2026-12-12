@@ -184,7 +184,7 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                     })}
                 </div>
             }
-            info={m.labs_browser_access_description()}
+            description={m.labs_browser_access_description()}
             htmlFor="labs-browser-access"
             icon={<FlaskIcon />}
             title={m.labs_browser_access_label()}

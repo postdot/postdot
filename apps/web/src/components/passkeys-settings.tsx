@@ -55,8 +55,9 @@ export function PasskeysSettingsRows() {
     return (
         <>
             <SettingsRow
-                description={supported ? undefined : m.passkeys_unsupported_description()}
-                info={supported ? m.passkeys_description() : undefined}
+                description={
+                    supported ? m.passkeys_description() : m.passkeys_unsupported_description()
+                }
                 icon={<FingerprintIcon />}
                 title={m.passkeys_title()}
                 control={supported ? <AddPasskeyDialog onAdded={refresh} /> : undefined}

@@ -34,6 +34,7 @@ import {
     type AgentId,
 } from '@/lib/agent-connect-prompts'
 import { api, formatApiError, type UserApiKeyCapability } from '@/lib/api'
+import { getBrowserTimeZone } from '@/lib/date-time'
 import { formatTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { createUserRealtimeClient } from '@/lib/project-realtime'
@@ -237,11 +238,7 @@ export function WaitingStepFooter({
                     {checkedAt === null
                         ? m.agent_connect_not_detected_yet()
                         : m.agent_connect_not_detected_at({
-                              time: formatTime(
-                                  checkedAt,
-                                  Intl.DateTimeFormat().resolvedOptions().timeZone,
-                                  locale
-                              ),
+                              time: formatTime(checkedAt, getBrowserTimeZone(), locale),
                           })}
                 </p>
             ) : null}
@@ -284,6 +281,7 @@ export function WaitingStepFooter({
 
 interface MintedKey {
     readonly id: string
+    /** Cleared to empty when the dialog closes; the id stays for detection. */
     readonly token: string
 }
 
@@ -490,6 +488,20 @@ export function AgentConnectDialog({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cancelVersion])
 
+    // Closing the dialog drops the minted token for good, like the shown-once
+    // key: the id and baseline stay so a reopened waiting step can still
+    // detect the connection, but the prompt secret itself is gone.
+    useEffect(() => {
+        if (open) return
+        setShowFullPrompt(false)
+        setMinted(current =>
+            current === null || current.token === '' ? current : { id: current.id, token: '' }
+        )
+        if (mintedRef.current !== null && mintedRef.current.token !== '') {
+            mintedRef.current = { id: mintedRef.current.id, token: '' }
+        }
+    }, [open])
+
     // Move focus to the new step heading so keyboard order matches the visual
     // order after each transition, including the automatic step after copying.
     useEffect(() => {
@@ -617,9 +629,10 @@ export function AgentConnectDialog({
     }, [step, minted?.id])
 
     const promptInput =
-        agent !== null && minted !== null
+        agent !== null && minted !== null && minted.token !== ''
             ? { agent, baseUrl, token: minted.token, allowPublishing }
             : null
+    const promptUnavailable = minted !== null && minted.token === ''
     const visiblePrompt =
         promptInput === null
             ? ''
@@ -832,7 +845,7 @@ export function AgentConnectDialog({
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            disabled={minted === null}
+                                            disabled={promptInput === null}
                                             onClick={() => setShowFullPrompt(current => !current)}>
                                             {showFullPrompt ? (
                                                 <EyeClosedIcon aria-hidden="true" />
@@ -854,6 +867,12 @@ export function AgentConnectDialog({
                                             />
                                             {m.agent_connect_creating_key()}
                                         </p>
+                                    ) : promptUnavailable ? (
+                                        <p
+                                            className="rounded-md bg-surface-inset px-3 py-3 text-sm text-muted-foreground"
+                                            role="status">
+                                            {m.agent_connect_prompt_unavailable_message()}
+                                        </p>
                                     ) : (
                                         <PromptPreview
                                             label={m.agent_connect_prompt_label()}
@@ -861,11 +880,13 @@ export function AgentConnectDialog({
                                             text={visiblePrompt}
                                         />
                                     )}
-                                    <p className="text-sm text-muted-foreground">
-                                        {showFullPrompt
-                                            ? m.agent_connect_prompt_full_note()
-                                            : m.agent_connect_prompt_masked_note()}
-                                    </p>
+                                    {promptUnavailable ? null : (
+                                        <p className="text-sm text-muted-foreground">
+                                            {showFullPrompt
+                                                ? m.agent_connect_prompt_full_note()
+                                                : m.agent_connect_prompt_masked_note()}
+                                        </p>
+                                    )}
                                     <div className="flex items-start gap-3">
                                         <Switch
                                             aria-label={m.agent_connect_allow_publishing()}
@@ -901,7 +922,7 @@ export function AgentConnectDialog({
                                         <CopyButton
                                             className="w-full sm:w-auto"
                                             copiedLabel={m.agent_connect_copied_button()}
-                                            disabled={minted === null || minting}
+                                            disabled={promptInput === null || minting}
                                             failedLabel={m.agent_connect_copy_unavailable()}
                                             label={m.agent_connect_copy_prompt()}
                                             onCopied={() => {

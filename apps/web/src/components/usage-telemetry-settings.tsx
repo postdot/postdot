@@ -48,7 +48,7 @@ export function UsageTelemetrySettings() {
                     retryLabel={m.common_try_again()}
                 />
             ) : (
-                <TelemetryForm key={JSON.stringify(query.data)} settings={query.data} />
+                <TelemetryForm settings={query.data} />
             )}
         </SettingsSection>
     )
@@ -57,7 +57,14 @@ export function UsageTelemetrySettings() {
 function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
     const router = useRouter()
     const queryClient = useQueryClient()
+    // Sync the draft only when the saved value itself changes (after a save),
+    // never when unrelated read data (attempt times, next pulse) refreshes.
+    const [syncedSavedEnabled, setSyncedSavedEnabled] = useState(settings.savedEnabled)
     const [enabled, setEnabled] = useState(settings.savedEnabled)
+    if (syncedSavedEnabled !== settings.savedEnabled) {
+        setSyncedSavedEnabled(settings.savedEnabled)
+        setEnabled(settings.savedEnabled)
+    }
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [payloadOpen, setPayloadOpen] = useState(false)
