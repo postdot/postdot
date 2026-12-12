@@ -52,6 +52,9 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
     const invalid = dsn === null ? enabled : parseErrorReportingDsn(dsn) === null
     // The switch applies at once; only the DSN text waits for the save bar.
     const changed = dsn !== settings.dsn
+    // Sending needs a saved DSN: until one exists the switch stays off and
+    // disabled, instead of saving an enabled state the API must reject.
+    const hasSavedDsn = settings.dsn !== null && parseErrorReportingDsn(settings.dsn) !== null
     const save = useMutation({
         mutationFn: api.saveErrorReportingSettings,
         onSuccess: saved => {
@@ -66,7 +69,7 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
     })
 
     function toggleEnabled(next: boolean) {
-        if (save.isPending) return
+        if (save.isPending || (!hasSavedDsn && next)) return
         const previous = enabled
         setEnabled(next)
         const payloadDsn = dsn !== null && parseErrorReportingDsn(dsn) !== null ? dsn : settings.dsn
@@ -91,7 +94,7 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
                     control={
                         <Switch
                             checked={enabled}
-                            disabled={save.isPending}
+                            disabled={save.isPending || !hasSavedDsn}
                             id="error-reporting-enabled"
                             onCheckedChange={toggleEnabled}
                         />
@@ -100,6 +103,11 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
                     htmlFor="error-reporting-enabled"
                     title={m.error_reporting_enable()}
                 />
+                {!hasSavedDsn ? (
+                    <p className="px-4 pb-3 text-sm text-muted-foreground">
+                        {m.error_reporting_invalid()}
+                    </p>
+                ) : null}
                 <div className="space-y-3 px-4 py-3">
                     <Field>
                         <FieldLabel htmlFor="error-reporting-dsn">
@@ -132,6 +140,11 @@ function ErrorReportingForm({ settings }: { readonly settings: Settings }) {
                     </Field>
                 </div>
             </SettingsCard>
+            {save.isError && !changed ? (
+                <p className="mt-2 text-sm text-state-failed" role="alert">
+                    {formatApiError(save.error)}
+                </p>
+            ) : null}
             {changed ? (
                 <UnsavedChangesBar
                     error={save.isError ? formatApiError(save.error) : null}

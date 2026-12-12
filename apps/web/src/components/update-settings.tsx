@@ -69,7 +69,9 @@ function UpdateSettingsForm({ initial }: { readonly initial: boolean }) {
                 queryKey,
                 await api.saveUpdateSettings({ checkForUpdates: next })
             )
-            await router.invalidate()
+            // The write already landed; a failed refresh must not roll it
+            // back or read as a save error.
+            await router.invalidate().catch(() => undefined)
             toast.add({
                 id: 'installation-settings-saved',
                 title: m.installation_updates_saved(),

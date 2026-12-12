@@ -1434,6 +1434,7 @@
     "agent_connect_prompt_masked_note": "The key is hidden here. Copy sends the full text with the real key, so only paste it into your own agent.",
     "agent_connect_prompt_full_note": "This text includes the real key. Anyone who sees it can use it until you revoke the key in Settings.",
     "agent_connect_prompt_unavailable_message": "Created earlier, so this prompt is no longer shown. Start over for a fresh prompt.",
+    "agent_connect_start_over_message": "Start over and revoke this connection's key?",
     "agent_connect_creating_key": "Creating the key for your agent…",
     "agent_connect_copy_prompt": "Copy prompt",
     "agent_connect_copied": "Prompt copied",

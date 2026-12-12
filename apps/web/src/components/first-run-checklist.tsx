@@ -547,6 +547,8 @@ export function FirstRunChecklist({
     readonly workspaceId?: string | null
 }) {
     const queryClient = useQueryClient()
+    const global = useDashboardGlobal()
+    const [rowHidden, setRowHidden] = useState(false)
     const model = useChecklistModel({
         selectedProjectId,
         state: stateProp,
@@ -555,8 +557,14 @@ export function FirstRunChecklist({
     if (!interactive || model === null) return null
     if (!isChecklistVisible(model.state)) {
         // Dismissed but not finished: the Projects page keeps a visible way
-        // back in place of the card (rc-journeys-02).
-        if (!model.state.dismissed || model.state.complete) return null
+        // back in place of the card (rc-journeys-02). Viewers (the lowest
+        // workspace role, like the card's non-interactive contract) and a
+        // row the person hid again see neither the row nor a way back.
+        if (!model.state.dismissed || model.state.complete || rowHidden) return null
+        const workspaceRole = global.workspaces.find(
+            workspace => workspace.id === model.workspaceId
+        )?.role
+        if (workspaceRole === 'member') return null
         const doneCount = firstRunChecklistStepIds.filter(id => model.state.steps[id]).length
         return (
             <div className="mb-4 flex items-center gap-3">
@@ -573,6 +581,16 @@ export function FirstRunChecklist({
                         total: firstRunChecklistStepIds.length,
                     })}
                 </span>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                        setRowHidden(true)
+                        model.dismiss()
+                    }}>
+                    {m.checklist_dismiss()}
+                </Button>
             </div>
         )
     }

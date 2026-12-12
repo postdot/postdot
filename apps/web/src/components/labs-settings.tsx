@@ -127,7 +127,9 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
             title: m.labs_settings_saved(),
             type: 'success',
         })
-        await router.invalidate()
+        // The write already landed; a failed refresh must not roll it back
+        // or read as a save error.
+        await router.invalidate().catch(() => undefined)
     }
 
     async function chooseBrowserAccess(access: 'editors' | 'owners') {
@@ -144,7 +146,18 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         try {
             await save([], access)
         } catch (cause) {
-            if (previous) client.setQueryData(queryKey, previous)
+            // Roll back only this choice, never a newer value of another field.
+            const previousAccess = previous?.browserAccess?.access
+            if (previousAccess) {
+                client.setQueryData<LabsSettingsData>(queryKey, current =>
+                    current?.browserAccess
+                        ? {
+                              ...current,
+                              browserAccess: { ...current.browserAccess, access: previousAccess },
+                          }
+                        : current
+                )
+            }
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)
@@ -167,7 +180,21 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
         try {
             await save([{ id: featureId, enabled }])
         } catch (cause) {
-            if (previous) client.setQueryData(queryKey, previous)
+            // Roll back only this feature, never a newer value of another field.
+            const previousEnabled =
+                previous?.features.find(feature => feature.id === featureId)?.enabled ?? !enabled
+            client.setQueryData<LabsSettingsData>(queryKey, current =>
+                current
+                    ? {
+                          ...current,
+                          features: current.features.map(feature =>
+                              feature.id === featureId
+                                  ? { ...feature, enabled: previousEnabled }
+                                  : feature
+                          ),
+                      }
+                    : current
+            )
             setError(formatApiError(cause))
         } finally {
             setPendingId(null)
@@ -217,6 +244,11 @@ function LabsSettingsList({ data }: { readonly data: LabsSettingsData }) {
                     <SettingsRow icon={<FlaskIcon />} title={m.labs_settings_empty()} />
                 </SettingsCard>
                 <SettingsCard>{browserAccessRow}</SettingsCard>
+                {error ? (
+                    <p className="mt-2 text-sm text-state-failed" role="alert">
+                        {error}
+                    </p>
+                ) : null}
             </div>
         )
     }

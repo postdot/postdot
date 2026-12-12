@@ -305,6 +305,9 @@ export function AgentConnectDialog({
     const [minted, setMinted] = useState<MintedKey | null>(null)
     const [minting, setMinting] = useState(false)
     const [mintError, setMintError] = useState<string | null>(null)
+    const [startOverConfirming, setStartOverConfirming] = useState(false)
+    const [startingOver, setStartingOver] = useState(false)
+    const [startOverError, setStartOverError] = useState<string | null>(null)
     const [togglePending, setTogglePending] = useState(false)
     const [showFullPrompt, setShowFullPrompt] = useState(false)
     const [showApiKeyPath, setShowApiKeyPath] = useState(false)
@@ -441,6 +444,30 @@ export function AgentConnectDialog({
         setCheckedOnce(false)
         setLastCheckedAt(null)
         setShowFixes(false)
+        setStartOverConfirming(false)
+        setStartingOver(false)
+        setStartOverError(null)
+    }
+
+    /**
+     * Confirmed start-over from the prompt-unavailable state: the revoke is
+     * awaited, and only its success resets the flow, so step 1 never shows
+     * clean while the key is still live. A failure keeps this state and
+     * shows its error beside the confirm row.
+     */
+    async function confirmStartOver() {
+        if (startingOver) return
+        setStartingOver(true)
+        setStartOverError(null)
+        try {
+            const keyId = minted?.id ?? null
+            if (keyId !== null) await api.revokeUserApiKey(keyId)
+            resetConnection()
+        } catch (caughtError) {
+            setStartOverError(formatApiError(caughtError))
+        } finally {
+            setStartingOver(false)
+        }
     }
 
     /** Abandons this connection: the minted quick-start key is revoked, then the flow resets. */
@@ -713,6 +740,7 @@ export function AgentConnectDialog({
                 </div>
                 <ScrollRegion
                     className="min-h-0 flex-1"
+                    fadeClassName="bottom-16 h-10"
                     key={step}
                     rootClassName="flex min-h-0 flex-1 flex-col">
                     {step === 1 ? (
@@ -895,15 +923,53 @@ export function AgentConnectDialog({
                                                 role="status">
                                                 {m.agent_connect_prompt_unavailable_message()}
                                             </p>
-                                            <div>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    onClick={abandonConnection}>
-                                                    {m.publication_new_recovery_start_over()}
-                                                </Button>
-                                            </div>
+                                            {startOverConfirming ? (
+                                                <div className="grid gap-2">
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {m.agent_connect_start_over_message()}
+                                                    </p>
+                                                    <div className="flex gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={startingOver}
+                                                            onClick={() => void confirmStartOver()}>
+                                                            {m.publication_new_recovery_start_over()}
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            disabled={startingOver}
+                                                            onClick={() =>
+                                                                setStartOverConfirming(false)
+                                                            }>
+                                                            {m.common_cancel()}
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => {
+                                                            setStartOverError(null)
+                                                            setStartOverConfirming(true)
+                                                        }}>
+                                                        {m.publication_new_recovery_start_over()}
+                                                    </Button>
+                                                </div>
+                                            )}
+                                            {startOverError !== null ? (
+                                                <p
+                                                    className="text-sm text-state-failed"
+                                                    role="alert">
+                                                    {startOverError}
+                                                </p>
+                                            ) : null}
                                         </div>
                                     ) : (
                                         <PromptPreview
@@ -919,12 +985,12 @@ export function AgentConnectDialog({
                                                 : m.agent_connect_prompt_masked_note()}
                                         </p>
                                     ) : null}
-                                    {promptInput !== null ? (
+                                    {minted !== null ? (
                                         <div className="flex items-start gap-3">
                                             <Switch
                                                 aria-label={m.agent_connect_allow_publishing()}
                                                 checked={allowPublishing}
-                                                disabled={minted === null || togglePending}
+                                                disabled={togglePending}
                                                 onCheckedChange={next =>
                                                     void handlePublishToggle(next)
                                                 }

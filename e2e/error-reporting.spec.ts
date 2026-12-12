@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { accounts } from './composer-account-fixture'
+import { signUpFreshAccount } from './support/session'
 
 test('reports only to the configured tracker and keeps an unsaved draft on a chunk failure', async ({
     page,
@@ -29,15 +30,21 @@ test('reports only to the configured tracker and keeps an unsaved draft on a chu
         const enabled = page.getByRole('switch', { name: en.error_reporting_enable })
         await expect(enabled).not.toBeChecked()
         await page.getByLabel(en.error_reporting_dsn).fill(tracker.href)
-        // The switch applies at once with the typed DSN; the save bar stays
-        // for later DSN-only edits.
-        const saved = page.waitForResponse(
-            response =>
-                new URL(response.url()).pathname === settingsPath &&
-                response.request().method() === 'PUT'
-        )
+        // The DSN text saves through the bar first; only then does the
+        // switch enable, and toggling it applies at once.
+        const isSettingsPut = (response: { url(): string; request(): { method(): string } }) =>
+            new URL(response.url()).pathname === settingsPath &&
+            response.request().method() === 'PUT'
+        const savedDsn = page.waitForResponse(isSettingsPut)
+        await page
+            .locator('[data-unsaved-changes-bar]')
+            .getByRole('button', { name: en.common_save, exact: true })
+            .click()
+        expect((await savedDsn).ok()).toBe(true)
+        await expect(enabled).toBeEnabled()
+        const savedOn = page.waitForResponse(isSettingsPut)
         await enabled.click()
-        expect((await saved).ok()).toBe(true)
+        expect((await savedOn).ok()).toBe(true)
         await expect(enabled).toBeChecked()
 
         await page.goto(data.url)
@@ -95,5 +102,50 @@ test('reports only to the configured tracker and keeps an unsaved draft on a chu
         autosave.resolve()
         await page.request.put(settingsPath, { data: { enabled: false, dsn: null } })
         await data.close()
+    }
+})
+
+// From a clean state (no saved DSN), the switch stays disabled with its
+// reason shown, instead of saving an enabled state the API rejects.
+test('switch stays disabled until a DSN is saved, from a clean state', async ({ page }) => {
+    test.setTimeout(120_000)
+    const settingsPath = '/api/settings/error-reporting'
+    const tracker = new URL('/99', 'https://tracker.example.invalid')
+    tracker.username = 'public-clean-key'
+
+    await signUpFreshAccount(page, { name: 'Error reporting clean admin' })
+    try {
+        const reset = await page.request.put(settingsPath, {
+            data: { enabled: false, dsn: null },
+        })
+        expect(reset.ok()).toBe(true)
+        await page.goto('/dashboard/settings/general?projectId=none')
+        const enabled = page.getByRole('switch', { name: en.error_reporting_enable })
+        await expect(enabled).toBeVisible()
+        await expect(enabled).toBeDisabled()
+        await expect(page.getByText(en.error_reporting_invalid, { exact: true })).toBeVisible()
+
+        await page.getByLabel(en.error_reporting_dsn).fill(tracker.href)
+        const savedDsn = page.waitForResponse(
+            response =>
+                new URL(response.url()).pathname === settingsPath &&
+                response.request().method() === 'PUT'
+        )
+        await page
+            .locator('[data-unsaved-changes-bar]')
+            .getByRole('button', { name: en.common_save, exact: true })
+            .click()
+        expect((await savedDsn).ok()).toBe(true)
+        await expect(enabled).toBeEnabled()
+        const savedOn = page.waitForResponse(
+            response =>
+                new URL(response.url()).pathname === settingsPath &&
+                response.request().method() === 'PUT'
+        )
+        await enabled.click()
+        expect((await savedOn).ok()).toBe(true)
+        await expect(enabled).toBeChecked()
+    } finally {
+        await page.request.put(settingsPath, { data: { enabled: false, dsn: null } })
     }
 })

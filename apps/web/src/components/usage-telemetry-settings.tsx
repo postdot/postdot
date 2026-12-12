@@ -80,7 +80,9 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
             // The save response carries no preview; reload the read so the
             // switch and the sending state stay in step.
             await queryClient.invalidateQueries({ queryKey })
-            await router.invalidate()
+            // The write already landed; a failed refresh must not roll it
+            // back or read as a save error.
+            await router.invalidate().catch(() => undefined)
             toast.add({
                 id: 'installation-settings-saved',
                 title: m.usage_telemetry_saved(),
