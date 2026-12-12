@@ -324,6 +324,71 @@ test('phone tap right after drawer navigation reaches the new page', async ({ pa
     await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+// rc-settings-08: after drawer navigation at phone width, the connect
+// wizard must answer raw centre taps all the way to the waiting step, and
+// the waiting footer controls must not overlap each other.
+test('phone raw taps advance the connect wizard after drawer navigation', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `Wizard tap project ${suffix}`)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+    await page.goto('/')
+    await expect(page.locator('[data-slot="sidebar-trigger"]').first()).toBeVisible()
+
+    const trigger = page.locator('[data-slot="sidebar-trigger"]').first()
+    await rawTap(page, trigger)
+    const settingsLink = page.getByRole('link', { name: fr.nav_settings, exact: true })
+    await expect(settingsLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, settingsLink)
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?|$)/)
+
+    await rawTap(page, trigger)
+    const apiKeysLink = page.getByRole('link', { name: fr.api_keys_title, exact: true })
+    await expect(apiKeysLink).toBeVisible({ timeout: 15_000 })
+    await rawTap(page, apiKeysLink)
+    await expect(page.getByRole('heading', { name: fr.api_keys_title, exact: true })).toBeVisible()
+
+    await rawTap(page, page.getByRole('button', { name: fr.agent_connect_title, exact: true }))
+    const wizard = page.getByRole('dialog')
+    await expect(wizard.getByText(fr.agent_connect_pick_agent, { exact: true })).toBeVisible()
+
+    await rawTap(page, wizard.getByRole('radio', { name: 'Claude Code', exact: true }))
+    const continueButton = wizard.getByRole('button', { name: fr.common_continue, exact: true })
+    await expect(continueButton).toBeEnabled()
+    await rawTap(page, continueButton)
+    await expect(
+        wizard.getByRole('button', { name: fr.agent_connect_change, exact: true })
+    ).toBeVisible()
+
+    const wizardBox = await wizard.boundingBox()
+    if (wizardBox === null) throw new Error('The wizard dialog has no bounding box')
+    expect(wizardBox.y).toBeGreaterThanOrEqual(0)
+    expect(wizardBox.y + wizardBox.height).toBeLessThanOrEqual(844)
+
+    await rawTap(page, continueButton)
+    await expect(wizard.getByText(/En attente de|Waiting for/)).toBeVisible()
+
+    const footerOverlap = await wizard.evaluate(dialog => {
+        const link = [...dialog.querySelectorAll('a')].find(element =>
+            (element.textContent ?? '').includes('guide')
+        )
+        const button = [...dialog.querySelectorAll('button')].find(element =>
+            (element.textContent ?? '').includes('vérifier')
+        )
+        if (!link || !button) throw new Error('Waiting footer controls are missing')
+        const a = link.getBoundingClientRect()
+        const b = button.getBoundingClientRect()
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    })
+    expect(footerOverlap).toBe(false)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 async function rawTap(page: Page, locator: Locator) {
     await expect(locator).toBeVisible()
     // A route commit can detach the node between the visibility check and

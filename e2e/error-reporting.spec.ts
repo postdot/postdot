@@ -29,17 +29,16 @@ test('reports only to the configured tracker and keeps an unsaved draft on a chu
         const enabled = page.getByRole('switch', { name: en.error_reporting_enable })
         await expect(enabled).not.toBeChecked()
         await page.getByLabel(en.error_reporting_dsn).fill(tracker.href)
-        await enabled.click()
-        const save = page
-            .locator('[data-unsaved-changes-bar]')
-            .getByRole('button', { name: en.common_save, exact: true })
+        // The switch applies at once with the typed DSN; the save bar stays
+        // for later DSN-only edits.
         const saved = page.waitForResponse(
             response =>
                 new URL(response.url()).pathname === settingsPath &&
                 response.request().method() === 'PUT'
         )
-        await save.click()
+        await enabled.click()
         expect((await saved).ok()).toBe(true)
+        await expect(enabled).toBeChecked()
 
         await page.goto(data.url)
         const editor = page.getByRole('textbox', { name: en.publication_new_source_content })
