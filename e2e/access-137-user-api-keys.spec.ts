@@ -277,6 +277,53 @@ test('phone raw taps open the API keys, password and groups controls', async ({ 
     await expect(groupsTab).toHaveAttribute('aria-selected', 'true')
 })
 
+// The drawer closes on navigation while its backdrop fades out. A tap that
+// lands during that exit must reach the new page, not the fading backdrop:
+// navigation has committed and the backdrop is on its way to invisible, so
+// it must not intercept (settings-29 verify-03). The ending transition is
+// stretched for this test so the tap deterministically lands inside the
+// ending window instead of racing the 200 ms animation; without the stretch
+// this same tap is swallowed by the backdrop for the length of the fade.
+test('phone tap right after drawer navigation reaches the new page', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    await createAccountAndProject(page, suffix, `Raw tap project ${suffix}`)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'fr'))
+    await page.goto('/dashboard/preferences')
+    await expect(page.locator('[data-slot="sidebar-trigger"]').first()).toBeVisible()
+    await page.addStyleTag({
+        content: '[data-ending-style] { transition-duration: 3000ms !important; }',
+    })
+
+    const trigger = page.locator('[data-slot="sidebar-trigger"]').first()
+    await rawTap(page, trigger)
+    const apiKeysLink = page.getByRole('link', { name: fr.api_keys_title, exact: true })
+    await expect(apiKeysLink).toBeVisible({ timeout: 15_000 })
+    // Let the opening finish first: interrupting it would shorten the exit
+    // transition (CSS reversing adjustment) and shrink the ending window.
+    await expect
+        .poll(
+            async () =>
+                page.locator('[role="dialog"]').evaluate(el => getComputedStyle(el).opacity),
+            { timeout: 15_000 }
+        )
+        .toBe('1')
+    await rawTap(page, apiKeysLink)
+    await expect(page.getByRole('heading', { name: fr.api_keys_title, exact: true })).toBeVisible()
+
+    // No wait for the backdrop to unmount: tap the create button centre now,
+    // while the drawer is still fading out over the new page.
+    await rawTap(page, page.getByRole('button', { name: fr.api_keys_create, exact: true }))
+    await expect(
+        page.getByRole('dialog').getByRole('heading', { name: fr.api_keys_create, exact: true })
+    ).toBeVisible({ timeout: 15_000 })
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 async function rawTap(page: Page, locator: Locator) {
     await expect(locator).toBeVisible()
     // A route commit can detach the node between the visibility check and
