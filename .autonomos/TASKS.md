@@ -18,6 +18,7 @@
 
 - [/] **[RELEASE-1001]** Prepare Postdot 0.6.0: dependency baseline PR first, then release branch with notes from 0.5.0; stop before publication for the owner go `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-12-RELEASE-1001.md)
+- [/] **[PUB-628]** Redesign the public homepage first screen as a product hero `Priority: 🟠` `Complexity: M`
 
 - [/] **[RELEASE-1000]** Prepare Postdot 0.5.0 (PR #274) `Priority: 🟠` `Complexity: M`
   [Worklog](worklogs/2026-12-10-RELEASE-1000.md)
