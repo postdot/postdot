@@ -555,11 +555,11 @@ export function FirstRunChecklist({
     if (!interactive || model === null) return null
     if (!isChecklistVisible(model.state)) {
         // Dismissed but not finished: the Projects page keeps a visible way
-        // back, beside the header ring (rc-journeys-02).
+        // back in place of the card (rc-journeys-02).
         if (!model.state.dismissed || model.state.complete) return null
         const doneCount = firstRunChecklistStepIds.filter(id => model.state.steps[id]).length
         return (
-            <section aria-label={m.checklist_title()} className="mb-4 flex items-center gap-3">
+            <div className="mb-4 flex items-center gap-3">
                 <Button
                     type="button"
                     variant="ghost"
@@ -573,7 +573,7 @@ export function FirstRunChecklist({
                         total: firstRunChecklistStepIds.length,
                     })}
                 </span>
-            </section>
+            </div>
         )
     }
     return (
@@ -593,8 +593,9 @@ export function FirstRunChecklist({
  * dismissal first. On the Projects page the inline card is the guide:
  * the ring stands down while the card shows, and a reopen request
  * refreshes the card instead of opening a popover over it
- * (onboarding-19). After dismissal the ring stays as the visible way
- * back on that page too.
+ * (onboarding-19). After dismissal on that page the card's reopen row
+ * is the way back and the ring stands down there; elsewhere the ring
+ * stays as the way back.
  */
 export function FirstRunChecklistLauncher({
     hostedInline = false,
@@ -666,6 +667,9 @@ export function FirstRunChecklistLauncher({
     const visible = isChecklistVisible(model.state)
     if (hostedInline) {
         if (visible && !open) return null
+        // Dismissed but not finished: the Projects page reopen row is the
+        // one way back, so the ring stands down there instead of doubling it.
+        if (!visible && model.state.dismissed && !model.state.complete) return null
     } else if (!visible && !open) {
         return null
     }

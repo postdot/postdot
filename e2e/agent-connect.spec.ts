@@ -28,12 +28,9 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     await expect(page.getByRole('button', { name: /Connect (your )?agent/ })).toHaveCount(0)
 
     // Dismissing the checklist brings the pill back as the standing entry
-    // point, from the same shared checklist state, without a reload. The
-    // card itself goes; a slim reopen row stays in its place (rc-journeys-02).
+    // point, from the same shared checklist state, without a reload.
     await checklist.getByRole('button', { name: 'Hide this checklist', exact: true }).click()
-    await expect(
-        checklist.getByRole('button', { name: 'Hide this checklist', exact: true })
-    ).toHaveCount(0)
+    await expect(checklist).toHaveCount(0)
 
     const pill = page.getByRole('button', { name: /Connect (your )?agent/ })
     await expect(pill).toBeVisible()
