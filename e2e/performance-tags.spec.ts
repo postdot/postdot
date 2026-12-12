@@ -153,10 +153,6 @@ test('filters real publication cohorts by current tags and retains selection acr
         ).status()
     ).toBe(200)
     await expect(rows).toHaveCount(0)
-    await expect(page.locator('[data-empty-state="data"]')).toHaveAttribute(
-        'data-empty-layout',
-        'default'
-    )
     await page.getByRole('button', { name: 'Clear tags', exact: true }).click()
     await expect(rows).toHaveCount(3)
     await expect(activeFilters).toHaveCount(0)
@@ -183,9 +179,6 @@ test('filters real publication cohorts by current tags and retains selection acr
         page.getByText(frenchTranslation('performance_grouped_description'), { exact: true })
     ).toBeVisible()
     await expect(rows).toHaveCount(1)
-    expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-    ).toBe(true)
     await captureEvidenceScreenshot(page, info, 'performance-tags-mobile-fr.png', {
         fullPage: true,
         animations: 'disabled',

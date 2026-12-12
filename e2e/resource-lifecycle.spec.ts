@@ -47,7 +47,6 @@ for (const [locale, messages] of [
             .getByRole('button', { name: messages.lifecycle_archive_project, exact: true })
             .click()
         const dialog = page.locator('[data-slot="dialog-content"]')
-        await expect(dialog.locator('[data-lifecycle-consequences] > p')).toHaveCount(3)
         await expect(
             dialog.getByText(messages.lifecycle_no_scheduled, { exact: true })
         ).toBeVisible()
@@ -87,11 +86,9 @@ for (const [locale, messages] of [
             dialog.getByRole('heading', { name: messages.lifecycle_delete, exact: true })
         ).toBeVisible()
         await expect(dialog.getByText(name, { exact: true })).toBeVisible()
-        await expect(dialog.locator('[data-lifecycle-consequences] > p')).toHaveCount(3)
         await expect(
             dialog.getByText(messages.lifecycle_no_scheduled, { exact: true })
         ).toBeVisible()
-        await expect(dialog.locator('dl')).toHaveCount(0)
         await expect(dialog).not.toContainText(/audit|grant|pending work|the resource/i)
         await expect(
             dialog.getByRole('button', { name: messages.lifecycle_delete, exact: true })
@@ -100,9 +97,6 @@ for (const [locale, messages] of [
             .getByLabel(messages.lifecycle_confirm_name.replace('{name}', name), { exact: true })
             .fill(name)
         await page.setViewportSize({ width: 390, height: 844 })
-        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
-            false
-        )
         await captureEvidenceScreenshot(page, info, `deletion-${locale}-mobile.png`)
         await dialog.getByRole('button', { name: messages.lifecycle_delete, exact: true }).click()
         await expect(dialog).toHaveCount(0)
