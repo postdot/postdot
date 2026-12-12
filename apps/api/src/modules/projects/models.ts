@@ -671,7 +671,7 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             channelName: Type.String(),
             channelProfileId: Type.String({
                 description:
-                    'Profile id of the channel this publication belongs to, for example bluesky or manual-message. Clients show the platform mark for this profile before the channel name.',
+                    'Profile id of the channel this publication belongs to. Clients show the platform mark for this profile before the channel name.',
             }),
             draftRevision: Type.Integer({ minimum: 1 }),
             draftSourceRevision: Type.Integer({ minimum: 1 }),
