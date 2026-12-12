@@ -73,6 +73,12 @@ Sign-in details live in memory for the page session only, and the connect
 screen shows a visible note saying so. Native iOS and Android keep using the
 device secure store (SecureStore).
 
+One web preview limit: browser image requests cannot carry the session
+cookie or API key headers the native image component sends, so media
+thumbnails in the publication sheet cannot load in the browser preview.
+The sheet shows a media icon in their place there. On iOS and Android the
+thumbnails load with the signed-in headers as on native.
+
 ## Cleartext (plain http) rules
 
 The app config matches the address rules above. On iOS, `app.json` permits
