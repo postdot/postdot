@@ -271,6 +271,7 @@ export function DashboardProjectContext({
     const [createProjectOpen, setCreateProjectOpen] = useState(false)
     const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
     const previousSelectedProjectId = useRef(selectedProjectId)
+    const previousSelectedWorkspaceId = useRef(selectedWorkspaceId)
     const noProject = m.nav_no_project_selected()
     const workspaceProjects =
         selectedWorkspaceId === null
@@ -341,6 +342,16 @@ export function DashboardProjectContext({
         }
         previousSelectedProjectId.current = selectedProjectId
     }, [selectedProjectId])
+
+    // Creating a workspace switches straight into it; the dialog that
+    // asked for its name is done and closes with the switch
+    // (onboarding-20), like the project dialog above.
+    useEffect(() => {
+        if (previousSelectedWorkspaceId.current !== selectedWorkspaceId) {
+            setCreateWorkspaceOpen(false)
+        }
+        previousSelectedWorkspaceId.current = selectedWorkspaceId
+    }, [selectedWorkspaceId])
 
     return (
         <div className="flex min-w-0 items-center gap-1.5" data-header-context="true">
