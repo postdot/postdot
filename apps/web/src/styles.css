@@ -251,7 +251,7 @@ details > summary:not(.list-none)::after {
     opacity: 0.6;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 9-7 6-7-6'/%3E%3C/svg%3E")
         center / contain no-repeat;
-    transition: transform 150ms ease;
+    transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 details[open] > summary:not(.list-none)::after {
@@ -316,7 +316,7 @@ body:has(
 @keyframes postdot-channel-chip-in {
     from {
         opacity: 0;
-        transform: scale(0.85);
+        transform: scale(0.94);
     }
     to {
         opacity: 1;
@@ -324,7 +324,7 @@ body:has(
     }
 }
 .publication-channel-chip {
-    animation: postdot-channel-chip-in 0.18s ease-out;
+    animation: postdot-channel-chip-in var(--duration-normal) var(--ease-out-quart);
 }
 @media (prefers-reduced-motion: reduce) {
     .publication-channel-chip {
@@ -354,7 +354,7 @@ body:has(
     }
 }
 [data-media-viewer-slide] {
-    animation: postdot-media-viewer-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: postdot-media-viewer-slide-in var(--duration-normal) var(--ease-out-quart);
 }
 @media (prefers-reduced-motion: reduce) {
     [data-media-viewer-slide] {
@@ -372,7 +372,7 @@ body:has(
     }
 }
 [data-media-viewer-pan-edge] {
-    animation: postdot-media-viewer-edge-in 0.16s ease-out;
+    animation: postdot-media-viewer-edge-in var(--duration-fast) var(--ease-out-quart);
 }
 @media (prefers-reduced-motion: reduce) {
     [data-media-viewer-pan-edge] {
@@ -390,7 +390,7 @@ body:has(
     }
 }
 [data-media-viewer-thumbnails] {
-    animation: postdot-media-viewer-dock-in 0.2s ease-out;
+    animation: postdot-media-viewer-dock-in var(--duration-normal) var(--ease-out-quart);
 }
 @media (prefers-reduced-motion: reduce) {
     [data-media-viewer-thumbnails] {
@@ -401,12 +401,43 @@ body:has(
 /* Thumbnails grow towards the pointer (replaces the motion spring sizing). */
 [data-media-viewer-thumbnail] {
     transition:
-        width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-        height 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        width var(--duration-normal) var(--ease-standard),
+        height var(--duration-normal) var(--ease-standard);
 }
 @media (prefers-reduced-motion: reduce) {
     [data-media-viewer-thumbnail],
     [data-media-viewer-follower] {
         transition: none;
     }
+}
+
+/* The save bar and the floating selection bars rise in when they appear:
+   @starting-style supplies the from-state on mount and the transition settles
+   it. They unmount with their state, so exit stays instant. The selection
+   bars keep their Tailwind translate centering on the separate translate
+   property, which composes with this transform. */
+[data-unsaved-changes-bar] > div,
+[data-calendar-selection-bar],
+[data-queue-selection-bar],
+[data-media-selection-bar] {
+    transition:
+        opacity var(--duration-normal) var(--ease-out-quart),
+        transform var(--duration-normal) var(--ease-out-quart);
+}
+
+@starting-style {
+    [data-unsaved-changes-bar] > div,
+    [data-calendar-selection-bar],
+    [data-queue-selection-bar],
+    [data-media-selection-bar] {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* Switching the calendar between month and week or day fades the incoming
+   view in instead of swapping it abruptly. */
+[data-slot='event-calendar-month-body'],
+[data-slot='event-calendar-time-grid'] {
+    animation: postdot-panel-in var(--duration-normal) var(--ease-out-quart) both;
 }

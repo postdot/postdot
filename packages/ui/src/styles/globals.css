@@ -83,6 +83,12 @@
     --state-draft: oklch(0.48 0.006 95);
     --state-published: oklch(0.5 0.11 150);
     --state-failed: oklch(0.52 0.16 28);
+    /* Purposeful motion tokens: enter 180ms, exit and micro-transitions 120ms. */
+    --duration-fast: 120ms;
+    --duration-normal: 180ms;
+    --duration-exit: 120ms;
+    --ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
 /*
@@ -241,6 +247,8 @@
     }
     html {
         @apply font-sans;
+        /* Let keyword sizes (auto) take part in transitions, for disclosure reveals. */
+        interpolate-size: allow-keywords;
     }
     /* Browsers give a fieldset min-width: min-content, so one long label widens the whole
        form past a phone screen. A fieldset sizes like any other block. */
@@ -254,6 +262,97 @@
     }
 }
 
+/*
+ * Purposeful motion: an animation earns its place by showing where something
+ * came from, that a state changed, that a disclosure opened, or that a step
+ * advanced. Entrances are a short fade with a few pixels of travel, exits run
+ * faster than entrances, and nothing bounces.
+ */
+@keyframes postdot-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes postdot-step-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--postdot-step-x, 6px));
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.postdot-step-enter {
+    animation: postdot-step-in var(--duration-normal) var(--ease-out-quart) both;
+}
+
+.postdot-step-enter-back {
+    --postdot-step-x: -6px;
+}
+
+/* A tab panel fades in when it becomes the visible panel, and only then:
+   showing a kept-mounted panel restarts its entrance animation. */
+[data-slot='tabs-content']:not([hidden]) {
+    animation: postdot-panel-in var(--duration-normal) var(--ease-out-quart);
+}
+
+/* Status words ease between tones instead of snapping colour. The tone
+   attribute lives on the web StatusText, so this rule stays shared. */
+[data-status-tone] {
+    transition:
+        color var(--duration-normal) var(--ease-standard),
+        background-color var(--duration-normal) var(--ease-standard);
+}
+
+/* Overlay exits run faster than entrances. */
+:is(
+    [data-slot='dialog-content'],
+    [data-slot='dialog-overlay'],
+    [data-slot='popover-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='select-content'],
+    [data-slot='combobox-popup'],
+    [data-slot='context-menu-content'],
+    [data-slot='tooltip-content']
+)[data-closed] {
+    animation-duration: var(--duration-exit);
+}
+
+[data-slot='sheet-content'][data-ending-style],
+[data-slot='sheet-overlay'][data-ending-style] {
+    transition-duration: var(--duration-fast);
+}
+
+/* Native disclosures reveal and collapse at their own height instead of
+   popping. Browsers without ::details-content keep the instant behaviour. */
+@supports selector(::details-content) {
+    details::details-content {
+        height: 0;
+        overflow: hidden;
+        transition:
+            height var(--duration-normal) var(--ease-standard),
+            content-visibility var(--duration-normal) var(--ease-standard),
+            overflow var(--duration-normal) var(--ease-standard);
+        transition-behavior: allow-discrete;
+    }
+
+    /* Once open, overflow is visible again so focus rings on fields inside
+       the disclosure are never clipped. Overflow only clips while the
+       disclosure is closed or animating. */
+    details[open]::details-content {
+        height: auto;
+        overflow: visible;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -262,5 +361,11 @@
         animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+
+    :root {
+        --duration-fast: 0.01ms;
+        --duration-normal: 0.01ms;
+        --duration-exit: 0.01ms;
     }
 }

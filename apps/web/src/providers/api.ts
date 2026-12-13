@@ -2,6 +2,7 @@ import { blueskyApi } from './bluesky/api'
 import { devtoApi } from './devto/api'
 import { discordApi } from './discord/api'
 import { facebookApi } from './facebook/api'
+import { ghostApi } from './ghost/api'
 import { instagramApi } from './instagram/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
@@ -10,6 +11,7 @@ import { xApi } from './x/api'
 import { youtubeApi } from './youtube/api'
 export const providerApi = {
     ...devtoApi,
+    ...ghostApi,
     ...telegramApi,
     ...discordApi,
     ...mastodonApi,

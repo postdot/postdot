@@ -914,6 +914,7 @@ async function startServerWithRuntimeLock(
         webhookPrivateDestinations: config.network.privateDestinations,
         publicationReplies,
         publicationFirstComments,
+        ghostFetcher: mastodonFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

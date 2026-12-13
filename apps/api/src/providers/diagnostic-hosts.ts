@@ -46,4 +46,7 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
     },
 }
 
-export const instancePlatformHosts = new Map<string, string>([['mastodon', 'Mastodon']])
+export const instancePlatformHosts = new Map<string, string>([
+    ['mastodon', 'Mastodon'],
+    ['ghost', 'Ghost'],
+])

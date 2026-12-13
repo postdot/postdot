@@ -147,6 +147,24 @@ export function deliveredAt(
     return item.state === 'published' ? (item.publishedAt ?? item.scheduledAt) : item.scheduledAt
 }
 
+/**
+ * Append the next page of a cursor list, skipping rows the first page already
+ * shows. The cursor always comes from the newer page.
+ */
+export function mergePage<T extends { readonly id: string }>(
+    base: { readonly publications: readonly T[]; readonly nextCursor: string | null },
+    next: { readonly publications: readonly T[]; readonly nextCursor: string | null }
+): { readonly publications: readonly T[]; readonly nextCursor: string | null } {
+    const seen = new Set(base.publications.map(item => item.id))
+    return {
+        publications: [
+            ...base.publications,
+            ...next.publications.filter(item => !seen.has(item.id)),
+        ],
+        nextCursor: next.nextCursor,
+    }
+}
+
 export function publicationTitle(item: QueuePublication): string {
     return item.postTitle ?? item.sourceExcerpt ?? ''
 }

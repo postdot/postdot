@@ -49,6 +49,9 @@ export function StatusText({
     readonly tone: StatusTone
     readonly variant?: 'text' | 'chip'
 }) {
+    // The node stays mounted across tone changes so the shared
+    // [data-status-tone] colour transition in globals.css can ease the word
+    // into its new tone instead of snapping.
     return (
         <span
             data-status-tone={tone}
