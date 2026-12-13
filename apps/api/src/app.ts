@@ -84,6 +84,7 @@ import type { BrowserTabRecord, BrowserTabStore, ProjectBrowserSessionsStore } f
 import type { DevtoCommentsReader } from '@postdot/devto'
 import { devtoChannelProfileValidationAdapter, type DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
+import { discourseChannelProfileValidationAdapter, type DiscourseFetcher } from '@postdot/discourse'
 import {
     facebookChannelProfileValidationAdapter,
     type FacebookAnalyticsReader,
@@ -322,6 +323,7 @@ export interface PostdotAppOptions {
     readonly misskeyFetcher?: MisskeyFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
+    readonly discourseFetcher?: DiscourseFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
@@ -535,6 +537,7 @@ function createDomainApp({
     misskeyFetcher,
     slackFetcher,
     matrixFetcher,
+    discourseFetcher,
     wordpressFetcher,
     assistantMemory,
     assistantSearch,
@@ -648,6 +651,7 @@ function createDomainApp({
                     misskeyChannelProfileValidationAdapter,
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
+                    discourseChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -869,6 +873,7 @@ function createDomainApp({
                 misskeyFetcher,
                 slackFetcher,
                 matrixFetcher,
+                discourseFetcher,
                 wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
@@ -1089,6 +1094,7 @@ export function createApp({
     misskeyFetcher,
     slackFetcher,
     matrixFetcher,
+    discourseFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
@@ -1414,6 +1420,7 @@ export function createApp({
         misskeyFetcher,
         slackFetcher,
         matrixFetcher,
+        discourseFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)

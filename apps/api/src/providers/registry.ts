@@ -5,6 +5,7 @@ import { blueskyModule, createBlueskyAdapters } from './bluesky/module'
 import { createBlueskyRuntime, type BlueskyRuntimeOptions } from './bluesky/runtime'
 import { devtoModule, createDevtoAdapters } from './devto/module'
 import { discordModule, createDiscordAdapters } from './discord/module'
+import { discourseModule, createDiscourseAdapters } from './discourse/module'
 import { facebookModule, createFacebookAdapters } from './facebook/module'
 import { createFacebookRuntime, type FacebookRuntimeOptions } from './facebook/runtime'
 import { ghostModule, createGhostAdapters } from './ghost/module'
@@ -39,6 +40,7 @@ export const serverProviders = [
     misskeyModule,
     slackModule,
     matrixModule,
+    discourseModule,
     discordModule,
     telegramModule,
     facebookModule,
@@ -104,6 +106,7 @@ export const providerWorkerFactories = [
     createMisskeyAdapters,
     createSlackAdapters,
     createMatrixAdapters,
+    createDiscourseAdapters,
     createXAdapters,
     createDiscordAdapters,
     createTelegramAdapters,

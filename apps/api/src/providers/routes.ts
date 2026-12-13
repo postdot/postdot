@@ -1,6 +1,7 @@
 import type { createManualStore, AccessStore } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
+import type { DiscourseFetcher } from '@postdot/discourse'
 import type { GhostFetcher } from '@postdot/ghost'
 import type { HashnodeFetcher } from '@postdot/hashnode'
 import type { MastodonFetcher } from '@postdot/mastodon'
@@ -16,6 +17,7 @@ import type { AuthenticatedElysia } from '../plugins/auth'
 import { registerBlueskyPublisherRoutes } from './bluesky/routes'
 import { registerDevtoPublisherRoutes } from './devto/routes'
 import { registerDiscordPublisherRoutes } from './discord/routes'
+import { registerDiscoursePublisherRoutes } from './discourse/routes'
 import { registerFacebookPublisherRoutes } from './facebook/routes'
 import { registerGhostPublisherRoutes } from './ghost/routes'
 import { registerHashnodePublisherRoutes } from './hashnode/routes'
@@ -34,6 +36,7 @@ export interface ProviderConnectionFetchers {
     readonly misskeyFetcher?: MisskeyFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
+    readonly discourseFetcher?: DiscourseFetcher
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
@@ -59,22 +62,26 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
     options: ProviderConnectionRouteOptions
 ) {
     return registerXPublisherRoutes(
-        registerMatrixPublisherRoutes(
-            registerSlackPublisherRoutes(
-                registerMisskeyPublisherRoutes(
-                    registerWordPressPublisherRoutes(
-                        registerHashnodePublisherRoutes(
-                            registerGhostPublisherRoutes(
-                                registerMastodonPublisherRoutes(
-                                    registerDiscordPublisherRoutes(
-                                        registerDevtoPublisherRoutes(
-                                            registerBlueskyPublisherRoutes(
-                                                registerTelegramPublisherRoutes(
-                                                    registerLinkedInPublisherRoutes(
-                                                        registerInstagramPublisherRoutes(
-                                                            registerFacebookPublisherRoutes(
-                                                                registerYouTubePublisherRoutes(
-                                                                    app,
+        registerDiscoursePublisherRoutes(
+            registerMatrixPublisherRoutes(
+                registerSlackPublisherRoutes(
+                    registerMisskeyPublisherRoutes(
+                        registerWordPressPublisherRoutes(
+                            registerHashnodePublisherRoutes(
+                                registerGhostPublisherRoutes(
+                                    registerMastodonPublisherRoutes(
+                                        registerDiscordPublisherRoutes(
+                                            registerDevtoPublisherRoutes(
+                                                registerBlueskyPublisherRoutes(
+                                                    registerTelegramPublisherRoutes(
+                                                        registerLinkedInPublisherRoutes(
+                                                            registerInstagramPublisherRoutes(
+                                                                registerFacebookPublisherRoutes(
+                                                                    registerYouTubePublisherRoutes(
+                                                                        app,
+                                                                        publisher,
+                                                                        options
+                                                                    ),
                                                                     publisher,
                                                                     options
                                                                 ),

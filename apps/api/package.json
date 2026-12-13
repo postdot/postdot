@@ -43,6 +43,7 @@
         "@postdot/db": "workspace:*",
         "@postdot/devto": "workspace:*",
         "@postdot/discord": "workspace:*",
+        "@postdot/discourse": "workspace:*",
         "@postdot/email": "workspace:*",
         "@postdot/facebook": "workspace:*",
         "@postdot/ghost": "workspace:*",

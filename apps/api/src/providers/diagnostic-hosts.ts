@@ -64,4 +64,5 @@ export const instancePlatformHosts = new Map<string, string>([
     ['wordpress', 'WordPress'],
     ['misskey', 'Misskey'],
     ['matrix', 'Matrix'],
+    ['discourse', 'Discourse'],
 ])

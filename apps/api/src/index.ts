@@ -56,6 +56,7 @@ import {
     runMigrations,
     type DatabaseHandle,
 } from '@postdot/db'
+import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
 
@@ -814,6 +815,11 @@ async function startServerWithRuntimeLock(
     const matrixFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    const discourseFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
+        maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -863,7 +869,7 @@ async function startServerWithRuntimeLock(
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
-            createAdapters({ publisher, fetcher: mastodonFetcher })
+            createAdapters({ publisher, fetcher: mastodonFetcher, discourseFetcher })
         )
     )
     const metricsConfiguration = config.metrics
@@ -932,6 +938,7 @@ async function startServerWithRuntimeLock(
         misskeyFetcher,
         slackFetcher,
         matrixFetcher,
+        discourseFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

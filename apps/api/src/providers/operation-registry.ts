@@ -9,6 +9,7 @@ export const nonInteractiveConnectProviders = new Set([
     'misskey',
     'slack',
     'matrix',
+    'discourse',
     'discord',
     'telegram',
 ])
@@ -29,6 +30,14 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createDiscoursePublisherConnection',
+        rename: { categoryId: 'discourseCategoryId' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Discourse forum using an API username and API key stored encrypted at rest.',
+    },
     {
         operationId: 'createMatrixPublisherConnection',
         rename: { roomId: 'matrixRoomId' },
