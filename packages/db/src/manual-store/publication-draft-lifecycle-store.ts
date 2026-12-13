@@ -1,4 +1,4 @@
-// cspell:words cópia
+// cspell:words cópia kopie
 import {
     DomainInvariantError,
     omitTargetMediaAssets,
@@ -107,8 +107,9 @@ const duplicateSuffixByLocale: Readonly<Record<string, string>> = {
     de: '(Kopie)',
     it: '(copia)',
     pt: '(cópia)',
+    nl: '(kopie)',
 }
-const duplicateSuffixPattern = /\s+\((?:copy|copie|copia|Kopie|cópia)\)$/
+const duplicateSuffixPattern = /\s+\((?:copy|copie|copia|Kopie|cópia|kopie)\)$/
 
 /**
  * The title a duplicate carries (PUB-19): the original title with one localized copy

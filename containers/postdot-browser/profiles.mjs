@@ -110,7 +110,15 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
     ]
 }
 
-const browserLocaleRegions = { en: 'US', fr: 'FR', es: 'ES', de: 'DE', it: 'IT', pt: 'BR' }
+const browserLocaleRegions = {
+    en: 'US',
+    fr: 'FR',
+    es: 'ES',
+    de: 'DE',
+    it: 'IT',
+    pt: 'BR',
+    nl: 'NL',
+}
 
 /**
  * Normalizes a Studio locale code (`fr`) or a BCP 47 tag (`fr-FR`) to a
