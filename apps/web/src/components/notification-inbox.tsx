@@ -52,6 +52,7 @@ import {
     notificationTime,
     type NotificationGroup,
 } from '@/lib/notification-groups'
+import { createUserRealtimeClient } from '@/lib/project-realtime'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -75,20 +76,66 @@ export function closePanelOnEscape(event: { readonly key: string }, onClose: () 
     if (event.key === 'Escape') onClose()
 }
 
+export const MENTIONS_FALLBACK_INTERVAL_MS = 30_000
+
+/**
+ * Mentions refresh by realtime first. Polling is only a gentle fallback
+ * while realtime is disconnected and the tab is visible, and it never
+ * runs in the background.
+ */
+export function mentionsRefetchInterval(args: {
+    readonly sseConnected: boolean
+    readonly tabVisible: boolean
+}): number | false {
+    return !args.sseConnected && args.tabVisible ? MENTIONS_FALLBACK_INTERVAL_MS : false
+}
+
 export function NotificationInbox({ projectId, projects }: NotificationInboxProps) {
     const { locale } = useLanguage()
     const workspace = useAssistantWorkspace()
+    const [sseConnected, setSseConnected] = useState(false)
+    const [tabVisible, setTabVisible] = useState(
+        () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+    )
     const mentions = useQuery({
         queryKey: [...sharedAssistantKey, 'inbox', workspace.userId],
         enabled: workspace.sharedEnabled,
         queryFn: ({ signal }) => sharedAssistant.inbox.get({ fetch: { signal } }).then(unwrap),
         retry: false,
-        refetchInterval: 5_000,
-        refetchIntervalInBackground: true,
+        refetchInterval: () => mentionsRefetchInterval({ sseConnected, tabVisible }),
+        refetchIntervalInBackground: false,
     })
     const mentionInbox = workspace.sharedEnabled && !mentions.isError ? mentions.data : undefined
     const queryClient = useQueryClient()
     const navigate = useNavigate()
+
+    useEffect(() => {
+        const onVisibility = () => setTabVisible(document.visibilityState !== 'hidden')
+        document.addEventListener('visibilitychange', onVisibility)
+        return () => document.removeEventListener('visibilitychange', onVisibility)
+    }, [])
+
+    // Realtime drives mention refresh. The bridge already invalidates the
+    // notifications queries; mentions live under the shared-assistant key,
+    // so this panel invalidates its own query on any user realtime signal.
+    useEffect(() => {
+        if (!workspace.sharedEnabled) return
+        const source = createUserRealtimeClient()
+        const unsubscribe = source.subscribe(
+            signal => {
+                if (signal.kind === 'update' || signal.kind === 'resync-required') {
+                    void queryClient.invalidateQueries({
+                        queryKey: [...sharedAssistantKey, 'inbox', workspace.userId],
+                    })
+                }
+            },
+            status => setSseConnected(status === 'connected')
+        )
+        return () => {
+            unsubscribe()
+            source.close()
+        }
+    }, [queryClient, workspace.sharedEnabled, workspace.userId])
     const [now, setNow] = useState(Date.now)
     const [openingId, setOpeningId] = useState<string | null>(null)
     const [subjectError, setSubjectError] = useState<{ id: string; message: string } | null>(null)
