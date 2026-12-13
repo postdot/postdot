@@ -1,3 +1,4 @@
+import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { AccessStore } from '@postdot/db'
 import {
     GHOST_PROVIDER,
@@ -126,9 +127,9 @@ export function registerGhostPublisherRoutes<const Routes extends Record<string,
                 })
             }
 
-            const ghost = createGhostPublisher(
-                options.ghostFetcher === undefined ? {} : { fetcher: options.ghostFetcher }
-            )
+            const ghost = createGhostPublisher({
+                fetcher: options.ghostFetcher ?? createNetworkControlledFetcher(),
+            })
             const site = await ghost.verifySite({ siteUrl, adminApiKey })
             if (site.kind === 'failure') {
                 options.logger?.warn(

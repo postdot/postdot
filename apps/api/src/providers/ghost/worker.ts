@@ -1,4 +1,5 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
+import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
     GHOST_MAX_IMAGES,
@@ -44,7 +45,7 @@ export function createGhostProviderAdapter(
                         createGhostPublisher({
                             fetcher: effectFetcher(
                                 input.signal,
-                                options.fetcher,
+                                options.fetcher ?? createNetworkControlledFetcher(),
                                 input.assertActive
                             ),
                         })),

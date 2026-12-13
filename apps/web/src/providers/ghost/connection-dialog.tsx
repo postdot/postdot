@@ -78,7 +78,7 @@ export function GhostConnectionDialog({
                 <LinkIcon aria-hidden="true" />
                 {reconnect
                     ? m.provider_reconnect_title({ provider: 'Ghost' })
-                    : m.provider_connect_ghost()}
+                    : m.provider_ghost_connect_label()}
             </Button>
             <Dialog
                 open={open}
@@ -165,7 +165,7 @@ export function GhostConnectionDialog({
                                 <LinkIcon aria-hidden="true" />
                                 {reconnect
                                     ? m.provider_reconnect_title({ provider: 'Ghost' })
-                                    : m.provider_connect_ghost()}
+                                    : m.provider_ghost_connect_label()}
                             </Button>
                         </DialogFooter>
                     </form>

@@ -42,7 +42,7 @@ describe('Ghost Admin API key', () => {
         }
     })
 
-    test('signs an HS256 JWT with the kid header and a five minute expiry', async () => {
+    test('signs an HS256 JWT with the kid header and a sixty second expiry', async () => {
         const nowMs = 1_700_000_000_000
         const token = await createGhostAdminToken(API_KEY.toUpperCase(), nowMs)
         const [headerSegment, payloadSegment, signatureSegment] = token.split('.') as [
@@ -58,8 +58,8 @@ describe('Ghost Admin API key', () => {
         })
         expect(decodeBase64Url(payloadSegment)).toEqual({
             iat: 1_700_000_000,
-            exp: 1_700_000_300,
-            aud: '/v3/admin',
+            exp: 1_700_000_060,
+            aud: '/admin/',
         })
         expect(signatureSegment).toMatch(/^[A-Za-z0-9_-]{43}$/)
         expect(token).not.toContain('=')

@@ -175,6 +175,7 @@ describe('Ghost publisher', () => {
 
     it('classifies provider responses without leaking the key or token', async () => {
         const cases = [
+            { status: 302, type: 'permanent_failure', code: 'invalid_request' },
             { status: 401, type: 'permanent_failure', code: 'authentication_required' },
             { status: 403, type: 'permanent_failure', code: 'forbidden' },
             { status: 429, type: 'retryable_failure', code: 'rate_limited' },

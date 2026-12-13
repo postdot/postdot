@@ -10,7 +10,7 @@ export const GHOST_MAX_TAG_LENGTH = 191 as const
 export const GHOST_MAX_EXCERPT_LENGTH = 1_000 as const
 export const GHOST_MAX_SITE_URL_LENGTH = 2_048 as const
 export const GHOST_DEFAULT_TIMEOUT_MS = 30_000 as const
-export const GHOST_TOKEN_TTL_SECONDS = 300 as const
+export const GHOST_TOKEN_TTL_SECONDS = 60 as const
 
 export const ghostPostStatuses = ['draft', 'published'] as const
 
@@ -85,7 +85,7 @@ export interface GhostPublisher {
 export type GhostFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 export interface GhostPublisherOptions {
-    readonly fetcher?: GhostFetcher
+    readonly fetcher: GhostFetcher
     readonly timeoutMs?: number
     readonly now?: () => number
 }

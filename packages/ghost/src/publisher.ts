@@ -96,6 +96,12 @@ function withTimeout(fetcher: GhostFetcher, timeoutMs: number): GhostFetcher {
 }
 
 function classifyResponse(response: Response, context: 'read' | 'publish'): GhostOperationFailure {
+    if (response.status >= 300 && response.status < 400) {
+        return permanentFailure(
+            'invalid_request',
+            'Ghost redirected the request; check the site URL'
+        )
+    }
     if (response.status === 401) {
         return permanentFailure('authentication_required', 'Ghost rejected the Admin API key')
     }
@@ -149,9 +155,9 @@ function readGhostPost(value: unknown): { readonly id: string; readonly url?: st
     return url === null ? { id } : { id, url }
 }
 
-export function createGhostPublisher(options: GhostPublisherOptions = {}): GhostPublisher {
+export function createGhostPublisher(options: GhostPublisherOptions): GhostPublisher {
     const fetcher = withTimeout(
-        options.fetcher ?? globalThis.fetch,
+        options.fetcher,
         normalizeTimeout(options.timeoutMs ?? GHOST_DEFAULT_TIMEOUT_MS)
     )
     const now = options.now ?? Date.now

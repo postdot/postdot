@@ -45,7 +45,8 @@ function encodeJsonBase64Url(value: Readonly<Record<string, string | number>>): 
 
 /**
  * Sign a Ghost Admin API JWT with the Custom Integration secret using Web
- * Crypto. Ghost accepts tokens whose expiry is at most five minutes ahead.
+ * Crypto. Ghost accepts tokens whose expiry is at most five minutes ahead,
+ * so a 60 second TTL keeps clock skew headroom while staying fresh.
  */
 export async function createGhostAdminToken(
     adminApiKey: string,
@@ -60,7 +61,7 @@ export async function createGhostAdminToken(
     const payload = encodeJsonBase64Url({
         iat: issuedAt,
         exp: issuedAt + GHOST_TOKEN_TTL_SECONDS,
-        aud: '/v3/admin',
+        aud: '/admin/',
     })
     const signingInput = `${header}.${payload}`
     const cryptoKey = await crypto.subtle.importKey(

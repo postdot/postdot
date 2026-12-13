@@ -15,7 +15,7 @@ export const ghostProvider = {
     },
     fieldLabels: {
         '/tags': locale => m.ghost_field_tags({}, { locale }),
-        '/custom_excerpt': locale => m.ghost_field_excerpt({}, { locale }),
+        '/custom_excerpt': locale => m.ghost_field_excerpt_label({}, { locale }),
         '/status': locale => m.ghost_field_status({}, { locale }),
     },
     optionLabels: {

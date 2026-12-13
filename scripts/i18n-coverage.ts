@@ -50,7 +50,6 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_bluesky_profile',
             'channel_devto_profile',
             'channel_ghost_profile',
-            'ghost_field_tags',
             'channel_discord_profile',
             'channel_instagram_profile',
             'channel_linkedin_profile',
