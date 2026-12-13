@@ -1,0 +1,171 @@
+---
+title: Uzyskaj pomoc
+description: Zgłoś problem, poproś o brakującą funkcję albo zadaj pytanie i dowiedz się, czego się spodziewać.
+---
+
+Postdot rozwija się wraz z osobami, które z niego korzystają. Jeśli coś nie działa
+tak, jak oczekujesz, albo potrzebujesz czegoś, czego Postdot jeszcze nie robi,
+powiedz nam o tym na GitHubie. Czytamy każde zgłoszenie i staramy się szybko
+odpowiadać oraz naprawiać to, co jest zepsute. Twoje zgłoszenia, sugestie i pytania
+kształtują to, co nastąpi, otwarcie tam, gdzie możesz je śledzić.
+
+## Otwórz zgłoszenie
+
+[Otwórz zgłoszenie na GitHubie](https://github.com/postdot/postdot/issues/new/choose)
+i wybierz odpowiedni formularz:
+
+<Cards>
+    <Card
+        title="Coś nie działa"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Krok się nie powodzi, post nie wychodzi albo Studio pokazuje coś złego.
+    </Card>
+    <Card
+        title="Czegoś brakuje"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Sieć, format, akcja albo ustawienie potrzebne Ci do pracy.
+    </Card>
+    <Card
+        title="Pytanie"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Jak coś zrobić albo czy Postdot pasuje do tego, co masz na myśli.
+    </Card>
+</Cards>
+
+Krótkie zgłoszenie jest lepsze niż żadne. Nie musisz znać przyczyny: opisz, co
+zrobiłeś, czego oczekiwałeś i co wydarzyło się zamiast tego.
+
+## Co dołączyć
+
+- Wersję Postdot. Studio pokazuje ją w ustawieniach instalacji, a
+  `docker compose run --rm --no-deps postdot --version` ją wypisuje
+  ([rozpoznaj zainstalowane wydanie](/pl/docs/installation#identify-the-installed-release)).
+- Jak go uruchamiasz: Docker Compose, Kubernetes albo Docker Swarm, z SQLite
+  lub PostgreSQL.
+- W przypadku problemu kroki do niego prowadzące i widziany błąd.
+- Gdy to pomaga, raport [Diagnostyka](/pl/docs/diagnostics). Pomija sekrety
+  i treść postów, ale przeczytaj go, zanim go udostępnisz.
+
+Usuń klucze API, hasła, tokeny i prywatną treść ze wszystkiego, co wklejasz.
+[Poniższa lista kontrolna](#before-you-submit) wymienia, co należy pominąć.
+
+## Zgłaszanie z agentem
+
+Znalazłeś mylący krok albo problem? Możesz udostępnić krótki raport opiekunom
+Postdot na GitHubie. Zgłoszenia i Twoja nazwa użytkownika GitHub są publiczne.
+Przed wysłaniem przejrzyj tekst i usuń prywatne szczegóły.
+
+Jeśli pracujesz z agentem AI, może on pomóc Ci napisać ten raport. Umiejętności
+agenta Postdot sugerują jeden sposób, a na każdym kroku to Twój wybór:
+
+1. Gdy Twój agent napotyka konkretny problem z Postdot, taki jak niepowodujący
+   się krok instalacji, wersja niezgodna z dokumentacją, brakujący przewodnik,
+   błąd albo brakująca funkcja, może raz zaoferować pomoc w jego zgłoszeniu. Jeśli
+   odmówisz albo nie odpowiesz, kontynuuje Twoje zadanie.
+2. Jeśli się zgodzisz, pisze szkic na Twoim komputerze: wersję Postdot, czego
+   oczekiwałeś, co wydarzyło się zamiast tego i najmniejszy dowód, który to
+   pokazuje, z usuniętymi prywatnymi szczegółami.
+3. Pokazuje Ci dokładny tekst, gdzie trafi i kto go opublikuje: publiczne
+   zgłoszenie w [postdot/postdot](https://github.com/postdot/postdot/issues), na
+   koncie GitHub, na które się logujesz.
+4. Edytujesz szkic, otwierasz odpowiedni formularz, wklejasz go i wysyłasz
+   samodzielnie. Twój agent nie wyśle go za Ciebie.
+
+Problem bezpieczeństwa nigdy nie trafia do publicznego zgłoszenia: zamiast tego
+postępuj zgodnie z [zasadami bezpieczeństwa](https://github.com/postdot/postdot/security/policy).
+
+### Wybierz formularz
+
+- Krok instalacji się nie powodzi, wersja niezgodna albo coś jest zepsute:
+  [Coś nie działa](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Sieć, format, akcja albo ustawienie, którego potrzebujesz:
+  [Czegoś brakuje](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Przewodnik, którego szukałeś i nie znalazłeś, albo krok niewyjaśniony w
+  dokumentacji: [Pytanie](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Szablony szkiców
+
+Każdy nagłówek odpowiada polu formularza, więc każdą część możesz wkleić do
+jej pola. Szablony pozostają po angielsku, tak jak formularze GitHub.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Zapisz „unknown” albo „not tested” zamiast zgadywać.
+
+### Zanim wyślesz [#before-you-submit]
+
+Przeczytaj cały szkic jeszcze raz i usuń:
+
+- Klucze API, hasła, tokeny, pliki cookie, klucze szyfrowania i linki zaproszeń.
+- Wszystko z pliku `.env` albo pełną konfigurację.
+- Prywatne nazwy hostów, wewnętrzne URL, podpisane linki mediów i ścieżki plików
+  zawierające Twoją nazwę użytkownika. Linkuj tylko publiczne strony dokumentacji,
+  bez tego, co następuje po `?` albo `#`.
+- Adresy e-mail, nazwiska i inne dane osobowe.
+- Surowe logi, transkrypcje agenta i załączniki. Zachowaj jedną krótką linię błędu,
+  jeśli ma znaczenie.
+- Treść postów, media i dane klientów.
+
+## Inne sposoby kontaktu z nami
+
+- [Dyskusje GitHub](https://github.com/postdot/postdot/discussions) na pomysły
+  i otwarte rozmowy.
+- Problem bezpieczeństwa przechodzi przez prywatne zgłoszenie, nigdy przez
+  publiczne zgłoszenie: postępuj zgodnie z
+  [zasadami bezpieczeństwa](https://github.com/postdot/postdot/security/policy).
+- Śledź wydania i nowości w [X](https://x.com/postdotapp) oraz
+  [YouTube](https://www.youtube.com/@postdotapp).

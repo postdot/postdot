@@ -1,0 +1,114 @@
+---
+title: Połącz swojego agenta
+description: Połącz swojego asystenta AI z Postdot, logując się przez OAuth albo gotowym kluczem.
+---
+
+Twój asystent AI może czytać Twoje projekty i przygotowywać dla Ciebie szkice po
+połączeniu z Postdot. Studio przeprowadzi Cię przez to połączenie w mniej niż
+minutę. Zależnie od agenta logujesz się do Postdot w przeglądarce albo używasz
+klucza utworzonego do połączenia. W obu przypadkach nie musisz ręcznie obsługiwać
+sekretu.
+
+<Steps>
+<Step>
+
+## Wybierz swojego agenta
+
+Otwórz **Połącz swojego agenta** w Studio. Znajdziesz go w menu konta, w
+**Ustawienia > Klucze API**, albo w wyszukiwaniu: naciśnij Ctrl+K (⌘K na Macu)
+i wybierz **Połącz swojego agenta**. Otwiera go też pigułka na pasku bocznym.
+Gdy widoczna jest lista **Rozpocznij**, użyj jej kroku Połącz agenta, ponieważ
+pigułka wtedy się wycofuje. Wybierz Claude Code, Codex, ChatGPT, Claude, Grok,
+n8n albo Inne.
+
+</Step>
+<Step>
+
+## Zaloguj się albo skopiuj monit konfiguracyjny
+
+OAuth jest pierwszy dla klientów, którzy go obsługują. Studio pokazuje adres MCP
+Twojej instalacji i krok konfiguracji dla Twojego agenta. Claude Code, Codex,
+ChatGPT i Claude używają logowania w przeglądarce. Inni klienci MCP mogą to robić,
+jeśli obsługują OAuth. Klucz nie jest potrzebny. Uruchom `/mcp` w Claude Code albo
+`codex mcp login postdot` w Codex, aby dokończyć logowanie po dodaniu serwera.
+W przeglądarce wybierz projekty i akcje, których połączenie może używać.
+Publikowanie pozostaje wyłączone, dopóki na nie nie pozwolisz.
+
+W przypadku agentów używających klucza API Studio tworzy klucz przeznaczony dla
+tego agenta i pisze wokół niego krótki monit konfiguracyjny. Domyślnie klucz może
+czytać Twoje projekty i przygotowywać szkice do Twojego przejrzenia. Nie może
+publikować, planować, przenosić zaplanowanej pracy ani nic usuwać. Włącz
+**Zaawansowane: pozwól mu opublikować za Ciebie** tylko wtedy, gdy chcesz, aby
+agent publikował i planował na Twoją prośbę.
+
+W ścieżce klucza skopiuj monit i wklej go do swojego agenta. Agent przechowuje
+klucz we własnej bezpiecznej konfiguracji albo środowisku, wykonuje jedno
+nieszkodliwe wywołanie dowodowe wymieniające Twoje projekty i zgłasza wynik.
+
+</Step>
+<Step>
+
+## Zobacz połączenie
+
+Pozostaw ostatni krok otwarty, gdy agent wykonuje pierwsze wywołanie. Studio
+potwierdza połączenie, gdy wywołanie nadejdzie. Zamknięcie okna dialogowego
+pozostawia połączenie oczekujące, abyś mógł wrócić z menu konta, ale Studio
+czyści klucz z monitu. Wybierz **Zacznij od nowa** w kreatorze albo **Anuluj to
+połączenie** w **Ustawienia > Klucze API**, aby anulować niedokończone połączenie
+kluczem i cofnąć jego klucz.
+
+</Step>
+</Steps>
+
+## Połączeni agenci
+
+Logowania w przeglądarce pojawiają się w **Ustawienia > Klucze API** pod
+**Połączeni agenci**, z nazwą klienta, projektami i akcjami, które zatwierdziłeś,
+oraz czasem i klientem najnowszego wywołania. Cofnij jedno tam, a agent straci
+dostęp przy następnym wywołaniu. Agent może później zalogować się ponownie, gdy
+zatwierdzisz nowe żądanie.
+
+## Jak działa klucz szybkiego startu
+
+Klucz pojawia się w **Ustawienia > Klucze API** ze swoją nazwą (na przykład
+„Claude Code (quick start)”), etykietą **Klucz szybkiego startu** oraz czasem
+i klientem najnowszego wywołania. Działa tylko w ramach Twoich własnych praw.
+Może czytać Twoje projekty oraz tworzyć i edytować szkice i ich tagi. Nieużywany
+klucz szybkiego startu wygasa po 7 dniach. Gdy agent się połączy, klucz trwa 180
+dni od utworzenia. Utworzenie nowego klucza szybkiego startu dla tego samego
+agenta cofa poprzedni, dopóki jest nieużywany. Cofnij klucz jednym kliknięciem
+z tej samej listy, a agent straci dostęp przy następnym wywołaniu. API, MCP
+i CLI pokazują ten sam czas ostatniego użycia i klienta co Studio.
+
+Monit niesie też sam klucz, ponieważ chodzi o to, że nigdy nie musisz kopiować
+klucza ręcznie. Studio utrzymuje ten kompromis w widoku:
+
+- Monit zaczyna zwinięty z zamaskowanym kluczem, pokazując tylko jego prefiks
+  i ostatnie cztery znaki. **Pokaż pełny monit** go ujawnia, a **Kopiuj** wysyła
+  prawdziwy tekst.
+- Monit mówi agentowi, aby trzymał klucz w swojej bezpiecznej konfiguracji albo
+  środowisku i nigdy go nie powtarzał ani nie wypisywał na czacie.
+- Każdy, kto przeczyta pełny monit, może używać klucza do cofnięcia go przez
+  Ciebie, tak jak każdego klucza API. Traktuj wklejony monit jako poświadczenie:
+  użyj go we własnym agencie, nie we wspólnych czatach, i cofnij klucz, jeśli
+  kopia ucieknie.
+
+Jeśli wolisz samodzielnie utworzyć klucz i ręcznie skonfigurować agenta,
+[referencja uwierzytelniania API](/pl/docs/reference/authentication) obejmuje
+każdą akcję, którą klucz może posiadać. [Przewodnik MCP](/pl/docs/mcp),
+[referencja CLI](/pl/docs/cli-reference), [przewodnik n8n](/pl/docs/n8n)
+i [przewodnik Grok Bot](/pl/docs/grok-bot) szczegółowo opisują każdą metodę
+połączenia.
+
+## Nie łączy się?
+
+Te kontrole dotyczą ścieżki klucza API:
+
+- Skopiuj pełny monit z prawdziwym kluczem. Zamaskowany widok to tylko podgląd.
+- Przechowaj klucz w bezpiecznej konfiguracji agenta, a następnie ponownie uruchom
+  jego wywołanie dowodowe.
+- Sprawdź, czy agent użył adresu Twojej instalacji i jej URL `/mcp`.
+
+Ukrycie monitu ukrywa go tylko w Studio. Pozostaje dostępny z menu konta,
+z **Ustawienia > Klucze API** oraz z wyszukiwania (Ctrl+K albo ⌘K), a wybór jest
+zapamiętywany dla Twojego konta na każdym urządzeniu.
