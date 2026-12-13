@@ -1,6 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
-import { useMotionValueEvent, useScroll } from 'motion/react'
 import { useEffect, useState } from 'react'
 
 import { PostdotLogo } from './brand'
@@ -17,11 +16,14 @@ const links = [
 ]
 
 export function PublicHeader() {
-    const { scrollY } = useScroll()
     const [raised, setRaised] = useState(false)
     const [menuOpen, setMenuOpen] = useState(false)
-    useEffect(() => setRaised(window.scrollY > 24), [])
-    useMotionValueEvent(scrollY, 'change', () => setRaised(window.scrollY > 24))
+    useEffect(() => {
+        const update = () => setRaised(window.scrollY > 24)
+        update()
+        window.addEventListener('scroll', update, { passive: true })
+        return () => window.removeEventListener('scroll', update)
+    }, [])
     return (
         <header className="home-header-shell" data-raised={raised}>
             <a href="#main-content" className="home-skip-link">

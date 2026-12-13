@@ -391,6 +391,8 @@ export interface PostdotAppOptions {
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
     readonly onApiKeyFirstUse?: (use: ApiKeyFirstUse) => void
+    /** Runs after a shared message commits, with the people its mentions notified. */
+    readonly onMentionsDelivered?: (userIds: readonly string[]) => void
 }
 
 function issuerOriginFromAuth(auth: PostdotAuth): string | undefined {
@@ -512,6 +514,7 @@ function createDomainApp({
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
+    onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
@@ -665,7 +668,9 @@ function createDomainApp({
     // timer and the next start cover any pending turn.
     const sharedAssistant = {
         conversations: createSharedAssistantConversationStore(database),
-        turns: createSharedAssistantTurnStore(database),
+        turns: createSharedAssistantTurnStore(database, {
+            onMentionsDelivered: userIds => onMentionsDelivered?.(userIds),
+        }),
         search: createSharedAssistantSearchStore(database),
         mentions: createSharedAssistantMentionStore(database),
         approvals: createSharedAssistantApprovalStore(database),
@@ -1045,6 +1050,7 @@ export function createApp({
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
+    onMentionsDelivered,
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
@@ -1363,6 +1369,7 @@ export function createApp({
         projectOverviews,
         onboardingChecklist,
         onApiKeyFirstUse,
+        onMentionsDelivered,
         discordFetcher,
         telegramFetcher,
         devtoFetcher,

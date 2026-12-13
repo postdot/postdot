@@ -26,6 +26,7 @@ export function getRouter() {
         routeTree,
         defaultPreload: 'intent',
         scrollRestoration: true,
+        scrollRestorationBehavior: 'instant',
         trailingSlash: 'never',
         ...(dsn
             ? {

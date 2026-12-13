@@ -10,7 +10,7 @@
         "lint": "oxlint --deny-warnings .",
         "format": "oxfmt --check .",
         "format:fix": "oxfmt --write .",
-        "typecheck": "bun run sync:content && tsc --noEmit",
+        "typecheck": "tsc --noEmit",
         "clean": "rimraf dist .source .tanstack .wrangler public/og public/_headers public/_redirects public/favicon.ico public/icon-192.png public/apple-touch-icon.png public/robots.txt .turbo",
         "preview": "wrangler dev --ip 127.0.0.1 --port 5174",
         "deploy": "bun run build && wrangler deploy",
@@ -35,8 +35,6 @@
         "fumadocs-openapi": "12.6.14",
         "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.4",
         "json-schema-typed": "9.0.0",
-        "lenis": "1.3.30",
-        "motion": "13.4.6",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "shiki": "4.6.1"

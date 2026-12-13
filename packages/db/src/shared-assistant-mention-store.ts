@@ -138,7 +138,7 @@ export function createSharedAssistantMentionStore(
         const recipients = [
             ...new Set(record.recipientUserIds.filter(id => id !== record.senderUserId)),
         ].slice(0, sharedMentionLimit)
-        let delivered = 0
+        const delivered: string[] = []
         for (const userId of recipients) {
             if ((await conversations.read({ userId }, record.conversationId)) === null) continue
             const inserted = await insert.run(
@@ -148,7 +148,7 @@ export function createSharedAssistantMentionStore(
                 userId,
                 record.now
             )
-            delivered += inserted.changes
+            if (inserted.changes > 0) delivered.push(userId)
         }
         return delivered
     }
@@ -160,7 +160,7 @@ export function createSharedAssistantMentionStore(
     }
 
     return {
-        /** Records the mentions of one committed message and delivers their inbox notices. */
+        /** Records the mentions of one committed message, delivers their inbox notices, and returns the people actually notified. */
         record: (record: SharedMentionRecord) => deliver({ userId: record.senderUserId }, record),
 
         /** The viewer's inbox, after live access and the Labs switch are re-applied. */

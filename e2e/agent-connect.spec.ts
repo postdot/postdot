@@ -45,8 +45,12 @@ test('connects an agent from the pill with a masked quick-start prompt', async (
     // Claude Code signs in with OAuth: the add command comes first and no key
     // prompt shows until the API key path is opened.
     await expect(dialog.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('tab', { name: 'Sign in (recommended)' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+    )
     await expect(dialog.getByText(/claude mcp add --transport http postdot/)).toBeVisible()
-    await dialog.getByRole('button', { name: 'Use an API key instead' }).click()
+    await dialog.getByRole('tab', { name: 'API key' }).click()
 
     // The key is minted on open and the prompt starts masked.
     const promptBox = dialog.locator('pre')

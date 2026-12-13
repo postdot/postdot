@@ -5,7 +5,6 @@ import { Kbd } from '@postdot/ui/components/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { MagnifierZoomInIcon } from '@solar-icons/react/linear/magnifier-zoom-in'
 import { MagnifierZoomOutIcon } from '@solar-icons/react/linear/magnifier-zoom-out'
-import { AnimatePresence, motion } from 'motion/react'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import {
     TransformComponent,
@@ -263,50 +262,32 @@ function MediaViewerPanEdgeIndicators({
     readonly edges: MediaViewerZoomStatus['panEdges']
     readonly reduceMotion: boolean
 }) {
-    const transition = reduceMotion ? { duration: 0 } : { duration: 0.16 }
-
     return (
-        <AnimatePresence initial={false}>
+        <>
             {edges.left ? (
-                <motion.span
-                    key="left"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                <span
+                    data-media-viewer-pan-edge={reduceMotion ? undefined : 'true'}
                     className="pointer-events-none absolute inset-y-0 left-0 z-20 w-5 bg-gradient-to-r from-foreground/15 to-transparent"
                 />
             ) : null}
             {edges.right ? (
-                <motion.span
-                    key="right"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                <span
+                    data-media-viewer-pan-edge={reduceMotion ? undefined : 'true'}
                     className="pointer-events-none absolute inset-y-0 right-0 z-20 w-5 bg-gradient-to-l from-foreground/15 to-transparent"
                 />
             ) : null}
             {edges.top ? (
-                <motion.span
-                    key="top"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                <span
+                    data-media-viewer-pan-edge={reduceMotion ? undefined : 'true'}
                     className="pointer-events-none absolute inset-x-0 top-0 z-20 h-5 bg-gradient-to-b from-foreground/15 to-transparent"
                 />
             ) : null}
             {edges.bottom ? (
-                <motion.span
-                    key="bottom"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={transition}
+                <span
+                    data-media-viewer-pan-edge={reduceMotion ? undefined : 'true'}
                     className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-5 bg-gradient-to-t from-foreground/15 to-transparent"
                 />
             ) : null}
-        </AnimatePresence>
+        </>
     )
 }
