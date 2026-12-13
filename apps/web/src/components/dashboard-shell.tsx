@@ -26,6 +26,8 @@ import {
 } from '@/components/assistant-workspace-controls'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
+import { PaneErrorBoundary } from '@/components/pane-error-boundary'
+import { PaneLoadingSurface } from '@/components/pane-loading-surface'
 import { RecoveryNotice } from '@/components/recovery-settings'
 import type { Channel, Project, ProjectMemberRole, PublisherConnection, Session } from '@/lib/api'
 import {
@@ -268,6 +270,17 @@ export function DashboardShell({
         selectedProject !== null && !projects.some(project => project.id === selectedProject.id)
             ? [...projects, selectedProject]
             : projects
+    // A failed lazy pane recovers on its own once the person hides it or moves to another
+    // conversation, so the boundary state never outlives the surface it belongs to.
+    const conversationPaneKey = `${workspace.assistant ? 'assistant' : 'beside'}:${showConversationEffective}:${workspace.sharedSelection ? 'shared' : (workspace.conversationId ?? 'new')}`
+    function closeConversationPane() {
+        paneFocus.current = 'collapse'
+        if (workspace.assistant) {
+            void workspace.showStudio()
+            return
+        }
+        workspace.togglePane()
+    }
 
     return (
         <SidebarProvider
@@ -406,42 +419,41 @@ export function DashboardShell({
                                     : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
                             }
                             style={paneBeside && available > 0 ? { width: paneWidth } : undefined}>
-                            <Suspense
-                                fallback={
-                                    <p className="p-4 text-sm" role="status">
-                                        {m.assistant_title()}
-                                    </p>
-                                }>
-                                {workspace.sharedSelection ||
-                                (workspace.sharedEnabled &&
-                                    workspace.newConversation &&
-                                    workspace.newScope.kind !== 'private') ? (
-                                    <SharedAssistantPanel
-                                        visible={showConversationEffective}
-                                        projectId={isUserPreferences ? null : selectedProjectId}
-                                        controls={
-                                            <AssistantPaneControls
-                                                onCollapse={() => {
-                                                    paneFocus.current = 'collapse'
-                                                    workspace.togglePane()
-                                                }}
-                                            />
-                                        }
-                                    />
-                                ) : (
-                                    <AssistantConversation
-                                        visible={showConversationEffective}
-                                        controls={
-                                            <AssistantPaneControls
-                                                onCollapse={() => {
-                                                    paneFocus.current = 'collapse'
-                                                    workspace.togglePane()
-                                                }}
-                                            />
-                                        }
-                                        projectId={isUserPreferences ? null : selectedProjectId}
-                                    />
-                                )}
+                            <Suspense fallback={<PaneLoadingSurface label={m.assistant_title()} />}>
+                                <PaneErrorBoundary
+                                    onClose={closeConversationPane}
+                                    resetKey={conversationPaneKey}>
+                                    {workspace.sharedSelection ||
+                                    (workspace.sharedEnabled &&
+                                        workspace.newConversation &&
+                                        workspace.newScope.kind !== 'private') ? (
+                                        <SharedAssistantPanel
+                                            visible={showConversationEffective}
+                                            projectId={isUserPreferences ? null : selectedProjectId}
+                                            controls={
+                                                <AssistantPaneControls
+                                                    onCollapse={() => {
+                                                        paneFocus.current = 'collapse'
+                                                        workspace.togglePane()
+                                                    }}
+                                                />
+                                            }
+                                        />
+                                    ) : (
+                                        <AssistantConversation
+                                            visible={showConversationEffective}
+                                            controls={
+                                                <AssistantPaneControls
+                                                    onCollapse={() => {
+                                                        paneFocus.current = 'collapse'
+                                                        workspace.togglePane()
+                                                    }}
+                                                />
+                                            }
+                                            projectId={isUserPreferences ? null : selectedProjectId}
+                                        />
+                                    )}
+                                </PaneErrorBoundary>
                             </Suspense>
                         </div>
                     )}
@@ -449,12 +461,15 @@ export function DashboardShell({
                         <div
                             ref={browserSeparator}
                             className={browserSide === 'left' ? 'order-1 flex' : 'order-2 flex'}>
-                            <Suspense fallback={<div className="w-2 shrink-0" />}>
-                                <BrowserPanelSeparator
-                                    available={browserFrameAvailable}
-                                    width={browserWidth}
-                                    side={browserSide}
-                                />
+                            <Suspense
+                                fallback={<div aria-hidden="true" className="w-2 shrink-0" />}>
+                                <PaneErrorBoundary chrome>
+                                    <BrowserPanelSeparator
+                                        available={browserFrameAvailable}
+                                        width={browserWidth}
+                                        side={browserSide}
+                                    />
+                                </PaneErrorBoundary>
                             </Suspense>
                         </div>
                     )}
@@ -477,25 +492,32 @@ export function DashboardShell({
                                     ? { width: browserWidth }
                                     : undefined
                             }>
-                            <Suspense fallback={null}>
-                                <BrowserPanel
-                                    // Remount per scope: the panel binds its
-                                    // stream socket (project-scoped URL, frame
-                                    // sequence, lease) once per mount, so a
-                                    // project or conversation switch without a
-                                    // remount would keep showing the old scope's
-                                    // session under the new selection.
-                                    key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
-                                    projectId={selectedProjectId}
-                                    projectName={selectedProject?.name ?? ''}
-                                    conversationId={browserConversationId}
-                                    canSignOut={projectRole === 'owner'}
-                                    backTitle={
-                                        workspace.assistant
-                                            ? (workspace.active?.title ?? m.assistant_title())
-                                            : (selectedProject?.name ?? m.assistant_title())
-                                    }
-                                />
+                            <Suspense
+                                fallback={
+                                    <PaneLoadingSurface label={m.assistant_browser_title()} />
+                                }>
+                                <PaneErrorBoundary
+                                    onClose={workspace.closeBrowser}
+                                    resetKey={`${selectedProjectId}:${browserConversationId ?? 'project'}:${browserFullVisible || browserSplit}`}>
+                                    <BrowserPanel
+                                        // Remount per scope: the panel binds its
+                                        // stream socket (project-scoped URL, frame
+                                        // sequence, lease) once per mount, so a
+                                        // project or conversation switch without a
+                                        // remount would keep showing the old scope's
+                                        // session under the new selection.
+                                        key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
+                                        projectId={selectedProjectId}
+                                        projectName={selectedProject?.name ?? ''}
+                                        conversationId={browserConversationId}
+                                        canSignOut={projectRole === 'owner'}
+                                        backTitle={
+                                            workspace.assistant
+                                                ? (workspace.active?.title ?? m.assistant_title())
+                                                : (selectedProject?.name ?? m.assistant_title())
+                                        }
+                                    />
+                                </PaneErrorBoundary>
                             </Suspense>
                         </div>
                     )}
