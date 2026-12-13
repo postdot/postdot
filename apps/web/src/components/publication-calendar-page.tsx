@@ -4,7 +4,7 @@ import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
@@ -12,7 +12,6 @@ import { ActiveFilters, FilterMenu } from '@/components/filter-controls'
 import { ProjectPage } from '@/components/project-page'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkMoveDialog } from '@/components/publication-bulk-move-dialog'
-import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationCalendar } from '@/components/publication-calendar'
 import { calendarFilterGroups, calendarFilterState } from '@/components/publication-calendar-filter'
 import { PublicationSummaryBar } from '@/components/publication-summary-bar'
@@ -37,6 +36,15 @@ import {
 import { uniformScheduledAt } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 import { Route } from '@/routes/dashboard/projects/$projectId/overview'
+
+// Rescheduling a selection opens a dialog that builds the date-time picker, its
+// calendar and its clock. The page owns only the menu item that asks for it, so
+// the dialog stays out of this route's chunk until the page is running.
+const PublicationBulkScheduleDialog = lazy(() =>
+    import('@/components/publication-bulk-schedule-dialog').then(module => ({
+        default: module.PublicationBulkScheduleDialog,
+    }))
+)
 
 export function PublicationCalendarPage({
     initialCalendarDateKey,
@@ -423,15 +431,17 @@ export function PublicationCalendarPage({
                 timeZone={project.timeZone}
                 onMove={times => rescheduleSelection(Math.min(...Object.values(times)), times)}
             />
-            <PublicationBulkScheduleDialog
-                open={scheduleDialogOpen}
-                onOpenChange={setScheduleDialogOpen}
-                onSchedule={rescheduleSelection}
-                pending={pending}
-                currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
-                selectedCount={selectedCount}
-                timeZone={project.timeZone}
-            />
+            <Suspense fallback={null}>
+                <PublicationBulkScheduleDialog
+                    open={scheduleDialogOpen}
+                    onOpenChange={setScheduleDialogOpen}
+                    onSchedule={rescheduleSelection}
+                    pending={pending}
+                    currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
+                    selectedCount={selectedCount}
+                    timeZone={project.timeZone}
+                />
+            </Suspense>
             <PublicationBulkCancellationDialog
                 open={cancelDialogOpen}
                 onCancel={cancelSelection}
