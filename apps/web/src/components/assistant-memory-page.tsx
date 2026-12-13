@@ -50,7 +50,12 @@ import {
     SettingsStatusLine,
 } from '@/components/settings-layout'
 import { api, ApiError, type AssistantMemory } from '@/lib/api'
-import { assistantMemoryText, memoryTopicLabel, memoryTopics } from '@/lib/assistant-memory'
+import {
+    assistantMemoryText,
+    memoryInstallationGuidance,
+    memoryTopicLabel,
+    memoryTopics,
+} from '@/lib/assistant-memory'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -170,6 +175,7 @@ export function AssistantMemoryPage() {
 
     const status = settings.data
     const installationOff = status !== undefined && !status.installation.enabled
+    const guidance = memoryInstallationGuidance({ installationOff, isInstanceAdmin })
     const canWrite = status?.active === true
 
     const editor =
@@ -364,9 +370,9 @@ export function AssistantMemoryPage() {
                                 icon={<NotebookBookmarkIcon />}
                                 title={m.memory_switch_title()}
                                 description={
-                                    !installationOff ? (
+                                    guidance === 'description' ? (
                                         m.memory_switch_description()
-                                    ) : isInstanceAdmin ? (
+                                    ) : guidance === 'installation-admin-link' ? (
                                         <>
                                             {m.memory_installation_off_admin()}{' '}
                                             <InstallationSettingLink
@@ -380,7 +386,7 @@ export function AssistantMemoryPage() {
                                     )
                                 }
                                 info={
-                                    installationOff && !isInstanceAdmin
+                                    guidance === 'installation-short'
                                         ? m.memory_installation_off()
                                         : undefined
                                 }

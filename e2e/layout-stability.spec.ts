@@ -105,3 +105,58 @@ async function seedQueueNeedingAttention(page: Page): Promise<string> {
         .toBe(1)
     return project.id
 }
+
+// DESIGN-121: the queue header and its filters wrap instead of scrolling sideways at every
+// width, and a raw centre tap on a phone switches the tab exactly like a finger tap.
+test('wraps the queue header and filters without horizontal scrolling at three widths', async ({
+    page,
+}) => {
+    test.setTimeout(60_000)
+    const projectId = await seedQueueNeedingAttention(page)
+    await page.goto(`/dashboard/projects/${projectId}/queue`)
+    const filterList = page.getByRole('tablist').first()
+    await expect(filterList).toBeVisible()
+
+    for (const width of [1280, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        const header = await page.locator('main [data-page-header]').evaluate(element => {
+            const title = element.querySelector('h1')?.getBoundingClientRect()
+            const bounds = element.getBoundingClientRect()
+            if (!title) throw new Error('The queue header has no title')
+            return {
+                leftDelta: Math.abs(title.left - bounds.left),
+                overflow: element.scrollWidth - element.clientWidth,
+            }
+        })
+        expect(header.leftDelta).toBeLessThanOrEqual(1)
+        expect(header.overflow).toBeLessThanOrEqual(1)
+
+        const metrics = await filterList.evaluate(element => {
+            const style = element.ownerDocument.defaultView?.getComputedStyle(element)
+            return {
+                clientHeight: element.clientHeight,
+                clientWidth: element.clientWidth,
+                overflowX: style?.overflowX ?? '',
+                scrollHeight: element.scrollHeight,
+                scrollWidth: element.scrollWidth,
+            }
+        })
+        expect(metrics.overflowX).not.toBe('auto')
+        expect(metrics.scrollWidth - metrics.clientWidth).toBeLessThanOrEqual(1)
+        expect(metrics.scrollHeight).toBeGreaterThanOrEqual(metrics.clientHeight)
+        expect(metrics.clientWidth).toBeGreaterThan(0)
+    }
+
+    // rc-journeys-01: a raw centre tap (no actionability wait) must switch the queue tab.
+    await page.setViewportSize({ width: 390, height: 900 })
+    const draftsTab = page.getByRole('tab', { name: 'Drafts 0', exact: true })
+    await expect(draftsTab).toBeVisible()
+    const draftsBox = await draftsTab.boundingBox()
+    if (draftsBox === null) throw new Error('The Drafts tab has no bounding box')
+    await page.mouse.click(draftsBox.x + draftsBox.width / 2, draftsBox.y + draftsBox.height / 2)
+    await expect(page).toHaveURL(/\/queue\?filter=draft$/)
+    await expect(page.getByText('No drafts', { exact: true })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'All 2', exact: true }).click()
+    await expect(page).toHaveURL(/\/queue$/)
+})

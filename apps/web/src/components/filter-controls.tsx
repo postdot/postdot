@@ -50,6 +50,15 @@ function activeValues(group: FilterGroup) {
     return group.selected.filter(value => value !== group.anyValue)
 }
 
+/**
+ * The selection a group keeps once one of its conditions is removed: a single-choice group
+ * falls back to its "any" value, and stays empty when it has none.
+ */
+export function selectionWithoutValue(group: FilterGroup, value: string): string[] {
+    if (group.multiple) return group.selected.filter(item => item !== value)
+    return group.anyValue === undefined ? [] : [group.anyValue]
+}
+
 /** Groups with fewer than two choices are not offered; a menu with no group is not shown. */
 function usefulGroups(groups: readonly FilterGroup[]) {
     return groups.filter(group => group.options.length > 1 || activeValues(group).length > 0)
@@ -171,15 +180,7 @@ export function ActiveFilters({ groups }: { readonly groups: readonly FilterGrou
                         size="icon-xs"
                         label={m.filter_remove({ name: `${group.label} ${label}` })}
                         className="flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={() =>
-                            group.onChange(
-                                group.multiple
-                                    ? group.selected.filter(item => item !== value)
-                                    : group.anyValue === undefined
-                                      ? []
-                                      : [group.anyValue]
-                            )
-                        }
+                        onClick={() => group.onChange(selectionWithoutValue(group, value))}
                         type="button">
                         <CloseIcon aria-hidden="true" className="size-3.5" />
                     </IconButton>
