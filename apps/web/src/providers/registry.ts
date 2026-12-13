@@ -6,6 +6,7 @@ import { devtoProvider } from './devto/definition'
 import { discordProvider } from './discord/definition'
 import { facebookProvider } from './facebook/definition'
 import { ghostProvider } from './ghost/definition'
+import { hashnodeProvider } from './hashnode/definition'
 import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
@@ -24,6 +25,7 @@ export type BuiltInProviderId =
     | typeof instagramProvider.id
     | typeof devtoProvider.id
     | typeof ghostProvider.id
+    | typeof hashnodeProvider.id
     | typeof youtubeProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
@@ -39,6 +41,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     instagramProvider,
     devtoProvider,
     ghostProvider,
+    hashnodeProvider,
     youtubeProvider,
 ]
 

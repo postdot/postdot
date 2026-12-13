@@ -32,6 +32,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
             { host: 'graph.facebook.com', port: 443 },
         ],
     },
+    hashnode: {
+        label: 'Hashnode',
+        hosts: [{ host: 'gql.hashnode.com', port: 443 }],
+    },
     linkedin: {
         label: 'LinkedIn',
         hosts: [{ host: 'api.linkedin.com', port: 443 }],
