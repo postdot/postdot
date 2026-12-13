@@ -639,6 +639,254 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'publishers connect-ghost', 'Create a Ghost publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--site-url <value>', 'Ghost site url')
+        secretOptions(command, 'admin-api-key', 'adminApiKey')
+        runOperation<{
+            channel: string
+            siteUrl: string
+            adminApiKeyFile?: string
+            adminApiKeyStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.ghost.connect.post({
+                    siteUrl: options.siteUrl,
+                    adminApiKey: await requiredSecret(
+                        'admin API key',
+                        options.adminApiKeyFile,
+                        options.adminApiKeyStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-hashnode',
+                'Create a Hashnode publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--publication-host <value>', 'Hashnode publication host')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            publicationHost: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.hashnode.connect.post({
+                    publicationHost: options.publicationHost,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-wordpress',
+                'Create a WordPress publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--site-url <value>', 'WordPress site url')
+        command.requiredOption('--username <value>', 'WordPress username')
+        secretOptions(command, 'application-password', 'applicationPassword')
+        runOperation<{
+            channel: string
+            siteUrl: string
+            username: string
+            applicationPasswordFile?: string
+            applicationPasswordStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.wordpress.connect.post({
+                    siteUrl: options.siteUrl,
+                    username: options.username,
+                    applicationPassword: await requiredSecret(
+                        'application password',
+                        options.applicationPasswordFile,
+                        options.applicationPasswordStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-misskey',
+                'Create a Misskey publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--site-url <value>', 'Misskey site url')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            siteUrl: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.misskey.connect.post({
+                    siteUrl: options.siteUrl,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publishers connect-slack', 'Create a Slack publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'bot-token', 'botToken')
+        command.requiredOption('--slack-channel <id>', 'Slack destination channel identifier')
+        runOperation<{
+            channel: string
+            slackChannel: string
+            botTokenFile?: string
+            botTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.slack.connect.post({
+                    botToken: await requiredSecret(
+                        'bot token',
+                        options.botTokenFile,
+                        options.botTokenStdin
+                    ),
+                    channelId: options.slackChannel,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publishers connect-matrix', 'Create a Matrix publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--homeserver-url <value>', 'Matrix homeserver url')
+        command.requiredOption('--room-id <value>', 'Matrix room id')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            homeserverUrl: string
+            roomId: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.matrix.connect.post({
+                    homeserverUrl: options.homeserverUrl,
+                    roomId: options.roomId,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-discourse',
+                'Create a Discourse publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--site-url <value>', 'Discourse site url')
+        command.requiredOption('--api-username <value>', 'Discourse API username')
+        secretOptions(command, 'api-key', 'apiKey')
+        command.option('--category-id <value>', 'Discourse category id', nonnegativeInteger)
+        runOperation<{
+            channel: string
+            siteUrl: string
+            apiUsername: string
+            apiKeyFile?: string
+            apiKeyStdin?: boolean
+            categoryId?: number
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.discourse.connect.post({
+                    siteUrl: options.siteUrl,
+                    apiUsername: options.apiUsername,
+                    apiKey: await requiredSecret(
+                        'API key',
+                        options.apiKeyFile,
+                        options.apiKeyStdin
+                    ),
+                    categoryId: options.categoryId,
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-micropub',
+                'Create a Micropub publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--endpoint-url <value>', 'Micropub endpoint url')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            endpointUrl: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.micropub.connect.post({
+                    endpointUrl: options.endpointUrl,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(
                 program,
                 'publishers disconnect',

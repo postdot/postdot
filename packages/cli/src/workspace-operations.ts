@@ -76,6 +76,21 @@ export function registerWorkspaceOperations(program: Command) {
         )
     }
     {
+        const command = commandAt(program, 'workspaces teams delete', 'Delete a workspace group.')
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--team <value>', 'Team id')
+        runOperation<{ workspace: string; team: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .teams({ teamId: options.team })
+                    .delete()
+        )
+    }
+    {
         const command = commandAt(
             program,
             'workspaces teams members',

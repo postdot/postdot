@@ -463,6 +463,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'listWorkspaceTeamMembers' },
     { operationId: 'addWorkspaceTeamMember', confirm: true },
     { operationId: 'removeWorkspaceTeamMember', destructive: true, confirm: true },
+    { operationId: 'deleteWorkspaceTeam', destructive: true, confirm: true },
     { operationId: 'listWorkspaceInvitations' },
     {
         operationId: 'createWorkspaceInvitation',

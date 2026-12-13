@@ -232,6 +232,7 @@ describe('user API-key capability policy', () => {
         ['DELETE', '/api/workspaces/workspace-1/members/member-1', 'workspace:manage'],
         ['POST', '/api/workspaces/workspace-1/teams', 'workspace:manage'],
         ['PATCH', '/api/workspaces/workspace-1/teams/team-1', 'workspace:manage'],
+        ['DELETE', '/api/workspaces/workspace-1/teams/team-1', 'workspace:manage'],
         ['GET', '/api/workspaces/workspace-1/teams/team-1/members', 'project:read'],
         ['POST', '/api/workspaces/workspace-1/teams/team-1/members', 'workspace:manage'],
         ['DELETE', '/api/workspaces/workspace-1/teams/team-1/members/user-1', 'workspace:manage'],

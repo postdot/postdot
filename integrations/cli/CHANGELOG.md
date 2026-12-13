@@ -1,5 +1,11 @@
 # @postdot/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- Add `publishers connect-discourse`, `publishers connect-ghost`, `publishers connect-hashnode`, `publishers connect-matrix`, `publishers connect-micropub`, `publishers connect-misskey`, `publishers connect-slack` and `publishers connect-wordpress`, each taking its credentials through the usual `-file` or `-stdin` options, and `workspaces teams delete`.
+
 ## 0.5.0
 
 ### Minor Changes
