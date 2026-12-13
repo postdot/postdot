@@ -37,6 +37,7 @@
         "test:coverage": "bun test --coverage --path-ignore-patterns='e2e/**'",
         "measure:footprint": "bun run build && bun run scripts/measure-footprint.ts",
         "benchmark:analytics": "bun run scripts/benchmark-analytics.ts",
+        "benchmark:baseline": "bun run scripts/benchmark-baseline.ts",
         "i18n:coverage": "bun run --cwd apps/web i18n:coverage",
         "i18n:vocabulary": "bun run --cwd apps/web i18n:vocabulary",
         "i18n:copy-length": "bun run --cwd apps/web i18n:copy-length",

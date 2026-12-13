@@ -1038,6 +1038,7 @@ async function startServerWithRuntimeLock(
                 }),
         },
         userChanges: realtime.userHub,
+        onMentionsDelivered: userIds => realtime.userHub.publishMentionsChanged?.(userIds),
         apiKeyUsage: createApiKeyUsageStore(database),
         agentOnboarding: createAgentOnboardingStore(database),
         // A key's first call confirms a quick-start connection in Studio at once.

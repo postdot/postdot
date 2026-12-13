@@ -371,7 +371,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     await wizard.getByRole('radio', { name: 'Claude Code' }).click()
     await wizard.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(wizard.getByText('Sign in with Postdot', { exact: true })).toBeVisible()
-    await wizard.getByRole('button', { name: en.agent_connect_use_api_key }).click()
+    await wizard.getByRole('tab', { name: en.agent_connect_method_api_key_tab }).click()
     await expect(wizard.locator('pre')).toContainText('postdot_pat_')
     await wizard.getByRole('button', { name: en.agent_connect_show_full_prompt }).click()
     // Minting alone no longer completes the step: the agent's first call does.

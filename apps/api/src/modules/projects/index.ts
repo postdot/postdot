@@ -192,6 +192,8 @@ export interface SharedAssistantStores {
     readonly search: SharedAssistantSearchStore
     readonly mentions: SharedAssistantMentionStore
     readonly approvals: SharedAssistantApprovalStore
+    /** Asks the shared Assistant worker to poll now; set while the worker runs. */
+    readonly wake?: () => void
 }
 
 export interface ProjectModuleOptions extends ProjectProviderOptions {
@@ -489,6 +491,14 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         labsSettings: options.labsSettings,
         browserReadiness: options.browserReadiness,
+        onWrite(features) {
+            if (
+                features.some(
+                    feature => feature.id === 'shared-assistant-conversations' && feature.enabled
+                )
+            )
+                options.sharedAssistant?.wake?.()
+        },
         ...(options.browserAccessSettings === undefined
             ? {}
             : { browserAccessSettings: options.browserAccessSettings }),

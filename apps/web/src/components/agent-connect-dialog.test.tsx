@@ -40,7 +40,7 @@ test('full prompt wraps whole inside the dialog, clipped by nothing of its own',
     // region instead of clipping inside a nested capped box.
     const longToken = `https://postdot.example.com/mcp?token=${'x'.repeat(120)}`
     const html = renderToStaticMarkup(
-        <PromptPreview label="Paste this into your agent" showFull={true} text={longToken} />
+        <PromptPreview label="Paste this into your agent" text={longToken} />
     )
     expect(html).toContain('whitespace-pre-wrap')
     expect(html).toContain('overflow-x-hidden')
@@ -51,12 +51,14 @@ test('full prompt wraps whole inside the dialog, clipped by nothing of its own',
     expect(html).not.toContain('bg-gradient-to-t')
 })
 
-test('masked prompt keeps the bounded short height and fade', () => {
+test('masked prompt never scrolls on its own, so the dialog has no nested scrollbar', () => {
     const html = renderToStaticMarkup(
-        <PromptPreview label="Paste this into your agent" showFull={false} text="masked text" />
+        <PromptPreview label="Paste this into your agent" text="masked text" />
     )
-    expect(html).toContain('max-h-32')
-    expect(html).toContain('bg-gradient-to-t')
+    expect(html).not.toContain('max-h-32')
+    expect(html).not.toContain('overflow-y-auto')
+    expect(html).not.toContain('bg-gradient-to-t')
+    expect(html).toContain('overflow-y-visible')
 })
 
 test('a grant used before the baseline never counts as a new connection', () => {

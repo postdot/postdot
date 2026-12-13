@@ -38,10 +38,22 @@ describe('openTestDatabase', () => {
                 .get()
             expect(migrations?.count).toBeGreaterThan(0)
             if (testEngine === 'sqlite') {
-                const pragmas = await opened.database.sql
+                const foreignKeys = await opened.database.sql
                     .statement<{ readonly foreign_keys: number }>('pragma foreign_keys')
                     .get()
-                expect(pragmas?.foreign_keys).toBe(1)
+                const busyTimeout = await opened.database.sql
+                    .statement<{ readonly timeout: number }>('pragma busy_timeout')
+                    .get()
+                const synchronous = await opened.database.sql
+                    .statement<{ readonly synchronous: number }>('pragma synchronous')
+                    .get()
+                const journalMode = await opened.database.sql
+                    .statement<{ readonly journal_mode: string }>('pragma journal_mode')
+                    .get()
+                expect(foreignKeys?.foreign_keys).toBe(1)
+                expect(busyTimeout?.timeout).toBe(5000)
+                expect(synchronous?.synchronous).toBe(2)
+                expect(journalMode?.journal_mode).toBe('memory')
             }
         } finally {
             await closeTestDatabase(opened.database)

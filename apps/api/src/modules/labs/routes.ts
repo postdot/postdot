@@ -1,6 +1,7 @@
 import {
     defaultProjectBrowserAccessLevel,
     projectBrowserAccessLabels,
+    type LabsFeatureState,
     type ProjectBrowserAccessLevel,
 } from '@postdot/core'
 import {
@@ -62,6 +63,8 @@ export interface LabsRoutesOptions {
     readonly labsSettings: InstallationLabsSettingsStore
     /** Who may open a project browser; created from the database when absent. */
     readonly browserAccessSettings?: ProjectBrowserAccessStore
+    /** Notified with the full switch list after every successful write. */
+    readonly onWrite?: (features: readonly LabsFeatureState[]) => void
 }
 
 function describeBrowserAccess(access: ProjectBrowserAccessLevel) {
@@ -70,7 +73,7 @@ function describeBrowserAccess(access: ProjectBrowserAccessLevel) {
 
 export function registerLabsRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
-    { access, browserReadiness, labsSettings, browserAccessSettings }: LabsRoutesOptions
+    { access, browserReadiness, labsSettings, browserAccessSettings, onWrite }: LabsRoutesOptions
 ) {
     async function browserAccessValue(): Promise<ProjectBrowserAccessLevel> {
         if (browserAccessSettings === undefined) return defaultProjectBrowserAccessLevel
@@ -128,6 +131,7 @@ export function registerLabsRoutes<const Routes extends Record<string, unknown>>
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, adminRequired)
                 try {
                     const features = await labsSettings.write(body.features)
+                    onWrite?.(features)
                     if (body.browserAccess !== undefined) {
                         await browserAccessSettings?.write(body.browserAccess)
                     }

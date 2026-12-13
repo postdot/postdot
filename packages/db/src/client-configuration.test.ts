@@ -18,6 +18,12 @@ test('file connections choose WAL, full durability, foreign keys and a bounded b
                 expect(database.$client.query('PRAGMA synchronous').get()).toEqual({
                     synchronous: 2,
                 })
+                expect(database.$client.query('PRAGMA cache_size').get()).toEqual({
+                    cache_size: -64000,
+                })
+                expect(database.$client.query('PRAGMA temp_store').get()).toEqual({
+                    temp_store: 2,
+                })
                 expect(database.$client.query('PRAGMA busy_timeout').get()).toEqual({
                     timeout: 5000,
                 })
@@ -32,6 +38,11 @@ test('file connections choose WAL, full durability, foreign keys and a bounded b
         expect(memory.$client.query('PRAGMA journal_mode').get()).toEqual({
             journal_mode: 'memory',
         })
+        // The 64 MiB cache is a file-backed setting; in-memory databases do
+        // not get it (their cache stays at whatever SQLite defaults to).
+        expect(
+            memory.$client.query<{ cache_size: number }, []>('PRAGMA cache_size').get()?.cache_size
+        ).not.toBe(-64000)
         closeDatabase(memory)
     } finally {
         await rm(directory, { recursive: true, force: true })

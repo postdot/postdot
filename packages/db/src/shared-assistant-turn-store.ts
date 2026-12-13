@@ -79,6 +79,8 @@ export function createSharedAssistantTurnStore(
     options: {
         readonly now?: () => number
         readonly labs?: Pick<InstallationLabsSettingsStore, 'isEnabled'>
+        /** Runs after a message commits, with the people its mentions actually notified. */
+        readonly onMentionsDelivered?: (userIds: readonly string[]) => void
     } = {}
 ) {
     const { sql } = database
@@ -304,8 +306,14 @@ export function createSharedAssistantTurnStore(
     }
 
     return {
-        admit(principal: SharedAssistantPrincipal, id: string, sendId: string, content: string) {
-            return sql.transaction(async () => {
+        async admit(
+            principal: SharedAssistantPrincipal,
+            id: string,
+            sendId: string,
+            content: string
+        ) {
+            let deliveredMentionUserIds: readonly string[] = []
+            const result = await sql.transaction(async () => {
                 await lockConversation.run(id)
                 const time = now()
                 if (!(await labs.isEnabled(feature))) return { kind: 'disabled' } as const
@@ -385,7 +393,7 @@ export function createSharedAssistantTurnStore(
                     messageId,
                     text: content,
                 })
-                await mentions.record({
+                deliveredMentionUserIds = await mentions.record({
                     conversationId: id,
                     position,
                     messageId,
@@ -397,6 +405,15 @@ export function createSharedAssistantTurnStore(
                 await conversations.join(actor, id, time)
                 return { kind: 'accepted', position, id: messageId, status: 'queued' } as const
             }, 'immediate')
+            if (result.kind === 'accepted' && deliveredMentionUserIds.length > 0) {
+                try {
+                    options.onMentionsDelivered?.(deliveredMentionUserIds)
+                } catch {
+                    // A failed wakeup never fails the committed message: the
+                    // inbox stays readable and the visible fallback refreshes it.
+                }
+            }
+            return result
         },
 
         /** Only the elected execution leader polls for work. The lease fences stale leaders. */
