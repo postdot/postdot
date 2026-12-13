@@ -159,6 +159,46 @@ export async function openTestDatabase(): Promise<TestDatabase> {
     return opened
 }
 
+/**
+ * Test fixture: a handle that counts the statements a store executes, so a
+ * test can assert how a read scales with its rows instead of only which rows it
+ * returned. Statements are counted when they run, because a store prepares its
+ * SQL once and executes it many times. Everything else is delegated, so the
+ * store behaves as it does in production. Close the original handle, never the
+ * wrapper.
+ */
+export function countingDatabaseHandle(database: DatabaseHandle): {
+    readonly counter: { statements: number }
+    readonly handle: DatabaseHandle
+} {
+    const counter = { statements: 0 }
+    const sql = database.sql
+    return {
+        counter,
+        handle: {
+            sql: new Proxy(sql, {
+                get(target, property) {
+                    if (property === 'statement') {
+                        return (text: string) =>
+                            new Proxy(target.statement(text), {
+                                get(statement, method) {
+                                    const value = Reflect.get(statement, method, statement)
+                                    if (typeof value !== 'function') return value
+                                    return (...args: unknown[]) => {
+                                        counter.statements += 1
+                                        return value.apply(statement, args)
+                                    }
+                                },
+                            })
+                    }
+                    const value = Reflect.get(target, property, target)
+                    return typeof value === 'function' ? value.bind(target) : value
+                },
+            }),
+        },
+    }
+}
+
 const openedTestDatabases = new WeakMap<DatabaseHandle, TestDatabase>()
 
 /** Closes a database returned by `openTestDatabase` (drops it on PostgreSQL). */

@@ -1,4 +1,9 @@
-import type { AccessStore, ChannelAccessPolicy } from '@postdot/db'
+import type {
+    AccessProjectRole,
+    AccessStore,
+    ChannelAccessPolicy,
+    ChannelProjectAction,
+} from '@postdot/db'
 
 import type { PostdotAuthenticationMethod } from '../../plugins/auth'
 import {
@@ -29,35 +34,43 @@ export function createChannelAccessPolicy(input: ChannelAccessPolicyInput): Chan
         !isKey || apiKeyHasCapability(input.apiKeyPermissions ?? null, capability)
     const inScope = (projectId: string) =>
         !scoped || (input.apiKeyProjectIds?.includes(projectId) ?? false)
+    // One rule table for both the single and the batched decision, so a list
+    // can never answer a project differently from the row path.
+    const requirement = (
+        action: ChannelProjectAction
+    ): { capability: PostdotApiKeyCapability; role: AccessProjectRole } => {
+        switch (action) {
+            case 'read_channels':
+                return { capability: 'project:read', role: 'viewer' }
+            case 'create_channels':
+            case 'manage_channels':
+                return { capability: 'channel:manage', role: 'editor' }
+            case 'share_channels':
+            case 'attach_channels':
+            case 'accept_channel_management':
+                return { capability: 'channel:share', role: 'editor' }
+            case 'withdraw_channels':
+                return { capability: 'channel:share', role: 'owner' }
+        }
+    }
 
     return {
         async authorizeProject(projectId, action) {
             if (!inScope(projectId)) return false
-            switch (action) {
-                case 'read_channels':
-                    return (
-                        capable('project:read') &&
-                        (await access.canAccessProject(projectId, userId))
-                    )
-                case 'create_channels':
-                case 'manage_channels':
-                    return (
-                        capable('channel:manage') &&
-                        (await access.canAccessProject(projectId, userId, 'editor'))
-                    )
-                case 'share_channels':
-                case 'attach_channels':
-                case 'accept_channel_management':
-                    return (
-                        capable('channel:share') &&
-                        (await access.canAccessProject(projectId, userId, 'editor'))
-                    )
-                case 'withdraw_channels':
-                    return (
-                        capable('channel:share') &&
-                        (await access.canAccessProject(projectId, userId, 'owner'))
-                    )
+            const { capability, role } = requirement(action)
+            return capable(capability) && (await access.canAccessProject(projectId, userId, role))
+        },
+        async authorizeProjects(projectIds, action) {
+            const { capability, role } = requirement(action)
+            const decisions = new Map<string, boolean>()
+            if (!capable(capability)) {
+                for (const projectId of projectIds) decisions.set(projectId, false)
+                return decisions
             }
+            const granted = await access.canAccessProjects(projectIds, userId, role)
+            for (const projectId of projectIds)
+                decisions.set(projectId, inScope(projectId) && granted.get(projectId) === true)
+            return decisions
         },
         async authorizeWorkspace(workspaceId, intent) {
             if (scoped) return false

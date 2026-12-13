@@ -4,7 +4,7 @@ import { createDatabase, closeDatabase } from './client'
 import { createManualStore } from './manual-store'
 import { runMigrations } from './migrations'
 import { createResourceLifecycleStore } from './resource-lifecycle-store'
-import { seedTestWorkspace } from './testing'
+import { countingDatabaseHandle, seedTestWorkspace } from './testing'
 
 it('archives and restores a project, then deletes its SQL data while retaining a receipt', async () => {
     const db = createDatabase(':memory:')
@@ -483,6 +483,51 @@ it('answers the lifecycle state of a whole page in one batch', async () => {
         ])
         expect([...states]).toEqual([[second.project.id, 'archived']])
         expect(await lifecycle.states('workspace', [workspaceId])).toEqual(new Map())
+    } finally {
+        closeDatabase(db)
+    }
+})
+
+it('reads lifecycle state for more ids than one parameter list allows', async () => {
+    const db = createDatabase(':memory:')
+    try {
+        await runMigrations(db)
+        const { counter, handle } = countingDatabaseHandle(db)
+        const lifecycle = createResourceLifecycleStore(handle)
+        const ids = Array.from({ length: 1_200 }, (_, index) => `bulk-project-${index}`)
+        db.$client.exec(
+            ids
+                .map(
+                    id =>
+                        `insert into resource_lifecycles (kind, resource_id, name, state, revision, actor_id, impact_json, updated_at)
+                         values ('project', '${id}', '${id}', 'archived', 1, 'operator', '{}', 1)`
+                )
+                .join(';\n')
+        )
+
+        // One bounded statement per 500 ids: 1_200 ids never become 1_201 binds.
+        counter.statements = 0
+        const states = await lifecycle.states('project', ids)
+        expect(counter.statements).toBe(3)
+        expect(states.size).toBe(ids.length)
+        expect(states.get(ids[0]!)).toBe('archived')
+        expect(states.get(ids.at(-1)!)).toBe('archived')
+
+        counter.statements = 0
+        expect((await lifecycle.states('project', ids.slice(0, 500))).size).toBe(500)
+        expect(counter.statements).toBe(1)
+
+        counter.statements = 0
+        expect((await lifecycle.states('project', ids.slice(0, 501))).size).toBe(501)
+        expect(counter.statements).toBe(2)
+
+        // Duplicates and blanks are dropped before a batch is built.
+        counter.statements = 0
+        expect(
+            (await lifecycle.states('project', [...ids.slice(0, 250), ...ids.slice(0, 250), '']))
+                .size
+        ).toBe(250)
+        expect(counter.statements).toBe(1)
     } finally {
         closeDatabase(db)
     }

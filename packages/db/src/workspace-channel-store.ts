@@ -35,6 +35,15 @@ export type ChannelManagementIntent = 'manage_channels' | 'share_channels'
 /** Request-bound authorization port; decisions may read persistence (ADR-097). */
 export interface ChannelAccessPolicy {
     authorizeProject(projectId: string, action: ChannelProjectAction): Promise<boolean>
+    /**
+     * Batch form of `authorizeProject` for list surfaces: every requested
+     * project is decided from one membership read, so a page of rows never
+     * pays a round trip per row.
+     */
+    authorizeProjects(
+        projectIds: readonly string[],
+        action: ChannelProjectAction
+    ): Promise<ReadonlyMap<string, boolean>>
     authorizeWorkspace(workspaceId: string, action: ChannelManagementIntent): Promise<boolean>
     /** Includes the sharing capability and key scope for every affected/context project. */
     authorizeSharing(projectIds: readonly string[]): Promise<boolean>
@@ -178,17 +187,22 @@ export function createWorkspaceChannelStore(
     )
     /**
      * Per-call preloads for list operations: managers and active attachments
-     * are read in one query each, and lifecycle checks are shared between
-     * rows. Absent outside a list call, where helpers read as before.
+     * are read in one query each, lifecycle checks are shared between rows, and
+     * authorization answers are asked once per distinct question instead of
+     * once per row. Absent outside a list call, where helpers read as before.
      */
     interface ChannelReadBatch {
         readonly managers: ReadonlyMap<string, { projectId: string; name: string } | null>
         readonly attachments?: ReadonlyMap<string, readonly string[]>
         readonly active: Map<string, Promise<boolean>>
+        readonly workspaces: Map<string, Promise<boolean>>
+        readonly projects: Map<string, boolean>
     }
     const newChannelReadBatch = (): ChannelReadBatch => ({
         managers: new Map(),
         active: new Map(),
+        workspaces: new Map(),
+        projects: new Map(),
     })
     const managersByChannel = async (
         batch: ChannelReadBatch,
@@ -247,6 +261,69 @@ export function createWorkspaceChannelStore(
         }
         return pending
     }
+    /**
+     * Workspace management asked once per call. A list asks the same question
+     * about the same workspace for every row, so the answer is memoized.
+     */
+    const workspaceAllowed = async (
+        ctx: WorkspaceChannelContext,
+        workspaceId: string,
+        intent: ChannelManagementIntent,
+        batch?: ChannelReadBatch
+    ): Promise<boolean> => {
+        if (batch === undefined)
+            return (await ctx.authorization.authorizeWorkspace(workspaceId, intent)) === true
+        const key = `${workspaceId}\n${intent}`
+        let pending = batch.workspaces.get(key)
+        if (pending === undefined) {
+            pending = ctx.authorization
+                .authorizeWorkspace(workspaceId, intent)
+                .then(value => value === true)
+            batch.workspaces.set(key, pending)
+        }
+        return pending
+    }
+    /**
+     * A project decision the page already holds, or the single question the
+     * policy port answers when a row was not preloaded (write paths, one-off
+     * reads). Results land in the batch so a repeated row costs nothing.
+     */
+    const projectAllowed = async (
+        ctx: WorkspaceChannelContext,
+        projectId: string,
+        action: ChannelProjectAction,
+        batch?: ChannelReadBatch
+    ): Promise<boolean> => {
+        if (batch === undefined)
+            return (await ctx.authorization.authorizeProject(projectId, action)) === true
+        const key = `${action}\n${projectId}`
+        const decided = batch.projects.get(key)
+        if (decided !== undefined) return decided
+        const value = (await ctx.authorization.authorizeProject(projectId, action)) === true
+        batch.projects.set(key, value)
+        return value
+    }
+    /**
+     * Answers a page of project questions with one policy call per action, so a
+     * list of rows managed by different projects still costs a bounded number
+     * of reads instead of one per row.
+     */
+    const preloadProjectDecisions = async (
+        ctx: WorkspaceChannelContext,
+        batch: ChannelReadBatch,
+        projectIds: readonly string[],
+        actions: readonly ChannelProjectAction[]
+    ) => {
+        for (const action of actions) {
+            const missing = [...new Set(projectIds)].filter(
+                projectId => !batch.projects.has(`${action}\n${projectId}`)
+            )
+            if (missing.length === 0) continue
+            const decisions = await ctx.authorization.authorizeProjects(missing, action)
+            for (const projectId of missing)
+                batch.projects.set(`${action}\n${projectId}`, decisions.get(projectId) === true)
+        }
+    }
     const manages = async (
         ctx: WorkspaceChannelContext,
         row: ChannelRecord,
@@ -254,13 +331,12 @@ export function createWorkspaceChannelStore(
         batch?: ChannelReadBatch
     ) => {
         if (!(await isActive('workspace', row.workspaceId, batch))) return false
-        if ((await ctx.authorization.authorizeWorkspace(row.workspaceId, intent)) === true)
-            return true
+        if (await workspaceAllowed(ctx, row.workspaceId, intent, batch)) return true
         const managing = await managerFor(row.id, batch)
         return (
             managing !== null &&
             (await isActive('project', managing.projectId, batch)) &&
-            (await ctx.authorization.authorizeProject(managing.projectId, intent)) === true
+            (await projectAllowed(ctx, managing.projectId, intent, batch))
         )
     }
     const affected = async (
@@ -575,17 +651,13 @@ export function createWorkspaceChannelStore(
                       )
                       .all(row.id)
         return (
-            (await ctx.authorization.authorizeWorkspace(row.workspaceId, 'manage_channels')) ===
-                true ||
-            (await ctx.authorization.authorizeWorkspace(row.workspaceId, 'share_channels')) ===
-                true ||
+            (await workspaceAllowed(ctx, row.workspaceId, 'manage_channels', batch)) ||
+            (await workspaceAllowed(ctx, row.workspaceId, 'share_channels', batch)) ||
             (await manages(ctx, row, 'manage_channels', batch)) ||
             (await manages(ctx, row, 'share_channels', batch)) ||
             (await someSequential(
                 await attachedProjectIds(),
-                async value =>
-                    (await ctx.authorization.authorizeProject(value.projectId, 'read_channels')) ===
-                    true
+                async value => await projectAllowed(ctx, value.projectId, 'read_channels', batch)
             ))
         )
     }
@@ -621,9 +693,11 @@ export function createWorkspaceChannelStore(
                     : {
                           kind: 'project',
                           project:
-                              (await ctx.authorization.authorizeProject(
+                              (await projectAllowed(
+                                  ctx,
                                   managing.projectId,
-                                  'read_channels'
+                                  'read_channels',
+                                  batch
                               )) === true
                                   ? { id: managing.projectId, name: managing.name }
                                   : null,
@@ -874,6 +948,33 @@ export function createWorkspaceChannelStore(
                 const channelIds = rows.map(value => value.id)
                 const channels = await channelsById(channelIds)
                 const batch = await managersByChannel(newChannelReadBatch(), channelIds)
+                // Every row asks about the same workspace and about its channel's
+                // manager, so the whole page is decided up front: workspace management
+                // once per intent, then one batched call per project action a row that
+                // workspace management did not settle will actually need.
+                const manageWorkspace = await workspaceAllowed(
+                    ctx,
+                    target.workspaceId,
+                    'manage_channels',
+                    batch
+                )
+                const shareWorkspace = await workspaceAllowed(
+                    ctx,
+                    target.workspaceId,
+                    'share_channels',
+                    batch
+                )
+                const managerProjectIds = [
+                    ...new Set(
+                        [...batch.managers.values()]
+                            .map(manager => manager?.projectId)
+                            .filter((projectId): projectId is string => projectId !== undefined)
+                    ),
+                ]
+                const actions: ChannelProjectAction[] = ['read_channels']
+                if (!manageWorkspace) actions.push('manage_channels')
+                if (!shareWorkspace) actions.push('share_channels')
+                await preloadProjectDecisions(ctx, batch, managerProjectIds, actions)
                 // The withdraw checks repeat the same project on every row:
                 // decide each distinct question once per call.
                 const sharingCache = new Map<string, Promise<boolean>>()

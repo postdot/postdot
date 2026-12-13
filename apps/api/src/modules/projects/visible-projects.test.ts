@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
-import type { DatabaseHandle } from '@postdot/db'
+import type { AccessStore, DatabaseHandle } from '@postdot/db'
 import { createAccessStore, createManualStore, createResourceLifecycleStore } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { closeTestDatabase, countingDatabaseHandle, openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
 import { createPublisherRuntime } from '../publishers/runtime'
@@ -14,29 +14,9 @@ const secret = 'postdot-test-secret-with-at-least-32-characters'
 const now = 1_800_000_000_000
 const publisherEncryptionKey = new Uint8Array(32).fill(9)
 
-function countingHandle(database: DatabaseHandle) {
-    const counter = { statements: 0 }
-    const sql = database.sql
-    const handle: DatabaseHandle = {
-        sql: new Proxy(sql, {
-            get(target, property) {
-                if (property === 'statement') {
-                    return (text: string) => {
-                        counter.statements += 1
-                        return target.statement(text)
-                    }
-                }
-                const value = Reflect.get(target, property, target)
-                return typeof value === 'function' ? value.bind(target) : value
-            },
-        }),
-    }
-    return { counter, handle }
-}
-
 async function createFixture() {
     const opened = await openTestDatabase()
-    const { counter, handle } = countingHandle(opened.database)
+    const { counter, handle } = countingDatabaseHandle(opened.database)
     const access = createAccessStore(handle, { now: () => now })
     const manualStore = createManualStore(handle, { now: () => now })
     const lifecycle = createResourceLifecycleStore(handle)
@@ -128,6 +108,53 @@ async function archive(
     })
 }
 
+/** Test fixture: the workspace role a user holds, as Better Auth stores it. */
+async function setWorkspaceRole(
+    database: DatabaseHandle,
+    workspaceId: string,
+    userId: string,
+    role: 'owner' | 'admin' | 'member'
+) {
+    await database.sql
+        .statement(
+            `update member
+             set role = ?
+             where user_id = ?
+               and organization_id = (select organization_id from workspaces where id = ?)`
+        )
+        .run(role, userId, workspaceId)
+}
+
+/** Test fixture: join one of the workspace's default teams, returning its id. */
+async function joinWorkspaceTeam(
+    database: DatabaseHandle,
+    workspaceId: string,
+    team: 'viewers',
+    userId: string
+): Promise<string> {
+    const teamId = `postdot-workspace-team:${workspaceId}:${team}`
+    await database.sql
+        .statement(
+            `insert into team_member (id, team_id, user_id, membership_key, created_at)
+             values (?1, ?2, ?3, ?1, 1) on conflict (team_id, user_id) do nothing`
+        )
+        .run(`postdot-team-member:${teamId}:${userId}`, teamId, userId)
+    return teamId
+}
+
+/** Records each workspace management check a visibility pass performs. */
+function countManagementChecks(access: AccessStore) {
+    const calls: string[] = []
+    const counted: AccessStore = {
+        ...access,
+        async canManageWorkspace(workspaceId: string, userId: string) {
+            calls.push(workspaceId)
+            return access.canManageWorkspace(workspaceId, userId)
+        },
+    }
+    return { calls, counted }
+}
+
 describe('visible project list', () => {
     it('lists the projects a member holds and answers with a constant number of statements', async () => {
         const { app, counter, lifecycle, manualStore, access, opened } = await createFixture()
@@ -171,7 +198,7 @@ describe('visible project list', () => {
     })
 
     it('hides a retired project unless archived projects are requested', async () => {
-        const { access, app, lifecycle, manualStore, opened } = await createFixture()
+        const { access, app, counter, lifecycle, manualStore, opened } = await createFixture()
         try {
             const { cookie, userId } = await signUp(app, access, 'visibility-two@postdot.local')
             const kept = await createProject(app, cookie, 'Kept project')
@@ -204,6 +231,31 @@ describe('visible project list', () => {
                     .map(project => project.id)
                     .sort()
             ).toEqual([kept, retired].sort())
+
+            // Asking for archived projects applies no state filter, so the two
+            // lifecycle reads are skipped instead of paying two round trips.
+            counter.statements = 0
+            const withArchived = await listVisibleProjects({
+                access,
+                apiKeyProjectIds: undefined,
+                includeArchived: true,
+                lifecycle,
+                manualStore,
+                userId,
+            })
+            const archivedStatements = counter.statements
+            expect(withArchived).toHaveLength(2)
+
+            counter.statements = 0
+            const withoutArchived = await listVisibleProjects({
+                access,
+                apiKeyProjectIds: undefined,
+                lifecycle,
+                manualStore,
+                userId,
+            })
+            expect(withoutArchived).toHaveLength(1)
+            expect(counter.statements).toBe(archivedStatements + 2)
         } finally {
             await closeTestDatabase(opened.database)
         }
@@ -250,6 +302,127 @@ describe('visible project list', () => {
                     userId,
                 })
             ).toEqual([])
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
+
+    it('shows a workspace administrator the whole workspace through one management check', async () => {
+        const { access, app, lifecycle, manualStore, opened } = await createFixture()
+        try {
+            const owner = await signUp(app, access, 'visibility-manager-owner@postdot.local')
+            const manager = await signUp(app, access, 'visibility-manager@postdot.local')
+            const projects: string[] = []
+            for (const name of ['Managed one', 'Managed two', 'Managed three']) {
+                projects.push(await createProject(app, owner.cookie, name))
+            }
+            const workspaceId = (await manualStore.getProject(projects[0]!))?.workspaceId
+            expect(workspaceId).toBeTruthy()
+            await setWorkspaceRole(opened.database, workspaceId!, manager.userId, 'admin')
+
+            // The administrator holds no project grant: visibility comes from the
+            // workspace, and it must be resolved once for the whole page.
+            expect(await access.getProjectMembership(projects[0]!, manager.userId)).toBeNull()
+            expect(await access.canManageWorkspace(workspaceId!, manager.userId)).toBe(true)
+
+            const { calls, counted } = countManagementChecks(access)
+            const listFor = () =>
+                listVisibleProjects({
+                    access: counted,
+                    apiKeyProjectIds: undefined,
+                    lifecycle,
+                    manualStore,
+                    userId: manager.userId,
+                })
+
+            expect((await listFor()).map(project => project.id).sort()).toEqual(
+                [...projects].sort()
+            )
+            expect(calls).toEqual([workspaceId!])
+
+            // A fourth project in the same workspace still costs one management check.
+            projects.push(await createProject(app, owner.cookie, 'Managed four'))
+            calls.length = 0
+            expect((await listFor()).map(project => project.id).sort()).toEqual(
+                [...projects].sort()
+            )
+            expect(calls).toEqual([workspaceId!])
+
+            // A plain member of the same workspace sees none of them.
+            await setWorkspaceRole(opened.database, workspaceId!, manager.userId, 'member')
+            calls.length = 0
+            expect(await listFor()).toEqual([])
+            expect(calls).toEqual([])
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
+
+    it('shows a project to the team grant its members hold', async () => {
+        const { access, app, lifecycle, manualStore, opened } = await createFixture()
+        try {
+            const owner = await signUp(app, access, 'visibility-team-owner@postdot.local')
+            const teammate = await signUp(app, access, 'visibility-team-member@postdot.local')
+            const project = await createProject(app, owner.cookie, 'Shared with a team')
+            const workspaceId = (await manualStore.getProject(project))?.workspaceId
+            expect(workspaceId).toBeTruthy()
+            // A plain workspace member, not a manager: only a project grant can show it.
+            await setWorkspaceRole(opened.database, workspaceId!, teammate.userId, 'member')
+
+            const listFor = () =>
+                listVisibleProjects({
+                    access,
+                    apiKeyProjectIds: undefined,
+                    lifecycle,
+                    manualStore,
+                    userId: teammate.userId,
+                })
+            expect(await listFor()).toEqual([])
+
+            const teamId = await joinWorkspaceTeam(
+                opened.database,
+                workspaceId!,
+                'viewers',
+                teammate.userId
+            )
+            expect(
+                await access.grantProjectTeamAccess({ projectId: project, teamId, role: 'viewer' })
+            ).toMatchObject({ role: 'viewer' })
+
+            expect(
+                (await access.listProjectMembershipsForUser(teammate.userId)).map(
+                    membership => membership.projectId
+                )
+            ).toEqual([project])
+            expect((await listFor()).map(project => project.id)).toEqual([project])
+        } finally {
+            await closeTestDatabase(opened.database)
+        }
+    })
+
+    it('shows nothing to a workspace member who holds no project grant', async () => {
+        const { access, app, lifecycle, manualStore, opened } = await createFixture()
+        try {
+            const owner = await signUp(app, access, 'visibility-outsider-owner@postdot.local')
+            const outsider = await signUp(app, access, 'visibility-outsider@postdot.local')
+            const project = await createProject(app, owner.cookie, 'Owner only')
+            const workspaceId = (await manualStore.getProject(project))?.workspaceId
+            expect(workspaceId).toBeTruthy()
+            await setWorkspaceRole(opened.database, workspaceId!, outsider.userId, 'member')
+
+            const listFor = (userId: string) =>
+                listVisibleProjects({
+                    access,
+                    apiKeyProjectIds: undefined,
+                    lifecycle,
+                    manualStore,
+                    userId,
+                })
+
+            // The owner sees the project, the plain member sees none of it.
+            expect((await listFor(owner.userId)).map(item => item.id)).toEqual([project])
+            expect(await access.getProjectMembership(project, outsider.userId)).toBeNull()
+            expect(await listFor(outsider.userId)).toEqual([])
         } finally {
             await closeTestDatabase(opened.database)
         }

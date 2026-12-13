@@ -15,7 +15,8 @@ export type VisibleProject = Awaited<ReturnType<ManualStore['listProjects']>>[nu
  * whole page does: grant memberships and lifecycle states arrive in one query
  * each, the workspace a project belongs to comes from the project row itself,
  * and workspace management is resolved once per workspace rather than once per
- * project.
+ * project. Asking for archived projects skips the lifecycle reads entirely,
+ * because no candidate is filtered by state.
  */
 export async function listVisibleProjects({
     access,
@@ -58,13 +59,17 @@ export async function listVisibleProjects({
         }
     }
 
-    const projectStates = await lifecycle.states(
-        'project',
-        candidates.map(project => project.id)
-    )
-    const workspaceStates = await lifecycle.states('workspace', [
-        ...new Set(workspaceIdsByProject.values()),
-    ])
+    // Archived projects are listed as they are, so the two lifecycle reads only
+    // run when a state filter is actually applied.
+    const projectStates: ReadonlyMap<string, ResourceState> = includeArchived
+        ? new Map()
+        : await lifecycle.states(
+              'project',
+              candidates.map(project => project.id)
+          )
+    const workspaceStates: ReadonlyMap<string, ResourceState> = includeArchived
+        ? new Map()
+        : await lifecycle.states('workspace', [...new Set(workspaceIdsByProject.values())])
 
     // `canAccessProject` accepts every project role, so the membership set is the
     // same answer for the whole page instead of one membership read per project.

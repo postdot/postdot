@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
 import { createAccessStore, createNotificationStore } from '@postdot/db'
-import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
+import { closeTestDatabase, countingDatabaseHandle, openTestDatabase } from '@postdot/db/testing'
 import { digestAuthorizationState } from '@postdot/oauth'
 
 import { createApp } from '../../app'
@@ -13,24 +13,25 @@ const secret = 'postdot-test-secret-with-at-least-32-characters'
 const now = 1_800_000_000_000
 
 async function createFixture() {
-    const database = (await openTestDatabase()).database
-    const publisher = createPublisherRuntime(database, {
+    const opened = await openTestDatabase()
+    const { counter, handle } = countingDatabaseHandle(opened.database)
+    const publisher = createPublisherRuntime(handle, {
         apiOrigin: baseURL,
         webOrigin: 'http://localhost:5173',
         publisherEncryptionKey: new Uint8Array(32).fill(7),
         publisherEncryptionKeyId: 'test-v1',
     })
-    const access = createAccessStore(database, { now: () => now })
-    const auth = createAuth(database, { baseURL, secret, access, allowAdditionalSignups: true })
+    const access = createAccessStore(handle, { now: () => now })
+    const auth = createAuth(handle, { baseURL, secret, access, allowAdditionalSignups: true })
     const app = createApp({
         auth,
         access,
-        database,
+        database: handle,
         publisher,
         manualStore: { now: () => now },
-        notifications: createNotificationStore(database, { now: () => now + 1_000 }),
+        notifications: createNotificationStore(handle, { now: () => now + 1_000 }),
     })
-    return { app, database, publisher }
+    return { app, counter, database: opened.database, publisher }
 }
 
 type App = ReturnType<typeof createApp>
@@ -91,7 +92,7 @@ async function setup() {
         expect(response.status).toBe(201)
         return ((await response.json()) as { token: string }).token
     }
-    return { ...fixture, cookie, source, target, channel, apiKey }
+    return { ...fixture, cookie, create, source, target, channel, apiKey }
 }
 
 describe('shared channel HTTP routes', () => {
@@ -250,6 +251,58 @@ describe('shared channel HTTP routes', () => {
                 post({ projectId: f.target, expectedRevision: f.channel.revision })
             )
             expect(attach.status).toBe(404)
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('lists a project channels with a statement count that does not grow with the rows', async () => {
+        const f = await setup()
+        try {
+            const credential = { cookie: f.cookie }
+            // Every additional row is a channel managed by a different project, so
+            // only a batched authorization read keeps the cost flat.
+            const addManagedChannel = async (name: string) => {
+                const projectId = await f.create(name)
+                const created = await call(
+                    f.app,
+                    `/api/projects/${projectId}/channels`,
+                    credential,
+                    post({ name })
+                )
+                expect(created.status).toBe(201)
+                const { channel } = (await created.json()) as {
+                    channel: { id: string; revision: number }
+                }
+                const attached = await call(
+                    f.app,
+                    `/api/projects/${projectId}/channels/${channel.id}/attachments`,
+                    credential,
+                    post({ projectId: f.target, expectedRevision: channel.revision })
+                )
+                expect(attached.status).toBe(200)
+            }
+            const measure = async () => {
+                f.counter.statements = 0
+                const response = await call(f.app, `/api/projects/${f.target}/channels`, credential)
+                expect(response.status).toBe(200)
+                const body = (await response.json()) as { channels: unknown[] }
+                return { cost: f.counter.statements, rows: body.channels.length }
+            }
+
+            // The first request of a session also touches request bookkeeping, which
+            // is not what this test measures.
+            await measure()
+
+            await addManagedChannel('Managed one')
+            const narrow = await measure()
+            expect(narrow.rows).toBe(1)
+
+            for (const name of ['Managed two', 'Managed three', 'Managed four', 'Managed five'])
+                await addManagedChannel(name)
+            const wide = await measure()
+            expect(wide.rows).toBe(5)
+            expect(wide.cost).toBe(narrow.cost)
         } finally {
             await closeTestDatabase(f.database)
         }
