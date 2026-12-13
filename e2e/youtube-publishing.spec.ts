@@ -34,8 +34,8 @@ test('configures a YouTube application and returns to the channel after Google a
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
     await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page.getByRole('option', { name: 'YouTube', exact: true }).click()
+    await dialog.getByRole('radio', { name: 'YouTube', exact: true }).click()
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
     await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill('Google video project')
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill(clientId)
     await dialog
@@ -45,6 +45,7 @@ test('configures a YouTube application and returns to the channel after Google a
     await expect(callback).toHaveAttribute('readonly', '')
     const callbackUri = await callback.inputValue()
     expect(new URL(callbackUri).pathname).toBe('/api/oauth/youtube/callback')
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
     const saved = page.waitForResponse(
         response =>
             response.url().endsWith('/api/settings/provider-applications') &&

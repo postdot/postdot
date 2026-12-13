@@ -122,6 +122,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'provider_apps_provider_x',
             'provider_apps_provider_facebook',
             'provider_apps_provider_instagram',
+            'provider_apps_step_options', // Options is the native French noun too.
             'provider_discord_channel_placeholder',
             'provider_slack_channel_placeholder',
             'provider_matrix_room_placeholder',
@@ -597,6 +598,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'provider_header_name_placeholder',
             'provider_instance_placeholder',
             'publication_media_count',
+            'provider_apps_step_platform', // Platform is the native Dutch noun too.
             'publication_outcome_external_url_placeholder',
             'publication_preview_repost',
             'queue_filter_aria',

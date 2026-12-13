@@ -1,3 +1,4 @@
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderApplicationDefinition } from '../application-contract'
@@ -6,6 +7,7 @@ import { OAuthApplicationFields } from '../oauth-application-fields'
 export const application: ProviderApplicationDefinition = {
     ...oauthApplicationRules,
     label: m.provider_apps_provider_instagram,
+    subtitle: m.provider_apps_provider_instagram_description,
     Fields: props => (
         <OAuthApplicationFields
             {...props}
@@ -18,4 +20,5 @@ export const application: ProviderApplicationDefinition = {
             }}
         />
     ),
+    Guide: () => <SetupGuideLink provider="instagram" />,
 }
