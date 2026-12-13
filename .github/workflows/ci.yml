@@ -248,19 +248,22 @@ jobs:
               run: bun scripts/run-postgres-ci.ts --start-postgres --scope="$SCOPE"
 
     e2e:
-        name: Browser tests (${{ matrix.shard }}/10)
+        name: Browser tests (${{ matrix.shard }}/7)
         needs: [scope, build]
         if: needs.scope.outputs.product == 'true'
         runs-on: ubuntu-latest
         env:
             POSTDOT_E2E_PRODUCTION_WEB: 'true'
-            # Recorded per-test durations are uneven alphabetically; weights
-            # keep every shard (including password reset on shard 1) balanced.
-            PWTEST_SHARD_WEIGHTS: '21:44:52:29:41:39:28:24:33:31'
+            # Shards take contiguous slices of the ordered suite, so a weight is
+            # the share of tests a shard receives, not its duration: cheap regions
+            # get more tests. Sized from recorded per-test durations, with shard 1
+            # smaller because it also runs the password reset spec. Recompute when
+            # the suite changes, or the slowest shard sets the round.
+            PWTEST_SHARD_WEIGHTS: '51:57:59:79:55:52:43'
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                shard: [1, 2, 3, 4, 5, 6, 7]
         steps:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
@@ -287,7 +290,7 @@ jobs:
             - name: Browser tests
               env:
                   TMPDIR: /dev/shm
-              run: npx --no-install playwright test --shard=${{ matrix.shard }}/10
+              run: npx --no-install playwright test --shard=${{ matrix.shard }}/7
 
             - name: Password reset browser test
               if: matrix.shard == 1
