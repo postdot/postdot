@@ -155,6 +155,7 @@ test('phone raw tap confirms invitation revocation', async ({ page }) => {
 
 async function rawTap(page: Page, locator: ReturnType<Page['getByRole']>) {
     await expect(locator).toBeVisible()
+    await locator.scrollIntoViewIfNeeded()
     let box = await locator.boundingBox()
     if (box === null) {
         await expect(locator).toBeVisible()
