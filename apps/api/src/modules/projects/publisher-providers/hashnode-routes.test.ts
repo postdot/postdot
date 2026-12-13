@@ -116,8 +116,16 @@ function publicationResponse() {
                 id: publicationId,
                 title: 'Field Notes',
                 url: 'https://blog.example.com/',
+                members: {
+                    edges: [{ node: { role: 'OWNER', user: { id: 'user-1' } } }],
+                },
             },
-            me: { id: 'user-1', username: 'writer', name: 'A Writer' },
+            me: {
+                id: 'user-1',
+                username: 'writer',
+                name: 'A Writer',
+                publications: { edges: [] },
+            },
         },
     })
 }
@@ -147,7 +155,7 @@ describe('Hashnode publisher connection routes', () => {
             })
             expect(JSON.stringify(body)).not.toContain(accessToken)
 
-            expect(String(hashnode.calls[0]?.input)).toBe('https://gql.hashnode.com')
+            expect(String(hashnode.calls[0]?.input)).toBe('https://gql-beta.hashnode.com')
             const headers = new Headers(hashnode.calls[0]?.init?.headers)
             expect(headers.get('authorization')).toBe(accessToken)
         } finally {
@@ -239,6 +247,105 @@ describe('Hashnode publisher connection routes', () => {
             expect(reconnected.status).toBe(200)
             expect(await reconnected.json()).toMatchObject({
                 connection: { kind: 'hashnode', state: 'active' },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('rejects a publication the account does not belong to', async () => {
+        const hashnode = createHashnodeFetcher([
+            jsonResponse({
+                data: {
+                    publication: {
+                        id: publicationId,
+                        title: 'Field Notes',
+                        url: 'https://blog.example.com/',
+                        members: {
+                            edges: [{ node: { role: 'AUTHOR', user: { id: 'someone-else' } } }],
+                        },
+                    },
+                    me: {
+                        id: 'user-1',
+                        username: 'writer',
+                        name: 'A Writer',
+                        publications: { edges: [] },
+                    },
+                },
+            }),
+        ])
+        const { app, database } = await createFixture(hashnode.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'hashnode-not-member@postdot.local')
+            const { projectId, channelId } = await createHashnodeChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/hashnode/connect`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ publicationHost, accessToken }) }
+            )
+            expect(response.status).toBe(403)
+            expect(await response.json()).toMatchObject({
+                error: { code: 'publication_access_denied' },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('maps a Hashnode Pro paywall error to a permission error, not a bad token', async () => {
+        const hashnode = createHashnodeFetcher([
+            jsonResponse(
+                {
+                    errors: [
+                        {
+                            message: 'Publication does not have an active Pro plan',
+                            extensions: { code: 'FORBIDDEN' },
+                        },
+                    ],
+                },
+                200
+            ),
+        ])
+        const { app, database } = await createFixture(hashnode.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'hashnode-pro@postdot.local')
+            const { projectId, channelId } = await createHashnodeChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/hashnode/connect`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ publicationHost, accessToken }) }
+            )
+            expect(response.status).toBe(403)
+            const body = await response.json()
+            expect(body).toMatchObject({ error: { code: 'publication_access_denied' } })
+            expect(JSON.stringify(body)).not.toContain(accessToken)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('reports a redirected endpoint as unavailable, not as a bad token', async () => {
+        const hashnode = createHashnodeFetcher([
+            jsonResponse({ message: 'Moved Permanently' }, 301),
+        ])
+        const { app, database } = await createFixture(hashnode.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'hashnode-redirect@postdot.local')
+            const { projectId, channelId } = await createHashnodeChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/hashnode/connect`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ publicationHost, accessToken }) }
+            )
+            expect(response.status).toBe(503)
+            expect(await response.json()).toMatchObject({
+                error: { code: 'provider_unavailable' },
             })
         } finally {
             await closeTestDatabase(database)

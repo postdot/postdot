@@ -143,10 +143,20 @@ export function registerHashnodePublisherRoutes<const Routes extends Record<stri
                 )
                 if (
                     publication.outcome.type === 'permanent_failure' &&
+                    publication.outcome.code === 'forbidden'
+                ) {
+                    return status(403, {
+                        error: {
+                            code: 'publication_access_denied',
+                            message:
+                                'Hashnode does not allow this account to publish to the publication',
+                        },
+                    })
+                }
+                if (
+                    publication.outcome.type === 'permanent_failure' &&
                     (publication.outcome.code === 'authentication_required' ||
-                        publication.outcome.code === 'forbidden' ||
-                        publication.outcome.code === 'invalid_input' ||
-                        publication.outcome.code === 'invalid_request')
+                        publication.outcome.code === 'invalid_input')
                 ) {
                     return status(400, {
                         error: {

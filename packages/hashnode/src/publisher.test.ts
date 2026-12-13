@@ -43,8 +43,16 @@ describe('Hashnode publisher', () => {
                         id: 'pub-123',
                         title: 'Field Notes',
                         url: 'https://blog.example.com/',
+                        members: {
+                            edges: [{ node: { role: 'OWNER', user: { id: 'user-1' } } }],
+                        },
                     },
-                    me: { id: 'user-1', username: 'writer', name: 'A Writer' },
+                    me: {
+                        id: 'user-1',
+                        username: 'writer',
+                        name: 'A Writer',
+                        publications: { edges: [] },
+                    },
                 },
             }),
         ])
@@ -67,12 +75,14 @@ describe('Hashnode publisher', () => {
             },
         })
         expect(calls).toHaveLength(1)
-        expect(calls[0]!.url).toBe('https://gql.hashnode.com')
+        expect(calls[0]!.url).toBe('https://gql-beta.hashnode.com')
         expect(authorizationOf(calls[0]!)).toBe(TOKEN)
         expect(authorizationOf(calls[0]!)).not.toStartWith('Bearer ')
         const body = jsonBody(calls[0]!)
         expect(String(body.query)).toContain('publication(host: $host)')
         expect(String(body.query)).toContain('me')
+        expect(String(body.query)).toContain('members(first: 20)')
+        expect(String(body.query)).toContain('publications(first: 20)')
         expect(body.variables).toEqual({ host: 'blog.example.com' })
     })
 
@@ -80,8 +90,18 @@ describe('Hashnode publisher', () => {
         const { calls, fetcher } = recordingFetcher([
             Response.json({
                 data: {
-                    publication: { id: 'pub-1', title: 'T', url: 'https://x.example.com/' },
-                    me: { id: 'u', username: 'w', name: 'W' },
+                    publication: {
+                        id: 'pub-1',
+                        title: 'T',
+                        url: 'https://x.example.com/',
+                        members: { edges: [] },
+                    },
+                    me: {
+                        id: 'u',
+                        username: 'w',
+                        name: 'W',
+                        publications: { edges: [{ node: { id: 'pub-1' } }] },
+                    },
                 },
             }),
         ])
@@ -305,6 +325,175 @@ describe('Hashnode publisher', () => {
             kind: 'failure',
             outcome: expect.objectContaining({ type: 'retryable_failure' }),
         })
+    })
+
+    it('rejects verification when the account does not belong to the publication', async () => {
+        const { calls, fetcher } = recordingFetcher([
+            Response.json({
+                data: {
+                    publication: {
+                        id: 'pub-123',
+                        title: 'Field Notes',
+                        url: 'https://blog.example.com/',
+                        members: {
+                            edges: [{ node: { role: 'AUTHOR', user: { id: 'someone-else' } } }],
+                        },
+                    },
+                    me: {
+                        id: 'user-1',
+                        username: 'writer',
+                        name: 'A Writer',
+                        publications: { edges: [{ node: { id: 'pub-other' } }] },
+                    },
+                },
+            }),
+        ])
+        const result = await createHashnodePublisher({ fetcher }).verifyPublication({
+            publicationHost: 'blog.example.com',
+            accessToken: TOKEN,
+        })
+        expect(result).toEqual({
+            kind: 'failure',
+            outcome: expect.objectContaining({ type: 'permanent_failure', code: 'forbidden' }),
+        })
+        expect(JSON.stringify(result)).not.toContain(TOKEN)
+        expect(calls).toHaveLength(1)
+    })
+
+    it('classifies GraphQL extension codes on HTTP error responses', async () => {
+        const badInput = recordingFetcher([
+            Response.json(
+                {
+                    errors: [
+                        {
+                            message: 'Title is required',
+                            extensions: { code: 'BAD_USER_INPUT' },
+                        },
+                    ],
+                },
+                { status: 400 }
+            ),
+        ])
+        expect(
+            await createHashnodePublisher({ fetcher: badInput.fetcher }).publishPost({
+                accessToken: TOKEN,
+                publicationId: 'pub-123',
+                title: 'Title',
+                contentMarkdown: 'Body',
+            })
+        ).toMatchObject({ type: 'permanent_failure', code: 'invalid_request' })
+
+        const unauthenticated = recordingFetcher([
+            Response.json(
+                {
+                    errors: [{ message: 'Forbidden', extensions: { code: 'UNAUTHENTICATED' } }],
+                },
+                { status: 400 }
+            ),
+        ])
+        expect(
+            await createHashnodePublisher({ fetcher: unauthenticated.fetcher }).verifyPublication({
+                publicationHost: 'blog.example.com',
+                accessToken: TOKEN,
+            })
+        ).toEqual({
+            kind: 'failure',
+            outcome: expect.objectContaining({
+                type: 'permanent_failure',
+                code: 'authentication_required',
+            }),
+        })
+    })
+
+    it('treats unknown GraphQL errors on publish as ambiguous', async () => {
+        const unknown = recordingFetcher([
+            Response.json({ errors: [{ message: 'Something odd happened' }] }),
+        ])
+        expect(
+            await createHashnodePublisher({ fetcher: unknown.fetcher }).publishPost({
+                accessToken: TOKEN,
+                publicationId: 'pub-123',
+                title: 'Title',
+                contentMarkdown: 'Body',
+            })
+        ).toMatchObject({ type: 'ambiguous', code: 'unexpected_response' })
+
+        const transient = recordingFetcher([
+            Response.json(
+                {
+                    errors: [
+                        {
+                            message: 'Internal error',
+                            extensions: { code: 'INTERNAL_SERVER_ERROR' },
+                        },
+                    ],
+                },
+                { status: 200 }
+            ),
+        ])
+        expect(
+            await createHashnodePublisher({ fetcher: transient.fetcher }).publishPost({
+                accessToken: TOKEN,
+                publicationId: 'pub-123',
+                title: 'Title',
+                contentMarkdown: 'Body',
+            })
+        ).toMatchObject({ type: 'ambiguous', code: 'provider_failure' })
+    })
+
+    it('maps a Hashnode Pro paywall error to a forbidden failure', async () => {
+        const pro = recordingFetcher([
+            Response.json(
+                {
+                    errors: [
+                        {
+                            message: 'Publication does not have an active Pro plan',
+                            extensions: { code: 'FORBIDDEN' },
+                        },
+                    ],
+                },
+                { status: 200 }
+            ),
+        ])
+        const outcome = await createHashnodePublisher({ fetcher: pro.fetcher }).publishPost({
+            accessToken: TOKEN,
+            publicationId: 'pub-123',
+            title: 'Title',
+            contentMarkdown: 'Body',
+        })
+        expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'forbidden' })
+        expect(JSON.stringify(outcome)).not.toContain('Pro plan')
+    })
+
+    it('refuses plain HTTP endpoints so tokens are never sent in cleartext', () => {
+        const { fetcher } = recordingFetcher([])
+        expect(() =>
+            createHashnodePublisher({ fetcher, endpointUrl: 'http://gql.example.com' })
+        ).toThrow(TypeError)
+        expect(() =>
+            createHashnodePublisher({ fetcher, endpointUrl: 'http://localhost:4010' })
+        ).not.toThrow()
+        expect(() =>
+            createHashnodePublisher({ fetcher, endpointUrl: 'http://127.0.0.1:4010' })
+        ).not.toThrow()
+    })
+
+    it('aborts a hanging request when the timeout elapses', async () => {
+        const hanging: HashnodeFetcher = (_input, init) =>
+            new Promise<Response>((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () =>
+                    reject(new DOMException('Aborted', 'AbortError'))
+                )
+            })
+        const publisher = createHashnodePublisher({ fetcher: hanging, timeoutMs: 5 })
+        expect(
+            await publisher.publishPost({
+                accessToken: TOKEN,
+                publicationId: 'pub-123',
+                title: 'Title',
+                contentMarkdown: 'Body',
+            })
+        ).toMatchObject({ type: 'ambiguous', code: 'provider_timeout' })
     })
 
     it('maps invalid verification payloads to a retryable failure', async () => {

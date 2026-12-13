@@ -1,7 +1,7 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
 export const HASHNODE_PROVIDER = 'hashnode' as const
-export const HASHNODE_API_URL = 'https://gql.hashnode.com' as const
+export const HASHNODE_API_URL = 'https://gql-beta.hashnode.com' as const
 export const HASHNODE_EXECUTION_CONTRACT_REVISION = 'post-v1' as const
 export const HASHNODE_MAX_TITLE_LENGTH = 255 as const
 export const HASHNODE_MAX_SUBTITLE_LENGTH = 255 as const

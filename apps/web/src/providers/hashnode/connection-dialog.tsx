@@ -36,13 +36,13 @@ export function HashnodeConnectionDialog({
 }: HashnodeConnectionDialogProps) {
     useLanguage()
     const [open, setOpen] = useState(false)
-    const [publicationHost, setSiteUrl] = useState('')
-    const [accessToken, setAdminApiKey] = useState('')
+    const [publicationHost, setPublicationHost] = useState('')
+    const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
 
     function reset() {
-        setSiteUrl('')
-        setAdminApiKey('')
+        setPublicationHost('')
+        setAccessToken('')
         setError(null)
     }
 
@@ -118,7 +118,7 @@ export function HashnodeConnectionDialog({
                                 placeholder="blog.example.com"
                                 value={publicationHost}
                                 onChange={event => {
-                                    setSiteUrl(event.target.value)
+                                    setPublicationHost(event.target.value)
                                     setError(null)
                                 }}
                                 aria-describedby={`hashnode-publication-host-help-${channel.id}`}
@@ -138,7 +138,7 @@ export function HashnodeConnectionDialog({
                                 autoComplete="off"
                                 value={accessToken}
                                 onChange={event => {
-                                    setAdminApiKey(event.target.value)
+                                    setAccessToken(event.target.value)
                                     setError(null)
                                 }}
                                 aria-describedby={`hashnode-access-token-help-${channel.id}`}

@@ -27,11 +27,28 @@ const VERIFY_PUBLICATION_QUERY = `query VerifyPublication($host: String!) {
     id
     title
     url
+    members(first: 20) {
+      edges {
+        node {
+          role
+          user {
+            id
+          }
+        }
+      }
+    }
   }
   me {
     id
     username
     name
+    publications(first: 20) {
+      edges {
+        node {
+          id
+        }
+      }
+    }
   }
 }`
 
@@ -112,8 +129,11 @@ function normalizeTimeout(value: number): number {
 
 function normalizeEndpointUrl(value: string): string {
     const url = new URL(value)
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-        throw new TypeError('Hashnode endpoint URL must use HTTP or HTTPS')
+    const isLocalHttp =
+        url.protocol === 'http:' &&
+        ['localhost', '127.0.0.1', '::1'].includes(url.hostname.replace(/^\[|\]$/g, ''))
+    if (url.protocol !== 'https:' && !isLocalHttp) {
+        throw new TypeError('Hashnode endpoint URL must use HTTPS unless it targets localhost')
     }
     if (url.username.length > 0 || url.password.length > 0) {
         throw new TypeError('Hashnode endpoint URL must not contain credentials')
@@ -123,14 +143,9 @@ function normalizeEndpointUrl(value: string): string {
 
 function withTimeout(fetcher: HashnodeFetcher, timeoutMs: number): HashnodeFetcher {
     return async (input, init) => {
-        if (init?.signal) return fetcher(input, init)
-        const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), timeoutMs)
-        try {
-            return await fetcher(input, { ...init, signal: controller.signal })
-        } finally {
-            clearTimeout(timer)
-        }
+        const timeoutSignal = AbortSignal.timeout(timeoutMs)
+        const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal
+        return fetcher(input, { ...init, signal })
     }
 }
 
@@ -188,29 +203,99 @@ function classifyException(error: unknown, context: 'read' | 'publish'): Hashnod
     )
 }
 
-function classifyGraphqlErrors(body: unknown): HashnodeOperationFailure | null {
+function classifyGraphqlErrors(
+    body: unknown,
+    context: 'read' | 'publish'
+): HashnodeOperationFailure | null {
     if (!isRecord(body) || !Array.isArray(body.errors) || body.errors.length === 0) return null
+    const codes = body.errors
+        .map(entry =>
+            isRecord(entry) && isRecord(entry.extensions)
+                ? readNonBlank(entry.extensions.code)?.toUpperCase()
+                : null
+        )
+        .filter((code): code is string => code !== null)
     const messages = body.errors
         .map(entry => (isRecord(entry) ? readNonBlank(entry.message) : null))
         .filter((message): message is string => message !== null)
         .join(' ')
         .toLowerCase()
-    if (/unauthorized|unauthenticated|invalid token|access token|authentication/.test(messages)) {
+    if (
+        codes.includes('UNAUTHENTICATED') ||
+        /unauthorized|unauthenticated|invalid token|access token|authentication/.test(messages)
+    ) {
         return permanentFailure(
             'authentication_required',
             'Hashnode rejected the Personal Access Token'
         )
     }
-    if (/forbidden|permission|not a member|not authorized/.test(messages)) {
+    if (
+        codes.includes('FORBIDDEN') ||
+        /forbidden|permission|not a member|not authorized|active pro plan/.test(messages)
+    ) {
         return permanentFailure(
             'forbidden',
             'Hashnode rejected the Personal Access Token permissions'
         )
     }
+    if (codes.includes('BAD_USER_INPUT') || codes.includes('GRAPHQL_VALIDATION_FAILED')) {
+        return permanentFailure('invalid_request', 'Hashnode rejected the request')
+    }
+    if (codes.includes('RATE_LIMITED') || codes.includes('TOO_MANY_REQUESTS')) {
+        return retryableFailure('rate_limited', 'Hashnode rate-limited the request')
+    }
     if (/rate.?limit|too many/.test(messages)) {
         return retryableFailure('rate_limited', 'Hashnode rate-limited the request')
     }
-    return permanentFailure('invalid_request', 'Hashnode rejected the request')
+    if (/validation failed|not found|invalid.*host/.test(messages)) {
+        return permanentFailure('invalid_request', 'Hashnode rejected the request')
+    }
+    if (
+        codes.includes('INTERNAL_SERVER_ERROR') ||
+        /internal server|temporarily unavailable|service unavailable|timed out/.test(messages)
+    ) {
+        return context === 'publish'
+            ? ambiguousFailure('provider_failure', 'Hashnode did not confirm the post outcome')
+            : retryableFailure('provider_failure', 'Hashnode could not verify the publication')
+    }
+    return context === 'publish'
+        ? ambiguousFailure('unexpected_response', 'Hashnode did not confirm the post outcome')
+        : retryableFailure('provider_failure', 'Hashnode could not verify the publication')
+}
+
+function readConnectionIds(
+    value: unknown,
+    readId: (node: unknown) => string | null
+): Set<string> | null {
+    if (!isRecord(value) || !Array.isArray(value.edges)) return null
+    const ids = new Set<string>()
+    for (const edge of value.edges) {
+        if (!isRecord(edge)) return null
+        const id = readId(edge.node)
+        if (id === null) return null
+        ids.add(id)
+    }
+    return ids
+}
+
+type HashnodeMembership = 'member' | 'not_member' | 'invalid'
+
+function readPublicationMembership(body: unknown): HashnodeMembership {
+    if (!isRecord(body) || !isRecord(body.data)) return 'invalid'
+    const publication = body.data.publication
+    const me = body.data.me
+    if (!isRecord(publication) || !isRecord(me)) return 'invalid'
+    const publicationId = readNonBlank(publication.id)
+    const userId = readNonBlank(me.id)
+    if (publicationId === null || userId === null) return 'invalid'
+    const memberIds = readConnectionIds(publication.members, node =>
+        isRecord(node) && isRecord(node.user) ? readNonBlank(node.user.id) : null
+    )
+    const ownedIds = readConnectionIds(me.publications, node =>
+        isRecord(node) ? readNonBlank(node.id) : null
+    )
+    if (memberIds === null || ownedIds === null) return 'invalid'
+    return memberIds.has(userId) || ownedIds.has(publicationId) ? 'member' : 'not_member'
 }
 
 function readPublicationInfo(
@@ -280,9 +365,9 @@ export function createHashnodePublisher(options: HashnodePublisherOptions): Hash
                 cache: 'no-store',
             })
             const parsed = await readJsonResponse(response)
-            if (!response.ok) return { failure: classifyResponse(response, context) }
-            const graphqlFailure = classifyGraphqlErrors(parsed.body)
+            const graphqlFailure = classifyGraphqlErrors(parsed.body, context)
             if (graphqlFailure !== null) return { failure: graphqlFailure }
+            if (!response.ok) return { failure: classifyResponse(response, context) }
             return parsed
         } catch (error) {
             return { failure: classifyException(error, context) }
@@ -311,14 +396,26 @@ export function createHashnodePublisher(options: HashnodePublisherOptions): Hash
             )
             if ('failure' in result) return operationFailure(result.failure)
             const publication = readPublicationInfo(result.body, publicationHost)
-            return publication === null
-                ? operationFailure(
-                      retryableFailure(
-                          'provider_failure',
-                          'Hashnode returned an invalid publication'
-                      )
-                  )
-                : operationSuccess(publication)
+            if (publication === null) {
+                return operationFailure(
+                    retryableFailure('provider_failure', 'Hashnode returned an invalid publication')
+                )
+            }
+            const membership = readPublicationMembership(result.body)
+            if (membership === 'invalid') {
+                return operationFailure(
+                    retryableFailure('provider_failure', 'Hashnode returned an invalid publication')
+                )
+            }
+            if (membership === 'not_member') {
+                return operationFailure(
+                    permanentFailure(
+                        'forbidden',
+                        'The Hashnode account does not belong to the publication'
+                    )
+                )
+            }
+            return operationSuccess(publication)
         },
 
         async publishPost(input: PublishHashnodePostInput): Promise<HashnodePublishOutcome> {
