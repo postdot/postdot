@@ -138,6 +138,7 @@
         "wordpress",
         "misskey",
         "discourse",
+        "micropub",
         "slack",
         "homeserver",
         "errcodes",

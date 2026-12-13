@@ -58,6 +58,7 @@ import {
 } from '@postdot/db'
 import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
+import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
 
 import { createApp } from './app'
@@ -820,6 +821,12 @@ async function startServerWithRuntimeLock(
         // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
         maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
     })
+    const micropubFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // A Micropub configuration response can list many syndication targets
+        // past the 64 KiB default.
+        maxResponseBytes: MICROPUB_MAX_RESPONSE_BYTES,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -869,7 +876,12 @@ async function startServerWithRuntimeLock(
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
-            createAdapters({ publisher, fetcher: mastodonFetcher, discourseFetcher })
+            createAdapters({
+                publisher,
+                fetcher: mastodonFetcher,
+                discourseFetcher,
+                micropubFetcher,
+            })
         )
     )
     const metricsConfiguration = config.metrics
@@ -939,6 +951,7 @@ async function startServerWithRuntimeLock(
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        micropubFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

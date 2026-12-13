@@ -107,6 +107,7 @@ import {
 } from '@postdot/mastodon'
 import { matrixChannelProfileValidationAdapter, type MatrixFetcher } from '@postdot/matrix'
 import type { MediaStore } from '@postdot/media'
+import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
@@ -324,6 +325,7 @@ export interface PostdotAppOptions {
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
+    readonly micropubFetcher?: MicropubFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
@@ -538,6 +540,7 @@ function createDomainApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    micropubFetcher,
     wordpressFetcher,
     assistantMemory,
     assistantSearch,
@@ -652,6 +655,7 @@ function createDomainApp({
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
+                    micropubChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -874,6 +878,7 @@ function createDomainApp({
                 slackFetcher,
                 matrixFetcher,
                 discourseFetcher,
+                micropubFetcher,
                 wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
@@ -1095,6 +1100,7 @@ export function createApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    micropubFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
@@ -1421,6 +1427,7 @@ export function createApp({
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        micropubFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
