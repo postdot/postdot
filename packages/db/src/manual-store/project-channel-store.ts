@@ -351,6 +351,13 @@ export function createProjectChannelStore(
                     authorization: {
                         authorizeProject: async (projectId, action) =>
                             projectId === projectRow.id && action === 'create_channels',
+                        authorizeProjects: async (projectIds, action) =>
+                            new Map(
+                                projectIds.map(projectId => [
+                                    projectId,
+                                    projectId === projectRow.id && action === 'create_channels',
+                                ])
+                            ),
                         authorizeWorkspace: async () => false,
                         authorizeSharing: async () => false,
                     },

@@ -2048,6 +2048,31 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             return membership !== null && hasProjectRole(membership.role, minimumRole)
         },
 
+        /**
+         * Batch form of `canAccessProject` for list surfaces. One membership
+         * read answers every requested project, so a page of rows never pays a
+         * round trip per row. Projects without a membership decide false.
+         */
+        async canAccessProjects(
+            projectIds: readonly string[],
+            userId: string,
+            minimumRole: AccessProjectRole = 'viewer'
+        ): Promise<Map<string, boolean>> {
+            const requested = [...new Set(projectIds)]
+            const decisions = new Map<string, boolean>()
+            if (requested.length === 0) return decisions
+            const roles = new Map(
+                (await this.listProjectMembershipsForUser(requireNonBlank(userId, 'userId'))).map(
+                    membership => [membership.projectId, membership.role]
+                )
+            )
+            for (const projectId of requested) {
+                const role = roles.get(projectId)
+                decisions.set(projectId, role !== undefined && hasProjectRole(role, minimumRole))
+            }
+            return decisions
+        },
+
         async ensureProjectOwnerMembership(input: {
             readonly projectId: string
             readonly userId: string

@@ -77,6 +77,8 @@ it('serializes independent project planners against one shared cadence without p
             contextProjectId: projects[0]!.id,
             authorization: {
                 authorizeProject: async () => true,
+                authorizeProjects: async projectIds =>
+                    new Map(projectIds.map(projectId => [projectId, true])),
                 authorizeWorkspace: async () => false,
                 authorizeSharing: async () => true,
             },

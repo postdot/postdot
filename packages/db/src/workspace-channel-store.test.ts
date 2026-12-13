@@ -9,6 +9,7 @@ import { createWorkspaceActorStore } from './workspace-actor-store'
 import {
     createWorkspaceChannelStore,
     type ChannelAccessPolicy,
+    type ChannelProjectAction,
     type WorkspaceChannelContext,
 } from './workspace-channel-store'
 
@@ -83,16 +84,22 @@ async function fixture() {
         const scope = (id: string) => settings.scopes === undefined || settings.scopes.has(id)
         const cap = (value: string) =>
             settings.capabilities === undefined || settings.capabilities.has(value)
+        const decide = (id: string, action: ChannelProjectAction) => {
+            if (!scope(id)) return false
+            const role = grants.get(id)
+            if (!role) return false
+            if (action === 'read_channels') return cap('read')
+            if (action === 'withdraw_channels') return role === 'owner' && cap('share')
+            if (action === 'create_channels' || action === 'manage_channels')
+                return role !== 'viewer' && cap('manage')
+            return role !== 'viewer' && cap('share')
+        }
         const authorization: ChannelAccessPolicy = {
             async authorizeProject(id, action) {
-                if (!scope(id)) return false
-                const role = grants.get(id)
-                if (!role) return false
-                if (action === 'read_channels') return cap('read')
-                if (action === 'withdraw_channels') return role === 'owner' && cap('share')
-                if (action === 'create_channels' || action === 'manage_channels')
-                    return role !== 'viewer' && cap('manage')
-                return role !== 'viewer' && cap('share')
+                return decide(id, action)
+            },
+            async authorizeProjects(ids, action) {
+                return new Map(ids.map(id => [id, decide(id, action)]))
             },
             async authorizeWorkspace(id, action) {
                 return (

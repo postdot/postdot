@@ -709,6 +709,8 @@ describe('coordinated publisher credential renewal', () => {
                 contextProjectId: f.project.project.id,
                 authorization: {
                     authorizeProject: async () => true,
+                    authorizeProjects: async projectIds =>
+                        new Map(projectIds.map(projectId => [projectId, true])),
                     authorizeWorkspace: async () => false,
                     authorizeSharing: async () => true,
                 },

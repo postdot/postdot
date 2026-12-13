@@ -359,6 +359,8 @@ it('binds a cadence confirmation to the move and rolls back the first conflictin
             subjectId: 'operator',
             authorization: {
                 authorizeProject: async () => true,
+                authorizeProjects: async projectIds =>
+                    new Map(projectIds.map(projectId => [projectId, true])),
                 authorizeWorkspace: async () => false,
                 authorizeSharing: async () => true,
             },

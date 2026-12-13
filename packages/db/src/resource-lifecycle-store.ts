@@ -5,7 +5,7 @@ import type { MediaStore } from '@postdot/media'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { deferForeignKeysSql } from './sql/dialect'
-import { everySequential, mapSequential } from './sql/sequential'
+import { chunksOf, everySequential, mapSequential } from './sql/sequential'
 
 export type ResourceKind = 'project' | 'workspace'
 export type ResourceState = 'active' | 'archiving' | 'archived' | 'deleting' | 'deleted'
@@ -663,10 +663,11 @@ export function createResourceLifecycleStore(
             }, 'deferred')
         },
         /**
-         * Batch form of `state` for list surfaces. One query answers the whole
-         * page, so a project list never pays a round trip per project. Ids
-         * without a row are absent from the map, exactly as `state` would
-         * report them as active.
+         * Batch form of `state` for list surfaces. One query answers a whole
+         * page, so a project list never pays a round trip per project; larger
+         * id sets are read in bounded chunks, so no caller can build an `IN`
+         * list past an engine's bind-parameter ceiling. Ids without a row are
+         * absent from the map, exactly as `state` would report them as active.
          */
         async states(
             kind: ResourceKind,
@@ -674,16 +675,16 @@ export function createResourceLifecycleStore(
         ): Promise<Map<string, ResourceState>> {
             const unique = [...new Set(ids.filter(id => id.length > 0))]
             const found = new Map<string, ResourceState>()
-            if (unique.length === 0) return found
-
-            const placeholders = unique.map((_, index) => `?${index + 2}`).join(', ')
-            const records = await rows<{ id: string; state: ResourceState }>(
-                `select resource_id as id, state from resource_lifecycles
-                 where kind = ?1 and resource_id in (${placeholders})`,
-                kind,
-                ...unique
-            )
-            for (const record of records) found.set(record.id, record.state)
+            for (const chunk of chunksOf(unique)) {
+                const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+                const records = await rows<{ id: string; state: ResourceState }>(
+                    `select resource_id as id, state from resource_lifecycles
+                     where kind = ?1 and resource_id in (${placeholders})`,
+                    kind,
+                    ...chunk
+                )
+                for (const record of records) found.set(record.id, record.state)
+            }
             return found
         },
         async projectState(id: string): Promise<ResourceState> {
