@@ -83,7 +83,7 @@ anything ships would block the core guides on hundreds of generated pages.
 
 | Option | What it would cost | Outcome |
 | --- | --- | --- |
-| `hideLocale: 'always'` (no prefix ever, cookie or header negotiation) | English-looking URLs would depend on request state the static export cannot reproduce per page; canonicals and prerendering would fight the negotiation | Rejected |
+| `hideLocale: 'always'` (no prefix ever, cookie or header negotiation) | English-looking URLs would depend on request state the static export cannot reproduce per page; canonicals and static rendering would fight the negotiation | Rejected |
 | `hideLocale: 'never'` (English moves to `/en/docs/...`) | Every existing English URL changes; bookmarks, external links and the LLM contracts break for no reader benefit | Rejected |
 | No fallback language (`fallbackLanguage: null`) | The French sidebar would shrink to translated pages only, and links from translated pages to untranslated ones would break or need per-link rewriting | Rejected |
 | Translate everything before shipping French | The generated API reference alone is hundreds of pages; the core guides would wait on generated content that changes with every release | Rejected |
