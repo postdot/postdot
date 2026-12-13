@@ -94,7 +94,7 @@ async function executeMatrixPublication(input: {
             roomId: destination.id,
             accessToken,
             text,
-            transactionId: `postdot-${target.publicationId}-${target.attempt}`,
+            transactionId: `postdot-${target.publicationId}`,
         })
     } catch {
         return ambiguousFailure('The Matrix message publication outcome is unknown')

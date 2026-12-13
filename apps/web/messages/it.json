@@ -871,7 +871,7 @@
     "provider_matrix_room_id": "ID della stanza Matrix",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Copia l’ID interno della stanza dalle impostazioni della stanza nel client Matrix.",
-    "provider_matrix_room_invalid": "Inserisci un ID della stanza Matrix che inizia con un segno di esclamazione e contiene un nome server.",
+    "provider_matrix_room_invalid": "Inserisci un ID della stanza Matrix che inizia con un segno di esclamazione.",
     "provider_matrix_access_token": "Token di accesso Matrix",
     "provider_matrix_access_token_required": "Inserisci un token di accesso Matrix.",
     "provider_matrix_access_token_help": "Impostazioni del client Matrix: crea un token di accesso per l’account che si è unito alla stanza.",

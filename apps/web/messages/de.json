@@ -871,7 +871,7 @@
     "provider_matrix_room_id": "Matrix-Raum-ID",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Kopieren Sie die interne Raum-ID aus den Raumeinstellungen in Ihrem Matrix-Client.",
-    "provider_matrix_room_invalid": "Geben Sie eine Matrix-Raum-ID ein, die mit einem Ausrufezeichen beginnt und einen Servernamen enthält.",
+    "provider_matrix_room_invalid": "Geben Sie eine Matrix-Raum-ID ein, die mit einem Ausrufezeichen beginnt.",
     "provider_matrix_access_token": "Matrix-Zugriffstoken",
     "provider_matrix_access_token_required": "Geben Sie ein Matrix-Zugriffstoken ein.",
     "provider_matrix_access_token_help": "Matrix-Client-Einstellungen: Erstellen Sie ein Zugriffstoken für das Konto, das dem Raum beigetreten ist.",

@@ -4541,7 +4541,7 @@
     "provider_matrix_room_id": "ID da sala do Matrix",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Copie o ID interno da sala a partir das definições da sala no seu cliente Matrix.",
-    "provider_matrix_room_invalid": "Informe um ID de sala do Matrix que começa com um sinal de exclamação e contém um nome de servidor.",
+    "provider_matrix_room_invalid": "Informe um ID da sala do Matrix que começa com um sinal de exclamação.",
     "provider_matrix_access_token": "Token de acesso do Matrix",
     "provider_matrix_access_token_required": "Informe um token de acesso do Matrix.",
     "provider_matrix_access_token_help": "Definições do seu cliente Matrix: crie um token de acesso para a conta que entrou na sala.",

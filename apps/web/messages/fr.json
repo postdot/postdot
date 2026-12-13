@@ -871,7 +871,7 @@
     "provider_matrix_room_id": "Identifiant de salon Matrix",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Copiez l’identifiant interne du salon depuis les réglages du salon dans votre client Matrix.",
-    "provider_matrix_room_invalid": "Saisissez un identifiant de salon Matrix commençant par un signe d’exclamation et contenant un nom de serveur.",
+    "provider_matrix_room_invalid": "Saisissez un identifiant de salon Matrix commençant par un signe d’exclamation.",
     "provider_matrix_access_token": "Jeton d’accès Matrix",
     "provider_matrix_access_token_required": "Saisissez un jeton d’accès Matrix.",
     "provider_matrix_access_token_help": "Réglages de votre client Matrix : créez un jeton d’accès pour le compte qui a rejoint le salon.",

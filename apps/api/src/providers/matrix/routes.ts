@@ -118,7 +118,7 @@ export function registerMatrixPublisherRoutes<const Routes extends Record<string
                 return status(400, {
                     error: {
                         code: 'invalid_destination',
-                        message: 'The Matrix room ID must start with ! and contain a server name',
+                        message: 'The Matrix room ID must start with !',
                     },
                 })
             }

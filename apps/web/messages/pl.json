@@ -905,7 +905,7 @@
     "provider_matrix_room_id": "ID pokoju Matrix",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Skopiuj wewnętrzne ID pokoju z ustawień pokoju w kliencie Matrix.",
-    "provider_matrix_room_invalid": "Wprowadź ID pokoju Matrix zaczynające się od wykrzyknika i zawierające nazwę serwera.",
+    "provider_matrix_room_invalid": "Wprowadź ID pokoju Matrix zaczynające się od wykrzyknika.",
     "provider_matrix_access_token": "Token dostępu Matrix",
     "provider_matrix_access_token_required": "Wprowadź token dostępu Matrix.",
     "provider_matrix_access_token_help": "Ustawienia klienta Matrix: utwórz token dostępu dla konta, które dołączyło do pokoju.",

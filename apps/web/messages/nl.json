@@ -4553,7 +4553,7 @@
     "provider_matrix_room_id": "Matrix-kamer-ID",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Kopieer de interne kamer-ID uit de kamerinstellingen in je Matrix-client.",
-    "provider_matrix_room_invalid": "Voer een Matrix-kamer-ID in die begint met een uitroepteken en een servernaam bevat.",
+    "provider_matrix_room_invalid": "Voer een Matrix-kamer-ID in die begint met een uitroepteken.",
     "provider_matrix_access_token": "Matrix-toegangstoken",
     "provider_matrix_access_token_required": "Voer een Matrix-toegangstoken in.",
     "provider_matrix_access_token_help": "Matrix-clientinstellingen: maak een toegangstoken voor het account dat lid is van de kamer.",

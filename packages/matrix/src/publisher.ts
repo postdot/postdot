@@ -99,14 +99,15 @@ function readMatrixError(body: unknown): MatrixErrorInfo {
 }
 
 function readRetryAfterMs(response: Response, body: unknown): number | null {
-    const fromBody = readMatrixError(body).retryAfterMs
-    if (fromBody !== null) return fromBody
     const header = response.headers.get('retry-after')
-    if (header === null) return null
-    const trimmed = header.trim()
-    if (!/^\d+$/u.test(trimmed)) return null
-    const seconds = Number(trimmed)
-    return Number.isSafeInteger(seconds) ? seconds * 1_000 : null
+    if (header !== null) {
+        const trimmed = header.trim()
+        if (/^\d+$/u.test(trimmed)) {
+            const seconds = Number(trimmed)
+            if (Number.isSafeInteger(seconds)) return seconds * 1_000
+        }
+    }
+    return readMatrixError(body).retryAfterMs
 }
 
 function rateLimitedFailure(response: Response, body: unknown): MatrixOperationFailure {
@@ -119,12 +120,12 @@ function rateLimitedFailure(response: Response, body: unknown): MatrixOperationF
     )
 }
 
-const AUTHENTICATION_ERRCODES = new Set(['M_UNKNOWN_TOKEN', 'M_MISSING_TOKEN'])
-const FORBIDDEN_ERRCODES = new Set([
-    'M_FORBIDDEN',
-    'M_GUEST_ACCESS_FORBIDDEN',
+const AUTHENTICATION_ERRCODES = new Set([
+    'M_UNKNOWN_TOKEN',
+    'M_MISSING_TOKEN',
     'M_USER_DEACTIVATED',
 ])
+const FORBIDDEN_ERRCODES = new Set(['M_FORBIDDEN', 'M_GUEST_ACCESS_FORBIDDEN'])
 const INVALID_REQUEST_ERRCODES = new Set([
     'M_TOO_LARGE',
     'M_BAD_JSON',
@@ -135,7 +136,7 @@ const INVALID_REQUEST_ERRCODES = new Set([
 function forbiddenFailure(): MatrixOperationFailure {
     return permanentFailure(
         'forbidden',
-        'Matrix denied access to this room. Join the room with this account first, then retry'
+        'Matrix denied access to this room. Check the room ID and join the room with this account first, then retry'
     )
 }
 
@@ -306,14 +307,51 @@ export function createMatrixPublisher(options: MatrixPublisherOptions): MatrixPu
                 )
             }
 
-            const created = await request(
+            const member = await request(
                 homeserverUrl,
-                roomStatePath(roomId, 'm.room.create'),
+                `${roomStatePath(roomId, 'm.room.member')}/${encodeURIComponent(userId)}`,
                 { method: 'GET' },
                 accessToken,
                 'read'
             )
-            if ('failure' in created) return operationFailure(created.failure)
+            if ('failure' in member) {
+                // A missing membership event or room reads as "not joined here".
+                if (
+                    member.failure.type === 'permanent_failure' &&
+                    member.failure.code === 'not_found'
+                ) {
+                    return operationFailure(forbiddenFailure())
+                }
+                return operationFailure(member.failure)
+            }
+            const membership = isRecord(member.body) ? readNonBlank(member.body.membership) : null
+            if (membership !== 'join') {
+                return operationFailure(forbiddenFailure())
+            }
+
+            const encryption = await request(
+                homeserverUrl,
+                roomStatePath(roomId, 'm.room.encryption'),
+                { method: 'GET' },
+                accessToken,
+                'read'
+            )
+            if ('failure' in encryption) {
+                const unencrypted =
+                    encryption.failure.type === 'permanent_failure' &&
+                    encryption.failure.code === 'not_found'
+                if (!unencrypted) return operationFailure(encryption.failure)
+            } else if (
+                isRecord(encryption.body) &&
+                readNonBlank(encryption.body.algorithm) !== null
+            ) {
+                return operationFailure(
+                    permanentFailure(
+                        'invalid_request',
+                        'This Matrix room is end-to-end encrypted. Postdot publishes plaintext messages and cannot post to encrypted rooms'
+                    )
+                )
+            }
 
             let roomName: string | null = null
             const nameResult = await request(

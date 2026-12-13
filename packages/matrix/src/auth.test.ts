@@ -48,6 +48,12 @@ describe('Matrix room ID', () => {
         expect(isMatrixRoomId('!abc123:matrix.org')).toBe(true)
     })
 
+    test('accepts room version 12 room IDs without a server name', () => {
+        expect(normalizeMatrixRoomId('!abc123v12')).toBe('!abc123v12')
+        expect(normalizeMatrixRoomId('  !opaque-only  ')).toBe('!opaque-only')
+        expect(isMatrixRoomId('!abc123v12')).toBe(true)
+    })
+
     test('rejects names, aliases and malformed room IDs', () => {
         for (const value of [
             '',
@@ -55,7 +61,7 @@ describe('Matrix room ID', () => {
             'general',
             '#room:matrix.org',
             'abc123:matrix.org',
-            '!abc123',
+            '!',
             '!:matrix.org',
             '!abc123:',
             '!abc 123:matrix.org',

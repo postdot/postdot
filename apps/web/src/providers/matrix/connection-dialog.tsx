@@ -30,7 +30,10 @@ interface MatrixConnectionDialogProps {
 function isMatrixRoomId(value: string): boolean {
     const separator = value.indexOf(':')
     return (
-        value.startsWith('!') && separator > 1 && separator < value.length - 1 && !/\s/u.test(value)
+        value.startsWith('!') &&
+        value.length > 1 &&
+        (separator === -1 || (separator > 1 && separator < value.length - 1)) &&
+        !/\s/u.test(value)
     )
 }
 

@@ -61,8 +61,10 @@ export function isMatrixHomeserverUrl(value: string): boolean {
 
 /**
  * A Matrix room ID is an internal ID such as `!opaque:matrix.org`: it starts
- * with `!`, contains a server name after a colon, and carries no whitespace
- * or control characters. Human readable room names and aliases are rejected.
+ * with `!` followed by a non-empty opaque part and carries no whitespace or
+ * control characters. Room version 12 room IDs omit the `:server` suffix
+ * entirely, so the server name is optional; when present it must be
+ * non-empty. Human readable room names and aliases are rejected.
  */
 export function normalizeMatrixRoomId(value: string): string {
     const roomId = value.trim()
@@ -72,8 +74,8 @@ export function normalizeMatrixRoomId(value: string): string {
         roomId.length > MATRIX_MAX_ROOM_ID_LENGTH ||
         hasWhitespaceOrControl(roomId) ||
         !roomId.startsWith('!') ||
-        separator <= 1 ||
-        separator === roomId.length - 1
+        roomId.length <= 1 ||
+        (separator !== -1 && (separator <= 1 || separator === roomId.length - 1))
     ) {
         throw new TypeError('Matrix room ID is invalid')
     }

@@ -871,7 +871,7 @@
     "provider_matrix_room_id": "Matrix room ID",
     "provider_matrix_room_placeholder": "!abc123:matrix.org",
     "provider_matrix_room_help": "Copy the internal room ID from the room settings in your Matrix client.",
-    "provider_matrix_room_invalid": "Enter a Matrix room ID starting with an exclamation mark and containing a server name.",
+    "provider_matrix_room_invalid": "Enter a Matrix room ID starting with an exclamation mark.",
     "provider_matrix_access_token": "Matrix access token",
     "provider_matrix_access_token_required": "Enter a Matrix access token.",
     "provider_matrix_access_token_help": "Your Matrix client settings: create an access token for the account that joined the room.",

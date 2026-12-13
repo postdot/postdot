@@ -1,8 +1,9 @@
 # Matrix Package Guidance
 
 This package owns Matrix Client-Server API protocol knowledge: access token
-in the `Authorization: Bearer` header, verification via `whoami`, room
-creation state, and room name state, message sending via a `PUT` to
+in the `Authorization: Bearer` header, verification via `whoami`, the
+account's `m.room.member` membership state, the `m.room.encryption` state,
+and room name state, message sending via a `PUT` to
 `send/m.room.message/{txnId}`, and external outcome classification for Matrix
 `errcode` responses.
 

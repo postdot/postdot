@@ -173,8 +173,27 @@ describe('Matrix provider adapter', () => {
             roomId: ROOM_ID,
             accessToken: ACCESS_TOKEN,
             text: 'A calmer publishing workflow',
-            transactionId: 'postdot-publication-matrix-1',
+            transactionId: 'postdot-publication-matrix',
         })
+    })
+
+    it('reuses the same transaction ID across attempts so Matrix deduplicates retries', async () => {
+        const transactionIds: Array<string | undefined> = []
+        const publisher = stubPublisher(async input => {
+            transactionIds.push(input.transactionId)
+            return { type: 'published', externalId: EVENT_ID }
+        })
+
+        for (const attempt of [1, 2, 5]) {
+            const { adapter, input } = executeWith(publisher, createTarget({ attempt }))
+            await expect(adapter.execute(input)).resolves.toMatchObject({ type: 'published' })
+        }
+
+        expect(transactionIds).toEqual([
+            'postdot-publication-matrix',
+            'postdot-publication-matrix',
+            'postdot-publication-matrix',
+        ])
     })
 
     it('fails permanently without publishing when the homeserver URL is missing or unusable', async () => {

@@ -29,8 +29,19 @@ function whoamiResponse(overrides: Record<string, unknown> = {}): Response {
     return Response.json({ user_id: USER_ID, ...overrides })
 }
 
-function roomCreateResponse(): Response {
-    return Response.json({ creator: USER_ID, room_version: '10' })
+function roomMemberResponse(membership = 'join'): Response {
+    return Response.json({ membership, type: 'm.room.member', state_key: USER_ID })
+}
+
+function roomEncryptionNotFoundResponse(): Response {
+    return Response.json(
+        { errcode: 'M_NOT_FOUND', error: 'Room encryption not found' },
+        { status: 404 }
+    )
+}
+
+function roomEncryptedResponse(): Response {
+    return Response.json({ algorithm: 'm.room.v1' })
 }
 
 function roomNameResponse(name = 'Announcements'): Response {
@@ -54,7 +65,8 @@ describe('Matrix publisher verification', () => {
     it('verifies via whoami and room state and normalizes the connection', async () => {
         const { calls, fetcher } = recordingFetcher([
             whoamiResponse(),
-            roomCreateResponse(),
+            roomMemberResponse(),
+            roomEncryptionNotFoundResponse(),
             roomNameResponse(),
         ])
         const publisher = createMatrixPublisher({ fetcher })
@@ -75,7 +87,7 @@ describe('Matrix publisher verification', () => {
                 roomName: 'Announcements',
             },
         })
-        expect(calls).toHaveLength(3)
+        expect(calls).toHaveLength(4)
         expect(calls[0]!.url).toBe(`${HOMESERVER_URL}/_matrix/client/v3/account/whoami`)
         expect(calls[0]!.init?.method).toBe('GET')
         expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe(
@@ -83,9 +95,12 @@ describe('Matrix publisher verification', () => {
         )
         expect(new Headers(calls[0]!.init?.headers).get('accept')).toBe('application/json')
         expect(calls[1]!.url).toBe(
-            `${HOMESERVER_URL}/_matrix/client/v3/rooms/${encodeURIComponent(ROOM_ID)}/state/m.room.create`
+            `${HOMESERVER_URL}/_matrix/client/v3/rooms/${encodeURIComponent(ROOM_ID)}/state/m.room.member/${encodeURIComponent(USER_ID)}`
         )
         expect(calls[2]!.url).toBe(
+            `${HOMESERVER_URL}/_matrix/client/v3/rooms/${encodeURIComponent(ROOM_ID)}/state/m.room.encryption`
+        )
+        expect(calls[3]!.url).toBe(
             `${HOMESERVER_URL}/_matrix/client/v3/rooms/${encodeURIComponent(ROOM_ID)}/state/m.room.name`
         )
     })
@@ -93,7 +108,8 @@ describe('Matrix publisher verification', () => {
     it('falls back to the room ID when the room has no name', async () => {
         const { fetcher } = recordingFetcher([
             whoamiResponse(),
-            roomCreateResponse(),
+            roomMemberResponse(),
+            roomEncryptionNotFoundResponse(),
             matrixError('M_NOT_FOUND', 404),
         ])
         const publisher = createMatrixPublisher({ fetcher })
@@ -108,7 +124,8 @@ describe('Matrix publisher verification', () => {
     it('still verifies when the best-effort room name request fails', async () => {
         const { fetcher } = recordingFetcher([
             whoamiResponse(),
-            roomCreateResponse(),
+            roomMemberResponse(),
+            roomEncryptionNotFoundResponse(),
             new Response(null, { status: 500 }),
         ])
         const publisher = createMatrixPublisher({ fetcher })
@@ -123,7 +140,8 @@ describe('Matrix publisher verification', () => {
     it('exposes verifyMatrixConnection with an injected fetcher', async () => {
         const { fetcher } = recordingFetcher([
             whoamiResponse(),
-            roomCreateResponse(),
+            roomMemberResponse(),
+            roomEncryptionNotFoundResponse(),
             roomNameResponse(),
         ])
         const result = await verifyMatrixConnection({
@@ -192,13 +210,79 @@ describe('Matrix publisher verification', () => {
         expect(result.kind).toBe('failure')
         if (result.kind === 'failure') {
             expect(result.outcome).toMatchObject({ type: 'permanent_failure', code: 'forbidden' })
-            expect(result.outcome.errorMessage).toContain('Join the room')
+            expect(result.outcome.errorMessage).toContain('join the room')
             expect(result.outcome.errorMessage).not.toContain(ACCESS_TOKEN)
         }
     })
 
-    it('maps a missing room to permanent not_found', async () => {
+    it('maps a missing membership event to permanent forbidden with join guidance', async () => {
         const { fetcher } = recordingFetcher([whoamiResponse(), matrixError('M_NOT_FOUND', 404)])
+        const publisher = createMatrixPublisher({ fetcher })
+        const result = await publisher.verifyConnection({
+            homeserverUrl: HOMESERVER_URL,
+            roomId: ROOM_ID,
+            accessToken: ACCESS_TOKEN,
+        })
+        expect(result.kind).toBe('failure')
+        if (result.kind === 'failure') {
+            expect(result.outcome).toMatchObject({
+                type: 'permanent_failure',
+                code: 'forbidden',
+            })
+            expect(result.outcome.errorMessage).toContain('join the room')
+        }
+    })
+
+    it('rejects a membership that is not join as permanent forbidden', async () => {
+        for (const membership of ['leave', 'invite', 'knock']) {
+            const { fetcher } = recordingFetcher([whoamiResponse(), roomMemberResponse(membership)])
+            const publisher = createMatrixPublisher({ fetcher })
+            const result = await publisher.verifyConnection({
+                homeserverUrl: HOMESERVER_URL,
+                roomId: ROOM_ID,
+                accessToken: ACCESS_TOKEN,
+            })
+            expect(result.kind).toBe('failure')
+            if (result.kind === 'failure') {
+                expect(result.outcome).toMatchObject({
+                    type: 'permanent_failure',
+                    code: 'forbidden',
+                })
+                expect(result.outcome.errorMessage).toContain('join the room')
+                expect(result.outcome.errorMessage).not.toContain(ACCESS_TOKEN)
+            }
+        }
+    })
+
+    it('rejects an end-to-end encrypted room as permanent invalid_request', async () => {
+        const { fetcher } = recordingFetcher([
+            whoamiResponse(),
+            roomMemberResponse(),
+            roomEncryptedResponse(),
+        ])
+        const publisher = createMatrixPublisher({ fetcher })
+        const result = await publisher.verifyConnection({
+            homeserverUrl: HOMESERVER_URL,
+            roomId: ROOM_ID,
+            accessToken: ACCESS_TOKEN,
+        })
+        expect(result.kind).toBe('failure')
+        if (result.kind === 'failure') {
+            expect(result.outcome).toMatchObject({
+                type: 'permanent_failure',
+                code: 'invalid_request',
+            })
+            expect(result.outcome.errorMessage).toContain('encrypted')
+            expect(result.outcome.errorMessage).not.toContain(ACCESS_TOKEN)
+        }
+    })
+
+    it('fails verification closed when the encryption state cannot be read', async () => {
+        const { fetcher } = recordingFetcher([
+            whoamiResponse(),
+            roomMemberResponse(),
+            new Response(null, { status: 500 }),
+        ])
         const publisher = createMatrixPublisher({ fetcher })
         const result = await publisher.verifyConnection({
             homeserverUrl: HOMESERVER_URL,
@@ -207,8 +291,28 @@ describe('Matrix publisher verification', () => {
         })
         expect(result).toMatchObject({
             kind: 'failure',
-            outcome: { type: 'permanent_failure', code: 'not_found' },
+            outcome: { type: 'retryable_failure', code: 'provider_failure' },
         })
+    })
+
+    it('verifies a room version 12 room ID without a server name', async () => {
+        const { calls, fetcher } = recordingFetcher([
+            whoamiResponse(),
+            roomMemberResponse(),
+            roomEncryptionNotFoundResponse(),
+            roomNameResponse(),
+        ])
+        const publisher = createMatrixPublisher({ fetcher })
+        const result = await publisher.verifyConnection({
+            homeserverUrl: HOMESERVER_URL,
+            roomId: '!abc123v12',
+            accessToken: ACCESS_TOKEN,
+        })
+        expect(result).toMatchObject({
+            kind: 'success',
+            value: { roomId: '!abc123v12', roomName: 'Announcements' },
+        })
+        expect(calls[1]!.url).toContain(`/rooms/${encodeURIComponent('!abc123v12')}/state/`)
     })
 })
 
@@ -328,10 +432,10 @@ describe('Matrix error classification', () => {
             expected: { type: 'permanent_failure', code: 'forbidden' },
         },
         {
-            name: 'M_USER_DEACTIVATED maps to forbidden',
+            name: 'M_USER_DEACTIVATED maps to authentication_required',
             errcode: 'M_USER_DEACTIVATED',
             status: 403,
-            expected: { type: 'permanent_failure', code: 'forbidden' },
+            expected: { type: 'permanent_failure', code: 'authentication_required' },
         },
         {
             name: 'M_NOT_FOUND maps to not_found',
@@ -404,6 +508,45 @@ describe('Matrix error classification', () => {
         const { fetcher } = recordingFetcher([
             matrixError('M_LIMIT_EXCEEDED', 429, { retry_after_ms: 2_500 }),
         ])
+        const publisher = createMatrixPublisher({ fetcher })
+        const outcome = await publisher.publishMessage({
+            homeserverUrl: HOMESERVER_URL,
+            roomId: ROOM_ID,
+            accessToken: ACCESS_TOKEN,
+            text: 'Hello',
+        })
+        expect(outcome.type).toBe('retryable_failure')
+        if (outcome.type === 'retryable_failure') {
+            expect(outcome.errorMessage).toContain('2500')
+        }
+    })
+
+    it('rate limit prefers the Retry-After header over retry_after_ms', async () => {
+        const response = Response.json(
+            { errcode: 'M_LIMIT_EXCEEDED', error: 'limited', retry_after_ms: 2_500 },
+            { status: 429, headers: { 'retry-after': '3' } }
+        )
+        const { fetcher } = recordingFetcher([response])
+        const publisher = createMatrixPublisher({ fetcher })
+        const outcome = await publisher.publishMessage({
+            homeserverUrl: HOMESERVER_URL,
+            roomId: ROOM_ID,
+            accessToken: ACCESS_TOKEN,
+            text: 'Hello',
+        })
+        expect(outcome.type).toBe('retryable_failure')
+        if (outcome.type === 'retryable_failure') {
+            expect(outcome.errorMessage).toContain('3000')
+            expect(outcome.errorMessage).not.toContain('2500')
+        }
+    })
+
+    it('rate limit ignores a non-integer Retry-After header', async () => {
+        const response = Response.json(
+            { errcode: 'M_LIMIT_EXCEEDED', error: 'limited', retry_after_ms: 2_500 },
+            { status: 429, headers: { 'retry-after': 'soon' } }
+        )
+        const { fetcher } = recordingFetcher([response])
         const publisher = createMatrixPublisher({ fetcher })
         const outcome = await publisher.publishMessage({
             homeserverUrl: HOMESERVER_URL,

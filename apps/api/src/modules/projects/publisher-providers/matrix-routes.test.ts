@@ -112,7 +112,8 @@ async function createMatrixChannel(app: ReturnType<typeof createApp>, cookie: st
 function verifyResponses() {
     return [
         jsonResponse({ user_id: userId }),
-        jsonResponse({ creator: userId, room_version: '10' }),
+        jsonResponse({ membership: 'join', type: 'm.room.member', state_key: userId }),
+        matrixError('M_NOT_FOUND', 404),
         jsonResponse({ name: 'Announcements' }),
     ]
 }
@@ -159,7 +160,7 @@ describe('Matrix publisher connection routes', () => {
                 `Bearer ${accessToken}`
             )
             expect(String(matrix.calls[1]?.input)).toBe(
-                `${homeserverUrl}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.create`
+                `${homeserverUrl}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.member/${encodeURIComponent(userId)}`
             )
         } finally {
             await closeTestDatabase(database)
@@ -244,14 +245,14 @@ describe('Matrix publisher connection routes', () => {
             expect(response.status).toBe(403)
             const body = (await response.json()) as { error: { code: string; message: string } }
             expect(body.error.code).toBe('insufficient_permissions')
-            expect(body.error.message).toContain('Join the room')
+            expect(body.error.message).toContain('join the room')
             expect(JSON.stringify(body)).not.toContain(accessToken)
         } finally {
             await closeTestDatabase(database)
         }
     })
 
-    it('maps a missing room to a client error', async () => {
+    it('maps a room without a membership event to forbidden with join guidance', async () => {
         const matrix = createMatrixFetcher([
             jsonResponse({ user_id: userId }),
             matrixError('M_NOT_FOUND', 404),
@@ -266,8 +267,59 @@ describe('Matrix publisher connection routes', () => {
                 body: connectBody(),
             })
 
+            expect(response.status).toBe(403)
+            const body = (await response.json()) as { error: { code: string; message: string } }
+            expect(body.error.code).toBe('insufficient_permissions')
+            expect(body.error.message).toContain('join the room')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('connects a room version 12 room ID without a server name', async () => {
+        const matrix = createMatrixFetcher(verifyResponses())
+        const { app, database } = await createFixture(matrix.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'matrix-v12@postdot.local')
+            const { projectId, channelId } = await createMatrixChannel(app, cookie)
+            const response = await jsonRequest(app, connectPath(projectId, channelId), cookie, {
+                method: 'POST',
+                body: connectBody({ roomId: '!abc123v12' }),
+            })
+
+            expect(response.status).toBe(200)
+            const body = (await response.json()) as { connection: Record<string, unknown> }
+            expect(body.connection).toMatchObject({
+                kind: 'matrix',
+                destination: { type: 'channel', id: '!abc123v12', name: 'Announcements' },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('rejects an end-to-end encrypted room with a client error', async () => {
+        const matrix = createMatrixFetcher([
+            jsonResponse({ user_id: userId }),
+            jsonResponse({ membership: 'join', type: 'm.room.member', state_key: userId }),
+            jsonResponse({ algorithm: 'm.room.v1' }),
+        ])
+        const { app, database } = await createFixture(matrix.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'matrix-encrypted@postdot.local')
+            const { projectId, channelId } = await createMatrixChannel(app, cookie)
+            const response = await jsonRequest(app, connectPath(projectId, channelId), cookie, {
+                method: 'POST',
+                body: connectBody(),
+            })
+
             expect(response.status).toBe(400)
-            expect(await response.json()).toMatchObject({ error: { code: 'invalid_room' } })
+            const body = (await response.json()) as { error: { code: string; message: string } }
+            expect(body.error.code).toBe('invalid_room')
+            expect(body.error.message).toContain('encrypted')
+            expect(JSON.stringify(body)).not.toContain(accessToken)
         } finally {
             await closeTestDatabase(database)
         }
