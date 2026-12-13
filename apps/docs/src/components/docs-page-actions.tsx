@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import ClaudeIcon from '~icons/logos/claude-icon'
 import OpenAIIcon from '~icons/logos/openai-icon'
 
+import { deDocsChrome } from '@/lib/de-catalog'
 import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 
@@ -16,6 +17,7 @@ type CopyState = 'idle' | 'copied' | 'failed'
 function agentPrompt(markdownUrl: string, locale?: string) {
     if (locale === 'fr') return frDocsChrome.pageActions.prompt(markdownUrl)
     if (locale === 'es') return esDocsChrome.pageActions.prompt(markdownUrl)
+    if (locale === 'de') return deDocsChrome.pageActions.prompt(markdownUrl)
     return `Read ${markdownUrl} and help me with Postdot`
 }
 
@@ -37,7 +39,9 @@ export function DocsPageActions({
             ? frDocsChrome.pageActions
             : locale === 'es'
               ? esDocsChrome.pageActions
-              : null
+              : locale === 'de'
+                ? deDocsChrome.pageActions
+                : null
     const [copyState, setCopyState] = useState<CopyState>('idle')
 
     useEffect(() => {

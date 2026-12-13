@@ -1,0 +1,228 @@
+---
+title: Assistant
+description: Verwenden Sie Assistant, um Arbeit zu finden, Entwürfe vorzubereiten und Änderungen zu prüfen, bevor sie eine Veröffentlichung betreffen.
+---
+
+Öffnen Sie **Assistant** in Studio, um zu fragen, was geplant ist, Notizen in Entwürfe zu
+verwandeln oder einen Beitrag zu finden. Er nutzt Ihren Projekt-Zugang und Ihre Rolle. Ein
+Installations-Administrator muss ihn aktivieren und zuerst ein Modell verbinden. Siehe
+[Assistant einrichten](/de/docs/assistant-setup).
+
+## Starten Sie eine Unterhaltung
+
+Wählen Sie **Assistant** in der Seitenleiste oder verwenden Sie die Assistant-Schaltfläche
+nahe der Oberseite von Studio auf einem Telefon. Eine neue Unterhaltung beginnt in dem
+Projekt, das Sie geöffnet haben. Schreiben Sie eine Nachricht und drücken Sie Eingabe oder
+Umschalt+Eingabe, um eine Zeile hinzuzufügen. Postdot streamt die Antwort und führt alle
+Aktionen darüber auf. Jede Unterhaltung führt jeweils eine Antwort aus und zeigt dasselbe
+Transkript in jedem Tab. **Stopp** beendet die aktuelle Antwort, und nicht gesendeter Text
+bleibt im Composer, wenn Sie gehen und zurückkehren.
+
+Nach der Einrichtung sitzt die runde Schaltfläche **Assistant öffnen** in der unteren rechten
+Ecke. Auf einem größeren Bildschirm öffnet sie die Unterhaltung neben Ihrer Seite; auf einem
+Telefon öffnet sie Assistant. **Assistant einklappen** führt die Unterhaltung zur Schaltfläche
+zurück, die angezeigt wird, wenn Assistant arbeitet oder auf eine Genehmigung wartet.
+
+Wenn eine Unterhaltung auf eine Studio-Seite verlinkt, wählen Sie **Daneben öffnen**, um
+beide im Blick zu behalten. Ziehen Sie die Trennlinie oder fokussieren Sie sie und verwenden
+Sie die Pfeiltasten, um die Seite zu skalieren. Verwenden Sie **Seiten tauschen**, um die
+Seite zu verschieben, oder **Studio-Seite schließen**, um zur Unterhaltung zurückzukehren.
+Wählen Sie auf einem Telefon **Öffnen** und dann **Zurück zur Unterhaltung**.
+
+## Teilen Sie eine Assistant-Unterhaltung [#share-an-assistant-conversation]
+
+Ein Installations-Administrator kann **Geteilte Assistant-Unterhaltungen** in **Einstellungen
+→ Installation → Allgemein → Labs** einschalten. Öffnen Sie **Assistant**, wählen Sie **Neue
+Unterhaltung** und wählen Sie, wer sie lesen kann, bevor Sie die erste Nachricht senden.
+
+| Bereich             | Wer kann die behaltene Historie lesen                           |
+| ------------------- | --------------------------------------------------------------- |
+| Privat              | Sie. Neue Unterhaltungen beginnen hier.                         |
+| Projekt             | Personen mit Lese-Zugang zu diesem Projekt.                     |
+| Kanal               | Personen mit Lese-Zugang zu dem Projekt, das den Kanal enthält. |
+| Projektübergreifend | Personen mit Lese-Zugang zu jedem ausgewählten Projekt.         |
+
+Eine spätere Bereichs-Änderung fügt eine Zugangs-Voraussetzung hinzu. Leser müssen weiterhin
+alle früheren Voraussetzungen erfüllen, auch nachdem Sie ein Projekt aus dem aktuellen
+Bereich entfernt haben. Private Unterhaltungen bleiben privat; beginnen Sie eine neue
+Unterhaltung ohne Historie, um mit anderen zu arbeiten. Personen benötigen
+Bearbeitungs-Zugang in mindestens einem Projekt, um eine Nachricht zu senden, und in jedem
+aktuellen Projekt, um umzubenennen, Modell oder Bereich zu ändern, zu archivieren oder
+wiederherzustellen. Projekteigentümer können archivierte Unterhaltungen endgültig löschen.
+
+Verwenden Sie **Person erwähnen**, um jemanden zu benachrichtigen, der die Unterhaltung lesen
+kann. Diese Person erhält einen In-App-Hinweis, der die Nachricht öffnet. Assistant nennt
+jeden Autor und platziert Antworten unter der Nachricht, die sie beantworten. Nur die Person,
+die eine Runde beginnt, kann ihre Aktionen genehmigen. Zu automatischen Clients siehe die
+[API-Schlüssel-Berechtigungen](/de/docs/reference/authentication#use-an-api-key), die
+[CLI-Referenz](/de/docs/cli-reference#shared-assistant-conversations) und die
+[MCP-Werkzeuge](/de/docs/mcp#work-with-shared-conversations).
+
+Wenn Sie Assistant bitten, sich eine Projekt- oder Kanal-Regel zu merken, kann er diese Regel
+in **Projekteinstellungen → Richtlinien** aufzeichnen. Die Regel zeigt, wer sie hinzugefügt
+oder geändert hat und wann, mit einem Link zu der Unterhaltung, die sie hinzugefügt hat.
+Projekt-Manager können sie bearbeiten oder entfernen.
+
+## Fragen Sie nach Arbeit und prüfen Sie Änderungen
+
+Assistant kann projektübergreifend lesen. Änderungen außerhalb des offenen Projekts oder
+eines Projekts, das Sie mit **@** referenziert haben, warten auf Ihre Genehmigung,
+einschließlich der Erstellung von Entwürfen.
+
+| Ohne Genehmigung                                                    | Nach Ihrer Genehmigung                                                              |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Projekte, Kanäle, Veröffentlichungen, Beiträge und Medien auflisten | Entwürfe planen oder eine geplante Veröffentlichung verschieben                     |
+| Veröffentlichungs-Text und Kanal-Versionen lesen                    | Eine geplante Veröffentlichung abbrechen oder eine fehlgeschlagene erneut versuchen |
+| Ungeplante Entwürfe auf von Ihnen benannten Kanälen erstellen       | Eine von Hand veröffentlichte Veröffentlichung als veröffentlicht markieren         |
+| Medien an einen neuen Entwurf anhängen                              | Einen Entwurf löschen oder Medien an einen vorhandenen Beitrag anhängen             |
+
+Genehmigungs-Karten nennen das Projekt und zeigen betroffene Beiträge und Kanäle. Prüfen Sie
+die geplante Zeit, die Medien oder die veröffentlichte URL und wählen Sie dann **Genehmigen**
+oder **Ablehnen**. Eine Änderung an einem Beitrag, einer Veröffentlichung oder einem Kanal
+zwischen Anfrage und Ihrer Genehmigung stoppt die Aktion und bittet Sie, sie erneut zu
+prüfen. Karten bleiben bestehen, bis Sie entscheiden, auch über einen Neustart hinweg.
+
+Zeiten nutzen die Zeitzone des Projekts. Falls eine geplante Zeit ein Posting-Limit eines
+Kanals überschreitet, fragt Assistant, bevor er fortfährt.
+
+## Lesen Sie Ergebnisse in Studio
+
+Fragen Sie nach einer Kanal-Vorschau, einer gefilterten Warteschlangen-Liste, einer
+Kalender-Woche oder einem Monat oder einem Diagramm für eine in Leistung gespeicherte
+Engagement-Kennzahl. Wählen Sie **Daneben öffnen**, um die passende Seite zu öffnen, oder
+**Öffnen** auf einem Telefon. Eine Liste mit mehr als zehn Veröffentlichungen hat einen Link
+**Alle in der Warteschlange zeigen**. Ansichten bleiben in der Unterhaltung, solange Sie Zugang
+zu ihren Daten haben.
+
+Wenn Assistant Auswahlmöglichkeiten anbietet, wählen Sie eine, um sie als Ihre Antwort zu
+senden. Ihre Wahl bleibt in der Unterhaltung markiert.
+
+## Finden Sie eine Unterhaltung
+
+Wählen Sie **Neue Unterhaltung** in der Assistant-Seitenleiste. Das Modell benennt sie nach
+dem ersten Austausch. Suchen Sie nach Titel oder einem Wort, an das Sie sich erinnern;
+Titel-Treffer erscheinen zuerst, und ein Ergebnis mit einem Auszug springt zu dieser
+Nachricht. Nach einem Upgrade fügt Postdot ältere Unterhaltungen zur Nachrichten-Suche hinzu,
+während es sie indexiert. Verwenden Sie das Menü einer Unterhaltung, um sie umzubenennen,
+anzuheften oder zu löschen. Öffnen Sie **Einstellungen → Persönlich → Konto** und wählen Sie
+**Alle Unterhaltungen löschen**, um alle Ihre Unterhaltungen zu entfernen.
+
+Suchen Sie Ihre Unterhaltungen über die CLI mit `postdot assistant search "spring newsletter"`,
+über die [Assistant-Such-API](/de/docs/reference/assistant/searchAssistantConversations) oder
+mit dem MCP-Werkzeug `search_assistant_conversations`.
+
+Wählen Sie ein Modell neben dem Composer. Falls mehrere Anbieter verbunden sind, filtern Sie
+nach Anbieter oder suchen Sie nach Modellname. Wählen Sie, wenn verfügbar, eine
+Denk-Stufe. Ihre Wahl wird pro Unterhaltung gespeichert; neue Unterhaltungen nutzen den
+Installations-Standard. Falls ein Anbieter oder ein Modell später deaktiviert wird, wählen
+Sie ein anderes verfügbares Modell oder **Mit [Modell] fortfahren**, um zum Standard zu
+wechseln. OpenRouter-Modell-IDs, die auf `:free` enden, tragen ein **Kostenlos**-Abzeichen.
+In der Auswahl kann ein Installations-Administrator **Modelle verwalten** oder **Verbindung
+hinzufügen** wählen oder [Anbieter und Modelle in den Einstellungen verbinden](/de/docs/assistant-setup#set-it-up).
+
+Öffnen Sie **Token-Nutzung** im Unterhaltungs-Kopf, um die vom Modell gemeldeten Eingabe-,
+Ausgabe- und Gesamt-Tokens zu sehen. Falls das Kontext-Limit bekannt ist, zeigt das Panel,
+wie viel die letzte Antwort genutzt hat und wann Postdot ältere Nachrichten zuletzt
+zusammengefasst hat. Das Transkript behält die ursprünglichen Nachrichten.
+
+## Hängen Sie Medien an
+
+Wählen Sie **Medien hinzufügen** neben dem Composer, um Dateien aus der Medien-Bibliothek des
+Projekts zu wählen oder neue hochzuladen. Sie können Bilder auch in den Composer ziehen oder
+einfügen. Postdot lädt sie in die Bibliothek und fügt Inline-Chips an der Cursor-Position ein.
+Das Einfügen kopierten Texts behält den Text, auch wenn die App ebenfalls ein Bild anbietet.
+
+Für ein Modell, das Bilder akzeptiert, sendet Postdot eine Vorschau bis zu 768 Pixel auf
+ihrer längsten Seite mit jeder Referenz in Ihren jüngsten zwei Nachrichten. Falls eine
+Vorschau nicht verfügbar oder zu groß ist, erhält das Modell den Dateinamen. Andere Modelle
+erhalten Name und Beschreibung. Bitten Sie Assistant, einen Entwurf mit Medien zu erstellen
+oder Medien an einen vorhandenen Beitrag anzuhängen. Vorhandene Kanal-Versionen behalten
+ihren Inhalt, bis Sie die Änderung auf der Beitrags-Seite anwenden, sodass geplante Arbeit
+unverändert bleibt.
+
+## Diktieren Sie eine Nachricht
+
+Wählen Sie **Diktieren** neben dem Composer und erlauben Sie Mikrofon-Zugang, wenn der
+Browser fragt. Während Sie sprechen, zeigt der Composer **Aufnahme** und die verbleibende
+Zeit. Wählen Sie **Aufnahme stoppen**, um das Audio zu transkribieren, oder **Abbrechen**
+oder Escape, um es zu verwerfen. Postdot fügt den Text dort ein, wo der Cursor war, sodass
+Sie ihn vor dem Senden bearbeiten können. Die Aufnahme stoppt am Limit, das ein Administrator
+gesetzt hat.
+
+Falls Diktieren nicht konfiguriert ist, erklärt der Einrichtungs-Dialog, wonach Sie fragen
+sollten. Ein Installations-Administrator kann [Diktieren konfigurieren](/de/docs/assistant-setup#set-up-dictation).
+Postdot sendet die Aufnahme an diesen Transkriptions-Dienst und hält das Audio nur für die
+Anfrage im Speicher. Es schreibt Audio niemals auf die Festplatte, in die Unterhaltung oder in
+Protokolle. Der Transkriptions-Anbieter erhält es zu seinen eigenen Bedingungen. Studio nutzt
+keine Browser-Spracherkennung.
+
+## Veröffentlichen Sie mit dem Browser auf Ihrem Blog (Labs)
+
+Ein Installations-Administrator muss **Assistant-Browser** in **Einstellungen → Installation
+→ Allgemein → Labs** einschalten, seinen [Browser-Dienst](/de/docs/browser-service)
+bereitstellen und bestätigen, dass der Dienst in derselben Einstellungs-Ansicht verbunden ist.
+Lesen Sie die [Browser-Anleitung](/de/docs/browser) zu Projekt-Zugang, Anmeldung,
+gespeicherten Tabs, Wiederherstellungs-Verhalten und Steuerungen.
+
+Um eine von Hand zu veröffentlichende Veröffentlichung über eine Website zu planen, öffnen Sie
+**Assistant-Anweisung** aus dem Kanal-Menü. Legen Sie ihren Browser-Sitzungs-Namen, die
+Anweisung und den Veröffentlichungs-Modus fest und planen Sie dann eine Veröffentlichung.
+Der Lauf erscheint in der Assistant-Historie der Person, die die Anweisung gespeichert hat.
+**Vor dem Veröffentlichen bestätigen** pausiert vor dem endgültigen Absenden zu Ihrer
+Genehmigung. Die Pause deckt einen Absende-Klick, einen Eingabe-Druck, der ein Formular
+senden würde, und Standard-Shortcut-Aktionen von Beiträgen ab, aber das Ausfüllen von Feldern
+pausiert niemals. **Autonom veröffentlichen** sendet ohne Pause ab und kann den Lauf auf
+erlaubte Domains beschränken. Prüfen Sie die Website, falls ein Lauf stoppt, bevor Sie es
+erneut versuchen; die Veröffentlichung bleibt in Ihrer Warteschlange, bis Sie sie als
+veröffentlicht aufzeichnen oder neu planen. Löschen Sie die Anweisung, um wieder von Hand zu
+veröffentlichen.
+
+Die CLI bietet `postdot channels assistant-instruction` und `postdot channels
+set-assistant-instruction`. MCP bietet `get_channel_assistant_instruction` und
+`set_channel_assistant_instruction`. Die API nutzt `GET` und `PUT
+/api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Merken Sie sich Ihre Vorlieben [#remember-your-preferences]
+
+Assistant kann sich Ihre Sprache, Ihren Ton, Ihre Beitrags-Länge, Ihr Format, Ihr Publikum
+oder Ihre Planungs-Gewohnheiten merken. Die Erinnerung muss für die Installation und für Sie
+aktiviert sein. Die erste Karte bietet an, Ihre Einstellung einzuschalten; ein
+Installations-Administrator kann die Erinnerung für alle aktivieren. Wenn Sie Assistant
+bitten, sich etwas zu merken, oder dieselbe Vorliebe zweimal in einer Unterhaltung
+korrigieren, schlägt er einen kurzen Eintrag auf einer Karte vor. Prüfen oder bearbeiten Sie
+ihn, wählen Sie **Alle meine Projekte** oder **Nur in** dem aktuellen Projekt und wählen Sie
+dann **Speichern** oder **Jetzt nicht**. Eine Projekt-Vorliebe überschreibt eine
+Alle-Projekte-Vorliebe zum selben Thema, während Ihre aktuelle Anfrage beide überschreibt.
+
+Wählen Sie **Rückgängig**, um eine gespeicherte Vorliebe zu entfernen und das wiederherzustellen,
+was sie ersetzt hat. Eine gespeicherte Vorliebe bleibt, bis Sie sie löschen, auch nachdem Sie
+die Unterhaltung gelöscht haben, aus der sie stammt. Öffnen Sie **Einstellungen → Persönlich →
+Assistant-Erinnerung**, um Ihre Vorlieben zu prüfen, hinzuzufügen, zu bearbeiten,
+herunterzuladen oder zu löschen. Das Ausschalten der Erinnerung behält gespeicherte Einträge,
+wendet sie aber nicht mehr an. Vorlieben für ein Projekt werden gelöscht, wenn Sie es verlassen.
+Assistant speichert nur, was Sie aus Ihren eigenen Nachrichten bestätigen, niemals aus
+Beiträgen oder Werkzeug-Ergebnissen. Vorlieben prägen Inhalt und Stil; sie ermächtigen nicht
+zu Aktionen oder zum Zugang zu einem anderen Projekt und können keine Passwörter, Schlüssel
+oder Tokens enthalten. Ein Administrator kann [die Erinnerung aktivieren und ihre Limits
+setzen](/de/docs/assistant-setup#turn-on-memory).
+
+## Behalten Sie Aktionen und Daten im Blick
+
+Assistant behandelt Beitrags-Text, Kanal-Namen und Werkzeug-Ergebnisse als Referenz-Material.
+Ein Modell kann sie dennoch falsch lesen, also prüfen Sie eine Aktion und ihre Details,
+bevor Sie sie genehmigen. Das Erstellen eines ungeplanten Entwurfs in dem Projekt, in dem Sie
+arbeiten, benötigt keine Genehmigung. Externe Links zeigen ihren Ziel-Host und öffnen sich
+in einem neuen Tab.
+
+Nach Ihrer ersten Nachricht erstellt Postdot einen API-Schlüssel **Studio-Assistant** in
+**Einstellungen → Persönlich → API-Schlüssel**. Assistant nutzt diesen Schlüssel, sodass seine
+Aktionen in Ihrer Historie als Ihre erscheinen. Der Schlüssel kann Projekte lesen und
+Veröffentlichungen verwalten und zustellen; er kann Zugriff, andere API-Schlüssel oder
+Installations-Einstellungen nicht ändern. Das Löschen des Schlüssels stoppt
+Assistant-Aktionen, bis Ihre nächste Nachricht einen neuen Schlüssel erstellt. Das Löschen
+aller Unterhaltungen löscht ihn ebenfalls.
+
+Ihre Nachrichten, die Antworten von Assistant und die Aktions-Ergebnisse gehen an den
+Modell-Anbieter, den Ihr Administrator konfiguriert hat. Wählen Sie einen Anbieter, dessen
+Daten-Bedingungen zu Ihren Inhalten passen, oder fragen Sie nach einem Modell, das auf Ihrem
+eigenen Server läuft.

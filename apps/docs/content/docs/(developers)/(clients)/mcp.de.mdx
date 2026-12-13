@@ -1,0 +1,304 @@
+---
+title: Verbinden Sie einen Agenten mit MCP
+description: Lassen Sie einen MCP-kompatiblen Assistenten Ihre Postdot-Arbeit lesen und vorbereiten, indem Sie sich mit OAuth oder einem begrenzten API-Schlüssel anmelden.
+---
+
+Verbinden Sie Ihren Agenten mit `/mcp` auf Ihrer Postdot-Installation. Postdot liefert den
+Endpunkt für das Model Context Protocol direkt. Verwenden Sie die Browser-Anmeldung, wenn
+Ihr Client OAuth unterstützt. Verwenden Sie einen begrenzten API-Schlüssel, wenn er Bearer-Anmeldedaten benötigt. Die [Anleitung „Agent verbinden“](/de/docs/connect-your-agent)
+führt durch beide Wege.
+
+Der Agent handelt als Ihr Konto innerhalb derselben Projekt- und Aktions-Limits, die für
+eine genehmigte Verbindung oder einen Schlüssel in der [API](/de/docs/automation) gelten.
+
+## Verbinden
+
+### Melden Sie sich mit Postdot an (OAuth)
+
+Clients, die OAuth unterstützen, melden sich allein über die MCP-Adresse an. Postdot
+veröffentlicht Discovery-Dokumente an Ihrem Installations-Ursprung, sodass der Client den
+Anmelde-Ablauf selbst findet:
+
+1. Fügen Sie einen eigenen MCP-Server mit der Adresse `https://postdot.example.com/mcp`
+   hinzu.
+2. Wählen Sie die Anmeldung mit OAuth, wenn der Client fragt, wie authentifiziert werden
+   soll.
+3. Melden Sie sich im sich öffnenden Browser-Fenster bei Postdot an und genehmigen Sie die
+   gezeigten Projekte und Aktionen. Standardmäßig kann die Verbindung Projekte lesen und
+   Entwürfe vorbereiten. Das Veröffentlichen bleibt aus, außer Sie erlauben es auf dem
+   Genehmigungs-Bildschirm.
+4. Kehren Sie zum Agenten zurück. Er erneuert die Verbindung, bevor sie abläuft.
+
+Sie verwalten diese Verbindungen in Studio unter **Einstellungen > API-Schlüssel >
+Verbundene Agenten**. Das Widerrufen beendet ihren Zugang beim nächsten Aufruf.
+
+### Verwenden Sie einen API-Schlüssel
+
+Erstellen Sie einen Schlüssel in Studio unter **Einstellungen**, dann **API-Schlüssel**.
+Beschränken Sie ihn auf die Projekte, die der Agent benötigt, und gewähren Sie nur die
+Aktionen, die er haben sollte. Ein Schlüssel, der auf `project:read` und
+`publication:manage` beschränkt ist, kann lesen und Entwürfe vorbereiten, aber nicht planen
+oder veröffentlichen. Siehe [Authentifizierung](/de/docs/reference/authentication) für jede
+Aktion.
+
+Fügen Sie den Server über HTTP hinzu und übergeben Sie den Schlüssel in einem
+Bearer-Header. Ersetzen Sie `https://postdot.example.com` durch Ihre Adresse. Bewahren Sie
+den Schlüssel in den geheimen Einstellungen des Clients auf, nicht in einer geteilten
+Konfigurations-Datei. Widerrufen Sie ihn in Studio, wenn der Agent ihn nicht mehr benötigt.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Andere']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        Fügen Sie für OAuth Postdot hinzu und führen Sie dann `/mcp` in Claude Code aus, um
+        sich anzumelden:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        Übergeben Sie einen API-Schlüssel in der Bearer-Überschrift des Servers:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Fügen Sie dies in Claude Code ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        Fügen Sie für OAuth den Server mit
+        `codex mcp add postdot --url https://postdot.example.com/mcp` hinzu und führen Sie
+        dann `codex mcp login postdot` aus, um sich anzumelden.
+
+        Fügen Sie für einen API-Schlüssel den Server zu `~/.codex/config.toml` hinzu und
+        setzen Sie die Umgebungs-Variable über Ihre sichere Konfiguration:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex sendet die benannte Umgebungs-Variable als `Authorization`-Header, sodass der
+        Schlüssel in Ihrer Shell bleibt. `codex mcp list` führt die konfigurierten Server
+        auf.
+
+        Fügen Sie dies in Codex ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT im Web fügt eigene MCP-Server aus
+        [Plugins](https://chatgpt.com/plugins) hinzu: Wählen Sie die Plus-Schaltfläche,
+        wählen Sie **Eigenen MCP-Server hinzufügen**, nennen Sie ihn Postdot, geben Sie
+        `https://postdot.example.com/mcp` unter **Verbindung** ein und wählen Sie
+        OAuth-Authentifizierung. Wählen Sie dann **Als Plugin erstellen** und genehmigen Sie
+        die Verbindung im sich öffnenden Browser-Fenster. Kein Schlüssel zu kopieren.
+
+        Fügen Sie dies in ChatGPT ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude erreicht entfernte MCP-Server aus dem Netzwerk von Anthropic, sodass der
+        Endpunkt eine öffentliche HTTPS-Adresse auf Port 443 benötigt. Ein privates Netzwerk
+        benötigt eine Allowlist für die Adressen von Anthropic. In der Claude-App:
+
+        1. Öffnen Sie **Anpassen**, dann **Connectors**, und wählen Sie **Eigenen Connector
+           hinzufügen**. Eigentümer fügen ihn unter **Organisations-Einstellungen**, dann
+           **Connectors**, hinzu.
+        2. Geben Sie `https://postdot.example.com/mcp` ein.
+        3. Wählen Sie für **Anmelde-Methode** **OAuth**. Claude öffnet ein Browser-Fenster:
+           Melden Sie sich bei Postdot an und genehmigen Sie die gezeigten Projekte und
+           Aktionen. Ältere Einrichtungen können weiterhin **API-Schlüssel** wählen, den
+           Schlüssel einfügen und **Senden als** auf **Authorization: Bearer** setzen.
+        4. Wählen Sie **Hinzufügen** und verbinden Sie dann den Connector in einer
+           Unterhaltung über **+**, dann **Connectors**.
+
+        Fügen Sie dies in Claude ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok liest Server-Einträge aus seiner `mcp.json`-Konfiguration. Ein entfernter
+        Server nimmt eine `url` entgegen, und Authentifizierungs-Header gehen unter
+        `headers`:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY…" }
+                }
+            }
+        }
+        ```
+
+        Fügen Sie dies in Grok ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer YOUR_POSTDOT_API_KEY. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n erreicht MCP-Server mit dem Knoten MCP Client Tool. Fügen Sie
+        Bearer-Anmeldedaten mit Ihrem Postdot-Schlüssel hinzu und setzen Sie dann den
+        Endpunkt auf `https://postdot.example.com/mcp`.
+
+        Für Workflows, die nur Entwürfe vorbereiten, deckt der [Postdot-Knoten](/de/docs/n8n)
+        dieselben Aktionen ohne MCP-Client ab.
+
+        Fügen Sie dies in die Systemnachricht des KI-Agenten ein, der den Knoten nutzt:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Andere">
+        Fügen Sie für OAuth einen entfernten MCP-Server mit dieser Adresse hinzu und melden
+        Sie sich mit Postdot an:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        Falls der Client einen API-Schlüssel benötigt, verwenden Sie einen
+        Bearer-Header:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Fügen Sie für einen Client, der OAuth unterstützt, dies in den Agenten ein:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## Was der Agent tun kann
+
+Postdot stellt nur Werkzeuge bereit, die von den Fähigkeiten der Verbindung und Ihren
+aktuellen Konto-Rollen erlaubt sind. Projekt-begrenzte Schlüssel können keine
+Arbeitsbereiche oder Installations-Einstellungen verwalten.
+
+| Bereich                         | Beispiele                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Arbeitsbereiche und Zugang      | Arbeitsbereiche, Projekte, Mitglieder, Teams und Einladungen verwalten                                                   |
+| Kanäle und Verbindungen         | Kanäle und Verbindungen lesen, Nicht-OAuth-Anmeldedaten und Kanalprofile verwalten                                       |
+| Beiträge und Veröffentlichungen | Entwürfe erstellen, Arbeit bearbeiten und planen, veröffentlichen, erneut versuchen oder ein ungewisses Ergebnis lösen   |
+| Tags, Medien und Analysen       | Tags und Medien verwalten, gespeicherte Metriken lesen oder unterstützte Aktualisierungen anfordern                      |
+| Installation                    | API-Schlüssel, Mitglieder, E-Mail, Wiederherstellung und Anbieter-Anwendungen mit der erforderlichen Autorität verwalten |
+
+Verwenden Sie die Werkzeug-Schemata für die genauen Argumente, Berechtigungen, externen
+Wirkungen und die Bestätigungs-Voraussetzung jedes Vorgangs.
+
+### Bestätigung und Geheimnis-Behandlung
+
+Änderungen an veröffentlichten Inhalten, Zeitplänen, Zugriff, API-Schlüsseln,
+Arbeitsbereich-Mitgliedschaft, Anbieter-Verbindungen, Genehmigungen und
+Installations-Einstellungen erfordern `confirm: true`. Das Erstellen eines ungeplanten
+Entwurfs erfordert dies nicht. Werkzeuge für Anmeldedaten und Einladungen geben ihr neues
+Geheimnis einmal in der Unterhaltung zurück. Geben Sie `api_key:manage` oder
+`instance:admin` nur an vertraute Betreiber und widerrufen Sie Anmeldedaten, falls jemand
+sein Transkript teilt.
+
+## Projekt-, Arbeitsbereich- und Kanal-Bilder
+
+Verwenden Sie `set_*_website`, `upload_*_image`, `import_*_image_url`,
+`use_*_website_icon` und `remove_*_image` für Projekte, Arbeitsbereiche und Projekt-Kanäle.
+Uploads akzeptieren Base64 ohne Data-URL-Präfix und sind auf 2 MB begrenzt. PNG-, JPEG-,
+WebP-, GIF- und ICO-Dateien werden zu quadratischen WebP-Bildern, nicht breiter als 256
+Pixel. Der Server prüft seine ausgehende Netzwerk-Richtlinie bei jeder Weiterleitung, wenn
+er ein entferntes Bild importiert. Rollen für Projekt, Arbeitsbereich und Kanal gelten
+weiterhin; Änderungen an Arbeitsbereich-Bildern erfordern eine Bestätigung.
+
+## Arbeiten Sie mit geteilten Unterhaltungen [#work-with-shared-conversations]
+
+Schalten Sie **Geteilte Assistant-Unterhaltungen** in **Einstellungen → Installation →
+Allgemein → Labs** ein. Geben Sie dem Agenten die benötigte Aktion `conversation:read`,
+`conversation:write`, `conversation:manage` oder `conversation:approve` und Zugang zu den
+relevanten Projekten. Jeder Aufruf prüft den aktuellen Zugang. Nur der Autor einer Runde
+kann ihre Aktionen genehmigen, und Schreiben oder Verwalten gewährt keine Genehmigung.
+
+| Arbeit                   | MCP-Werkzeuge                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lesen und abfragen       | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Suchen                   | `search_shared_assistant_conversations`; projekt-begrenzte Schlüssel verwenden ebenfalls `list_project_shared_assistant_conversations` und `search_project_shared_assistant_conversations`                                                                                      |
+| Personen erwähnen        | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Schreiben und verwalten  | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Entscheiden oder stoppen | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+Der Unterhaltungs-Bereich wird bei der Erstellung gesetzt und kann nur schrumpfen. Die Suche
+filtert den Bereich vor Rangfolge, Paginierung, Auszügen und Zählungen. Das Löschen einer
+Unterhaltung erfordert, dass sie archiviert ist. Die [Studio-Anleitung](/de/docs/assistant#share-an-assistant-conversation)
+erklärt, wer geteilte Historie lesen kann.
+
+## Was nicht angeboten wird
+
+- Veröffentlichungs-Medien über Studio oder die CLI hochladen. MCP kann Medien von einer
+  öffentlichen URL importieren und Identitäts-Bilder hochladen.
+- Anbieter-Konten von Drittanbietern wie LinkedIn, Bluesky, X, Facebook, Instagram oder
+  Mastodon verbinden. Verbinden Sie sie in Studio; MCP kann Anbieter-Anwendungs-Anmeldedaten
+  und Nicht-OAuth-Kanäle verwalten.
+- Das Audit-Protokoll lesen oder Sitzungs-only-Browser-Routen für Passwort-Änderungen,
+  Einladungs-Annahmen oder Ereignis-Streams verwenden.
+- Einen Aufruf mit einem Browser-Sitzungs-Cookie authentifizieren. Gehostete Clients nutzen
+  OAuth oder einen API-Schlüssel.
+
+## Betreiben Sie den Endpunkt
+
+Der `/mcp`-Endpunkt ist standardmäßig ein. Setzen Sie `POSTDOT_MCP_ENABLED=false`, um ihn
+auszuschalten. Er behält keinen Sitzungs-Status und kann hinter einem Proxy auf jedem
+Postdot-Server laufen. Anfragen und Antworten sind begrenzt; Antworten dürfen 100.000
+Zeichen nicht überschreiten.
+
+## Konfigurieren Sie die Assistant-Modelle von Studio
+
+Verwenden Sie [Assistant einrichten](/de/docs/assistant-setup) für die Einrichtungs-Schritte
+und Umgebungs-Variablen. Ein Installations-Administrator benötigt `instance:admin`;
+Schreibvorgänge und Entfernungen benötigen `confirm: true`.
+
+| Aufgabe                                 | MCP-Werkzeuge                                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Anbieter-Verbindungen                   | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Modelle und Installations-Einstellungen | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Diktieren                               | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+Verwenden Sie Studio, um Unterhaltungen zu prüfen. Einrichtungs-Werkzeuge ändern
+Anbieter-Verbindungen und Installations-Einstellungen; sie lesen keine
+Unterhaltungs-Historie.
+
+## Wenden Sie die gespeicherten Vorlieben des Benutzers an
+
+Rufen Sie vor dem Entwerfen `list_assistant_memories` mit der Projekt-ID auf. Verwenden Sie
+die Alle-Projekte- und Projekt-Vorlieben der Person für den Stil und folgen Sie ihrer
+aktuellen Anfrage, falls sie abweicht. Vorlieben ermächtigen nicht zu Aktionen.
+
+Verwenden Sie mit Zustimmung der Person `save_assistant_memory`, `update_assistant_memory`,
+`delete_assistant_memory` oder `clear_assistant_memories`, um Vorlieben zu ändern. Verwenden
+Sie `get_assistant_memory_settings` und `save_assistant_memory_settings` für den eigenen
+Erinnerungs-Schalter der Person. API-Schlüssel benötigen `memory:read` oder `memory:write`,
+außer sie erlauben jede Aktion. Siehe [Merken Sie sich Ihre Vorlieben](/de/docs/assistant#remember-your-preferences)
+und [Assistant-Einrichtung](/de/docs/assistant-setup#turn-on-memory).

@@ -1,17 +1,19 @@
 import { defineI18n } from 'fumadocs-core/i18n'
 import { defineI18nUI } from 'fumadocs-ui/i18n'
 
+import { deUI } from './de-catalog'
 import { esUI } from './es-catalog'
 import { frUI } from './fr-catalog'
 
 /**
  * Documentation languages. English keeps its historical URLs (`/docs/...`):
  * `hideLocale: 'default-locale'` shows the prefix only for the other
- * languages (`/fr/docs/...`, `/es/docs/...`). Untranslated pages fall back to
- * English content, so no locale tree has broken links or missing pages.
+ * languages (`/fr/docs/...`, `/es/docs/...`, `/de/docs/...`). Untranslated
+ * pages fall back to English content, so no locale tree has broken links or
+ * missing pages.
  */
 export const i18n = defineI18n({
-    languages: ['en', 'fr', 'es'],
+    languages: ['en', 'fr', 'es', 'de'],
     defaultLanguage: 'en',
     hideLocale: 'default-locale',
     fallbackLanguage: 'en',
@@ -21,6 +23,7 @@ export const i18nUI = defineI18nUI(i18n, {
     en: { displayName: 'English' },
     fr: frUI,
     es: esUI,
+    de: deUI,
 })
 
 export type DocsLanguage = (typeof i18n.languages)[number]
@@ -63,14 +66,34 @@ export const ES_TRANSLATED_DOC_SLUGS = [
     'mcp',
 ] as const
 
+/**
+ * Slugs that have a real German file (the empty slug is the German root).
+ * Keep in sync with the `*.de.mdx` files under `content/docs`.
+ */
+export const DE_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
 const TRANSLATED_SLUGS_BY_LOCALE: Record<string, readonly string[]> = {
     fr: FR_TRANSLATED_DOC_SLUGS,
     es: ES_TRANSLATED_DOC_SLUGS,
+    de: DE_TRANSLATED_DOC_SLUGS,
 }
 
-const BCP47_BY_LOCALE: Record<string, string> = { fr: 'fr-FR', es: 'es-ES' }
+const BCP47_BY_LOCALE: Record<string, string> = { fr: 'fr-FR', es: 'es-ES', de: 'de-DE' }
 
-/** `fr-FR`/`es-ES` only where the page itself is translated; fallback pages stay `en-US`. */
+/** `fr-FR`/`es-ES`/`de-DE` only where the page itself is translated; fallback pages stay `en-US`. */
 export function inLanguageForPathname(pathname: string) {
     for (const [locale, slugs] of Object.entries(TRANSLATED_SLUGS_BY_LOCALE)) {
         const prefix = `/${locale}/docs`

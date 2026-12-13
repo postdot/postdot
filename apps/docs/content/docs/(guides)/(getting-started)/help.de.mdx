@@ -1,0 +1,176 @@
+---
+title: Hilfe erhalten
+description: Melden Sie ein Problem, bitten Sie um eine fehlende Funktion oder stellen Sie eine Frage und wissen Sie, was Sie erwarten können.
+---
+
+Postdot wächst mit den Menschen, die es nutzen. Wenn etwas nicht wie erwartet funktioniert
+oder Sie etwas benötigen, was Postdot noch nicht kann, sagen Sie es uns auf GitHub. Wir lesen
+jedes Issue und tun unser Bestes, um schnell zu antworten und zu beheben, was kaputt ist.
+Ihre Berichte, Vorschläge und Fragen prägen, was als Nächstes kommt, offen, sodass Sie alles
+verfolgen können.
+
+## Öffnen Sie ein Issue
+
+[Öffnen Sie ein Issue auf GitHub](https://github.com/postdot/postdot/issues/new/choose) und
+wählen Sie das passende Formular:
+
+<Cards>
+    <Card
+        title="Etwas funktioniert nicht"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Ein Schritt schlägt fehl, ein Beitrag geht nicht hinaus oder Studio zeigt etwas Falsches.
+    </Card>
+    <Card
+        title="Etwas fehlt"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Ein Netzwerk, ein Format, eine Aktion oder eine Einstellung, die Sie für Ihre Arbeit
+        benötigen.
+    </Card>
+    <Card
+        title="Eine Frage"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Wie man etwas tut oder ob Postdot zu dem passt, was Sie vorhaben.
+    </Card>
+</Cards>
+
+Ein kurzes Issue ist besser als keins. Sie müssen die Ursache nicht kennen: Beschreiben Sie,
+was Sie getan haben, was Sie erwartet haben und was stattdessen geschehen ist.
+
+## Was Sie einschließen sollten
+
+- Die Postdot-Version. Studio zeigt sie in den Installationseinstellungen, und
+  `docker compose run --rm --no-deps postdot --version` gibt sie aus
+  ([die installierte Version identifizieren](/de/docs/installation#identify-the-installed-release)).
+- Wie Sie Postdot betreiben: Docker Compose, Kubernetes oder Docker Swarm, mit SQLite oder
+  PostgreSQL.
+- Bei einem Problem die Schritte, die dorthin führen, und die Fehlermeldung, die Sie sehen.
+- Wenn es hilft, ein [Diagnose](/de/docs/diagnostics)-Bericht. Er lässt Geheimnisse und
+  Beitrags-Inhalte aus, aber lesen Sie ihn, bevor Sie ihn teilen.
+
+Entfernen Sie API-Schlüssel, Passwörter, Tokens und private Inhalte aus allem, was Sie
+einfügen. Die [Checkliste unten](#before-you-submit) führt auf, was Sie weglassen sollten.
+
+## Melden Sie ein Problem mit Ihrem Agenten
+
+Haben Sie einen verwirrenden Schritt oder ein Problem gefunden? Sie können einen kurzen
+Bericht mit den Postdot-Betreuern auf GitHub teilen. Issues und Ihr GitHub-Benutzername sind
+öffentlich. Prüfen Sie den Text und entfernen Sie private Details, bevor Sie ihn absenden.
+
+Wenn Sie mit einem KI-Agenten arbeiten, kann er Ihnen helfen, diesen Bericht zu schreiben.
+Die Agenten-Skills von Postdot schlagen einen Weg vor, und er bleibt in jedem Schritt Ihre
+Wahl:
+
+1. Wenn Ihr Agent auf ein konkretes Postdot-Problem stößt, etwa einen fehlschlagenden
+   Installations-Schritt, eine Version, die nicht zur Dokumentation passt, eine fehlende
+   Anleitung, einen Fehler oder eine fehlende Funktion, kann er einmal anbieten, Ihnen beim
+   Melden zu helfen. Wenn Sie Nein sagen oder nicht antworten, fährt er mit Ihrer Aufgabe
+   fort.
+2. Wenn Sie zustimmen, schreibt er einen Entwurf auf Ihren Computer: die Postdot-Version,
+   was Sie erwartet haben, was stattdessen geschehen ist und die kleinste Beweismenge, die
+   dies zeigt, mit entfernten privaten Details.
+3. Er zeigt Ihnen den genauen Text, wohin er gehen würde und wer ihn veröffentlichen würde:
+   ein öffentliches Issue auf [postdot/postdot](https://github.com/postdot/postdot/issues),
+   unter dem GitHub-Konto, mit dem Sie angemeldet sind.
+4. Sie bearbeiten den Entwurf, öffnen das passende Formular, fügen ihn ein und senden ihn
+   selbst ab. Ihr Agent übermittelt ihn nicht für Sie.
+
+Ein Sicherheitsproblem gehört niemals in ein öffentliches Issue: Folgen Sie stattdessen der
+[Sicherheitsrichtlinie](https://github.com/postdot/postdot/security/policy).
+
+### Wählen Sie das Formular
+
+- Ein Installations-Schritt schlägt fehl, die Version passt nicht oder etwas ist kaputt:
+  [Etwas funktioniert nicht](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Ein Netzwerk, Format, eine Aktion oder Einstellung, die Sie benötigen:
+  [Etwas fehlt](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Eine Anleitung, die Sie gesucht und nicht gefunden haben, oder ein Schritt, den die
+  Dokumentation nicht erklärt:
+  [Eine Frage](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Entwurfs-Vorlagen
+
+Jede Überschrift entspricht einem Feld des Formulars, sodass Sie jeden Teil in seine Box
+einfügen können. Die Vorlagen bleiben auf Englisch, wie die GitHub-Formulare.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Schreiben Sie „unknown“ oder „not tested“ anstelle einer Vermutung.
+
+### Vor dem Absenden [#before-you-submit]
+
+Lesen Sie den gesamten Entwurf noch einmal und entfernen Sie:
+
+- API-Schlüssel, Passwörter, Tokens, Cookies, Verschlüsselungs-Schlüssel und
+  Einladungs-Links.
+- Alles aus Ihrer `.env`-Datei oder der vollständigen Konfiguration.
+- Private Hostnamen, interne URLs, signierte Medien-Links und Dateipfade mit Ihrem
+  Benutzernamen. Verlinken Sie nur öffentliche Dokumentations-Seiten, ohne das, was auf `?`
+  oder `#` folgt.
+- E-Mail-Adressen, Namen und andere persönliche Details.
+- Rohe Protokolle, Agenten-Transkripte und Anhänge. Behalten Sie eine kurze Fehlerzeile,
+  falls sie wichtig ist.
+- Beitrags-Inhalte, Medien und Kunden-Daten.
+
+## Andere Wege, uns zu erreichen
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) für Ideen und offene
+  Gespräche.
+- Ein Sicherheitsproblem geht über einen privaten Bericht, niemals über ein öffentliches
+  Issue: Folgen Sie der
+  [Sicherheitsrichtlinie](https://github.com/postdot/postdot/security/policy).
+- Folgen Sie Veröffentlichungen und Neuigkeiten auf [X](https://x.com/postdotapp) und
+  [YouTube](https://www.youtube.com/@postdotapp).

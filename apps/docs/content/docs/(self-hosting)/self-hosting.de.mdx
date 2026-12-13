@@ -1,0 +1,70 @@
+---
+title: Self-Hosting
+description: Installieren Sie Postdot, wählen Sie Ihre Speicherung und verwalten Sie Ihre Installation.
+---
+
+Beginnen Sie mit SQLite und lokalen Medien, um Studio, die API, den Zeitplan und den
+Veröffentlichungs-Worker aus einem einzigen Docker-Image zu betreiben. Sie können auch
+PostgreSQL und S3-kompatiblen Speicher anbinden oder [eine bestehende Installation
+übertragen](/de/docs/transfer) zwischen diesen Speicheroptionen.
+
+## Installieren Sie Postdot
+
+Beginnen Sie mit der [Docker-Compose-Anleitung](/de/docs/installation). Sie behandelt das
+veröffentlichte Image, Geheimnisse, dauerhaften Speicher und Ihr erstes Konto. Ein
+Quell-Build ist ebenfalls verfügbar. Lesen Sie [Stabilität](/de/docs/stability), was jede
+Version verspricht, und die [Release-Hinweise](/de/docs/releases) zu Änderungen und
+Upgrade-Schritten.
+
+Prüfen Sie vor dem Verbinden von Konten die [Voraussetzungen für die
+Plattform-Einrichtung](/de/docs/providers/setup-effort). Manche Plattformen erfordern eine
+Entwickleranwendung oder bezahlten API-Zugang.
+
+## Wählen Sie Ihre Einrichtung
+
+<Cards>
+    <Card title="SQLite und lokale Medien" href="/de/docs/installation#first-installation">
+        Bewahren Sie Datenbank und Medien in einem dauerhaften Volume auf, ohne separaten Datenbank-
+        oder Queue-Dienst.
+    </Card>
+    <Card title="PostgreSQL und S3" href="/de/docs/postgresql">
+        Verwenden Sie Ihre vorhandene Datenbank und Ihren Objektspeicher oder betreiben Sie
+        abgestimmte Postdot-Server.
+    </Card>
+    <Card title="HTTPS und Reverse-Proxy" href="/de/docs/reverse-proxy">
+        Konfigurieren Sie einen öffentlichen Ursprung, Streaming und Upload-Limits mit Caddy, Nginx
+        oder Traefik.
+    </Card>
+</Cards>
+
+Zu orchestrierten Bereitstellungen siehe [Kubernetes](/de/docs/kubernetes) und
+[Docker Swarm](/de/docs/docker-swarm), einschließlich ihrer Speicher- und
+Replikat-Voraussetzungen.
+
+## Pflegen Sie Ihre Installation
+
+Bewahren Sie Datenbank, Medien und Bereitstellungs-Geheimnisse auf. Halten Sie Sicherungen
+außerhalb der Maschine, auf der Postdot läuft. [Sicherungen und Wiederherstellung](/de/docs/operations)
+behandelt SQLite und PostgreSQL.
+
+- [Betrieb](/de/docs/operations): Routinepflege und Wiederherstellung.
+- [Speicher-Übertragung](/de/docs/transfer): Verschieben Sie Datenbank und Medien zwischen
+  Backends.
+- [Release-Hinweise](/de/docs/releases): Änderungen und Upgrade-Nachweise.
+
+## Betreiben Sie Ihre Installation
+
+<Cards>
+    <Card title="Postdot aktualisieren" href="/de/docs/upgrade">
+        Sichern Sie Ihre Daten, rollen Sie eine Version aus und prüfen Sie die Bereitschaft für Ihre
+        Topologie.
+    </Card>
+    <Card title="Fehlerbehebung" href="/de/docs/troubleshooting">
+        Prüfen Sie Anmeldung, Uploads, Proxy-Streams, den Browser-Dienst und die E-Mail-Zustellung.
+    </Card>
+    <Card title="Browser-Dienst" href="/de/docs/browser-service">
+        Stellen Sie den optionalen Assistant-Browser-Dienst bereit und sichern Sie ihn ab.
+    </Card>
+</Cards>
+
+Sobald Studio läuft, folgen Sie [Ihrer ersten Veröffentlichung](/de/docs/first-publication).

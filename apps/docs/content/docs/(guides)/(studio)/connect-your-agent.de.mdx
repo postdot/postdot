@@ -1,0 +1,116 @@
+---
+title: Verbinden Sie Ihren Agenten
+description: Verbinden Sie Ihren KI-Assistenten mit Postdot, indem Sie sich mit OAuth anmelden oder einen fertigen Schlüssel verwenden.
+---
+
+Ihr KI-Assistent kann Ihre Projekte lesen und Entwürfe für Sie vorbereiten, sobald er sich
+mit Postdot verbunden hat. Studio führt Sie in unter einer Minute durch diese Verbindung.
+Je nach Agent melden Sie sich mit Postdot im Browser an oder verwenden einen für die
+Verbindung erstellten Schlüssel. In beiden Fällen müssen Sie kein Geheimnis von Hand
+handhaben.
+
+<Steps>
+<Step>
+
+## Wählen Sie Ihren Agenten
+
+Öffnen Sie **Agent verbinden** in Studio. Finden Sie ihn in Ihrem Kontomenü, unter
+**Einstellungen > API-Schlüssel** oder in der Suche: Drücken Sie Strg+K (⌘K auf einem Mac)
+und wählen Sie **Agent verbinden**. Die Pille in der Seitenleiste öffnet ihn ebenfalls.
+Während die Checkliste **Erste Schritte** sichtbar ist, verwenden Sie ihren Schritt zum
+Verbinden des Agenten, weil die Pille zurücktritt. Wählen Sie Claude Code, Codex, ChatGPT,
+Claude, Grok, n8n oder Andere.
+
+</Step>
+<Step>
+
+## Melden Sie sich an oder kopieren Sie die Einrichtungs-Aufforderung
+
+OAuth steht für Clients an erster Stelle, die es unterstützen. Studio zeigt die MCP-Adresse
+Ihrer Installation und den Einrichtungs-Schritt für Ihren Agenten. Claude Code, Codex,
+ChatGPT und Claude nutzen die Browser-Anmeldung. Andere MCP-Clients können dies tun, wenn
+sie OAuth unterstützen. Kein Schlüssel ist nötig. Führen Sie `/mcp` in Claude Code oder
+`codex mcp login postdot` in Codex aus, um die Anmeldung nach dem Hinzufügen des Servers zu
+beenden. Wählen Sie im Browser die Projekte und Aktionen, die die Verbindung nutzen darf.
+Das Veröffentlichen bleibt aus, bis Sie es erlauben.
+
+Für Agenten, die einen API-Schlüssel verwenden, erstellt Studio einen für diesen Agenten
+erstellten Schlüssel und schreibt eine kurze Einrichtungs-Aufforderung darum. Standardmäßig
+kann der Schlüssel Ihre Projekte lesen und Entwürfe zu Ihrer Prüfung vorbereiten. Er kann
+nichts veröffentlichen, planen, geplante Arbeit verschieben oder irgendetwas löschen.
+Schalten Sie **Erweitert: Erlaube ihm, für Sie zu veröffentlichen** nur ein, wenn der Agent
+auf Ihre Anfrage hin veröffentlichen und planen soll.
+
+Kopieren Sie für den Schlüssel-Pfad die Aufforderung und fügen Sie sie in Ihren Agenten ein.
+Der Agent speichert den Schlüssel in seiner eigenen sicheren Konfiguration oder Umgebung,
+führt einen harmlosen Nachweis-Aufruf aus, der Ihre Projekte auflistet, und meldet sich
+zurück.
+
+</Step>
+<Step>
+
+## Sehen Sie die Verbindung
+
+Lassen Sie den letzten Schritt offen, während Ihr Agent seinen ersten Aufruf macht. Studio
+bestätigt die Verbindung, wenn der Aufruf eintrifft. Das Schließen des Dialogs lässt die
+Verbindung ausstehend, sodass Sie über Ihr Kontomenü zurückkehren können, aber Studio löscht
+den Schlüssel aus der Aufforderung. Wählen Sie **Neu beginnen** im Assistenten oder **Diese
+Verbindung abbrechen** unter **Einstellungen > API-Schlüssel**, um eine unfertige
+Schlüssel-Verbindung abzubrechen und ihren Schlüssel zu widerrufen.
+
+</Step>
+</Steps>
+
+## Verbundene Agenten
+
+Browser-Anmeldungen erscheinen unter **Verbundene Agenten** in **Einstellungen >
+API-Schlüssel**, mit dem Client-Namen, den Projekten und Aktionen, die Sie genehmigt haben,
+und der Zeit und dem Client des jüngsten Aufrufs. Widerrufen Sie einen dort, verliert der
+Agent bei seinem nächsten Aufruf den Zugang. Der Agent kann sich später erneut anmelden, wenn
+Sie eine neue Anfrage genehmigen.
+
+## Wie der Schnellstart-Schlüssel funktioniert
+
+Der Schlüssel erscheint unter **Einstellungen > API-Schlüssel** mit seinem Namen (zum
+Beispiel „Claude Code (Schnellstart)“), einer Beschriftung **Schnellstart-Schlüssel** und der
+Zeit und dem Client seines jüngsten Aufrufs. Er handelt nur innerhalb Ihrer eigenen Rechte.
+Er kann Ihre Projekte lesen und Entwürfe und ihre Tags erstellen und bearbeiten. Ein
+ungenutzter Schnellstart-Schlüssel läuft nach 7 Tagen ab. Sobald Ihr Agent verbunden ist,
+gilt der Schlüssel 180 Tage ab Erstellung. Das Erstellen eines neuen
+Schnellstart-Schlüssels für denselben Agenten widerruft den vorherigen, solange er noch
+ungenutzt ist. Widerrufen Sie einen Schlüssel mit einem Klick aus derselben Liste, und der
+Agent verliert bei seinem nächsten Aufruf den Zugang. API, MCP und CLI zeigen dieselbe
+zuletzt genutzte Zeit und denselben Client wie Studio.
+
+Die Aufforderung enthält auch den Schlüssel selbst, weil der Punkt ist, dass Sie niemals
+einen Schlüssel von Hand kopieren müssen. Studio hält diesen Kompromiss sichtbar:
+
+- Die Aufforderung beginnt eingeklappt mit maskiertem Schlüssel und zeigt nur sein Präfix
+  und seine letzten vier Zeichen. **Vollständige Aufforderung anzeigen** enthüllt ihn, und
+  **Kopieren** sendet den echten Text.
+- Die Aufforderung weist den Agenten an, den Schlüssel in seiner sicheren Konfiguration oder
+  Umgebung zu behalten und ihn niemals zurückzusagen oder im Chat auszudrucken.
+- Jeder, der die vollständige Aufforderung liest, kann den Schlüssel verwenden, bis Sie ihn
+  widerrufen, wie jeden API-Schlüssel. Behandeln Sie eine eingefügte Aufforderung als
+  Anmeldedaten: Verwenden Sie sie in Ihrem eigenen Agenten, nicht in geteilten Chats, und
+  widerrufen Sie den Schlüssel, falls eine Kopie entkommt.
+
+Wenn Sie lieber selbst einen Schlüssel erstellen und den Agenten von Hand konfigurieren
+möchten, behandelt die [API-Authentifizierungs-Referenz](/de/docs/reference/authentication)
+jede Aktion, die ein Schlüssel innehaben kann. Die [MCP-Anleitung](/de/docs/mcp), die
+[CLI-Referenz](/de/docs/cli-reference), die [n8n-Anleitung](/de/docs/n8n) und die
+[Grok-Bot-Anleitung](/de/docs/grok-bot) beschreiben jede Verbindungs-Methode im Detail.
+
+## Verbinden Sie nicht?
+
+Diese Prüfungen gelten für den API-Schlüssel-Pfad:
+
+- Kopieren Sie die vollständige Aufforderung mit dem echten Schlüssel. Die maskierte
+  Ansicht ist nur eine Vorschau.
+- Speichern Sie den Schlüssel in der sicheren Konfiguration des Agenten und führen Sie dann
+  seinen Nachweis-Aufruf erneut aus.
+- Prüfen Sie, ob der Agent Ihre Installations-Adresse und seine `/mcp`-URL verwendet hat.
+
+Das Ausblenden der Aufforderung blendet sie nur in Studio aus. Sie bleibt über Ihr Kontomenü,
+über **Einstellungen > API-Schlüssel** und über die Suche (Strg+K oder ⌘K) verfügbar, und
+die Wahl wird für Ihr Konto auf jedem Gerät gespeichert.

@@ -6,6 +6,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useI18n } from 'fumadocs-ui/contexts/i18n'
 import { type FormEvent, useEffect, useState } from 'react'
 
+import { deDocsChrome } from '@/lib/de-catalog'
 import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 
@@ -22,7 +23,13 @@ const endpoint = '/api/feedback'
 export function DocsFeedback() {
     const { locale } = useI18n()
     const fr =
-        locale === 'fr' ? frDocsChrome.feedback : locale === 'es' ? esDocsChrome.feedback : null
+        locale === 'fr'
+            ? frDocsChrome.feedback
+            : locale === 'es'
+              ? esDocsChrome.feedback
+              : locale === 'de'
+                ? deDocsChrome.feedback
+                : null
     const path = useRouterState({ select: state => state.location.pathname })
     const storageKey = `docs-feedback-${path}`
     const [opinion, setOpinion] = useState<Opinion | null>(null)

@@ -11,6 +11,7 @@ import { defineConfig } from 'vite'
 import { latestPublishedRelease, parseReleaseSections } from '../../scripts/release/pins'
 import {
     collectDocsSlugs,
+    collectDeDocsSlugs,
     collectEditorialPages,
     collectEsDocsSlugs,
     collectFrDocsSlugs,
@@ -22,6 +23,7 @@ import { githubRepository } from './src/lib/project-links'
 const slugs = collectDocsSlugs()
 const frSlugs = collectFrDocsSlugs()
 const esSlugs = collectEsDocsSlugs()
+const deSlugs = collectDeDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
 // The releases page is the one place that names versions; the site reads the latest from it.
 const releasesPage = readFileSync(
@@ -118,6 +120,14 @@ export default defineConfig({
                 ...esSlugs.map(slug => ({
                     path: `/llms-page/es/docs${slug ? `/${slug}` : ''}`,
                     prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'es') },
+                })),
+                ...slugs.map(slug => ({
+                    path: `/de/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true },
+                })),
+                ...deSlugs.map(slug => ({
+                    path: `/llms-page/de/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'de') },
                 })),
             ],
         }),
