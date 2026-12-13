@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -10,9 +11,51 @@ import { defineConfig, loadEnv, normalizePath, type Plugin } from 'vite'
 import { readStudioBuildIdentity, type ReleaseIdentity } from './src/lib/release-identity'
 
 function translationCatalog(): Plugin {
-    const messages = normalizePath(fileURLToPath(new URL('./messages/', import.meta.url)))
-    const project = normalizePath(fileURLToPath(new URL('./project.inlang/', import.meta.url)))
+    const webRoot = normalizePath(fileURLToPath(new URL('./', import.meta.url)))
+    const messages = join(webRoot, 'messages')
+    const project = join(webRoot, 'project.inlang')
     const compiler = fileURLToPath(new URL('../../scripts/i18n-compile.ts', import.meta.url))
+    const stampPath = join(webRoot, '.i18n/catalog.json')
+    const generatedRoot = join(webRoot, 'src')
+
+    function listFiles(directory: string): string[] {
+        return readdirSync(directory, { recursive: true, withFileTypes: true })
+            .filter(entry => entry.isFile())
+            .map(entry => join(entry.parentPath, entry.name))
+    }
+
+    /** Inputs whose change makes the compiled catalog stale (mirrors scripts/i18n-compile.ts). */
+    function catalogInputs(): string[] {
+        return [
+            compiler,
+            fileURLToPath(new URL('../../scripts/i18n-split-locales.ts', import.meta.url)),
+            join(webRoot, '../../bun.lock'),
+            ...listFiles(messages),
+            ...listFiles(project),
+        ]
+    }
+
+    /**
+     * The package scripts already run i18n:compile before dev/build, so buildStart only
+     * spawns the compiler when that run did not happen (clean checkout, a direct `vite`
+     * call) or when an input changed after the stamp was written. watchChange below still
+     * recompiles on every message edit in dev.
+     */
+    function compiledCatalogIsFresh(): boolean {
+        try {
+            if (!existsSync(stampPath)) return false
+            const stamp = JSON.parse(readFileSync(stampPath, 'utf8')) as { files?: unknown }
+            if (!Array.isArray(stamp.files) || stamp.files.length === 0) return false
+            const generated = stamp.files.every(
+                file => typeof file === 'string' && existsSync(join(generatedRoot, file))
+            )
+            if (!generated) return false
+            const stampTime = statSync(stampPath).mtimeMs
+            return catalogInputs().every(file => statSync(file).mtimeMs < stampTime)
+        } catch {
+            return false
+        }
+    }
 
     function compile() {
         return new Promise<void>((resolve, reject) => {
@@ -31,7 +74,7 @@ function translationCatalog(): Plugin {
         async buildStart() {
             this.addWatchFile(messages)
             this.addWatchFile(project)
-            await compile()
+            if (!compiledCatalogIsFresh()) await compile()
         },
         async watchChange(path) {
             if (
