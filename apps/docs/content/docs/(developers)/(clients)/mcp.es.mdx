@@ -43,7 +43,7 @@ del cliente, no en un archivo de configuración compartido. Revócala en Studio 
 agente ya no la necesite.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Otro']}
     className="agent-tabs">
     <Tab value="Claude Code">
         Para OAuth, añade Postdot y luego ejecuta `/mcp` en Claude Code para iniciar sesión:
@@ -157,7 +157,7 @@ agente ya no la necesite.
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
         ```
     </Tab>
-    <Tab value="Other">
+    <Tab value="Otro">
         Para OAuth, añade un servidor MCP remoto con esta dirección e inicia sesión con Postdot:
 
         ```text
@@ -171,7 +171,7 @@ agente ya no la necesite.
             "mcpServers": {
                 "postdot": {
                     "url": "https://postdot.example.com/mcp",
-                    "headers": { "Authorization": "Bearer [REDACTED]" }
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
                 }
             }
         }

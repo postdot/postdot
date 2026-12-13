@@ -31,7 +31,7 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const chrome =
         translatedLocale === 'fr' ? frDocsChrome : translatedLocale === 'es' ? esDocsChrome : null
     const alternates =
-        enPage && (hasFr || hasEs)
+        !fallback && enPage && (hasFr || hasEs)
             ? [
                   { hreflang: 'en', href: enPage.url },
                   ...(hasFr && frPage ? [{ hreflang: 'fr', href: frPage.url }] : []),
