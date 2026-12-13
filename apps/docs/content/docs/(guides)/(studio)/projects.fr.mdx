@@ -1,0 +1,118 @@
+---
+title: Réglages du projet et de l’espace de travail
+description: Définissez les images et les préférences de planification du projet et de l’espace de travail, ou archivez et restaurez du travail.
+---
+
+Pour retirer un projet, ouvrez **Réglages du projet**. Pour retirer un espace de travail entier,
+ouvrez **Paramètres de l’espace de travail**. Retirer un espace de travail retire aussi ses projets,
+et Postdot les liste avant votre confirmation.
+
+Le fuseau horaire du projet, le site web et l’identité partagent une même barre du bas quand vous
+les modifiez dans les Réglages du projet. Choisissez **Enregistrer** pour appliquer les changements
+en attente ou **Annuler les modifications** pour les réinitialiser.
+
+## Archiver et restaurer
+
+Archivez une ressource pour la retirer de la sélection ordinaire tout en conservant son contenu, ses
+brouillons, ses médias, son historique de publication, ses connexions et ses autorisations d’accès.
+Les projets archivés restent lisibles et refusent les nouvelles modifications et demandes de
+publication. Les clés API existantes restent la propriété de leur utilisateur et gardent l’accès aux
+autres projets autorisés.
+
+L’écran d’impact montre les enregistrements concernés et le travail en attente. Si du travail est
+programmé, confirmez son annulation dans cet écran. Postdot invalide les tentatives OAuth en attente
+et empêche de nouvelles exécutions. Il annule le travail pris en charge qui n’a pas franchi la limite
+d’effet externe et attend la fin des opérations déjà commencées. Un résultat de publication non résolu
+reste visible dans l’historique conservé.
+
+Ouvrez **Ressources archivées** depuis la même section de réglages pour restaurer une ressource.
+Restaurez l’espace de travail avant de restaurer ses projets. Restaurer un espace de travail ne
+restaure pas automatiquement ses projets, et restaurer un projet ne reprogramme pas le travail annulé.
+Vérifiez le projet avant de publier à nouveau.
+
+## Supprimer définitivement
+
+Choisissez **Supprimer définitivement**, vérifiez l’impact et saisissez le nom de la ressource. Vous
+pouvez supprimer une ressource active ou archivée. Confirmez l’annulation du travail en attente et
+reconnaissez les résultats externes non résolus quand l’écran le demande. Un résultat peut être
+incertain parce qu’un fournisseur a accepté une requête sans retourner de réponse concluante.
+
+La suppression retire le contenu local du projet, ses brouillons, son historique de publication et ses
+médias. Les canaux, connexions et identifiants propres à l’espace de travail que des projets survivants
+utilisent restent disponibles, y compris les ressources requises par leur historique conservé. Si le
+projet supprimé gérait un canal survivant, les administrateurs de l’espace de travail en récupèrent la
+gestion. Vérifiez l’impact sur la ressource avant de confirmer. La suppression de l’espace de travail
+retire aussi ses ressources de canal communes.
+
+La suppression ne supprime pas les comptes ni le contenu déjà publié sur les plateformes externes.
+Retirez ce contenu par l’interface propre à la destination quand c’est nécessaire. Postdot conserve un
+reçu minimal de retrait avec les identifiants, les noms de ressources, l’acteur, l’heure et les compteurs
+d’impact, sans contenu de publication ni secret de fournisseur.
+
+Postdot enregistre le nettoyage des médias avant de retirer ses lignes de propriété SQL, puis
+réessaie la suppression des objets en arrière-plan. Un échec de stockage ou un redémarrage conserve la
+file. **Ressources archivées** montre les retraits en attente que vous avez lancés, y compris la
+progression du nettoyage. Gardez le backend de stockage d’origine et l’identifiant du magasin configurés
+jusqu’à la fin du nettoyage. Un autre backend ne prouve pas qu’un objet a été supprimé. Une sauvegarde
+complète bloque temporairement le nettoyage physique.
+
+Les sauvegardes faites avant la suppression contiennent toujours les anciennes données. Leur
+rétention et leurs copies hors machine restent la responsabilité de l’exploitant. Voir
+[sauvegarde et récupération](/fr/docs/operations).
+
+## Images d’identité [#identity-images]
+
+Ouvrez **Réglages du projet** ou **Paramètres de l’espace de travail**, puis trouvez **Image**. Saisissez
+un **Site web** et enregistrez pour utiliser son icône automatiquement. Une image téléversée ou importée
+depuis une URL prend le pas quand vous changez le site web.
+
+**Changer l’image** propose **Importer…**, **Depuis une URL d’image…**, **Utiliser l’icône du site**
+et **Retirer**. Les changements prennent effet à l’enregistrement. Retirer l’image restaure le monogramme
+et conserve le site web. Choisir à nouveau son icône est explicite. Si aucune icône prise en charge
+n’est trouvée, le site web est enregistré et vous pouvez téléverser une image ou donner son URL.
+
+Utilisez des fichiers PNG, JPEG, WebP, GIF ou ICO jusqu’à 2 Mo. Postdot stocke une image WebP carrée
+de 256 pixels de large au plus. L’animation et les métadonnées sont écartées. Les images importées
+depuis des URL et les icônes de sites web sont copiées dans Postdot. Studio n’a jamais besoin de les
+charger depuis le site d’origine. Les adresses de réseau privé sont refusées sauf si la politique de
+sortie de l’installation autorise explicitement cette destination.
+
+Les propriétaires et éditeurs du projet peuvent changer les images du projet. Les propriétaires et
+administrateurs de l’espace de travail peuvent changer les images de l’espace de travail. Les mêmes
+opérations sont disponibles via le [CLI](/fr/docs/cli-reference#identity-images) et [MCP](/fr/docs/mcp).
+
+## Fuseau horaire de planification
+
+Ouvrez **Réglages du projet → Fuseau horaire de planification** pour voir ou changer le fuseau IANA
+du projet. Les nouveaux projets prennent par défaut le fuseau de votre navigateur quand ils sont créés
+dans Studio. Vous pouvez le remplacer pendant la création ou plus tard dans les réglages du projet.
+Changer le fuseau affecte la saisie et l’affichage des prochains horaires programmés sans déplacer les
+horodatages existants.
+
+Studio affiche les horaires programmés dans le fuseau du projet. Quand son décalage UTC diffère du
+vôtre à cet horaire, Studio étiquette l’horaire avec le fuseau du projet.
+
+Les propriétaires et éditeurs du projet peuvent mettre à jour le fuseau de planification du projet dans
+Studio ou avec une clé API limitée qui inclut `project:manage`.
+
+## Espaces de travail et permissions
+
+Les propriétaires de projet et les propriétaires/administrateurs d’espace de travail peuvent retirer des
+projets. Les propriétaires/administrateurs d’espace de travail peuvent retirer leur propre espace de
+travail et ses projets. Les éditeurs et les observateurs ne peuvent pas retirer de ressources.
+L’administration de l’installation ne donne pas d’accès courant au contenu d’un autre espace de travail.
+
+Avant de retirer l’espace de travail par défaut, sélectionnez un remplaçant actif que vous gérez dans
+l’écran de confirmation. Postdot met à jour le pointeur par défaut dans la même transaction. La
+suppression de l’espace de travail retire aussi ses appartenances locales, ses groupes et ses invitations.
+Les comptes des personnes et les autres espaces de travail restent.
+
+Les clés API exigent le rôle actuel du propriétaire, la portée de projet autorisée et la capacité
+d’action appropriée : `project:manage` pour la création de projets (avec une portée de clé Tous les
+projets), les mises à jour du fuseau de planification et l’archivage/restauration ;
+`project:permanently_delete` pour la suppression définitive ; `project:access_manage` pour
+l’appartenance au projet, les autorisations utilisateur/équipe et les invitations ; `project:read`
+pour les aperçus d’impact ; et `workspace:manage` (avec une portée de clé Tous les projets) pour créer,
+configurer, archiver, restaurer et administrer les espaces de travail, les équipes et les invitations
+d’espace de travail. Voir [l’authentification](/fr/docs/reference/authentication) pour la matrice
+complète des capacités.

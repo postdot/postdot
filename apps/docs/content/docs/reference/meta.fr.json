@@ -1,0 +1,7 @@
+{
+    "title": "Référence API",
+    "description": "Contrats HTTP et authentification.",
+    "root": true,
+    "pages": ["index", "authentication", "...(generated)"],
+    "icon": "document"
+}

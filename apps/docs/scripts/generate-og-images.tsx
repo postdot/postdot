@@ -12,7 +12,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
 import satori from 'satori'
 
-import { appRoot, collectDocsSlugs, collectEditorialPages } from './docs-paths'
+import { appRoot, collectDocsSlugs, collectEditorialPages, collectFrDocsSlugs } from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
 const logo = (name: string) => {
@@ -175,12 +175,16 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string) {
+async function frontmatterOf(slug: string, locale: 'en' | 'fr' = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const resolved = bare.replace(/(^|\/)index$/, '').replace(/\/$/, '')
-        if (resolved !== slug) continue
+        const resolved = bare
+            .replace(/\.fr$/, '')
+            .replace(/(^|\/)index$/, '')
+            .replace(/\/$/, '')
+        const isFr = bare.endsWith('.fr')
+        if (resolved !== slug || (locale === 'fr') !== isFr) continue
         const source = await readFile(join(contentRoot, name), 'utf8')
         const block = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ''
         const data = Bun.YAML.parse(block) as { title?: string; description?: string } | null
@@ -211,7 +215,19 @@ for (const slug of slugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
-console.log(`OG images: home and ${slugs.length} documentation pages.`)
+const frSlugs = collectFrDocsSlugs()
+for (const slug of frSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'fr')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`fr/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
+console.log(
+    `OG images: home, ${slugs.length} documentation pages and ${frSlugs.length} French pages.`
+)
 
 for (const section of ['blog', 'alternatives', 'features']) {
     await write(`${section}/image.png`, {

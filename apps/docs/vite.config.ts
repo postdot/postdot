@@ -9,11 +9,17 @@ import Icons from 'unplugin-icons/vite'
 import { defineConfig } from 'vite'
 
 import { latestPublishedRelease, parseReleaseSections } from '../../scripts/release/pins'
-import { collectDocsSlugs, collectEditorialPages, markdownOutputPath } from './scripts/docs-paths'
+import {
+    collectDocsSlugs,
+    collectEditorialPages,
+    collectFrDocsSlugs,
+    markdownOutputPath,
+} from './scripts/docs-paths'
 import { fetchGitHubStars } from './scripts/github-stars'
 import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
+const frSlugs = collectFrDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
 // The releases page is the one place that names versions; the site reads the latest from it.
 const releasesPage = readFileSync(
@@ -93,6 +99,16 @@ export default defineConfig({
                         prerender: { enabled: true, outputPath: markdownOutputPath(slug) },
                     },
                 ]),
+                // French tree: every page renders (English fallback where untranslated),
+                // but only real translations export their own Markdown resource.
+                ...slugs.map(slug => ({
+                    path: `/fr/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true },
+                })),
+                ...frSlugs.map(slug => ({
+                    path: `/llms-page/fr/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'fr') },
+                })),
             ],
         }),
         viteReact(),

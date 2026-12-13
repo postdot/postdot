@@ -1,0 +1,214 @@
+---
+title: Assistant
+description: Utilisez l’Assistant pour trouver du travail, préparer des brouillons et vérifier les changements avant qu’ils affectent une publication.
+---
+
+Ouvrez **Assistant** dans Studio pour demander ce qui est programmé, transformer des notes en
+brouillons ou retrouver un post. Il utilise votre accès et votre rôle dans le projet. Un
+administrateur d’installation doit d’abord l’activer et connecter un modèle. Voir
+[Configurer l’Assistant](/fr/docs/assistant-setup).
+
+## Démarrer une conversation
+
+Choisissez **Assistant** dans le panneau latéral, ou utilisez le bouton Assistant près du haut de
+Studio sur un téléphone. Une nouvelle conversation démarre dans le projet ouvert. Écrivez un message
+et appuyez sur Entrée, ou utilisez Maj+Entrée pour ajouter une ligne. Postdot diffuse la réponse et
+liste les actions au-dessus. Chaque conversation exécute une réponse à la fois et affiche la même
+transcription dans chaque onglet. **Arrêter** termine la réponse en cours, et le texte non envoyé
+reste dans l’éditeur quand vous partez et revenez.
+
+Après la configuration, le bouton rond **Ouvrir l’assistant** se trouve dans le coin bas à droite.
+Sur un écran plus large, il ouvre la conversation à côté de votre page. Sur un téléphone, il ouvre
+l’Assistant. **Réduire l’assistant** ramène la conversation au bouton, qui indique quand l’Assistant
+travaille ou attend une approbation.
+
+Quand une conversation renvoie vers une page Studio, choisissez **Ouvrir à côté** pour garder les deux
+sous les yeux. Faites glisser le séparateur ou concentrez-y le focus et utilisez les touches fléchées
+pour redimensionner la page. Utilisez **Inverser les côtés** pour déplacer la page, ou **Fermer la page
+Studio** pour revenir à la conversation. Sur un téléphone, choisissez **Ouvrir**, puis **Retour à la
+conversation**.
+
+## Partager une conversation de l’Assistant [#share-an-assistant-conversation]
+
+Un administrateur d’installation peut activer **Conversations partagées de l’assistant** dans
+**Réglages → Installation → Général → Labs**. Ouvrez **Assistant**, choisissez **Nouvelle conversation**,
+et sélectionnez qui peut la lire avant d’envoyer le premier message.
+
+| Portée        | Qui peut lire l’historique conservé                                     |
+| ------------- | ----------------------------------------------------------------------- |
+| Privée        | Vous. Les nouvelles conversations démarrent ici.                        |
+| Projet        | Les personnes avec un accès en lecture à ce projet.                     |
+| Canal         | Les personnes avec un accès en lecture au projet qui contient le canal. |
+| Multi-projets | Les personnes avec un accès en lecture à chaque projet sélectionné.     |
+
+Un changement de portée ultérieur ajoute une exigence d’accès. Les lecteurs doivent toujours remplir
+toutes les exigences antérieures, même après le retrait d’un projet de la portée actuelle. Les
+conversations privées restent privées. Démarrez une nouvelle conversation sans historique pour
+travailler avec d’autres. Les personnes ont besoin d’un accès en modification dans au moins un projet
+pour envoyer un message, et dans chaque projet actuel pour renommer, changer le modèle ou la portée,
+archiver ou restaurer. Les propriétaires de projet peuvent supprimer définitivement les conversations
+archivées.
+
+Utilisez **Mentionner une personne** pour prévenir quelqu’un qui peut lire la conversation. La personne
+reçoit un avis dans l’application qui ouvre le message. L’Assistant nomme chaque auteur et place les
+réponses sous le message auquel elles répondent. Seule la personne qui démarre un tour peut approuver
+ses actions. Pour les clients automatisés, voir les [permissions des clés API](/fr/docs/reference/authentication#use-an-api-key),
+la [référence du CLI](/fr/docs/cli-reference#shared-assistant-conversations) et les
+[outils MCP](/fr/docs/mcp#work-with-shared-conversations).
+
+Quand vous demandez à l’Assistant de retenir une règle de projet ou de canal, il peut enregistrer
+cette règle dans **Réglages du projet → Consignes**. La règle montre qui l’a ajoutée ou modifiée et
+quand, avec un lien vers la conversation qui l’a ajoutée. Les gestionnaires du projet peuvent la
+modifier ou la retirer.
+
+## Demander du travail et vérifier les changements
+
+L’Assistant peut lire dans tous vos projets. Les changements hors du projet ouvert ou d’un projet que
+vous avez référencé avec **@** attendent votre approbation, y compris la création de brouillons.
+
+| Sans approbation                                                   | Après votre approbation                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Lister les projets, canaux, publications, posts et médias          | Programmer des brouillons ou déplacer une publication programmée         |
+| Lire le texte des publications et les versions de canal            | Annuler une publication programmée ou réessayer une publication en échec |
+| Créer des brouillons non programmés sur les canaux que vous nommez | Marquer une publication à la main comme publiée                          |
+| Joindre un média à un nouveau brouillon                            | Supprimer un brouillon ou joindre un média à un post existant            |
+
+Les cartes d’approbation nomment le projet et montrent les posts et canaux concernés. Vérifiez
+l’horaire programmé, le média ou l’URL publiée, puis choisissez **Valider** ou **Refuser**. Un
+changement d’un post, d’une publication ou d’un canal entre la demande et votre approbation arrête
+l’action et vous demande de la vérifier à nouveau. Les cartes restent jusqu’à votre décision, y
+compris après un redémarrage.
+
+Les horaires utilisent le fuseau du projet. Si un horaire programmé dépasse la limite de publication
+d’un canal, l’Assistant demande avant de continuer.
+
+## Lire les résultats dans Studio
+
+Demandez un aperçu de canal, une liste filtrée de la File d’attente, une semaine ou un mois du
+calendrier, ou un graphique pour une métrique d’engagement enregistrée dans Performance. Choisissez
+**Ouvrir à côté** pour ouvrir la page correspondante, ou **Ouvrir** sur un téléphone. Une liste de plus
+de dix publications a un lien **Tout afficher dans la file**. Les vues restent dans la conversation
+tant que vous avez accès à leurs données.
+
+Quand l’Assistant propose des choix, sélectionnez-en un pour l’envoyer comme votre réponse. Votre choix
+reste marqué dans la conversation.
+
+## Retrouver une conversation
+
+Choisissez **Nouvelle conversation** dans le panneau latéral de l’Assistant. Le modèle la nomme après
+le premier échange. Recherchez par titre ou par un mot dont vous vous souvenez. Les correspondances de
+titre apparaissent d’abord, et un résultat avec un extrait saute à ce message. Après une mise à niveau,
+Postdot ajoute les anciennes conversations à la recherche de messages au fur et à mesure de leur
+indexation. Utilisez le menu d’une conversation pour la renommer, l’épingler ou la supprimer. Ouvrez
+**Réglages → Personnel → Compte** et choisissez **Supprimer toutes les conversations** pour retirer
+toutes vos conversations.
+
+Recherchez vos conversations depuis le CLI avec `postdot assistant search "spring newsletter"`,
+par l’[API de recherche de l’Assistant](/fr/docs/reference/assistant/searchAssistantConversations), ou
+avec l’outil MCP `search_assistant_conversations`.
+
+Choisissez un modèle à côté de l’éditeur. Si plusieurs fournisseurs sont connectés, filtrez par
+fournisseur ou recherchez par nom de modèle. Quand c’est disponible, choisissez un niveau de
+raisonnement. Votre choix est enregistré par conversation. Les nouvelles conversations utilisent le
+modèle par défaut de l’installation. Si un fournisseur ou un modèle est ensuite désactivé, choisissez
+un autre modèle disponible ou **Continuer avec [modèle]** pour passer au modèle par défaut. Les ID de
+modèles OpenRouter qui se terminent par `:free` portent un badge **Gratuit**. Dans le sélecteur, un
+administrateur d’installation peut choisir **Gérer les modèles** ou **Ajouter une connexion**, ou
+[connecter les fournisseurs et les modèles dans les Réglages](/fr/docs/assistant-setup#set-it-up).
+
+Ouvrez **Utilisation des jetons** dans l’en-tête de la conversation pour voir les jetons d’entrée, de
+sortie et au total que le modèle signale. Si la limite de contexte est connue, le panneau montre
+combien la dernière réponse en a utilisé et quand Postdot a résumé les anciens messages pour la
+dernière fois. La transcription garde les messages d’origine.
+
+## Joindre un média
+
+Choisissez **Ajouter un média** à côté de l’éditeur pour prendre des fichiers dans la médiathèque du
+projet ou en téléverser de nouveaux. Vous pouvez aussi déposer ou coller des images dans l’éditeur.
+Postdot les téléverse dans la bibliothèque et ajoute des puces en ligne au curseur. Coller du texte
+copié garde le texte même quand l’application propose aussi une image.
+
+Pour un modèle qui accepte les images, Postdot envoie un aperçu jusqu’à 768 pixels sur son plus long
+côté avec chaque référence de vos deux derniers messages. Si un aperçu est indisponible ou trop grand,
+le modèle reçoit le nom du fichier. Les autres modèles reçoivent le nom et la description. Demandez à
+l’Assistant de créer un brouillon avec un média ou de joindre un média à un post existant. Les versions
+de canal existantes gardent leur contenu jusqu’à ce que vous appliquiez le changement sur la page du
+post, pour que le travail programmé ne change pas.
+
+## Dicter un message
+
+Choisissez **Dicter** à côté de l’éditeur et autorisez l’accès au microphone quand le navigateur le
+demande. Pendant que vous parlez, l’éditeur affiche **Enregistrement** et le temps restant. Choisissez
+**Arrêter l’enregistrement** pour transcrire l’audio, ou **Annuler** ou Échap pour l’écarter. Postdot
+insère le texte là où se trouvait le curseur pour que vous puissiez le modifier avant l’envoi.
+L’enregistrement s’arrête à la limite définie par un administrateur.
+
+Si la dictée n’est pas configurée, la boîte de configuration explique quoi demander. Un administrateur
+d’installation peut [configurer la dictée](/fr/docs/assistant-setup#set-up-dictation). Postdot envoie
+l’enregistrement à ce service de transcription et garde l’audio en mémoire uniquement pour la requête.
+Il n’écrit jamais l’audio sur le disque, dans la conversation ni dans les journaux. Le fournisseur de
+transcription le reçoit selon ses propres conditions. Studio n’utilise pas la reconnaissance vocale du
+navigateur.
+
+## Publier sur votre blog avec le navigateur (Labs)
+
+Un administrateur d’installation doit activer **Navigateur de l’assistant** dans
+**Réglages → Installation → Général → Labs**, déployer son
+[service de navigateur](/fr/docs/browser-service), et confirmer que le service se connecte dans la même
+vue de réglages. Lisez le [guide du navigateur](/fr/docs/browser) pour l’accès au projet, la connexion,
+les onglets enregistrés, le comportement de restauration et les contrôles.
+
+Pour programmer une publication à la main via un site web, ouvrez **Instruction de l’assistant** depuis le
+menu du canal. Définissez son nom de session de navigateur, son instruction et son mode de publication,
+puis programmez une publication. L’exécution apparaît dans l’historique de l’Assistant de la personne
+qui a enregistré l’instruction. **Confirmer avant de publier** fait une pause avant l’envoi final pour
+votre approbation. La pause couvre un clic d’envoi, un appui sur Entrée qui enverrait un formulaire et
+les raccourcis de post standard. Remplir des champs ne fait jamais de pause. **Publier automatiquement**
+envoie sans pause et peut limiter l’exécution aux domaines autorisés. Vérifiez le site web si une
+exécution s’arrête avant de réessayer. La publication reste dans votre File d’attente jusqu’à ce que
+vous la consigniez comme publiée ou la reprogrammiez. Effacez l’instruction pour publier à nouveau à
+la main.
+
+Le CLI propose `postdot channels assistant-instruction` et
+`postdot channels set-assistant-instruction`. MCP propose
+`get_channel_assistant_instruction` et `set_channel_assistant_instruction`. L’API utilise
+`GET` et `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Retenir vos préférences [#remember-your-preferences]
+
+L’Assistant peut retenir votre langue, votre ton, la longueur des posts, le format, le public ou vos
+habitudes de planification. La mémoire doit être activée pour l’installation et pour vous. La première
+carte propose d’activer votre réglage. Un administrateur d’installation peut activer la mémoire pour
+tout le monde. Quand vous demandez à l’Assistant de retenir quelque chose, ou que vous corrigez deux
+fois la même préférence dans une conversation, il propose une courte entrée sur une carte. Vérifiez-la
+ou modifiez-la, choisissez **Tous mes projets** ou **Seulement dans le projet actuel**, puis choisissez
+**Enregistrer** ou **Pas maintenant**. Une préférence de projet remplace une préférence tous-projets sur
+le même sujet, tandis que votre demande en cours remplace les deux.
+
+Choisissez **Annuler** pour retirer une préférence enregistrée et restaurer ce qu’elle a remplacé. Une
+préférence enregistrée reste jusqu’à ce que vous la supprimiez, même après la suppression de la
+conversation d’où elle venait. Ouvrez **Réglages → Personnel → Mémoire de l’Assistant** pour vérifier,
+ajouter, modifier, télécharger ou supprimer vos préférences. Désactiver la mémoire garde les entrées
+enregistrées mais cesse de les appliquer. Les préférences d’un projet sont supprimées quand vous le
+quittez. L’Assistant n’enregistre que ce que vous confirmez depuis vos propres messages, jamais depuis
+les posts ou les résultats d’outils. Les préférences façonnent le contenu et le style. Elles
+n’autorisent ni actions ni accès à un autre projet, et ne peuvent pas contenir de mots de passe, de
+clés ni de jetons. Un administrateur peut [activer la mémoire et définir ses limites](/fr/docs/assistant-setup#turn-on-memory).
+
+## Garder les actions et les données en vue
+
+L’Assistant traite le texte des posts, les noms de canaux et les résultats d’outils comme du matériel
+de référence. Un modèle peut toujours mal les lire. Vérifiez donc une action et ses détails avant de
+l’approuver. Créer un brouillon non programmé dans le projet où vous travaillez ne demande pas
+d’approbation. Les liens externes affichent l’hôte de destination et s’ouvrent dans un nouvel onglet.
+
+Après votre premier message, Postdot crée une clé API **Assistant Studio** dans
+**Réglages → Personnel → Clés API**. L’Assistant utilise cette clé, pour que ses actions apparaissent
+dans votre historique comme les vôtres. La clé peut lire les projets et gérer et diffuser les
+publications. Elle ne peut pas changer les accès, les autres clés API ni les réglages de l’installation.
+Supprimer la clé arrête les actions de l’Assistant jusqu’à ce que votre prochain message en crée une
+nouvelle. Supprimer toutes les conversations la supprime aussi.
+
+Vos messages, les réponses de l’Assistant et les résultats d’actions vont au fournisseur de modèle que
+votre administrateur a configuré. Choisissez un fournisseur dont les conditions de données conviennent
+à votre contenu, ou demandez un modèle qui tourne sur votre propre serveur.

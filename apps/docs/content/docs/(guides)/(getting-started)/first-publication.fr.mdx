@@ -1,0 +1,130 @@
+---
+title: Votre première publication
+description: Créez un brouillon dans Studio, vérifiez-le et choisissez quand il part.
+---
+
+Créez une courte publication texte pour un canal. Il vous faut l’accès à une
+installation Postdot active et la permission de modifier un projet. Pour configurer
+votre propre installation, [installez Postdot avec Docker Compose](/fr/docs/installation)
+d’abord.
+
+Ce guide utilise Studio. Pour préparer le brouillon avec un agent à la place,
+utilisez le [parcours CLI](/fr/docs/automation#create-a-draft-for-review) ou le
+[guide MCP](/fr/docs/mcp), puis revenez à [vérifier votre brouillon](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Choisissez un projet [#1-create-your-project]
+
+Ouvrez Studio et sélectionnez un projet, ou créez-en un pour le compte ou la marque
+pour lesquels vous publiez. Gardez-le sélectionné tout au long de ce guide.
+
+</Step>
+<Step>
+
+## Ajoutez un canal [#2-connect-a-destination]
+
+Ouvrez **Canaux**, ajoutez un canal intégré et sélectionnez votre réseau. Suivez son
+[guide de connexion](/fr/docs/providers) et vérifiez le compte connecté.
+
+Pour essayer Postdot sans connecter de compte social, ajoutez un canal manuel. Vous
+pouvez préparer et planifier la publication dans Postdot, puis la publier vous-même.
+Pour une connexion automatique locale, sans application de développement ni tunnel,
+voir [Bluesky](/fr/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Enregistrez un brouillon [#3-prepare-a-draft]
+
+Ouvrez **Nouveau post**, choisissez votre canal et écrivez un court message. Par exemple :
+
+<Callout title="Exemple de post" icon={false}>
+    Notre nouvelle collection arrive vendredi. Venez découvrir ce sur quoi nous avons travaillé.
+</Callout>
+
+Utilisez un canal qui accepte du texte sans média pour ce premier essai. Vérifiez le
+contenu de la destination et choisissez **Enregistrer comme brouillon** pour enregistrer
+sans planifier.
+
+</Step>
+<Step>
+
+## Vérifiez votre brouillon [#4-review-in-studio]
+
+Ouvrez **File d’attente** dans le même projet et sélectionnez le brouillon. Vérifiez son
+texte, son canal, le compte connecté et l’absence d’horaire planifié. Modifiez ce que
+vous voulez changer.
+
+Si un agent a créé le brouillon, vérifiez-le ici aussi. Si sa requête a expiré, regardez
+dans la File d’attente avant de lui demander de recréer le brouillon : Postdot l’a
+peut-être enregistré.
+
+</Step>
+<Step>
+
+## Planifiez-le [#5-choose-when-it-goes-live]
+
+Vous pouvez laisser le brouillon sans planification jusqu’à ce que vous soyez prêt. Pour
+le planifier, choisissez un horaire futur, vérifiez la destination et confirmez la
+planification dans Studio. Pour un canal automatique, cela autorise Postdot à envoyer le
+contenu à cet horaire.
+
+Vérifiez la publication dans **File d’attente** ou retrouvez-la dans le calendrier de la
+**Vue d’ensemble**. Après l’horaire planifié, examinez son résultat de diffusion. Si la
+diffusion a échoué ou si le résultat est incertain, regardez le résultat enregistré avant
+de réessayer.
+
+Pour un canal manuel, publiez vous-même sur la destination, puis consignez le résultat
+dans Postdot.
+
+Pour arrêter un post sur tous les canaux à la fois, ouvrez-le et choisissez **Tout
+annuler**. La confirmation nomme les canaux programmés. Les brouillons et les canaux
+publiés ne sont pas concernés. Un post annulé passe dans le filtre **Annulées** de la
+File d’attente et ne peut plus être modifié. Pour le réutiliser, choisissez **Dupliquer
+en brouillon**.
+
+Pour supprimer un post, choisissez **Supprimer le post**. Ses canaux programmés sont
+annulés et le post passe dans le filtre **Supprimés** de la File d’attente, où vous pouvez
+le restaurer pendant 30 jours par défaut. Un post publié reste sur la plateforme : Postdot
+ne supprime que sa propre copie. Les propriétaires du projet suppriment les posts publiés,
+et peuvent autoriser les éditeurs à le faire dans les paramètres d’accès du projet.
+
+Pour supprimer la copie sur la plateforme, ouvrez le post, sélectionnez le canal publié et
+choisissez **Supprimer sur [plateforme]**. Le post reste dans Postdot et le canal indique
+qui a supprimé la copie de la plateforme et quand. Postdot supprime chaque message qu’il a
+enregistré pour un fil ou un album Telegram.
+
+Vous pouvez le faire pour Discord, Telegram, LinkedIn, les Pages Facebook, Bluesky,
+Mastodon et X. Telegram permet aux bots de supprimer les messages uniquement dans les
+48 heures suivant l’envoi. Après ce délai, supprimez le post dans Telegram. Facebook
+limite la suppression des posts de Page aux applications éligibles. Si votre application
+n’a pas accès, utilisez les outils de Page de Facebook. Mastodon demande aux autres
+serveurs de supprimer leurs copies, sans pouvoir le garantir. Instagram prend en charge la
+suppression via Facebook Login avec l’accès à la gestion du contenu. Choisissez
+**Dépublier sur DEV** pour remettre un article en brouillon sur DEV. Les canaux HTTP
+personnalisés proposent **Retirer via HTTP personnalisé** quand [le retrait est
+configuré](/fr/docs/channels#retract-a-published-version).
+
+Les canaux Bluesky connectés avant l’existence de cette option doivent être reconnectés
+une fois pour autoriser la suppression. Si Postdot ne peut pas confirmer le résultat, par
+exemple après un délai d’attente, le canal l’indique : vérifiez sur la plateforme, puis
+réessayez. Si le canal est maintenant connecté à un autre compte que celui qui a publié le
+post, Postdot refuse : supprimez ce post directement sur la plateforme. Les mêmes personnes qui
+peuvent retirer les posts publiés de Postdot peuvent les supprimer sur la plateforme.
+
+</Step>
+</Steps>
+
+## Le guide Pour commencer
+
+Le guide **Pour commencer** de Studio présente cinq étapes : créer un projet, connecter un
+canal, écrire un brouillon, le planifier et connecter un agent. Il marque les étapes
+terminées et signale la suivante. Choisissez **Masquer cette liste** pour masquer un guide
+inachevé. Rouvrez-le depuis le menu du compte ou en recherchant **Pour commencer** dans la
+palette de commandes. Les observateurs ne voient pas le guide pendant qu’ils sont dans un
+projet.
+
+Pour adapter un post à d’autres destinations, lisez [posts et destinations](/fr/docs/concepts).
+Pour ajouter des fichiers, continuez avec [images et vidéos](/fr/docs/media).

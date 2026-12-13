@@ -47,8 +47,8 @@ const reportInvitation = [
 ].join('\n')
 
 export function getLLMIndex() {
-    const links = new Map(source.getPages().map(page => [page.url, getPageMarkdownUrl(page)]))
-    const docsIndex = docsLlms.index().replace(/\]\(([^)]+)\)/g, (match, url: string) => {
+    const links = new Map(source.getPages('en').map(page => [page.url, getPageMarkdownUrl(page)]))
+    const docsIndex = docsLlms.index('en').replace(/\]\(([^)]+)\)/g, (match, url: string) => {
         return links.has(url) ? `](${links.get(url)})` : match
     })
     return (
@@ -74,7 +74,7 @@ export async function getFullLLMText() {
     const editorial = await Promise.all(
         editorialSections.flatMap(section => section.source.getPages().map(getEditorialText))
     )
-    return [await docsLlms.full(), ...editorial].join('\n\n')
+    return [await docsLlms.full('en'), ...editorial].join('\n\n')
 }
 
 export async function getEditorialText(page: EditorialPage) {

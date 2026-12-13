@@ -10,8 +10,9 @@ export const siteUrl = (import.meta.env.VITE_SITE_URL ?? 'http://127.0.0.1:5174'
     ''
 )
 
-export function getOGImageUrl(slugs: string[]) {
-    return `/og/docs/${[...slugs, 'image.png'].map(encodeURIComponent).join('/')}`
+export function getOGImageUrl(slugs: string[], locale?: string) {
+    const base = locale === 'fr' ? '/og/fr/docs' : '/og/docs'
+    return `${base}/${[...slugs, 'image.png'].map(encodeURIComponent).join('/')}`
 }
 
 /** Head tags shared by every page: title, description, canonical and social cards. */
@@ -21,23 +22,43 @@ export function seo({
     image,
     path,
     type = 'website',
+    canonicalPath,
+    robots,
+    locale,
+    alternates,
 }: {
     title: string
     description: string
     image: string
     path: string
     type?: 'website' | 'article'
+    /** Canonical target when it differs from this page, e.g. an untranslated fallback points at English. */
+    canonicalPath?: string
+    robots?: string
+    locale?: 'en' | 'fr'
+    alternates?: { hreflang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
     const alt = path === '/' ? title : `${title} | ${siteName}`
     return {
-        links: [{ rel: 'canonical', href: `${siteUrl}${path}` }],
+        links: [
+            { rel: 'canonical', href: `${siteUrl}${canonicalPath ?? path}` },
+            ...(alternates ?? []).map(alternate => ({
+                rel: 'alternate',
+                hreflang: alternate.hreflang,
+                href: `${siteUrl}${alternate.href}`,
+            })),
+        ],
         meta: [
             { title: path === '/' ? title : `${title} | ${siteName}` },
             ...(description ? [{ name: 'description', content: description }] : []),
+            ...(robots ? [{ name: 'robots', content: robots }] : []),
             { property: 'og:title', content: title },
             ...(description ? [{ property: 'og:description', content: description }] : []),
             { property: 'og:site_name', content: siteName },
+            ...(locale
+                ? [{ property: 'og:locale', content: locale === 'fr' ? 'fr_FR' : 'en_US' }]
+                : []),
             { property: 'og:type', content: type },
             { property: 'og:url', content: `${siteUrl}${path}` },
             { property: 'og:image', content: imageUrl },

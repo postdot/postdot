@@ -1,0 +1,127 @@
+---
+title: Posts et destinations
+description: Comment le contenu partagé, les adaptations par destination et la diffusion s’articulent.
+---
+
+Une annonce de collection peut demander un court message sur Bluesky et un post
+plus long sur LinkedIn. Dans Postdot, rédigez une annonce partagée, puis donnez à
+chaque publication son propre contenu et sa propre date.
+
+## Un post, plusieurs publications
+
+Le **post** contient la source partagée : son titre, son texte et ses médias.
+Chaque destination reçoit une **publication** avec sa propre adaptation, sa
+planification et son historique d’exécution.
+
+| Élément              | Exemple d’annonce de collection                                 |
+| -------------------- | --------------------------------------------------------------- |
+| Post                 | Le texte et les images partagés de l’annonce                    |
+| Publication Bluesky  | Un court message planifié pour vendredi matin                   |
+| Publication LinkedIn | Une introduction plus longue planifiée pour vendredi après-midi |
+
+Dans l’éditeur unifié, l’onglet **Tous les canaux** contient le texte partagé.
+Tout canal qui suit encore le texte partagé se met à jour avec lui. Modifier
+l’onglet d’un canal donne à ce canal son propre texte, sans changer les autres
+ni les publications passées. Enregistrer la source n’envoie rien.
+
+## Les brouillons de nouveaux posts
+
+Studio enregistre automatiquement une composition inachevée par auteur dans
+chaque projet et la liste sous **File d’attente → Brouillons**. Ouvrez-la pour
+continuer à écrire. Choisissez **Recommencer** et confirmez pour supprimer le
+brouillon enregistré.
+
+Si un autre onglet enregistre pendant que vous écrivez, Studio conserve les deux
+versions et vous demande de les comparer avant de choisir celle à garder.
+Choisissez **Planifier** pour créer un post à partir de la composition
+enregistrée. Studio supprime alors sa ligne de sauvegarde automatique de
+**Brouillons**. **Enregistrer comme brouillon** crée un post avec des
+publications non planifiées.
+
+Vous pouvez aussi ajouter une destination à un post existant. La nouvelle
+destination commence comme un brouillon issu de la source enregistrée. Les
+publications existantes restent inchangées. Si le post utilise déjà un canal,
+confirmez explicitement la destination supplémentaire. Le texte local non
+enregistré n’est pas la source de cette opération.
+
+## Épingler ou désépingler une version de canal publiée
+
+1. Ouvrez un post publié et sélectionnez son canal.
+2. Ouvrez **Actions du canal** et choisissez **Épingler sur la plateforme** ou **Désépingler sur la plateforme**.
+3. Confirmez le changement. Studio affiche **Épinglé sur la plateforme** quand l’épingle est confirmée.
+
+Ouvrir **Actions du canal** vérifie aussi l’état sur la plateforme quand celle-ci
+peut indiquer l’épingle. Telegram ne signale que le dernier message épinglé.
+Quand Telegram nomme un autre message, Studio conserve son dernier état confirmé
+pour ce post. Si le résultat est incertain, vérifiez le post sur la plateforme
+avant de réessayer.
+
+Voir [les conditions d’épinglage](/fr/docs/providers/provider-capabilities#pin-a-published-post)
+pour les canaux pris en charge et les étapes de reconnexion.
+
+## Modifier un post existant
+
+Les modifications de texte des brouillons s’enregistrent au fur et à mesure de la
+saisie. Pour une publication planifiée, choisissez **Appliquer** dans la barre du
+bas pour mettre à jour son texte, ou **Annuler les modifications** pour abandonner
+les modifications en attente. Les changements de planification ou de mode de
+diffusion s’appliquent immédiatement et proposent **Annuler**.
+
+## La place des canaux et des éditeurs
+
+Un **canal** décrit la destination et ses exigences de contenu. Un **éditeur**
+connecté fournit la connexion pour la diffusion automatique. Un canal manuel n’a
+pas d’éditeur : vous diffusez le contenu vous-même et consignez le résultat dans
+Postdot.
+
+L’espace de travail possède les canaux, les profils et les connexions. Un
+projet utilise un canal par un rattachement explicite. Le projet gestionnaire
+contrôle sa configuration commune. Chaque projet garde ses propres posts,
+médias et historiques de publication. Les connexions restent disponibles quand
+la personne qui les a établies part. Voir [partager un canal](/fr/docs/shared-channels)
+pour l’accès et la visibilité dans le calendrier.
+
+Les images antérieures à `0.1.0-alpha.3` utilisent des canaux et des connexions
+propres au projet et n’incluent pas les flux de canaux partagés.
+
+## Un brouillon enregistré n’est pas un résultat de diffusion
+
+Une publication peut être un brouillon, être planifiée pour diffusion ou avoir
+un résultat publié ou en échec. Vérifiez son état de diffusion plutôt que de
+supposer que l’enregistrement du contenu ou l’arrivée de l’horaire planifié
+signifie que la destination l’a reçu.
+
+Un résultat ambigu signifie que le résultat du fournisseur est incertain.
+Vérifiez ce qui s’est passé avant de réessayer, car une autre tentative peut
+envoyer le contenu deux fois.
+
+Suivez [votre première publication](/fr/docs/first-publication) pour essayer ce
+flux dans Studio, ou [connectez un fournisseur](/fr/docs/providers) pour
+configurer une destination.
+
+## Modifier une version de canal publiée
+
+Ouvrez la version de canal publiée dans Studio et choisissez **Modifier sur**
+suivi du nom de la plateforme dans **Actions du canal**. Vérifiez les
+modifications, puis choisissez **Appliquer la modification**. Le changement
+s’applique à ce canal sur la plateforme. Le post partagé et ses autres versions
+de canal gardent leur propre contenu.
+
+| Plateforme    | Contenu modifiable                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mastodon      | Texte du post. La visibilité, les pièces jointes, l’avertissement de contenu et le sondage restent tels que publiés. Un sondage clos bloque la modification. |
+| DEV Community | Titre, corps en Markdown, étiquettes, URL de l’image de couverture, URL canonique et série.                                                                  |
+| Discord       | Texte d’un message envoyé par le bot connecté.                                                                                                               |
+| Telegram      | Texte d’un message envoyé par le bot connecté, ou légende de ses médias ou de son album. Les sondages publiés ne se modifient pas.                           |
+| LinkedIn      | Commentaire. Les médias publiés restent fixes.                                                                                                               |
+| Facebook Page | Message du post de la Page.                                                                                                                                  |
+
+Pour un fil, seul le premier message change. Les messages suivants restent tels
+que publiés. La plateforme applique ses limites de contenu en vigueur. Bluesky,
+X et Instagram n’exposent pas la modification des posts publiés par leurs API.
+Pour les canaux manuels et les versions publiées à la main, faites les
+changements directement sur la plateforme.
+
+Le canal doit toujours être connecté au compte qui a publié la version. Si
+Postdot ne peut pas confirmer le résultat, vérifiez le post publié sur la
+plateforme avant de modifier à nouveau.

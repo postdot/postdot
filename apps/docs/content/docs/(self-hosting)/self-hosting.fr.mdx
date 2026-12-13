@@ -1,0 +1,66 @@
+---
+title: Auto-hébergement
+description: Installez Postdot, choisissez votre stockage et gérez votre installation.
+---
+
+Commencez avec SQLite et des médias locaux pour lancer Studio, l’API, le planificateur et le
+travailleur de publication depuis une seule image Docker. Vous pouvez aussi connecter PostgreSQL et
+un stockage compatible S3, ou [transférer une installation existante](/fr/docs/transfer) entre ces
+options de stockage.
+
+## Installer Postdot
+
+Commencez avec le [guide Docker Compose](/fr/docs/installation). Il couvre l’image publiée, les
+secrets, le stockage persistant et votre premier compte. Une compilation depuis les sources est
+aussi disponible. Lisez [stabilité](/fr/docs/stability) pour ce que chaque version promet et les
+[notes de version](/fr/docs/releases) pour les changements et les étapes de mise à niveau.
+
+Avant de connecter des comptes, vérifiez les [exigences de configuration des plateformes](/fr/docs/providers/setup-effort).
+Certaines plateformes exigent une application de développement ou un accès API payant.
+
+## Choisir votre configuration
+
+<Cards>
+    <Card title="SQLite et médias locaux" href="/fr/docs/installation#first-installation">
+        Gardez la base de données et les médias dans un volume persistant, sans service de base de
+        données ni de file séparé.
+    </Card>
+    <Card title="PostgreSQL et S3" href="/fr/docs/postgresql">
+        Utilisez votre base de données et votre stockage d’objets existants, ou lancez des serveurs
+        Postdot coordonnés.
+    </Card>
+    <Card title="HTTPS et proxy inverse" href="/fr/docs/reverse-proxy">
+        Configurez une origine publique, la diffusion en continu et les limites d’envoi avec Caddy,
+        Nginx ou Traefik.
+    </Card>
+</Cards>
+
+Pour les déploiements orchestrés, voir [Kubernetes](/fr/docs/kubernetes) et
+[Docker Swarm](/fr/docs/docker-swarm), y compris leurs exigences de stockage et de réplicas.
+
+## Maintenir votre installation
+
+Préservez la base de données, les médias et les secrets de déploiement. Gardez les sauvegardes hors de
+la machine qui fait tourner Postdot. [Sauvegarde et récupération](/fr/docs/operations) couvre SQLite et
+PostgreSQL.
+
+- [Exploitation](/fr/docs/operations) : maintenance courante et récupération.
+- [Transfert de stockage](/fr/docs/transfer) : déplacez la base de données et les médias entre backends.
+- [Notes de version](/fr/docs/releases) : changements et preuves de mise à niveau.
+
+## Exploiter
+
+<Cards>
+    <Card title="Mettre Postdot à niveau" href="/fr/docs/upgrade">
+        Sauvegardez, déployez une version et vérifiez la préparation pour votre topologie.
+    </Card>
+    <Card title="Dépannage" href="/fr/docs/troubleshooting">
+        Vérifiez la connexion, les envois, les flux proxy, le service de navigateur et la diffusion
+        des e-mails.
+    </Card>
+    <Card title="Service de navigateur" href="/fr/docs/browser-service">
+        Déployez et sécurisez le service de navigateur facultatif de l’Assistant.
+    </Card>
+</Cards>
+
+Une fois Studio en marche, suivez [votre première publication](/fr/docs/first-publication).
