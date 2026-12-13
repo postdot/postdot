@@ -101,6 +101,10 @@
       "path": "packages/discourse",
     },
     {
+      "name": "micropub",
+      "path": "packages/micropub",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },

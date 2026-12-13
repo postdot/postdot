@@ -12,6 +12,7 @@ import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { matrixProvider } from './matrix/definition'
+import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
 import { slackProvider } from './slack/definition'
 import { telegramProvider } from './telegram/definition'
@@ -27,6 +28,7 @@ export type BuiltInProviderId =
     | typeof slackProvider.id
     | typeof matrixProvider.id
     | typeof discourseProvider.id
+    | typeof micropubProvider.id
     | typeof xProvider.id
     | typeof discordProvider.id
     | typeof telegramProvider.id
@@ -48,6 +50,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     slackProvider,
     matrixProvider,
     discourseProvider,
+    micropubProvider,
     xProvider,
     discordProvider,
     telegramProvider,

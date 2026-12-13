@@ -283,6 +283,7 @@ export type WebApiRequests = {
     connectDiscoursePublisher: RequestBody<
         ChannelRoute['publisher']['discourse']['connect']['post']
     >
+    connectMicropubPublisher: RequestBody<ChannelRoute['publisher']['micropub']['connect']['post']>
     connectTelegramPublisher: RequestBody<ChannelRoute['publisher']['telegram']['connect']['post']>
     connectCustomHttpPublisher: RequestBody<
         ChannelRoute['publisher']['custom-http']['connect']['post']

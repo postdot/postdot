@@ -9,6 +9,7 @@ import { instagramApi } from './instagram/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
 import { matrixApi } from './matrix/api'
+import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
 import { slackApi } from './slack/api'
 import { telegramApi } from './telegram/api'
@@ -27,6 +28,7 @@ export const providerApi = {
     ...slackApi,
     ...matrixApi,
     ...discourseApi,
+    ...micropubApi,
     ...xApi,
     ...blueskyApi,
     ...linkedinApi,

@@ -10,6 +10,7 @@ export const nonInteractiveConnectProviders = new Set([
     'slack',
     'matrix',
     'discourse',
+    'micropub',
     'discord',
     'telegram',
 ])
@@ -30,6 +31,13 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createMicropubPublisherConnection',
+        rename: { endpointUrl: 'micropubEndpointUrl', accessToken: 'micropubAccessToken' },
+        openWorld: true,
+        confirm: true,
+        guidance: 'Connects a Micropub endpoint using an access token stored encrypted at rest.',
+    },
     {
         operationId: 'createDiscoursePublisherConnection',
         rename: { categoryId: 'discourseCategoryId' },

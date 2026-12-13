@@ -53,6 +53,7 @@
         "@postdot/mastodon": "workspace:*",
         "@postdot/matrix": "workspace:*",
         "@postdot/media": "workspace:*",
+        "@postdot/micropub": "workspace:*",
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/slack": "workspace:*",

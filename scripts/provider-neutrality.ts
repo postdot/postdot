@@ -20,6 +20,7 @@ export const builtInProviderNames = [
     'slack',
     'matrix',
     'discourse',
+    'micropub',
     'x',
 ] as const
 

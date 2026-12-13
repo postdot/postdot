@@ -39,6 +39,7 @@ COPY packages/misskey/package.json packages/misskey/package.json
 COPY packages/slack/package.json packages/slack/package.json
 COPY packages/matrix/package.json packages/matrix/package.json
 COPY packages/discourse/package.json packages/discourse/package.json
+COPY packages/micropub/package.json packages/micropub/package.json
 COPY packages/discord/package.json packages/discord/package.json
 COPY packages/telegram/package.json packages/telegram/package.json
 COPY packages/facebook/package.json packages/facebook/package.json
