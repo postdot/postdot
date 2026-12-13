@@ -20,6 +20,9 @@ describes available formats and engagement support.
 | Telegram  | Bot token and channel administrator posting rights                       | [Setup requirements](/docs/providers/setup-effort#compare-the-supported-destinations)                                     |
 | Facebook  | Configured Meta app and access to the target Page                        | [Own-business and external access](/docs/providers/setup-effort#facebook-and-instagram-your-accounts-or-other-businesses) |
 | DEV.to    | Account API key                                                          | [Connect DEV.to](/docs/providers/devto)                                                                                   |
+| Ghost     | Self-hosted site URL and custom integration Admin API key                | [Connect Ghost](/docs/providers/ghost)                                                                                    |
+| Hashnode  | Publication host and Personal Access Token; active Pro plan required     | [Connect Hashnode](/docs/providers/hashnode)                                                                              |
+| WordPress | Self-hosted site URL, username and application password                  | [Connect WordPress](/docs/providers/wordpress)                                                                            |
 
 ## Who configures what?
 
@@ -30,9 +33,9 @@ the channel in Studio.
 
 Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
 and YouTube) connect from **Channels** in Studio with a human browser session.
-Non-OAuth providers (`custom-http`, `devto`, `discord` and `telegram`) can be
-connected in Studio or through the HTTP API and MCP using an API key with
-`channel:manage`. A Postdot API key never replaces an interactive OAuth session
+Non-OAuth providers (`custom-http`, `devto`, `discord`, `ghost`, `hashnode`,
+`telegram` and `wordpress`) can be connected in Studio or through the HTTP API
+and MCP using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
 or serves as a social network token. Social account login is separate from
 signing into Postdot.
 

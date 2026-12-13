@@ -1,0 +1,84 @@
+---
+title: Ghost
+description: Connect a self-hosted Ghost site with an Admin API key.
+---
+
+To publish articles to Ghost, add a Ghost article channel to your Postdot project
+and connect it with the Admin API key of a custom integration on your Ghost site.
+Postdot uses that key without an OAuth redirect. There is no developer app
+review and no callback to configure.
+
+## Create the Admin API key
+
+In Ghost Admin, open **Settings → Integrations** and choose **Add custom
+integration**. Name the integration, for example `Postdot`, and create it. Ghost
+shows an **Admin API key** for the integration. Copy the full key and store it
+privately. The key has the form `24 hex characters:64 hex characters`, with a
+colon between the ID and the secret.
+
+This Ghost key is different from a Postdot API key: one authorizes the Ghost
+site, while the other authorizes clients of your Postdot installation.
+
+## Connect in Studio
+
+1. Open your Ghost channel in **Channels** and start its connection with
+   **Connect Ghost**.
+2. Enter the **Ghost site URL**, for example `https://blog.example.com`.
+3. Enter the **Ghost Admin API key** and save.
+4. Check the Ghost site name shown after verification.
+
+Postdot verifies the key by reading the site name from
+`GET /ghost/api/admin/site/` before storing the connection. The site URL must
+be an HTTPS origin: a scheme and host, with no path, query string or embedded
+credentials. Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
+`[::1]`, for local development. Postdot signs each request with a short-lived
+HS256 JSON Web Token and sends it as `Authorization: Ghost <token>`. Credentials
+remain on the server after submission.
+
+Postdot resolves the site host name, checks the destination, and connects to a
+checked address. Infrastructure metadata endpoints and other non-public
+destinations stay blocked unless your operator allows them in the outbound
+destination policy. Postdot does not follow redirects from the Ghost site, so
+use the final HTTPS address of the installation.
+
+## Prepare an article
+
+Use the Ghost article profile and review its fields in Studio. Title and body
+are required. Postdot converts the Markdown body to HTML for the Ghost Admin
+API. The conversion covers headings, paragraphs, lists, blockquotes, fenced
+code blocks, links, images, emphasis and strikethrough. Raw HTML in the source
+text is escaped, so article text cannot inject markup into the Ghost site.
+
+- **Tags** (`tags`): up to 25 tag names, each at most 191 characters. Tags must
+  be unique. Postdot compares tags after trimming and lowercasing them.
+- **Excerpt** (`custom_excerpt`): short summary shown in Ghost post listings and
+  previews, at most 1,000 characters. Leave it unset to omit it.
+- **Publish immediately** (`status`): choose **Published** to publish live, or
+  **Draft** to save the post as a draft on Ghost. When the field is unset,
+  Postdot publishes live.
+- **Feature image** (`media`): at most one image, as a JPEG, PNG, WebP or GIF.
+  Postdot sends it as the Ghost `feature_image` through a signed public media
+  URL, so the Ghost site must be able to fetch that URL.
+
+Limits in the shipped profile: the title is at most 255 characters and the
+Markdown body is at most 1,000,000 characters.
+
+The article is created with `POST /ghost/api/admin/posts/?source=html`.
+
+## If the connection fails
+
+An invalid-key error can mean the key was rejected or no longer works. Check
+that the key has the `id:secret` form, belongs to the intended Ghost site, and
+generate a replacement in the integration settings if needed. A `403` response
+means Ghost rejected the key permissions. A redirect response means the site
+URL redirects somewhere else: enter the final HTTPS origin instead. A
+provider-unavailable error can also reflect a network or remote service
+failure; replacing a valid key repeatedly will not resolve that.
+
+If a publish attempt fails after Ghost may have accepted the post, Postdot
+marks the outcome uncertain. Check the Ghost site for the post before you retry,
+so you do not create a duplicate.
+
+The [Ghost Admin API documentation](https://docs.ghost.org/admin-api/)
+describes custom integration keys and the posts endpoint. Saving a connection
+does not itself create or publish an article.
