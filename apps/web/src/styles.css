@@ -310,3 +310,103 @@ body:has(
     opacity: 0;
     transform: translateY(-0.25rem);
 }
+
+/* A channel chip pops in when it joins the selected or available list
+   (replaces the previous shared-layout animation). */
+@keyframes postdot-channel-chip-in {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+.publication-channel-chip {
+    animation: postdot-channel-chip-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .publication-channel-chip {
+        animation: none;
+    }
+}
+
+/* A dragged media attachment lifts slightly (replaces the previous whileDrag scale). */
+[data-media-selection-preview][data-dragging='true'] {
+    transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-selection-preview][data-dragging='true'] {
+        transform: none;
+    }
+}
+
+/* The media viewer stage slides the incoming asset in from the navigation side. */
+@keyframes postdot-media-viewer-slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--media-viewer-slide-from, 100%)) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+[data-media-viewer-slide] {
+    animation: postdot-media-viewer-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-slide] {
+        animation: none;
+    }
+}
+
+/* Pan-edge gradients fade in when they appear (replaces AnimatePresence spans). */
+@keyframes postdot-media-viewer-edge-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+[data-media-viewer-pan-edge] {
+    animation: postdot-media-viewer-edge-in 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-pan-edge] {
+        animation: none;
+    }
+}
+
+/* The thumbnail dock fades in when the viewer gains navigation. */
+@keyframes postdot-media-viewer-dock-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+[data-media-viewer-thumbnails] {
+    animation: postdot-media-viewer-dock-in 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-thumbnails] {
+        animation: none;
+    }
+}
+
+/* Thumbnails grow towards the pointer (replaces the motion spring sizing). */
+[data-media-viewer-thumbnail] {
+    transition:
+        width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+        height 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-media-viewer-thumbnail],
+    [data-media-viewer-follower] {
+        transition: none;
+    }
+}

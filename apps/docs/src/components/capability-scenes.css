@@ -469,3 +469,129 @@
         height: 28px;
     }
 }
+
+/*
+ * Scene states (data-state on the scene root): rest before the scene is half
+ * visible, open once it is, active while hovered. Reduced motion pins every
+ * element to its resting reduced value below.
+ */
+.capability-scene .capability-folder {
+    transform: translateX(calc((var(--i) - 1) * 8px)) rotate(calc((var(--i) - 1) * 5deg));
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.capability-scene[data-state='rest'] .capability-folder {
+    transform: none;
+}
+.capability-scene[data-state='active'] .capability-folder {
+    transform: translateX(calc((var(--i) - 1) * 12px)) rotate(calc((var(--i) - 1) * 7deg));
+}
+.capability-scene .project-content-sheet {
+    transform: translateY(calc(var(--sheet) * 24px));
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s);
+}
+.capability-scene[data-state='rest'] .project-content-sheet {
+    transform: translateY(40px);
+}
+.capability-scene[data-state='active'] .project-content-sheet {
+    transform: translateY(calc(var(--sheet) * 26px - 8px));
+}
+.capability-scene .capability-media-video {
+    transform: translateX(28px) rotate(10deg);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.capability-scene[data-state='rest'] .capability-media-video {
+    transform: none;
+}
+.capability-scene[data-state='active'] .capability-media-video {
+    transform: translateX(36px) rotate(14deg);
+}
+.capability-scene .media-video-playhead {
+    transform: translateX(76px);
+    transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+.capability-scene[data-state='rest'] .media-video-playhead {
+    transform: none;
+}
+.capability-scene[data-state='active'] .media-video-playhead {
+    transform: translateX(36px);
+}
+.capability-scene .capability-media-image {
+    transform: translateX(-28px) rotate(-7deg);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.capability-scene[data-state='rest'] .capability-media-image {
+    transform: none;
+}
+.capability-scene[data-state='active'] .capability-media-image {
+    transform: translateX(-36px) rotate(-10deg);
+}
+.capability-scene .media-crop-frame {
+    transform: scale(0.82);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+}
+.capability-scene[data-state='rest'] .media-crop-frame {
+    transform: scale(1);
+}
+.capability-scene[data-state='active'] .media-crop-frame {
+    transform: scale(0.92);
+}
+.capability-scene .capability-media-preview {
+    transform: rotate(3deg);
+    opacity: 1;
+    transition:
+        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.4s,
+        opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.4s;
+}
+.capability-scene[data-state='rest'] .capability-media-preview {
+    transform: translate(-60px, -54px) scale(0.72);
+    opacity: 0;
+}
+.capability-scene[data-state='active'] .capability-media-preview {
+    transform: translateY(-6px);
+}
+.capability-scene .channel-module {
+    transform: none;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.12s);
+}
+.capability-scene[data-state='rest'] .channel-module {
+    transform: translateY(-24px) rotate(calc((var(--i) - 1) * 4deg));
+}
+.capability-scene[data-state='active'] .channel-module-native {
+    transform: translateY(-3px);
+}
+.capability-scene[data-state='active'] .channel-module-custom {
+    transform: translateY(-12px) rotate(4deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .capability-scene .capability-folder,
+    .capability-scene .channel-module {
+        transform: none;
+        transition: none;
+    }
+    .capability-scene .project-content-sheet {
+        transform: translateY(calc(var(--sheet) * 24px));
+        transition: none;
+    }
+    .capability-scene .capability-media-video {
+        transform: translateX(28px) rotate(10deg);
+        transition: none;
+    }
+    .capability-scene .media-video-playhead {
+        transform: none;
+        transition: none;
+    }
+    .capability-scene .capability-media-image {
+        transform: translateX(-28px) rotate(-7deg);
+        transition: none;
+    }
+    .capability-scene .media-crop-frame {
+        transform: scale(1);
+        transition: none;
+    }
+    .capability-scene .capability-media-preview {
+        transform: none;
+        opacity: 1;
+        transition: none;
+    }
+}

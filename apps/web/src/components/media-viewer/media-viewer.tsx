@@ -18,13 +18,22 @@ import { FullScreenIcon } from '@solar-icons/react/linear/full-screen'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { QuitFullScreenIcon } from '@solar-icons/react/linear/quit-full-screen'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
-import { AnimatePresence, motion, type PanInfo, useReducedMotion, wrap } from 'motion/react'
-import { useCallback, useEffect, useMemo, useRef, useState, useId } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useId,
+    type CSSProperties,
+    type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { FullScreen, useFullScreenHandle } from 'react-full-screen'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
 import { MediaViewerThumbnails } from './media-viewer-thumbnails'
@@ -48,22 +57,10 @@ const defaultZoomStatus: MediaViewerZoomStatus = {
     scalePercent: 100,
 }
 
-const imageVariants = {
-    enter: (direction: number) => ({
-        x: direction > 0 ? '100%' : '-100%',
-        opacity: 0,
-        scale: 0.96,
-    }),
-    center: {
-        x: 0,
-        opacity: 1,
-        scale: 1,
-    },
-    exit: (direction: number) => ({
-        x: direction > 0 ? '-100%' : '100%',
-        opacity: 0,
-        scale: 0.96,
-    }),
+function wrap(min: number, max: number, value: number): number {
+    const range = max - min
+    if (range <= 0) return min
+    return min + ((((value - min) % range) + range) % range)
 }
 
 export interface MediaViewerProps {
@@ -180,13 +177,6 @@ export function MediaViewer({
     const viewerAsset = currentAsset
     const representation = currentRepresentation
     const image = isImageAsset
-    const imageTransition = reduceMotion
-        ? { duration: 0 }
-        : {
-              x: { type: 'spring' as const, stiffness: 260, damping: 30 },
-              opacity: { duration: 0.2 },
-              scale: { duration: 0.25 },
-          }
     const position = m.media_viewer_position({
         current: assetIndex + 1,
         total: gallery.length,
@@ -212,11 +202,54 @@ export function MediaViewer({
         onRequestDelete?.(viewerAsset)
     }
 
-    function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+    // Horizontal swipe to navigate (replaces the motion drag gesture). The
+    // confidence weighting keeps a slow, short drag from changing the asset.
+    const swipePointer = useRef<{
+        pointerId: number
+        startX: number
+        lastX: number
+        lastTime: number
+    } | null>(null)
+
+    function handleSwipePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+        if (!hasNavigation || !image || isZoomed) return
+        if (event.pointerType === 'mouse' && event.button !== 0) return
+        swipePointer.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            lastX: event.clientX,
+            lastTime: event.timeStamp,
+        }
+        event.currentTarget.setPointerCapture(event.pointerId)
+    }
+
+    function handleSwipePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+        const swipe = swipePointer.current
+        if (swipe === null || swipe.pointerId !== event.pointerId) return
+        swipe.lastX = event.clientX
+        swipe.lastTime = event.timeStamp
+    }
+
+    function handleSwipePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+        const swipe = swipePointer.current
+        if (swipe === null || swipe.pointerId !== event.pointerId) return
+        swipePointer.current = null
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
+    function handleSwipePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+        const swipe = swipePointer.current
+        if (swipe === null || swipe.pointerId !== event.pointerId) return
+        swipePointer.current = null
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId)
         if (!hasNavigation) return
-        const swipe = Math.abs(info.offset.x) * Math.abs(info.velocity.x)
-        if (swipe < swipeConfidenceThreshold) return
-        move(info.offset.x < 0 ? 1 : -1)
+        const offset = event.clientX - swipe.startX
+        const elapsed = Math.max(1, event.timeStamp - swipe.lastTime)
+        const velocity = (event.clientX - swipe.lastX) / elapsed
+        if (Math.abs(offset) * Math.abs(velocity) * 1000 < swipeConfidenceThreshold) return
+        move(offset < 0 ? 1 : -1)
     }
 
     return (
@@ -299,52 +332,50 @@ export function MediaViewer({
                             <div
                                 data-media-viewer-image-stage="true"
                                 className="group/media-stage relative min-h-0 flex-1 overflow-hidden bg-background">
-                                <AnimatePresence initial={false} custom={direction} mode="sync">
-                                    <motion.div
-                                        key={currentAsset.asset.id}
-                                        custom={direction}
-                                        variants={imageVariants}
-                                        initial={reduceMotion ? false : 'enter'}
-                                        animate="center"
-                                        exit="exit"
-                                        transition={imageTransition}
-                                        drag={hasNavigation && image && !isZoomed ? 'x' : false}
-                                        dragConstraints={{ left: 0, right: 0 }}
-                                        dragElastic={1}
-                                        onDragEnd={handleDragEnd}
-                                        className="absolute inset-0 z-10 flex touch-pan-y items-center justify-center">
-                                        {image ? (
-                                            <MediaViewerZoomableImage
-                                                ref={zoomControlsRef}
-                                                src={api.mediaContentUrl(
-                                                    currentAsset.asset.projectId,
-                                                    currentAsset.asset.id
-                                                )}
-                                                alt={
-                                                    (descriptionEditor?.value ||
-                                                        currentAsset.asset
-                                                            .defaultAccessibilityText) ??
-                                                    currentAsset.asset.originalFilename
-                                                }
-                                                reduceMotion={reduceMotion}
-                                                onZoomStatusChange={handleZoomStatusChange}
-                                            />
-                                        ) : (
-                                            <MediaPreview
-                                                variant="original"
-                                                playable
-                                                projectId={currentAsset.asset.projectId}
-                                                asset={currentAsset}
-                                                representation={representation}
-                                                className={
-                                                    representation?.family === 'video'
-                                                        ? 'max-h-full w-full max-w-5xl rounded-md bg-black object-contain'
-                                                        : 'flex size-48 items-center justify-center rounded-md bg-surface-field text-sm font-medium uppercase text-muted-foreground'
-                                                }
-                                            />
-                                        )}
-                                    </motion.div>
-                                </AnimatePresence>
+                                <div
+                                    key={currentAsset.asset.id}
+                                    data-media-viewer-slide={reduceMotion ? undefined : 'true'}
+                                    style={
+                                        {
+                                            '--media-viewer-slide-from':
+                                                direction > 0 ? '100%' : '-100%',
+                                        } as CSSProperties
+                                    }
+                                    onPointerDown={handleSwipePointerDown}
+                                    onPointerMove={handleSwipePointerMove}
+                                    onPointerUp={handleSwipePointerUp}
+                                    onPointerCancel={handleSwipePointerCancel}
+                                    className="absolute inset-0 z-10 flex touch-pan-y items-center justify-center">
+                                    {image ? (
+                                        <MediaViewerZoomableImage
+                                            ref={zoomControlsRef}
+                                            src={api.mediaContentUrl(
+                                                currentAsset.asset.projectId,
+                                                currentAsset.asset.id
+                                            )}
+                                            alt={
+                                                (descriptionEditor?.value ||
+                                                    currentAsset.asset.defaultAccessibilityText) ??
+                                                currentAsset.asset.originalFilename
+                                            }
+                                            reduceMotion={reduceMotion}
+                                            onZoomStatusChange={handleZoomStatusChange}
+                                        />
+                                    ) : (
+                                        <MediaPreview
+                                            variant="original"
+                                            playable
+                                            projectId={currentAsset.asset.projectId}
+                                            asset={currentAsset}
+                                            representation={representation}
+                                            className={
+                                                representation?.family === 'video'
+                                                    ? 'max-h-full w-full max-w-5xl rounded-md bg-black object-contain'
+                                                    : 'flex size-48 items-center justify-center rounded-md bg-surface-field text-sm font-medium uppercase text-muted-foreground'
+                                            }
+                                        />
+                                    )}
+                                </div>
 
                                 {hasNavigation ? (
                                     <>
