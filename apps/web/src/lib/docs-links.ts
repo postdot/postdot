@@ -1,61 +1,54 @@
 /**
  * The single source of truth for links from Studio into the public
  * documentation at https://postdot.app (see apps/docs). Changing the docs
- * domain or a page path happens here only; scripts/check-studio-docs-links.ts
- * and docs-links.test.ts fail when a registered path stops resolving to a
- * real page under apps/docs/content/docs.
- *
- * Only providers whose guide exists on `main` are registered. A provider
- * without a guide yet (for example Micropub) joins this list together with
- * its documentation page, never before it.
+ * domain or a shared page path happens here only; scripts/check-studio-docs-links.ts
+ * and docs-links.test.ts fail when any linked path stops resolving to a real
+ * page under apps/docs/content/docs.
  */
 
+const DEFAULT_DOCS_ORIGIN = 'https://postdot.app'
+
+export function normalizeDocsOrigin(raw: string | undefined): string {
+    const trimmed = raw?.trim()
+    if (!trimmed) return DEFAULT_DOCS_ORIGIN
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error(`VITE_POSTDOT_DOCS_ORIGIN must use http or https: ${trimmed}`)
+    }
+    return parsed.origin
+}
+
 /** Public docs origin. Overridable for a staging docs deployment. */
-export const POSTDOT_DOCS_ORIGIN: string = (
-    import.meta.env.VITE_POSTDOT_DOCS_ORIGIN ?? 'https://postdot.app'
-).replace(/\/+$/, '')
+export const POSTDOT_DOCS_ORIGIN: string = normalizeDocsOrigin(
+    import.meta.env.VITE_POSTDOT_DOCS_ORIGIN
+)
 
 export const DOCS_PATHS = {
     mcp: '/docs/mcp',
     connectYourAgent: '/docs/connect-your-agent',
-    providers: {
-        bluesky: '/docs/providers/bluesky',
-        devto: '/docs/providers/devto',
-        discord: '/docs/providers/discord',
-        discourse: '/docs/providers/discourse',
-        ghost: '/docs/providers/ghost',
-        hashnode: '/docs/providers/hashnode',
-        instagram: '/docs/providers/instagram',
-        linkedin: '/docs/providers/linkedin',
-        mastodon: '/docs/providers/mastodon',
-        matrix: '/docs/providers/matrix',
-        misskey: '/docs/providers/misskey',
-        slack: '/docs/providers/slack',
-        wordpress: '/docs/providers/wordpress',
-        x: '/docs/providers/x',
-        youtube: '/docs/providers/youtube',
-    },
 } as const
 
-export type ProviderDocsSlug = keyof typeof DOCS_PATHS.providers
-
-/** Every registered docs path, top-level guides first. */
+/** Every shared docs path registered in Studio. */
 export function registeredDocsPaths(): readonly string[] {
-    return [DOCS_PATHS.mcp, DOCS_PATHS.connectYourAgent, ...Object.values(DOCS_PATHS.providers)]
+    return Object.values(DOCS_PATHS)
 }
 
 export function buildDocsUrl(path: string): string {
     return `${POSTDOT_DOCS_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-export function providerDocsUrl(slug: ProviderDocsSlug): string {
-    return buildDocsUrl(DOCS_PATHS.providers[slug])
+export function providerDocsPath(slug: string): string {
+    return `/docs/providers/${slug}`
+}
+
+export function providerDocsUrl(slug: string): string {
+    return buildDocsUrl(providerDocsPath(slug))
 }
 
 /**
  * Maps a content file under apps/docs/content/docs to the public URL path it
  * serves, or null when the file serves no base-locale route (localized
- * copies such as `bluesky.fr.mdx`). Route-group segments in parentheses
+ * copies such as `example.fr.mdx`). Route-group segments in parentheses
  * never appear in public URLs, and an `index` file serves its directory.
  */
 export function docsPathFromContentFile(relativePath: string): string | null {

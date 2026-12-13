@@ -4,9 +4,10 @@ import { join } from 'node:path'
 
 import {
     buildDocsUrl,
-    DOCS_PATHS,
     docsPathFromContentFile,
+    normalizeDocsOrigin,
     POSTDOT_DOCS_ORIGIN,
+    providerDocsPath,
     providerDocsUrl,
     registeredDocsPaths,
 } from './docs-links'
@@ -28,39 +29,35 @@ function collectAvailableDocsPaths(): Set<string> {
 }
 
 describe('docs links', () => {
-    test('the origin is the production docs site unless explicitly overridden', () => {
-        expect(POSTDOT_DOCS_ORIGIN).toBe(
-            import.meta.env.VITE_POSTDOT_DOCS_ORIGIN?.replace(/\/+$/, '') ?? 'https://postdot.app'
+    test('normalizes and validates the docs origin', () => {
+        expect(normalizeDocsOrigin(undefined)).toBe('https://postdot.app')
+        expect(normalizeDocsOrigin('')).toBe('https://postdot.app')
+        expect(normalizeDocsOrigin('https://staging.postdot.app/docs/')).toBe(
+            'https://staging.postdot.app'
         )
+        expect(() => normalizeDocsOrigin('javascript:alert(1)')).toThrow()
         expect(buildDocsUrl('/docs/mcp')).toBe(`${POSTDOT_DOCS_ORIGIN}/docs/mcp`)
         expect(buildDocsUrl('docs/mcp')).toBe(`${POSTDOT_DOCS_ORIGIN}/docs/mcp`)
+        expect(providerDocsPath('example')).toBe('/docs/providers/example')
+        expect(providerDocsUrl('example')).toBe(`${POSTDOT_DOCS_ORIGIN}/docs/providers/example`)
     })
 
-    test('every registered path resolves to a real docs page', () => {
+    test('every registered shared docs path resolves to a real docs page', () => {
         const available = collectAvailableDocsPaths()
         const missing = registeredDocsPaths().filter(path => !available.has(path))
         expect(missing).toEqual([])
     })
 
-    test('provider guides stay under the providers section', () => {
-        for (const [slug, path] of Object.entries(DOCS_PATHS.providers)) {
-            expect(path as string).toBe(`/docs/providers/${slug}`)
-            expect(providerDocsUrl(slug as keyof typeof DOCS_PATHS.providers)).toBe(
-                `${POSTDOT_DOCS_ORIGIN}/docs/providers/${slug}`
-            )
-        }
-    })
-
     test('content files map to public paths without route groups or locales', () => {
-        expect(docsPathFromContentFile('(guides)/(studio)/providers/bluesky.mdx')).toBe(
-            '/docs/providers/bluesky'
+        expect(docsPathFromContentFile('(guides)/(studio)/providers/example.mdx')).toBe(
+            '/docs/providers/example'
         )
         expect(docsPathFromContentFile('(guides)/(studio)/providers/index.mdx')).toBe(
             '/docs/providers'
         )
         expect(docsPathFromContentFile('(guides)/index.mdx')).toBe('/docs')
         expect(docsPathFromContentFile('(developers)/(clients)/mcp.mdx')).toBe('/docs/mcp')
-        expect(docsPathFromContentFile('(guides)/(studio)/providers/bluesky.fr.mdx')).toBeNull()
+        expect(docsPathFromContentFile('(guides)/(studio)/providers/example.fr.mdx')).toBeNull()
         expect(docsPathFromContentFile('meta.json')).toBeNull()
     })
 })

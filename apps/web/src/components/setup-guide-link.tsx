@@ -1,6 +1,6 @@
 import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 
-import { providerDocsUrl, type ProviderDocsSlug } from '@/lib/docs-links'
+import { providerDocsUrl } from '@/lib/docs-links'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -9,7 +9,7 @@ import * as m from '@/paraglide/messages.js'
  * need work outside Postdot first (create a bot or app, grant scopes, copy a
  * self-hosted credential). Simple copy-a-token dialogs do not render this.
  */
-export function SetupGuideLink({ provider }: { readonly provider: ProviderDocsSlug }) {
+export function SetupGuideLink({ provider }: { readonly provider: string }) {
     useLanguage()
     return (
         <a
