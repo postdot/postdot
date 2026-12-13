@@ -105,10 +105,14 @@ versions from package.json and the installed packages before changing its API.
    into every page. Reference-only fragments use `https://postdot.example` as a
    replaceable sample origin. The downloadable schema has no deployment origin.
 5. Generate MDX operation pages grouped by tag below `reference/(generated)`.
-   The source loader adds the official method badges. Metadata is written once
-   per folder: enabling Fumadocs `meta: true` with many schema inputs produces
-   duplicate metadata paths and concurrent writes. Generation rejects duplicate
-   page paths and verifies operation/page coverage.
+   The source loader adds the method badges from the `_openapi` frontmatter.
+   That loader plugin lives in `src/lib/openapi-page-tree.ts`: the page tree is
+   also built in the browser, and `fumadocs-openapi/server` re-exports the
+   Node-only document loader, so importing it for `openapiPlugin()` pulls
+   `node:path` into the client graph and breaks every `/docs` page in `vite dev`.
+   Metadata is written once per folder: enabling Fumadocs `meta: true` with many
+   schema inputs produces duplicate metadata paths and concurrent writes.
+   Generation rejects duplicate page paths and verifies operation/page coverage.
 6. Build the prerendered static site. Schema fragments are preloaded by a static
    server function: its result is written to `__tsr/staticServerFnCache/*.json`
    while pages are prerendered and the browser reads those files when it
