@@ -2092,6 +2092,69 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             return decisions
         },
 
+        /**
+         * Which of these resources the person may manage, as one page-wide
+         * answer. `canAccessProject` with the owner role and `canManageWorkspace`
+         * are the same rules a single check reads, so a retired-resource list
+         * reads its whole page with one instance membership, one workspace role
+         * list and one bounded grant read, instead of a grant, a workspace and an
+         * instance read per row. Keys are `project:<id>` and `workspace:<id>`, so
+         * one set answers a page that mixes both kinds.
+         */
+        async manageableResources(
+            requests: readonly { readonly kind: 'project' | 'workspace'; readonly id: string }[],
+            userId: string
+        ): Promise<Set<string>> {
+            const manageable = new Set<string>()
+            const subject = requireNonBlank(userId, 'userId')
+            // Exactly what `canManageWorkspace` reads: `getInstanceMembership`
+            // reports a banned account as disabled, whereas the membership row
+            // alone still says enabled, so a banned manager would otherwise pass.
+            if ((await this.getInstanceMembership(subject))?.state !== 'enabled') return manageable
+            const managerRoles: readonly AccessWorkspaceRole[] = ['owner', 'admin']
+            const managedWorkspaces = new Set(
+                (await this.listWorkspacesForUser(subject))
+                    .filter(workspace => managerRoles.includes(workspace.role))
+                    .map(workspace => workspace.id)
+            )
+            const projectIds: string[] = []
+            for (const request of requests) {
+                const id = request.id.trim()
+                if (id.length === 0) continue
+                if (request.kind === 'project') {
+                    projectIds.push(id)
+                    continue
+                }
+                // The key repeats the id as the caller spelled it, so a lookup never
+                // depends on surrounding whitespace while the read stays trimmed.
+                if (managedWorkspaces.has(id)) manageable.add(`workspace:${request.id}`)
+            }
+            if (projectIds.length === 0) return manageable
+            const owners = await this.canAccessProjects(projectIds, subject, 'owner')
+            const workspaceByProject = new Map<string, string | null>()
+            for (const chunk of chunksOf([...new Set(projectIds)])) {
+                const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+                for (const row of await sql
+                    .statement<
+                        { readonly id: string; readonly workspaceId: string | null },
+                        string[]
+                    >(
+                        `select id, workspace_id as workspaceId from projects where id in (${placeholders})`
+                    )
+                    .all(...chunk))
+                    workspaceByProject.set(row.id, row.workspaceId)
+            }
+            for (const request of requests) {
+                const id = request.id.trim()
+                if (request.kind !== 'project' || id.length === 0) continue
+                const workspaceId = workspaceByProject.get(id) ?? null
+                const managesWorkspace = workspaceId !== null && managedWorkspaces.has(workspaceId)
+                if (owners.get(id) === true || managesWorkspace)
+                    manageable.add(`project:${request.id}`)
+            }
+            return manageable
+        },
+
         async ensureProjectOwnerMembership(input: {
             readonly projectId: string
             readonly userId: string
