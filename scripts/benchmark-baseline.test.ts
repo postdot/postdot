@@ -37,6 +37,10 @@ describe('percentile', () => {
         expect(percentile([7], 0.95)).toBe(7)
     })
 
+    it('clamps fraction 0 to the minimum sample', () => {
+        expect(percentile([5, 3, 9], 0)).toBe(3)
+    })
+
     it('rejects an empty sample set', () => {
         expect(() => percentile([], 0.5)).toThrow('percentile requires at least one sample')
     })

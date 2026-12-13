@@ -12,9 +12,10 @@
  * can diff against the baseline directly. Artifact sizes, cold start, idle RSS and
  * the publication job peak RSS are produced by invoking scripts/measure-footprint.ts;
  * the HTTP load runs against an ephemeral API process that this script starts and
- * stops in a finally block.
+ * stops in a finally block. Every fetch and subprocess is time-bounded, and
+ * SIGINT/SIGTERM kill only spawned children and remove the temp directory.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises'
 import { cpus, loadavg, release, tmpdir, type as osType } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -26,11 +27,104 @@ const LOAD_REQUESTS_DEFAULT = 200
 const LOAD_CONCURRENCY_DEFAULT = 25
 const LOAD_WARMUP_REQUESTS = 20
 const HEALTH_TIMEOUT_MILLISECONDS = 15_000
+const REQUEST_TIMEOUT_MILLISECONDS = 5_000
+const FOOTPRINT_TIMEOUT_MILLISECONDS = 120_000
 const DEFAULT_DOCKER_IMAGE = 'postdot:local'
+const BENCHMARK_DOCKER_TAG = 'postdot:baseline-bench'
+const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const
 
 const repoRoot = join(import.meta.dir, '..')
 
 type PipeChild = Subprocess<'ignore', 'ignore', 'pipe'>
+
+/** A spawned child this script owns and may kill on shutdown. */
+interface TrackedProcess {
+    readonly pid: number
+    readonly exitCode: number | null
+    readonly exited: Promise<number>
+    kill(signal?: number | string): void
+}
+
+const activeChildren = new Set<TrackedProcess>()
+let activeTempDirectory: string | null = null
+let signalCleanupRunning = false
+
+function trackChild<T extends TrackedProcess>(child: T): T {
+    activeChildren.add(child)
+    void child.exited.then(() => {
+        activeChildren.delete(child)
+    })
+    return child
+}
+
+type KillSignal = 'SIGINT' | 'SIGTERM' | 'SIGKILL'
+
+/** All descendant PIDs of a root PID, read from /proc (empty when /proc is unavailable). */
+function descendantPids(rootPid: number): number[] {
+    const parentOf = new Map<number, number>()
+    try {
+        for (const entry of readdirSync('/proc')) {
+            if (!/^\d+$/.test(entry)) continue
+            try {
+                const text = readFileSync(`/proc/${entry}/stat`, 'utf8')
+                // After the comm column, rest[0] is field 3 (state) and rest[1] is field 4 (ppid).
+                const rest = text.slice(text.lastIndexOf(')') + 2).split(' ')
+                parentOf.set(Number(entry), Number(rest[1]))
+            } catch {
+                // The process vanished between readdir and read.
+            }
+        }
+    } catch {
+        return []
+    }
+    const found: number[] = []
+    const queue = [rootPid]
+    while (queue.length > 0) {
+        const pid = queue.pop()!
+        for (const [childPid, ppid] of parentOf) {
+            if (ppid === pid) {
+                found.push(childPid)
+                queue.push(childPid)
+            }
+        }
+    }
+    return found
+}
+
+/** The root PID plus its descendants; collected while the root is still alive. */
+function collectTreePids(rootPid: number): number[] {
+    return [rootPid, ...descendantPids(rootPid)]
+}
+
+function signalPids(pids: readonly number[], signal: KillSignal): void {
+    for (const pid of pids) {
+        try {
+            process.kill(pid, signal)
+        } catch {
+            // The process already exited.
+        }
+    }
+}
+
+/**
+ * On SIGINT/SIGTERM, kill only the process trees this script spawned, remove the
+ * temp directory and exit with the conventional signal code (128 + signal number).
+ */
+async function cleanupTrackedResources(signal: 'SIGINT' | 'SIGTERM'): Promise<never> {
+    if (signalCleanupRunning) process.exit(SIGNAL_EXIT_CODES[signal])
+    signalCleanupRunning = true
+    const treePids = [...activeChildren].flatMap(child => collectTreePids(child.pid))
+    signalPids(treePids, signal)
+    await Promise.all(
+        [...activeChildren].map(child => Promise.race([child.exited, Bun.sleep(3_000)]))
+    )
+    signalPids(treePids, 'SIGKILL')
+    await Promise.allSettled([...activeChildren].map(child => child.exited))
+    if (activeTempDirectory !== null) {
+        await rm(activeTempDirectory, { recursive: true, force: true }).catch(() => {})
+    }
+    process.exit(SIGNAL_EXIT_CODES[signal])
+}
 
 export interface StatsSummary {
     count: number
@@ -162,7 +256,7 @@ export function median(values: readonly number[]): number {
 export function percentile(values: readonly number[], fraction: number): number {
     if (values.length === 0) throw new Error('percentile requires at least one sample')
     const sorted = values.toSorted((left, right) => left - right)
-    const index = Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)
+    const index = Math.max(0, Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1))
     return sorted[index]!
 }
 
@@ -404,22 +498,35 @@ async function directorySizeBytes(directory: string): Promise<number> {
 }
 
 async function runMeasureFootprint(root: string): Promise<FootprintReport> {
-    const child = Bun.spawn(['bun', 'scripts/measure-footprint.ts'], {
-        cwd: root,
-        stdout: 'pipe',
-        stderr: 'pipe',
-    })
-    const [stdout, stderr, exitCode] = await Promise.all([
+    const child = trackChild(
+        Bun.spawn(['bun', 'scripts/measure-footprint.ts'], {
+            cwd: root,
+            stdin: 'ignore',
+            stdout: 'pipe',
+            stderr: 'pipe',
+        })
+    )
+    const finished = Promise.all([
         new Response(child.stdout).text(),
         new Response(child.stderr).text(),
         child.exited,
+    ]).then(([stdout, stderr, exitCode]) => ({ stdout, stderr, exitCode }))
+    const outcome = await Promise.race([
+        finished,
+        Bun.sleep(FOOTPRINT_TIMEOUT_MILLISECONDS).then(() => null),
     ])
-    if (exitCode !== 0) {
+    if (outcome === null) {
+        await stopChild(child)
         throw new Error(
-            `scripts/measure-footprint.ts failed with code ${exitCode}:\n${stderr.trim()}`
+            `scripts/measure-footprint.ts did not finish within ${FOOTPRINT_TIMEOUT_MILLISECONDS} ms; its subprocess was killed`
         )
     }
-    return JSON.parse(stdout) as FootprintReport
+    if (outcome.exitCode !== 0) {
+        throw new Error(
+            `scripts/measure-footprint.ts failed with code ${outcome.exitCode}:\n${outcome.stderr.trim()}`
+        )
+    }
+    return JSON.parse(outcome.stdout) as FootprintReport
 }
 
 async function measureArtifacts(root: string, footprint: FootprintReport): Promise<ArtifactSizes> {
@@ -545,14 +652,16 @@ async function readProcStatusKib(
     }
 }
 
-async function stopChild(child: PipeChild): Promise<void> {
+async function stopChild(child: TrackedProcess): Promise<void> {
     if (child.exitCode === null) {
-        child.kill()
+        // Collect the tree while the child is alive; its grandchildren are reparented once it dies.
+        const treePids = collectTreePids(child.pid)
+        signalPids(treePids, 'SIGTERM')
         const finished = await Promise.race([
             child.exited.then(() => true),
             Bun.sleep(5_000).then(() => false),
         ])
-        if (!finished) child.kill('SIGKILL')
+        if (!finished) signalPids(treePids, 'SIGKILL')
     }
     await child.exited
 }
@@ -563,41 +672,45 @@ async function startApiServer(
 ): Promise<{ child: PipeChild; baseURL: string }> {
     const port = await findAvailablePort()
     const baseURL = `http://127.0.0.1:${port}`
-    const child = Bun.spawn(['bun', 'apps/api/dist/index.js'], {
-        cwd: root,
-        stdin: 'ignore',
-        env: {
-            ...Bun.env,
-            BETTER_AUTH_SECRET: 'postdot-baseline-secret-with-at-least-32-characters',
-            BETTER_AUTH_URL: baseURL,
-            POSTDOT_MEDIA_PUBLIC_URL_SECRET:
-                'postdot-baseline-media-public-url-secret-with-at-least-32-characters',
-            POSTDOT_PUBLISHER_ENCRYPTION_KEY: '00'.repeat(32),
-            POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: 'baseline-v1',
-            DB_FILE_NAME: join(tempDir, 'load-api.sqlite'),
-            POSTDOT_DATABASE_URL: undefined,
-            POSTDOT_MEDIA_DIRECTORY: join(tempDir, 'load-media'),
-            PORT: String(port),
-        },
-        stderr: 'pipe',
-        stdout: 'ignore',
-    })
+    const child = trackChild(
+        Bun.spawn(['bun', 'apps/api/dist/index.js'], {
+            cwd: root,
+            stdin: 'ignore',
+            env: {
+                ...Bun.env,
+                BETTER_AUTH_SECRET: 'postdot-baseline-secret-with-at-least-32-characters',
+                BETTER_AUTH_URL: baseURL,
+                POSTDOT_MEDIA_PUBLIC_URL_SECRET:
+                    'postdot-baseline-media-public-url-secret-with-at-least-32-characters',
+                POSTDOT_PUBLISHER_ENCRYPTION_KEY: '00'.repeat(32),
+                POSTDOT_PUBLISHER_ENCRYPTION_KEY_ID: 'baseline-v1',
+                DB_FILE_NAME: join(tempDir, 'load-api.sqlite'),
+                POSTDOT_DATABASE_URL: undefined,
+                POSTDOT_MEDIA_DIRECTORY: join(tempDir, 'load-media'),
+                PORT: String(port),
+            },
+            stderr: 'pipe',
+            stdout: 'ignore',
+        })
+    )
     return { child, baseURL }
 }
 
 async function waitForHealth(baseURL: string, child: PipeChild): Promise<void> {
     const stderrText = new Response(child.stderr).text()
-    const startedAt = performance.now()
-    while (performance.now() - startedAt < HEALTH_TIMEOUT_MILLISECONDS) {
+    const deadline = performance.now() + HEALTH_TIMEOUT_MILLISECONDS
+    while (performance.now() < deadline) {
         if (child.exitCode !== null) {
             const errors = (await stderrText).trim()
             throw new Error(`API exited with code ${child.exitCode} during startup.\n${errors}`)
         }
         try {
-            const response = await fetch(`${baseURL}/health`)
+            const response = await fetch(`${baseURL}/health`, {
+                signal: AbortSignal.timeout(Math.max(1, deadline - performance.now())),
+            })
             if (response.ok) return
         } catch {
-            // The server is still starting.
+            // The server is still starting, or the bounded request timed out.
         }
         await Bun.sleep(10)
     }
@@ -624,11 +737,21 @@ async function runLoadCell(
         while (next < requests) {
             next += 1
             const requestStart = performance.now()
-            const response = await fetch(`${baseURL}${path}`)
-            await response.arrayBuffer()
-            latencies.push(performance.now() - requestStart)
-            const key = String(response.status)
-            statusCodes[key] = (statusCodes[key] ?? 0) + 1
+            try {
+                const response = await fetch(`${baseURL}${path}`, {
+                    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+                })
+                await response.arrayBuffer()
+                latencies.push(performance.now() - requestStart)
+                const key = String(response.status)
+                statusCodes[key] = (statusCodes[key] ?? 0) + 1
+            } catch (error) {
+                // A hung endpoint aborts at the per-request timeout; record it instead of hanging.
+                latencies.push(performance.now() - requestStart)
+                const key =
+                    error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'error'
+                statusCodes[key] = (statusCodes[key] ?? 0) + 1
+            }
         }
     }
 
@@ -655,40 +778,46 @@ async function measureHttpLoad(
     concurrency: number
 ): Promise<HttpLoadBenchmark> {
     const { child, baseURL } = await startApiServer(root, tempDir)
-    const rssSamples: number[] = []
-    let sampling = true
-    const sampler = (async () => {
-        while (sampling) {
-            const rss = await readProcStatusKib(child.pid, 'VmRSS')
-            if (rss !== null) rssSamples.push(rss)
-            await Bun.sleep(25)
-        }
-    })()
     try {
         await waitForHealth(baseURL, child)
-        for (let warmup = 0; warmup < LOAD_WARMUP_REQUESTS; warmup += 1) {
-            const response = await fetch(`${baseURL}/health`)
-            await response.arrayBuffer()
-        }
-        const cells: LoadCell[] = []
-        for (const path of ['/health', '/ready']) {
-            cells.push(await runLoadCell(baseURL, path, 'sequential', requests, 1))
-            cells.push(await runLoadCell(baseURL, path, 'concurrent', requests, concurrency))
-        }
-        return {
-            serverCommand: 'bun apps/api/dist/index.js',
-            warmupRequests: LOAD_WARMUP_REQUESTS,
-            rssUnderLoadKib: {
-                samples: rssSamples,
-                max: rssSamples.length > 0 ? Math.max(...rssSamples) : null,
-            },
-            rssAfterLoadKib: await readProcStatusKib(child.pid, 'VmRSS'),
-            peakRssKib: await readProcStatusKib(child.pid, 'VmHWM'),
-            cells,
+        // Sample RSS only after startup so idle/startup memory does not pollute load numbers.
+        const rssSamples: number[] = []
+        let sampling = true
+        const sampler = (async () => {
+            while (sampling) {
+                const rss = await readProcStatusKib(child.pid, 'VmRSS')
+                if (rss !== null) rssSamples.push(rss)
+                await Bun.sleep(25)
+            }
+        })()
+        try {
+            for (let warmup = 0; warmup < LOAD_WARMUP_REQUESTS; warmup += 1) {
+                const response = await fetch(`${baseURL}/health`, {
+                    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+                })
+                await response.arrayBuffer()
+            }
+            const cells: LoadCell[] = []
+            for (const path of ['/health', '/ready']) {
+                cells.push(await runLoadCell(baseURL, path, 'sequential', requests, 1))
+                cells.push(await runLoadCell(baseURL, path, 'concurrent', requests, concurrency))
+            }
+            return {
+                serverCommand: 'bun apps/api/dist/index.js',
+                warmupRequests: LOAD_WARMUP_REQUESTS,
+                rssUnderLoadKib: {
+                    samples: rssSamples,
+                    max: rssSamples.length > 0 ? Math.max(...rssSamples) : null,
+                },
+                rssAfterLoadKib: await readProcStatusKib(child.pid, 'VmRSS'),
+                peakRssKib: await readProcStatusKib(child.pid, 'VmHWM'),
+                cells,
+            }
+        } finally {
+            sampling = false
+            await sampler
         }
     } finally {
-        sampling = false
-        await sampler
         await stopChild(child)
     }
 }
@@ -715,11 +844,15 @@ async function measureDockerImage(
     const localSize = inspectLocalDockerImage(image)
     if (localSize !== null) return { status: 'measured', image, sizeBytes: localSize }
     if (!withDocker) return { status: 'not-measured', image, reason: 'no local image' }
-    const build = Bun.spawn(['docker', 'build', '-t', image, '.'], {
-        cwd: root,
-        stdout: 'inherit',
-        stderr: 'inherit',
-    })
+    // Build to a dedicated tag so --with-docker never overwrites the inspected image.
+    const build = trackChild(
+        Bun.spawn(['docker', 'build', '-t', BENCHMARK_DOCKER_TAG, '.'], {
+            cwd: root,
+            stdin: 'ignore',
+            stdout: 'inherit',
+            stderr: 'inherit',
+        })
+    )
     const exitCode = await build.exited
     if (exitCode !== 0) {
         return {
@@ -728,11 +861,15 @@ async function measureDockerImage(
             reason: `docker build failed with code ${exitCode}`,
         }
     }
-    const size = inspectLocalDockerImage(image)
+    const size = inspectLocalDockerImage(BENCHMARK_DOCKER_TAG)
     if (size === null) {
-        return { status: 'not-measured', image, reason: 'image missing after docker build' }
+        return {
+            status: 'not-measured',
+            image,
+            reason: `image ${BENCHMARK_DOCKER_TAG} missing after docker build`,
+        }
     }
-    return { status: 'measured', image, sizeBytes: size }
+    return { status: 'measured', image: BENCHMARK_DOCKER_TAG, sizeBytes: size }
 }
 
 async function main(): Promise<void> {
@@ -745,7 +882,17 @@ async function main(): Promise<void> {
     const loadConcurrency = flagInt(args, '--load-concurrency', LOAD_CONCURRENCY_DEFAULT)
     const migrationRuns = flagInt(args, '--migration-runs', MIGRATION_RUNS_DEFAULT)
 
+    const onSigint = () => {
+        void cleanupTrackedResources('SIGINT')
+    }
+    const onSigterm = () => {
+        void cleanupTrackedResources('SIGTERM')
+    }
+    process.on('SIGINT', onSigint)
+    process.on('SIGTERM', onSigterm)
+
     const tempDir = await mkdtemp(join(tmpdir(), 'postdot-baseline-'))
+    activeTempDirectory = tempDir
     try {
         const environment = await collectEnvironment()
         const footprint = await runMeasureFootprint(repoRoot)
@@ -775,7 +922,8 @@ async function main(): Promise<void> {
                     'Artifact sizes, cold start, idle RSS and publication job peak RSS are produced by invoking scripts/measure-footprint.ts (median of 5 API runs plus the publication job fixture).',
                     `HTTP load runs against an ephemeral API process started by this script on an ephemeral port with a throwaway SQLite database; the process is stopped in a finally block and no other process is touched. Warmup: ${LOAD_WARMUP_REQUESTS} requests; then ${loadRequests} sequential and ${loadRequests} concurrent (${loadConcurrency} at a time) requests per endpoint.`,
                     `Migration timing calls runMigrations from @postdot/db on fresh SQLite databases, ${migrationRuns} runs per target.`,
-                    'Docker image size is read from the local Docker daemon with docker image inspect; no image is built unless --with-docker is passed.',
+                    'Docker image size is read from the local Docker daemon with docker image inspect; no image is built unless --with-docker is passed, and a build then uses the dedicated tag postdot:baseline-bench.',
+                    `Every fetch carries an AbortSignal.timeout (per request ${REQUEST_TIMEOUT_MILLISECONDS} ms; health polling bounded by the ${HEALTH_TIMEOUT_MILLISECONDS} ms deadline), scripts/measure-footprint.ts runs under a ${FOOTPRINT_TIMEOUT_MILLISECONDS} ms timeout, and SIGINT/SIGTERM kill only spawned children, remove the temp directory and exit with the signal code.`,
                 ],
             },
         }
@@ -791,6 +939,9 @@ async function main(): Promise<void> {
         }
         process.stdout.write(jsonOnly ? `${json}\n` : `${markdown}\n`)
     } finally {
+        activeTempDirectory = null
+        process.off('SIGINT', onSigint)
+        process.off('SIGTERM', onSigterm)
         await rm(tempDir, { recursive: true, force: true })
     }
 }
