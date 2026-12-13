@@ -118,6 +118,7 @@ const browserLocaleRegions = {
     it: 'IT',
     pt: 'BR',
     nl: 'NL',
+    pl: 'PL',
 }
 
 /**

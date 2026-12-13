@@ -157,6 +157,20 @@ const localeRules: Record<string, readonly Rule[]> = {
             pattern: wholeWord('u|uw|uwe'),
         },
     ],
+    'pl.json': [
+        // Inflated wording and chatty filler avoided in Polish Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'bez wysiłku|płynnie|bezproblemowo|potężn\\w*|odblokow\\w*|wszechstronn\\w*|wyczerpuj\\w*|usprawni\\w*|proszę|po prostu|nie martw się'
+            ),
+        },
+        // Studio Polish addresses the user directly; guard against formal Pan/Pani address.
+        {
+            name: 'formal Pan/Pani address',
+            pattern: wholeWord('Pan|Pani|Państwo|Państwa|Państwu|Państwem'),
+        },
+    ],
 }
 /* cspell:enable */
 

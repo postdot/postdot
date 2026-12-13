@@ -13,8 +13,9 @@ describe('web localization foundation', () => {
         await loadLocale('it')
         await loadLocale('pt')
         await loadLocale('nl')
+        await loadLocale('pl')
     })
-    test('compiles English, French, Spanish, German, Italian, Portuguese, and Dutch catalogs with typed interpolation', () => {
+    test('compiles English, French, Spanish, German, Italian, Portuguese, Dutch, and Polish catalogs with typed interpolation', () => {
         const englishMenuLabel = String(m.language_menu_label({}, { locale: 'en' }))
         const frenchMenuLabel = String(m.language_menu_label({}, { locale: 'fr' }))
         const spanishMenuLabel = String(m.language_menu_label({}, { locale: 'es' }))
@@ -22,6 +23,7 @@ describe('web localization foundation', () => {
         const italianMenuLabel = String(m.language_menu_label({}, { locale: 'it' }))
         const portugueseMenuLabel = String(m.language_menu_label({}, { locale: 'pt' }))
         const dutchMenuLabel = String(m.language_menu_label({}, { locale: 'nl' }))
+        const polishMenuLabel = String(m.language_menu_label({}, { locale: 'pl' }))
 
         const frenchLanguage = 'Français'
         const spanishLanguage = 'Español'
@@ -29,6 +31,7 @@ describe('web localization foundation', () => {
         const italianLanguage = 'Italiano'
         const portugueseLanguage = 'Português'
         const dutchLanguage = 'Nederlands'
+        const polishLanguage = 'Polski'
 
         const frenchSwitchLabel = String(
             m.language_switch_to({ language: frenchLanguage }, { locale: 'fr' })
@@ -48,6 +51,9 @@ describe('web localization foundation', () => {
         const dutchSwitchLabel = String(
             m.language_switch_to({ language: dutchLanguage }, { locale: 'nl' })
         )
+        const polishSwitchLabel = String(
+            m.language_switch_to({ language: polishLanguage }, { locale: 'pl' })
+        )
 
         expect(englishMenuLabel).toBe('Language')
         expect(frenchMenuLabel).toBe('Langue')
@@ -56,6 +62,7 @@ describe('web localization foundation', () => {
         expect(italianMenuLabel).toBe('Lingua')
         expect(portugueseMenuLabel).toBe('Idioma')
         expect(dutchMenuLabel).toBe('Taal')
+        expect(polishMenuLabel).toBe('Język')
 
         expect(frenchSwitchLabel).toContain(frenchLanguage)
         expect(spanishSwitchLabel).toContain(spanishLanguage)
@@ -63,9 +70,10 @@ describe('web localization foundation', () => {
         expect(italianSwitchLabel).toContain(italianLanguage)
         expect(portugueseSwitchLabel).toContain(portugueseLanguage)
         expect(dutchSwitchLabel).toContain(dutchLanguage)
+        expect(polishSwitchLabel).toContain(polishLanguage)
     })
 
-    test('keeps the reviewed media copy translated across all 7 locales', () => {
+    test('keeps the reviewed media copy translated across all 8 locales', () => {
         const englishUpload = String(m.media_upload({}, { locale: 'en' }))
         const frenchUpload = String(m.media_upload({}, { locale: 'fr' }))
         const spanishUpload = String(m.media_upload({}, { locale: 'es' }))
@@ -73,6 +81,7 @@ describe('web localization foundation', () => {
         const italianUpload = String(m.media_upload({}, { locale: 'it' }))
         const portugueseUpload = String(m.media_upload({}, { locale: 'pt' }))
         const dutchUpload = String(m.media_upload({}, { locale: 'nl' }))
+        const polishUpload = String(m.media_upload({}, { locale: 'pl' }))
 
         expect(englishUpload).toBe('Add media')
         expect(frenchUpload).toBe('Ajouter un média')
@@ -81,6 +90,7 @@ describe('web localization foundation', () => {
         expect(italianUpload).toBe('Aggiungi media')
         expect(portugueseUpload).toBe('Adicionar mídia')
         expect(dutchUpload).toBe('Media toevoegen')
+        expect(polishUpload).toBe('Dodaj media')
 
         const spanishUploading = String(
             m.media_uploading({ filename: 'hero.png' }, { locale: 'es' })
@@ -95,12 +105,16 @@ describe('web localization foundation', () => {
             m.media_uploading({ filename: 'hero.png' }, { locale: 'pt' })
         )
         const dutchUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'nl' }))
+        const polishUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'pl' })
+        )
 
         expect(spanishUploading).toContain('hero.png')
         expect(germanUploading).toContain('hero.png')
         expect(italianUploading).toContain('hero.png')
         expect(portugueseUploading).toContain('hero.png')
         expect(dutchUploading).toContain('hero.png')
+        expect(polishUploading).toContain('hero.png')
     })
 
     test('deduplicates locale catalog loading and formats dates and numbers by interface locale', async () => {
@@ -114,10 +128,12 @@ describe('web localization foundation', () => {
         expect(formatDate(timestamp, 'UTC', 'en')).toContain('Dec')
         expect(formatDate(timestamp, 'UTC', 'pt')).toContain('dez')
         expect(formatDate(timestamp, 'UTC', 'nl')).toContain('dec')
+        expect(formatDate(timestamp, 'UTC', 'pl')).toContain('gru')
         expect(formatDateTime(timestamp, 'UTC', 'de')).toContain('15.12.2027')
         expect(formatNumber(1234.5, 'de')).toBe('1.234,5')
         expect(formatNumber(1234.5, 'en')).toBe('1,234.5')
         expect(formatNumber(1234.5, 'pt')).toBe('1.234,5')
         expect(formatNumber(1234.5, 'nl')).toBe('1.234,5')
+        expect(formatNumber(1234.5, 'pl')).toBe('1234,5')
     })
 })
