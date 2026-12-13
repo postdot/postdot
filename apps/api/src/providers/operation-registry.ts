@@ -3,6 +3,7 @@ import type { McpToolEntry } from '../modules/mcp/tool-catalog'
 export const nonInteractiveConnectProviders = new Set([
     'custom-http',
     'devto',
+    'ghost',
     'discord',
     'telegram',
 ])
@@ -23,6 +24,13 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createGhostPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Ghost site using a Custom Integration Admin API key stored encrypted at rest.',
+    },
     {
         operationId: 'createDevtoPublisherConnection',
         openWorld: true,

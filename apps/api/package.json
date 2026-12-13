@@ -45,6 +45,7 @@
         "@postdot/discord": "workspace:*",
         "@postdot/email": "workspace:*",
         "@postdot/facebook": "workspace:*",
+        "@postdot/ghost": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",

@@ -73,6 +73,10 @@
       "path": "packages/devto",
     },
     {
+      "name": "ghost",
+      "path": "packages/ghost",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },
