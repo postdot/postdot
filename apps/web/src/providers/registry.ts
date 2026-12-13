@@ -5,6 +5,7 @@ import type { ProviderDefinition } from './contract'
 import { devtoProvider } from './devto/definition'
 import { discordProvider } from './discord/definition'
 import { facebookProvider } from './facebook/definition'
+import { ghostProvider } from './ghost/definition'
 import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
@@ -22,6 +23,7 @@ export type BuiltInProviderId =
     | typeof facebookProvider.id
     | typeof instagramProvider.id
     | typeof devtoProvider.id
+    | typeof ghostProvider.id
     | typeof youtubeProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
@@ -36,6 +38,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     facebookProvider,
     instagramProvider,
     devtoProvider,
+    ghostProvider,
     youtubeProvider,
 ]
 

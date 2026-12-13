@@ -7,6 +7,7 @@ import { devtoModule, createDevtoAdapters } from './devto/module'
 import { discordModule, createDiscordAdapters } from './discord/module'
 import { facebookModule, createFacebookAdapters } from './facebook/module'
 import { createFacebookRuntime, type FacebookRuntimeOptions } from './facebook/runtime'
+import { ghostModule, createGhostAdapters } from './ghost/module'
 import { instagramModule, createInstagramAdapters } from './instagram/module'
 import { createInstagramRuntime, type InstagramRuntimeOptions } from './instagram/runtime'
 import { linkedinModule, createLinkedinAdapters } from './linkedin/module'
@@ -35,6 +36,7 @@ export const serverProviders = [
     facebookModule,
     instagramModule,
     devtoModule,
+    ghostModule,
     xModule,
     youtubeModule,
 ] as const
@@ -95,6 +97,7 @@ export const providerWorkerFactories = [
     createFacebookAdapters,
     createInstagramAdapters,
     createDevtoAdapters,
+    createGhostAdapters,
     createYouTubeAdapters,
 ] as const
 

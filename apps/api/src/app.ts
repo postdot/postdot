@@ -90,6 +90,7 @@ import {
     type FacebookCommentsReader,
     type FacebookFetcher,
 } from '@postdot/facebook'
+import { ghostChannelProfileValidationAdapter, type GhostFetcher } from '@postdot/ghost'
 import {
     instagramChannelProfileValidationAdapter,
     type InstagramAnalyticsReader,
@@ -311,6 +312,7 @@ export interface PostdotAppOptions {
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
+    readonly ghostFetcher?: GhostFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
@@ -518,6 +520,7 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    ghostFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
@@ -624,6 +627,7 @@ function createDomainApp({
                 validationAdapters: [
                     blueskyChannelProfileValidationAdapter,
                     devtoChannelProfileValidationAdapter,
+                    ghostChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -840,6 +844,7 @@ function createDomainApp({
                 discordFetcher,
                 telegramFetcher,
                 devtoFetcher,
+                ghostFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
                 trashSettings:
@@ -1054,6 +1059,7 @@ export function createApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    ghostFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
@@ -1373,6 +1379,7 @@ export function createApp({
         discordFetcher,
         telegramFetcher,
         devtoFetcher,
+        ghostFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {

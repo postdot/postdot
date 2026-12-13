@@ -13,6 +13,7 @@ export const builtInProviderNames = [
     'discord',
     'telegram',
     'devto',
+    'ghost',
     'x',
 ] as const
 
