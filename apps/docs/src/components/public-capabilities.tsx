@@ -100,10 +100,11 @@ export function PublicCapabilities() {
                         <span lang="es">Hola.</span>
                         <span lang="de">Hallo.</span>
                         <span lang="it">Ciao.</span>
+                        <span lang="pt">Olá.</span>
                     </div>
                     <div
                         className="capability-flag-ribbon"
-                        aria-label="Available in English, French, Spanish, German and Italian">
+                        aria-label="Available in English, French, Spanish, German, Italian and Portuguese">
                         {[
                             ['gb', 'English', true],
                             ['fr', 'French', true],
@@ -125,7 +126,7 @@ export function PublicCapabilities() {
                     </div>
                     <h3 className="sr-only">A multilingual interface</h3>
                     <p className="capability-small-caption">
-                        English, French, Spanish, German and Italian.
+                        English, French, Spanish, German, Italian and Portuguese.
                     </p>
                 </article>
             </div>

@@ -14,7 +14,7 @@ const workspaces: Workspace[] = [
 
 const specs = [
     'e2e/access-219-password-reset.spec.ts',
-    'e2e/publication-remote-edit.spec.ts',
+    'e2e/publication-remote-actions.spec.ts',
     'e2e/web-314-editor-access-state.spec.ts',
 ]
 
@@ -113,7 +113,7 @@ describe('verify:changed path classification', () => {
     })
 
     test('a changed spec runs itself on one worker against the production build', () => {
-        const result = plan(['e2e/publication-remote-edit.spec.ts'])
+        const result = plan(['e2e/publication-remote-actions.spec.ts'])
         expect(commands(result)).toContain('bun run --cwd apps/web build')
         const e2e = result.steps.find(step => step.command.includes('playwright'))
         expect(e2e?.env).toEqual({ POSTDOT_E2E_PRODUCTION_WEB: 'true' })
@@ -122,7 +122,7 @@ describe('verify:changed path classification', () => {
             'playwright',
             'test',
             '--workers=1',
-            'e2e/publication-remote-edit.spec.ts',
+            'e2e/publication-remote-actions.spec.ts',
         ])
         expect(commands(result)).toContain('bunx tsc --noEmit')
     })
@@ -136,8 +136,8 @@ describe('verify:changed path classification', () => {
 
     test('--no-e2e and --e2e-full change only the browser step', () => {
         expect(
-            plan(['e2e/publication-remote-edit.spec.ts'], { includeE2e: false }).steps.some(step =>
-                step.command.includes('playwright')
+            plan(['e2e/publication-remote-actions.spec.ts'], { includeE2e: false }).steps.some(
+                step => step.command.includes('playwright')
             )
         ).toBe(false)
         const full = plan(['e2e/support/route.ts'], { fullE2e: true })
@@ -178,10 +178,10 @@ describe('verify:changed path classification', () => {
     })
 
     test('a broad change still runs the scenarios it edits', () => {
-        const result = plan(['package.json', 'e2e/publication-remote-edit.spec.ts'])
+        const result = plan(['package.json', 'e2e/publication-remote-actions.spec.ts'])
         expect(result.kind).toBe('broad')
         expect(commands(result)).toContain(
-            'bunx playwright test --workers=1 e2e/publication-remote-edit.spec.ts'
+            'bunx playwright test --workers=1 e2e/publication-remote-actions.spec.ts'
         )
         expect(commands(result).at(-1)).toBe('git diff --check HEAD')
     })

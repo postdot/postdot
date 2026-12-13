@@ -251,6 +251,12 @@ function catalogAtRef(ref: string, locale: string): MessageCatalog {
     return JSON.parse(text) as MessageCatalog
 }
 
+/** The catalog at the ref, or null when the locale did not exist there yet. */
+function catalogAtRefIfPresent(ref: string, locale: string): MessageCatalog | null {
+    const text = gitShow(ref, messagesRepoPath(locale))
+    return text === null ? null : (JSON.parse(text) as MessageCatalog)
+}
+
 function baselineAtRef(
     ref: string,
     locale: string,
@@ -312,11 +318,20 @@ async function main() {
         violations.push(...localeViolations)
         let extra = ''
         if (compareRef !== null) {
-            const baseCatalog = catalogAtRef(compareRef, locale)
-            const baseBaseline = baselineAtRef(compareRef, locale, baseCatalog, baseLocale)
+            // A locale added after the base ref (for example `pt`) has no catalog
+            // or baseline there: its baseline starts empty, and new-key suffixes
+            // are judged against the base locale catalog at the ref.
+            const baseCatalog = catalogAtRefIfPresent(compareRef, locale)
+            const baseBaseline =
+                baseCatalog === null
+                    ? {}
+                    : baselineAtRef(compareRef, locale, baseCatalog, baseLocale)
             const localeGrowth = findBaselineGrowth(baseline, baseBaseline, locale)
             growth.push(...localeGrowth)
-            const localeUnknown = findUnknownSuffixKeys(catalog, baseCatalog)
+            const localeUnknown = findUnknownSuffixKeys(
+                catalog,
+                baseCatalog ?? catalogAtRef(compareRef, baseLocale)
+            )
             unknownSuffix.push(...localeUnknown.map(key => ({ locale, key })))
             extra = `, baseline growth: ${localeGrowth.length}, unknown suffix keys: ${localeUnknown.length} (base: ${compareRef})`
         }

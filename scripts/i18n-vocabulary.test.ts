@@ -83,9 +83,22 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        /* cspell:disable */
+        const ptViolations = findVocabularyViolations(
+            'pt',
+            {
+                pt_profile: 'Perfil do canal',
+                pt_instance: 'Esta instância do Postdot',
+                pt_review: 'Precisa de revisão',
+                pt_json: 'Cole o JSON',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
         expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
+        // The Portuguese word for review stays allowed; the word for instance never names Postdot.
+        expect(ptViolations.map(v => v.key)).toEqual(['pt_profile', 'pt_instance', 'pt_json'])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {
