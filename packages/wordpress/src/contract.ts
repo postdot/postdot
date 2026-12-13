@@ -20,6 +20,7 @@ export type WordPressPermanentFailureCode =
     | 'authentication_required'
     | 'forbidden'
     | 'invalid_request'
+    | 'site_unreachable'
 
 export type WordPressRetryableFailureCode = 'invalid_response' | 'rate_limited' | 'provider_failure'
 

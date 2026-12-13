@@ -108,9 +108,9 @@ describe('WordPress publisher verification', () => {
         expect(result).toMatchObject({ kind: 'success', value: { userId: '7', slug: 'sam' } })
     })
 
-    it('rejects users who may neither edit nor publish posts as forbidden', async () => {
+    it('rejects contributors who can edit but not publish posts as forbidden', async () => {
         const { calls, fetcher } = recordingFetcher([
-            meResponse({ capabilities: { edit_posts: false, publish_posts: false } }),
+            meResponse({ capabilities: { edit_posts: true, publish_posts: false } }),
         ])
         const publisher = createWordPressPublisher({ fetcher })
 
@@ -161,7 +161,7 @@ describe('WordPress publisher publishing', () => {
             externalId: '1234',
             externalUrl: 'https://blog.example.test/hello-wordpress/',
         })
-        expect(calls[0]!.url).toBe(`${SITE_URL}/wp-json/wp/v2/posts`)
+        expect(calls[0]!.url).toBe(`${SITE_URL}/wp-json/wp/v2/posts?_fields=id,link`)
         expect(calls[0]!.init?.method).toBe('POST')
         expect(authorizationOf(calls[0]!)).toBe(expectedBasicAuth())
         expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
@@ -256,13 +256,37 @@ describe('WordPress error classification', () => {
         })
     })
 
-    it('maps 400 to invalid_request, 429 to rate_limited and redirects away from credentials', async () => {
+    it('maps 400 and 413 to invalid_request, 404 to site_unreachable, 429 to rate_limited and redirects away from credentials', async () => {
         const badRequest = createWordPressPublisher({
             fetcher: recordingFetcher([wpError(400)]).fetcher,
         })
         expect(await badRequest.publishPost(publishInput)).toMatchObject({
             type: 'permanent_failure',
             code: 'invalid_request',
+        })
+
+        const oversized = createWordPressPublisher({
+            fetcher: recordingFetcher([wpError(413)]).fetcher,
+        })
+        expect(await oversized.publishPost(publishInput)).toMatchObject({
+            type: 'permanent_failure',
+            code: 'invalid_request',
+        })
+
+        const unreachableVerify = createWordPressPublisher({
+            fetcher: recordingFetcher([wpError(404, 'rest_no_route')]).fetcher,
+        })
+        expect(await unreachableVerify.verifySite(verifyInput)).toMatchObject({
+            kind: 'failure',
+            outcome: { type: 'permanent_failure', code: 'site_unreachable' },
+        })
+
+        const unreachablePublish = createWordPressPublisher({
+            fetcher: recordingFetcher([wpError(404, 'rest_no_route')]).fetcher,
+        })
+        expect(await unreachablePublish.publishPost(publishInput)).toMatchObject({
+            type: 'permanent_failure',
+            code: 'site_unreachable',
         })
 
         const limited = createWordPressPublisher({
@@ -322,6 +346,43 @@ describe('WordPress error classification', () => {
             type: 'ambiguous',
             code: 'provider_timeout',
         })
+
+        const bunTimedOut = createWordPressPublisher({
+            fetcher: async () => {
+                const error = new Error('The operation was aborted')
+                error.name = 'AbortError'
+                throw error
+            },
+        })
+        expect(await bunTimedOut.publishPost(publishInput)).toMatchObject({
+            type: 'ambiguous',
+            code: 'provider_timeout',
+        })
+    })
+
+    it('protects link URLs containing underscores from emphasis conversion', async () => {
+        const { calls, fetcher } = recordingFetcher([
+            Response.json({ id: 21, link: 'https://blog.example.test/linked/' }, { status: 201 }),
+        ])
+        const publisher = createWordPressPublisher({ fetcher })
+
+        const outcome = await publisher.publishPost({
+            siteUrl: SITE_URL,
+            username: USERNAME,
+            applicationPassword: APPLICATION_PASSWORD,
+            title: 'Linked',
+            bodyText: 'See [the guide](https://example.com/_a_b_) for _details_.',
+        })
+
+        expect(outcome).toEqual({
+            type: 'published',
+            externalId: '21',
+            externalUrl: 'https://blog.example.test/linked/',
+        })
+        const body = JSON.parse(String(calls[0]!.init?.body)) as { content: string }
+        expect(body.content).toBe(
+            '<p>See <a href="https://example.com/_a_b_">the guide</a> for <em>details</em>.</p>'
+        )
     })
 
     it('treats missing post id or link in a publish response as ambiguous', async () => {

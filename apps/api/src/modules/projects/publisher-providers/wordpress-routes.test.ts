@@ -114,7 +114,7 @@ function verifyResponses() {
             id: 42,
             name: 'Paula Editor',
             slug: 'paula',
-            capabilities: { edit_posts: true, publish_posts: false },
+            capabilities: { edit_posts: true, publish_posts: true },
         }),
         jsonResponse({ name: 'Field Notes', url: siteUrl }),
     ]
@@ -226,13 +226,13 @@ describe('WordPress publisher connection routes', () => {
         }
     })
 
-    it('maps a user without publish permission to a forbidden error', async () => {
+    it('maps a contributor without publish permission to a forbidden error', async () => {
         const wordpress = createWordPressFetcher([
             jsonResponse({
                 id: 42,
                 name: 'Paula Editor',
                 slug: 'paula',
-                capabilities: { edit_posts: false, publish_posts: false },
+                capabilities: { edit_posts: true, publish_posts: false },
             }),
         ])
         const { app, database } = await createFixture(wordpress.fetcher)
@@ -249,6 +249,34 @@ describe('WordPress publisher connection routes', () => {
 
             expect(response.status).toBe(403)
             expect(await response.json()).toMatchObject({ error: { code: 'site_access_denied' } })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('maps an unreachable REST API to a distinct client error instead of invalid credentials', async () => {
+        const wordpress = createWordPressFetcher([
+            jsonResponse(
+                { code: 'rest_no_route', message: 'No route was found.', data: { status: 404 } },
+                404
+            ),
+        ])
+        const { app, database } = await createFixture(wordpress.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'wordpress-unreachable@postdot.local')
+            const { projectId, channelId } = await createWordPressChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/wordpress/connect`,
+                cookie,
+                { method: 'POST', body: connectBody() }
+            )
+
+            expect(response.status).toBe(400)
+            expect(await response.json()).toMatchObject({
+                error: { code: 'rest_api_unreachable' },
+            })
         } finally {
             await closeTestDatabase(database)
         }

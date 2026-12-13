@@ -133,7 +133,13 @@ function classifyResponse(
     if (status === 429) {
         return retryableFailure('rate_limited', 'WordPress rate-limited the request')
     }
-    if (status === 400 || status === 404 || status === 422) {
+    if (status === 404) {
+        return permanentFailure(
+            'site_unreachable',
+            'WordPress REST API is unreachable at that site URL'
+        )
+    }
+    if (status === 400 || status === 413 || status === 422) {
         return permanentFailure('invalid_request', 'WordPress rejected the request')
     }
     if (status >= 500) {
@@ -147,7 +153,9 @@ function classifyResponse(
 }
 
 function classifyException(error: unknown, context: 'read' | 'publish'): WordPressOperationFailure {
-    const isAbort = error instanceof DOMException && error.name === 'AbortError'
+    const isAbort =
+        (error instanceof DOMException || error instanceof Error) &&
+        (error.name === 'AbortError' || error.name === 'TimeoutError')
     if (context === 'publish') {
         return ambiguousFailure(
             isAbort ? 'provider_timeout' : 'network_failure',
@@ -179,8 +187,7 @@ function readWordPressUser(value: unknown): WordPressUser | null {
 
 function userMayPublish(value: unknown): boolean | null {
     if (!isRecord(value) || !isRecord(value.capabilities)) return null
-    const capabilities = value.capabilities
-    return capabilities.edit_posts === true || capabilities.publish_posts === true
+    return value.capabilities.publish_posts === true
 }
 
 function readWordPressSiteName(value: unknown, fallback: string): string {
@@ -361,7 +368,7 @@ export function createWordPressPublisher(options: WordPressPublisherOptions): Wo
             }
             const result = await request(
                 siteUrl,
-                '/wp-json/wp/v2/posts',
+                '/wp-json/wp/v2/posts?_fields=id,link',
                 {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },

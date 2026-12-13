@@ -25,19 +25,24 @@ const italicPattern = /\*([^*\n]+)\*|(?<![\w])_([^_\n]+)_(?![\w])/g
 const strikePattern = /~~([^~\n]+)~~/g
 
 function renderInline(text: string): string {
-    const codeSpans: string[] = []
-    let rendered = escapeHtml(text).replace(codeSpanPattern, (_match, code: string) => {
-        const marker = `\ue000${codeSpans.length}\ue001`
-        codeSpans.push(`<code>${code}</code>`)
+    const fragments: string[] = []
+    function protect(html: string): string {
+        const marker = `\ue000${fragments.length}\ue001`
+        fragments.push(html)
         return marker
+    }
+    let rendered = escapeHtml(text).replace(codeSpanPattern, (_match, code: string) => {
+        return protect(`<code>${code}</code>`)
     })
     rendered = rendered.replace(imagePattern, (match, alt: string, url: string) => {
         const target = safeUrl(url)
-        return target === null ? match : `<img src="${target}" alt="${alt}">`
+        return target === null ? match : protect(`<img src="${target}" alt="${alt}">`)
     })
     rendered = rendered.replace(linkPattern, (match, label: string, url: string) => {
         const target = safeUrl(url)
-        return target === null ? match : `<a href="${target}">${label}</a>`
+        return target === null
+            ? match
+            : `${protect(`<a href="${target}">`)}${label}${protect('</a>')}`
     })
     rendered = rendered
         .replace(boldPattern, (_match, strong: string | undefined, bold: string | undefined) => {
@@ -52,7 +57,7 @@ function renderInline(text: string): string {
             inner.length > 0 ? `<del>${inner}</del>` : _match
         )
     return rendered.replace(/\ue000(\d+)\ue001/g, (match, index: string) => {
-        return codeSpans[Number(index)] ?? match
+        return fragments[Number(index)] ?? match
     })
 }
 

@@ -171,6 +171,18 @@ export function registerWordPressPublisherRoutes<const Routes extends Record<str
                 }
                 if (
                     site.outcome.type === 'permanent_failure' &&
+                    site.outcome.code === 'site_unreachable'
+                ) {
+                    return status(400, {
+                        error: {
+                            code: 'rest_api_unreachable',
+                            message:
+                                'Could not reach the WordPress REST API at that site URL. Check the site URL, subdirectory path, and permalink settings.',
+                        },
+                    })
+                }
+                if (
+                    site.outcome.type === 'permanent_failure' &&
                     (site.outcome.code === 'authentication_required' ||
                         site.outcome.code === 'invalid_input' ||
                         site.outcome.code === 'invalid_request')
