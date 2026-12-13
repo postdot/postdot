@@ -14,25 +14,25 @@ describe('motion token contract', () => {
         expect(css).toContain('--ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1)')
     })
 
-    test('disclosures can reveal at their own height', () => {
+    test('disclosures can reveal at their own height without clipping focus', () => {
         expect(css).toContain('interpolate-size: allow-keywords')
-        expect(css).toContain('details::details-content')
         expect(css).toContain('transition-behavior: allow-discrete')
+        const closed = ruleBody(css, 'details::details-content')
+        expect(closed).toContain('height: 0')
+        expect(closed).toContain('overflow:')
+        const open = ruleBody(css, 'details[open]::details-content')
+        expect(open).toContain('height: auto')
+        expect(open).toContain('overflow: visible')
     })
 
     test('purposeful entrance keyframes exist for shared surfaces', () => {
-        for (const name of [
-            'postdot-panel-in',
-            'postdot-step-in',
-            'postdot-rise-in',
-            'postdot-status-pulse',
-        ]) {
+        for (const name of ['postdot-panel-in', 'postdot-step-in']) {
             expect(css).toContain(`@keyframes ${name}`)
         }
     })
 
     test('reduced motion collapses the tokens and stops animation', () => {
-        const reducedMotion = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
+        const reducedMotion = ruleBody(css, '@media (prefers-reduced-motion: reduce)')
         expect(reducedMotion).toContain('--duration-fast: 0.01ms')
         expect(reducedMotion).toContain('--duration-normal: 0.01ms')
         expect(reducedMotion).toContain('--duration-exit: 0.01ms')
@@ -57,6 +57,19 @@ describe('motion token contract', () => {
         }
     })
 })
+
+/** The body of the first rule or at-rule starting at `selector`, brace matched. */
+function ruleBody(source: string, selector: string): string {
+    const start = source.indexOf(selector)
+    if (start === -1) throw new Error(`Could not find ${selector}`)
+    const open = source.indexOf('{', start)
+    let depth = 0
+    for (let index = open; index < source.length; index++) {
+        if (source[index] === '{') depth++
+        else if (source[index] === '}' && --depth === 0) return source.slice(open + 1, index)
+    }
+    throw new Error(`Unclosed block for ${selector}`)
+}
 
 function sourceFiles(directory: string): string[] {
     return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

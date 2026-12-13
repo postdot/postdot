@@ -313,9 +313,12 @@ export function AgentConnectDialog({
     const stepHeadingRef = useRef<HTMLHeadingElement | null>(null)
     const firstStepRenderRef = useRef(true)
     // The step entrance travels towards the new step: forward steps arrive
-    // from the right, a step back arrives from the left.
+    // from the right, a step back arrives from the left. It only plays when
+    // the step actually changed, never on the opening mount, so it cannot
+    // stack a sideways slide on top of the dialog entrance.
     const previousStepRef = useRef(step)
     const stepDirection = step >= previousStepRef.current ? 'forward' : 'back'
+    const isStepTransition = step !== previousStepRef.current
     useEffect(() => {
         previousStepRef.current = step
     }, [step])
@@ -731,7 +734,7 @@ export function AgentConnectDialog({
                     <StepIndicator step={step} connected={connectedClient !== null} />
                 </div>
                 <ScrollRegion
-                    className={`min-h-0 flex-1 postdot-step-enter${stepDirection === 'back' ? ' postdot-step-enter-back' : ''}`}
+                    className={`min-h-0 flex-1${isStepTransition ? ` postdot-step-enter${stepDirection === 'back' ? ' postdot-step-enter-back' : ''}` : ''}`}
                     key={step}
                     rootClassName="flex min-h-0 flex-1 flex-col">
                     {step === 1 ? (

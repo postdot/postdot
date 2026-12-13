@@ -423,8 +423,13 @@ body:has(
     transition:
         opacity var(--duration-normal) var(--ease-out-quart),
         transform var(--duration-normal) var(--ease-out-quart);
+}
 
-    @starting-style {
+@starting-style {
+    [data-unsaved-changes-bar] > div,
+    [data-calendar-selection-bar],
+    [data-queue-selection-bar],
+    [data-media-selection-bar] {
         opacity: 0;
         transform: translateY(8px);
     }
