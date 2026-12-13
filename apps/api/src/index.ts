@@ -808,6 +808,9 @@ async function startServerWithRuntimeLock(
         // `/api/i` returns pinned notes too and exceeds the 64 KiB default.
         maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
     })
+    const slackFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -924,6 +927,7 @@ async function startServerWithRuntimeLock(
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
         misskeyFetcher,
+        slackFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

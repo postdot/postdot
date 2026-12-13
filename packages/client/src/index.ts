@@ -278,6 +278,7 @@ export type WebApiRequests = {
     reserveMediaUpload: RequestBody<ProjectRoute['media']['uploads']['post']>
     selectFacebookPage: RequestBody<ChannelRoute['publisher']['facebook']['select']['post']>
     connectDiscordPublisher: RequestBody<ChannelRoute['publisher']['discord']['connect']['post']>
+    connectSlackPublisher: RequestBody<ChannelRoute['publisher']['slack']['connect']['post']>
     connectTelegramPublisher: RequestBody<ChannelRoute['publisher']['telegram']['connect']['post']>
     connectCustomHttpPublisher: RequestBody<
         ChannelRoute['publisher']['custom-http']['connect']['post']
