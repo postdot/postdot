@@ -1117,6 +1117,48 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
         await address.press('Enter')
         await expect(panel(page).getByText(en.assistant_browser_state_taken)).toBeVisible()
 
+        // The panel reports its pane after a short debounce, the fake echoes the emulated
+        // viewport, and only then paints a frame at the new capture size. Until that frame
+        // lands the panel still maps pointer fractions against the previous viewport, so a
+        // click carries geometry the fake no longer has. Wait for the report of the current
+        // pane and for the frame that follows its echo, so both sides map the same viewport.
+        async function paintedFrame() {
+            return page.evaluate(() => {
+                const canvas = document.querySelector<HTMLCanvasElement>(
+                    '[data-browser-page] canvas'
+                )
+                const pane = canvas?.parentElement?.parentElement?.getBoundingClientRect()
+                return {
+                    canvasWidth: canvas?.width ?? 0,
+                    canvasHeight: canvas?.height ?? 0,
+                    paneWidth: pane?.width ?? 0,
+                    paneHeight: pane?.height ?? 0,
+                }
+            })
+        }
+        async function paneReported(label: string) {
+            await expect
+                .poll(
+                    async () => {
+                        const painted = await paintedFrame()
+                        const lastResize = [...fake.received]
+                            .reverse()
+                            .find(m => m.type === 'resize')
+                        if (!lastResize || painted.paneWidth <= 0) return false
+                        return (
+                            Math.abs(Number(lastResize.width) - Math.round(painted.paneWidth)) <=
+                                1 &&
+                            Math.abs(Number(lastResize.height) - Math.round(painted.paneHeight)) <=
+                                1 &&
+                            painted.canvasWidth === fake.capture.width &&
+                            painted.canvasHeight === fake.capture.height
+                        )
+                    },
+                    { message: `${label}: pane reported and echoed` }
+                )
+                .toBe(true)
+        }
+
         async function clickLands(fx: number, fy: number, label: string) {
             const box = panel(page).locator('[data-browser-page]')
             const rect = await box.boundingBox()
@@ -1133,6 +1175,7 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
                     return stable
                 })
                 .toBe(true)
+            await paneReported(label)
             const settled = await box.boundingBox()
             expect(settled, label).toBeTruthy()
             await page.mouse.click(
@@ -1158,20 +1201,6 @@ test('pointer clicks land on the painted point at split, maximized and phone siz
         }
 
         await clickLands(0.75, 0.15, 'split click lands on the painted point')
-        // The first click can land before the opening resize settles, so
-        // compare against a viewport that stayed put across two polls.
-        let previousViewportWidth = -1
-        await expect
-            .poll(
-                () => {
-                    const width = fake.viewport.width
-                    const settled = width === previousViewportWidth
-                    previousViewportWidth = width
-                    return settled && fake.received.some(m => m.type === 'resize')
-                },
-                { message: 'split viewport settled' }
-            )
-            .toBe(true)
         const splitViewport = { ...fake.viewport }
         await panel(page).getByRole('button', { name: en.browser_maximize }).click()
         await expect.poll(() => fake.viewport.width).toBeGreaterThan(splitViewport.width + 200)

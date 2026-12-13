@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
+import { fulfillEditedJson } from './support/route'
 
 const destinations = [
     ['general', 'release_title', ['version']],
@@ -190,5 +191,159 @@ test('captures the installation settings and adjacent layout in both themes', as
                 await page.screenshot({ path: `${prefix}-personal-general.png`, fullPage: true })
             }
         }
+    }
+})
+
+async function signUpWithProject(page: Page, name: string) {
+    await page.goto('/')
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+        headers: { origin: new URL(page.url()).origin },
+        data: {
+            name,
+            email: `settings-search-${randomUUID()}@postdot.local`,
+            password: 'settings-search-password',
+        },
+    })
+    expect(signup.ok()).toBe(true)
+    const created = await page.request.post('/api/projects', {
+        data: { name: `${name} project` },
+    })
+    expect(created.status()).toBe(201)
+    return (await created.json()).project as { id: string; workspaceId: string }
+}
+
+function palette(page: Page) {
+    const dialog = page.getByRole('dialog', { name: en.search_open, exact: true })
+    return { dialog, input: dialog.getByRole('combobox', { name: en.search_open, exact: true }) }
+}
+
+test('opens the settings section a synonym names, focused and in view', async ({ page }) => {
+    const project = await signUpWithProject(page, 'Settings search owner')
+    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    const { dialog, input } = palette(page)
+
+    await page.getByRole('button', { name: en.search_open, exact: true }).click()
+    await input.fill('zapier')
+    await expect(dialog.getByRole('option').first()).toHaveAccessibleName(
+        new RegExp(`^${en.webhooks_title}`)
+    )
+    await input.press('Enter')
+    await expect(page).toHaveURL(
+        url =>
+            url.pathname === `/dashboard/projects/${project.id}/settings` &&
+            url.hash === '#project-webhooks'
+    )
+    const webhooks = page.getByRole('heading', { name: en.webhooks_title, level: 2 })
+    await expect(webhooks).toBeFocused()
+    await expect(webhooks).toBeInViewport()
+
+    // The Settings scope leaves content out and reaches the far end of a long page.
+    await page.keyboard.press('Control+k')
+    await dialog.getByRole('radio', { name: en.search_scope_settings, exact: true }).click()
+    await expect(dialog.getByRole('option', { name: new RegExp(`^${en.nav_queue}`) })).toHaveCount(
+        0
+    )
+    await input.fill('dictation')
+    await dialog
+        .getByRole('option', { name: new RegExp(`^${en.transcription_settings_title}`) })
+        .click()
+    await expect(page).toHaveURL(
+        url =>
+            url.pathname === '/dashboard/settings/assistant' &&
+            url.hash === '#transcription-settings-title'
+    )
+    const dictation = page.getByRole('heading', {
+        name: en.transcription_settings_title,
+        level: 2,
+    })
+    await expect(dictation).toBeFocused()
+    await expect(dictation).toBeInViewport()
+})
+
+test('lists only the settings the viewer can open', async ({ page, browser }) => {
+    await signUpWithProject(page, 'Settings search member')
+    const access = await (await page.request.get('/api/access')).json()
+    const administrator = await browser.newContext()
+    try {
+        const adminPage = await administrator.newPage()
+        await signUpWithProject(adminPage, 'Settings search administrator')
+        const demoted = await adminPage.request.patch(
+            `/api/access/members/${access.membership.userId}`,
+            { data: { role: 'member' } }
+        )
+        expect(demoted.ok()).toBe(true)
+    } finally {
+        await administrator.close()
+    }
+
+    await page.goto('/dashboard/preferences')
+    const { dialog, input } = palette(page)
+    await page.getByRole('button', { name: en.search_open, exact: true }).click()
+    await dialog.getByRole('radio', { name: en.search_scope_settings, exact: true }).click()
+    await expect(
+        dialog.getByRole('option', { name: new RegExp(`^${en.nav_preferences_account}`) })
+    ).toBeVisible()
+    await expect(
+        dialog.getByRole('option', { name: new RegExp(`^${en.installation_email_title}`) })
+    ).toHaveCount(0)
+    await input.fill('smtp')
+    await expect(dialog.getByText(en.search_empty, { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('option')).toHaveCount(0)
+})
+
+// GH #196: a memory switch blocked by the installation leads an administrator straight to the
+// installation switch, and never offers that way to someone who cannot change it.
+test('leads only an administrator from personal memory to the installation switch', async ({
+    page,
+}) => {
+    test.setTimeout(60_000)
+    const signUp = await page.request.post('/api/auth/sign-up/email', {
+        data: {
+            name: 'Memory administrator',
+            email: `memory-admin-${randomUUID()}@example.test`,
+            password: 'memory-administrator-password',
+        },
+    })
+    expect(signUp.status()).toBe(200)
+    const current = await (await page.request.get('/api/settings/assistant')).json()
+    const { entryCount: _entryCount, ...memory } = current.memory
+    const save = (enabled: boolean) =>
+        page.request.put('/api/settings/assistant', {
+            data: {
+                enabled: current.enabled,
+                limits: current.limits,
+                memory: { ...memory, enabled },
+            },
+        })
+    expect((await save(false)).ok()).toBe(true)
+    try {
+        await page.goto('/dashboard/preferences/assistant-memory')
+        const personal = page.getByRole('switch', { name: en.memory_switch_title })
+        await expect(personal).toBeDisabled()
+
+        await page.getByRole('link', { name: en.memory_installation_off_admin_link }).click()
+        // The link carries the person's context in the query and points at the installation
+        // switch itself, so the settings page opens on the control the sentence names.
+        await expect(page).toHaveURL(
+            url =>
+                url.pathname === '/dashboard/settings/assistant' &&
+                url.hash === '#assistant-memory-settings-title'
+        )
+        const installation = page.getByRole('switch', { name: en.memory_settings_switch })
+        await expect(installation).toBeVisible()
+        await expect(installation).toBeInViewport()
+
+        // Every account of the E2E server is an administrator, so the role is the input here.
+        await page.route(
+            url => url.pathname === '/api/access',
+            route => fulfillEditedJson(route, body => ({ ...(body as object), isAdmin: false }))
+        )
+        await page.goto('/dashboard/preferences/assistant-memory')
+        await expect(personal).toBeDisabled()
+        await expect(
+            page.getByRole('link', { name: en.memory_installation_off_admin_link })
+        ).toHaveCount(0)
+    } finally {
+        expect((await save(current.memory.enabled === true)).ok()).toBe(true)
     }
 })

@@ -16,7 +16,7 @@ import {
 } from './e2e-affected'
 
 const KNOWN_SPECS = [
-    'e2e/access-134-project-access.spec.ts',
+    'e2e/project-access-roles.spec.ts',
     'e2e/access-219-password-reset.spec.ts',
     'e2e/editor-composer-pilot.spec.ts',
     'e2e/publication-concurrent-editing.spec.ts',

@@ -89,11 +89,10 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/lib/project-access-verification.ts',
         ],
         specs: [
-            'e2e/access-134-project-access.spec.ts',
             'e2e/access-135-workspace-invitation.spec.ts',
-            'e2e/access-136-project-roles.spec.ts',
+            'e2e/project-access-roles.spec.ts',
             'e2e/access-137-user-api-keys.spec.ts',
-            'e2e/design-121-instance-scope.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/web-310-overview-viewer-actions.spec.ts',
             'e2e/web-312-live-access-revocation.spec.ts',
             'e2e/web-314-editor-access-state.spec.ts',
@@ -172,7 +171,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/lib/event-calendar-time-anchor.ts',
         ],
         specs: [
-            'e2e/design-121-queue-filters.spec.ts',
+            'e2e/layout-stability.spec.ts',
             'e2e/publication-approval.spec.ts',
             'e2e/publication-detail-actions.spec.ts',
             'e2e/queue-bulk-actions.spec.ts',
@@ -238,7 +237,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'e2e/profile-definition-validation.spec.ts',
             'e2e/channel-x-connection.spec.ts',
             'e2e/manual-platform-channels.spec.ts',
-            'e2e/design-121-instance-scope.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/provider-application-settings.spec.ts',
             'e2e/publisher-connection-recovery.spec.ts',
         ],
@@ -258,7 +257,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/components/publication-performance-page.tsx',
         ],
         specs: [
-            'e2e/design-121-instance-scope.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/web-124-outcome-states.spec.ts',
             'e2e/web-310-overview-viewer-actions.spec.ts',
         ],
@@ -294,11 +293,9 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         ],
         specs: [
             'e2e/accessibility-smoke.spec.ts',
-            'e2e/design-121-instance-scope.spec.ts',
-            'e2e/design-121-navigation-matrix.spec.ts',
             'e2e/design-121-shell.spec.ts',
-            'e2e/web-122-empty-states.spec.ts',
-            'e2e/web-122-populated-states.spec.ts',
+            'e2e/design-121-navigation-matrix.spec.ts',
+            'e2e/web-122-home-states.spec.ts',
         ],
     },
     {
@@ -338,7 +335,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         ],
         specs: [
             'e2e/account-settings.spec.ts',
-            'e2e/design-121-instance-scope.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/installation-settings.spec.ts',
             'e2e/provider-application-settings.spec.ts',
             'e2e/settings-workspace-continuity.spec.ts',
