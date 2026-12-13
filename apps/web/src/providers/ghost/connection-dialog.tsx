@@ -12,6 +12,7 @@ import { Input } from '@postdot/ui/components/input'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { useState } from 'react'
 
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
@@ -102,6 +103,7 @@ export function GhostConnectionDialog({
                                     : m.provider_connect_title({ provider: channel.name })}
                             </DialogTitle>
                             <DialogDescription>{m.provider_ghost_description()}</DialogDescription>
+                            <SetupGuideLink provider="ghost" />
                         </DialogHeader>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`ghost-site-url-${channel.id}`}>

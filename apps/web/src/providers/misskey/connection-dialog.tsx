@@ -12,6 +12,7 @@ import { Input } from '@postdot/ui/components/input'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { useState } from 'react'
 
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
@@ -104,6 +105,7 @@ export function MisskeyConnectionDialog({
                             <DialogDescription>
                                 {m.provider_misskey_description()}
                             </DialogDescription>
+                            <SetupGuideLink provider="misskey" />
                         </DialogHeader>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`misskey-site-url-${channel.id}`}>
