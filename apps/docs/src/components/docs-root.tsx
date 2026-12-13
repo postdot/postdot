@@ -6,6 +6,7 @@ import { PostdotLogo } from '@/components/brand'
 import { GitHubStarButton } from '@/components/github-star-button'
 import { PublicThemeToggle } from '@/components/public-theme-toggle'
 import { SocialIcon } from '@/components/social-icon'
+import { deDocsChrome } from '@/lib/de-catalog'
 import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 import type { DocsLanguage } from '@/lib/i18n'
@@ -14,7 +15,14 @@ import { source } from '@/lib/source'
 
 /** Documentation layout for one language tree; English keeps `/docs`, others `/<lang>/docs`. */
 export function DocsRoot({ lang }: { lang: DocsLanguage }) {
-    const labels = lang === 'fr' ? frDocsChrome : lang === 'es' ? esDocsChrome : null
+    const labels =
+        lang === 'fr'
+            ? frDocsChrome
+            : lang === 'es'
+              ? esDocsChrome
+              : lang === 'de'
+                ? deDocsChrome
+                : null
     const links: LinkItemType[] = [
         { text: labels?.navHome ?? 'Home', url: '/' },
         { text: labels?.navBlog ?? 'Blog', url: '/blog' },

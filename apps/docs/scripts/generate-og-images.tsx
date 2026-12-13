@@ -14,6 +14,7 @@ import satori from 'satori'
 
 import {
     appRoot,
+    collectDeDocsSlugs,
     collectDocsSlugs,
     collectEditorialPages,
     collectEsDocsSlugs,
@@ -181,13 +182,13 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' = 'en') {
+async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' | 'de' = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es)$/, '')
+            .replace(/\.(fr|es|de)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -241,8 +242,18 @@ for (const slug of esSlugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
+const deSlugs = collectDeDocsSlugs()
+for (const slug of deSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'de')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`de/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
 console.log(
-    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages and ${esSlugs.length} Spanish pages.`
+    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages and ${deSlugs.length} German pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {

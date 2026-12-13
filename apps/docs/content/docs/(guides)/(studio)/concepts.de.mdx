@@ -1,0 +1,123 @@
+---
+title: Beiträge und Ziele
+description: Wie gemeinsame Inhalte, Ziel-Anpassungen und Zustellung zusammenpassen.
+---
+
+Eine Kollektions-Ankündigung könnte eine kurze Bluesky-Nachricht und einen längeren
+LinkedIn-Beitrag benötigen. In Postdot schreiben Sie eine gemeinsame Ankündigung und geben
+dann jeder Veröffentlichung ihren eigenen Inhalt und ihr eigenes Datum.
+
+## Ein Beitrag, mehrere Veröffentlichungen
+
+Der **Beitrag** enthält die gemeinsame Quelle: seinen Titel, seinen Text und seine Medien.
+Jedes Ziel erhält eine **Veröffentlichung** mit eigener Anpassung, eigenem Zeitplan und
+eigener Ausführungs-Historie.
+
+| Element                   | Beispiel zur Kollektions-Ankündigung                   |
+| ------------------------- | ------------------------------------------------------ |
+| Beitrag                   | Der gemeinsame Text und die Bilder der Ankündigung     |
+| Bluesky-Veröffentlichung  | Eine kurze Nachricht, geplant für Freitagmorgen        |
+| LinkedIn-Veröffentlichung | Eine längere Einführung, geplant für Freitagnachmittag |
+
+Im einheitlichen Composer enthält die Registerkarte **Alle Kanäle** den gemeinsamen Text.
+Jeder Kanal, der noch dem gemeinsamen Text folgt, aktualisiert sich mit ihm; wenn Sie eine
+Kanal-Registerkarte bearbeiten, erhält dieser Kanal seinen eigenen Text, ohne die anderen
+oder vergangene Veröffentlichungen zu verändern. Das Speichern der Quelle sendet nichts.
+
+## Entwürfe für neue Beiträge
+
+Studio speichert automatisch eine unfertige Komposition pro Autor in jedem Projekt und führt
+sie unter **Warteschlange → Entwürfe** auf. Öffnen Sie sie, um weiterzuschreiben. Wählen Sie
+**Neu beginnen** und bestätigen Sie, um den gespeicherten Entwurf zu löschen.
+
+Wenn ein anderer Tab speichert, während Sie bearbeiten, behält Studio beide Versionen und
+bittet Sie, sie zu vergleichen, bevor Sie wählen, welche Sie behalten. Wählen Sie
+**Planen**, um aus der gespeicherten Komposition einen Beitrag zu erstellen; Studio entfernt
+dann seine automatisch gespeicherte Zeile aus **Entwürfe**. **Als Entwurf speichern**
+erstellt einen Beitrag mit ungeplanten Veröffentlichungen.
+
+Sie können einem vorhandenen Beitrag auch ein Ziel hinzufügen. Das neue Ziel beginnt als
+Entwurf aus der gespeicherten Quelle; vorhandene Veröffentlichungen bleiben unverändert.
+Falls der Beitrag bereits einen Kanal nutzt, bestätigen Sie das zusätzliche Ziel ausdrücklich.
+Nicht gespeicherter lokaler Text ist nicht die Quelle für diesen Vorgang.
+
+## Eine veröffentlichte Kanal-Version anheften oder lösen
+
+1. Öffnen Sie einen veröffentlichten Beitrag und wählen Sie seinen Kanal.
+2. Öffnen Sie **Kanalaktionen** und wählen Sie **Auf Plattform anheften** oder **Auf Plattform
+   lösen**.
+3. Bestätigen Sie die Änderung. Studio zeigt **Auf Plattform angeheftet**, wenn die Anheftung
+   bestätigt wurde.
+
+Das Öffnen von **Kanalaktionen** prüft auch die Plattform, wenn sie die Anheftung melden
+kann. Telegram meldet nur die zuletzt angeheftete Nachricht. Wenn Telegram eine andere
+Nachricht nennt, behält Studio seinen zuletzt bestätigten Status für diesen Beitrag. Falls
+das Ergebnis ungewiss ist, prüfen Sie den Beitrag auf der Plattform, bevor Sie es erneut
+versuchen.
+
+Siehe [Anheftungs-Voraussetzungen](/de/docs/providers/provider-capabilities#pin-a-published-post)
+für unterstützte Kanäle und Schritte zum erneuten Verbinden.
+
+## Einen vorhandenen Beitrag bearbeiten
+
+Text-Änderungen an Entwürfen werden beim Tippen gespeichert. Wählen Sie für eine geplante
+Veröffentlichung **Übernehmen** in der unteren Leiste, um ihren Text zu aktualisieren, oder
+**Änderungen verwerfen**, um die ausstehenden Änderungen fallenzulassen. Änderungen an
+Zeitplan oder Zustell-Modus gelten sofort und bieten **Rückgängig** an.
+
+## Wo Kanäle und Publisher hinpassen
+
+Ein **Kanal** beschreibt das Ziel und seine Inhalts-Voraussetzungen. Ein verbundener
+**Publisher** liefert die Verbindung für die automatische Zustellung. Ein manueller Kanal
+hat keinen Publisher: Sie liefern den Inhalt selbst und zeichnen das Ergebnis in Postdot auf.
+
+Der Arbeitsbereich besitzt Kanäle, Profile und Verbindungen. Ein Projekt nutzt einen Kanal
+über eine ausdrückliche Anbindung. Das verwaltende Projekt steuert seine gemeinsame
+Konfiguration; jedes Projekt behält seine eigenen Beiträge, Medien und seine
+Veröffentlichungs-Historie. Verbindungen bleiben verfügbar, wenn die Person, die sie
+verbunden hat, geht. Siehe [Einen Kanal teilen](/de/docs/shared-channels) für Zugang und
+Kalender-Sichtbarkeit.
+
+Images vor `0.1.0-alpha.3` verwenden projekt-eigene Kanäle und Verbindungen und enthalten
+keine Workflows für geteilte Kanäle.
+
+## Ein gespeicherter Entwurf ist kein Zustell-Ergebnis
+
+Eine Veröffentlichung kann ein Entwurf sein, für die Zustellung geplant sein oder ein
+veröffentlichtes oder fehlgeschlagenes Ergebnis haben. Prüfen Sie ihren Zustell-Status, statt
+anzunehmen, dass das Speichern von Inhalt oder das Erreichen der geplanten Zeit bedeutet,
+dass das Ziel ihn erhalten hat.
+
+Ein mehrdeutiges Ergebnis bedeutet, dass das Anbieter-Ergebnis ungewiss ist. Prüfen Sie, was
+geschehen ist, bevor Sie es erneut versuchen, da ein weiterer Versuch den Inhalt zweimal
+senden könnte.
+
+Folgen Sie [Ihrer ersten Veröffentlichung](/de/docs/first-publication), um diesen Workflow in
+Studio zu testen, oder [verbinden Sie einen Anbieter](/de/docs/providers), um ein Ziel
+einzurichten.
+
+## Eine veröffentlichte Kanal-Version bearbeiten
+
+Öffnen Sie die veröffentlichte Kanal-Version in Studio und wählen Sie **Bearbeiten auf**
+gefolgt vom Plattformnamen aus **Kanalaktionen**. Prüfen Sie die Änderungen und wählen Sie
+dann **Änderung übernehmen**. Die Änderung gilt für diesen Kanal auf der Plattform. Der
+gemeinsame Beitrag und seine anderen Kanal-Versionen behalten ihren eigenen Inhalt.
+
+| Plattform      | Bearbeitbarer Inhalt                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon       | Beitrags-Text. Sichtbarkeit, Anhänge, Inhaltswarnung und Umfrage bleiben wie veröffentlicht. Eine geschlossene Umfrage blockiert die Bearbeitung.                               |
+| DEV Community  | Titel, Markdown-Haupttext, Tags, Cover-Bild-URL, Canonical-URL und Serie.                                                                                                       |
+| Discord        | Text einer Nachricht, die der verbundene Bot gesendet hat.                                                                                                                      |
+| Telegram       | Text einer Nachricht, die der verbundene Bot gesendet hat, oder die Bildunterschrift seiner Medien oder seines Albums. Veröffentlichte Umfragen können nicht bearbeitet werden. |
+| LinkedIn       | Kommentar. Veröffentlichte Medien bleiben fest.                                                                                                                                 |
+| Facebook-Seite | Nachricht des Seiten-Beitrags.                                                                                                                                                  |
+
+Für einen Thread ändert sich nur die erste Nachricht; spätere Nachrichten bleiben wie
+veröffentlicht. Die Plattform wendet ihre aktuellen Inhalts-Limits an. Bluesky, X und
+Instagram bieten keine Bearbeitung veröffentlichter Beiträge über ihre APIs an. Nehmen Sie
+Änderungen bei manuellen Kanälen und von Hand veröffentlichten Versionen direkt auf der
+Plattform vor.
+
+Der Kanal muss weiterhin mit dem Konto verbunden sein, das die Version veröffentlicht hat.
+Falls Postdot das Ergebnis nicht bestätigen kann, prüfen Sie den veröffentlichten Beitrag auf
+der Plattform, bevor Sie erneut bearbeiten.

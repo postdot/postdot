@@ -1,5 +1,6 @@
 import { notFound } from '@tanstack/react-router'
 
+import { deDocsChrome } from './de-catalog'
 import { esDocsChrome } from './es-catalog'
 import { frDocsChrome } from './fr-catalog'
 import type { DocsLanguage } from './i18n'
@@ -23,19 +24,28 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const enPage = lang === 'en' ? page : source.getPage(slugs, { language: 'en' })
     const frPage = lang === 'fr' ? page : source.getPage(slugs, { language: 'fr' })
     const esPage = lang === 'es' ? page : source.getPage(slugs, { language: 'es' })
+    const dePage = lang === 'de' ? page : source.getPage(slugs, { language: 'de' })
     const hasFr = Boolean(frPage && isTranslation(frPage, 'fr') && enPage !== undefined)
     const hasEs = Boolean(esPage && isTranslation(esPage, 'es') && enPage !== undefined)
+    const hasDe = Boolean(dePage && isTranslation(dePage, 'de') && enPage !== undefined)
     // An untranslated fallback page serves English text at a localized URL: it
     // must not claim a localized canonical or compete with the English original.
     const fallback = lang !== 'en' && !translatedLocale
     const chrome =
-        translatedLocale === 'fr' ? frDocsChrome : translatedLocale === 'es' ? esDocsChrome : null
+        translatedLocale === 'fr'
+            ? frDocsChrome
+            : translatedLocale === 'es'
+              ? esDocsChrome
+              : translatedLocale === 'de'
+                ? deDocsChrome
+                : null
     const alternates =
-        !fallback && enPage && (hasFr || hasEs)
+        !fallback && enPage && (hasFr || hasEs || hasDe)
             ? [
                   { hreflang: 'en', href: enPage.url },
                   ...(hasFr && frPage ? [{ hreflang: 'fr', href: frPage.url }] : []),
                   ...(hasEs && esPage ? [{ hreflang: 'es', href: esPage.url }] : []),
+                  ...(hasDe && dePage ? [{ hreflang: 'de', href: dePage.url }] : []),
                   { hreflang: 'x-default', href: enPage.url },
               ]
             : undefined
@@ -53,7 +63,7 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
         path: page.url,
         canonicalPath: fallback ? enPage?.url : undefined,
         robots: fallback ? 'noindex, follow' : undefined,
-        locale: (translatedLocale as 'fr' | 'es' | undefined) ?? 'en',
+        locale: (translatedLocale as 'fr' | 'es' | 'de' | undefined) ?? 'en',
         alternates,
     })
     return {
