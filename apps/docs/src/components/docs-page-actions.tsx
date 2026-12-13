@@ -9,6 +9,7 @@ import { deDocsChrome } from '@/lib/de-catalog'
 import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 import { itDocsChrome } from '@/lib/it-catalog'
+import { nlDocsChrome } from '@/lib/nl-catalog'
 import { ptDocsChrome } from '@/lib/pt-catalog'
 
 import './docs-page-actions.css'
@@ -22,6 +23,7 @@ function agentPrompt(markdownUrl: string, locale?: string) {
     if (locale === 'de') return deDocsChrome.pageActions.prompt(markdownUrl)
     if (locale === 'it') return itDocsChrome.pageActions.prompt(markdownUrl)
     if (locale === 'pt') return ptDocsChrome.pageActions.prompt(markdownUrl)
+    if (locale === 'nl') return nlDocsChrome.pageActions.prompt(markdownUrl)
     return `Read ${markdownUrl} and help me with Postdot`
 }
 
@@ -49,7 +51,9 @@ export function DocsPageActions({
                   ? itDocsChrome.pageActions
                   : locale === 'pt'
                     ? ptDocsChrome.pageActions
-                    : null
+                    : locale === 'nl'
+                      ? nlDocsChrome.pageActions
+                      : null
     const [copyState, setCopyState] = useState<CopyState>('idle')
 
     useEffect(() => {

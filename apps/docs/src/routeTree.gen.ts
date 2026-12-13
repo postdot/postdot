@@ -33,6 +33,7 @@ import { Route as FeaturesIndexRouteImport } from './routes/features/index'
 import { Route as FeaturesSlugRouteImport } from './routes/features/$slug'
 import { Route as FrDocsRouteImport } from './routes/fr/docs'
 import { Route as ItDocsRouteImport } from './routes/it/docs'
+import { Route as NlDocsRouteImport } from './routes/nl/docs'
 import { Route as PtDocsRouteImport } from './routes/pt/docs'
 import { Route as DeDocsIndexRouteImport } from './routes/de/docs/index'
 import { Route as DeDocsSplatRouteImport } from './routes/de/docs/$'
@@ -45,6 +46,8 @@ import { Route as ItDocsSplatRouteImport } from './routes/it/docs/$'
 import { Route as LlmsPageDocsIndexRouteImport } from './routes/llms-page/docs/index'
 import { Route as LlmsPageDocsSplatRouteImport } from './routes/llms-page/docs/$'
 import { Route as LlmsPageEditorialSplatRouteImport } from './routes/llms-page/editorial/$'
+import { Route as NlDocsIndexRouteImport } from './routes/nl/docs/index'
+import { Route as NlDocsSplatRouteImport } from './routes/nl/docs/$'
 import { Route as PtDocsIndexRouteImport } from './routes/pt/docs/index'
 import { Route as PtDocsSplatRouteImport } from './routes/pt/docs/$'
 import { Route as LlmsPageDeDocsIndexRouteImport } from './routes/llms-page/de/docs/index'
@@ -55,6 +58,8 @@ import { Route as LlmsPageFrDocsIndexRouteImport } from './routes/llms-page/fr/d
 import { Route as LlmsPageFrDocsSplatRouteImport } from './routes/llms-page/fr/docs/$'
 import { Route as LlmsPageItDocsIndexRouteImport } from './routes/llms-page/it/docs/index'
 import { Route as LlmsPageItDocsSplatRouteImport } from './routes/llms-page/it/docs/$'
+import { Route as LlmsPageNlDocsIndexRouteImport } from './routes/llms-page/nl/docs/index'
+import { Route as LlmsPageNlDocsSplatRouteImport } from './routes/llms-page/nl/docs/$'
 import { Route as LlmsPagePtDocsIndexRouteImport } from './routes/llms-page/pt/docs/index'
 import { Route as LlmsPagePtDocsSplatRouteImport } from './routes/llms-page/pt/docs/$'
 
@@ -178,6 +183,11 @@ const ItDocsRoute = ItDocsRouteImport.update({
   path: '/it/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NlDocsRoute = NlDocsRouteImport.update({
+  id: '/nl/docs',
+  path: '/nl/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PtDocsRoute = PtDocsRouteImport.update({
   id: '/pt/docs',
   path: '/pt/docs',
@@ -238,6 +248,16 @@ const LlmsPageEditorialSplatRoute = LlmsPageEditorialSplatRouteImport.update({
   path: '/llms-page/editorial/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NlDocsIndexRoute = NlDocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NlDocsRoute,
+} as any)
+const NlDocsSplatRoute = NlDocsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => NlDocsRoute,
+} as any)
 const PtDocsIndexRoute = PtDocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -288,6 +308,16 @@ const LlmsPageItDocsSplatRoute = LlmsPageItDocsSplatRouteImport.update({
   path: '/llms-page/it/docs/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsPageNlDocsIndexRoute = LlmsPageNlDocsIndexRouteImport.update({
+  id: '/llms-page/nl/docs/',
+  path: '/llms-page/nl/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsPageNlDocsSplatRoute = LlmsPageNlDocsSplatRouteImport.update({
+  id: '/llms-page/nl/docs/$',
+  path: '/llms-page/nl/docs/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LlmsPagePtDocsIndexRoute = LlmsPagePtDocsIndexRouteImport.update({
   id: '/llms-page/pt/docs/',
   path: '/llms-page/pt/docs/',
@@ -319,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/features/$slug': typeof FeaturesSlugRoute
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/it/docs': typeof ItDocsRouteWithChildren
+  '/nl/docs': typeof NlDocsRouteWithChildren
   '/pt/docs': typeof PtDocsRouteWithChildren
   '/alternatives/': typeof AlternativesIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -331,22 +362,26 @@ export interface FileRoutesByFullPath {
   '/it/docs/$': typeof ItDocsSplatRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/nl/docs/$': typeof NlDocsSplatRoute
   '/pt/docs/$': typeof PtDocsSplatRoute
   '/de/docs/': typeof DeDocsIndexRoute
   '/es/docs/': typeof EsDocsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
   '/it/docs/': typeof ItDocsIndexRoute
   '/llms-page/docs/': typeof LlmsPageDocsIndexRoute
+  '/nl/docs/': typeof NlDocsIndexRoute
   '/pt/docs/': typeof PtDocsIndexRoute
   '/llms-page/de/docs/$': typeof LlmsPageDeDocsSplatRoute
   '/llms-page/es/docs/$': typeof LlmsPageEsDocsSplatRoute
   '/llms-page/fr/docs/$': typeof LlmsPageFrDocsSplatRoute
   '/llms-page/it/docs/$': typeof LlmsPageItDocsSplatRoute
+  '/llms-page/nl/docs/$': typeof LlmsPageNlDocsSplatRoute
   '/llms-page/pt/docs/$': typeof LlmsPagePtDocsSplatRoute
   '/llms-page/de/docs/': typeof LlmsPageDeDocsIndexRoute
   '/llms-page/es/docs/': typeof LlmsPageEsDocsIndexRoute
   '/llms-page/fr/docs/': typeof LlmsPageFrDocsIndexRoute
   '/llms-page/it/docs/': typeof LlmsPageItDocsIndexRoute
+  '/llms-page/nl/docs/': typeof LlmsPageNlDocsIndexRoute
   '/llms-page/pt/docs/': typeof LlmsPagePtDocsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -375,22 +410,26 @@ export interface FileRoutesByTo {
   '/it/docs/$': typeof ItDocsSplatRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/nl/docs/$': typeof NlDocsSplatRoute
   '/pt/docs/$': typeof PtDocsSplatRoute
   '/de/docs': typeof DeDocsIndexRoute
   '/es/docs': typeof EsDocsIndexRoute
   '/fr/docs': typeof FrDocsIndexRoute
   '/it/docs': typeof ItDocsIndexRoute
   '/llms-page/docs': typeof LlmsPageDocsIndexRoute
+  '/nl/docs': typeof NlDocsIndexRoute
   '/pt/docs': typeof PtDocsIndexRoute
   '/llms-page/de/docs/$': typeof LlmsPageDeDocsSplatRoute
   '/llms-page/es/docs/$': typeof LlmsPageEsDocsSplatRoute
   '/llms-page/fr/docs/$': typeof LlmsPageFrDocsSplatRoute
   '/llms-page/it/docs/$': typeof LlmsPageItDocsSplatRoute
+  '/llms-page/nl/docs/$': typeof LlmsPageNlDocsSplatRoute
   '/llms-page/pt/docs/$': typeof LlmsPagePtDocsSplatRoute
   '/llms-page/de/docs': typeof LlmsPageDeDocsIndexRoute
   '/llms-page/es/docs': typeof LlmsPageEsDocsIndexRoute
   '/llms-page/fr/docs': typeof LlmsPageFrDocsIndexRoute
   '/llms-page/it/docs': typeof LlmsPageItDocsIndexRoute
+  '/llms-page/nl/docs': typeof LlmsPageNlDocsIndexRoute
   '/llms-page/pt/docs': typeof LlmsPagePtDocsIndexRoute
 }
 export interface FileRoutesById {
@@ -414,6 +453,7 @@ export interface FileRoutesById {
   '/features/$slug': typeof FeaturesSlugRoute
   '/fr/docs': typeof FrDocsRouteWithChildren
   '/it/docs': typeof ItDocsRouteWithChildren
+  '/nl/docs': typeof NlDocsRouteWithChildren
   '/pt/docs': typeof PtDocsRouteWithChildren
   '/alternatives/': typeof AlternativesIndexRoute
   '/blog/': typeof BlogIndexRoute
@@ -426,22 +466,26 @@ export interface FileRoutesById {
   '/it/docs/$': typeof ItDocsSplatRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/nl/docs/$': typeof NlDocsSplatRoute
   '/pt/docs/$': typeof PtDocsSplatRoute
   '/de/docs/': typeof DeDocsIndexRoute
   '/es/docs/': typeof EsDocsIndexRoute
   '/fr/docs/': typeof FrDocsIndexRoute
   '/it/docs/': typeof ItDocsIndexRoute
   '/llms-page/docs/': typeof LlmsPageDocsIndexRoute
+  '/nl/docs/': typeof NlDocsIndexRoute
   '/pt/docs/': typeof PtDocsIndexRoute
   '/llms-page/de/docs/$': typeof LlmsPageDeDocsSplatRoute
   '/llms-page/es/docs/$': typeof LlmsPageEsDocsSplatRoute
   '/llms-page/fr/docs/$': typeof LlmsPageFrDocsSplatRoute
   '/llms-page/it/docs/$': typeof LlmsPageItDocsSplatRoute
+  '/llms-page/nl/docs/$': typeof LlmsPageNlDocsSplatRoute
   '/llms-page/pt/docs/$': typeof LlmsPagePtDocsSplatRoute
   '/llms-page/de/docs/': typeof LlmsPageDeDocsIndexRoute
   '/llms-page/es/docs/': typeof LlmsPageEsDocsIndexRoute
   '/llms-page/fr/docs/': typeof LlmsPageFrDocsIndexRoute
   '/llms-page/it/docs/': typeof LlmsPageItDocsIndexRoute
+  '/llms-page/nl/docs/': typeof LlmsPageNlDocsIndexRoute
   '/llms-page/pt/docs/': typeof LlmsPagePtDocsIndexRoute
 }
 export interface FileRouteTypes {
@@ -466,6 +510,7 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/fr/docs'
     | '/it/docs'
+    | '/nl/docs'
     | '/pt/docs'
     | '/alternatives/'
     | '/blog/'
@@ -478,22 +523,26 @@ export interface FileRouteTypes {
     | '/it/docs/$'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/nl/docs/$'
     | '/pt/docs/$'
     | '/de/docs/'
     | '/es/docs/'
     | '/fr/docs/'
     | '/it/docs/'
     | '/llms-page/docs/'
+    | '/nl/docs/'
     | '/pt/docs/'
     | '/llms-page/de/docs/$'
     | '/llms-page/es/docs/$'
     | '/llms-page/fr/docs/$'
     | '/llms-page/it/docs/$'
+    | '/llms-page/nl/docs/$'
     | '/llms-page/pt/docs/$'
     | '/llms-page/de/docs/'
     | '/llms-page/es/docs/'
     | '/llms-page/fr/docs/'
     | '/llms-page/it/docs/'
+    | '/llms-page/nl/docs/'
     | '/llms-page/pt/docs/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -522,22 +571,26 @@ export interface FileRouteTypes {
     | '/it/docs/$'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/nl/docs/$'
     | '/pt/docs/$'
     | '/de/docs'
     | '/es/docs'
     | '/fr/docs'
     | '/it/docs'
     | '/llms-page/docs'
+    | '/nl/docs'
     | '/pt/docs'
     | '/llms-page/de/docs/$'
     | '/llms-page/es/docs/$'
     | '/llms-page/fr/docs/$'
     | '/llms-page/it/docs/$'
+    | '/llms-page/nl/docs/$'
     | '/llms-page/pt/docs/$'
     | '/llms-page/de/docs'
     | '/llms-page/es/docs'
     | '/llms-page/fr/docs'
     | '/llms-page/it/docs'
+    | '/llms-page/nl/docs'
     | '/llms-page/pt/docs'
   id:
     | '__root__'
@@ -560,6 +613,7 @@ export interface FileRouteTypes {
     | '/features/$slug'
     | '/fr/docs'
     | '/it/docs'
+    | '/nl/docs'
     | '/pt/docs'
     | '/alternatives/'
     | '/blog/'
@@ -572,22 +626,26 @@ export interface FileRouteTypes {
     | '/it/docs/$'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/nl/docs/$'
     | '/pt/docs/$'
     | '/de/docs/'
     | '/es/docs/'
     | '/fr/docs/'
     | '/it/docs/'
     | '/llms-page/docs/'
+    | '/nl/docs/'
     | '/pt/docs/'
     | '/llms-page/de/docs/$'
     | '/llms-page/es/docs/$'
     | '/llms-page/fr/docs/$'
     | '/llms-page/it/docs/$'
+    | '/llms-page/nl/docs/$'
     | '/llms-page/pt/docs/$'
     | '/llms-page/de/docs/'
     | '/llms-page/es/docs/'
     | '/llms-page/fr/docs/'
     | '/llms-page/it/docs/'
+    | '/llms-page/nl/docs/'
     | '/llms-page/pt/docs/'
   fileRoutesById: FileRoutesById
 }
@@ -610,6 +668,7 @@ export interface RootRouteChildren {
   FeaturesSlugRoute: typeof FeaturesSlugRoute
   FrDocsRoute: typeof FrDocsRouteWithChildren
   ItDocsRoute: typeof ItDocsRouteWithChildren
+  NlDocsRoute: typeof NlDocsRouteWithChildren
   PtDocsRoute: typeof PtDocsRouteWithChildren
   AlternativesIndexRoute: typeof AlternativesIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -622,11 +681,13 @@ export interface RootRouteChildren {
   LlmsPageEsDocsSplatRoute: typeof LlmsPageEsDocsSplatRoute
   LlmsPageFrDocsSplatRoute: typeof LlmsPageFrDocsSplatRoute
   LlmsPageItDocsSplatRoute: typeof LlmsPageItDocsSplatRoute
+  LlmsPageNlDocsSplatRoute: typeof LlmsPageNlDocsSplatRoute
   LlmsPagePtDocsSplatRoute: typeof LlmsPagePtDocsSplatRoute
   LlmsPageDeDocsIndexRoute: typeof LlmsPageDeDocsIndexRoute
   LlmsPageEsDocsIndexRoute: typeof LlmsPageEsDocsIndexRoute
   LlmsPageFrDocsIndexRoute: typeof LlmsPageFrDocsIndexRoute
   LlmsPageItDocsIndexRoute: typeof LlmsPageItDocsIndexRoute
+  LlmsPageNlDocsIndexRoute: typeof LlmsPageNlDocsIndexRoute
   LlmsPagePtDocsIndexRoute: typeof LlmsPagePtDocsIndexRoute
 }
 
@@ -800,6 +861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ItDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nl/docs': {
+      id: '/nl/docs'
+      path: '/nl/docs'
+      fullPath: '/nl/docs'
+      preLoaderRoute: typeof NlDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pt/docs': {
       id: '/pt/docs'
       path: '/pt/docs'
@@ -884,6 +952,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LlmsPageEditorialSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nl/docs/': {
+      id: '/nl/docs/'
+      path: '/'
+      fullPath: '/nl/docs/'
+      preLoaderRoute: typeof NlDocsIndexRouteImport
+      parentRoute: typeof NlDocsRoute
+    }
+    '/nl/docs/$': {
+      id: '/nl/docs/$'
+      path: '/$'
+      fullPath: '/nl/docs/$'
+      preLoaderRoute: typeof NlDocsSplatRouteImport
+      parentRoute: typeof NlDocsRoute
+    }
     '/pt/docs/': {
       id: '/pt/docs/'
       path: '/'
@@ -952,6 +1034,20 @@ declare module '@tanstack/react-router' {
       path: '/llms-page/it/docs/$'
       fullPath: '/llms-page/it/docs/$'
       preLoaderRoute: typeof LlmsPageItDocsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-page/nl/docs/': {
+      id: '/llms-page/nl/docs/'
+      path: '/llms-page/nl/docs'
+      fullPath: '/llms-page/nl/docs/'
+      preLoaderRoute: typeof LlmsPageNlDocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-page/nl/docs/$': {
+      id: '/llms-page/nl/docs/$'
+      path: '/llms-page/nl/docs/$'
+      fullPath: '/llms-page/nl/docs/$'
+      preLoaderRoute: typeof LlmsPageNlDocsSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-page/pt/docs/': {
@@ -1035,6 +1131,19 @@ const ItDocsRouteChildren: ItDocsRouteChildren = {
 const ItDocsRouteWithChildren =
   ItDocsRoute._addFileChildren(ItDocsRouteChildren)
 
+interface NlDocsRouteChildren {
+  NlDocsSplatRoute: typeof NlDocsSplatRoute
+  NlDocsIndexRoute: typeof NlDocsIndexRoute
+}
+
+const NlDocsRouteChildren: NlDocsRouteChildren = {
+  NlDocsSplatRoute: NlDocsSplatRoute,
+  NlDocsIndexRoute: NlDocsIndexRoute,
+}
+
+const NlDocsRouteWithChildren =
+  NlDocsRoute._addFileChildren(NlDocsRouteChildren)
+
 interface PtDocsRouteChildren {
   PtDocsSplatRoute: typeof PtDocsSplatRoute
   PtDocsIndexRoute: typeof PtDocsIndexRoute
@@ -1067,6 +1176,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeaturesSlugRoute: FeaturesSlugRoute,
   FrDocsRoute: FrDocsRouteWithChildren,
   ItDocsRoute: ItDocsRouteWithChildren,
+  NlDocsRoute: NlDocsRouteWithChildren,
   PtDocsRoute: PtDocsRouteWithChildren,
   AlternativesIndexRoute: AlternativesIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
@@ -1079,11 +1189,13 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsPageEsDocsSplatRoute: LlmsPageEsDocsSplatRoute,
   LlmsPageFrDocsSplatRoute: LlmsPageFrDocsSplatRoute,
   LlmsPageItDocsSplatRoute: LlmsPageItDocsSplatRoute,
+  LlmsPageNlDocsSplatRoute: LlmsPageNlDocsSplatRoute,
   LlmsPagePtDocsSplatRoute: LlmsPagePtDocsSplatRoute,
   LlmsPageDeDocsIndexRoute: LlmsPageDeDocsIndexRoute,
   LlmsPageEsDocsIndexRoute: LlmsPageEsDocsIndexRoute,
   LlmsPageFrDocsIndexRoute: LlmsPageFrDocsIndexRoute,
   LlmsPageItDocsIndexRoute: LlmsPageItDocsIndexRoute,
+  LlmsPageNlDocsIndexRoute: LlmsPageNlDocsIndexRoute,
   LlmsPagePtDocsIndexRoute: LlmsPagePtDocsIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,0 +1,282 @@
+---
+title: Een agent verbinden met MCP
+description: Laat een MCP-compatibele assistent je Postdot-werk lezen en voorbereiden door in te loggen met OAuth of met een API-sleutel met beperkte machtigingen.
+---
+
+Verbind je agent met `/mcp` op je Postdot-installatie. Postdot bedient het eindpunt van het Model
+Context Protocol rechtstreeks. Gebruik inloggen in de browser wanneer je client OAuth ondersteunt.
+Gebruik een API-sleutel met beperkte machtigingen wanneer hij een Bearer-inloggegeven nodig heeft.
+De [handleiding Verbind je agent](/nl/docs/connect-your-agent) doorloopt beide paden.
+
+De agent handelt als je account binnen dezelfde limieten voor projecten en acties die gelden voor een
+goedgekeurde verbinding of een sleutel in de [API](/nl/docs/automation).
+
+## Verbinden
+
+### Inloggen bij Postdot (OAuth)
+
+Clients die OAuth ondersteunen, loggen in vanaf alleen het MCP-adres. Postdot publiceert
+discoverydocumenten op de origin van je installatie, zodat de client de inlogstroom zelf vindt:
+
+1. Voeg een aangepaste MCP-server toe met het adres `https://postdot.example.com/mcp`.
+2. Kies inloggen met OAuth wanneer de client vraagt hoe te authenticeren.
+3. Log in de browservenster dat opent in bij Postdot en keur de getoonde projecten en acties goed.
+   Standaard kan de verbinding projecten lezen en concepten voorbereiden. Publiceren blijft uit,
+   tenzij je het toestaat op het goedkeuringsscherm.
+4. Keer terug naar de agent. Hij vernieuwt de verbinding voordat ze verloopt.
+
+Je beheert deze verbindingen in Studio onder **Instellingen > API-sleutels > Verbonden agents**. Er
+één intrekken beëindigt haar toegang bij de volgende aanroep.
+
+### Een API-sleutel gebruiken
+
+Maak een sleutel in Studio onder **Instellingen** en daarna **API-sleutels**. Beperk haar tot de
+projecten die de agent nodig heeft en geef alleen de acties die hij moet hebben. Een sleutel beperkt
+tot `project:read` en `publication:manage` kan lezen en concepten voorbereiden, maar kan niet plannen
+of publiceren. Zie [authenticatie](/nl/docs/reference/authentication) voor elke actie.
+
+Voeg de server toe via HTTP en geef de sleutel door in een Bearer-header. Vervang
+`https://postdot.example.com` door je adres. Bewaar de sleutel in de geheime instellingen van de client,
+niet in een gedeeld configuratiebestand. Trek haar in Studio in wanneer de agent haar niet meer nodig heeft.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Anders']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        Voeg voor OAuth Postdot toe en voer daarna `/mcp` uit in Claude Code om in te loggen:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        Geef voor een API-sleutel haar door in de Bearer-header van de server:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Plak dit in Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        Voeg voor OAuth de server toe met
+        `codex mcp add postdot --url https://postdot.example.com/mcp` en voer daarna
+        `codex mcp login postdot` uit om in te loggen.
+
+        Voeg voor een API-sleutel de server toe aan `~/.codex/config.toml` en zet de
+        omgevingsvariabele via je beveiligde configuratie:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex verstuurt de genoemde omgevingsvariabele als de `Authorization`-header, zodat de
+        sleutel in je shell blijft. `codex mcp list` somt de geconfigureerde servers op.
+
+        Plak dit in Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT op het web voegt aangepaste MCP-servers toe vanuit
+        [Plugins](https://chatgpt.com/plugins): selecteer de plusknop, kies
+        **Add custom MCP server**, noem haar Postdot, voer
+        `https://postdot.example.com/mcp` in onder **Connection**, en kies
+        OAuth-authenticatie. Selecteer daarna **Create as a plugin** en keur
+        de verbinding goed in het browservenster dat opent. Geen sleutel om te kopiëren.
+
+        Plak dit in ChatGPT:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude bereikt externe MCP-servers vanuit het netwerk van Anthropic, zodat het eindpunt een
+        openbaar HTTPS-adres op poort 443 nodig heeft. Een privénetwerk heeft een allowlist nodig voor
+        de adressen van Anthropic. In de Claude-app:
+
+        1. Open **Customize**, daarna **Connectors**, en kies **Add custom connector**.
+           Eigenaren voegen hem toe onder **Organization settings**, daarna **Connectors**.
+        2. Voer `https://postdot.example.com/mcp` in.
+        3. Kies voor **Sign-in method** de optie **OAuth**. Claude opent een browservenster:
+           log in bij Postdot en keur de getoonde projecten en acties goed. Oudere
+           installaties kunnen nog steeds **API key** kiezen, de sleutel plakken en **Send as**
+           zetten op **Authorization: Bearer**.
+        4. Kies **Add** en verbind daarna de connector in een gesprek vanuit **+**, daarna
+           **Connectors**.
+
+        Plak dit in Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok leest serververmeldingen uit haar configuratie `mcp.json`. Een externe
+        server neemt een `url`, en authenticatieheaders gaan onder `headers`:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        Plak dit in Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n bereikt MCP-servers met het knooppunt MCP Client Tool. Voeg een Bearer-credential toe
+        met je Postdot-sleutel en zet daarna het eindpunt op `https://postdot.example.com/mcp`.
+
+        De [Postdot-node](/nl/docs/n8n) dekt dezelfde acties zonder MCP-client voor workflows die
+        alleen concepten voorbereiden.
+
+        Plak dit in het systeembericht van de AI-agent die de node gebruikt:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Anders">
+        Voeg voor OAuth een externe MCP-server toe met dit adres en log in bij Postdot:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        Gebruik een Bearer-header als de client een API-sleutel nodig heeft:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Plak dit voor een client die OAuth ondersteunt in de agent:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## Wat de agent kan doen
+
+Postdot stelt alleen tools bloot die zijn toegestaan door de mogelijkheden van de verbinding en je
+huidige accountrollen. Sleutels met projectbereik kunnen geen werkruimten of installatie-instellingen
+beheren.
+
+| Gebied                   | Voorbeelden                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Werkruimten en toegang   | Werkruimten, projecten, leden, teams en uitnodigingen beheren                                             |
+| Kanalen en verbindingen  | Kanalen en verbindingen lezen, niet-OAuth-inloggegevens en kanaalprofielen beheren                        |
+| Berichten en publicaties | Concepten maken, werk bewerken en plannen, publiceren, opnieuw proberen of een onzeker resultaat oplossen |
+| Tags, media en analyses  | Tags en media beheren, opgeslagen meetgegevens lezen of ondersteunde vernieuwingen aanvragen              |
+| Installatie              | API-sleutels, leden, e-mail, herstel en aanbiederapps beheren met de vereiste bevoegdheid                 |
+
+Gebruik de toolschema's voor de exacte argumenten, machtigingen, externe effecten en
+bevestigingsvereiste van elke bewerking.
+
+### Bevestiging en geheimafhandeling
+
+Wijzigingen aan gepubliceerd werk, planningen, toegang, API-sleutels, werkruimtelidmaatschap,
+aanbiederverbindingen, goedkeuringen en installatie-instellingen vereisen `confirm: true`. Een
+niet-gepland concept maken vereist dat niet. Inloggegevens- en uitnodigingstools geven hun nieuwe geheim
+één keer terug in het gesprek. Geef `api_key:manage` of `instance:admin` alleen aan vertrouwde beheerders
+en trek een inloggegeven in als iemand de transcriptie ervan deelt.
+
+## Project-, werkruimte- en kanaalafbeeldingen
+
+Gebruik `set_*_website`, `upload_*_image`, `import_*_image_url`, `use_*_website_icon` en
+`remove_*_image` voor projecten, werkruimten en projectkanalen. Uploads accepteren base64 zonder
+een data-URL-voorvoegsel en zijn beperkt tot 2 MB. PNG-, JPEG-, WebP-, GIF- en ICO-bestanden worden
+vierkante WebP-afbeeldingen van hoogstens 256 pixels breed. De server controleert haar uitgaande
+netwerkbeleid bij elke omleiding wanneer ze een externe afbeelding importeert. Project-, werkruimte- en
+kanaalrollen blijven gelden. Werkruimteafbeeldingen wijzigen vereist bevestiging.
+
+## Werken met gedeelde gesprekken [#work-with-shared-conversations]
+
+Zet **Gedeelde Assistant-gesprekken** aan in **Instellingen → Installatie → Algemeen → Labs**.
+Geef de agent de benodigde actie `conversation:read`, `conversation:write`, `conversation:manage` of
+`conversation:approve` en toegang tot de relevante projecten. Elke aanroep controleert de huidige
+toegang. Alleen de auteur van een beurt kan haar acties goedkeuren, en schrijven of beheren geeft geen
+goedkeuring.
+
+| Werk                 | MCP-tools                                                                                                                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lezen en peilen      | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Zoeken               | `search_shared_assistant_conversations`. Sleutels met projectbereik gebruiken ook `list_project_shared_assistant_conversations` en `search_project_shared_assistant_conversations`                                                                                              |
+| Personen vermelden   | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Schrijven en beheren | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Beslissen of stoppen | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+Het bereik van een gesprek wordt bij het aanmaken ingesteld en kan alleen kleiner worden. Zoeken filtert
+op bereik vóór rangschikken, pagina's, fragmenten en aantallen. Een gesprek verwijderen vereist dat het is
+gearchiveerd. [De Studio-handleiding](/nl/docs/assistant#share-an-assistant-conversation) legt uit wie
+de gedeelde geschiedenis kan lezen.
+
+## Wat niet wordt aangeboden
+
+- Publicatiemedia uploaden via Studio of de CLI. MCP kan media importeren van een openbare URL
+  en identiteitsafbeeldingen uploaden.
+- Uitgeversaccounts van derden verbinden, zoals LinkedIn, Bluesky, X, Facebook, Instagram
+  of Mastodon. Verbind ze in Studio. MCP kan inloggegevens van aanbiederapps en niet-OAuth-kanalen beheren.
+- Het auditlog lezen of browsersessieroutes gebruiken voor wachtwoordwijzigingen, acceptatie van
+  uitnodigingen of gebeurtenisstreams.
+- Een aanroep authenticeren met een browsersessiecookie. Gehoste clients gebruiken OAuth of een API-sleutel.
+
+## Het bedienen
+
+Het eindpunt `/mcp` staat standaard aan. Zet `POSTDOT_MCP_ENABLED=false` om het uit te zetten. Het
+bewaart geen sessiestatus en kan achter een proxy op elke Postdot-server draaien. Verzoeken en antwoorden
+zijn begrensd. Antwoorden mogen hoogstens 100.000 tekens zijn.
+
+## De Assistantmodellen van Studio configureren
+
+Gebruik [Assistant instellen](/nl/docs/assistant-setup) voor de installatiestappen en omgevingsvariabelen.
+Een installatiebeheerder heeft `instance:admin` nodig. Schrijven en verwijderen vereisen `confirm: true`.
+
+| Taak                                 | MCP-tools                                                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Aanbiederverbindingen                | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Modellen en installatie-instellingen | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Dicteren                             | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+Gebruik Studio om gesprekken te bekijken. Installatietools wijzigen aanbiederverbindingen en
+installatie-instellingen. Ze lezen geen gespreksgeschiedenis.
+
+## De opgeslagen voorkeuren van de gebruiker toepassen
+
+Roep vóór het opstellen `list_assistant_memories` aan met de project-ID. Gebruik de voorkeuren van de
+persoon voor alle projecten en per project voor stijl en volg haar huidige verzoek als dat afwijkt.
+Voorkeuren geven geen toestemming voor acties.
+
+Gebruik met toestemming van de persoon `save_assistant_memory`, `update_assistant_memory`,
+`delete_assistant_memory` of `clear_assistant_memories` om voorkeuren te wijzigen. Gebruik
+`get_assistant_memory_settings` en `save_assistant_memory_settings` voor de eigen geheugenschakelaar van
+de persoon. API-sleutels hebben `memory:read` of `memory:write` nodig, tenzij ze elke actie toestaan.
+Zie [Je voorkeuren onthouden](/nl/docs/assistant#remember-your-preferences) en
+[Assistant instellen](/nl/docs/assistant-setup#turn-on-memory).

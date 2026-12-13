@@ -12,7 +12,12 @@ export const siteUrl = (import.meta.env.VITE_SITE_URL ?? 'http://127.0.0.1:5174'
 
 export function getOGImageUrl(slugs: string[], locale?: string) {
     const base =
-        locale === 'fr' || locale === 'es' || locale === 'de' || locale === 'it' || locale === 'pt'
+        locale === 'fr' ||
+        locale === 'es' ||
+        locale === 'de' ||
+        locale === 'it' ||
+        locale === 'pt' ||
+        locale === 'nl'
             ? `/og/${locale}/docs`
             : '/og/docs'
     return `${base}/${[...slugs, 'image.png'].map(encodeURIComponent).join('/')}`
@@ -38,7 +43,7 @@ export function seo({
     /** Canonical target when it differs from this page, e.g. an untranslated fallback points at English. */
     canonicalPath?: string
     robots?: string
-    locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt'
+    locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl'
     alternates?: { hreflang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
@@ -74,7 +79,9 @@ export function seo({
                                         ? 'it_IT'
                                         : locale === 'pt'
                                           ? 'pt_BR'
-                                          : 'en_US',
+                                          : locale === 'nl'
+                                            ? 'nl_NL'
+                                            : 'en_US',
                       },
                   ]
                 : []),

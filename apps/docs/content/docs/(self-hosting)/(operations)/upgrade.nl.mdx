@@ -1,0 +1,63 @@
+---
+title: Postdot upgraden
+description: Lees release notes, maak een back-up van je installatie, implementeer een release en herstel als het misgaat.
+---
+
+Lees de [release notes](/nl/docs/releases) vóór elke upgrade. Controleer de ondersteunde
+startversie, migratienotities en topologiespecifieke wijzigingen. Gebruik de exacte imagetag of
+digest die daar staat. Overschrijf geen onveranderlijke versietag. Bewaar de vorige image en
+implementatieconfiguratie.
+
+## Voorbereiden
+
+Maak en verifieer een herstelset voordat je de image wijzigt. Neem de database en media op,
+Assistant-transcripties als je ze nodig hebt, de implementatieconfiguratie en vereiste geheimen.
+Volg [Back-ups en herstel](/nl/docs/operations) voor de stappen om vast te leggen en te herstellen.
+
+Postdot past migraties toe bij het opstarten. Een rollback van de image draait een migratie niet
+terug en herstelt gewijzigde gegevens niet. De release notes zeggen welke oudere images compatibel
+blijven met het nieuwe schema. Voor een volledige rollback herstel je de back-up van vóór de upgrade
+voordat je de vorige image start.
+
+## De release implementeren
+
+Gebruik de implementatiehandleiding voor je topologie. Houd de herstelset totdat je de nieuwe
+release hebt geverifieerd.
+
+| Topologie                   | Pas de image toe                                                                                                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose              | Zet `POSTDOT_IMAGE` in `.env` op de releasetag of digest. Draai `docker compose pull`, daarna `docker compose up -d --no-build --wait`.                                           |
+| Docker Swarm met SQLite     | Wijzig de image in `stack.yaml` en implementeer de stack opnieuw met het stop-first updatebeleid. Volg [Docker Swarm](/nl/docs/docker-swarm).                                     |
+| Kubernetes met SQLite       | Wijzig de image in `postdot.yaml` en pas hem toe. De implementatie gebruikt `Recreate`, zodat de oude pod eerst het datavolume vrijgeeft. Volg [Kubernetes](/nl/docs/kubernetes). |
+| PostgreSQL met lokale media | Stop de enkele server, vervang de image en start hem opnieuw. Zie [PostgreSQL-beheer](/nl/docs/postgresql).                                                                       |
+| PostgreSQL met S3-media     | Werk één Postdot-server tegelijk bij. Wacht tot elke server gereed is voordat je de volgende bijwerkt. Zie [PostgreSQL-beheer](/nl/docs/postgresql).                              |
+
+Laat voor een Compose-installatie uit bron `POSTDOT_IMAGE` leeg en bewaar de huidige image en de
+bronrevisie voordat je opnieuw bouwt:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## De release controleren
+
+Wacht tot `GET /ready` HTTP `200` teruggeeft met `"status":"ready"`. Controleer elke server in een
+implementatie met meerdere servers. Log daarna in, open een project en voer de controles uit onder
+**Instellingen → Installatie → Diagnostiek**. Bekijk recente problemen voordat je het normale werk
+hervat. Controleer na een herstel ook of de herstelblokkering actief is.
+
+## Terugdraaien
+
+Stop of schaal elke Postdot-server terug voordat je gegevens herstelt. Volg de
+[herstelprocedure](/nl/docs/operations#verify-a-restore) met de database en media van vóór de
+upgrade. Herstel ook de kopie van de Assistanttranscriptie als je die apart hebt gebackupt. Herstel
+de passende implementatieconfiguratie en geheimen en zet daarna de vorige imagetag of digest. Start
+Postdot en wacht op `/ready` voordat je er werk heen stuurt. Controleer de herstelstatus voordat je
+de levering hervat.
+
+Zet voor een Compose-installatie uit bron `POSTDOT_IMAGE=postdot:before-update` om de bewaarde image
+te gebruiken, of bouw de vastgelegde bronrevisie opnieuw.

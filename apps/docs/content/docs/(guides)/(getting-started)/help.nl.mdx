@@ -1,0 +1,165 @@
+---
+title: Hulp krijgen
+description: Meld een probleem, vraag een ontbrekende functie of stel een vraag en weet wat je kunt verwachten.
+---
+
+Postdot groeit met de mensen die het gebruiken. Als iets niet werkt zoals je verwacht, of als je
+iets nodig hebt wat Postdot nog niet doet, vertel het ons op GitHub. We lezen elke melding en doen
+ons best snel te reageren en te repareren wat kapot is. Je meldingen, suggesties en vragen bepalen
+wat er daarna komt, openlijk, zodat je ze kunt volgen.
+
+## Een melding openen
+
+[Open een melding op GitHub](https://github.com/postdot/postdot/issues/new/choose) en kies het
+formulier dat past:
+
+<Cards>
+    <Card
+        title="Iets werkt niet"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Een stap mislukt, een bericht gaat niet uit, of Studio toont iets verkeerds.
+    </Card>
+    <Card
+        title="Er ontbreekt iets"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Een netwerk, een formaat, een actie of een instelling die je nodig hebt voor je werk.
+    </Card>
+    <Card
+        title="Een vraag"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Hoe je iets doet, of Postdot past bij wat je in gedachten hebt.
+    </Card>
+</Cards>
+
+Een korte melding is beter dan geen. Je hoeft de oorzaak niet te kennen: beschrijf wat je deed,
+wat je verwachtte en wat er in plaats daarvan gebeurde.
+
+## Wat je moet vermelden
+
+- De Postdot-versie. Studio toont die in de installatie-instellingen, en
+  `docker compose run --rm --no-deps postdot --version` drukt hem af
+  ([identificeer de geïnstalleerde release](/nl/docs/installation#identify-the-installed-release)).
+- Hoe je het draait: Docker Compose, Kubernetes of Docker Swarm, met SQLite of PostgreSQL.
+- Voor een probleem: de stappen die ertoe leiden en de fout die je ziet.
+- Als het helpt, een [Diagnostiek](/nl/docs/diagnostics)-rapport. Het laat geheimen en
+  berichtinhoud weg, maar lees het voordat je het deelt.
+
+Verwijder API-sleutels, wachtwoorden, tokens en privé-inhoud uit alles wat je plakt. De
+[checklist hieronder](#before-you-submit) somt op wat je moet weglaten.
+
+## Melden met je agent
+
+Een verwarrende stap of een probleem gevonden? Je kunt een korte melding delen met de
+Postdot-onderhouders op GitHub. Meldingen en je GitHub-gebruikersnaam zijn openbaar. Bekijk de tekst
+en verwijder privégegevens voordat je hem verstuurt.
+
+Als je met een AI-agent werkt, kan die je helpen die melding te schrijven. De Postdot-agent-skills
+stellen één manier voor, en op elke stap blijft het jouw keuze:
+
+1. Als je agent een concreet Postdot-probleem tegenkomt, zoals een installatiestap die mislukt, een
+   versie die niet overeenkomt met de documentatie, een ontbrekende handleiding, een bug of een
+   ontbrekende functie, kan hij één keer aanbieden te helpen het te melden. Als je nee zegt of niet
+   antwoordt, gaat hij verder met je taak.
+2. Als je akkoord gaat, schrijft hij een concept op je computer: de Postdot-versie, wat je
+   verwachtte, wat er in plaats daarvan gebeurde en het kleinste bewijs dat het toont, met
+   privégegevens verwijderd.
+3. Hij toont je de exacte tekst, waar hij heen zou gaan en wie hem zou plaatsen: een openbare melding
+   op [postdot/postdot](https://github.com/postdot/postdot/issues), onder het GitHub-account waarmee
+   je inlogt.
+4. Je bewerkt het concept, opent het passende formulier, plakt het en verstuurt het zelf. Je agent
+   verstuurt het niet voor je.
+
+Een beveiligingsprobleem gaat nooit in een openbare melding: volg in plaats daarvan het
+[beveiligingsbeleid](https://github.com/postdot/postdot/security/policy).
+
+### Kies het formulier
+
+- Een installatiestap mislukt, de versie komt niet overeen, of iets is kapot:
+  [Iets werkt niet](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Een netwerk, formaat, actie of instelling die je nodig hebt:
+  [Er ontbreekt iets](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Een handleiding die je zocht en niet vond, of een stap die de documentatie niet uitlegt:
+  [Een vraag](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Conceptsjablonen
+
+Elke kop komt overeen met een veld van het formulier, zodat je elk deel in het bijpassende vak kunt
+plakken. De sjablonen blijven in het Engels, net als de GitHub-formulieren.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Schrijf "unknown" of "not tested" in plaats van te gokken.
+
+### Voordat je verstuurt [#before-you-submit]
+
+Lees het hele concept nog een keer en verwijder:
+
+- API-sleutels, wachtwoorden, tokens, cookies, encryptiesleutels en uitnodigingslinks.
+- Alles uit je `.env`-bestand of de volledige configuratie.
+- Privéhostnamen, interne URL's, getekende medialinks en bestandspaden met je gebruikersnaam.
+  Link alleen openbare documentatiepagina's, zonder wat er na `?` of `#` komt.
+- E-mailadressen, namen en andere persoonlijke gegevens.
+- Ruwe logs, agenttranscripties en bijlagen. Bewaar één korte foutregel als die ertoe doet.
+- Berichtinhoud, media en klantgegevens.
+
+## Andere manieren om ons te bereiken
+
+- [GitHub-discussies](https://github.com/postdot/postdot/discussions) voor ideeën en open gesprekken.
+- Een beveiligingsprobleem gaat via een privérapport, nooit via een openbare melding: volg het
+  [beveiligingsbeleid](https://github.com/postdot/postdot/security/policy).
+- Volg releases en nieuws op [X](https://x.com/postdotapp) en
+  [YouTube](https://www.youtube.com/@postdotapp).

@@ -1,0 +1,203 @@
+---
+title: Assistant
+description: Gebruik Assistant om werk te vinden, concepten voor te bereiden en wijzigingen te bekijken voordat ze een publicatie raken.
+---
+
+Open **Assistent** in Studio om te vragen wat er gepland staat, van notities concepten te maken of
+een bericht te vinden. Het gebruikt je projecttoegang en rol. Een installatiebeheerder moet het eerst
+inschakelen en een model verbinden. Zie [Assistant instellen](/nl/docs/assistant-setup).
+
+## Een gesprek starten
+
+Kies **Assistent** in de zijbalk, of gebruik de Assistentknop bovenaan Studio op een telefoon. Een
+nieuw gesprek begint in het project dat je hebt geopend. Schrijf een bericht en druk op Enter, of
+gebruik Shift+Enter om een regel toe te voegen. Postdot streamt het antwoord en somt eventuele acties
+erboven op. Elk gesprek voert één antwoord tegelijk uit en toont dezelfde transcriptie in elk
+tabblad. **Stoppen** beëindigt het huidige antwoord. Niet-verstuurde tekst blijft in de composer staan
+wanneer je weggaat en terugkomt.
+
+Na het instellen staat de ronde knop **Assistent openen** in de rechteronderhoek. Op een groter scherm
+opent hij het gesprek naast je pagina. Op een telefoon opent hij Assistant. **Assistent inklappen**
+brengt het gesprek terug naar de knop. Die knop verschijnt wanneer Assistant werkt of wacht op een
+goedkeuring.
+
+Wanneer een gesprek naar een Studio-pagina linkt, kies je **Ernaast openen** om beide in beeld te
+houden. Sleep de verdeler of focus hem en gebruik de pijltjestoetsen om de pagina groter of kleiner te
+maken. Gebruik **Zijden wisselen** om de pagina te verplaatsen, of **Studio-pagina sluiten** om terug
+te keren naar het gesprek. Kies op een telefoon **Openen** en daarna **Terug naar gesprek**.
+
+## Een Assistantgesprek delen [#share-an-assistant-conversation]
+
+Een installatiebeheerder kan **Gedeelde Assistant-gesprekken** aanzetten in
+**Instellingen → Installatie → Algemeen → Labs**. Open **Assistent**, kies **Nieuw gesprek** en
+selecteer wie het mag lezen voordat je het eerste bericht verstuurt.
+
+| Bereik                | Wie kan de bewaarde geschiedenis lezen                         |
+| --------------------- | -------------------------------------------------------------- |
+| Privé                 | Jij. Nieuwe gesprekken beginnen hier.                          |
+| Project               | Personen met leestoegang tot dat project.                      |
+| Kanaal                | Personen met leestoegang tot het project dat het kanaal bevat. |
+| Projectoverschrijdend | Personen met leestoegang tot elk geselecteerd project.         |
+
+Een latere bereikwijziging voegt een toegangseis toe. Lezers moeten nog steeds aan alle eerdere
+vereisten voldoen, ook nadat je een project uit het huidige bereik verwijdert. Privégesprekken blijven
+privé. Start een nieuw gesprek zonder geschiedenis om met anderen te werken. Personen hebben
+bewerktoegang in minstens één project nodig om een bericht te versturen, en in elk huidig project om te
+hernoemen, het model of bereik te wijzigen, te archiveren of te herstellen. Projecteigenaren kunnen
+gearchiveerde gesprekken definitief verwijderen.
+
+Gebruik **Een persoon vermelden** om iemand te waarschuwen die het gesprek kan lezen. Die krijgt een
+melding in de app die het bericht opent. Assistant noemt elke auteur en plaatst antwoorden onder het
+bericht waarop ze reageren. Alleen de persoon die een beurt start, kan de acties ervan goedkeuren.
+Zie voor geautomatiseerde clients de [API-sleutelmachtigingen](/nl/docs/reference/authentication#use-an-api-key),
+de [CLI-referentie](/nl/docs/cli-reference#shared-assistant-conversations) en de
+[MCP-tools](/nl/docs/mcp#work-with-shared-conversations).
+
+Wanneer je Assistant vraagt een project- of kanaalregel te onthouden, kan hij die regel vastleggen in
+**Projectinstellingen → Richtlijnen**. De regel toont wie haar toevoegde of wijzigde en wanneer, met
+een link naar het gesprek dat haar toevoegde. Projectbeheerders kunnen haar bewerken of verwijderen.
+
+## Om werk vragen en wijzigingen bekijken
+
+Assistant kan over je projecten heen lezen. Wijzigingen buiten het geopende project, of een project dat
+je met **@** verwees, wachten op je goedkeuring, inclusief het maken van concepten.
+
+| Zonder goedkeuring                                           | Na je goedkeuring                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Projecten, kanalen, publicaties, berichten en media opsommen | Concepten plannen of een geplande publicatie verplaatsen            |
+| Publicatietekst en kanaalversies lezen                       | Een geplande publicatie annuleren of een mislukte opnieuw proberen  |
+| Niet-geplande concepten maken op kanalen die je noemt        | Een met-de-hand-publicatie als gepubliceerd markeren                |
+| Media aan een nieuw concept toevoegen                        | Een concept verwijderen of media aan een bestaand bericht toevoegen |
+
+Goedkeuringskaarten noemen het project en tonen de geraakte berichten en kanalen. Controleer de
+geplande tijd, media of gepubliceerde URL en kies daarna **Goedkeuren** of **Weigeren**. Een wijziging
+aan een bericht, publicatie of kanaal tussen het verzoek en je goedkeuring stopt de actie en vraagt je
+haar opnieuw te bekijken. Kaarten blijven bestaan tot je beslist, ook na een herstart.
+
+Tijden gebruiken de tijdzone van het project. Als een geplande tijd een publiceerlimiet van een kanaal
+overschrijdt, vraagt Assistant voordat hij doorgaat.
+
+## Resultaten lezen in Studio
+
+Vraag om een kanaalvoorbeeld, een gefilterde Wachtrijlijst, een kalenderweek of -maand, of een grafiek
+voor één betrokkenheidsmaat die in Prestaties is opgeslagen. Kies **Ernaast openen** om de passende
+pagina te openen, of **Openen** op een telefoon. Een lijst van meer dan tien publicaties heeft een link
+**Alles tonen in Wachtrij**. Weergaven blijven in het gesprek staan zolang je toegang tot hun gegevens
+hebt.
+
+Wanneer Assistant keuzes aanbiedt, selecteer je er een om haar als je antwoord te versturen. Je keuze
+blijft gemarkeerd in het gesprek.
+
+## Een gesprek vinden
+
+Kies **Nieuw gesprek** in de zijbalk van Assistant. Het model noemt het na de eerste uitwisseling.
+Zoek op titel of een woord dat je herinnert. Titolovereenkomsten verschijnen eerst en een resultaat met
+een fragment springt naar dat bericht. Na een upgrade voegt Postdot oudere gesprekken toe aan het
+berichtzoeken terwijl ze worden geïndexeerd. Gebruik het menu van een gesprek om het te hernoemen,
+vast te zetten of te verwijderen. Open **Instellingen → Persoonlijk → Account** en kies **Alle
+gesprekken verwijderen** om al je gesprekken te verwijderen.
+
+Zoek in je gesprekken vanaf de CLI met `postdot assistant search "spring newsletter"`, via de
+[Assistant-zoek-API](/nl/docs/reference/assistant/searchAssistantConversations), of met de MCP-tool
+`search_assistant_conversations`.
+
+Kies een model naast de composer. Als meerdere aanbieders zijn verbonden, filter je op aanbieder of
+zoek je op modelnaam. Kies wanneer beschikbaar een redeneerniveau. Je keuze wordt per gesprek
+opgeslagen. Nieuwe gesprekken gebruiken de standaard van de installatie. Als een aanbieder of model
+later wordt uitgeschakeld, kies je een ander beschikbaar model of **Doorgaan met [model]** om naar de
+standaard te wisselen. OpenRouter-model-ID's die eindigen op `:free` dragen een **Gratis**-badge. In de
+kiezer kan een installatiebeheerder **Modellen beheren** of **Verbinding toevoegen** kiezen, of
+[aanbieders en modellen verbinden in Instellingen](/nl/docs/assistant-setup#set-it-up).
+
+Open **Tokenverbruik** in de kop van het gesprek om de invoer-, uitvoer- en totale tokens te zien die
+het model meldt. Als de contextlimiet bekend is, toont het paneel hoeveel het laatste antwoord gebruikte
+en wanneer Postdot oudere berichten voor het laatst samenvatte. De transcriptie bewaart de
+oorspronkelijke berichten.
+
+## Media toevoegen
+
+Kies **Media toevoegen** naast de composer om bestanden te kiezen uit de mediabibliotheek van het
+project of nieuwe te uploaden. Je kunt ook afbeeldingen in de composer slepen of plakken. Postdot
+uploadt ze naar de bibliotheek en voegt inlinechips toe bij de cursor. Tekst plakken die je kopieerde,
+behoudt de tekst, ook wanneer de app ook een afbeelding aanbiedt.
+
+Voor een model dat afbeeldingen accepteert, verstuurt Postdot een voorbeeld tot 768 pixels aan de
+langste zijde met elke verwijzing in je nieuwste twee berichten. Als een voorbeeld niet beschikbaar of
+te groot is, krijgt het model de bestandsnaam. Andere modellen krijgen de naam en beschrijving. Vraag
+Assistant een concept met media te maken of media aan een bestaand bericht toe te voegen. Bestaande
+kanaalversies behouden hun inhoud totdat je de wijziging op de berichtenpagina toepast, zodat gepland
+werk ongewijzigd blijft.
+
+## Een bericht dicteren
+
+Kies **Dicteren** naast de composer en sta microfoontoegang toe wanneer de browser daarom vraagt.
+Terwijl je spreekt, toont de composer **Opnemen** en de resterende tijd. Kies **Opname stoppen** om de
+audio te transcriberen, of **Annuleren** of Escape om haar weg te gooien. Postdot voegt de tekst in
+waar de cursor was, zodat je haar kunt bewerken voordat je verstuurt. Opnemen stopt bij de limiet die
+een beheerder heeft ingesteld.
+
+Als dicteren niet is geconfigureerd, legt het instellingsdialog uit wat je moet vragen. Een
+installatiebeheerder kan [dicteren configureren](/nl/docs/assistant-setup#set-up-dictation). Postdot
+verstuurt de opname naar die transcriptiedienst en houdt de audio alleen in het geheugen voor het
+verzoek. Het schrijft audio nooit naar schijf, het gesprek of logs. De transcriptieaanbieder ontvangt
+haar onder de eigen voorwaarden. Studio gebruikt geen browser-spraakherkenning.
+
+## Met de browser op je blog publiceren (Labs)
+
+Een installatiebeheerder moet **Assistentbrowser** aanzetten in
+**Instellingen → Installatie → Algemeen → Labs**, haar
+[browserservice](/nl/docs/browser-service) implementeren en bevestigen dat de service verbinding maakt
+in dezelfde instellingenweergave. Lees de [Browserhandleiding](/nl/docs/browser) voor projecttoegang,
+inloggen, opgeslagen tabbladen, herstelgedrag en besturingselementen.
+
+Open om een met-de-hand-publicatie via een website te plannen **Assistentinstructie** vanuit het
+kanaalmenu. Stel de naam van de browsersessie, de instructie en de publiceerstand in en plan daarna
+een publicatie. De uitvoering verschijnt in de Assistantgeschiedenis van de persoon die de instructie
+opsloeg. **Bevestigen vóór publiceren** pauzeert vóór de laatste verzending voor je goedkeuring. De
+pauze dekt een klik op verzenden, een Enter-toets die een formulier zou versturen, en standaard
+postsneltoetsen. Velden invullen pauzeert nooit. **Zelfstandig publiceren** verstuurt zonder te
+pauzeren en kan de uitvoering beperken tot toegestane domeinen. Controleer de website als een
+uitvoering stopt voordat je het opnieuw probeert. De publicatie blijft in je Wachtrij totdat je haar als
+gepubliceerd vastlegt of opnieuw inplant. Wis de instructie om opnieuw met de hand te publiceren.
+
+De CLI biedt `postdot channels assistant-instruction` en `postdot channels set-assistant-instruction`.
+MCP biedt `get_channel_assistant_instruction` en `set_channel_assistant_instruction`. De API gebruikt
+`GET` en `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Je voorkeuren onthouden [#remember-your-preferences]
+
+Assistant kan je taal, toon, berichtlengte, formaat, doelgroep of planningsgewoonten onthouden. Het
+geheugen moet zijn ingeschakeld voor de installatie en voor jou. De eerste kaart biedt aan je instelling
+aan te zetten. Een installatiebeheerder kan het geheugen voor iedereen inschakelen. Wanneer je Assistant
+vraagt iets te onthouden, of dezelfde voorkeur twee keer in één gesprek corrigeert, stelt hij een korte
+vermelding voor op een kaart. Bekijk of bewerk haar, kies **Al mijn projecten** of **Alleen in** het
+huidige project en kies daarna **Opslaan** of **Nu niet**. Een projectvoorkeur overschrijft een
+voorkeur voor alle projecten over hetzelfde onderwerp, terwijl je huidige verzoek beide overschrijft.
+
+Kies **Ongedaan maken** om een opgeslagen voorkeur te verwijderen en te herstellen wat ze verving.
+Een opgeslagen voorkeur blijft bestaan totdat je haar verwijdert, ook nadat je het gesprek verwijdert
+waaruit ze kwam. Open **Instellingen → Persoonlijk → Assistentgeheugen** om je voorkeuren te bekijken,
+toe te voegen, te bewerken, te downloaden of te verwijderen. Het geheugen uitzetten behoudt opgeslagen
+vermeldingen, maar stopt met ze toe te passen. Voorkeuren voor een project worden verwijderd wanneer je
+het verlaat. Assistant slaat alleen op wat je uit je eigen berichten bevestigt, nooit uit berichten of
+toolresultaten. Voorkeuren bepalen inhoud en stijl. Ze geven geen toestemming voor acties of toegang tot
+een ander project en kunnen geen wachtwoorden, sleutels of tokens bevatten. Een beheerder kan
+[het geheugen inschakelen en de limieten instellen](/nl/docs/assistant-setup#turn-on-memory).
+
+## Acties en gegevens in beeld houden
+
+Assistant behandelt berichttekst, kanaalnamen en toolresultaten als referentiemateriaal. Een model kan
+ze toch verkeerd lezen, dus bekijk een actie en haar details voordat je haar goedkeurt. Een
+niet-gepland concept maken in het project waarin je werkt, heeft geen goedkeuring nodig. Externe links
+tonen hun bestemminghost en openen in een nieuw tabblad.
+
+Na je eerste bericht maakt Postdot een **Studio-assistent**-API-sleutel in
+**Instellingen → Persoonlijk → API-sleutels**. Assistant gebruikt die sleutel, zodat haar acties in je
+geschiedenis als de jouwe verschijnen. De sleutel kan projecten lezen en publicaties beheren en leveren.
+Ze kan toegang, andere API-sleutels of installatie-instellingen niet wijzigen. De sleutel verwijderen
+stopt Assistantacties totdat je volgende bericht een nieuwe sleutel maakt. Alle gesprekken verwijderen
+verwijdert haar ook.
+
+Je berichten, de antwoorden van Assistant en de actieresultaten gaan naar de modelaanbieder die je
+beheerder heeft geconfigureerd. Kies een aanbieder waarvan de gegevensvoorwaarden bij je inhoud passen,
+of vraag naar een model dat op je eigen server draait.

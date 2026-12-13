@@ -1,0 +1,21 @@
+{
+    "title": "Providerverbindingen",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "misskey",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "discord",
+        "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
+        "provider-capabilities"
+    ]
+}

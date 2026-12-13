@@ -1,0 +1,186 @@
+---
+title: Kanaalprofielen
+description: Stel de inhoudsregels van een kanaal in en bekijk hoe wijzigingen wachtende publicaties raken.
+---
+
+De inhoudsregels van een kanaal beschrijven wat een bestemming accepteert. Geldige regels verbinden
+geen account en bewijzen geen levering: controleer voor automatisch publiceren de accountverbinding
+en elk leveringsresultaat afzonderlijk. Kanalen die je met de hand publiceert, hebben geen uitgever
+nodig.
+
+Volg [Een kanaal delen](/nl/docs/shared-channels) om een bestemming in meerdere projecten te
+hergebruiken. Die handleiding behandelt ook cadans, beheeroverdracht en het verplaatsen van
+wachtend werk.
+
+## Een platform met de hand publiceren
+
+Hoe een kanaal wordt gepubliceerd en welk platform het volgt, zijn twee aparte keuzes. Kies bij het
+toevoegen van een kanaal het platform en kies daarna **Publiceren**: **Automatisch** verbindt je
+account, zodat Postdot voor je post, **Met de hand** behoudt de limieten, draadberichten en het
+voorbeeld van het platform terwijl je zelf post. Postdot herinnert je wanneer een bericht aan de
+beurt is. Kopieer elk bericht in volgorde uit het voorbeeld, publiceer het op het platform en markeer
+het als gepubliceerd met de link.
+
+**Anders (met de hand publiceren)** blijft beschikbaar voor plekken die geen ingebouwd platform
+dekt. Geef zo'n kanaal later een platform door het menu ervan in **Kanalen** te openen en
+**Een platform kiezen** te kiezen. Het kanaal blijft met de hand gepubliceerd. Concepten en geplande
+berichten behouden hun tekst als eerste bericht. Een bericht dat niet meer in de limieten van het
+platform past, wordt gemarkeerd voor beoordeling in plaats van ingekort.
+
+API-sleutels, MCP-clients en de CLI gebruiken dezelfde twee keuzes: `executionMode: "manual"` bij
+het maken van een kanaal (`postdot channels create --execution-mode manual`), en `profile` op
+`POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Vertegenwoordigde vereisten bewerken
+
+Open **Kanalen** om een bestemming te maken of te bewerken. Elke ingebouwde aanbieder stelt haar
+eigen limieten. Gebruik voor een aangepast kanaal de beschikbare besturingselementen voor tekst,
+titel en bijlagen en controleer het resultaat in het lokale voorbeeld van de composer. Een voorbeeld
+bekijken laat bestaande publicaties ongemoeid en verstuurt niets.
+
+Lees de statussen vereist/optioneel, eenheden en limietuitleg voordat je opslaat. Een ontbrekende
+titel is iets anders dan een lege vereiste titel. Een telling zonder bekende maximale waarde is geen
+belofte van onbeperkte aanbiederinhoud.
+
+Een formulier vertegenwoordigt een deel van een profiel. Het is geen willekeurige schema-editor.
+Behouden en alleen-lezen besturingselementen en validatie leggen vereisten uit die het huidige
+formulier niet veilig kan wijzigen. Neem niet aan dat een geslaagde opslag niet-vertegenwoordigde
+regels heeft omgezet of verwijderd. Servervalidatie blijft leidend.
+
+## Beoordelen, inschatten en activeren
+
+Sla voor een bestaand kanaal een concept van de regels op en vergelijk het met de actieve regels.
+Controleer welke publicaties de wijziging raakt voordat je ze activeert. Als je de conceptregels
+bewerkt, controleer dan opnieuw de geraakte publicaties en validatieresultaten. Activeren behoudt de
+kanaalversies die al voor levering zijn geselecteerd. Een publicatie neemt de gewijzigde regels pas
+over als je daarvoor kiest.
+
+Als de pagina na het activeren van de regels niet ververst, controleer je welke regels actief zijn
+voordat je de wijziging opnieuw verstuurt.
+
+## Ingebouwde vereisten bijwerken
+
+Als een upgrade van Postdot nieuwere regels voor een platform meebrengt, zegt **Kanalen**
+"Nieuwere regels zijn beschikbaar voor dit kanaal" onder elk betrokken kanaal. Kies **Nieuwe regels
+bekijken** (of **Inhoudsregels** in het menu van het kanaal) en daarna **Bijwerken naar de nieuwste
+regels**. Dit vervangt regels die je voor dat kanaal hebt gewijzigd. Sla op, bekijk de impact op
+wachtende publicaties en pas toe. Postdot vervangt de regels van een kanaal nooit zelf.
+**Standaardregels herstellen** verschijnt in plaats daarvan wanneer de regels van het kanaal alleen
+zijn bewerkt, zonder nieuwere versie.
+
+API-sleutels met `channel:manage`, MCP-clients en de CLI kunnen hetzelfde doen:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` meldt `upgradeAvailable`, en
+`POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) past het toe.
+
+Postdot gebruikt de nieuwe inhoudsregels voor nieuw werk. Ze behoudt bestaande concepten en de
+kanaalversies die al voor levering zijn geselecteerd. Als je een limiet inkort, kan een bericht dat
+nog past doorgaan, terwijl een langer bericht beoordeling nodig heeft. Postdot bewaart de volledige
+tekst van beide.
+
+Postdot controleert wachtend werk aan de actieve regels voordat ze een nieuwe externe bewerking
+start, inclusief werk dat ze net oppakte vóór de regelwijziging. Automatische en handmatige
+pogingen moeten ook aan die regels voldoen. Een behouden kanaalversie die nog past, kan doorgaan
+wanneer de manier waarop Postdot haar levert ongewijzigd en nog ondersteund is. Incompatibel werk
+heeft beoordeling nodig; gebruik **Aanpassen aan huidige regels**, bewaar of bewerk de inhoud en
+plan of keur haar daarna expliciet goed. Opnieuw proberen alleen overschrijft een mislukte
+beoordeling niet.
+
+Een bewerking die al naar een aanbieder is verstuurd, kan eindigen onder haar vastgezette
+uitvoeringsrevisie. Het resultaat en de historische inhoud blijven aan die revisie gebonden. Als ze
+mislukt, moet een nieuwe poging aan de huidige vereisten voldoen. Activeren herschrijft de
+geschiedenis niet en bewijst niet dat de externe aanbieder een verzoek accepteert.
+
+## Een opgeslagen concept aanpassen
+
+Open **Aanpassen aan huidige regels** vanuit de publicatie. Bekijk de vorige waarden naast hun
+hergebruikacties. Een passende binding kan naar een nieuw pad verhuizen. Kies **Vorige opnieuw
+gebruiken** voor elke waarde die je wilt meenemen. Postdot markeert verwijderde velden en gewijzigde
+veldtypen. Voer een gewijzigde waarde in de aangepaste inhoud in in plaats van op een typeconversie
+te vertrouwen.
+
+Als je niet-opgeslagen bestemmingsbewerkingen hebt, kies je of je ze als de vorige kopie gebruikt.
+**Volledig vorig concept** neemt geavanceerde gestructureerde inhoud mee voor velden die het formulier
+niet kan vertegenwoordigen. Annuleren laat opgeslagen en lokaal werk ongewijzigd.
+
+Valideer de aangepaste inhoud en kies daarna **Aangepast concept opslaan**. De kandidaat bewerken
+maakt de eerdere validatie ongeldig. Als een andere bewerking of profielwijziging een conflict
+veroorzaakt, bekijk je het nieuwste concept en profiel en valideer je opnieuw. De kandidaat blijft
+beschikbaar. Opslaan bewaart het vervangen concept en maakt een aangepaste werkende revisie. Het
+selecteert geen gepland doel, keurt geen publicatie goed en verstuurt er geen.
+
+## Een gewijzigde bestemming bevestigen
+
+Hetzelfde account opnieuw verbinden of de inloggegevens vernieuwen vereist geen nieuwe bevestiging.
+Het verbonden account, de geselecteerde bestemming of een aangepast HTTP-eindpunt wijzigen houdt
+bestaand automatisch werk vast totdat je de wijziging bekijkt.
+
+Open de publicatie en controleer **Huidige bestemming** aan de geselecteerde inhoud. Kies
+**Huidige bestemming bevestigen** om haar te accepteren. De inhoud en de gevraagde planning blijven
+ongewijzigd. Al geplande levering kan hervatten, inclusief achterstallig werk. Concepten blijven
+concepten. Een mislukte publicatie heeft nog steeds haar aparte opnieuw-proberenactie nodig.
+Bevestigen keurt een wachtend voorstel niet goed en vervangt de geselecteerde inhoud niet.
+
+Als de bestemming of het geselecteerde doel wijzigt terwijl je haar bekijkt, vernieuw je en bevestig
+je de nieuwe status. Een concept opslaan, de tijd wijzigen of Opnieuw proberen indrukken accepteert
+niet stilzwijgend een ander account.
+
+**Bestemmingen vastgelegd bij uitvoering** bewaart het account of de bestemming die voor een
+uitvoering is vastgelegd. Oude uitvoeringen zonder dat record tonen **Bestemming niet vastgelegd**.
+Postdot leidt hun bestemming niet af uit de huidige verbinding. Geen toegangstoken of
+verbindingsgeheim wordt in deze geschiedenis gekopieerd.
+
+## Aangepaste HTTP-bestemmingen
+
+Inhoudsregels, verzoektoewijzing en verbindingsauthenticatie zijn verschillend. Gestructureerde
+verzoekbesturing verschijnt voor ondersteunde toegewezen contracten. Bewaar vergrendelde dynamische
+en geheime velden en bekijk de vergelijking actief/voorgesteld. De aanwezigheid van een formulier
+betekent niet dat elke expressie wordt vertegenwoordigd.
+
+Verbindingsgegevens horen bij de verbinding, niet bij profiel-JSON. Voer ze in via de
+verbindingsinterface en houd ze uit logs en voorbeelden. Een lokaal voorbeeld of schemavalidatie
+doet geen testverzoek en bewijst niet dat een extern eindpunt de toewijzing accepteert. Een echte
+levering heeft externe effecten en heeft dezelfde bewuste planning en resultaatbeoordeling nodig als
+een ander automatisch kanaal.
+
+### Een gepubliceerde versie intrekken [#retract-a-published-version]
+
+Intrekken is opt-in. Sla een aangepast profiel op en activeer het met een `execution.retraction`-waarde
+met de [profielcommando's](/nl/docs/cli-reference). De gepubliceerde kanaalversie gebruikt haar
+vastgelegde profiel. Gebruik de eigen besturingselementen van je ontvanger om een versie in te trekken
+die je verstuurde voordat je deze optie inschakelde.
+
+- Zet in de modus `postdot_webhook` `retraction` op `true`. Postdot verstuurt een ondertekende
+  `publication.retraction` POST naar het verbonden eindpunt. De envelop bevat `publication.id`,
+  `publication.projectId`, nullbare `publication.externalId` en `channel.id`. Bewaar de oorspronkelijke
+  publicatie-ID bij het afhandelen van de levering, zodat je ontvanger het bericht kan vinden, zelfs als
+  het geen platform-ID teruggegeven heeft.
+- Zet in de modus `mapped_http` `retraction` op een verzoektoewijzing. Gebruik de bestaande
+  verzoekvelden en verbindingsauthenticatie. Intrekken ondersteunt ook `DELETE`. Wijs `/externalId` toe
+  uit de inhoud om het vastgelegde platformbericht te adresseren en gebruik de standaardcontext voor de
+  publicatie- en kanaal-ID's. De toewijzing ontvangt geen berichtinhoud of media.
+
+Beide modi versturen `x-postdot-event: publication.retraction` en een stabiele
+`x-postdot-delivery-id` van `{publicationId}:retraction`. Ontdubbel pogingen op die ID. In toegewezen
+modus draagt een geconfigureerde `idempotencyHeader` dezelfde waarde. Bevestig succes met een 2xx-antwoord
+nadat het intrekken is voltooid. Toegewezen modus vereist dat de status in de succeslijst staat. Geef 404
+of 410 alleen terug wanneer het doel al weg is. Postdot legt timeouts, omleidingen en 5xx-antwoorden vast
+als onzeker. Het gebruikelijke uitgaande netwerkbeleid geldt, inclusief regels voor privébestemmingen,
+adresvastpinnen en geen omleidingen.
+
+Kies in Studio **Intrekken van aangepaste HTTP** op de gepubliceerde kanaalversie. Postdot weigert
+het verzoek als het kanaal naar een andere bestemming wijst dan de bestemming die het bericht
+publiceerde.
+
+## Kanaalafbeelding en website
+
+Open voor een aangepast kanaal het rijmenu en kies **Naam wijzigen**. De sectie **Afbeelding** laat
+je een **Website** instellen of **Afbeelding wijzigen** kiezen om te uploaden, een afbeeldings-URL te
+importeren, het pictogram van de website te gebruiken of de afbeelding te verwijderen. Sla het dialoogvenster
+op om de naam- en afbeeldingswijzigingen toe te passen. Ingebouwde platformkanalen behouden hun
+merklogo.
+
+De afbeelding volgt het kanaal van de werkruimte over haar gekoppelde projecten heen. Alleen een
+kanaalbeheerder kan haar wijzigen. Een redacteursgrant op een ander gekoppeld project is onvoldoende.
+[Afbeeldingsformaten, limieten en opslag](/nl/docs/projects#identity-images) zijn hetzelfde als voor
+project- en werkruimteafbeeldingen.

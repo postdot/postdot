@@ -1,0 +1,7 @@
+{
+    "title": "Handleidingen",
+    "description": "Gebruik Postdot en beheer je publicaties.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}
