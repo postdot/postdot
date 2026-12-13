@@ -22,17 +22,39 @@ export interface PostdotDatabase extends DatabaseHandle {
     readonly $client: Database
 }
 
+function configureSqliteClient(client: Database): void {
+    client.run('PRAGMA busy_timeout = 5000')
+    const mode = client.query<{ journal_mode: string }, []>('PRAGMA journal_mode = WAL').get()
+    // SQLite keeps in-memory databases in memory journal mode.
+    if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
+        throw new Error('SQLite could not enable WAL journal mode')
+    }
+    client.run('PRAGMA synchronous = FULL')
+    client.run('PRAGMA foreign_keys = ON')
+}
+
 export function createDatabase(filename: string): PostdotDatabase {
     const client = new Database(filename)
     try {
-        client.run('PRAGMA busy_timeout = 5000')
-        const mode = client.query<{ journal_mode: string }, []>('PRAGMA journal_mode = WAL').get()
-        // SQLite keeps in-memory databases in memory journal mode.
-        if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
-            throw new Error('SQLite could not enable WAL journal mode')
-        }
-        client.run('PRAGMA synchronous = FULL')
-        client.run('PRAGMA foreign_keys = ON')
+        configureSqliteClient(client)
+        const sql: SqlDatabase = new SqliteSqlDatabase(client)
+        return { sql, $client: client }
+    } catch (error) {
+        client.close(true)
+        throw error
+    }
+}
+
+/**
+ * Opens a fresh in-memory database from a snapshot taken with the client's
+ * `serialize()`. The snapshot bytes are copied on open, so one snapshot can
+ * seed any number of fully isolated databases. Connection-local PRAGMAs are
+ * not part of a snapshot and are applied as for any other SQLite database.
+ */
+export function createDatabaseFromSnapshot(snapshot: Uint8Array): PostdotDatabase {
+    const client = Database.deserialize(snapshot)
+    try {
+        configureSqliteClient(client)
         const sql: SqlDatabase = new SqliteSqlDatabase(client)
         return { sql, $client: client }
     } catch (error) {

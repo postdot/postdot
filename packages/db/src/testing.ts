@@ -4,6 +4,7 @@ import {
     closeDatabase,
     closePostgresDatabase,
     createDatabase,
+    createDatabaseFromSnapshot,
     createPostgresDatabase,
     type DatabaseHandle,
 } from './client'
@@ -147,9 +148,10 @@ export interface TestDatabase {
 
 /**
  * Test fixture: a migrated, empty database on the selected engine (ADR-097).
- * SQLite uses an in-memory database migrated by the current chain; PostgreSQL
- * creates and later drops a disposable database migrated by the portable
- * migrations.
+ * SQLite clones a process-local snapshot of one migrated in-memory database,
+ * so each call is an isolated fresh database without re-running the migration
+ * chain; PostgreSQL creates and later drops a disposable database cloned
+ * from a migrated template.
  */
 export async function openTestDatabase(): Promise<TestDatabase> {
     const opened = await openEngineDatabase()
@@ -167,10 +169,35 @@ export async function closeTestDatabase(database: DatabaseHandle): Promise<void>
     await opened.close()
 }
 
+let sqliteTemplateSnapshot: Promise<Uint8Array> | undefined
+
+/**
+ * The process-local migrated SQLite template: one in-memory database is
+ * migrated once and serialized; every test database then deserializes a copy
+ * of those bytes. Concurrent first calls share the single build, and a failed
+ * build is forgotten so the next call can retry.
+ */
+function sqliteTemplate(): Promise<Uint8Array> {
+    sqliteTemplateSnapshot ??= buildSqliteTemplate().catch(error => {
+        sqliteTemplateSnapshot = undefined
+        throw error
+    })
+    return sqliteTemplateSnapshot
+}
+
+async function buildSqliteTemplate(): Promise<Uint8Array> {
+    const database = createDatabase(':memory:')
+    try {
+        await runMigrations(database)
+        return database.$client.serialize()
+    } finally {
+        closeDatabase(database)
+    }
+}
+
 async function openEngineDatabase(): Promise<TestDatabase> {
     if (testEngine === 'sqlite') {
-        const database = createDatabase(':memory:')
-        await runMigrations(database)
+        const database = createDatabaseFromSnapshot(await sqliteTemplate())
         return {
             database,
             async close() {
