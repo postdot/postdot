@@ -91,6 +91,7 @@ import {
     type FacebookFetcher,
 } from '@postdot/facebook'
 import { ghostChannelProfileValidationAdapter, type GhostFetcher } from '@postdot/ghost'
+import { hashnodeChannelProfileValidationAdapter, type HashnodeFetcher } from '@postdot/hashnode'
 import {
     instagramChannelProfileValidationAdapter,
     type InstagramAnalyticsReader,
@@ -313,6 +314,7 @@ export interface PostdotAppOptions {
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly ghostFetcher?: GhostFetcher
+    readonly hashnodeFetcher?: HashnodeFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
@@ -521,6 +523,7 @@ function createDomainApp({
     telegramFetcher,
     devtoFetcher,
     ghostFetcher,
+    hashnodeFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
@@ -628,6 +631,7 @@ function createDomainApp({
                     blueskyChannelProfileValidationAdapter,
                     devtoChannelProfileValidationAdapter,
                     ghostChannelProfileValidationAdapter,
+                    hashnodeChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -845,6 +849,7 @@ function createDomainApp({
                 telegramFetcher,
                 devtoFetcher,
                 ghostFetcher,
+                hashnodeFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
                 trashSettings:
@@ -1060,6 +1065,7 @@ export function createApp({
     telegramFetcher,
     devtoFetcher,
     ghostFetcher,
+    hashnodeFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
@@ -1380,6 +1386,7 @@ export function createApp({
         telegramFetcher,
         devtoFetcher,
         ghostFetcher,
+        hashnodeFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {

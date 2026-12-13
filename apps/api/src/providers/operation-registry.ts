@@ -4,6 +4,7 @@ export const nonInteractiveConnectProviders = new Set([
     'custom-http',
     'devto',
     'ghost',
+    'hashnode',
     'discord',
     'telegram',
 ])
@@ -24,6 +25,13 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createHashnodePublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Hashnode publication using a Personal Access Token stored encrypted at rest.',
+    },
     {
         operationId: 'createGhostPublisherConnection',
         openWorld: true,

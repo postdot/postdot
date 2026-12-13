@@ -94,17 +94,18 @@ export function PublicCapabilities() {
                 <article className="capability-detail capability-languages">
                     <div
                         className="capability-greetings"
-                        aria-label="Hello, Bonjour, Hola, Hallo and Ciao">
+                        aria-label="Hello, Bonjour, Hola, Hallo, Ciao, Olá and Hoi">
                         <span lang="en">Hello.</span>
                         <span lang="fr">Bonjour.</span>
                         <span lang="es">Hola.</span>
                         <span lang="de">Hallo.</span>
                         <span lang="it">Ciao.</span>
                         <span lang="pt">Olá.</span>
+                        <span lang="nl">Hoi.</span>
                     </div>
                     <div
                         className="capability-flag-ribbon"
-                        aria-label="Available in English, French, Spanish, German, Italian and Portuguese">
+                        aria-label="Available in English, French, Spanish, German, Italian, Portuguese and Dutch">
                         {[
                             ['gb', 'English', true],
                             ['fr', 'French', true],
@@ -126,7 +127,7 @@ export function PublicCapabilities() {
                     </div>
                     <h3 className="sr-only">A multilingual interface</h3>
                     <p className="capability-small-caption">
-                        English, French, Spanish, German, Italian and Portuguese.
+                        English, French, Spanish, German, Italian, Portuguese and Dutch.
                     </p>
                 </article>
             </div>

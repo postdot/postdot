@@ -14,6 +14,7 @@ export const builtInProviderNames = [
     'telegram',
     'devto',
     'ghost',
+    'hashnode',
     'x',
 ] as const
 

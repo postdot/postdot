@@ -23,7 +23,7 @@ posts and writes outside the projects in scope
 - **Commits:** Conventional Commits
 - **Language:** English. Read `PERSONA.md` before writing prose for people.
 - **Repository language:** Keep code, comments, Autonomos artifacts, and test
-  descriptions in English. Non-English locales (`fr`, `es`, `de`, `it`, `pt`) belong only in
+  descriptions in English. Non-English locales (`fr`, `es`, `de`, `it`, `pt`, `nl`) belong only in
   translation catalogs, generated localization output, and localized documentation files
   (`*.<locale>.mdx` and `meta.<locale>.json` under `apps/docs/content/docs/`, see
   [ADR-113](.autonomos/decisions/ADR-113-documentation-localization.md)); run the CSpell spelling gate.

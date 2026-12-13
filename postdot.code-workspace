@@ -77,6 +77,10 @@
       "path": "packages/ghost",
     },
     {
+      "name": "hashnode",
+      "path": "packages/hashnode",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },

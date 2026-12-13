@@ -547,14 +547,14 @@ describe('known story fixtures', () => {
             [
                 'apps/web/src/components/publication-target-list.tsx',
                 'apps/web/src/stories/publication-composer.stories.tsx',
-                'e2e/publisher-connection-recovery.spec.ts',
+                'e2e/channel-provider-connections.spec.ts',
             ],
             inventory
         )
         expect(resolution.mode).toBe('targeted')
         if (resolution.mode !== 'targeted') throw new Error('expected targeted selection')
         expect(resolution.scenarios.map(scenario => scenario.spec)).toContain(
-            'e2e/publisher-connection-recovery.spec.ts'
+            'e2e/channel-provider-connections.spec.ts'
         )
         expect(resolution.scenarios.map(scenario => scenario.spec)).toContain(
             'e2e/new-publication-recovery.spec.ts'
