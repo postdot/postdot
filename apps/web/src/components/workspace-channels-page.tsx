@@ -18,10 +18,9 @@ import {
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { ChannelCadenceDialog } from '@/components/channel-cadence-dialog'
-import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import { ChannelRow, ChannelActionsMenu, channelStatus } from '@/components/channel-row'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
@@ -40,6 +39,14 @@ import {
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
+
+// The creation dialog builds a channel content preview, which reaches the uploader
+// and its media picker. It stays out of the chunk this page loads until it opens.
+const ChannelCreationDialog = lazy(() =>
+    import('@/components/channel-creation-dialog').then(module => ({
+        default: module.ChannelCreationDialog,
+    }))
+)
 
 type WorkspaceChannels = Awaited<ReturnType<typeof api.listWorkspaceChannels>>
 type WorkspaceChannel = WorkspaceChannels['channels'][number]
@@ -214,35 +221,37 @@ function WorkspaceChannelContent({
                     </DialogContent>
                 </Dialog>
                 {dialogProjectId !== null ? (
-                    <ChannelCreationDialog
-                        key={dialogProjectId}
-                        projectId={dialogProjectId}
-                        defaultOpen={true}
-                        targetLabel={(() => {
-                            const projectName = projects.find(
-                                project => project.id === dialogProjectId
-                            )?.name
-                            return projectName === undefined
-                                ? undefined
-                                : m.channel_create_in_project({ project: projectName })
-                        })()}
-                        channels={
-                            data?.channels.filter(
-                                channel =>
-                                    channel.state === 'active' &&
-                                    channel.usages.some(
-                                        usage =>
-                                            usage.projectId === dialogProjectId &&
-                                            usage.state === 'active'
-                                    )
-                            ) ?? []
-                        }
-                        pending={pending}
-                        onCreate={create}
-                        onOpenChange={open => {
-                            if (!open) setDialogProjectId(null)
-                        }}
-                    />
+                    <Suspense fallback={null}>
+                        <ChannelCreationDialog
+                            key={dialogProjectId}
+                            projectId={dialogProjectId}
+                            defaultOpen={true}
+                            targetLabel={(() => {
+                                const projectName = projects.find(
+                                    project => project.id === dialogProjectId
+                                )?.name
+                                return projectName === undefined
+                                    ? undefined
+                                    : m.channel_create_in_project({ project: projectName })
+                            })()}
+                            channels={
+                                data?.channels.filter(
+                                    channel =>
+                                        channel.state === 'active' &&
+                                        channel.usages.some(
+                                            usage =>
+                                                usage.projectId === dialogProjectId &&
+                                                usage.state === 'active'
+                                        )
+                                ) ?? []
+                            }
+                            pending={pending}
+                            onCreate={create}
+                            onOpenChange={open => {
+                                if (!open) setDialogProjectId(null)
+                            }}
+                        />
+                    </Suspense>
                 ) : null}
                 {query.isPending ? (
                     <p className="text-sm text-muted-foreground" role="status">

@@ -14,9 +14,8 @@ import { cn } from '@postdot/ui/lib/utils'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
-import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { PostComposer } from '@/components/post-composer/post-composer'
@@ -53,6 +52,15 @@ import {
 } from '@/lib/publication-recovery'
 import { getModifierKey } from '@/lib/shortcuts'
 import * as m from '@/paraglide/messages.js'
+
+// Creating a channel from the composer opens a dialog that builds a content preview,
+// which reaches the uploader and its media picker. The composer never needs it until
+// someone asks for a new channel, so it stays out of this route's chunk.
+const ChannelCreationDialog = lazy(() =>
+    import('@/components/channel-creation-dialog').then(module => ({
+        default: module.ChannelCreationDialog,
+    }))
+)
 
 export function NewPublicationPage({
     calendarDate,
@@ -1041,16 +1049,18 @@ export function NewPublicationPage({
                         configuredEditor={configuredEditor}
                         createChannel={
                             projectRole === 'owner' || projectRole === 'editor' ? (
-                                <ChannelCreationDialog
-                                    projectId={project.id}
-                                    targetLabel={m.channel_create_in_project({
-                                        project: project.name,
-                                    })}
-                                    compact={activeChannels.length > 0}
-                                    channels={channels}
-                                    onCreate={onCreateChannel}
-                                    pending={pending}
-                                />
+                                <Suspense fallback={null}>
+                                    <ChannelCreationDialog
+                                        projectId={project.id}
+                                        targetLabel={m.channel_create_in_project({
+                                            project: project.name,
+                                        })}
+                                        compact={activeChannels.length > 0}
+                                        channels={channels}
+                                        onCreate={onCreateChannel}
+                                        pending={pending}
+                                    />
+                                </Suspense>
                             ) : undefined
                         }
                         pickerTags={pickerTags}

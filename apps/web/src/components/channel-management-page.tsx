@@ -5,15 +5,13 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { Link } from '@tanstack/react-router'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
-import { ChannelCreationDialog } from '@/components/channel-creation-dialog'
 import {
     ChannelLifecycleDialog,
     type ChannelLifecycleAction,
 } from '@/components/channel-lifecycle-dialog'
 import { ChannelPlatformDialog } from '@/components/channel-platform-dialog'
-import { ChannelProfileEditorDialog } from '@/components/channel-profile-editor-dialog'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { EmptyState } from '@/components/empty-state'
@@ -39,6 +37,21 @@ import { providerCallbackCopy, type ProviderSelection } from '@/providers/connec
 import { useAssistantWorkspace } from './assistant-workspace-context'
 import { ChannelAssistantInstruction } from './channel-assistant-instruction'
 import { ChannelCadenceDialog } from './channel-cadence-dialog'
+
+// Both editors build a channel content preview, which reaches the uploader and its
+// media picker. Nothing on the channels page shows one until a person asks for it,
+// so the pair stays out of the chunk this route loads.
+const ChannelCreationDialog = lazy(() =>
+    import('@/components/channel-creation-dialog').then(module => ({
+        default: module.ChannelCreationDialog,
+    }))
+)
+
+const ChannelProfileEditorDialog = lazy(() =>
+    import('@/components/channel-profile-editor-dialog').then(module => ({
+        default: module.ChannelProfileEditorDialog,
+    }))
+)
 
 interface ChannelManagementPageProps {
     readonly providerSelection?: ProviderSelection
@@ -120,14 +133,16 @@ export function ChannelManagementPage({
             width="wide"
             action={
                 canEditProject ? (
-                    <ChannelCreationDialog
-                        projectId={project.id}
-                        targetLabel={m.channel_create_in_project({ project: project.name })}
-                        channels={channels}
-                        onCreate={onCreateChannel}
-                        pending={pending}
-                        defaultOpen={startCreating}
-                    />
+                    <Suspense fallback={null}>
+                        <ChannelCreationDialog
+                            projectId={project.id}
+                            targetLabel={m.channel_create_in_project({ project: project.name })}
+                            channels={channels}
+                            onCreate={onCreateChannel}
+                            pending={pending}
+                            defaultOpen={startCreating}
+                        />
+                    </Suspense>
                 ) : undefined
             }
             headerChildren={<ChannelScopeSwitch scope="project" projectId={project.id} />}
@@ -227,15 +242,17 @@ export function ChannelManagementPage({
                 />
             ) : null}
             {canEditProject ? (
-                <ChannelProfileEditorDialog
-                    channel={profileChannel}
-                    open={profileChannel !== null}
-                    pending={pending}
-                    onOpenChange={open => {
-                        if (!open) setProfileChannel(null)
-                    }}
-                    onRefreshProject={onRefreshProject}
-                />
+                <Suspense fallback={null}>
+                    <ChannelProfileEditorDialog
+                        channel={profileChannel}
+                        open={profileChannel !== null}
+                        pending={pending}
+                        onOpenChange={open => {
+                            if (!open) setProfileChannel(null)
+                        }}
+                        onRefreshProject={onRefreshProject}
+                    />
+                </Suspense>
             ) : null}
             {canEditProject ? (
                 <ChannelSharingDialog
