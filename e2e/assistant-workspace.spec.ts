@@ -404,7 +404,16 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     await page.getByRole('link', { name: en.assistant_open_settings }).click()
     await expect(page).toHaveURL(/\/dashboard\/settings\/assistant\?/)
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
-    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
+    const enabledSwitch = section.getByRole('switch', {
+        name: en.assistant_settings_enabled,
+        exact: true,
+    })
+    await expect(enabledSwitch).toBeDisabled()
+    await expect(enabledSwitch).toHaveAttribute(
+        'aria-describedby',
+        'assistant-enabled-connection-note'
+    )
+    await expect(section.getByText(en.assistant_settings_connection_note)).toBeVisible()
     await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
     const dialog = page.locator(modalLocator)
     await expect(dialog).toBeVisible()
@@ -415,6 +424,9 @@ test('opens the unconfigured assistant and enables it without reloading', async 
     restoreSettings = () => resetAssistantSettings(page)
     await dialog.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dialog).toBeHidden()
+    await expect(enabledSwitch).toBeEnabled()
+    await expect(section.getByText(en.assistant_settings_connection_note)).toBeHidden()
+    await enabledSwitch.click()
     const saveBar = page.locator('[data-unsaved-changes-bar]')
     await expect(saveBar).toHaveCount(1)
     await saveBar.getByRole('button', { name: en.common_save, exact: true }).click()
@@ -898,7 +910,6 @@ test('configures two provider connections, switches models and reasoning across 
 
     await page.goto('/dashboard/settings/assistant?projectId=none')
     const section = page.locator('section[aria-labelledby="assistant-settings-title"]')
-    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
 
     // Add first connection: Local Ollama (OpenAI-compatible)
     await section.getByRole('button', { name: en.assistant_connection_add, exact: true }).click()
@@ -932,6 +943,8 @@ test('configures two provider connections, switches models and reasoning across 
 
     await expect(section.getByText('Local Ollama', { exact: true })).toBeVisible()
     await expect(section.getByText('Team OpenAI', { exact: true })).toBeVisible()
+
+    await section.getByRole('switch', { name: en.assistant_settings_enabled, exact: true }).click()
 
     // Save enabling the assistant via the shared unsaved changes bar.
     const saveBar = page.locator('[data-unsaved-changes-bar]')

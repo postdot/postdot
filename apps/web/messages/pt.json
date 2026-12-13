@@ -3435,7 +3435,7 @@
     "assistant_temporarily_unreachable": "O Assistente está temporariamente inacessível.",
     "assistant_open_settings": "Abrir configurações do Assistente",
     "assistant_settings_enabled_description": "Permita que pessoas conectadas usem o Assistente com o próprio acesso.",
-    "assistant_settings_connection_note": "Adicione primeiro pelo menos uma conexão de provedor antes de ativar o assistente.",
+    "assistant_settings_connection_note": "Adicione pelo menos uma conexão de provedor para ativar o assistente.",
     "assistant_settings_provider": "Provedor",
     "assistant_settings_provider_compatible": "Servidor compatível com OpenAI (Ollama, LM Studio, vLLM…)",
     "assistant_settings_base_url": "Endereço do servidor",

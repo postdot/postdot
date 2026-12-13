@@ -3563,7 +3563,7 @@
     "assistant_temporarily_unreachable": "Der Assistent ist vorübergehend nicht erreichbar.",
     "assistant_open_settings": "Assistenteneinstellungen öffnen",
     "assistant_settings_enabled_description": "Angemeldete Personen können den Assistenten mit ihren eigenen Rechten nutzen.",
-    "assistant_settings_connection_note": "Fügen Sie zuerst mindestens eine Anbieterverbindung hinzu, bevor Sie den Assistenten aktivieren können.",
+    "assistant_settings_connection_note": "Fügen Sie mindestens eine Anbieterverbindung hinzu, um den Assistenten zu aktivieren.",
     "assistant_settings_provider": "Anbieter",
     "assistant_settings_provider_compatible": "OpenAI-kompatibler Server (Ollama, LM Studio, vLLM…)",
     "assistant_settings_base_url": "Serveradresse",

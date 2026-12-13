@@ -313,6 +313,11 @@ function AssistantFields({
                                     id="assistant-enabled"
                                     checked={form.enabled}
                                     disabled={needsProviderConnection}
+                                    aria-describedby={
+                                        needsProviderConnection
+                                            ? 'assistant-enabled-connection-note'
+                                            : undefined
+                                    }
                                     onCheckedChange={enabled => update({ enabled })}
                                 />
                             }
@@ -322,7 +327,9 @@ function AssistantFields({
                             title={m.assistant_settings_enabled()}
                         />
                         {needsProviderConnection ? (
-                            <p className="px-4 pb-3 text-xs text-muted-foreground">
+                            <p
+                                id="assistant-enabled-connection-note"
+                                className="px-4 pb-3 text-xs text-muted-foreground">
                                 {m.assistant_settings_connection_note()}
                             </p>
                         ) : null}

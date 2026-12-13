@@ -3563,7 +3563,7 @@
     "assistant_temporarily_unreachable": "El asistente no está disponible en este momento.",
     "assistant_open_settings": "Abrir los ajustes del asistente",
     "assistant_settings_enabled_description": "Las personas que inicien sesión pueden usar el asistente con sus propios permisos.",
-    "assistant_settings_connection_note": "Añade primero al menos una conexión de proveedor antes de activar el asistente.",
+    "assistant_settings_connection_note": "Añade al menos una conexión de proveedor para activar el asistente.",
     "assistant_settings_provider": "Proveedor",
     "assistant_settings_provider_compatible": "Servidor compatible con OpenAI (Ollama, LM Studio, vLLM…)",
     "assistant_settings_base_url": "Dirección del servidor",
