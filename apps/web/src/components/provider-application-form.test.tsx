@@ -75,6 +75,8 @@ describe('platform picker', () => {
         // Roving tab index: tab enters the group once, on the chosen card.
         expect(html.match(/tabindex="0"/g)).toHaveLength(1)
         expect(html).toContain(m.provider_apps_provider_x_description())
+        // Long subtitles wrap to a second line instead of being clipped mid-sentence.
+        expect(html).toContain('line-clamp-2')
     })
 
     test('a chosen card carries the selection border and the check', () => {
@@ -134,6 +136,23 @@ describe('platform selection', () => {
         expect(next.handleResolver).toBe('https://bsky.social')
     })
 
+    test('switching platform turns off the switches the previous platform offered', () => {
+        const form: ProviderApplicationFormState = {
+            ...newProviderApplicationForm(),
+            providerId: 'linkedin',
+            quotePostsEnabled: true,
+            meteredReadsEnabled: true,
+            communityManagementEnabled: true,
+            memberFeedReadEnabled: true,
+        }
+        const next = choosePlatform(form, 'x')
+        expect(next.providerId).toBe('x')
+        expect(next.quotePostsEnabled).toBe(false)
+        expect(next.meteredReadsEnabled).toBe(false)
+        expect(next.communityManagementEnabled).toBe(false)
+        expect(next.memberFeedReadEnabled).toBe(false)
+    })
+
     test('a platform without defaults keeps the public callback mode', () => {
         expect(choosePlatform(newProviderApplicationForm(), 'x').oauthMode).toBe('web')
     })
@@ -147,6 +166,13 @@ describe('provider application form', () => {
         expect(html).toContain(m.common_continue())
         expect(html).not.toContain(m.provider_apps_client_secret())
         expect(html).not.toContain(m.provider_apps_create())
+    })
+
+    test('the step that receives focus keeps a visible ring', () => {
+        const html = renderForm(newProviderApplicationForm(), null)
+        const activeLabel = html.match(/<span[^>]*aria-current="step"[^>]*>/)?.[0] ?? ''
+        expect(activeLabel).toContain('focus:ring-2')
+        expect(activeLabel).toContain('focus:outline-none')
     })
 
     test('editing stays one direct form with the platform fixed', () => {

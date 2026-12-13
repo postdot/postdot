@@ -18,6 +18,17 @@ import * as m from '@/paraglide/messages.js'
 import type { ProviderDefinition } from '@/providers/contract'
 import { installedProviders, providerRegistry } from '@/providers/registry'
 
+/**
+ * Every platform switch starts off, and a platform choice never inherits the switches
+ * turned on for the platform chosen before it.
+ */
+export const applicationOptionDefaults = {
+    quotePostsEnabled: false,
+    meteredReadsEnabled: false,
+    communityManagementEnabled: false,
+    memberFeedReadEnabled: false,
+} as const satisfies Partial<ProviderApplicationFormState>
+
 /** Platforms that own an application form here, in the order Studio lists them. */
 export function applicationPlatforms(): readonly ProviderDefinition[] {
     return installedProviders
@@ -91,7 +102,7 @@ export function ApplicationPlatformCard({
                 <span className="block truncate text-sm font-medium">{label}</span>
                 <span
                     id={`application-platform-${provider.id}-description`}
-                    className="block truncate text-xs text-muted-foreground">
+                    className="line-clamp-2 text-xs text-muted-foreground">
                     {provider.application!.subtitle()}
                 </span>
             </span>
@@ -329,11 +340,14 @@ export function selectApplicationPlatform(
             : {
                   ...current,
                   providerId,
+                  // Nothing carries over from the platform chosen before: no credential
+                  // and no switch.
                   clientId: '',
                   clientMetadataUrl: '',
                   handleResolver: '',
                   oauthMode: 'web',
                   clientSecret: '',
+                  ...applicationOptionDefaults,
                   ...provider.application?.defaults,
               }
     )

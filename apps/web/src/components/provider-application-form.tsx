@@ -14,6 +14,7 @@ import {
 import {
     ApplicationCredentialFields,
     ApplicationDefaultField,
+    applicationOptionDefaults,
     ApplicationOptionFields,
     ApplicationPlatformBadge,
     ApplicationPlatformMark,
@@ -57,10 +58,7 @@ export function newProviderApplicationForm(): ProviderApplicationFormState {
         oauthMode: 'loopback',
         clientSecret: '',
         isDefault: false,
-        quotePostsEnabled: false,
-        meteredReadsEnabled: false,
-        communityManagementEnabled: false,
-        memberFeedReadEnabled: false,
+        ...applicationOptionDefaults,
     }
 }
 
@@ -118,6 +116,14 @@ function ProviderApplicationWizard({
         }
         stepLabelRef.current?.focus()
     }, [step])
+
+    // A confirm step that can no longer be submitted sends the operator back to the
+    // field it is missing, never to a dead Create button.
+    useEffect(() => {
+        if (step !== 'options' || canSubmit) return
+        setShowsErrors(true)
+        setStep('credentials')
+    }, [canSubmit, step])
 
     function show(step: WizardStep) {
         setShowsErrors(false)
@@ -282,7 +288,7 @@ function WizardProgress({
                             ref={active ? labelRef : undefined}
                             tabIndex={active ? -1 : undefined}
                             aria-current={active ? 'step' : undefined}
-                            className={`min-w-0 truncate text-xs outline-none sm:text-sm ${
+                            className={`min-w-0 truncate rounded-sm text-xs focus:ring-2 focus:ring-ring/50 focus:outline-none sm:text-sm ${
                                 active ? '' : 'max-sm:hidden'
                             } ${active || done ? 'font-medium' : 'text-muted-foreground'}`}>
                             {label()}
