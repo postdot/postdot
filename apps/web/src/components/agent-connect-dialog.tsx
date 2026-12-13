@@ -36,12 +36,13 @@ import {
 } from '@/lib/agent-connect-prompts'
 import { api, formatApiError, type UserApiKeyCapability } from '@/lib/api'
 import { getBrowserTimeZone } from '@/lib/date-time'
+import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import { formatTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { createUserRealtimeClient } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
-const guideUrl = 'https://postdot.app/docs/connect-your-agent'
+const guideUrl = buildDocsUrl(DOCS_PATHS.connectYourAgent)
 const draftCapabilities: UserApiKeyCapability[] = ['project:read', 'publication:manage']
 
 function StepIndicator({ connected, step }: { readonly connected: boolean; readonly step: Step }) {
