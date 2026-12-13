@@ -920,7 +920,7 @@
     "provider_discourse_api_username_help": "Nazwa konta, na przykład system lub konto bota utworzone dla Postdot.",
     "provider_discourse_api_key": "Klucz API Discourse",
     "provider_discourse_api_key_required": "Wprowadź klucz API Discourse.",
-    "provider_discourse_api_key_help": "Ustawienia konta: wygeneruj klucz API dla konta podanego powyżej.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys): utwórz klucz globalny lub z zakresem topics:write.",
     "provider_discourse_category_id": "ID kategorii Discourse",
     "provider_discourse_category_id_help": "Opcjonalnie. Numeryczne ID z adresu kategorii. Pozostaw puste, aby użyć kategorii domyślnej.",
     "provider_discourse_category_id_invalid": "Wprowadź dodatnią liczbę całkowitą lub pozostaw pole kategorii puste.",

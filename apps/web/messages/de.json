@@ -886,7 +886,7 @@
     "provider_discourse_api_username_help": "Der Kontoname, zum Beispiel system oder ein von Ihnen für Postdot erstelltes Bot-Konto.",
     "provider_discourse_api_key": "Discourse-API-Schlüssel",
     "provider_discourse_api_key_required": "Geben Sie einen Discourse-API-Schlüssel ein.",
-    "provider_discourse_api_key_help": "Ihre Profileinstellungen: Erstellen Sie einen API-Schlüssel für das oben genannte Konto.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys): Erstellen Sie einen globalen Schlüssel oder mit dem Bereich topics:write.",
     "provider_discourse_category_id": "Discourse-Kategorie-ID",
     "provider_discourse_category_id_help": "Optional. Die numerische ID aus der Kategorieadresse. Für die Standardkategorie leer lassen.",
     "provider_discourse_category_id_invalid": "Geben Sie eine positive ganze Zahl ein oder lassen Sie das Kategorie-Feld leer.",

@@ -817,7 +817,7 @@ async function startServerWithRuntimeLock(
     })
     const discourseFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
-        // `/session/current.json` can exceed the 64 KiB default on large forums.
+        // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
         maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
     })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
@@ -869,7 +869,7 @@ async function startServerWithRuntimeLock(
     })
     const builtInProviderRegistry = createBuiltInProviderRegistry(
         providerWorkerFactories.flatMap(createAdapters =>
-            createAdapters({ publisher, fetcher: mastodonFetcher })
+            createAdapters({ publisher, fetcher: mastodonFetcher, discourseFetcher })
         )
     )
     const metricsConfiguration = config.metrics

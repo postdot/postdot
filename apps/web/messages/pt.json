@@ -4556,7 +4556,7 @@
     "provider_discourse_api_username_help": "O nome da conta, por exemplo system ou uma conta bot criada para o Postdot.",
     "provider_discourse_api_key": "Chave API do Discourse",
     "provider_discourse_api_key_required": "Informe uma chave API do Discourse.",
-    "provider_discourse_api_key_help": "Definições da sua conta: gere uma chave API para a conta indicada acima.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys): crie uma chave global ou com o âmbito topics:write.",
     "provider_discourse_category_id": "ID da categoria do Discourse",
     "provider_discourse_category_id_help": "Opcional. O ID numérico do endereço da categoria. Deixe vazio para a categoria predefinida.",
     "provider_discourse_category_id_invalid": "Informe um número inteiro positivo ou deixe o campo da categoria vazio.",

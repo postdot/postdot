@@ -149,25 +149,20 @@ export function isDiscourseCategoryId(value: number | string): boolean {
 export interface DiscourseCredentials {
     readonly apiUsername: string
     readonly apiKey: string
-    readonly categoryId: number | null
 }
 
 /**
- * Postdot stores one encrypted access token per publisher credential, so the
- * Discourse API username, API key and optional category ID travel packed
- * together as JSON. The packed value is only ever stored encrypted at rest.
+ * Postdot stores one encrypted access token per publisher credential, keyed
+ * by account, so the Discourse API username and API key travel packed
+ * together as JSON. The optional category ID is NOT packed here: it lives on
+ * the channel connection destination, so two channels can share one bot
+ * account with different categories. The packed value is only ever stored
+ * encrypted at rest.
  */
-export function packDiscourseCredentials(
-    apiUsername: string,
-    apiKey: string,
-    categoryId?: number
-): string {
+export function packDiscourseCredentials(apiUsername: string, apiKey: string): string {
     return JSON.stringify({
         apiUsername: normalizeDiscourseApiUsername(apiUsername),
         apiKey: normalizeDiscourseApiKey(apiKey),
-        ...(categoryId === undefined
-            ? {}
-            : { categoryId: normalizeDiscourseCategoryId(categoryId) }),
     })
 }
 
@@ -177,14 +172,9 @@ export function parseDiscourseCredentials(value: string): DiscourseCredentials |
         if (typeof parsed.apiUsername !== 'string' || typeof parsed.apiKey !== 'string') {
             return null
         }
-        let categoryId: number | null = null
-        if (parsed.categoryId !== undefined) {
-            categoryId = normalizeDiscourseCategoryId(parsed.categoryId as number | string)
-        }
         return {
             apiUsername: normalizeDiscourseApiUsername(parsed.apiUsername),
             apiKey: normalizeDiscourseApiKey(parsed.apiKey),
-            categoryId,
         }
     } catch {
         return null

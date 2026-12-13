@@ -10,6 +10,6 @@ export const discourseModule = {
     profile: discourseChannelProfile,
 } as const
 
-export const createDiscourseAdapters = ({ fetcher }: ProviderWorkerContext) => [
-    createDiscourseProviderAdapter({ fetcher }),
+export const createDiscourseAdapters = ({ fetcher, discourseFetcher }: ProviderWorkerContext) => [
+    createDiscourseProviderAdapter({ fetcher: discourseFetcher ?? fetcher }),
 ]

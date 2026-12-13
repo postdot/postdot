@@ -886,7 +886,7 @@
     "provider_discourse_api_username_help": "Le nom du compte, par exemple system ou un compte robot créé pour Postdot.",
     "provider_discourse_api_key": "Clé API Discourse",
     "provider_discourse_api_key_required": "Saisissez une clé API Discourse.",
-    "provider_discourse_api_key_help": "Réglages de votre compte : générez une clé API pour le compte indiqué ci-dessus.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys) : créez une clé globale ou avec la portée topics:write.",
     "provider_discourse_category_id": "ID de catégorie Discourse",
     "provider_discourse_category_id_help": "Facultatif. L’ID numérique présent dans l’adresse de la catégorie. Laissez vide pour la catégorie par défaut.",
     "provider_discourse_category_id_invalid": "Saisissez un nombre entier positif ou laissez le champ de catégorie vide.",

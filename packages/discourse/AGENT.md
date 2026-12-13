@@ -2,7 +2,8 @@
 
 This package owns Discourse API protocol knowledge: `Api-Key` and
 `Api-Username` header authentication, verification via
-`GET /session/current.json` and the optional `GET /c/{id}/show.json` category
+`GET /session/scopes.json` (whitelisted for granular keys, unlike
+`/session/current.json`) and the optional `GET /c/{id}/show.json` category
 lookup, topic creation via `POST /posts.json` with a Markdown `raw` body, and
 external outcome classification for Discourse `error_type` responses.
 

@@ -886,7 +886,7 @@
     "provider_discourse_api_username_help": "The account name, for example system or a bot account you created for Postdot.",
     "provider_discourse_api_key": "Discourse API key",
     "provider_discourse_api_key_required": "Enter a Discourse API key.",
-    "provider_discourse_api_key_help": "Your account settings: generate an API key for the account named above.",
+    "provider_discourse_api_key_help": "Discourse Admin → API Keys (/admin/api/keys): create a global key or one with the topics:write scope.",
     "provider_discourse_category_id": "Discourse category ID",
     "provider_discourse_category_id_help": "Optional. The numeric ID from the category address. Leave empty for the default category.",
     "provider_discourse_category_id_invalid": "Enter a positive whole number or leave the category field empty.",

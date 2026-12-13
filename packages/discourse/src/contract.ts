@@ -3,15 +3,16 @@ import type { ExternalEffectOutcome } from '@postdot/core'
 export const DISCOURSE_PROVIDER = 'discourse' as const
 export const DISCOURSE_EXECUTION_CONTRACT_REVISION = 'post-v1' as const
 export const DISCOURSE_MAX_TITLE_LENGTH = 255 as const
-export const DISCOURSE_MAX_BODY_LENGTH = 1_000_000 as const
+export const DISCOURSE_MAX_BODY_LENGTH = 32_000 as const
 export const DISCOURSE_MAX_SITE_URL_LENGTH = 2_048 as const
 export const DISCOURSE_MAX_API_USERNAME_LENGTH = 255 as const
 export const DISCOURSE_MAX_API_KEY_LENGTH = 4_096 as const
 export const DISCOURSE_DEFAULT_TIMEOUT_MS = 30_000 as const
 /**
- * `/session/current.json` can grow past the shared 64 KiB outbound response
- * limit on forums where the account belongs to many groups. Discourse
- * callers must allow up to this many response bytes.
+ * `POST /posts.json` echoes both the submitted `raw` Markdown and the cooked
+ * HTML, so publish responses exceed the shared 64 KiB outbound response
+ * limit on long posts. Discourse callers must allow up to this many
+ * response bytes.
  */
 export const DISCOURSE_MAX_RESPONSE_BYTES = 262_144 as const
 

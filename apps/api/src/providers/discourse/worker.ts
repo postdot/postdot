@@ -2,6 +2,7 @@ import type { ExternalEffectOutcome } from '@postdot/core'
 import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
+    DISCOURSE_MAX_RESPONSE_BYTES,
     DISCOURSE_PROVIDER,
     createDiscoursePublisher,
     normalizeDiscourseSiteUrl,
@@ -40,7 +41,10 @@ export function createDiscourseProviderAdapter(
                         createDiscoursePublisher({
                             fetcher: effectFetcher(
                                 input.signal,
-                                options.fetcher ?? createNetworkControlledFetcher(),
+                                options.fetcher ??
+                                    createNetworkControlledFetcher({
+                                        maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
+                                    }),
                                 input.assertActive
                             ),
                         })),
@@ -55,7 +59,7 @@ async function executeDiscoursePublication(input: {
     const { input: execution, createPublisher } = input
     const target = execution.target
     const destination = toDiscourseDestination(target.destination)
-    if (destination === null || destination.id !== target.externalAccountId) {
+    if (destination === null) {
         return permanentFailure('The Discourse publication destination is unavailable')
     }
 
@@ -97,7 +101,7 @@ async function executeDiscoursePublication(input: {
             apiKey: credentials.apiKey,
             title,
             bodyText,
-            ...(credentials.categoryId === null ? {} : { categoryId: credentials.categoryId }),
+            ...(destination.categoryId === null ? {} : { categoryId: destination.categoryId }),
         })
     } catch {
         return ambiguousFailure('The Discourse post publication outcome is unknown')
@@ -121,10 +125,24 @@ function readDiscourseSiteUrl(endpointUrl: string | null): string | null {
     }
 }
 
+/**
+ * The category ID lives on the connection destination: a `channel`
+ * destination carries the numeric category ID, while an `account`
+ * destination (the default) publishes to the forum default category. The
+ * shared per-account credential never carries a category, so channels using
+ * one bot account can target different categories.
+ */
 function toDiscourseDestination(
     value: PublisherExecutionTarget['destination']
-): { readonly type: 'account'; readonly id: string } | null {
-    if (value === null || value.type !== 'account') return null
+): { readonly categoryId: number | null } | null {
+    if (value === null) return null
     const id = value.id.trim()
-    return id.length > 0 && !/\s/.test(id) ? { type: 'account', id } : null
+    if (id.length === 0 || /\s/.test(id)) return null
+    if (value.type === 'account') return { categoryId: null }
+    if (value.type === 'channel') {
+        if (!/^\d+$/u.test(id)) return { categoryId: null }
+        const categoryId = Number(id)
+        return Number.isSafeInteger(categoryId) && categoryId > 0 ? { categoryId } : null
+    }
+    return null
 }

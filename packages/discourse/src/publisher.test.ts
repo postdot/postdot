@@ -27,11 +27,8 @@ function headerOf(call: RecordedCall, name: string): string {
     return new Headers(call.init?.headers).get(name) ?? ''
 }
 
-function sessionResponse(overrides: Record<string, unknown> = {}): Response {
-    return Response.json({
-        current_user: { id: 42, username: 'postdot-bot', name: 'Postdot Bot' },
-        ...overrides,
-    })
+function sessionResponse(scopes: readonly unknown[] = []): Response {
+    return Response.json({ scopes })
 }
 
 function discourseError(
@@ -56,7 +53,7 @@ describe('Discourse publisher verification', () => {
         expect(result).toEqual({
             kind: 'success',
             value: {
-                accountId: '42',
+                accountId: 'postdot-bot',
                 username: 'postdot-bot',
                 siteUrl: SITE_URL,
                 categoryId: null,
@@ -64,7 +61,7 @@ describe('Discourse publisher verification', () => {
             },
         })
         expect(calls).toHaveLength(1)
-        expect(calls[0]!.url).toBe(`${SITE_URL}/session/current.json`)
+        expect(calls[0]!.url).toBe(`${SITE_URL}/session/scopes.json`)
         expect(headerOf(calls[0]!, 'api-key')).toBe(API_KEY)
         expect(headerOf(calls[0]!, 'api-username')).toBe(API_USERNAME)
         expect(headerOf(calls[0]!, 'accept')).toBe('application/json')
@@ -168,29 +165,67 @@ describe('Discourse publisher verification', () => {
         })
     })
 
-    it('maps a null current_user and a 404 session to authentication_required', async () => {
-        const nullUser = recordingFetcher([Response.json({ current_user: null })])
-        const nullResult = await createDiscoursePublisher({
-            fetcher: nullUser.fetcher,
+    it('accepts a granular topics:write key and rejects read-only keys as forbidden', async () => {
+        const granular = recordingFetcher([
+            sessionResponse([{ key: 'topics:write', resource: 'topics', action: 'write' }]),
+        ])
+        const granularResult = await createDiscoursePublisher({
+            fetcher: granular.fetcher,
         }).verifyConnection({
             siteUrl: SITE_URL,
             apiUsername: API_USERNAME,
             apiKey: API_KEY,
         })
-        expect(nullResult).toMatchObject({
-            kind: 'failure',
-            outcome: { type: 'permanent_failure', code: 'authentication_required' },
+        expect(granularResult).toMatchObject({
+            kind: 'success',
+            value: { accountId: API_USERNAME, username: API_USERNAME },
         })
 
-        const missing = recordingFetcher([discourseError(404, { errors: ['Not Found'] })])
-        const missingResult = await createDiscoursePublisher({
-            fetcher: missing.fetcher,
+        const postsCreate = recordingFetcher([
+            sessionResponse([{ resource: 'posts', action: 'create' }]),
+        ])
+        const postsResult = await createDiscoursePublisher({
+            fetcher: postsCreate.fetcher,
         }).verifyConnection({
             siteUrl: SITE_URL,
             apiUsername: API_USERNAME,
             apiKey: API_KEY,
         })
-        expect(missingResult).toMatchObject({
+        expect(postsResult).toMatchObject({ kind: 'success' })
+
+        const readOnly = recordingFetcher([
+            sessionResponse([
+                { key: 'topics:read', resource: 'topics', action: 'read' },
+                { resource: 'global', action: 'read' },
+            ]),
+        ])
+        const readOnlyResult = await createDiscoursePublisher({
+            fetcher: readOnly.fetcher,
+        }).verifyConnection({
+            siteUrl: SITE_URL,
+            apiUsername: API_USERNAME,
+            apiKey: API_KEY,
+            categoryId: 42,
+        })
+        expect(readOnlyResult).toMatchObject({
+            kind: 'failure',
+            outcome: { type: 'permanent_failure', code: 'forbidden' },
+        })
+        // A read-only key is rejected before the category lookup.
+        expect(readOnly.calls).toHaveLength(1)
+        expect(JSON.stringify(readOnlyResult)).not.toContain(API_KEY)
+    })
+
+    it('maps a 401 scopes response to authentication_required', async () => {
+        const rejected = recordingFetcher([discourseError(401, { errors: ['Unauthorized'] })])
+        const result = await createDiscoursePublisher({
+            fetcher: rejected.fetcher,
+        }).verifyConnection({
+            siteUrl: SITE_URL,
+            apiUsername: API_USERNAME,
+            apiKey: API_KEY,
+        })
+        expect(result).toMatchObject({
             kind: 'failure',
             outcome: { type: 'permanent_failure', code: 'authentication_required' },
         })
@@ -374,7 +409,9 @@ describe('Discourse publisher publishing', () => {
         expect(statusOutcome).toMatchObject({
             type: 'permanent_failure',
             code: 'invalid_request',
+            errorMessage: expect.stringContaining('Title is too short'),
         })
+        expect(JSON.stringify(statusOutcome)).not.toContain(API_KEY)
 
         const byType = recordingFetcher([
             discourseError(422, { error_type: 'invalid_parameters', errors: ['bad'] }),
@@ -451,6 +488,40 @@ describe('Discourse publisher publishing', () => {
             type: 'retryable_failure',
             code: 'rate_limited',
             errorMessage: expect.stringContaining('30000'),
+        })
+    })
+
+    it('rounds fractional Retry-After and wait_seconds up to whole seconds', async () => {
+        const byHeader = recordingFetcher([discourseError(429, {}, { 'retry-after': '2.4' })])
+        const headerOutcome = await createDiscoursePublisher({
+            fetcher: byHeader.fetcher,
+        }).publishPost({
+            siteUrl: SITE_URL,
+            apiUsername: API_USERNAME,
+            apiKey: API_KEY,
+            title: 'A valid title here',
+            bodyText: 'Body text for the forum post.',
+        })
+        expect(headerOutcome).toMatchObject({
+            type: 'retryable_failure',
+            code: 'rate_limited',
+            errorMessage: expect.stringContaining('3000'),
+        })
+
+        const byExtras = recordingFetcher([discourseError(429, { extras: { wait_seconds: 1.2 } })])
+        const extrasOutcome = await createDiscoursePublisher({
+            fetcher: byExtras.fetcher,
+        }).publishPost({
+            siteUrl: SITE_URL,
+            apiUsername: API_USERNAME,
+            apiKey: API_KEY,
+            title: 'A valid title here',
+            bodyText: 'Body text for the forum post.',
+        })
+        expect(extrasOutcome).toMatchObject({
+            type: 'retryable_failure',
+            code: 'rate_limited',
+            errorMessage: expect.stringContaining('2000'),
         })
     })
 

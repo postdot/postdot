@@ -147,7 +147,7 @@ export function registerDiscoursePublisherRoutes<const Routes extends Record<str
                 }
                 categoryId = body.categoryId
             }
-            const packedCredentials = packDiscourseCredentials(apiUsername, apiKey, categoryId)
+            const packedCredentials = packDiscourseCredentials(apiUsername, apiKey)
 
             const actorId = await publisherStore.getProjectActorId(params.projectId, user.id)
             if (actorId === null) {
@@ -267,11 +267,24 @@ export function registerDiscoursePublisherRoutes<const Routes extends Record<str
                 credentialId,
                 replaceNonActiveConnection,
                 endpointUrl: verified.value.siteUrl,
-                destination: {
-                    type: 'account',
-                    id: credentialExternalAccountId(savedCredential, verified.value.accountId),
-                    name: verified.value.categoryName ?? verified.value.username,
-                },
+                // The category lives on this connection destination (like a
+                // Matrix room ID), never in the shared per-account credential,
+                // so channels sharing one bot can target different categories.
+                destination:
+                    verified.value.categoryId === null
+                        ? {
+                              type: 'account' as const,
+                              id: credentialExternalAccountId(
+                                  savedCredential,
+                                  verified.value.accountId
+                              ),
+                              name: verified.value.categoryName ?? verified.value.username,
+                          }
+                        : {
+                              type: 'channel' as const,
+                              id: String(verified.value.categoryId),
+                              name: verified.value.categoryName ?? verified.value.username,
+                          },
             })
             if (connection.kind !== 'created') {
                 if (shouldRevokeCredentialOnFailure) {

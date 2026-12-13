@@ -110,7 +110,7 @@ async function createDiscourseChannel(app: ReturnType<typeof createApp>, cookie:
 }
 
 function sessionResponse(): Response {
-    return jsonResponse({ current_user: { id: 42, username: apiUsername } })
+    return jsonResponse({ scopes: [] })
 }
 
 function connectBody(overrides: Record<string, unknown> = {}) {
@@ -143,11 +143,11 @@ describe('Discourse publisher connection routes', () => {
                 kind: 'discourse',
                 providerId: 'discourse',
                 endpointUrl: siteUrl,
-                destination: { type: 'account', id: '42', name: 'Announcements' },
+                destination: { type: 'channel', id: '42', name: 'Announcements' },
             })
             expect(JSON.stringify(body)).not.toContain(apiKey)
 
-            expect(String(discourse.calls[0]?.input)).toBe(`${siteUrl}/session/current.json`)
+            expect(String(discourse.calls[0]?.input)).toBe(`${siteUrl}/session/scopes.json`)
             expect(new Headers(discourse.calls[0]?.init?.headers).get('api-key')).toBe(apiKey)
             expect(new Headers(discourse.calls[0]?.init?.headers).get('api-username')).toBe(
                 apiUsername
@@ -174,7 +174,7 @@ describe('Discourse publisher connection routes', () => {
             const body = (await response.json()) as { connection: Record<string, unknown> }
             expect(body.connection).toMatchObject({
                 endpointUrl: siteUrl,
-                destination: { type: 'account', id: '42', name: apiUsername },
+                destination: { type: 'account', id: apiUsername, name: apiUsername },
             })
             expect(JSON.stringify(body)).not.toContain(apiKey)
             expect(discourse.calls).toHaveLength(1)
@@ -294,6 +294,54 @@ describe('Discourse publisher connection routes', () => {
             expect(await second.json()).toMatchObject({
                 error: { code: 'publisher_exists' },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps different categories on two channels that share one bot account', async () => {
+        const discourse = createDiscourseFetcher([
+            sessionResponse(),
+            jsonResponse({ category: { id: categoryId, name: 'Announcements' } }),
+            sessionResponse(),
+            jsonResponse({ category: { id: 43, name: 'Releases' } }),
+        ])
+        const { app, database } = await createFixture(discourse.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'discourse-shared@postdot.local')
+            const { projectId, channelId } = await createDiscourseChannel(app, cookie)
+            const first = await jsonRequest(app, connectPath(projectId, channelId), cookie, {
+                method: 'POST',
+                body: connectBody(),
+            })
+            expect(first.status).toBe(200)
+
+            const secondChannelResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ name: 'Releases forum', profile: 'discourse' }),
+                }
+            )
+            expect(secondChannelResponse.status).toBe(201)
+            const secondChannelBody = (await secondChannelResponse.json()) as {
+                channel: { id: string }
+            }
+            const second = await jsonRequest(
+                app,
+                connectPath(projectId, secondChannelBody.channel.id),
+                cookie,
+                { method: 'POST', body: connectBody({ categoryId: 43 }) }
+            )
+            expect(second.status).toBe(200)
+            const secondBody = (await second.json()) as { connection: Record<string, unknown> }
+            expect(secondBody.connection).toMatchObject({
+                destination: { type: 'channel', id: '43', name: 'Releases' },
+            })
+            expect(JSON.stringify(secondBody)).not.toContain(apiKey)
         } finally {
             await closeTestDatabase(database)
         }

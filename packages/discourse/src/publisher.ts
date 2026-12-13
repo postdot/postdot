@@ -97,9 +97,9 @@ function readDiscourseError(body: unknown): DiscourseErrorInfo {
     const errorType = readNonBlank(body.error_type)
     let waitSeconds: number | null = null
     if (isRecord(body.extras)) {
-        const raw = body.extras.wait_seconds
-        if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0) {
-            waitSeconds = raw
+        const raw = Number(body.extras.wait_seconds)
+        if (Number.isFinite(raw) && raw >= 0) {
+            waitSeconds = Math.ceil(raw)
         }
     }
     return { errorType, waitSeconds }
@@ -109,9 +109,9 @@ function readRetryAfterMs(response: Response, body: unknown): number | null {
     const header = response.headers.get('retry-after')
     if (header !== null) {
         const trimmed = header.trim()
-        if (/^\d+$/u.test(trimmed)) {
+        if (/^\d+(?:\.\d+)?$/u.test(trimmed)) {
             const seconds = Number(trimmed)
-            if (Number.isSafeInteger(seconds)) return seconds * 1_000
+            if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds) * 1_000
         }
     }
     const waitSeconds = readDiscourseError(body).waitSeconds
@@ -130,6 +130,33 @@ function rateLimitedFailure(response: Response, body: unknown): DiscourseOperati
 
 const AUTHENTICATION_ERROR_TYPES = new Set(['invalid_access', 'not_logged_in'])
 
+const MAX_ERROR_SUMMARY_LENGTH = 200
+
+function readErrorSummary(body: unknown): string | null {
+    if (!isRecord(body) || !Array.isArray(body.errors)) return null
+    for (const entry of body.errors) {
+        if (typeof entry !== 'string') continue
+        let withoutControls = ''
+        for (const character of entry) {
+            const code = character.codePointAt(0) ?? 0
+            withoutControls += code < 0x20 || code === 0x7f ? ' ' : character
+        }
+        const cleaned = withoutControls.replace(/\s+/gu, ' ').trim()
+        if (cleaned.length > 0) return cleaned.slice(0, MAX_ERROR_SUMMARY_LENGTH)
+    }
+    return null
+}
+
+function invalidRequestFailure(body: unknown): DiscourseOperationFailure {
+    const summary = readErrorSummary(body)
+    return permanentFailure(
+        'invalid_request',
+        summary === null
+            ? 'Discourse rejected the request'
+            : `Discourse rejected the request: ${summary}`
+    )
+}
+
 function classifyResponse(
     response: Response,
     body: unknown,
@@ -143,7 +170,7 @@ function classifyResponse(
         )
     }
     if (errorType === 'invalid_parameters') {
-        return permanentFailure('invalid_request', 'Discourse rejected the request')
+        return invalidRequestFailure(body)
     }
     const status = response.status
     if (status >= 300 && status < 400) {
@@ -173,7 +200,7 @@ function classifyResponse(
         return rateLimitedFailure(response, body)
     }
     if (status === 400 || status === 413 || status === 422) {
-        return permanentFailure('invalid_request', 'Discourse rejected the request')
+        return invalidRequestFailure(body)
     }
     if (status >= 500) {
         return context === 'publish'
@@ -224,6 +251,31 @@ function readCategoryName(body: unknown): string | null {
     if (!isRecord(body)) return null
     const category = isRecord(body.category) ? body.category : body
     return readNonBlank(category.name)
+}
+
+function scopeAllowsWrite(scope: unknown): boolean {
+    if (!isRecord(scope)) return false
+    const key = readNonBlank(scope.key)
+    if (key === 'topics:write' || key === 'posts:create') return true
+    const resource = readNonBlank(scope.resource)
+    const action = readNonBlank(scope.action)
+    if (resource === 'topics' && action === 'write') return true
+    if (resource === 'posts' && action === 'create') return true
+    if (resource === 'global' && action !== null && action !== 'read') return true
+    return false
+}
+
+/**
+ * Discourse returns an empty `scopes` array for global (non-granular) API
+ * keys, which may do everything. A non-empty list is a granular key: it must
+ * explicitly permit writing topics or posts.
+ */
+function readScopesWritePermission(body: unknown): boolean | null {
+    if (!isRecord(body)) return null
+    if (body.scopes === undefined || body.scopes === null) return true
+    if (!Array.isArray(body.scopes)) return null
+    if (body.scopes.length === 0) return true
+    return body.scopes.some(scopeAllowsWrite)
 }
 
 export function createDiscoursePublisher(options: DiscoursePublisherOptions): DiscoursePublisher {
@@ -300,58 +352,35 @@ export function createDiscoursePublisher(options: DiscoursePublisherOptions): Di
                 )
             }
 
-            const session = await request(
+            // `/session/current.json` is rejected for granular API keys, while
+            // `/session/scopes.json` is whitelisted for every valid key. A
+            // global key reports empty scopes; a granular key must permit
+            // writing topics or posts.
+            const scopes = await request(
                 credentials.siteUrl,
-                '/session/current.json',
+                '/session/scopes.json',
                 { method: 'GET' },
                 credentials.apiUsername,
                 credentials.apiKey,
                 'read'
             )
-            if ('failure' in session) {
-                // An unauthenticated session lookup can answer 404; that is a
-                // credential failure here, not a missing resource.
-                if (
-                    session.failure.type === 'permanent_failure' &&
-                    session.failure.code === 'not_found'
-                ) {
-                    return operationFailure(
-                        permanentFailure(
-                            'authentication_required',
-                            'Discourse rejected the API username or API key'
-                        )
-                    )
-                }
-                return operationFailure(session.failure)
-            }
-            if (!isRecord(session.body)) {
+            if ('failure' in scopes) return operationFailure(scopes.failure)
+            const mayWrite = readScopesWritePermission(scopes.body)
+            if (mayWrite === null) {
                 return operationFailure(
                     retryableFailure('invalid_response', 'Discourse returned an invalid session')
                 )
             }
-            // Discourse answers unauthenticated sessions with a null
-            // `current_user` (and sometimes 404, classified above), never with
-            // an account. Treat that as a permanent credential failure.
-            if (session.body.current_user === null || session.body.current_user === undefined) {
+            if (!mayWrite) {
                 return operationFailure(
                     permanentFailure(
-                        'authentication_required',
-                        'Discourse rejected the API username or API key'
+                        'forbidden',
+                        'This Discourse API key cannot write topics. Use a global key or a key with the topics:write scope'
                     )
                 )
             }
-            if (!isRecord(session.body.current_user)) {
-                return operationFailure(
-                    retryableFailure('invalid_response', 'Discourse returned an invalid session')
-                )
-            }
-            const username = readNonBlank(session.body.current_user.username)
-            if (username === null) {
-                return operationFailure(
-                    retryableFailure('invalid_response', 'Discourse returned an invalid session')
-                )
-            }
-            const accountId = readPostId(session.body.current_user.id) ?? username
+            const username = credentials.apiUsername
+            const accountId = username
 
             let categoryName: string | null = null
             if (credentials.categoryId !== null) {

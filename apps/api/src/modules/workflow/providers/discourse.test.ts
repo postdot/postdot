@@ -5,11 +5,13 @@ import type { PublisherExecutionMedia, PublisherExecutionTarget } from '@postdot
 import {
     discourseChannelProfile,
     packDiscourseCredentials,
+    type DiscourseFetcher,
     type DiscoursePublishOutcome,
     type DiscoursePublisher,
 } from '@postdot/discourse'
 
 import { createDiscourseProviderAdapter } from '../../../providers/discourse/worker'
+import type { ProviderWorkerContext } from '../../../providers/worker-context'
 import type {
     BuiltInProviderExecutionInput,
     ProviderMediaDeliveryPort,
@@ -19,7 +21,7 @@ import type {
 const now = 1_800_000_000_000
 const API_USERNAME = 'postdot-bot'
 const API_KEY = 'discourse-api-key-value'
-const PACKED_CREDENTIALS = packDiscourseCredentials(API_USERNAME, API_KEY, 42)
+const PACKED_CREDENTIALS = packDiscourseCredentials(API_USERNAME, API_KEY)
 const SITE_URL = 'https://meta.discourse.org'
 
 function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): PublisherExecutionTarget {
@@ -42,8 +44,8 @@ function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): Publis
         channelName: 'Discourse forum',
         kind: 'discourse',
         credentialId: 'credential-discourse',
-        externalAccountId: '42',
-        destination: { type: 'account', id: '42', name: 'Announcements' },
+        externalAccountId: API_USERNAME,
+        destination: { type: 'channel', id: '42', name: 'Announcements' },
         providerId: 'discourse',
         credentialState: 'active',
         credentialExpiresAt: null,
@@ -144,7 +146,7 @@ function stubPublisher(publishPost: DiscoursePublisher['publishPost']): Discours
             return {
                 kind: 'success',
                 value: {
-                    accountId: '42',
+                    accountId: API_USERNAME,
                     username: API_USERNAME,
                     siteUrl: SITE_URL,
                     categoryId: 42,
@@ -184,14 +186,18 @@ describe('Discourse provider adapter', () => {
         })
     })
 
-    it('omits the category when the stored credential carries none', async () => {
+    it('omits the category for an account destination on the shared credential', async () => {
         let publishedInput: Parameters<DiscoursePublisher['publishPost']>[0] | undefined
         const publisher = stubPublisher(async input => {
             publishedInput = input
             return { type: 'published', externalId: '901' }
         })
-        const packed = packDiscourseCredentials(API_USERNAME, API_KEY)
-        const { adapter, input } = executeWith(publisher, createTarget(), packed)
+        const { adapter, input } = executeWith(
+            publisher,
+            createTarget({
+                destination: { type: 'account', id: API_USERNAME, name: API_USERNAME },
+            })
+        )
 
         await adapter.execute(input)
         expect(publishedInput).toEqual({
@@ -216,7 +222,29 @@ describe('Discourse provider adapter', () => {
         expect(calls).toBe(0)
     })
 
-    it('fails permanently when the destination does not match the account', async () => {
+    it('publishes two channels sharing one credential to their own categories', async () => {
+        const publishedInputs: Array<Parameters<DiscoursePublisher['publishPost']>[0]> = []
+        const publisher = stubPublisher(async input => {
+            publishedInputs.push(input)
+            return { type: 'published', externalId: '900' }
+        })
+
+        const first = executeWith(publisher)
+        await first.adapter.execute(first.input)
+        const second = executeWith(
+            publisher,
+            createTarget({
+                channelId: 'channel-discourse-releases',
+                destination: { type: 'channel', id: '7', name: 'Releases' },
+            })
+        )
+        await second.adapter.execute(second.input)
+
+        expect(publishedInputs.map(input => input.categoryId)).toEqual([42, 7])
+        expect(publishedInputs.map(input => input.apiKey)).toEqual([API_KEY, API_KEY])
+    })
+
+    it('fails permanently when the destination carries neither category nor account', async () => {
         let calls = 0
         const publisher = stubPublisher(async () => {
             calls += 1
@@ -224,11 +252,45 @@ describe('Discourse provider adapter', () => {
         })
         const { adapter, input } = executeWith(
             publisher,
-            createTarget({ destination: { type: 'account', id: 'someone-else', name: 'Other' } })
+            createTarget({ destination: { type: 'organization', id: '42', name: 'Org' } })
         )
 
         expect(await adapter.execute(input)).toMatchObject({ type: 'permanent_failure' })
         expect(calls).toBe(0)
+    })
+
+    it('routes publish requests through the threaded discourse fetcher past 64 KiB', async () => {
+        const { createDiscourseAdapters } = await import('../../../providers/discourse/module')
+        const largeCooked = 'x'.repeat(100_000)
+        const discourseFetcher: DiscourseFetcher = async () =>
+            Response.json({
+                id: 1001,
+                topic_id: 900,
+                topic_slug: 'release-notes',
+                cooked: largeCooked,
+            })
+        const genericFetcher: DiscourseFetcher = async () => {
+            throw new Error('Generic 64 KiB fetcher must not be used for Discourse')
+        }
+        const adapters = createDiscourseAdapters({
+            publisher: {} as ProviderWorkerContext['publisher'],
+            fetcher: genericFetcher,
+            discourseFetcher,
+        })
+        const adapter = adapters[0]!
+        const credentials = createCredentials()
+        const outcome = await adapter.execute({
+            target: createTarget(),
+            now,
+            credentials: credentials.port,
+            providerMediaDeliveryStore: createUncalledDeliveryPort(),
+        })
+
+        expect(outcome).toMatchObject({
+            type: 'published',
+            externalId: '900',
+            externalUrl: 'https://meta.discourse.org/t/release-notes/900',
+        })
     })
 
     it('marks the project credential for reconnect on authentication failure', async () => {

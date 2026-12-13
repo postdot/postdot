@@ -80,23 +80,23 @@ describe('Discourse credentials', () => {
     })
 
     test('packs and parses stored credentials without leaking malformed values', () => {
-        const packed = packDiscourseCredentials(' postdot-bot ', ' abc123 ', 42)
+        const packed = packDiscourseCredentials(' postdot-bot ', ' abc123 ')
         expect(parseDiscourseCredentials(packed)).toEqual({
             apiUsername: 'postdot-bot',
             apiKey: 'abc123',
-            categoryId: 42,
         })
-        const withoutCategory = packDiscourseCredentials('system', 'abc123')
-        expect(parseDiscourseCredentials(withoutCategory)).toEqual({
-            apiUsername: 'system',
+        // The category ID lives on the connection destination, never in the
+        // shared per-account credential, so a legacy packed category is ignored.
+        expect(
+            parseDiscourseCredentials(
+                '{"apiUsername":"postdot-bot","apiKey":"abc123","categoryId":42}'
+            )
+        ).toEqual({
+            apiUsername: 'postdot-bot',
             apiKey: 'abc123',
-            categoryId: null,
         })
         expect(parseDiscourseCredentials('not-json')).toBeNull()
         expect(parseDiscourseCredentials('{"apiUsername":"system"}')).toBeNull()
         expect(parseDiscourseCredentials('{"apiUsername":"two words","apiKey":"x"}')).toBeNull()
-        expect(
-            parseDiscourseCredentials('{"apiUsername":"system","apiKey":"x","categoryId":0}')
-        ).toBeNull()
     })
 })

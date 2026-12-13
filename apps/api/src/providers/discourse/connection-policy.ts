@@ -16,7 +16,7 @@ export const discoursePublisherConnectionPolicy: PublisherConnectionPolicy = {
         name: credential.externalAccountName,
     }),
     validateDestination: destination =>
-        destination.type === 'account' &&
+        (destination.type === 'account' || destination.type === 'channel') &&
         destination.id.trim().length > 0 &&
         !/\s/.test(destination.id) &&
         (destination.name === null || destination.name.trim().length > 0),
