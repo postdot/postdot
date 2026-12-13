@@ -1,0 +1,20 @@
+{
+    "title": "Connessioni provider",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "discord",
+        "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
+        "provider-capabilities"
+    ]
+}

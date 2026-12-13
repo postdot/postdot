@@ -1,0 +1,66 @@
+---
+title: Aggiorna Postdot
+description: Leggi le note di release, esegui il backup della tua installazione, distribuisci una release e ripristina se fallisce.
+---
+
+Leggi le [note di release](/it/docs/releases) prima di ogni aggiornamento. Controlla la
+versione di partenza supportata, le note sulle migrazioni e le modifiche specifiche per
+topologia. Usa il tag o digest esatto dell'immagine elencato lì. Non sovrascrivere un tag
+di versione immutabile. Salva l'immagine precedente e la configurazione di distribuzione.
+
+## Prepara
+
+Crea e verifica un insieme di ripristino prima di cambiare l'immagine. Includi database e
+media, trascrizioni dell'Assistente se ti servono, configurazione di distribuzione e
+segreti richiesti. Segui [Backup e ripristino](/it/docs/operations) per i passaggi di
+cattura e ripristino.
+
+Postdot applica le migrazioni all'avvio. Un rollback dell'immagine non inverte una
+migrazione né ripristina i dati modificati. Le note di release dicono quali immagini più
+vecchie restano compatibili con il nuovo schema. Per un rollback completo, ripristina il
+backup pre-aggiornamento prima di avviare l'immagine precedente.
+
+## Distribuisci la release
+
+Usa la guida alla distribuzione per la tua topologia. Conserva l'insieme di ripristino
+finché non hai verificato la nuova release.
+
+| Topologia                   | Applica l'immagine                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose              | Imposta `POSTDOT_IMAGE` in `.env` sul tag o digest della release. Esegui `docker compose pull`, poi `docker compose up -d --no-build --wait`.                                |
+| Docker Swarm con SQLite     | Cambia l'immagine in `stack.yaml`, poi distribuisci di nuovo lo stack con la sua politica di aggiornamento stop-first. Segui [Docker Swarm](/it/docs/docker-swarm).          |
+| Kubernetes con SQLite       | Cambia l'immagine in `postdot.yaml` e applicala. La distribuzione usa `Recreate` così il vecchio pod rilascia prima il volume dati. Segui [Kubernetes](/it/docs/kubernetes). |
+| PostgreSQL con media locali | Ferma il singolo server, sostituisci la sua immagine e avvialo di nuovo. Vedi [operazioni PostgreSQL](/it/docs/postgresql).                                                  |
+| PostgreSQL con media S3     | Aggiorna un server Postdot alla volta. Attendi che ogni server sia pronto prima di aggiornare il successivo. Vedi [operazioni PostgreSQL](/it/docs/postgresql).              |
+
+Per un'installazione Compose compilata dai sorgenti, lascia `POSTDOT_IMAGE` non impostata e
+salva l'immagine corrente e la revisione dei sorgenti prima di ricompilare:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Controlla la release
+
+Attendi che `GET /ready` restituisca HTTP `200` con `"status":"ready"`. Controlla ogni
+server in una distribuzione multi-server. Poi accedi, apri un progetto ed esegui i controlli
+in **Impostazioni → Installazione → Diagnostica**. Rivedi i problemi recenti prima di
+riprendere il lavoro normale. Dopo un ripristino, controlla anche se è attivo un blocco di
+ripristino.
+
+## Rollback
+
+Ferma o riduci ogni server Postdot prima di ripristinare i dati. Segui la
+[procedura di ripristino](/it/docs/operations#verify-a-restore) con database e media
+pre-aggiornamento. Ripristina anche la copia della trascrizione dell'Assistente se l'hai
+backupata separatamente. Ripristina la configurazione di distribuzione e i segreti
+corrispondenti, poi imposta il tag o digest dell'immagine precedente.
+Avvia Postdot e attendi `/ready` prima di indirizzarvi lavoro. Controlla lo stato di
+ripristino prima di riprendere l'invio.
+
+Per un'installazione Compose compilata dai sorgenti, imposta `POSTDOT_IMAGE=postdot:before-update`
+per usare l'immagine salvata, oppure ricompila la revisione dei sorgenti registrata.

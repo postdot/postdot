@@ -9,6 +9,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { deDocsChrome } from '@/lib/de-catalog'
 import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
+import { itDocsChrome } from '@/lib/it-catalog'
 
 type Opinion = 'good' | 'bad'
 type Sent = { opinion: Opinion; githubUrl: string }
@@ -29,7 +30,9 @@ export function DocsFeedback() {
               ? esDocsChrome.feedback
               : locale === 'de'
                 ? deDocsChrome.feedback
-                : null
+                : locale === 'it'
+                  ? itDocsChrome.feedback
+                  : null
     const path = useRouterState({ select: state => state.location.pathname })
     const storageKey = `docs-feedback-${path}`
     const [opinion, setOpinion] = useState<Opinion | null>(null)

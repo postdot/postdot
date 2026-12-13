@@ -1,0 +1,221 @@
+---
+title: Assistente
+description: Usa l'Assistente per trovare lavoro, preparare bozze e rivedere le modifiche prima che influiscano su una pubblicazione.
+---
+
+Apri **Assistente** in Studio per chiedere cosa è programmato, trasformare note in bozze
+o trovare un post. Usa il tuo accesso e ruolo al progetto. Un amministratore
+dell'installazione deve prima abilitarlo e collegare un modello. Vedi
+[Configura l'Assistente](/it/docs/assistant-setup).
+
+## Avvia una conversazione
+
+Scegli **Assistente** nella barra laterale, oppure usa il pulsante Assistente vicino alla
+parte alta di Studio su un telefono. Una nuova conversazione parte nel progetto che hai
+aperto. Scrivi un messaggio e premi Invio, oppure usa Maiusc+Invio per aggiungere una
+riga. Postdot trasmette la risposta in streaming ed elenca le azioni sopra di essa.
+Ogni conversazione elabora una risposta alla volta e mostra la stessa trascrizione in
+ogni scheda. **Interrompi** conclude la risposta corrente, e il testo non inviato resta
+nel composer quando esci e torni.
+
+Dopo la configurazione, il pulsante rotondo **Apri l’assistente** si trova nell'angolo in
+basso a destra. Su uno schermo più grande apre la conversazione accanto alla pagina; su un
+telefono apre Assistente. **Comprimi l’assistente** riporta la conversazione al pulsante,
+che si mostra quando Assistente sta lavorando o attendendo un'approvazione.
+
+Quando una conversazione si collega a una pagina di Studio, scegli **Apri affiancato** per
+tenere entrambi in vista. Trascina il divisorio oppure mettilo a fuoco e usa i tasti freccia
+per ridimensionare la pagina. Usa **Scambia i lati** per spostare la pagina, oppure
+**Chiudi la pagina di Studio** per tornare alla conversazione. Su un telefono scegli
+**Apri** e poi **Torna alla conversazione**.
+
+## Condividi una conversazione dell'Assistente [#share-an-assistant-conversation]
+
+Un amministratore dell'installazione può attivare **Conversazioni condivise dell’assistente**
+in **Impostazioni → Installazione → Generali → Labs**. Apri **Assistente**, scegli
+**Nuova conversazione**, e seleziona chi può leggerla prima di inviare il primo messaggio.
+
+| Ambito       | Chi può leggere la cronologia conservata                           |
+| ------------ | ------------------------------------------------------------------ |
+| Privato      | Tu. Le nuove conversazioni partono qui.                            |
+| Progetto     | Persone con accesso in lettura a quel progetto.                    |
+| Canale       | Persone con accesso in lettura al progetto che contiene il canale. |
+| Tra progetti | Persone con accesso in lettura a ogni progetto selezionato.        |
+
+Un cambio di ambito successivo aggiunge un requisito di accesso. I lettori devono comunque
+soddisfare tutti i requisiti precedenti, anche dopo che rimuovi un progetto dall'ambito
+attuale. Le conversazioni private restano private; avvia una nuova conversazione senza
+cronologia per lavorare con altri. Le persone necessitano di accesso in modifica in almeno
+un progetto per inviare un messaggio, e in ogni progetto corrente per rinominare, cambiare
+modello o ambito, archiviare o ripristinare. I proprietari del progetto possono eliminare
+definitivamente le conversazioni archiviate.
+
+Usa **Menziona una persona** per avvisare qualcuno che può leggere la conversazione.
+Riceve un avviso nell'app che apre il messaggio. L'Assistente nomina ogni autore e pone le
+risposte sotto il messaggio a cui rispondono. Solo la persona che avvia un turno può
+approvarne le azioni. Per i client automatici, vedi
+[permessi delle chiavi API](/it/docs/reference/authentication#use-an-api-key),
+[riferimento CLI](/it/docs/cli-reference#shared-assistant-conversations) e
+[strumenti MCP](/it/docs/mcp#work-with-shared-conversations).
+
+Quando chiedi all'Assistente di ricordare una regola di progetto o canale, può registrare
+quella regola in **Impostazioni del progetto → Linee guida**. La regola mostra chi l'ha
+aggiunta o modificata e quando, con un link alla conversazione che l'ha aggiunta.
+I gestori del progetto possono modificarla o rimuoverla.
+
+## Chiedi lavoro e rivedi le modifiche
+
+L'Assistente può leggere i tuoi progetti. Le modifiche fuori dal progetto aperto o da uno
+che hai richiamato con **@** attendono la tua approvazione, inclusa la creazione di bozze.
+
+| Senza approvazione                                         | Dopo la tua approvazione                                         |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| Elenca progetti, canali, pubblicazioni, post e media       | Programma bozze o sposta una pubblicazione programmata           |
+| Leggi il testo delle pubblicazioni e le versioni di canale | Annulla una pubblicazione programmata o riprova una non riuscita |
+| Crea bozze non programmate sui canali che nomini           | Segna una pubblicazione a mano come pubblicata                   |
+| Allega media a una nuova bozza                             | Elimina una bozza o allega media a un post esistente             |
+
+Le carte di approvazione nominano il progetto e mostrano post e canali interessati.
+Controlla l'orario programmato, i media o l'URL pubblicato, poi scegli **Approva** oppure
+**Rifiuta**. Una modifica a un post, pubblicazione o canale tra la richiesta e la tua
+approvazione interrompe l'azione e ti chiede di rivederla. Le carte restano finché non
+decidi, anche dopo un riavvio.
+
+Gli orari usano il fuso orario del progetto. Se un orario programmato supera il limite di
+pubblicazione di un canale, l'Assistente chiede prima di procedere.
+
+## Leggi i risultati in Studio
+
+Chiedi un'anteprima di canale, un elenco Coda filtrato, una settimana o un mese di
+calendario, oppure un grafico per una metrica di coinvolgimento salvata in Prestazioni.
+Scegli **Apri affiancato** per aprire la pagina corrispondente, oppure **Apri** su un
+telefono. Un elenco di più di dieci pubblicazioni ha un link **Mostra tutto nella Coda**.
+Le viste restano nella conversazione finché hai accesso ai loro dati.
+
+Quando l'Assistente offre scelte, selezionale una per inviarla come tua risposta. La tua
+scelta resta segnata nella conversazione.
+
+## Trova una conversazione
+
+Scegli **Nuova conversazione** nella barra laterale dell'Assistente. Il modello la nomina
+dopo il primo scambio. Cerca per titolo o per una parola che ricordi; le corrispondenze di
+titolo compaiono per prime, e un risultato con un estratto salta a quel messaggio. Dopo un
+aggiornamento, Postdot aggiunge le conversazioni più vecchie alla ricerca nei messaggi
+mentre le indicizza. Usa il menu di una conversazione per rinominarla, fissarla o eliminarla.
+Apri **Impostazioni → Personali → Account** e scegli **Elimina tutte le conversazioni** per
+rimuovere tutte le tue conversazioni.
+
+Cerca tra le tue conversazioni dalla CLI con `postdot assistant search "spring newsletter"`,
+tramite l'[API di ricerca dell'Assistente](/it/docs/reference/assistant/searchAssistantConversations),
+oppure con lo strumento MCP `search_assistant_conversations`.
+
+Scegli un modello accanto al composer. Se sono collegati più provider, filtra per provider
+o cerca per nome del modello. Quando disponibile, scegli un livello di ragionamento. La tua
+scelta viene salvata per conversazione; le nuove conversazioni usano il predefinito
+dell'installazione. Se un provider o modello viene poi disabilitato, scegli un altro modello
+disponibile oppure **Continua con [modello]** per passare al predefinito.
+Gli ID modello OpenRouter che finiscono in `:free` portano un badge **Gratuito**.
+Nel selettore, un amministratore dell'installazione può scegliere **Gestisci modelli** oppure
+**Aggiungi una connessione**, oppure [collegare provider e modelli nelle Impostazioni](/it/docs/assistant-setup#set-it-up).
+
+Apri **Utilizzo dei token** nell'intestazione della conversazione per vedere token di input,
+output e totali riportati dal modello. Se il limite di contesto è noto, il pannello mostra
+quanto ha usato l'ultima risposta e quando Postdot ha riassunto i messaggi più vecchi.
+La trascrizione conserva i messaggi originali.
+
+## Allega media
+
+Scegli **Aggiungi media** accanto al composer per prendere file dalla libreria media del
+progetto o caricarne di nuovi. Puoi anche trascinare o incollare immagini nel composer.
+Postdot le carica nella libreria e aggiunge chip in linea al cursore. Incollare testo
+copiato conserva il testo anche quando l'app offre anche un'immagine.
+
+Per un modello che accetta immagini, Postdot invia un'anteprima fino a 768 pixel sul lato
+più lungo con ogni riferimento nei tuoi ultimi due messaggi. Se un'anteprima non è
+disponibile o è troppo grande, il modello riceve il nome del file. Gli altri modelli
+ricevono nome e descrizione. Chiedi all'Assistente di creare una bozza con media o allegare
+media a un post esistente. Le versioni di canale esistenti conservano il loro contenuto
+finché non applichi la modifica nella pagina del post, così il lavoro programmato non
+cambia.
+
+## Detta un messaggio
+
+Scegli **Detta** accanto al composer e consenti l'accesso al microfono quando il browser
+lo chiede. Mentre parli, il composer mostra **Registrazione** e il tempo rimasto. Scegli
+**Interrompi la registrazione** per trascrivere l'audio, oppure **Annulla** o Escape per
+scartarlo. Postdot inserisce il testo dove si trovava il cursore così puoi modificarlo
+prima di inviare. La registrazione si interrompe al limite impostato da un amministratore.
+
+Se la dettatura non è configurata, la finestra di configurazione spiega cosa chiedere.
+Un amministratore dell'installazione può [configurare la dettatura](/it/docs/assistant-setup#set-up-dictation).
+Postdot invia la registrazione a quel servizio di trascrizione e conserva l'audio solo in
+memoria per la richiesta. Non scrive mai audio su disco, nella conversazione o nei log.
+Il provider di trascrizione lo riceve secondo i suoi termini. Studio non usa il
+riconoscimento vocale del browser.
+
+## Pubblica sul tuo blog con il browser (Labs)
+
+Un amministratore dell'installazione deve attivare **Browser dell’assistente** in
+**Impostazioni → Installazione → Generali → Labs**, distribuire il suo
+[servizio browser](/it/docs/browser-service) e confermare che il servizio si collega nella
+stessa vista delle impostazioni. Leggi la [guida Browser](/it/docs/browser) per accesso al
+progetto, accesso, schede salvate, comportamento di ripristino e controlli.
+
+Per programmare una pubblicazione a mano tramite un sito web, apri **Istruzione per
+l’assistente** dal menu del canale. Imposta nome della sessione browser, istruzione e
+modalità di pubblicazione, poi programma una pubblicazione. L'esecuzione compare nella
+cronologia dell'Assistente della persona che ha salvato l'istruzione.
+**Conferma prima di pubblicare** si ferma prima dell'invio finale per la tua approvazione.
+La pausa copre un clic di invio, una pressione di Invio che invierebbe un modulo e le
+scorciatoie standard per i post, ma compilare campi non fa mai pausa.
+**Pubblica in autonomia** invia senza fermarsi e può limitare l'esecuzione ai domini
+consentiti. Controlla il sito se un'esecuzione si ferma prima di riprovare; la pubblicazione
+resta nella tua Coda finché non la registri come pubblicata o non la riprogrammi.
+Cancella l'istruzione per pubblicare di nuovo a mano.
+
+La CLI offre `postdot channels assistant-instruction` e
+`postdot channels set-assistant-instruction`. MCP offre
+`get_channel_assistant_instruction` e `set_channel_assistant_instruction`. L'API usa
+`GET` e `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Ricorda le tue preferenze [#remember-your-preferences]
+
+L'Assistente può ricordare la tua lingua, il tono, la lunghezza dei post, il formato, il
+pubblico o le abitudini di programmazione. La memoria deve essere abilitata per
+l'installazione e per te. La prima carta offre di attivare la tua impostazione; un
+amministratore dell'installazione può abilitare la memoria per tutti. Quando chiedi
+all'Assistente di ricordare qualcosa, o correggi la stessa preferenza due volte in una
+conversazione, propone una breve voce su una carta. Rivedila o modificala, scegli **Tutti i
+miei progetti** oppure **Solo in** il progetto corrente, poi scegli **Salva** oppure
+**Non ora**. Una preferenza di progetto sovrascrive una preferenza per tutti i progetti sullo
+stesso argomento, mentre la tua richiesta corrente sovrascrive entrambe.
+
+Scegli **Annulla azione** per rimuovere una preferenza salvata e ripristinare ciò che aveva
+sostituito. Una preferenza salvata resta finché non la elimini, anche dopo aver eliminato la
+conversazione da cui proveniva. Apri **Impostazioni → Personali → Memoria dell’assistente**
+per rivedere, aggiungere, modificare, scaricare o eliminare le tue preferenze. Disattivare
+la memoria conserva le voci salvate ma smette di applicarle. Le preferenze per un progetto
+vengono eliminate quando lo lasci. L'Assistente salva solo ciò che confermi dai tuoi
+messaggi, mai da post o risultati di strumenti. Le preferenze plasmano contenuto e stile;
+non autorizzano azioni né l'accesso a un altro progetto, e non possono contenere password,
+chiavi o token. Un amministratore può [abilitare la memoria e impostarne i limiti](/it/docs/assistant-setup#turn-on-memory).
+
+## Tieni azioni e dati in vista
+
+L'Assistente tratta testo dei post, nomi dei canali e risultati degli strumenti come
+materiale di riferimento. Un modello può comunque leggerli male, quindi rivedi un'azione e
+i suoi dettagli prima di approvarla. Creare una bozza non programmata nel progetto in cui
+stai lavorando non richiede approvazione. I link esterni mostrano il loro host di
+destinazione e si aprono in una nuova scheda.
+
+Dopo il tuo primo messaggio, Postdot crea una chiave API **Studio assistant** in
+**Impostazioni → Personali → Chiavi API**. L'Assistente usa quella chiave, così le sue azioni
+compaiono nella tua cronologia come tue. La chiave può leggere progetti e gestire e inviare
+pubblicazioni; non può cambiare accessi, altre chiavi API o impostazioni
+dell'installazione. Eliminare la chiave ferma le azioni dell'Assistente finché il tuo
+prossimo messaggio non crea una nuova chiave. Eliminare tutte le conversazioni la elimina
+anch'essa.
+
+I tuoi messaggi, le risposte dell'Assistente e i risultati delle azioni vanno al provider
+modello che il tuo amministratore ha configurato. Scegli un provider i cui termini sui dati
+si adattano ai tuoi contenuti, oppure chiedi di un modello che gira sul tuo server.
