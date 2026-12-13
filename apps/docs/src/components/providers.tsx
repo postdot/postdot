@@ -22,22 +22,24 @@ export function PublicThemeScript() {
 
 export function Providers({ children }: { children: ReactNode }) {
     const router = useRouter()
+    const href = useRouterState({ select: state => state.location.href })
     const pathname = useRouterState({ select: state => state.location.pathname })
     const locale = localeFromPathname(pathname)
 
     /**
      * A language is a different URL, not a reload: the switcher writes the
-     * same page under the new prefix and the router renders it in place. The
-     * choice is also remembered, so the next visit does not ask again.
+     * same page — query string and fragment included — under the new prefix,
+     * and the router renders it in place. The choice is also remembered, so
+     * the next visit does not ask again.
      */
     const onLocaleChange = useCallback(
         (next: string) => {
             const target = parseLocale(next)
             if (!target) return
             rememberLocale(target)
-            void router.navigate({ href: localizePath(pathname, target) })
+            void router.navigate({ href: localizePath(href, target) })
         },
-        [pathname, router]
+        [href, router]
     )
 
     const i18n = useMemo(

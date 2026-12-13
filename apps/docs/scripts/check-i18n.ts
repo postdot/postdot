@@ -4,11 +4,14 @@
  * Three things can silently break a localized site, so this checks all three
  * against the same source of truth the site reads:
  *
- * 1. **Catalogs.** Every prefixed locale carries a complete copy of the French
- *    interface catalog (`fr-catalog.ts`) and of the chrome Postdot's own docs
- *    components read: the Fumadocs keys, the page-action labels, the feedback
- *    form. The comparison walks nested objects, so a new `feedback.*` string
- *    fails here by name instead of showing English inside a French page.
+ * 1. **Catalogs.** Every prefixed locale carries the same keys as every other:
+ *    the interface catalog (`*-catalog.ts`) and the chrome Postdot's own docs
+ *    components read — the Fumadocs strings, the page-action labels, the
+ *    feedback form. The canonical set is the union of the seven, not French
+ *    alone, so a key dropped from French fails exactly like a key dropped from
+ *    Polish, and a key whose value is `undefined` counts as missing. The walk
+ *    covers nested objects, so a new `feedback.*` string fails here by name
+ *    instead of showing English inside a translated page.
  *
  * 2. **Core guides.** `FR_TRANSLATED_DOC_SLUGS` and its six siblings are what
  *    the site promises are translated. A declared slug with no file on disk
@@ -17,9 +20,11 @@
  *    mention. Both are reported, and the seven lists must stay in step, so no
  *    locale loses a guide the others kept.
  *
- * 3. **Sidebars.** A folder with `meta.fr.json` needs the same file in every
- *    other locale, and each must parse: a broken sidebar JSON renders an empty
- *    navigation for one language only.
+ * 3. **Sidebars.** A folder whose sidebar exists in any language needs
+ *    `meta.<locale>.json` in all seven, and each must parse: a broken sidebar
+ *    JSON renders an empty navigation for one language only. Discovery runs
+ *    over every locale at once, so deleting the French file fails instead of
+ *    dropping the folder from the check.
  *
  * Freshness is reported, never enforced: the last commit of a translated page
  * is compared with the English page it translates, which shows what has to be
@@ -37,6 +42,7 @@ import {
     docsChromeFor,
     i18n,
     i18nUI,
+    parseLocale,
     translatedLocales,
 } from '../src/lib/i18n'
 import { appRoot, collectLocalizedDocsFiles } from './docs-paths'
@@ -48,29 +54,35 @@ const findings: string[] = []
 /**
  * Every leaf of a catalog as a dotted path, so two catalogs of different depths
  * can be compared. A function counts as one leaf: a locale that lost
- * `pageActions.prompt` lost a sentence, not a subtree.
+ * `pageActions.prompt` lost a sentence, not a subtree. A `undefined` value is
+ * not a translation, so it counts as absent rather than as a key.
  */
 export function flattenKeys(value: unknown, prefix = ''): string[] {
-    if (value === undefined || value === null) return prefix ? [prefix] : []
+    if (value === undefined || value === null) return []
     if (typeof value !== 'object' || Array.isArray(value)) return [prefix]
-    const entries = Object.entries(value)
-    if (entries.length === 0) return prefix ? [prefix] : []
+    const entries = Object.entries(value).filter(([, entry]) => entry !== undefined)
+    if (entries.length === 0) return []
     return entries
         .flatMap(([key, entry]) => flattenKeys(entry, prefix ? `${prefix}.${key}` : key))
         .sort()
 }
 
-/** Keys a locale is missing from the reference catalog, and the ones it added. */
-export function compareCatalogs(
-    reference: unknown,
-    candidate: unknown
-): { missing: string[]; extra: string[] } {
-    const expected = new Set(flattenKeys(reference))
-    const actual = new Set(flattenKeys(candidate))
-    return {
-        missing: [...expected].filter(key => !actual.has(key)).sort(),
-        extra: [...actual].filter(key => !expected.has(key)).sort(),
-    }
+/**
+ * The keys a set of catalogs agrees on: every key any locale carries.
+ *
+ * Comparing each locale against this union rather than against one reference
+ * locale is what makes the check symmetric — a key dropped from French fails
+ * just like a key dropped from Polish, and a key added anywhere must reach
+ * everywhere.
+ */
+export function unionKeys(catalogs: readonly unknown[]): string[] {
+    return [...new Set(catalogs.flatMap(catalog => flattenKeys(catalog)))].sort()
+}
+
+/** Keys the canonical set has and this catalog does not. */
+export function missingKeys(canonical: readonly string[], catalog: unknown): string[] {
+    const present = new Set(flattenKeys(catalog))
+    return canonical.filter(key => !present.has(key))
 }
 
 /** Declared slugs with no file, and files with no declared slug. */
@@ -94,32 +106,29 @@ function announce(locale: string, detail: string, problems: string[]) {
 }
 
 async function checkCatalogs() {
-    const referenceUI = i18nUI.provider('fr').translations
-    const referenceChrome = docsChromeFor('fr')
-    const expectedUI = flattenKeys(referenceUI)
-    const expectedChrome = flattenKeys(referenceChrome)
+    const uiCatalogs = translatedLocales.map(locale => i18nUI.provider(locale).translations)
+    const chromeCatalogs = translatedLocales.map(locale => docsChromeFor(locale))
+    const canonicalUI = unionKeys(uiCatalogs)
+    const canonicalChrome = unionKeys(chromeCatalogs)
 
-    for (const locale of translatedLocales) {
-        const ui = i18nUI.provider(locale).translations
-        const chrome = docsChromeFor(locale)
-        const uiDiff = compareCatalogs(referenceUI, ui)
-        const chromeDiff = compareCatalogs(referenceChrome, chrome)
+    for (const [index, locale] of translatedLocales.entries()) {
+        const ui = uiCatalogs[index]
+        const chrome = chromeCatalogs[index]
+        const uiMissing = missingKeys(canonicalUI, ui)
+        const chromeMissing = missingKeys(canonicalChrome, chrome)
         const problems = [
             ...(ui ? [] : ['no UI catalog: this locale is missing from `i18nUI`']),
-            ...uiDiff.missing.map(key => `missing UI key: ${key}`),
+            ...uiMissing.map(key => `missing UI key: ${key}`),
             ...(chrome ? [] : ['no chrome catalog: `docsChromeFor` returns null']),
-            ...chromeDiff.missing.map(key => `missing chrome key: ${key}`),
+            ...chromeMissing.map(key => `missing chrome key: ${key}`),
         ]
 
         announce(
             locale,
-            `ui ${expectedUI.length - uiDiff.missing.length}/${expectedUI.length}  ` +
-                `chrome ${expectedChrome.length - chromeDiff.missing.length}/${expectedChrome.length}`,
+            `ui ${canonicalUI.length - uiMissing.length}/${canonicalUI.length}  ` +
+                `chrome ${canonicalChrome.length - chromeMissing.length}/${canonicalChrome.length}`,
             problems
         )
-        for (const key of [...uiDiff.extra, ...chromeDiff.extra]) {
-            console.log(`  note: ${locale} adds a key fr does not have: ${key}`)
-        }
     }
 }
 
@@ -155,13 +164,30 @@ async function checkSlugs() {
     }
 }
 
-/** Directories of the docs tree whose sidebar has a French translation. */
+/** `meta.<locale>.json`, the sidebar of one language; `meta.json` is English. */
+function sidebarLocaleOf(name: string): string | undefined {
+    if (!name.startsWith('meta.') || !name.endsWith('.json')) return undefined
+    return parseLocale(name.slice('meta.'.length, -'.json'.length))
+}
+
+/**
+ * Directories whose sidebar is translated.
+ *
+ * A folder joins the check when it carries a `meta.<locale>.json` in any
+ * language, so the seven files are discovered together: deleting one of them —
+ * French included — leaves the folder in the check and fails by name, where
+ * anchoring on French alone quietly shrank the list and called the result
+ * complete. A folder with no localized sidebar at all is a section with nothing
+ * to translate there (`(guides)/(studio)` takes its labels from the translated
+ * page frontmatter), so presence is the declaration.
+ */
 async function sidebarFolders(directory: string = contentDir): Promise<string[]> {
     const folders: string[] = []
     for (const entry of await readdir(directory, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue
         const child = path.join(directory, entry.name)
-        if ((await readdir(child)).includes('meta.fr.json')) folders.push(child)
+        const names = await readdir(child)
+        if (names.some(name => sidebarLocaleOf(name))) folders.push(child)
         folders.push(...(await sidebarFolders(child)))
     }
     return folders

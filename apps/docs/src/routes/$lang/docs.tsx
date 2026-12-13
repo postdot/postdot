@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 
 import { DocsRoot } from '@/components/docs-root'
-import { defaultLocale, parseLocale } from '@/lib/i18n'
+import { defaultLocale, localizePath, parseLocale } from '@/lib/i18n'
 
 /**
  * The documentation tree of every prefixed locale, `/fr/docs/…`.
@@ -17,8 +17,9 @@ export const Route = createFileRoute('/$lang/docs')({
         if (!locale) throw notFound()
 
         if (locale === defaultLocale) {
-            const unprefixed = location.href.replace(/^\/en(?=\/|$|\?|#)/, '')
-            throw redirect({ href: unprefixed || '/', statusCode: 301 })
+            // The same page without its prefix; `localizePath` keeps the query
+            // and the fragment, and cannot leave a second `/en` behind.
+            throw redirect({ href: localizePath(location.href, defaultLocale), statusCode: 301 })
         }
 
         return { locale }

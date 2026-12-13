@@ -1,15 +1,20 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-import { parseLocale } from '@/lib/i18n'
-import { respondWithPageMarkdown } from '@/lib/llms-page-route'
+import { defaultLocale, parseLocale } from '@/lib/i18n'
+import {
+    notFoundResponse,
+    redirectWithoutLocalePrefix,
+    respondWithPageMarkdown,
+} from '@/lib/llms-page-route'
 
 /** Prerendered to `/llms.mdx/<locale>/docs/content.md`. */
 export const Route = createFileRoute('/llms-page/$lang/docs/')({
     server: {
         handlers: {
-            GET: ({ params }) => {
+            GET: ({ params, request }) => {
                 const locale = parseLocale(params.lang)
-                if (!locale) throw notFound()
+                if (!locale) return notFoundResponse()
+                if (locale === defaultLocale) return redirectWithoutLocalePrefix(request)
                 return respondWithPageMarkdown([], locale)
             },
         },

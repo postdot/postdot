@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
-import { i18n, i18nUI, translatedLocales } from '../src/lib/i18n'
-import { compareCatalogs, compareSlugs, flattenKeys } from './check-i18n'
+import { docsChromeFor, i18n, i18nUI, translatedLocales } from '../src/lib/i18n'
+import { compareSlugs, flattenKeys, missingKeys, unionKeys } from './check-i18n'
 
 describe('flattenKeys', () => {
     it('walks nested catalogs into dotted paths and stops at values', () => {
@@ -17,29 +17,35 @@ describe('flattenKeys', () => {
         expect(flattenKeys({})).toEqual([])
     })
 
-    it('keeps the path of a key whose value is missing', () => {
-        expect(flattenKeys({ a: undefined, b: 'x' })).toEqual(['a', 'b'])
+    it('does not count a key whose value is undefined as a translation', () => {
+        expect(flattenKeys({ a: undefined, b: 'x' })).toEqual(['b'])
+        expect(flattenKeys({ nested: { a: undefined } })).toEqual([])
     })
 })
 
-describe('compareCatalogs', () => {
-    it('names the keys a locale still needs', () => {
-        const { missing, extra } = compareCatalogs(
-            { 'Search(search dialog)': 'reference', nested: { key: 'reference' } },
-            { 'Search(search dialog)': 'translated' }
-        )
-        expect(missing).toEqual(['nested.key'])
-        expect(extra).toEqual([])
+describe('unionKeys', () => {
+    it('is the set every locale is held to, whichever one carries the key', () => {
+        expect(unionKeys([{ a: 'x' }, { b: 'y' }, { a: 'z', c: { d: 'w' } }])).toEqual([
+            'a',
+            'b',
+            'c.d',
+        ])
     })
 
-    it('reports a key the reference does not have, without calling it missing', () => {
-        const { missing, extra } = compareCatalogs({ a: 'x' }, { a: 'y', b: 'z' })
-        expect(missing).toEqual([])
-        expect(extra).toEqual(['b'])
+    it('ignores locales with no catalog at all', () => {
+        expect(unionKeys([{ a: 'x' }, undefined, null])).toEqual(['a'])
+    })
+})
+
+describe('missingKeys', () => {
+    it('names the keys one locale still needs, in either direction', () => {
+        const canonical = unionKeys([{ a: 'x', nested: { key: 'y' } }, { b: 'z' }])
+        expect(missingKeys(canonical, { a: 'x' })).toEqual(['b', 'nested.key'])
+        expect(missingKeys(canonical, { a: 'x', b: 'z', nested: { key: 'y' } })).toEqual([])
     })
 
     it('treats an absent catalog as entirely missing', () => {
-        expect(compareCatalogs({ a: 'x' }, undefined).missing).toEqual(['a'])
+        expect(missingKeys(['a'], undefined)).toEqual(['a'])
     })
 })
 
@@ -57,12 +63,23 @@ describe('compareSlugs', () => {
 })
 
 describe('the catalogs of the site', () => {
-    it('resolves a UI catalog for every prefixed language', () => {
-        for (const locale of translatedLocales) {
-            const catalog = i18nUI.provider(locale).translations
-            expect(catalog?.displayName).toBeTruthy()
-            expect(compareCatalogs(i18nUI.provider('fr').translations, catalog).missing).toEqual([])
+    it('gives every prefixed locale the same keys, whichever locale carries them', () => {
+        const ui = translatedLocales.map(locale => i18nUI.provider(locale).translations)
+        const chrome = translatedLocales.map(locale => docsChromeFor(locale))
+        const canonicalUI = unionKeys(ui)
+        const canonicalChrome = unionKeys(chrome)
+
+        for (const [index, locale] of translatedLocales.entries()) {
+            expect({ locale, missing: missingKeys(canonicalUI, ui[index]) }).toEqual({
+                locale,
+                missing: [],
+            })
+            expect({ locale, missing: missingKeys(canonicalChrome, chrome[index]) }).toEqual({
+                locale,
+                missing: [],
+            })
         }
+        expect(canonicalUI.length).toBeGreaterThan(60)
     })
 
     it('keeps English out of the prefixed list', () => {
