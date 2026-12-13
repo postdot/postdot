@@ -12,17 +12,12 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
 import satori from 'satori'
 
+import { translatedLocales } from '../src/lib/i18n'
 import {
     appRoot,
-    collectDeDocsSlugs,
     collectDocsSlugs,
     collectEditorialPages,
-    collectEsDocsSlugs,
-    collectFrDocsSlugs,
-    collectItDocsSlugs,
-    collectNlDocsSlugs,
-    collectPlDocsSlugs,
-    collectPtDocsSlugs,
+    collectLocalizedDocsSlugs,
 } from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
@@ -229,78 +224,22 @@ for (const slug of slugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
-const frSlugs = collectFrDocsSlugs()
-for (const slug of frSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'fr')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`fr/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-const esSlugs = collectEsDocsSlugs()
-for (const slug of esSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'es')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`es/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-const deSlugs = collectDeDocsSlugs()
-for (const slug of deSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'de')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`de/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-const itSlugs = collectItDocsSlugs()
-const ptSlugs = collectPtDocsSlugs()
-const nlSlugs = collectNlDocsSlugs()
-const plSlugs = collectPlDocsSlugs()
-for (const slug of itSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'it')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`it/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-for (const slug of ptSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'pt')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`pt/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-for (const slug of plSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'pl')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`pl/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
-}
-for (const slug of nlSlugs) {
-    const { path, title, description } = await frontmatterOf(slug, 'nl')
-    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    await write(`nl/docs/${[...segments, 'image.png'].join('/')}`, {
-        title: title ?? 'Documentation',
-        description,
-        section: `Documentation / ${sectionOf(path)}`,
-    })
+/** Every localized page gets the card its `og:image` tag points at, in its own folder. */
+for (const locale of translatedLocales) {
+    for (const slug of collectLocalizedDocsSlugs(locale)) {
+        const { path, title, description } = await frontmatterOf(slug, locale)
+        const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+        await write(`${locale}/docs/${[...segments, 'image.png'].join('/')}`, {
+            title: title ?? 'Documentation',
+            description,
+            section: `Documentation / ${sectionOf(path)}`,
+        })
+    }
 }
 console.log(
-    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages, ${itSlugs.length} Italian pages, ${ptSlugs.length} Portuguese pages, ${nlSlugs.length} Dutch pages and ${plSlugs.length} Polish pages.`
+    `OG images: home, ${slugs.length} documentation pages and ${translatedLocales
+        .map(locale => `${collectLocalizedDocsSlugs(locale).length} ${locale}`)
+        .join(', ')} translated pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {

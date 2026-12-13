@@ -26,7 +26,7 @@ export function collectDocsSlugs(
             )
         } else if (entry.name.endsWith('.mdx')) {
             const name = entry.name.slice(0, -'.mdx'.length)
-            // `page.fr.mdx`/`page.es.mdx`/`page.de.mdx`/`page.it.mdx`/`page.pt.mdx`/`page.nl.mdx`/`page.pl.mdx` is a localized file of `page.mdx`, not its own slug.
+            // `page.<locale>.mdx` is a localized file of `page.mdx`, not a slug of its own.
             if (/\.[a-z]{2}$/.test(name)) continue
             slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
         }
@@ -35,28 +35,31 @@ export function collectDocsSlugs(
 }
 
 /** Where the markdown of a page is served, matching `getPageMarkdownUrl`. */
-export function markdownOutputPath(
-    slug: string,
-    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' = 'en'
-) {
+export function markdownOutputPath(slug: string, locale = 'en') {
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
     const base = locale === 'en' ? '/llms.mdx/docs' : `/llms.mdx/${locale}/docs`
     return `${base}/${[...segments, 'content.md'].join('/')}`
 }
 
-/** Slugs that have a localized file (`page.<locale>.mdx` serves the slug of `page.mdx`). */
-export function collectLocalizedDocsSlugs(
-    locale: 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl',
+/** A localized page: the slug it serves and the file that holds it. */
+export interface LocalizedDocFile {
+    slug: string
+    file: string
+}
+
+/** Localized files of a locale (`page.<locale>.mdx` serves the slug of `page.mdx`). */
+export function collectLocalizedDocsFiles(
+    locale: string,
     dir: string = path.join(appRoot, 'content', 'docs'),
     prefix: string[] = []
-): string[] {
-    const slugs: string[] = []
+): LocalizedDocFile[] {
+    const pages: LocalizedDocFile[] = []
     const suffix = `.${locale}.mdx`
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         if (entry.isDirectory()) {
             const grouped = /^\((.+)\)$/.test(entry.name)
-            slugs.push(
-                ...collectLocalizedDocsSlugs(
+            pages.push(
+                ...collectLocalizedDocsFiles(
                     locale,
                     path.join(dir, entry.name),
                     grouped ? prefix : [...prefix, entry.name]
@@ -64,38 +67,18 @@ export function collectLocalizedDocsSlugs(
             )
         } else if (entry.name.endsWith(suffix)) {
             const name = entry.name.slice(0, -suffix.length)
-            slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
+            pages.push({
+                slug: [...prefix, ...(name === 'index' ? [] : [name])].join('/'),
+                file: path.join(dir, entry.name),
+            })
         }
     }
-    return slugs.sort()
+    return pages.sort((a, b) => a.slug.localeCompare(b.slug))
 }
 
-export function collectFrDocsSlugs() {
-    return collectLocalizedDocsSlugs('fr')
-}
-
-export function collectEsDocsSlugs() {
-    return collectLocalizedDocsSlugs('es')
-}
-
-export function collectDeDocsSlugs() {
-    return collectLocalizedDocsSlugs('de')
-}
-
-export function collectItDocsSlugs() {
-    return collectLocalizedDocsSlugs('it')
-}
-
-export function collectPtDocsSlugs() {
-    return collectLocalizedDocsSlugs('pt')
-}
-
-export function collectNlDocsSlugs() {
-    return collectLocalizedDocsSlugs('nl')
-}
-
-export function collectPlDocsSlugs() {
-    return collectLocalizedDocsSlugs('pl')
+/** Slugs that have a localized file (`page.<locale>.mdx` serves the slug of `page.mdx`). */
+export function collectLocalizedDocsSlugs(locale: string): string[] {
+    return collectLocalizedDocsFiles(locale).map(page => page.slug)
 }
 
 /** Editorial collections share flat, descriptive slugs outside the documentation tree. */

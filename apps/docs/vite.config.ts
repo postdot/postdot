@@ -11,27 +11,15 @@ import { defineConfig } from 'vite'
 import { latestPublishedRelease, parseReleaseSections } from '../../scripts/release/pins'
 import {
     collectDocsSlugs,
-    collectDeDocsSlugs,
     collectEditorialPages,
-    collectEsDocsSlugs,
-    collectFrDocsSlugs,
-    collectItDocsSlugs,
-    collectNlDocsSlugs,
-    collectPlDocsSlugs,
-    collectPtDocsSlugs,
+    collectLocalizedDocsSlugs,
     markdownOutputPath,
 } from './scripts/docs-paths'
 import { fetchGitHubStars } from './scripts/github-stars'
+import { translatedLocales } from './src/lib/i18n'
 import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
-const frSlugs = collectFrDocsSlugs()
-const esSlugs = collectEsDocsSlugs()
-const deSlugs = collectDeDocsSlugs()
-const itSlugs = collectItDocsSlugs()
-const ptSlugs = collectPtDocsSlugs()
-const nlSlugs = collectNlDocsSlugs()
-const plSlugs = collectPlDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
 // The releases page is the one place that names versions; the site reads the latest from it.
 const releasesPage = readFileSync(
@@ -113,62 +101,19 @@ export default defineConfig({
                 ]),
                 // Localized trees: every page renders (English fallback where
                 // untranslated), but only real translations export Markdown.
-                ...slugs.map(slug => ({
-                    path: `/fr/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...frSlugs.map(slug => ({
-                    path: `/llms-page/fr/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'fr') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/es/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...esSlugs.map(slug => ({
-                    path: `/llms-page/es/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'es') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/de/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...deSlugs.map(slug => ({
-                    path: `/llms-page/de/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'de') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/it/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...itSlugs.map(slug => ({
-                    path: `/llms-page/it/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'it') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/pt/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...ptSlugs.map(slug => ({
-                    path: `/llms-page/pt/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'pt') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/nl/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...nlSlugs.map(slug => ({
-                    path: `/llms-page/nl/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'nl') },
-                })),
-                ...slugs.map(slug => ({
-                    path: `/pl/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true },
-                })),
-                ...plSlugs.map(slug => ({
-                    path: `/llms-page/pl/docs${slug ? `/${slug}` : ''}`,
-                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'pl') },
-                })),
+                ...translatedLocales.flatMap(locale => [
+                    ...slugs.map(slug => ({
+                        path: `/${locale}/docs${slug ? `/${slug}` : ''}`,
+                        prerender: { enabled: true },
+                    })),
+                    ...collectLocalizedDocsSlugs(locale).map(slug => ({
+                        path: `/llms-page/${locale}/docs${slug ? `/${slug}` : ''}`,
+                        prerender: {
+                            enabled: true,
+                            outputPath: markdownOutputPath(slug, locale),
+                        },
+                    })),
+                ]),
             ],
         }),
         viteReact(),
