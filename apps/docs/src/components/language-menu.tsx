@@ -1,4 +1,6 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
+import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useId, useState, type MouseEvent } from 'react'
 
@@ -14,7 +16,10 @@ import { useSiteCopy } from '@/lib/site-copy'
 
 import './language-menu.css'
 
-const flagOf: Record<DocsLanguage, string> = {
+/** The flag each language is drawn with, at the switcher's 4:3 proportion. */
+type FlagCode = 'gb' | 'fr' | 'es' | 'de' | 'it' | 'br' | 'nl' | 'pl'
+
+const flagOf: Record<DocsLanguage, FlagCode> = {
     en: 'gb',
     fr: 'fr',
     es: 'es',
@@ -26,100 +31,163 @@ const flagOf: Record<DocsLanguage, string> = {
 }
 
 /**
- * A crisp circular country flag drawn inline, so the switcher makes no
- * request and stays sharp at every size. Shapes are clipped to the circle;
- * colours are the flag's own.
+ * The Union Jack's counterchange, scaled to the 20 × 15 box: four corner
+ * triangles that let the red saltire sit off-centre the way the real flag
+ * does, instead of running down the diagonals.
  */
-function LanguageFlag({ language, size }: { language: DocsLanguage; size: number }) {
-    const clipId = useId().replace(/[^a-zA-Z0-9]/g, '')
-    const flag = flagOf[language]
+const unionJackOffset = 'M10 7.5h10v7.5zv7.5h-10zh-10v-7.5zv-7.5h10z'
+
+/**
+ * Flag artwork in the shared 20 × 15 box, drawn inline so no request is made
+ * and the shapes stay sharp at any size. Each flag keeps its own proportions
+ * — thirds, quarters, a saltire, a diamond — inside the common rectangle.
+ */
+function FlagArt({
+    flag,
+    saltireClipId,
+    globeClipId,
+}: {
+    flag: FlagCode
+    saltireClipId: string
+    globeClipId: string
+}) {
+    switch (flag) {
+        case 'gb':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#012169" />
+                    <path d="M0 0 L20 15 M20 0 L0 15" stroke="#FFFFFF" strokeWidth="3" />
+                    <path
+                        d="M0 0 L20 15 M20 0 L0 15"
+                        stroke="#C8102E"
+                        strokeWidth="2"
+                        clipPath={`url(#${saltireClipId})`}
+                    />
+                    <path d="M10 0 L10 15 M0 7.5 L20 7.5" stroke="#FFFFFF" strokeWidth="5" />
+                    <path d="M10 0 L10 15 M0 7.5 L20 7.5" stroke="#C8102E" strokeWidth="3" />
+                </>
+            )
+        case 'fr':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <rect width="6.67" height="15" fill="#0055A4" />
+                    <rect x="13.33" width="6.67" height="15" fill="#EF4135" />
+                </>
+            )
+        case 'es':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#AA151B" />
+                    <rect y="3.75" width="20" height="7.5" fill="#F1BF00" />
+                    {/* The arms of Spain, kept to the shield's silhouette. */}
+                    <path
+                        d="M5 5.7h3v1.85q0 1.5-1.5 1.75Q5 9.05 5 7.55z"
+                        fill="#AA151B"
+                        stroke="#F1BF00"
+                        strokeWidth="0.3"
+                    />
+                </>
+            )
+        case 'de':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#000000" />
+                    <rect y="5" width="20" height="5" fill="#DD0000" />
+                    <rect y="10" width="20" height="5" fill="#FFCE00" />
+                </>
+            )
+        case 'it':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <rect width="6.67" height="15" fill="#009246" />
+                    <rect x="13.33" width="6.67" height="15" fill="#CE2B37" />
+                </>
+            )
+        case 'br':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#009739" />
+                    <path d="M10 1.5 L18.5 7.5 L10 13.5 L1.5 7.5 Z" fill="#FEDD00" />
+                    <g clipPath={`url(#${globeClipId})`}>
+                        <circle cx="10" cy="7.5" r="3.4" fill="#012169" />
+                        <path
+                            d="M6.5 6.5 Q10 9.2 13.6 7.6"
+                            fill="none"
+                            stroke="#FFFFFF"
+                            strokeWidth="1.05"
+                        />
+                    </g>
+                </>
+            )
+        case 'nl':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#AE1C28" />
+                    <rect y="5" width="20" height="5" fill="#FFFFFF" />
+                    <rect y="10" width="20" height="5" fill="#21468B" />
+                </>
+            )
+        case 'pl':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <rect y="7.5" width="20" height="7.5" fill="#DC143C" />
+                </>
+            )
+    }
+}
+
+/**
+ * One rectangular flag: a crisp 4:3 panel with a small architectural corner
+ * radius and a hairline edge, the same edge the rest of the site uses to
+ * separate a surface from its neighbour.
+ *
+ * The height follows from the width, so the artwork fills its box exactly.
+ */
+function LanguageFlag({ language, width }: { language: DocsLanguage; width: number }) {
+    const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+    const frameClipId = `${uid}-frame`
+    const saltireClipId = `${uid}-saltire`
+    const globeClipId = `${uid}-globe`
     return (
         <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
+            width={width}
+            height={(width * 3) / 4}
+            viewBox="0 0 20 15"
             aria-hidden="true"
             focusable="false"
             className="language-flag">
-            <clipPath id={clipId}>
-                <circle cx="12" cy="12" r="11.5" />
-            </clipPath>
-            <g clipPath={`url(#${clipId})`}>
-                {flag === 'gb' ? (
-                    <>
-                        <rect x="0" y="0" width="24" height="24" fill="#012169" />
-                        <path d="M0 0L24 24M24 0L0 24" stroke="#fff" strokeWidth="4.5" />
-                        <path d="M0 0L24 24M24 0L0 24" stroke="#C8102E" strokeWidth="1.6" />
-                        <rect x="9.5" y="0" width="5" height="24" fill="#fff" />
-                        <rect x="0" y="9.5" width="24" height="5" fill="#fff" />
-                        <rect x="10.5" y="0" width="3" height="24" fill="#C8102E" />
-                        <rect x="0" y="10.5" width="24" height="3" fill="#C8102E" />
-                    </>
-                ) : flag === 'fr' ? (
-                    <>
-                        <rect x="0" y="0" width="8" height="24" fill="#0055A4" />
-                        <rect x="8" y="0" width="8" height="24" fill="#fff" />
-                        <rect x="16" y="0" width="8" height="24" fill="#EF4135" />
-                    </>
-                ) : flag === 'es' ? (
-                    <>
-                        <rect x="0" y="0" width="24" height="6" fill="#AA151B" />
-                        <rect x="0" y="6" width="24" height="12" fill="#F1BF00" />
-                        <rect x="0" y="18" width="24" height="6" fill="#AA151B" />
-                        <rect
-                            x="10"
-                            y="9"
-                            width="4"
-                            height="6"
-                            fill="#AA151B"
-                            stroke="#F1BF00"
-                            strokeWidth="0.6"
-                        />
-                    </>
-                ) : flag === 'de' ? (
-                    <>
-                        <rect x="0" y="0" width="24" height="8" fill="#000" />
-                        <rect x="0" y="8" width="24" height="8" fill="#DD0000" />
-                        <rect x="0" y="16" width="24" height="8" fill="#FFCE00" />
-                    </>
-                ) : flag === 'it' ? (
-                    <>
-                        <rect x="0" y="0" width="8" height="24" fill="#009246" />
-                        <rect x="8" y="0" width="8" height="24" fill="#fff" />
-                        <rect x="16" y="0" width="8" height="24" fill="#CE2B37" />
-                    </>
-                ) : flag === 'br' ? (
-                    <>
-                        <rect x="0" y="0" width="24" height="24" fill="#009739" />
-                        <polygon points="12,2.5 21.5,12 12,21.5 2.5,12" fill="#FEDD00" />
-                        <circle cx="12" cy="12" r="4.4" fill="#012169" />
-                        <path
-                            d="M8.4 10.6Q12 14.2 15.6 13.4"
-                            stroke="#fff"
-                            strokeWidth="0.9"
-                            fill="none"
-                        />
-                    </>
-                ) : flag === 'nl' ? (
-                    <>
-                        <rect x="0" y="0" width="24" height="8" fill="#AE1C28" />
-                        <rect x="0" y="8" width="24" height="8" fill="#fff" />
-                        <rect x="0" y="16" width="24" height="8" fill="#21468B" />
-                    </>
-                ) : (
-                    <>
-                        <rect x="0" y="0" width="24" height="12" fill="#fff" />
-                        <rect x="0" y="12" width="24" height="12" fill="#DC143C" />
-                    </>
-                )}
+            <defs>
+                <clipPath id={frameClipId}>
+                    <rect width="20" height="15" rx="1.5" />
+                </clipPath>
+                <clipPath id={saltireClipId}>
+                    <path d={unionJackOffset} />
+                </clipPath>
+                <clipPath id={globeClipId}>
+                    <circle cx="10" cy="7.5" r="3.4" />
+                </clipPath>
+            </defs>
+            <g clipPath={`url(#${frameClipId})`}>
+                <FlagArt
+                    flag={flagOf[language]}
+                    saltireClipId={saltireClipId}
+                    globeClipId={globeClipId}
+                />
             </g>
-            <circle
-                cx="12"
-                cy="12"
-                r="11.5"
+            {/* Drawn inside the frame so the hairline stays one pixel at every size. */}
+            <rect
+                x="0.5"
+                y="0.5"
+                width="19"
+                height="14"
+                rx="1.2"
                 fill="none"
-                stroke="rgb(0 0 0 / 14%)"
-                strokeWidth="0.7"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="language-flag-edge"
             />
         </svg>
     )
@@ -163,28 +231,18 @@ export function LanguageMenu({
                 type="button"
                 aria-label={`${label}: ${languageNames[locale]}`}
                 className={`language-menu-trigger ${showLabel ? 'language-menu-trigger-labeled' : ''} ${className ?? ''}`}>
-                <LanguageFlag language={locale} size={20} />
+                <LanguageFlag language={locale} width={18} />
                 {showLabel ? (
                     <span lang={locale} className="language-menu-current">
                         {languageNames[locale]}
                     </span>
                 ) : null}
-                <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
+                <AltArrowDownIcon
+                    size={12}
+                    strokeWidth={2}
                     aria-hidden="true"
-                    focusable="false"
-                    className="language-menu-chevron">
-                    <path
-                        d="M5 9l7 7 7-7"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                </svg>
+                    className="language-menu-chevron"
+                />
             </PopoverTrigger>
             <PopoverContent
                 // The menu names languages; the instruction lives only in the
@@ -192,7 +250,7 @@ export function LanguageMenu({
                 role="group"
                 aria-label={label}
                 align="end"
-                sideOffset={8}
+                sideOffset={6}
                 padded={false}
                 className="language-menu-popup">
                 {i18n.languages.map(language => (
@@ -203,8 +261,18 @@ export function LanguageMenu({
                         aria-current={language === locale ? 'page' : undefined}
                         onClick={event => switchTo(event, language)}
                         className="language-menu-item">
-                        <LanguageFlag language={language} size={24} />
-                        <span lang={language}>{languageNames[language]}</span>
+                        <LanguageFlag language={language} width={16} />
+                        <span lang={language} className="language-menu-name">
+                            {languageNames[language]}
+                        </span>
+                        {language === locale ? (
+                            <CheckIcon
+                                size={12}
+                                strokeWidth={2.2}
+                                aria-hidden="true"
+                                className="language-menu-check"
+                            />
+                        ) : null}
                     </a>
                 ))}
             </PopoverContent>
