@@ -1,0 +1,165 @@
+---
+title: Obtener ayuda
+description: Informa de un problema, pide una función que falta o haz una pregunta, y sabe qué esperar.
+---
+
+Postdot crece con las personas que lo usan. Si algo no funciona como esperas, o
+necesitas algo que Postdot aún no hace, dínoslo en GitHub. Leemos cada incidencia y hacemos lo posible
+por responder rápido y corregir lo que falla. Tus informes, sugerencias y preguntas dan forma a lo
+que viene después, en abierto, para que puedas seguirlo.
+
+## Abrir una incidencia
+
+[Abre una incidencia en GitHub](https://github.com/postdot/postdot/issues/new/choose) y elige el
+formulario que encaja:
+
+<Cards>
+    <Card
+        title="Algo no funciona"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Un paso falla, una publicación no sale o Studio muestra algo incorrecto.
+    </Card>
+    <Card
+        title="Falta algo"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Una red, un formato, una acción o un ajuste que necesitas para tu trabajo.
+    </Card>
+    <Card
+        title="Una pregunta"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Cómo hacer algo, o si Postdot encaja con lo que tienes en mente.
+    </Card>
+</Cards>
+
+Una incidencia breve es mejor que ninguna. No necesitas saber la causa: describe lo que hiciste,
+lo que esperabas y lo que ocurrió en su lugar.
+
+## Qué incluir
+
+- La versión de Postdot. Studio la muestra en los ajustes de la instalación, y
+  `docker compose run --rm --no-deps postdot --version` la imprime
+  ([identifica la versión instalada](/es/docs/installation#identify-the-installed-release)).
+- Cómo lo ejecutas: Docker Compose, Kubernetes o Docker Swarm, con SQLite o PostgreSQL.
+- Para un problema, los pasos que llevan a él y el error que ves.
+- Cuando ayude, un informe de [Diagnóstico](/es/docs/diagnostics). Omite secretos y contenido de
+  publicaciones, pero léelo antes de compartirlo.
+
+Elimina claves de API, contraseñas, tokens y contenido privado de todo lo que pegues. La
+[lista siguiente](#before-you-submit) enumera lo que debes dejar fuera.
+
+## Informar con tu agente
+
+¿Has encontrado un paso confuso o un problema? Puedes compartir un informe breve con los responsables de Postdot
+en GitHub. Las incidencias y tu nombre de usuario de GitHub son públicos. Revisa el texto y elimina los
+detalles privados antes de enviarlo.
+
+Si trabajas con un agente de IA, puede ayudarte a escribir ese informe. Las habilidades de agente de Postdot
+sugieren una forma, y tú decides en cada paso:
+
+1. Cuando tu agente se encuentra con un problema concreto de Postdot, como un paso de instalación que falla, una
+   versión que no coincide con la documentación, una guía que falta, un error o una función que falta, puede
+   ofrecerse una vez a ayudarte a informarlo. Si dices que no o no respondes, sigue con tu
+   tarea.
+2. Si aceptas, escribe un borrador en tu ordenador: la versión de Postdot, lo que esperabas,
+   lo que ocurrió en su lugar y la evidencia mínima que lo muestra, sin detalles privados.
+3. Te muestra el texto exacto, dónde iría y quién lo publicaría: una incidencia pública en
+   [postdot/postdot](https://github.com/postdot/postdot/issues), con la cuenta de GitHub con la que
+   inicias sesión.
+4. Tú editas el borrador, abres el formulario correspondiente, lo pegas y lo envías tú mismo. Tu agente
+   no lo envía por ti.
+
+Un problema de seguridad nunca va en una incidencia pública: sigue la
+[política de seguridad](https://github.com/postdot/postdot/security/policy) en su lugar.
+
+### Elige el formulario
+
+- Un paso de instalación falla, la versión no coincide o algo está roto:
+  [Algo no funciona](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Una red, un formato, una acción o un ajuste que necesitas:
+  [Falta algo](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Una guía que buscaste y no encontraste, o un paso que la documentación no explica:
+  [Una pregunta](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Plantillas de borrador
+
+Cada título coincide con un campo del formulario, así que puedes pegar cada parte en su casilla. Las plantillas
+permanecen en inglés, como los formularios de GitHub.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Escribe "unknown" o "not tested" en lugar de una suposición.
+
+### Antes de enviar [#before-you-submit]
+
+Lee el borrador completo una vez más y elimina:
+
+- Claves de API, contraseñas, tokens, cookies, claves de cifrado y enlaces de invitación.
+- Todo lo que venga de tu archivo `.env` o de la configuración completa.
+- Nombres de host privados, URL internas, enlaces multimedia firmados y rutas de archivo con tu nombre de usuario.
+  Enlaza solo páginas públicas de la documentación, sin lo que sigue a `?` o `#`.
+- Direcciones de correo, nombres y otros datos personales.
+- Registros sin procesar, transcripciones del agente y archivos adjuntos. Conserva una línea de error breve si importa.
+- Contenido de publicaciones, multimedia y datos de clientes.
+
+## Otras formas de contactarnos
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) para ideas y conversaciones
+  abiertas.
+- Un problema de seguridad pasa por un informe privado, nunca por una incidencia pública: sigue la
+  [política de seguridad](https://github.com/postdot/postdot/security/policy).
+- Sigue los lanzamientos y las novedades en [X](https://x.com/postdotapp) y
+  [YouTube](https://www.youtube.com/@postdotapp).

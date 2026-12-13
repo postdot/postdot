@@ -6,7 +6,7 @@ import { source } from './source'
 
 /**
  * Markdown of one page. Prerendered by `vite.config.ts` to `/llms.mdx/docs/<slug>/content.md`
- * (English) or `/llms.mdx/fr/docs/<slug>/content.md` (translated French pages).
+ * (English) or `/llms.mdx/<locale>/docs/<slug>/content.md` (translated pages).
  */
 export async function respondWithPageMarkdown(slugs: string[], lang: DocsLanguage = 'en') {
     const page = source.getPage(slugs, { language: lang })

@@ -1,0 +1,115 @@
+---
+title: Publicaciones y destinos
+description: Cómo encajan el contenido compartido, las adaptaciones por destino y la entrega.
+---
+
+Un anuncio de colección puede necesitar un mensaje breve para Bluesky y una publicación más larga para LinkedIn.
+En Postdot, escribe un anuncio compartido y luego da a cada publicación su
+propio contenido y su fecha.
+
+## Una publicación, varias publicaciones
+
+El **post** contiene la fuente compartida: su título, su texto y su multimedia. Cada destino
+recibe una **publicación** con su propia adaptación, su programación y su historial de ejecución.
+
+| Elemento                | Ejemplo del anuncio de la colección                                |
+| ----------------------- | ------------------------------------------------------------------ |
+| Post                    | El texto y las imágenes compartidos del anuncio                    |
+| Publicación en Bluesky  | Un mensaje breve programado para el viernes por la mañana          |
+| Publicación en LinkedIn | Una introducción más larga programada para el viernes por la tarde |
+
+En el editor unificado, la pestaña **Todos los canales** contiene el texto compartido. Todo
+canal que siga el texto compartido se actualiza con él; editar la pestaña de un canal
+da a ese canal su propio texto sin cambiar los demás ni las publicaciones pasadas.
+Guardar la fuente no envía nada.
+
+## Borradores de publicación nueva
+
+Studio guarda automáticamente una composición sin terminar por autor en cada proyecto y la enumera
+en **Cola → Borradores**. Ábrela para seguir escribiendo. Elige **Empezar de nuevo** y
+confirma para eliminar el borrador guardado.
+
+Si otra pestaña guarda mientras editas, Studio conserva ambas versiones y te pide
+compararlas antes de elegir cuál conservar. Elige **Programar** para crear un
+post desde la composición guardada, y luego Studio elimina su fila de guardado automático de
+**Borradores**. **Guardar como borrador** crea un post con publicaciones sin programar.
+
+También puedes añadir un destino a un post existente. El nuevo destino empieza como
+borrador desde la fuente guardada; las publicaciones existentes no cambian. Si el post
+ya usa un canal, confirma el destino adicional de forma explícita. El texto local
+sin guardar no es la fuente de esta operación.
+
+## Fijar o desfijar una versión de canal publicada
+
+1. Abre un post publicado y selecciona su canal.
+2. Abre **Acciones del canal** y elige **Fijar en la plataforma** o **Desfijar en la plataforma**.
+3. Confirma el cambio. Studio muestra **Fijado en la plataforma** cuando la fijación se confirma.
+
+Abrir **Acciones del canal** también comprueba la plataforma cuando esta puede informar de la fijación.
+Telegram solo informa del último mensaje fijado. Cuando Telegram nombra un mensaje
+distinto, Studio conserva su último estado confirmado para este post. Si el resultado es
+incierto, comprueba el post en la plataforma antes de volver a intentarlo.
+
+Consulta los [requisitos de fijación](/es/docs/providers/provider-capabilities#pin-a-published-post)
+para ver los canales admitidos y los pasos de reconexión.
+
+## Editar un post existente
+
+Los cambios de texto en los borradores se guardan mientras escribes. Para una publicación programada,
+elige **Aplicar** en la barra inferior para actualizar su texto, o **Descartar los cambios** para descartar
+los cambios pendientes. Los cambios en la programación o el modo de entrega se aplican de inmediato y
+ofrecen **Deshacer**.
+
+## Dónde encajan los canales y los publicadores
+
+Un **canal** describe el destino y sus requisitos de contenido. Un
+**publicador** conectado aporta la conexión para la entrega automática. Un canal manual no tiene
+publicador: tú entregas el contenido y registras el resultado en Postdot.
+
+El espacio de trabajo es dueño de los canales, los perfiles y las conexiones.
+Un proyecto usa un canal mediante una vinculación explícita. El proyecto gestor
+controla su configuración común; cada proyecto conserva sus propios posts, su multimedia y su
+historial de publicaciones. Las conexiones siguen disponibles cuando la persona que las conectó
+se marcha. Consulta [compartir un canal](/es/docs/shared-channels) para ver el acceso y la visibilidad
+en el calendario.
+
+Las instalaciones anteriores a `0.1.0-alpha.3` usan canales y conexiones propios del proyecto y no
+incluyen los flujos de canales compartidos.
+
+## Un borrador guardado no es un resultado de entrega
+
+Una publicación puede ser un borrador, estar programada para su entrega o tener un resultado
+publicado o fallido. Comprueba su estado de entrega en lugar de suponer que guardar el contenido
+o que llegue la hora programada significa que el destino lo ha recibido.
+
+Un resultado ambiguo significa que el resultado del proveedor no está claro. Comprueba qué ocurrió
+antes de reintentar, ya que otro intento podría enviar el contenido dos veces.
+
+Sigue [tu primera publicación](/es/docs/first-publication) para probar este flujo en
+Studio, o [conecta un proveedor](/es/docs/providers) para configurar un destino.
+
+## Editar una versión de canal publicada
+
+Abre la versión de canal publicada en Studio y elige **Editar en** seguido del nombre de la plataforma
+en **Acciones del canal**. Revisa los cambios y luego elige **Aplicar la edición**. El
+cambio se aplica a ese canal en la plataforma. El post compartido y sus demás
+versiones de canal conservan su propio contenido.
+
+| Plataforma    | Contenido editable                                                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Texto del post. La visibilidad, los archivos adjuntos, el aviso de contenido y la encuesta permanecen como se publicó. Una encuesta cerrada bloquea la edición. |
+| DEV Community | Título, cuerpo en Markdown, etiquetas, URL de la imagen de portada, URL canónica y serie.                                                                       |
+| Discord       | Texto de un mensaje enviado por el bot conectado.                                                                                                               |
+| Telegram      | Texto de un mensaje enviado por el bot conectado, o el pie de su multimedia o álbum. Las encuestas publicadas no se pueden editar.                              |
+| LinkedIn      | Comentario. La multimedia publicada permanece fija.                                                                                                             |
+| Facebook Page | Mensaje del post de la Page.                                                                                                                                    |
+
+Para un hilo, solo cambia el primer mensaje; los mensajes posteriores permanecen como se publicaron.
+La plataforma aplica sus
+límites de contenido actuales. Bluesky, X e Instagram no exponen la edición de publicaciones
+a través de sus API. Para canales manuales y versiones publicadas a mano,
+haz los cambios directamente en la plataforma.
+
+El canal debe seguir conectado a la cuenta que publicó la versión.
+Si Postdot no puede confirmar el resultado, comprueba el post publicado en la plataforma
+antes de editar de nuevo.

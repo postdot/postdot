@@ -1,8 +1,9 @@
 import { notFound } from '@tanstack/react-router'
 
+import { esDocsChrome } from './es-catalog'
 import { frDocsChrome } from './fr-catalog'
 import type { DocsLanguage } from './i18n'
-import { getPageMarkdownUrl, isFrenchTranslation } from './markdown'
+import { getPageMarkdownUrl, isTranslation, translatedLocaleOf } from './markdown'
 import { preloadOpenAPIPage } from './openapi-preload'
 import { getOGImageUrl, seo } from './social-metadata'
 import { source } from './source'
@@ -18,39 +19,42 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     await page.data.preload()
     const hasOperations = Boolean(page.data._openapi?.preload)
     const preloaded = hasOperations ? await preloadOpenAPIPage({ data: slugs }) : undefined
-    const translated = isFrenchTranslation(page)
+    const translatedLocale = translatedLocaleOf(page)
     const enPage = lang === 'en' ? page : source.getPage(slugs, { language: 'en' })
     const frPage = lang === 'fr' ? page : source.getPage(slugs, { language: 'fr' })
-    const hasFr = (frPage ? isFrenchTranslation(frPage) : false) && enPage !== undefined
-    // An untranslated fallback page serves English text at a French URL: it must
-    // not claim a French canonical or compete with the English original.
-    const fallbackFr = lang === 'fr' && !translated
+    const esPage = lang === 'es' ? page : source.getPage(slugs, { language: 'es' })
+    const hasFr = Boolean(frPage && isTranslation(frPage, 'fr') && enPage !== undefined)
+    const hasEs = Boolean(esPage && isTranslation(esPage, 'es') && enPage !== undefined)
+    // An untranslated fallback page serves English text at a localized URL: it
+    // must not claim a localized canonical or compete with the English original.
+    const fallback = lang !== 'en' && !translatedLocale
+    const chrome =
+        translatedLocale === 'fr' ? frDocsChrome : translatedLocale === 'es' ? esDocsChrome : null
+    const alternates =
+        enPage && (hasFr || hasEs)
+            ? [
+                  { hreflang: 'en', href: enPage.url },
+                  ...(hasFr && frPage ? [{ hreflang: 'fr', href: frPage.url }] : []),
+                  ...(hasEs && esPage ? [{ hreflang: 'es', href: esPage.url }] : []),
+                  { hreflang: 'x-default', href: enPage.url },
+              ]
+            : undefined
     const head = seo({
         title: page.data.title,
         // Generated API pages have no authored description: say what the operation is.
         description:
             page.data.description ||
             (page.data._openapi?.method
-                ? translated
-                    ? frDocsChrome.apiDescription(
-                          page.data.title,
-                          String(page.data._openapi.method)
-                      )
+                ? chrome
+                    ? chrome.apiDescription(page.data.title, String(page.data._openapi.method))
                     : `${page.data.title}. Postdot HTTP API reference, ${page.data._openapi.method} operation.`
                 : ''),
-        image: getOGImageUrl(page.slugs, translated ? 'fr' : 'en'),
+        image: getOGImageUrl(page.slugs, translatedLocale ?? 'en'),
         path: page.url,
-        canonicalPath: fallbackFr ? enPage?.url : undefined,
-        robots: fallbackFr ? 'noindex, follow' : undefined,
-        locale: translated ? 'fr' : 'en',
-        alternates:
-            hasFr && enPage && frPage
-                ? [
-                      { hreflang: 'en', href: enPage.url },
-                      { hreflang: 'fr', href: frPage.url },
-                      { hreflang: 'x-default', href: enPage.url },
-                  ]
-                : undefined,
+        canonicalPath: fallback ? enPage?.url : undefined,
+        robots: fallback ? 'noindex, follow' : undefined,
+        locale: (translatedLocale as 'fr' | 'es' | undefined) ?? 'en',
+        alternates,
     })
     return {
         slugs,
