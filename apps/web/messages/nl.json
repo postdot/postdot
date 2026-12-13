@@ -4503,5 +4503,21 @@
     "ghost_field_excerpt_label": "Samenvatting",
     "ghost_field_status": "Direct publiceren",
     "ghost_status_draft": "Concept",
-    "ghost_status_published": "Gepubliceerd"
+    "ghost_status_published": "Gepubliceerd",
+    "channel_hashnode_profile": "Hashnode",
+    "provider_hashnode_publication_host": "Hashnode-publicatiehost",
+    "provider_hashnode_publication_host_required": "Voer de Hashnode-publicatiehost in.",
+    "provider_hashnode_publication_host_help": "Het adres van je publicatie, bijvoorbeeld username.hashnode.dev of blog.example.com.",
+    "provider_hashnode_access_token": "Persoonlijke toegangstoken voor Hashnode",
+    "provider_hashnode_access_token_required": "Voer een Hashnode Personal Access Token in.",
+    "provider_hashnode_access_token_help": "Hashnode-instellingen → Developer settings → Personal Access Token.",
+    "provider_hashnode_description": "Verbind een Hashnode-publicatie met de host en een Personal Access Token.",
+    "provider_hashnode_connect_label": "Hashnode verbinden",
+    "editor_field_hashnode_tag": "Hashnode-tags moeten 1 tot 50 tekens bevatten.",
+    "editor_field_hashnode_tags_duplicate": "Verwijder dubbele Hashnode-tags.",
+    "editor_field_hashnode_text_blank": "Voer een niet-lege waarde in of wis dit veld.",
+    "editor_field_hashnode_original_url": "Voer een HTTP- of HTTPS-URL van het oorspronkelijke artikel in.",
+    "hashnode_field_tags": "Tags",
+    "hashnode_field_subtitle_label": "Ondertitel",
+    "hashnode_field_original_url_label": "Oorspronkelijke artikel-URL"
 }
