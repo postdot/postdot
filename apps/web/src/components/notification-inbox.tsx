@@ -52,7 +52,7 @@ import {
     notificationTime,
     type NotificationGroup,
 } from '@/lib/notification-groups'
-import { createUserRealtimeClient } from '@/lib/project-realtime'
+import { subscribeUserRealtimeStatus } from '@/lib/project-realtime'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -115,27 +115,13 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
         return () => document.removeEventListener('visibilitychange', onVisibility)
     }, [])
 
-    // Realtime drives mention refresh. The bridge already invalidates the
-    // notifications queries; mentions live under the shared-assistant key,
-    // so this panel invalidates its own query on any user realtime signal.
-    useEffect(() => {
-        if (!workspace.sharedEnabled) return
-        const source = createUserRealtimeClient()
-        const unsubscribe = source.subscribe(
-            signal => {
-                if (signal.kind === 'update' || signal.kind === 'resync-required') {
-                    void queryClient.invalidateQueries({
-                        queryKey: [...sharedAssistantKey, 'inbox', workspace.userId],
-                    })
-                }
-            },
-            status => setSseConnected(status === 'connected')
-        )
-        return () => {
-            unsubscribe()
-            source.close()
-        }
-    }, [queryClient, workspace.sharedEnabled, workspace.userId])
+    // Realtime drives mention refresh through the bridge's single user
+    // connection, which invalidates the shared-assistant inbox directly.
+    // This panel only tracks that connection's status for its fallback.
+    useEffect(
+        () => subscribeUserRealtimeStatus(status => setSseConnected(status === 'connected')),
+        []
+    )
     const [now, setNow] = useState(Date.now)
     const [openingId, setOpeningId] = useState<string | null>(null)
     const [subjectError, setSubjectError] = useState<{ id: string; message: string } | null>(null)

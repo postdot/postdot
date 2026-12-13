@@ -36,6 +36,8 @@ export interface ApiKeyUsedSignal {
 export interface UserRealtimeHub extends RealtimeHub {
     subscribeApiKeyUsed?(userId: string, listener: (signal: ApiKeyUsedSignal) => void): () => void
     publishApiKeyUsed?(signal: ApiKeyUsedSignal): void
+    subscribeMentionsChanged?(userId: string, listener: () => void): () => void
+    publishMentionsChanged?(userIds: readonly string[]): void
 }
 
 export interface ProjectRealtimeRuntime {
@@ -76,6 +78,7 @@ export function createProjectRealtimeRuntime(
 ): ProjectRealtimeRuntime {
     const draftListeners = new Map<string, Set<(change: DraftChangeSignal) => void>>()
     const apiKeyListeners = new Map<string, Set<(signal: ApiKeyUsedSignal) => void>>()
+    const mentionsListeners = new Map<string, Set<() => void>>()
     const projectWaiters = new Map<string, Set<Waiter>>()
     const userWaiters = new Map<string, Set<Waiter>>()
     const shutdownListeners = new Set<() => void>()
@@ -220,6 +223,7 @@ export function createProjectRealtimeRuntime(
         notifyShutdown()
         draftListeners.clear()
         apiKeyListeners.clear()
+        mentionsListeners.clear()
         for (const [projectId, waiters] of projectWaiters) {
             for (const waiter of waiters) waiter.resolve()
             projectWaiters.delete(projectId)
@@ -267,6 +271,29 @@ export function createProjectRealtimeRuntime(
                     listeners.delete(listener)
                     if (listeners.size === 0) apiKeyListeners.delete(userId)
                 }
+            },
+            subscribeMentionsChanged: (userId, listener) => {
+                const listeners = mentionsListeners.get(userId) ?? new Set()
+                listeners.add(listener)
+                mentionsListeners.set(userId, listeners)
+                return () => {
+                    listeners.delete(listener)
+                    if (listeners.size === 0) mentionsListeners.delete(userId)
+                }
+            },
+            publishMentionsChanged: userIds => {
+                if (stopped) return
+                const unique = [...new Set(userIds.filter(userId => userId.length > 0))]
+                for (const userId of unique) {
+                    for (const listener of mentionsListeners.get(userId) ?? []) {
+                        try {
+                            listener()
+                        } catch (error) {
+                            reportError(error)
+                        }
+                    }
+                }
+                notify(userWaiters, unique)
             },
             publishApiKeyUsed: signal => {
                 if (stopped) return

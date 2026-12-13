@@ -146,6 +146,7 @@ export interface ApiKeyUsedSignal {
 export type UserRealtimeSignal =
     | { readonly kind: 'update'; readonly event: UserRealtimeEvent }
     | { readonly kind: 'api-key-used'; readonly use: ApiKeyUsedSignal }
+    | { readonly kind: 'mentions-changed' }
     | { readonly kind: 'resync-required'; readonly reason: string }
     | { readonly kind: 'access-revoked' }
 
@@ -400,6 +401,9 @@ class BrowserUserRealtimeEventSource implements UserRealtimeEventSource {
             }
             for (const listener of this.listeners) listener({ kind: 'api-key-used', use })
         })
+        this.eventSource.addEventListener('user.mentions-changed', () => {
+            for (const listener of this.listeners) listener({ kind: 'mentions-changed' })
+        })
         this.eventSource.addEventListener('user.resync-required', event => {
             const value = parseJsonObject(event.data)
             const reason = typeof value?.reason === 'string' ? value.reason : 'unknown'
@@ -443,6 +447,26 @@ class BrowserUserRealtimeEventSource implements UserRealtimeEventSource {
     }
 }
 
+let currentUserRealtimeStatus: ProjectRealtimeStatus = 'disconnected'
+const userRealtimeStatusListeners = new Set<(status: ProjectRealtimeStatus) => void>()
+
+/** Subscribes to the one user realtime connection's status, owned by the bridge. */
+export function subscribeUserRealtimeStatus(
+    listener: (status: ProjectRealtimeStatus) => void
+): () => void {
+    userRealtimeStatusListeners.add(listener)
+    listener(currentUserRealtimeStatus)
+    return () => {
+        userRealtimeStatusListeners.delete(listener)
+    }
+}
+
+function setUserRealtimeStatus(status: ProjectRealtimeStatus): void {
+    if (currentUserRealtimeStatus === status) return
+    currentUserRealtimeStatus = status
+    for (const listener of userRealtimeStatusListeners) listener(status)
+}
+
 function UserRealtimeBridge() {
     const queryClient = useQueryClient()
 
@@ -473,6 +497,12 @@ function UserRealtimeBridge() {
 
         const unsubscribe = source.subscribe(
             signal => {
+                if (signal.kind === 'mentions-changed') {
+                    void queryClient.invalidateQueries({
+                        queryKey: ['shared-assistant', 'inbox'],
+                    })
+                    return
+                }
                 if (signal.kind === 'resync-required') {
                     void refresh(true)
                     return
@@ -480,6 +510,7 @@ function UserRealtimeBridge() {
                 void refresh()
             },
             status => {
+                setUserRealtimeStatus(status)
                 if (status === 'disconnected') {
                     wasDisconnected = true
                     return

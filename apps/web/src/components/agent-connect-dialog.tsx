@@ -134,14 +134,7 @@ export function AgentChoiceTile({
  * scrolls on its own: long tokens break, and the dialog body is the only
  * scroll region, so a normal desktop viewport needs no scroll at all.
  */
-export function PromptPreview({
-    label,
-    text,
-}: {
-    readonly label: string
-    readonly showFull?: boolean
-    readonly text: string
-}) {
+export function PromptPreview({ label, text }: { readonly label: string; readonly text: string }) {
     return (
         <div className="relative min-w-0">
             <pre
@@ -722,7 +715,7 @@ export function AgentConnectDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-2xl">
+            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-[min(42rem,calc(100%-2rem))]">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{m.agent_connect_title()}</DialogTitle>
                     <DialogDescription>{m.agent_connect_description()}</DialogDescription>
