@@ -4,7 +4,7 @@ const allowlist = [
     {
         file: 'apps/web/src/components/auth-form.tsx',
         signature: 'aria-label={',
-        reason: 'The sign-in page has a script budget (e2e/anonymous-loading.spec.ts); the tooltip machinery alone costs about 20 KB before sign-in.',
+        reason: 'The sign-in page has a script budget (e2e/scoped-loading.spec.ts); the tooltip machinery alone costs about 20 KB before sign-in.',
     },
     {
         file: 'packages/ui/src/components/dialog.tsx',
