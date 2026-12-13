@@ -7,6 +7,12 @@ export const MISSKEY_MAX_CW_LENGTH = 100 as const
 export const MISSKEY_MAX_SITE_URL_LENGTH = 2_048 as const
 export const MISSKEY_MAX_ACCESS_TOKEN_LENGTH = 4_096 as const
 export const MISSKEY_DEFAULT_TIMEOUT_MS = 30_000 as const
+/**
+ * `/api/i` returns the full detailed account including pinned notes, which
+ * exceeds the shared 64 KiB outbound response limit for ordinary accounts.
+ * Misskey callers must allow up to this many response bytes.
+ */
+export const MISSKEY_MAX_RESPONSE_BYTES = 262_144 as const
 
 export const misskeyVisibilities = ['public', 'home', 'followers'] as const
 

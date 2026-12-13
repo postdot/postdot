@@ -851,7 +851,7 @@
     "provider_misskey_site_url_help": "L’adresse web de votre serveur Misskey, par exemple https://misskey.io.",
     "provider_misskey_access_token": "Jeton d’accès Misskey",
     "provider_misskey_access_token_required": "Saisissez un jeton d’accès Misskey.",
-    "provider_misskey_access_token_help": "Paramètres Misskey → API → Créer un jeton.",
+    "provider_misskey_access_token_help": "Paramètres Misskey → API : créez un jeton avec read:account et write:notes.",
     "provider_misskey_description": "Connectez un serveur Misskey avec son URL et un jeton d’accès.",
     "provider_misskey_connect_label": "Connecter Misskey",
     "provider_endpoint_url": "URL de l’endpoint",

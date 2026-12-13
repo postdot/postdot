@@ -851,7 +851,7 @@
     "provider_misskey_site_url_help": "La dirección web de tu servidor Misskey, por ejemplo https://misskey.io.",
     "provider_misskey_access_token": "Token de acceso de Misskey",
     "provider_misskey_access_token_required": "Introduce un token de acceso de Misskey.",
-    "provider_misskey_access_token_help": "Configuración de Misskey → API → Crear un token.",
+    "provider_misskey_access_token_help": "Configuración de Misskey → API: crea un token con read:account y write:notes.",
     "provider_misskey_description": "Conecta un servidor Misskey con su URL y un token de acceso.",
     "provider_misskey_connect_label": "Conectar Misskey",
     "provider_endpoint_url": "URL del punto de conexión",

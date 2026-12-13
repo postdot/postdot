@@ -2,6 +2,7 @@ import type { ExternalEffectOutcome } from '@postdot/core'
 import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { PublisherExecutionTarget } from '@postdot/db'
 import {
+    MISSKEY_MAX_RESPONSE_BYTES,
     MISSKEY_PROVIDER,
     createMisskeyPublisher,
     normalizeMisskeyAccessToken,
@@ -40,7 +41,10 @@ export function createMisskeyProviderAdapter(
                         createMisskeyPublisher({
                             fetcher: effectFetcher(
                                 input.signal,
-                                options.fetcher ?? createNetworkControlledFetcher(),
+                                options.fetcher ??
+                                    createNetworkControlledFetcher({
+                                        maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
+                                    }),
                                 input.assertActive
                             ),
                         })),

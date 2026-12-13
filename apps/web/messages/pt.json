@@ -4521,7 +4521,7 @@
     "provider_misskey_site_url_help": "O endereço web do seu servidor Misskey, por exemplo https://misskey.io.",
     "provider_misskey_access_token": "Token de acesso do Misskey",
     "provider_misskey_access_token_required": "Informe um token de acesso do Misskey.",
-    "provider_misskey_access_token_help": "Configurações do Misskey → API → Criar um token.",
+    "provider_misskey_access_token_help": "Configurações do Misskey → API: crie um token com read:account e write:notes.",
     "provider_misskey_description": "Conecte um servidor Misskey com a URL e um token de acesso.",
     "provider_misskey_connect_label": "Conectar Misskey",
     "editor_field_ghost_status": "Escolha rascunho ou publicado.",

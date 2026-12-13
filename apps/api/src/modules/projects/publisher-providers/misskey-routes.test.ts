@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
+import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import { createNotificationStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-import type { MisskeyFetcher } from '@postdot/misskey'
+import { MISSKEY_MAX_RESPONSE_BYTES, type MisskeyFetcher } from '@postdot/misskey'
 
 import { createApp } from '../../../app'
 import { createPublisherRuntime } from '../../publishers/runtime'
@@ -247,7 +248,12 @@ describe('Misskey publisher connection routes', () => {
             )
 
             expect(response.status).toBe(403)
-            expect(await response.json()).toMatchObject({ error: { code: 'site_access_denied' } })
+            const forbiddenBody = (await response.json()) as {
+                error: { code: string; message: string }
+            }
+            expect(forbiddenBody.error.code).toBe('site_access_denied')
+            expect(forbiddenBody.error.message).toContain('read:account')
+            expect(forbiddenBody.error.message).toContain('write:notes')
         } finally {
             await closeTestDatabase(database)
         }
@@ -298,6 +304,98 @@ describe('Misskey publisher connection routes', () => {
             })
         } finally {
             await closeTestDatabase(database)
+        }
+    })
+
+    it('verifies an account whose /api/i response exceeds the default 64 KiB limit', async () => {
+        expect(MISSKEY_MAX_RESPONSE_BYTES).toBe(262_144)
+        const accountBody = JSON.stringify({
+            id: 'a1b2c3',
+            username: 'paula',
+            name: 'Paula Poster',
+            pinnedNotes: [{ id: 'note-pin', text: 'x'.repeat(140_000) }],
+        })
+        expect(new TextEncoder().encode(accountBody).length).toBeGreaterThan(128 * 1024)
+        const server = Bun.serve({
+            port: 0,
+            fetch(request) {
+                if (new URL(request.url).pathname !== '/api/i') {
+                    return new Response(null, { status: 404 })
+                }
+                return new Response(accountBody, {
+                    headers: { 'content-type': 'application/json' },
+                })
+            },
+        })
+        const port = server.port
+        if (port === undefined) throw new Error('The local test server did not expose a port')
+        const localSiteUrl = `http://127.0.0.1:${port}`
+        const privateDestinations = [
+            { kind: 'cidr', cidr: '127.0.0.0/8', port, schemes: ['http'] },
+        ] as const
+
+        try {
+            const defaultLimit = await createFixture(
+                createNetworkControlledFetcher({ privateDestinations })
+            )
+            try {
+                const cookie = await signUp(defaultLimit.app, 'misskey-big-default@postdot.local')
+                const { projectId, channelId } = await createMisskeyChannel(
+                    defaultLimit.app,
+                    cookie
+                )
+                const response = await jsonRequest(
+                    defaultLimit.app,
+                    `/api/projects/${projectId}/channels/${channelId}/publisher/misskey/connect`,
+                    cookie,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({ siteUrl: localSiteUrl, accessToken }),
+                    }
+                )
+                expect(response.status).toBe(503)
+                expect(await response.json()).toMatchObject({
+                    error: { code: 'provider_unavailable' },
+                })
+            } finally {
+                await closeTestDatabase(defaultLimit.database)
+            }
+
+            const raisedLimit = await createFixture(
+                createNetworkControlledFetcher({
+                    privateDestinations,
+                    maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
+                })
+            )
+            try {
+                const cookie = await signUp(raisedLimit.app, 'misskey-big-raised@postdot.local')
+                const { projectId, channelId } = await createMisskeyChannel(raisedLimit.app, cookie)
+                const response = await jsonRequest(
+                    raisedLimit.app,
+                    `/api/projects/${projectId}/channels/${channelId}/publisher/misskey/connect`,
+                    cookie,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({ siteUrl: localSiteUrl, accessToken }),
+                    }
+                )
+                expect(response.status).toBe(200)
+                expect(await response.json()).toMatchObject({
+                    connection: {
+                        kind: 'misskey',
+                        endpointUrl: localSiteUrl,
+                        destination: {
+                            type: 'account',
+                            id: 'a1b2c3',
+                            name: 'Paula Poster',
+                        },
+                    },
+                })
+            } finally {
+                await closeTestDatabase(raisedLimit.database)
+            }
+        } finally {
+            void server.stop()
         }
     })
 

@@ -4533,7 +4533,7 @@
     "provider_misskey_site_url_help": "Het webadres van je Misskey-server, bijvoorbeeld https://misskey.io.",
     "provider_misskey_access_token": "Toegangstoken voor Misskey",
     "provider_misskey_access_token_required": "Voer een toegangstoken voor Misskey in.",
-    "provider_misskey_access_token_help": "Misskey-instellingen → API → Token maken.",
+    "provider_misskey_access_token_help": "Misskey-instellingen → API: maak een token met read:account en write:notes.",
     "provider_misskey_description": "Verbind een Misskey-server met de URL en een toegangstoken.",
     "provider_misskey_connect_label": "Misskey verbinden",
     "editor_field_hashnode_tag": "Hashnode-tags moeten 1 tot 50 tekens bevatten.",

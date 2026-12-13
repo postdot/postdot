@@ -1,6 +1,7 @@
 import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { AccessStore } from '@postdot/db'
 import {
+    MISSKEY_MAX_RESPONSE_BYTES,
     MISSKEY_PROVIDER,
     createMisskeyPublisher,
     isMisskeyAccessToken,
@@ -129,7 +130,11 @@ export function registerMisskeyPublisherRoutes<const Routes extends Record<strin
             }
 
             const misskey = createMisskeyPublisher({
-                fetcher: options.misskeyFetcher ?? createNetworkControlledFetcher(),
+                fetcher:
+                    options.misskeyFetcher ??
+                    createNetworkControlledFetcher({
+                        maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
+                    }),
             })
             const site = await misskey.verifyAccount({ siteUrl, accessToken })
             if (site.kind === 'failure') {
@@ -139,6 +144,7 @@ export function registerMisskeyPublisherRoutes<const Routes extends Record<strin
                         projectId: params.projectId,
                         stage: 'site_verification',
                         outcome: site.outcome.type,
+                        code: site.outcome.code,
                     },
                     'Misskey publisher connection verification failed'
                 )
@@ -149,7 +155,8 @@ export function registerMisskeyPublisherRoutes<const Routes extends Record<strin
                     return status(403, {
                         error: {
                             code: 'site_access_denied',
-                            message: 'Misskey does not allow this account to publish notes',
+                            message:
+                                'The Misskey access token lacks the required permissions (read:account and write:notes)',
                         },
                     })
                 }
