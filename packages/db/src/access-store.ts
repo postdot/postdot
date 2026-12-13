@@ -5,6 +5,7 @@ import { identityImageSources, requireNonBlank, type IdentityImageSource } from 
 import type { DatabaseHandle } from './client'
 import { defineTransaction } from './client'
 import { nowMillisSql } from './sql/dialect'
+import { chunksOf } from './sql/sequential'
 
 export const accessInstanceId = 'default'
 export const defaultInvitationTtlMs = 7 * 24 * 60 * 60 * 1_000
@@ -752,10 +753,13 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             updated_at = ?3
         where user_id = ?4
     `)
-    const loadProjectUserGrantMembershipStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string | null, userId: string]
-    >(`
+    /**
+     * A direct grant only counts while its holder is still an enabled member
+     * of the user table and of the workspace that owns the project. The
+     * batched reads below share this condition so no list surface can answer
+     * a project differently from `getProjectMembership`.
+     */
+    const projectUserGrantMembershipSelect = `
         select grants.id,
                projects.id as projectId,
                grants.user_id as userId,
@@ -773,9 +777,9 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join instance_memberships
             on instance_memberships.user_id = grants.user_id
            and instance_memberships.state = 'enabled'
-        where (cast(?1 as text) is null or projects.id = ?1)
-          and grants.user_id = ?2
-          and (
+    `
+    const projectUserGrantWorkspaceMembership = `
+          (
               projects.workspace_id is null
               or exists (
                   select 1
@@ -786,45 +790,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                   where workspaces.id = projects.workspace_id
               )
           )
-    `)
-    const listProjectUserGrantMembershipsStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string]
-    >(`
-        select grants.id,
-               projects.id as projectId,
-               grants.user_id as userId,
-               users.email,
-               users.name,
-               grants.role,
-               'active' as state,
-               grants.created_at as createdAt,
-               grants.updated_at as updatedAt
-        from projects
-        inner join project_user_grants as grants on grants.project_id = projects.id
-        inner join "user" as users
-            on users.id = grants.user_id
-           and (users.banned is null or users.banned = 0)
-        inner join instance_memberships
-            on instance_memberships.user_id = grants.user_id
-           and instance_memberships.state = 'enabled'
-        where projects.id = ?1
-          and (
-              projects.workspace_id is null
-              or exists (
-                  select 1
-                  from workspaces
-                  inner join member as workspace_members
-                      on workspace_members.organization_id = workspaces.organization_id
-                     and workspace_members.user_id = grants.user_id
-                  where workspaces.id = projects.workspace_id
-              )
-          )
-    `)
-    const loadProjectTeamGrantMembershipStatement = sql.statement<
-        ProjectMembershipRow,
-        [projectId: string | null, userId: string]
-    >(`
+    `
+    const projectTeamGrantMembershipSelect = `
         select 'project-team-grant:' || grants.id as id,
                projects.id as projectId,
                team_members.user_id as userId,
@@ -849,6 +816,29 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         inner join instance_memberships
             on instance_memberships.user_id = team_members.user_id
            and instance_memberships.state = 'enabled'
+    `
+    const loadProjectUserGrantMembershipStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string | null, userId: string]
+    >(`
+        ${projectUserGrantMembershipSelect}
+        where (cast(?1 as text) is null or projects.id = ?1)
+          and grants.user_id = ?2
+          and ${projectUserGrantWorkspaceMembership}
+    `)
+    const listProjectUserGrantMembershipsStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string]
+    >(`
+        ${projectUserGrantMembershipSelect}
+        where projects.id = ?1
+          and ${projectUserGrantWorkspaceMembership}
+    `)
+    const loadProjectTeamGrantMembershipStatement = sql.statement<
+        ProjectMembershipRow,
+        [projectId: string | null, userId: string]
+    >(`
+        ${projectTeamGrantMembershipSelect}
         where (cast(?1 as text) is null or projects.id = ?1)
           and team_members.user_id = ?2
     `)
@@ -856,32 +846,50 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         ProjectMembershipRow,
         [projectId: string]
     >(`
-        select 'project-team-grant:' || grants.id as id,
-               projects.id as projectId,
-               team_members.user_id as userId,
-               users.email,
-               users.name,
-               grants.role,
-               'active' as state,
-               grants.created_at as createdAt,
-               grants.updated_at as updatedAt
-        from projects
-        inner join workspaces on workspaces.id = projects.workspace_id
-        inner join project_team_grants as grants on grants.project_id = projects.id
-        inner join team on team.id = grants.team_id
-                       and team.organization_id = workspaces.organization_id
-        inner join team_member as team_members on team_members.team_id = team.id
-        inner join member as workspace_members
-            on workspace_members.organization_id = workspaces.organization_id
-           and workspace_members.user_id = team_members.user_id
-        inner join "user" as users
-            on users.id = team_members.user_id
-           and (users.banned is null or users.banned = 0)
-        inner join instance_memberships
-            on instance_memberships.user_id = team_members.user_id
-           and instance_memberships.state = 'enabled'
+        ${projectTeamGrantMembershipSelect}
         where projects.id = ?1
     `)
+    /**
+     * The live membership rows one user holds in the requested projects, with
+     * the best role per project already selected. Ids are split into bounded
+     * `IN` lists, so a scoped read costs one statement per 500 projects
+     * instead of reading every membership the user holds and filtering the
+     * rest out in application code.
+     */
+    const projectMembershipsForUserIn = async (
+        userId: string,
+        projectIds: readonly string[]
+    ): Promise<Map<string, ProjectMembershipRow>> => {
+        const memberships = new Map<string, ProjectMembershipRow>()
+        for (const chunk of chunksOf(projectIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            const rows = [
+                ...(await sql
+                    .statement<ProjectMembershipRow, [string, ...string[]]>(`
+                        ${projectUserGrantMembershipSelect}
+                        where projects.id in (${placeholders})
+                          and grants.user_id = ?1
+                          and ${projectUserGrantWorkspaceMembership}
+                    `)
+                    .all(userId, ...chunk)),
+                ...(await sql
+                    .statement<ProjectMembershipRow, [string, ...string[]]>(`
+                        ${projectTeamGrantMembershipSelect}
+                        where projects.id in (${placeholders})
+                          and team_members.user_id = ?1
+                    `)
+                    .all(userId, ...chunk)),
+            ]
+            for (const row of rows) {
+                const best = selectBestProjectMembership([
+                    memberships.get(row.projectId) ?? null,
+                    row,
+                ])
+                if (best !== null) memberships.set(row.projectId, best)
+            }
+        }
+        return memberships
+    }
     const listProjectUserGrantsStatement = sql.statement<ProjectUserGrantRow, [projectId: string]>(`
         select id,
                project_id as projectId,
@@ -2049,26 +2057,37 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
         },
 
         /**
-         * Batch form of `canAccessProject` for list surfaces. One membership
-         * read answers every requested project, so a page of rows never pays a
-         * round trip per row. Projects without a membership decide false.
+         * Batch form of `canAccessProject` for list surfaces. Direct and team
+         * memberships are read for the requested projects only, in bounded
+         * `IN` lists, so a page of rows pays one statement per 500 projects
+         * instead of reading every membership the caller holds. A blank id can
+         * never name a project, so it decides false without a read. Projects
+         * without a membership decide false.
          */
         async canAccessProjects(
             projectIds: readonly string[],
             userId: string,
             minimumRole: AccessProjectRole = 'viewer'
         ): Promise<Map<string, boolean>> {
-            const requested = [...new Set(projectIds)]
             const decisions = new Map<string, boolean>()
+            const requested: string[] = []
+            for (const value of projectIds) {
+                const projectId = value.trim()
+                if (decisions.has(projectId)) continue
+                decisions.set(projectId, false)
+                if (projectId.length > 0) requested.push(projectId)
+            }
             if (requested.length === 0) return decisions
-            const roles = new Map(
-                (await this.listProjectMembershipsForUser(requireNonBlank(userId, 'userId'))).map(
-                    membership => [membership.projectId, membership.role]
-                )
+            const memberships = await projectMembershipsForUserIn(
+                requireNonBlank(userId, 'userId'),
+                requested
             )
             for (const projectId of requested) {
-                const role = roles.get(projectId)
-                decisions.set(projectId, role !== undefined && hasProjectRole(role, minimumRole))
+                const membership = memberships.get(projectId)
+                decisions.set(
+                    projectId,
+                    membership !== undefined && hasProjectRole(membership.role, minimumRole)
+                )
             }
             return decisions
         },
