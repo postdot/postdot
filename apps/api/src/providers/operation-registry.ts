@@ -7,6 +7,7 @@ export const nonInteractiveConnectProviders = new Set([
     'hashnode',
     'wordpress',
     'misskey',
+    'slack',
     'discord',
     'telegram',
 ])
@@ -27,6 +28,14 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createSlackPublisherConnection',
+        rename: { channelId: 'slackChannelId' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Slack bot token and target Slack channel ID stored encrypted at rest.',
+    },
     {
         operationId: 'createMisskeyPublisherConnection',
         openWorld: true,

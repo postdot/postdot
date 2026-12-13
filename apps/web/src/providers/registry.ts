@@ -11,6 +11,7 @@ import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { misskeyProvider } from './misskey/definition'
+import { slackProvider } from './slack/definition'
 import { telegramProvider } from './telegram/definition'
 import { wordpressProvider } from './wordpress/definition'
 import { xProvider } from './x/definition'
@@ -21,6 +22,7 @@ export type BuiltInProviderId =
     | typeof blueskyProvider.id
     | typeof mastodonProvider.id
     | typeof misskeyProvider.id
+    | typeof slackProvider.id
     | typeof xProvider.id
     | typeof discordProvider.id
     | typeof telegramProvider.id
@@ -39,6 +41,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     blueskyProvider,
     mastodonProvider,
     misskeyProvider,
+    slackProvider,
     xProvider,
     discordProvider,
     telegramProvider,

@@ -106,6 +106,7 @@ import {
 } from '@postdot/mastodon'
 import type { MediaStore } from '@postdot/media'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
+import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
 import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
@@ -318,6 +319,7 @@ export interface PostdotAppOptions {
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    readonly slackFetcher?: SlackFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
@@ -529,6 +531,7 @@ function createDomainApp({
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
+    slackFetcher,
     wordpressFetcher,
     assistantMemory,
     assistantSearch,
@@ -640,6 +643,7 @@ function createDomainApp({
                     hashnodeChannelProfileValidationAdapter,
                     wordpressChannelProfileValidationAdapter,
                     misskeyChannelProfileValidationAdapter,
+                    slackChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -859,6 +863,7 @@ function createDomainApp({
                 ghostFetcher,
                 hashnodeFetcher,
                 misskeyFetcher,
+                slackFetcher,
                 wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
@@ -1077,6 +1082,7 @@ export function createApp({
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
+    slackFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
@@ -1400,6 +1406,7 @@ export function createApp({
         ghostFetcher,
         hashnodeFetcher,
         misskeyFetcher,
+        slackFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)

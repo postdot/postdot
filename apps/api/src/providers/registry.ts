@@ -17,6 +17,7 @@ import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import type { ProviderRuntimeContext } from './runtime-context'
+import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
 import { wordpressModule, createWordPressAdapters } from './wordpress/module'
 import type { ProviderWorkerContext } from './worker-context'
@@ -35,6 +36,7 @@ export const serverProviders = [
     blueskyModule,
     mastodonModule,
     misskeyModule,
+    slackModule,
     discordModule,
     telegramModule,
     facebookModule,
@@ -98,6 +100,7 @@ export const providerWorkerFactories = [
     createBlueskyAdapters,
     createMastodonAdapters,
     createMisskeyAdapters,
+    createSlackAdapters,
     createXAdapters,
     createDiscordAdapters,
     createTelegramAdapters,

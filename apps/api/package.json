@@ -53,6 +53,7 @@
         "@postdot/media": "workspace:*",
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
+        "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",

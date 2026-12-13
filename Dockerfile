@@ -36,6 +36,7 @@ COPY packages/ghost/package.json packages/ghost/package.json
 COPY packages/hashnode/package.json packages/hashnode/package.json
 COPY packages/wordpress/package.json packages/wordpress/package.json
 COPY packages/misskey/package.json packages/misskey/package.json
+COPY packages/slack/package.json packages/slack/package.json
 COPY packages/discord/package.json packages/discord/package.json
 COPY packages/telegram/package.json packages/telegram/package.json
 COPY packages/facebook/package.json packages/facebook/package.json

@@ -89,6 +89,10 @@
       "path": "packages/misskey",
     },
     {
+      "name": "slack",
+      "path": "packages/slack",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },
