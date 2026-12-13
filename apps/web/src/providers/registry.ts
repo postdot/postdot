@@ -10,6 +10,7 @@ import { hashnodeProvider } from './hashnode/definition'
 import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
+import { misskeyProvider } from './misskey/definition'
 import { telegramProvider } from './telegram/definition'
 import { wordpressProvider } from './wordpress/definition'
 import { xProvider } from './x/definition'
@@ -19,6 +20,7 @@ export type BuiltInProviderId =
     | typeof linkedinProvider.id
     | typeof blueskyProvider.id
     | typeof mastodonProvider.id
+    | typeof misskeyProvider.id
     | typeof xProvider.id
     | typeof discordProvider.id
     | typeof telegramProvider.id
@@ -36,6 +38,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     linkedinProvider,
     blueskyProvider,
     mastodonProvider,
+    misskeyProvider,
     xProvider,
     discordProvider,
     telegramProvider,

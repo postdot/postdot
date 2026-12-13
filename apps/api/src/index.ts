@@ -917,6 +917,7 @@ async function startServerWithRuntimeLock(
         ghostFetcher: mastodonFetcher,
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
+        misskeyFetcher: mastodonFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

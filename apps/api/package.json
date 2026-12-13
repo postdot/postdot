@@ -51,6 +51,7 @@
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
         "@postdot/media": "workspace:*",
+        "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/wordpress": "workspace:*",

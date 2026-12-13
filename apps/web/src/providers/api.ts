@@ -7,6 +7,7 @@ import { hashnodeApi } from './hashnode/api'
 import { instagramApi } from './instagram/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
+import { misskeyApi } from './misskey/api'
 import { telegramApi } from './telegram/api'
 import { wordpressApi } from './wordpress/api'
 import { xApi } from './x/api'
@@ -19,6 +20,7 @@ export const providerApi = {
     ...telegramApi,
     ...discordApi,
     ...mastodonApi,
+    ...misskeyApi,
     ...xApi,
     ...blueskyApi,
     ...linkedinApi,

@@ -69,6 +69,7 @@
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
         "@postdot/media": "workspace:*",
+        "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/wordpress": "workspace:*",
@@ -175,6 +176,7 @@
         "@dicebear/styles": "10.6.0",
         "@iconify-icons/flag": "2.0.5",
         "@iconify-icons/logos": "2.0.8",
+        "@iconify-icons/simple-icons": "2.0.5",
         "@iconify/react": "6.0.5",
         "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",
@@ -472,6 +474,18 @@
     "packages/media": {
       "name": "@postdot/media",
       "version": "0.0.0",
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/misskey": {
+      "name": "@postdot/misskey",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
@@ -1306,6 +1320,8 @@
 
     "@iconify-icons/logos": ["@iconify-icons/logos@2.0.8", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-bSyN4dgRCQl70JTY9uRjl+YHhTJNhq9JGltGJmhf7rAce3GMAU1JZwLYJiZuoB1YAwVOGDHTbtARZhgd7v7ERg=="],
 
+    "@iconify-icons/simple-icons": ["@iconify-icons/simple-icons@2.0.5", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-w+RIp52xpRNf6JkoM8R0kZBAcN6pbMlbSzAaXfXrC6n76rBt9ah+/A1ZJpmtknsRBpLR4jk5g1OpEoQvy5qP/w=="],
+
     "@iconify-json/logos": ["@iconify-json/logos@1.2.21", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-iGTg0qaVfEvrmz7Cml9zDlv8S5wSOjn9Jg4MoTml9o/GKpMDbeF/tgtbPfR7/0UhzMnBfmmiKeyG6hlR3KpaaA=="],
 
     "@iconify-json/ph": ["@iconify-json/ph@1.2.2", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-PgkEZNtqa8hBGjHXQa4pMwZa93hmfu8FUSjs/nv4oUU6yLsgv+gh9nu28Kqi8Fz9CCVu4hj1MZs9/60J57IzFw=="],
@@ -1829,6 +1845,8 @@
     "@postdot/mastodon": ["@postdot/mastodon@workspace:packages/mastodon"],
 
     "@postdot/media": ["@postdot/media@workspace:packages/media"],
+
+    "@postdot/misskey": ["@postdot/misskey@workspace:packages/misskey"],
 
     "@postdot/mobile": ["@postdot/mobile@workspace:apps/mobile"],
 

@@ -85,6 +85,10 @@
       "path": "packages/wordpress",
     },
     {
+      "name": "misskey",
+      "path": "packages/misskey",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },

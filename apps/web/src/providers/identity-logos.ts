@@ -11,6 +11,7 @@ import telegramIcon from '@iconify-icons/logos/telegram'
 import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
+import misskeyIcon from '@iconify-icons/simple-icons/misskey'
 
 export const channelIcons = {
     bluesky: blueskyIcon,
@@ -24,6 +25,7 @@ export const channelIcons = {
     telegram: telegramIcon,
     linkedin: linkedinIcon,
     mastodon: mastodonIcon,
+    misskey: misskeyIcon,
     x: xIcon,
     youtube: youtubeIcon,
 } as const

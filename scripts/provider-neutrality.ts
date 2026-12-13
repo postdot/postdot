@@ -16,6 +16,7 @@ export const builtInProviderNames = [
     'ghost',
     'hashnode',
     'wordpress',
+    'misskey',
     'x',
 ] as const
 
