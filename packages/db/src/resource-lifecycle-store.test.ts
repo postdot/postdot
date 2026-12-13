@@ -441,3 +441,49 @@ it('waits out the cleanup grace before deleting a retired object (several server
         closeDatabase(db)
     }
 })
+
+it('answers the lifecycle state of a whole page in one batch', async () => {
+    const db = createDatabase(':memory:')
+    try {
+        await runMigrations(db)
+        const manual = createManualStore(db)
+        const workspaceId = await seedTestWorkspace(db)
+        const lifecycle = createResourceLifecycleStore(db)
+        const first = await manual.createProject({
+            workspaceId,
+            name: 'Batched first',
+            subjectId: 'operator',
+            displayName: 'Operator',
+        })
+        const second = await manual.createProject({
+            workspaceId,
+            name: 'Batched second',
+            subjectId: 'operator',
+            displayName: 'Operator',
+        })
+
+        // Ids without a lifecycle row stay absent, exactly as `state` reports them active.
+        expect((await lifecycle.states('project', [first.project.id])).size).toBe(0)
+        expect((await lifecycle.states('project', [])).size).toBe(0)
+
+        const original = (await lifecycle.impact('project', second.project.id))!
+        await lifecycle.mutate({
+            kind: 'project',
+            id: second.project.id,
+            action: 'archive',
+            actorId: 'operator',
+            fingerprint: original.fingerprint,
+            authorize: async () => true,
+        })
+
+        const states = await lifecycle.states('project', [
+            first.project.id,
+            second.project.id,
+            second.project.id,
+        ])
+        expect([...states]).toEqual([[second.project.id, 'archived']])
+        expect(await lifecycle.states('workspace', [workspaceId])).toEqual(new Map())
+    } finally {
+        closeDatabase(db)
+    }
+})
