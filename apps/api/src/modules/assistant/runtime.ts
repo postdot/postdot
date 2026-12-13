@@ -877,7 +877,14 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                         'unlock',
                         {},
                         { conversationId: id, actorUserId: userId }
-                    ).catch(() => {})
+                    ).catch(error => {
+                        // A release that did not reach the sidecar stays recorded, so
+                        // the sweep before the next command retries it. Forgetting it
+                        // here left the conversation lock to its five-minute expiry,
+                        // blocking every other conversation for the whole window.
+                        browserProfiles.add(sessionKey)
+                        report(error)
+                    })
                 })
             )
         }

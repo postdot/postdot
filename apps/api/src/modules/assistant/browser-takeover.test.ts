@@ -12,6 +12,7 @@ import {
     createAssistantConversationStore,
     createInstallationLabsSettingsStore,
     createSecretCipher,
+    type ProjectBrowserSessionsStore,
 } from '@postdot/db'
 import {
     closeTestDatabase,
@@ -83,6 +84,41 @@ async function startFixtureSidecar(options?: {
                 server.close(() => resolve())
             }),
     }
+}
+
+/**
+ * A fixture provider turn: one browser tool call, or a plain answer that ends the
+ * run, as the OpenAI-compatible stream the runtime consumes.
+ */
+function completionsResponse(
+    call: { id: string; name: string; args: Record<string, unknown> } | null
+): Response {
+    const chunk = (delta: object, reason: string | null) =>
+        `data: ${JSON.stringify({
+            id: 'lock-fixture',
+            object: 'chat.completion.chunk',
+            model: 'fixture',
+            created: 1,
+            choices: [{ index: 0, delta, finish_reason: reason }],
+        })}\n\n`
+    const delta =
+        call === null
+            ? { role: 'assistant', content: 'Done.' }
+            : {
+                  role: 'assistant',
+                  tool_calls: [
+                      {
+                          index: 0,
+                          id: call.id,
+                          type: 'function',
+                          function: { name: call.name, arguments: JSON.stringify(call.args) },
+                      },
+                  ],
+              }
+    return new Response(
+        chunk(delta, null) + chunk({}, call === null ? 'stop' : 'tool_calls') + 'data: [DONE]\n\n',
+        { headers: { 'content-type': 'text/event-stream' } }
+    )
 }
 
 describe('assistant browser takeover routes and conversation locks', () => {
@@ -347,37 +383,7 @@ describe('assistant browser takeover routes and conversation locks', () => {
                     afterFailureResult.resolve(last.content)
                 }
 
-                const chunk = (delta: object, reason: string | null) =>
-                    `data: ${JSON.stringify({
-                        id: 'lock-fixture',
-                        object: 'chat.completion.chunk',
-                        model: 'fixture',
-                        created: 1,
-                        choices: [{ index: 0, delta, finish_reason: reason }],
-                    })}\n\n`
-                const delta =
-                    call === null
-                        ? { role: 'assistant', content: 'Done.' }
-                        : {
-                              role: 'assistant',
-                              tool_calls: [
-                                  {
-                                      index: 0,
-                                      id: call.id,
-                                      type: 'function',
-                                      function: {
-                                          name: call.name,
-                                          arguments: JSON.stringify(call.args),
-                                      },
-                                  },
-                              ],
-                          }
-                return new Response(
-                    chunk(delta, null) +
-                        chunk({}, call === null ? 'stop' : 'tool_calls') +
-                        'data: [DONE]\n\n',
-                    { headers: { 'content-type': 'text/event-stream' } }
-                )
+                return completionsResponse(call)
             },
         })
 
@@ -492,6 +498,278 @@ describe('assistant browser takeover routes and conversation locks', () => {
             await provider.stop(true)
             await sidecar.close()
             await rm(directory, { recursive: true, force: true })
+            await closeTestDatabase(database)
+        }
+    }, 30_000)
+
+    test('a finished conversation releases its lock for the next one without a stop', async () => {
+        const { database } = await openTestDatabase()
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-browser-sweep-'))
+        const firstToolResult = Promise.withResolvers<string>()
+        const releaseFailed = Promise.withResolvers<void>()
+        const servedToolResult = Promise.withResolvers<string>()
+        const busyToolResult = Promise.withResolvers<string>()
+
+        const sidecar = await startFixtureSidecar()
+
+        const provider = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            async fetch(request) {
+                const body = (await request.json()) as {
+                    messages: { role: string; content: string }[]
+                }
+                const last = body.messages.at(-1)!
+                let call: { id: string; name: string; args: Record<string, unknown> } | null = null
+                if (last.role === 'user' && last.content.includes('Run first')) {
+                    call = {
+                        id: 'call_first',
+                        name: 'browser_open',
+                        args: { profile: 'shared', url: 'https://blog.example/first-conv' },
+                    }
+                } else if (last.role === 'user' && last.content.includes('Run second')) {
+                    call = {
+                        id: 'call_second',
+                        name: 'browser_open',
+                        args: { profile: 'shared', url: 'https://blog.example/second-conv' },
+                    }
+                } else if (last.role === 'tool' && last.content.includes('first-conv')) {
+                    firstToolResult.resolve(last.content)
+                } else if (last.role === 'tool' && last.content.includes('busy in another')) {
+                    busyToolResult.resolve(last.content)
+                } else if (last.role === 'tool' && last.content.includes('second-conv')) {
+                    servedToolResult.resolve(last.content)
+                }
+                return completionsResponse(call)
+            },
+        })
+
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('u-sweep', 'Owner', 'sweep@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'u-sweep',
+                displayName: 'Owner',
+            })
+            const profilesStore = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            let releaseBroken = true
+            const commands = createAssistantBrowser({
+                origin: sidecar.origin,
+                token: browserToken,
+                sessions: profilesStore,
+            })
+            // The sidecar is briefly unavailable for the release that ends the first
+            // conversation, exactly as it can be in production. That release stays
+            // recorded, so the sweep before the next command is what clears it.
+            const browser: typeof commands = Object.assign(
+                async (...args: Parameters<typeof commands>) => {
+                    if (args[3] === 'unlock' && releaseBroken) {
+                        releaseBroken = false
+                        releaseFailed.resolve()
+                        throw new Error('the browser service is unavailable')
+                    }
+                    return commands(...args)
+                },
+                commands
+            )
+            const runtime = createAssistantRuntime({
+                settings: {
+                    current: () => ({
+                        defaultConnectionId: 'local',
+                        defaultModel: 'fixture',
+                        connections: [
+                            {
+                                id: 'local',
+                                provider: 'openai-compatible',
+                                label: 'Fixture',
+                                baseUrl: `http://127.0.0.1:${provider.port}/v1`,
+                                models: [{ id: 'fixture' }],
+                                contextWindow: null,
+                            },
+                        ],
+                        limits: defaultAssistantLimits,
+                    }),
+                },
+                conversations: createAssistantConversationStore(database),
+                credentials: {
+                    ensure: async () => 'test-access',
+                    stored: async () => 'test-access',
+                    invalidate: async () => {},
+                    remove: async () => {},
+                    inactiveSince: async () => [],
+                },
+                directory,
+                origin: baseURL,
+                browser,
+                browserEnabled: async () => true,
+                async dispatch(request) {
+                    const pathname = new URL(request.url).pathname
+                    if (pathname === '/api/projects') {
+                        return Response.json({
+                            projects: [{ id: project.id, name: 'Editorial', timeZone: 'UTC' }],
+                        })
+                    }
+                    return new Response(null, { status: 404 })
+                },
+            })
+
+            try {
+                const convA = await runtime.create('u-sweep')
+                const convB = await runtime.create('u-sweep')
+
+                await runtime.send('u-sweep', convA.id, 'Run first', project.id)
+                await firstToolResult.promise
+                // The turn ends on its own and its release fails; nothing calls stop,
+                // so only the sweep can free the profile for the next conversation.
+                await releaseFailed.promise
+                await Bun.sleep(0)
+
+                await runtime.send('u-sweep', convB.id, 'Run second', project.id)
+                const outcome = await Promise.race([
+                    servedToolResult.promise.then(() => 'served'),
+                    busyToolResult.promise.then(() => 'blocked'),
+                    Bun.sleep(8_000).then(() => 'silent'),
+                ])
+                expect(outcome).toBe('served')
+            } finally {
+                await runtime.close()
+            }
+        } finally {
+            await provider.stop(true)
+            await sidecar.close()
+            await rm(directory, { recursive: true, force: true })
+            await closeTestDatabase(database)
+        }
+    }, 30_000)
+
+    test('releasing a conversation lock never starts, reopens or audits a session', async () => {
+        const { database } = await openTestDatabase()
+        const sidecar = await startFixtureSidecar()
+        try {
+            await database.sql
+                .statement(
+                    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                     values ('u-unlock', 'Owner', 'unlock@postdot.test', 1, 100, 100)`
+                )
+                .run()
+            const { project } = await createManualStore(database).createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Blog',
+                subjectId: 'u-unlock',
+                displayName: 'Owner',
+            })
+            const sessions = createProjectBrowserSessionsStore(
+                database,
+                createSecretCipher({
+                    keyId: 'v1',
+                    key: encryptionKey,
+                    domain: 'postdot.project-browser-session',
+                })
+            )
+            // The first start is served, anything after it answers "busy", so a
+            // release that asks the queue for a slot refuses instead of releasing.
+            let queueCalls = 0
+            const queue = {
+                request: () => {
+                    queueCalls += 1
+                    const window = { position: 0, waiting: 0, maxWaitMs: 30_000 }
+                    return queueCalls === 1
+                        ? {
+                              state: 'ready' as const,
+                              ticket: 'ticket-1',
+                              ...window,
+                              waitMsRemaining: 30_000,
+                          }
+                        : { state: 'busy' as const, ...window, waitMsRemaining: 0 }
+                },
+                claim: () => null,
+                release: () => {},
+                touch: () => {},
+                liveTicketFor: () => undefined,
+            }
+            const openedEvents = async () =>
+                (
+                    await database.sql
+                        .statement<{ n: number }, []>(
+                            `select count(*) as n from audit_events
+                             where action = 'browser.session.opened'`
+                        )
+                        .get()
+                )?.n ?? 0
+            const options = { conversationId: 'conv-unlock', actorUserId: 'u-unlock' }
+
+            const browser = createAssistantBrowser({
+                origin: sidecar.origin,
+                token: browserToken,
+                sessions,
+                queue,
+            })
+
+            // A profile nobody started has nothing to release, and asking for the
+            // release must not leave a session row or an audited start behind.
+            expect(await browser(project.id, 'shared', 'assistant', 'unlock', {}, options)).toEqual(
+                {
+                    unlocked: false,
+                }
+            )
+            expect(await sessions.read(project.id, 'shared')).toBeNull()
+            expect(await openedEvents()).toBe(0)
+            expect(queueCalls).toBe(0)
+
+            // A sign-out that lands between the read and the sidecar call is not
+            // undone: the release uses the row it read and never ensures a session.
+            await sessions.ensure(project.id, 'shared')
+            const racing: ProjectBrowserSessionsStore = {
+                ...sessions,
+                async read(projectId, name) {
+                    const row = await sessions.read(projectId, name)
+                    if (row !== null) await sessions.delete(projectId, name)
+                    return row
+                },
+            }
+            const racingBrowser = createAssistantBrowser({
+                origin: sidecar.origin,
+                token: browserToken,
+                sessions: racing,
+            })
+            expect(
+                await racingBrowser(project.id, 'shared', 'assistant', 'unlock', {}, options)
+            ).toEqual({ unlocked: false })
+            expect(await sessions.read(project.id, 'shared')).toBeNull()
+            expect(await openedEvents()).toBe(0)
+            expect(queueCalls).toBe(0)
+
+            // A profile that is live releases its lock from the row it already has,
+            // without asking the queue for a start slot the server cannot serve.
+            await sessions.ensure(project.id, 'shared')
+            await browser(
+                project.id,
+                'shared',
+                'assistant',
+                'open',
+                { url: 'https://blog.example/admin' },
+                options
+            )
+            expect(queueCalls).toBe(1)
+            expect(
+                await browser(project.id, 'shared', 'assistant', 'unlock', {}, options)
+            ).toMatchObject({ unlocked: true })
+            expect(queueCalls).toBe(1)
+        } finally {
+            await sidecar.close()
             await closeTestDatabase(database)
         }
     }, 30_000)
