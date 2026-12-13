@@ -6,6 +6,7 @@ import {
     deliveredAt,
     groupByDay,
     groupQueue,
+    mergePage,
     type QueuePublication,
 } from './queue'
 
@@ -135,5 +136,31 @@ describe('groupByDay and buildMonthGrid', () => {
         expect(cells[0]).toMatchObject({ key: '2025-12-29', day: 29, inMonth: false })
         expect(cells.filter(cell => cell.inMonth)).toHaveLength(31)
         expect(cells.find(cell => cell.key === '2026-01-01')?.day).toBe(1)
+    })
+})
+
+describe('mergePage', () => {
+    it('appends only the rows the first page does not already show', () => {
+        const base = {
+            publications: [{ id: 'a' }, { id: 'b' }],
+            nextCursor: 'cursor-1',
+        }
+        const next = {
+            publications: [{ id: 'b' }, { id: 'c' }],
+            nextCursor: null,
+        }
+        expect(mergePage(base, next)).toEqual({
+            publications: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+            nextCursor: null,
+        })
+    })
+
+    it('keeps the newer cursor even when every row is already shown', () => {
+        const base = { publications: [{ id: 'a' }], nextCursor: 'cursor-1' }
+        const next = { publications: [{ id: 'a' }], nextCursor: 'cursor-2' }
+        expect(mergePage(base, next)).toEqual({
+            publications: [{ id: 'a' }],
+            nextCursor: 'cursor-2',
+        })
     })
 })

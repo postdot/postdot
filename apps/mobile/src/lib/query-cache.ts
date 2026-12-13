@@ -231,8 +231,6 @@ export const queryKeys = {
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
-    publicationEditor: (projectId: string, publicationId: string) =>
-        `${queryKeys.project(projectId)}publication:${publicationId}`,
 } as const
 
 /** One cache for the app: screens share entries, and sign-out clears it. */

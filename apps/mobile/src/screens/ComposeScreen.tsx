@@ -1,6 +1,6 @@
 import type { Channel } from '@postdot/client'
 import * as ImagePicker from 'expo-image-picker'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 
 import { SolarIcon } from '../components/Icon'
@@ -118,15 +118,16 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
               ? t('request_timeout')
               : t('compose_load_failed')
 
-    // Select every active channel once, so a background revalidation cannot
-    // undo a choice the person made.
+    // Seed the selection once per project. A background revalidation must not
+    // undo a choice the person made, including deselecting every channel.
+    const seededProject = useRef<string | null>(null)
     useEffect(() => {
         const loaded = catalog.data
-        if (loaded === undefined) return
-        setSelected(current =>
-            current.size > 0 ? current : new Set(loaded.channels.map(channel => channel.id))
-        )
-    }, [catalog.data])
+        if (loaded === undefined || projectId === null) return
+        if (seededProject.current === projectId) return
+        seededProject.current = projectId
+        setSelected(new Set(loaded.channels.map(channel => channel.id)))
+    }, [catalog.data, projectId])
 
     useEffect(() => {
         if (isAuthenticationError(catalog.error)) void expireSession()

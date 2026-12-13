@@ -132,7 +132,9 @@ TanStack Query was considered and deferred. Studio already uses it, so the
 mental model is not new, but mobile would gain a provider, a devtools surface
 and a second cache configuration for the five reads it performs. Revisit when
 the app needs background refetch on app focus, offline persistence or infinite
-queries; until then the app carries about two hundred lines it fully tests.
+queries; until then the app carries about five hundred lines of cache and
+subscription code, and unit tests drive both directly. Only the React wiring
+around the subscription has no rendering test.
 
 ### Notifications
 
@@ -154,9 +156,12 @@ stays out until the owner asks for background notifications.
 - `query-cache.ts`: a zero-dependency cache with a 20 second TTL, in-flight
   deduplication, stale-while-revalidate reads, explicit invalidation, subscriber
   notification, reference-counted cancellation and project-scoped keys.
-- `use-query.ts`: one React binding that shows cached data immediately,
-  revalidates when stale, aborts on unmount or key change, and ignores a
-  response whose key changed underneath it.
+- `use-query.ts`: `QuerySubscription`, which owns one key for the screen, plus
+  the hook around it. A cached answer paints immediately, a stale one
+  revalidates, a read stops on unmount or key change, and a response whose
+  generation or key moved on is dropped. Tests drive the subscription directly
+  for the generation guard, a key change during a read, cleanup order,
+  cancellation and a real failure.
 - `api.ts` helpers accept an `AbortSignal` and forward it to the transport, so
   leaving a screen cancels its request instead of letting it finish.
 - The approvals badge in `App.tsx` reads the same cached query as the approvals

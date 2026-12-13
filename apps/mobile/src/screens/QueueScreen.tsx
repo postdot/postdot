@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import {
@@ -22,8 +22,14 @@ import {
 import { formatDateTime } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { platformMark } from '../lib/publication-detail'
-import { queryKeys } from '../lib/query-cache'
-import { deliveredAt, groupQueue, publicationTitle, type QueuePublication } from '../lib/queue'
+import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
+import {
+    deliveredAt,
+    groupQueue,
+    mergePage,
+    publicationTitle,
+    type QueuePublication,
+} from '../lib/queue'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
@@ -160,34 +166,52 @@ export function QueueScreen() {
         if (isAuthenticationError(queue.error)) void expireSession()
     }, [queue.error, expireSession])
 
+    // A page-two read belongs to the screen and the project that asked for it.
+    const loadMoreRequest = useRef<AbortController | null>(null)
+    useEffect(() => {
+        return () => {
+            loadMoreRequest.current?.abort()
+        }
+    }, [client, projectId])
+
     const loadMore = useCallback(async () => {
         if (client === null || projectId === null) return
         const current = queue.data
         if (current === undefined || current.nextCursor === null) return
+        loadMoreRequest.current?.abort()
+        const controller = new AbortController()
+        loadMoreRequest.current = controller
+        const key = queryKeys.publications(projectId)
+        // A mutation makes this page stale while it is in flight, so the read
+        // stops instead of merging into an answer that moved on.
+        const stopOnInvalidate = queryCache.subscribe(prefix => {
+            if (prefix !== '' && key.startsWith(prefix)) controller.abort()
+        })
         setLoadingMore(true)
         setLoadMoreFailed(null)
         try {
             const next = await listPublicationsPage(client, projectId, {
                 cursor: current.nextCursor,
+                signal: controller.signal,
             })
-            mutate(existing => {
-                const base = existing ?? { publications: [], nextCursor: null }
-                const seen = new Set(base.publications.map(item => item.id))
-                return {
-                    publications: [
-                        ...base.publications,
-                        ...next.publications.filter(item => !seen.has(item.id)),
-                    ],
-                    nextCursor: next.nextCursor,
-                }
-            })
+            if (controller.signal.aborted) return
+            // Merge only into the page this request started from. A mutation,
+            // a revalidation or a project switch owns the key now, and its
+            // answer is newer than this one.
+            if (queryCache.peek<PublicationsPage>(key) !== current) return
+            if (!queryCache.isFresh(key)) return
+            stopOnInvalidate()
+            mutate(mergePage(current, next))
         } catch (caught) {
+            if (controller.signal.aborted || isQueryCanceled(caught)) return
             if (isAuthenticationError(caught)) {
                 void expireSession()
                 return
             }
             setLoadMoreFailed(isTimeoutError(caught) ? 'timeout' : 'error')
         } finally {
+            stopOnInvalidate()
+            if (loadMoreRequest.current === controller) loadMoreRequest.current = null
             setLoadingMore(false)
         }
     }, [client, projectId, queue.data, mutate, expireSession])

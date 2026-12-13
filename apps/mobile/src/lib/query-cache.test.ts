@@ -250,9 +250,6 @@ describe('QueryCache scope clearing', () => {
         expect(queryKeys.publications('p1').startsWith(queryKeys.project('p1'))).toBe(true)
         expect(queryKeys.approvalRequests('p1').startsWith(queryKeys.project('p1'))).toBe(true)
         expect(queryKeys.calendar('p1', 0, 10).startsWith(queryKeys.project('p1'))).toBe(true)
-        expect(queryKeys.publicationEditor('p1', 'pub-1').startsWith(queryKeys.project('p1'))).toBe(
-            true
-        )
         expect(queryKeys.channels('p1').startsWith(queryKeys.project('p1'))).toBe(true)
         expect(queryKeys.publications('p1').startsWith(queryKeys.project('p2'))).toBe(false)
     })
