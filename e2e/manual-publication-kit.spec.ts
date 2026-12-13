@@ -136,7 +136,11 @@ test('copies the text and media of a manual publication from the post page', asy
     await expect(page.locator('[data-manual-kit-action="download-all"]')).toHaveCount(0)
     await page.keyboard.press('Escape')
 
+    const pill = page.locator(`[data-publication-id="${publications[0]!.id}"]`)
     await page.locator('[data-publication-action="record-published"]').click()
+    // The channel menu is built from the publication's state, so wait for the pill to turn
+    // Published before opening it: opened earlier, it still offers the actions of the old state.
+    await expect(pill).toContainText(/published/i)
     await page.locator('[data-channel-active] [data-publication-row-actions]').click()
     await expect(page.locator('[data-publication-action="undo-publish"]')).toBeVisible()
     await page.keyboard.press('Escape')
