@@ -93,6 +93,10 @@
       "path": "packages/slack",
     },
     {
+      "name": "matrix",
+      "path": "packages/matrix",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },

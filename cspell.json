@@ -135,6 +135,8 @@
         "wordpress",
         "misskey",
         "slack",
+        "homeserver",
+        "errcodes",
         "unfurl",
         "xoxb",
         "xoxp",

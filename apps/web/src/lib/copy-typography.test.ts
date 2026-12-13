@@ -188,6 +188,12 @@ describe('Studio copy typography', () => {
                 for (const text of extractMessageStrings(rawValue)) {
                     const sanitized = text.replace(/\{[^}]+\}/g, ' ')
                     for (const rule of rules) {
+                        // A Matrix room ID starts with a literal ! as data, not punctuation.
+                        if (
+                            rule.name === 'exclamation mark' &&
+                            key === 'provider_matrix_room_placeholder'
+                        )
+                            continue
                         if (rule.pattern.test(sanitized)) {
                             offending.push(`${key} [${rule.name}]: ${text}`)
                         }
