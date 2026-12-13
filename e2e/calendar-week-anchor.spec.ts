@@ -26,12 +26,19 @@ test('opens the week view with the morning post in view', async ({ page }) => {
     expect(channelResponse.status()).toBe(201)
     const { channel } = (await channelResponse.json()) as { channel: { id: string } }
 
+    // Weeks start on Monday, so on Sunday "tomorrow" already belongs to the
+    // next week and the default week view would not contain the posts. Pin the
+    // calendar to tomorrow's date key and schedule both posts on that day: the
+    // visible week then always contains them, and both times stay in the future
+    // (the API rejects a scheduledAt in the past).
     const day = 86_400_000
-    for (const [text, offsetDays, hour] of [
-        ['Morning anchor post', 1, 9],
-        ['Evening anchor post', 1, 22],
+    const anchorDay = new Date(Date.now() + day)
+    const dateKey = anchorDay.toISOString().slice(0, 10)
+    for (const [text, hour] of [
+        ['Morning anchor post', 9],
+        ['Evening anchor post', 22],
     ] as const) {
-        const at = new Date(Date.now() + offsetDays * day)
+        const at = new Date(anchorDay.getTime())
         at.setUTCHours(hour, 0, 0, 0)
         const res = await page.request.post(`/api/projects/${project.id}/posts`, {
             data: {
@@ -45,7 +52,7 @@ test('opens the week view with the morning post in view', async ({ page }) => {
     }
 
     await page.setViewportSize({ width: 1280, height: 600 })
-    await page.goto(`/dashboard/projects/${project.id}/overview?view=week`)
+    await page.goto(`/dashboard/projects/${project.id}/overview?view=week&date=${dateKey}`)
     const scroller = page.locator('[data-slot="event-calendar-time-grid-scroll"]')
     await expect(scroller).toBeVisible()
     // Anchor behaviour as the person sees it: the grid opens near the earliest
