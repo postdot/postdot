@@ -1,10 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, useState, type ReactNode } from 'react'
+import { act, Suspense, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { LanguageProvider } from '@/lib/i18n'
+import { lazyPane } from '@/lib/lazy-pane'
 import * as m from '@/paraglide/messages.js'
 
 import { PaneErrorBoundary } from './pane-error-boundary'
@@ -18,6 +19,8 @@ beforeAll(() => {
 
 afterAll(() => {
     GlobalRegistrator.unregister()
+    // Bun shares one process across test files; leave no React act flag behind.
+    Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
 })
 
 let paneFails = true
@@ -47,10 +50,9 @@ function RecoveringPane(): ReactNode {
     return <Pane />
 }
 
-function MissingChunk(): ReactNode {
-    throw new Error(
-        'Failed to fetch dynamically imported module: https://studio.test/assets/browser-panel.js'
-    )
+/** An ordinary render error whose message happens to read like a stale chunk. */
+function ConfusingFailure(): ReactNode {
+    throw new Error('The draft editor state failed to import and loading chunk data was dropped')
 }
 
 /** A pane the shell hides when the person closes it, as `DashboardShell` does. */
@@ -157,19 +159,43 @@ test('retry renders the pane again and clears the alert once it loads', async ()
     expect(paneRenders).toBeGreaterThan(0)
 })
 
-test('a chunk that cannot be fetched reloads instead of remounting a rejected import', async () => {
+test('a rejected lazy chunk reloads instead of remounting the cached rejection', async () => {
     const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
+    const MissingPane = lazyPane<{ readonly visible?: boolean }>(() =>
+        Promise.reject(new Error('Failed to fetch dynamically imported module'))
+    )
     try {
         const pane = await render(
-            <PaneErrorBoundary>
-                <MissingChunk />
-            </PaneErrorBoundary>
+            <Suspense fallback={<p>Loading…</p>}>
+                <PaneErrorBoundary>
+                    <MissingPane />
+                </PaneErrorBoundary>
+            </Suspense>
         )
         expect(alertRegion(pane.container)).not.toBeNull()
 
         await pane.click(m.common_retry())
 
         expect(reload).toHaveBeenCalledTimes(1)
+        expect(alertRegion(pane.container)).not.toBeNull()
+    } finally {
+        reload.mockRestore()
+    }
+})
+
+test('a render error that only reads like a chunk failure retries in place', async () => {
+    const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
+    try {
+        const pane = await render(
+            <PaneErrorBoundary>
+                <ConfusingFailure />
+            </PaneErrorBoundary>
+        )
+        expect(alertRegion(pane.container)).not.toBeNull()
+
+        await pane.click(m.common_retry())
+
+        expect(reload).not.toHaveBeenCalled()
         expect(alertRegion(pane.container)).not.toBeNull()
     } finally {
         reload.mockRestore()
@@ -218,16 +244,54 @@ test('reopening the pane clears the failure left by the previous attempt', async
     expect(pane.container.textContent).toContain('Conversation ready')
 })
 
+test('a caught pane failure reaches the error reporting channel with its component stack', async () => {
+    const reported: unknown[] = []
+    const listener = (event: Event) => reported.push((event as CustomEvent<unknown>).detail)
+    window.addEventListener('postdot:route-error', listener)
+    try {
+        await render(
+            <PaneErrorBoundary>
+                <RecoveringPane />
+            </PaneErrorBoundary>
+        )
+    } finally {
+        window.removeEventListener('postdot:route-error', listener)
+    }
+
+    const detail = reported[0] as (Error & { readonly componentStack?: string }) | undefined
+    expect(detail).toBeInstanceOf(Error)
+    expect(detail?.message).toContain('Cannot read properties of undefined')
+    expect(typeof detail?.componentStack).toBe('string')
+})
+
 test('separator chrome fails quietly without taking the pane layout down', async () => {
     const pane = await render(
         <div>
             <PaneErrorBoundary chrome>
-                <MissingChunk />
+                <ConfusingFailure />
             </PaneErrorBoundary>
             <Pane />
         </div>
     )
 
     expect(alertRegion(pane.container)).toBeNull()
+    expect(pane.container.textContent).toContain('Conversation ready')
+})
+
+test('separator chrome recovers when the browser scope changes', async () => {
+    const pane = await render(
+        <PaneErrorBoundary chrome resetKey="project-a">
+            <RecoveringPane />
+        </PaneErrorBoundary>
+    )
+    expect(pane.container.textContent).toBe('')
+
+    paneFails = false
+    await pane.rerender(
+        <PaneErrorBoundary chrome resetKey="project-b">
+            <RecoveringPane />
+        </PaneErrorBoundary>
+    )
+
     expect(pane.container.textContent).toContain('Conversation ready')
 })

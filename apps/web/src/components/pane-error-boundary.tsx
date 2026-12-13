@@ -1,25 +1,25 @@
 import { Button } from '@postdot/ui/components/button'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
-import { Component, type ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { LazyChunkLoadError } from '@/lib/lazy-pane'
 import * as m from '@/paraglide/messages.js'
 
-// Messages a browser produces when a lazy chunk cannot be fetched, typically after a
-// deployment replaced the asset this tab still points at. Re-rendering the lazy
-// component cannot recover from those: only a fresh document load resolves the URL.
-const chunkFailureSignatures = [
-    'error loading dynamically imported module',
-    'failed to fetch dynamically imported module',
-    'failed to import',
-    'failed to load module script',
-    'importing a module script failed',
-    'loading chunk',
-]
-
-function isChunkLoadFailure(failure: Error): boolean {
-    const message = `${failure.name} ${failure.message}`.toLowerCase()
-    return chunkFailureSignatures.some(signature => message.includes(signature))
+/**
+ * React hands an error to its boundary and never rethrows it, so the browser reporter's
+ * `error` listener never sees it. The router reports what it catches through the same
+ * channel (`router.tsx`), and `@postdot/browser-errors/reporter` turns the event into an
+ * exception; the component stack rides along for whoever reads the event.
+ */
+function reportPaneFailure(error: unknown, componentStack: string | null | undefined) {
+    if (typeof window === 'undefined') return
+    const failure = error instanceof Error ? error : new Error(String(error))
+    window.dispatchEvent(
+        new CustomEvent('postdot:route-error', {
+            detail: componentStack ? Object.assign(failure, { componentStack }) : failure,
+        })
+    )
 }
 
 interface PaneErrorBoundaryProps {
@@ -42,6 +42,10 @@ export class PaneErrorBoundary extends Component<PaneErrorBoundaryProps, PaneErr
         return { failure: failure instanceof Error ? failure : new Error(String(failure)) }
     }
 
+    componentDidCatch(error: unknown, info: ErrorInfo) {
+        reportPaneFailure(error, info.componentStack)
+    }
+
     componentDidUpdate(previous: PaneErrorBoundaryProps) {
         if (this.state.failure === null) return
         if (previous.resetKey === this.props.resetKey) return
@@ -50,7 +54,7 @@ export class PaneErrorBoundary extends Component<PaneErrorBoundaryProps, PaneErr
 
     private retry = () => {
         const { failure } = this.state
-        if (failure !== null && isChunkLoadFailure(failure)) {
+        if (failure instanceof LazyChunkLoadError) {
             window.location.reload()
             return
         }
@@ -71,7 +75,7 @@ export class PaneErrorBoundary extends Component<PaneErrorBoundaryProps, PaneErr
         }
 
         return (
-            <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-surface-background p-4">
+            <div className="flex h-full min-h-0 flex-1 items-center justify-center p-4">
                 <div
                     role="alert"
                     className="w-full max-w-xs rounded-lg border border-border bg-surface-raised px-4 py-5 text-center shadow-surface">

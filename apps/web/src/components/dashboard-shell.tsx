@@ -3,7 +3,6 @@ import { Button } from '@postdot/ui/components/button'
 import { SidebarInset, SidebarProvider } from '@postdot/ui/components/sidebar'
 import { useLocation } from '@tanstack/react-router'
 import {
-    lazy,
     Suspense,
     useEffect,
     useLayoutEffect,
@@ -39,27 +38,45 @@ import { clampBrowserWidth } from '@/lib/browser-panel'
 import { useDashboardGlobal, useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { isInstallationSettingsSection } from '@/lib/installation-settings'
+import { lazyPane } from '@/lib/lazy-pane'
+import { type SharedScope } from '@/lib/shared-assistant'
 import { useSectionArrival } from '@/lib/use-section-arrival'
 import * as m from '@/paraglide/messages.js'
 
 import { CadenceConfirmationDialog } from './cadence-confirmation-dialog'
 
-const AssistantConversation = lazy(() =>
-    import('./assistant-panel').then(module => ({ default: module.AssistantConversation }))
+// Every pane chunk loads through `lazyPane`, so a failed import is tagged as a stale
+// chunk and the pane boundary can tell it apart from an ordinary render error.
+const AssistantConversation = lazyPane(
+    async () => (await import('./assistant-panel')).AssistantConversation
 )
 
-const SharedAssistantPanel = lazy(() => import('./shared-assistant-panel'))
+const SharedAssistantPanel = lazyPane(
+    async () => (await import('./shared-assistant-panel')).default
+)
 
 // The assistant browser panel is the heaviest part of the shell (tab strip, screencast
 // and lease handling) and it only mounts once a person opens the browser surface, so it
 // stays out of the chunk every dashboard route loads.
-const BrowserPanel = lazy(() =>
-    import('./browser-panel').then(module => ({ default: module.BrowserPanel }))
+const BrowserPanel = lazyPane(async () => (await import('./browser-panel')).BrowserPanel)
+
+const BrowserPanelSeparator = lazyPane(
+    async () => (await import('./browser-panel')).BrowserPanelSeparator
 )
 
-const BrowserPanelSeparator = lazy(() =>
-    import('./browser-panel').then(module => ({ default: module.BrowserPanelSeparator }))
-)
+/** The scope a pane is showing, so a failure never survives into a different one. */
+function scopeKey(scope: SharedScope): string {
+    switch (scope.kind) {
+        case 'private':
+            return 'private'
+        case 'project':
+            return `project:${scope.projectId}`
+        case 'channel':
+            return `channel:${scope.projectId}:${scope.channelId}`
+        case 'cross_project':
+            return `cross-project:${scope.projectIds.join(',')}`
+    }
+}
 
 interface DashboardShellProps {
     readonly children: ReactNode
@@ -270,9 +287,23 @@ export function DashboardShell({
         selectedProject !== null && !projects.some(project => project.id === selectedProject.id)
             ? [...projects, selectedProject]
             : projects
-    // A failed lazy pane recovers on its own once the person hides it or moves to another
-    // conversation, so the boundary state never outlives the surface it belongs to.
-    const conversationPaneKey = `${workspace.assistant ? 'assistant' : 'beside'}:${showConversationEffective}:${workspace.sharedSelection ? 'shared' : (workspace.conversationId ?? 'new')}`
+    // A failed lazy pane recovers on its own once the person hides it, opens the pane
+    // again, or moves to another project, conversation, scope or mode. Visibility under
+    // the full-screen browser overlay is deliberately excluded: it is not the person's
+    // intent, and keying on it would remount hidden panes twice.
+    const conversationPaneKey = [
+        isUserPreferences ? 'preferences' : (selectedProjectId ?? 'no-project'),
+        selectedWorkspaceId ?? 'no-workspace',
+        workspace.showConversation ? 'pane-open' : 'pane-closed',
+        workspace.assistant ? 'assistant' : 'beside',
+        workspace.sharedSelection
+            ? `shared:${workspace.sharedSelection.id}`
+            : `own:${workspace.conversationId ?? 'new'}`,
+        workspace.newConversation ? `scope:${scopeKey(workspace.newScope)}` : 'scope:-',
+    ].join('|')
+    // The browser panel and its separator share one scope, so a failure in either clears
+    // when the project or conversation behind the browser changes.
+    const browserPaneKey = `${selectedProjectId}:${browserConversationId ?? 'project'}`
     function closeConversationPane() {
         paneFocus.current = 'collapse'
         if (workspace.assistant) {
@@ -419,7 +450,17 @@ export function DashboardShell({
                                     : 'w-[min(26rem,44%)] shrink-0 bg-surface-raised')
                             }
                             style={paneBeside && available > 0 ? { width: paneWidth } : undefined}>
-                            <Suspense fallback={<PaneLoadingSurface label={m.assistant_title()} />}>
+                            <Suspense
+                                fallback={
+                                    <PaneLoadingSurface
+                                        className={
+                                            workspace.assistant
+                                                ? 'bg-surface-background'
+                                                : 'bg-surface-canvas'
+                                        }
+                                        label={m.assistant_title()}
+                                    />
+                                }>
                                 <PaneErrorBoundary
                                     onClose={closeConversationPane}
                                     resetKey={conversationPaneKey}>
@@ -463,7 +504,7 @@ export function DashboardShell({
                             className={browserSide === 'left' ? 'order-1 flex' : 'order-2 flex'}>
                             <Suspense
                                 fallback={<div aria-hidden="true" className="w-2 shrink-0" />}>
-                                <PaneErrorBoundary chrome>
+                                <PaneErrorBoundary chrome resetKey={browserPaneKey}>
                                     <BrowserPanelSeparator
                                         available={browserFrameAvailable}
                                         width={browserWidth}
@@ -494,11 +535,14 @@ export function DashboardShell({
                             }>
                             <Suspense
                                 fallback={
-                                    <PaneLoadingSurface label={m.assistant_browser_title()} />
+                                    <PaneLoadingSurface
+                                        className="bg-surface-raised"
+                                        label={m.assistant_browser_title()}
+                                    />
                                 }>
                                 <PaneErrorBoundary
                                     onClose={workspace.closeBrowser}
-                                    resetKey={`${selectedProjectId}:${browserConversationId ?? 'project'}:${browserFullVisible || browserSplit}`}>
+                                    resetKey={browserPaneKey}>
                                     <BrowserPanel
                                         // Remount per scope: the panel binds its
                                         // stream socket (project-scoped URL, frame
@@ -506,7 +550,7 @@ export function DashboardShell({
                                         // project or conversation switch without a
                                         // remount would keep showing the old scope's
                                         // session under the new selection.
-                                        key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
+                                        key={browserPaneKey}
                                         projectId={selectedProjectId}
                                         projectName={selectedProject?.name ?? ''}
                                         conversationId={browserConversationId}
