@@ -1,0 +1,131 @@
+---
+title: Ustawienia projektu i obszaru roboczego
+description: Ustaw obrazy projektu i obszaru roboczego oraz preferencje planowania albo archiwizuj i przywracaj pracę.
+---
+
+Aby wycofać projekt, otwórz **Ustawienia projektu**. Aby wycofać cały obszar
+roboczy, otwórz **Ustawienia obszaru roboczego**. Wycofanie obszaru roboczego
+wycofuje też jego projekty, a Postdot wymienia je przed potwierdzeniem.
+
+Strefa czasowa projektu, witryna i tożsamość mają jeden wspólny dolny pasek,
+gdy edytujesz je w Ustawieniach projektu. Wybierz **Zapisz**, aby zastosować
+oczekujące zmiany, albo **Odrzuć zmiany**, aby je zresetować.
+
+## Archiwizowanie i przywracanie
+
+Zarchiwizuj zasób, aby usunąć go ze zwykłego wyboru, zachowując jego treść,
+szkice, media, historię publikacji, połączenia i nadane uprawnienia dostępu.
+Zarchiwizowane projekty pozostają czytelne i odrzucają nowe edycje oraz żądania
+publikacji. Istniejące klucze API pozostają własnością użytkownika i zachowują
+dostęp do innych dozwolonych projektów.
+
+Ekran wpływu pokazuje objęte zapisy i oczekującą pracę. Jeśli praca jest
+zaplanowana, potwierdź jej anulowanie na tym ekranie. Postdot unieważnia
+oczekujące próby OAuth i zapobiega nowym wykonaniom. Anuluje podjętą pracę, która
+nie przekroczyła granicy skutku zewnętrznego, i czeka na zakończenie już
+rozpoczętych operacji. Nierozstrzygnięty wynik publikacji pozostaje widoczny
+w zachowanej historii.
+
+Otwórz **Zarchiwizowane zasoby** z tej samej sekcji ustawień, aby przywrócić
+zasób. Przywróć obszar roboczy przed przywróceniem jego projektów. Przywrócenie
+obszaru roboczego nie przywraca automatycznie jego projektów, a przywrócenie
+projektu nie planuje ponownie anulowanej pracy. Przed ponowną publikacją przejrzyj
+projekt.
+
+## Trwałe usuwanie
+
+Wybierz **Usuń trwale**, przejrzyj wpływ i wpisz nazwę zasobu. Możesz usunąć
+zasób aktywny albo zarchiwizowany. Potwierdź anulowanie oczekującej pracy
+i potwierdź nierozstrzygnięte wyniki zewnętrzne, gdy ekran o to poprosi. Wynik
+może być niepewny, ponieważ dostawca przyjął żądanie bez zwrotu rozstrzygającej
+odpowiedzi.
+
+Usunięcie usuwa lokalną treść projektu, szkice, historię publikacji i media.
+Kanały należące do obszaru roboczego, połączenia i poświadczenia używane przez
+przetrwałe projekty pozostają dostępne, w tym zasoby potrzebne zachowanej
+historii. Jeśli usunięty projekt zarządzał przetrwałym kanałem, administratorzy
+obszaru roboczego odzyskują jego zarządzanie. Przed potwierdzeniem przejrzyj wpływ
+na zasób. Usunięcie obszaru roboczego usuwa także jego wspólne zasoby kanałów.
+
+Usunięcie nie usuwa kont ani treści już opublikowanej na zewnętrznych
+platformach. Gdy jest to potrzebne, usuń tę treść przez własny interfejs miejsca
+docelowego. Postdot zachowuje minimalny dowód usunięcia z identyfikatorami,
+nazwami zasobów, aktorem, czasem i liczbami wpływu, bez treści publikacji ani
+sekretów dostawcy.
+
+Postdot zapisuje czyszczenie mediów przed usunięciem wierszy własności SQL,
+a następnie ponawia usuwanie obiektów w tle. Awaria pamięci masowej albo restart
+zachowuje kolejkę. **Zarchiwizowane zasoby** pokazuje oczekujące wycofania
+rozpoczęte przez Ciebie, w tym postęp czyszczenia. Pozostaw skonfigurowany
+oryginalny backend pamięci masowej i identyfikator magazynu do zakończenia
+czyszczenia. Inny backend nie dowodzi, że obiekt został usunięty. Pełna kopia
+zapasowa tymczasowo blokuje fizyczne czyszczenie.
+
+Kopie zapasowe wykonane przed usunięciem nadal zawierają stare dane. Ich
+retencja i kopie poza maszyną pozostają odpowiedzialnością operatora; zobacz
+[kopia zapasowa i odtwarzanie](/pl/docs/operations).
+
+## Obrazy tożsamości [#identity-images]
+
+Otwórz **Ustawienia projektu** albo **Ustawienia obszaru roboczego**, a następnie
+znajdź **Obraz**. Wprowadź **Stronę internetową** i zapisz, aby automatycznie użyć
+jej ikony. Przesłany obraz albo obraz zaimportowany z URL ma pierwszeństwo przy
+zmianie witryny.
+
+**Zmień obraz** oferuje **Prześlij…**, **Z adresu URL obrazu…**, **Użyj ikony
+strony** i **Usuń**. Zmiany obowiązują po zapisaniu. Usunięcie obrazu przywraca
+monogram i zachowuje witrynę; ponowne wybranie jej ikony jest jawne. Jeśli nie
+znajdzie się obsługiwana ikona, witryna zostaje zapisana, a Ty możesz przesłać
+obraz albo podać jego URL.
+
+Użyj plików PNG, JPEG, WebP, GIF albo ICO o rozmiarze do 2 MB. Postdot przechowuje
+kwadratowy obraz WebP o szerokości maksymalnie 256 pikseli; animacja i metadane
+są odrzucane. Obrazy importowane z URL i ikony witryn są kopiowane do Postdot.
+Studio nigdy nie musi ładować ich z oryginalnej witryny. Prywatne adresy sieci
+są odrzucane, chyba że zasady wychodzące instalacji wyraźnie zezwalają na to
+miejsce docelowe.
+
+Właściciele i edytorzy projektu mogą zmieniać obrazy projektu. Właściciele
+i administratorzy obszaru roboczego mogą zmieniać obrazy obszaru roboczego. Te same
+operacje są dostępne przez [CLI](/pl/docs/cli-reference#identity-images) i
+[MCP](/pl/docs/mcp).
+
+## Strefa czasowa planowania
+
+Otwórz **Ustawienia projektu → Strefa czasowa planowania**, aby zobaczyć albo
+zmienić strefę czasową IANA projektu. Nowe projekty domyślnie używają strefy
+czasowej Twojej przeglądarki, gdy są tworzone w Studio, i mogą ją nadpisać podczas
+tworzenia albo później w ustawieniach projektu. Zmiana strefy czasowej wpływa na
+sposób wprowadzania i wyświetlania nadchodzących zaplanowanych czasów bez
+przesuwania istniejących znaczników czasu.
+
+Studio pokazuje zaplanowane czasy w strefie projektu. Gdy jej przesunięcie UTC
+różni się od Twojego w danym momencie, Studio oznacza czas strefą projektu.
+
+Właściciele i edytorzy projektu mogą aktualizować strefę czasową planowania
+projektu w Studio albo za pomocą klucza API o ograniczonym zakresie obejmującego
+`project:manage`.
+
+## Obszary robocze i uprawnienia
+
+Właściciele projektów oraz właściciele i administratorzy obszarów roboczych mogą
+wycofać projekty. Właściciele i administratorzy obszarów roboczych mogą wycofać
+własny obszar roboczy i jego projekty. Edytorzy i obserwatorzy nie mogą wycofywać
+zasobów. Administrowanie instalacją nie nadaje rutynowego dostępu do treści
+innego obszaru roboczego.
+
+Przed wycofaniem domyślnego obszaru roboczego wybierz aktywne zastępstwo, którym
+zarządzasz, na ekranie potwierdzenia. Postdot aktualizuje wskaźnik domyślny
+w tej samej transakcji. Usunięcie obszaru roboczego usuwa także jego lokalnych
+członków, grupy i zaproszenia; konta ludzi i inne obszary robocze pozostają.
+
+Klucze API wymagają aktualnej roli właściciela, dozwolonego zakresu projektu
+i odpowiedniej zdolności akcji: `project:manage` do tworzenia projektów
+(z zakresem klucza Wszystkie projekty), aktualizacji strefy czasowej planowania
+oraz archiwizowania i przywracania; `project:permanently_delete` do trwałego
+usunięcia; `project:access_manage` do członkostwa w projekcie, nadań
+użytkownikom i zespołom oraz zaproszeń; `project:read` do podglądów wpływu;
+oraz `workspace:manage` (z zakresem klucza Wszystkie projekty) do tworzenia,
+konfigurowania, archiwizowania, przywracania i administrowania obszarami
+roboczymi, zespołami i zaproszeniami do obszaru roboczego. Pełną macierz zdolności
+opisuje [uwierzytelnianie](/pl/docs/reference/authentication).

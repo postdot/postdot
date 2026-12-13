@@ -1,0 +1,93 @@
+---
+title: Slack
+description: Connect a Slack bot to the channel where it will publish messages.
+---
+
+To send Slack messages from Postdot, create a Slack app with a bot user for your
+workspace and connect it with the bot token and the channel ID. Postdot verifies
+the token and the channel with Slack before saving the connection. No Postdot
+OAuth callback or global OAuth application is required for this flow. A user
+token (`xoxp-...`), an app-level token or a webhook URL will not work for this
+connection.
+
+## Create the bot token
+
+In [Slack API](https://api.slack.com/apps), open your app and go to **OAuth &
+Permissions**. Under **Bot Token Scopes**, add:
+
+- `chat:write`, to send messages.
+- `channels:read`, to read public channels.
+- `groups:read`, for private channels.
+- `im:read`, for direct messages.
+
+Install the app to your workspace and copy the **Bot User OAuth Token**, which
+starts with `xoxb-`. Keep the token private: anyone who has it can act as the
+bot. Regenerate it in Slack if it is exposed, then reconnect the channel in
+Studio with the replacement token.
+
+Invite the bot to the destination channel before you connect it. In that
+channel, run `/invite @bot`. A bot that is not a member of the channel cannot
+read it or post to it, even with the right scopes.
+
+## Find the channel ID
+
+Open the channel in Slack and copy its ID from the channel address or details.
+The ID starts with `C` for a public channel, `G` for a private channel or `D`
+for a direct message, followed by uppercase letters and digits, for example
+`C0123456789`. A channel name such as `#general` will not work.
+
+## Connect in Studio
+
+1. Open your Slack channel in **Channels** and start its connection with
+   **Connect Slack**.
+2. Enter the **Slack bot token** and the **Slack channel ID**.
+3. Save the connection and check the bot and destination that Postdot shows
+   after verification.
+
+Postdot checks the bot identity with Slack `auth.test` and the destination with
+`conversations.info` before it stores the connection. A successful check proves
+that the token belongs to the shown bot and that the channel exists and is not
+archived. It does not prove that every future message will be accepted: the bot
+still needs permission to post in that channel at publish time.
+
+## Publish a message
+
+Use the Slack message profile and review its fields in Studio. The message text
+is required, plain text of at most 4,000 characters. Postdot publishes it with
+`chat.postMessage`.
+
+- **Unfurl links** (`unfurlLinks`): when true, Slack expands links in the
+  message into previews. Leave it unset to use the default.
+
+This profile sends text only. A publication that carries media fails instead of
+creating the message. Publish text only, or add attachments on Slack after
+publishing.
+
+## If the connection or delivery fails
+
+A `missing_scope` error means the bot token lacks a required scope. The error
+names the scope Slack reported as needed. Add `chat:write` and the channel read
+scope for this channel kind (`channels:read`, `groups:read` or `im:read`) under
+**Bot Token Scopes**, reinstall the app to the workspace, then reconnect the
+channel with the new token.
+
+A `not_in_channel` error means the bot is not a member of the destination
+channel. Invite it there with `/invite @bot`, then reconnect or retry. The same
+invite also resolves a `channel_not_found` error for a channel the bot cannot
+see.
+
+An invalid or revoked token is rejected before anything is stored. Check that
+you copied the Bot User OAuth Token (`xoxb-...`) rather than a user token
+(`xoxp-...`) or a signing secret, and regenerate it in Slack if it no longer
+works.
+
+An archived channel cannot receive messages. Connect an active channel instead.
+
+Slack rate limits pause delivery: Postdot waits for the interval Slack returns
+and retries later. Do not resend the same message by hand while a rate-limited
+delivery is pending.
+
+If a publish attempt fails after Slack may have accepted the message, Postdot
+marks the outcome uncertain. Check the channel on Slack before you retry, so
+you do not create a duplicate. Saving a connection does not itself create or
+publish a message.

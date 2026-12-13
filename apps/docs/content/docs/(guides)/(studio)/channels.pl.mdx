@@ -1,0 +1,203 @@
+---
+title: Profile kanałów
+description: Ustaw zasady treści kanału i sprawdź, jak zmiany wpływają na oczekujące publikacje.
+---
+
+Zasady treści kanału opisują, co akceptuje miejsce docelowe. Prawidłowe zasady nie
+łączą konta ani nie dowodzą dostarczenia: w przypadku publikowania automatycznego
+osobno sprawdź połączenie konta i każdy wynik dostarczenia. Kanały publikowane
+ręcznie nie potrzebują wydawcy.
+
+Aby ponownie użyć miejsca docelowego w kilku projektach, postępuj zgodnie z
+[Udostępnianiem kanału](/pl/docs/shared-channels). Ten przewodnik obejmuje także
+rytm, przekazanie zarządzania i przenoszenie oczekującej pracy.
+
+## Publikowanie platformy ręcznie
+
+Sposób publikowania kanału i platforma, którą stosuje, to dwa odrębne wybory. Gdy
+dodajesz kanał, wybierz jego platformę, a następnie wybierz **Publikowanie**:
+**Automatycznie** łączy Twoje konto, aby Postdot publikował za Ciebie, a **Ręcznie**
+zachowuje limity platformy, wiadomości wątku i podgląd, podczas gdy Ty publikujesz
+samodzielnie. Postdot przypomni, gdy nadejdzie termin posta. Skopiuj każdą
+wiadomość z podglądu w kolejności, opublikuj ją na platformie i oznacz jako
+opublikowaną z jej linkiem.
+
+**Inne (publikuj ręcznie)** pozostaje dostępne dla miejsc, których nie obejmuje
+żadna wbudowana platforma. Aby później nadać takiemu kanałowi platformę, otwórz
+jego menu w **Kanałach** i wybierz **Wybierz platformę**. Kanał pozostaje
+publikowany ręcznie. Szkice i zaplanowane posty zachowują swój tekst jako pierwszą
+wiadomość; post, który nie mieści się już w limitach platformy, zostaje oznaczony
+do przejrzenia, a nie skrócony.
+
+Klucze API, klienci MCP i CLI używają tych samych dwóch wyborów:
+`executionMode: "manual"` przy tworzeniu kanału
+(`postdot channels create --execution-mode manual`) oraz `profile` w
+`POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Edytowanie reprezentowanych wymagań
+
+Otwórz **Kanały**, aby utworzyć albo edytować miejsce docelowe. Każdy wbudowany
+dostawca ustala własne limity. W przypadku kanału niestandardowego użyj dostępnych
+kontrolek tekstu, tytułu i załączników oraz sprawdź wynik w lokalnym podglądzie
+kompozycji. Podgląd pozostawia istniejące publikacje bez zmian i nic nie wysyła.
+
+Przed zapisaniem przeczytaj stany wymagane i opcjonalne, jednostki i wyjaśnienia
+limitów. Brak tytułu różni się od pustego wymaganego tytułu. Licznik pokazany bez
+znanego maksimum nie jest obietnicą nieograniczonej treści dostawcy.
+
+Formularz reprezentuje część profilu; nie jest dowolnym edytorem schematu.
+Zachowane lub tylko do odczytu kontrolki oraz walidacja wyjaśniają wymagania,
+których bieżący formularz nie może bezpiecznie zmienić. Nie zakładaj, że udany
+zapis przekonwertował albo usunął niereprezentowane zasady. Walidacja serwera
+pozostaje decydująca.
+
+## Przeglądanie, ocena i aktywacja
+
+W przypadku istniejącego kanału zapisz szkic zasad i porównaj go z aktywnymi
+zasadami. Przed aktywacją sprawdź, których publikacji dotyczy zmiana. Jeśli
+edytujesz szkic zasad, ponownie sprawdź objęte publikacje i wyniki walidacji.
+Aktywacja zachowuje wersje kanałów już wybrane do dostarczenia. Publikacja przyjmuje
+zmienione zasady tylko wtedy, gdy ją wybierzesz.
+
+Jeśli strona nie odświeży się po aktywacji zasad, przed ponownym wysłaniem zmiany
+sprawdź, które zasady są aktywne.
+
+## Aktualizowanie wbudowanych wymagań
+
+Gdy aktualizacja Postdot dostarc nowsze zasady dla platformy, **Kanały** mówią
+„Dla tego kanału są dostępne nowsze zasady” pod każdym objętym kanałem. Wybierz
+**Przejrzyj nowe zasady** (albo **Zasady treści** w menu kanału), a następnie
+**Zaktualizuj do najnowszych zasad**. Zastępuje to zasady zmienione dla tego
+kanału. Zapisz, przejrzyj wpływ na oczekujące publikacje i zastosuj. Postdot nigdy
+nie zastępuje zasad kanału samodzielnie. **Przywróć domyślne zasady** pojawia się
+zamiast tego, gdy zasady kanału były tylko edytowane, bez nowszej wersji.
+
+Klucze API z `channel:manage`, klienci MCP i CLI mogą zrobić to samo:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` zgłasza
+`upgradeAvailable`, a `POST …/profile/upgrade` (MCP `upgrade_channel_profile`,
+CLI `postdot channels upgrade-profile --confirm`) to stosuje.
+
+Postdot używa nowych zasad treści do nowej pracy. Zachowuje istniejące szkice
+i wersje kanałów już wybrane do dostarczenia. Jeśli skrócisz limit, post, który
+nadal się mieści, może postępować, a dłuższy wymaga przejrzenia. Postdot zachowuje
+pełny tekst obu.
+
+Postdot sprawdza oczekującą pracę względem aktywnych zasad, zanim zacznie nową
+operację zewnętrzną, w tym pracę podjętą tuż przed zmianą zasad. Automatyczne
+i ręczne ponowne próby również muszą spełniać te zasady. Zachowana wersja kanału,
+która nadal się mieści, może kontynuować, gdy sposób jej dostarczania przez
+Postdot pozostaje niezmieniony i nadal obsługiwany. Niezgodna praca wymaga
+przejrzenia; użyj **Dostosuj się do obowiązujących zasad**, zachowaj albo edytuj
+treść, a następnie jawnie zaplanuj albo zatwierdź ją. Sama ponowna próba nie
+nadpisuje nieudanej oceny.
+
+Operacja już wysłana do dostawcy może zakończyć się w ramach przypiętej rewizji
+wykonania. Jej wynik i historyczna treść pozostają powiązane z tą rewizją. Jeśli
+się nie powiedzie, nowa próba musi spełniać bieżące wymagania. Aktywacja nie
+przepisuje historii ani nie dowodzi, że zdalny dostawca zaakceptuje żądanie.
+
+## Dostosowywanie zapisanego szkicu
+
+Otwórz **Dostosuj się do obowiązujących zasad** z publikacji. Przejrzyj poprzednie
+wartości obok ich akcji ponownego użycia. Dopasowane powiązanie może przenieść się
+na nową ścieżkę; wybierz **Użyj ponownie poprzedniego** dla każdej wartości, którą
+chcesz przenieść. Postdot oznacza usunięte pola i zmienione typy pól. Wpisz
+zmienioną wartość w dostosowanej treści, zamiast polegać na konwersji typu.
+
+Jeśli masz niezapisane edycje miejsca docelowego, wybierz, czy użyć ich jako
+poprzedniej kopii. **Ukończ poprzedni szkic** obejmuje zaawansowaną ustrukturyzowaną
+treść dla pól, których formularz nie może reprezentować. Anulowanie pozostawia
+zapisaną i lokalną pracę bez zmian.
+
+Zawaliduj dostosowaną treść, a następnie wybierz **Zapisz dostosowany szkic**.
+Edytowanie kandydata unieważnia jego wcześniejszą walidację. Jeśli kolejna edycja
+albo zmiana profilu spowoduje konflikt, przejrzyj najnowszy szkic i profil,
+a następnie ponownie zawaliduj; kandydat pozostaje dostępny. Zapis zachowuje
+zastąpiony szkic i tworzy dostosowaną rewizję roboczą. Nie wybiera zaplanowanego
+celu, nie zatwierdza ani nie wysyła publikacji.
+
+## Potwierdzanie zmienionego miejsca docelowego
+
+Ponowne połączenie tego samego konta albo odświeżenie jego poświadczeń nie wymaga
+nowego potwierdzenia. Zmiana połączonego konta, wybranego miejsca docelowego albo
+niestandardowego punktu końcowego HTTP wstrzymuje istniejącą automatyczną pracę do
+momentu przejrzenia zmiany.
+
+Otwórz publikację i sprawdź **Bieżące miejsce docelowe** względem wybranej treści.
+Wybierz **Potwierdź bieżące miejsce docelowe**, aby je zaakceptować. Treść
+i żądany harmonogram pozostają bez zmian; już zaplanowane dostarczenie może zostać
+wznowione, w tym zaległa praca. Szkice pozostają szkicami. Nieudana publikacja
+nadal wymaga osobnej akcji ponownej próby. Potwierdzenie nie zatwierdza oczekującej
+propozycji ani nie zastępuje jej wybranej treści.
+
+Jeśli miejsce docelowe albo wybrany cel zmieni się podczas przeglądania, odśwież
+i potwierdź nowy stan. Zapisanie szkicu, zmiana jego czasu ani naciśnięcie Ponów
+nie akceptuje po cichu innego konta.
+
+**Miejsca docelowe zapisane przy wykonaniu** zachowuje konto albo miejsce
+docelowe przechwycone dla wykonania. Stare wykonania bez tego zapisu pokazują
+**Miejsce docelowe niezapisane**; Postdot nie wnioskuje o ich miejscu docelowym
+z dzisiejszego połączenia. Żaden token dostępu ani sekret połączenia nie jest
+kopiowany do tej historii.
+
+## Niestandardowe miejsca docelowe HTTP
+
+Zasady treści, mapowanie żądania i uwierzytelnianie połączenia są odrębne.
+Ustrukturyzowane kontrolki żądania pojawiają się dla obsługiwanych
+zmapowanych kontraktów. Zachowaj zablokowane dynamiczne albo sekretne pola
+i zbadaj porównanie aktywnego i proponowanego; obecność formularza nie oznacza,
+że każde wyrażenie jest reprezentowane.
+
+Poświadczenia połączenia należą do połączenia, a nie do JSON profilu. Wpisz je
+przez interfejs połączenia i trzymaj je z dala od logów i przykładów. Lokalny
+podgląd albo walidacja schematu nie wykonuje żądania testowego i nie dowodzi, że
+zewnętrzny punkt końcowy akceptuje mapowanie. Faktyczne dostarczenie ma skutki
+zewnętrzne i wymaga takiego samego świadomego planowania i przeglądu wyniku jak
+inny kanał automatyczny.
+
+### Wycofywanie opublikowanej wersji [#retract-a-published-version]
+
+Wycofywanie jest dobrowolne. Zapisz i aktywuj profil niestandardowy z wartością
+`execution.retraction` za pomocą [poleceń profilu](/pl/docs/cli-reference).
+Opublikowana wersja kanału używa zapisanego profilu. Aby wycofać wersję wysłaną,
+zanim włączyłeś tę opcję, użyj własnych kontrolek odbiorcy.
+
+- W trybie `postdot_webhook` ustaw `retraction` na `true`. Postdot wysyła
+  podpisane żądanie POST `publication.retraction` do połączonego punktu
+  końcowego. Koperta zawiera `publication.id`, `publication.projectId`,
+  dopuszczające wartość null `publication.externalId` i `channel.id`. Przy
+  obsłudze dostarczenia zachowaj oryginalne ID publikacji, aby odbiorca mógł
+  znaleźć post, nawet gdy nie zwrócił ID platformy.
+- W trybie `mapped_http` ustaw `retraction` na mapowanie żądania. Użyj
+  istniejących pól żądania i uwierzytelniania połączenia. Wycofywanie obsługuje
+  także `DELETE`. Zmapuj `/externalId` z treści, aby adresować zapisany post na
+  platformie, i użyj standardowego kontekstu dla ID publikacji i kanału.
+  Mapowanie nie otrzymuje treści posta ani mediów.
+
+Oba tryby wysyłają `x-postdot-event: publication.retraction` i stabilne
+`x-postdot-delivery-id` o wartości `{publicationId}:retraction`.
+Deduplikuj ponowne próby według tego ID. W trybie zmapowanym skonfigurowany
+`idempotencyHeader` niesie tę samą wartość. Sukces potwierdź odpowiedzią 2xx po
+zakończeniu wycofania. Tryb zmapowany wymaga, aby status znajdował się na liście
+sukcesów. Zwróć 404 albo 410 tylko wtedy, gdy cel już zniknął. Postdot zapisuje
+przekroczenia limitu czasu, przekierowania i odpowiedzi 5xx jako niepewne.
+Obowiązują zwykłe zasady sieci wychodzącej, w tym zasady prywatnych miejsc
+docelowych, przypinanie adresu i brak przekierowań.
+
+W Studio otwórz opublikowaną wersję kanału i wybierz **Wycofaj z
+niestandardowego HTTP**. Postdot odrzuca żądanie, jeśli kanał wskazuje inne
+miejsce docelowe niż to, które opublikowało post.
+
+## Obraz i witryna kanału
+
+W przypadku kanału niestandardowego otwórz jego menu wiersza i wybierz **Zmień
+nazwę**. Sekcja **Obraz** pozwala ustawić **Stronę internetową** albo wybrać
+**Zmień obraz**, aby przesłać obraz, zaimportować URL obrazu, użyć ikony witryny
+albo usunąć obraz. Zapisz okno dialogowe, aby zastosować zmiany nazwy i obrazu.
+Kanały wbudowanych platform zachowują logo marki.
+
+Obraz podąża za kanałem należącym do obszaru roboczego we wszystkich dołączonych
+projektach. Zmienić go może tylko zarządca kanału; uprawnienie edytora w innym
+dołączonym projekcie nie wystarcza. [Formaty obrazów, limity i pamięć
+masowa](/pl/docs/projects#identity-images) są takie same jak dla obrazów projektu
+i obszaru roboczego.

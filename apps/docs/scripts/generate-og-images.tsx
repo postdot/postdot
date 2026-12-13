@@ -21,6 +21,7 @@ import {
     collectFrDocsSlugs,
     collectItDocsSlugs,
     collectNlDocsSlugs,
+    collectPlDocsSlugs,
     collectPtDocsSlugs,
 } from './docs-paths'
 
@@ -187,14 +188,14 @@ const contentRoot = join(appRoot, 'content/docs')
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
 async function frontmatterOf(
     slug: string,
-    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' = 'en'
+    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' = 'en'
 ) {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de|it|pt|nl)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de|it|pt|nl|pl)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de|it|pt|nl)$/, '')
+            .replace(/\.(fr|es|de|it|pt|nl|pl)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -261,6 +262,7 @@ for (const slug of deSlugs) {
 const itSlugs = collectItDocsSlugs()
 const ptSlugs = collectPtDocsSlugs()
 const nlSlugs = collectNlDocsSlugs()
+const plSlugs = collectPlDocsSlugs()
 for (const slug of itSlugs) {
     const { path, title, description } = await frontmatterOf(slug, 'it')
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
@@ -279,6 +281,15 @@ for (const slug of ptSlugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
+for (const slug of plSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'pl')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`pl/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
 for (const slug of nlSlugs) {
     const { path, title, description } = await frontmatterOf(slug, 'nl')
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
@@ -289,7 +300,7 @@ for (const slug of nlSlugs) {
     })
 }
 console.log(
-    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages, ${itSlugs.length} Italian pages, ${ptSlugs.length} Portuguese pages and ${nlSlugs.length} Dutch pages.`
+    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages, ${itSlugs.length} Italian pages, ${ptSlugs.length} Portuguese pages, ${nlSlugs.length} Dutch pages and ${plSlugs.length} Polish pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {

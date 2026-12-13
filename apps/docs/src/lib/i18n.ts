@@ -6,18 +6,19 @@ import { esUI } from './es-catalog'
 import { frUI } from './fr-catalog'
 import { itUI } from './it-catalog'
 import { nlUI } from './nl-catalog'
+import { plUI } from './pl-catalog'
 import { ptUI } from './pt-catalog'
 
 /**
  * Documentation languages. English keeps its historical URLs (`/docs/...`):
  * `hideLocale: 'default-locale'` shows the prefix only for the other
  * languages (`/fr/docs/...`, `/es/docs/...`, `/de/docs/...`, `/it/docs/...`,
- * `/pt/docs/...`, `/nl/docs/...`). Untranslated
+ * `/pt/docs/...`, `/nl/docs/...`, `/pl/docs/...`). Untranslated
  * pages fall back to English content, so no locale tree has broken links or
  * missing pages.
  */
 export const i18n = defineI18n({
-    languages: ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl'],
+    languages: ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl'],
     defaultLanguage: 'en',
     hideLocale: 'default-locale',
     fallbackLanguage: 'en',
@@ -31,6 +32,7 @@ export const i18nUI = defineI18nUI(i18n, {
     it: itUI,
     pt: ptUI,
     nl: nlUI,
+    pl: plUI,
 })
 
 export type DocsLanguage = (typeof i18n.languages)[number]
@@ -134,6 +136,25 @@ export const NL_TRANSLATED_DOC_SLUGS = [
  * Slugs that have a real Portuguese file (the empty slug is the Portuguese root).
  * Keep in sync with the `*.pt.mdx` files under `content/docs`.
  */
+/**
+ * Slugs that have a real Polish file (the empty slug is the Polish root).
+ * Keep in sync with the `*.pl.mdx` files under `content/docs`.
+ */
+export const PL_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
 export const PT_TRANSLATED_DOC_SLUGS = [
     '',
     'concepts',
@@ -156,6 +177,7 @@ const TRANSLATED_SLUGS_BY_LOCALE: Record<string, readonly string[]> = {
     it: IT_TRANSLATED_DOC_SLUGS,
     pt: PT_TRANSLATED_DOC_SLUGS,
     nl: NL_TRANSLATED_DOC_SLUGS,
+    pl: PL_TRANSLATED_DOC_SLUGS,
 }
 
 const BCP47_BY_LOCALE: Record<string, string> = {
@@ -165,9 +187,10 @@ const BCP47_BY_LOCALE: Record<string, string> = {
     it: 'it-IT',
     pt: 'pt-BR',
     nl: 'nl-NL',
+    pl: 'pl-PL',
 }
 
-/** `fr-FR`/`es-ES`/`de-DE`/`it-IT`/`pt-BR`/`nl-NL` only where the page itself is translated; fallback pages stay `en-US`. */
+/** `fr-FR`/`es-ES`/`de-DE`/`it-IT`/`pt-BR`/`nl-NL`/`pl-PL` only where the page itself is translated; fallback pages stay `en-US`. */
 export function inLanguageForPathname(pathname: string) {
     for (const [locale, slugs] of Object.entries(TRANSLATED_SLUGS_BY_LOCALE)) {
         const prefix = `/${locale}/docs`

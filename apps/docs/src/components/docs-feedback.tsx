@@ -11,6 +11,7 @@ import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 import { itDocsChrome } from '@/lib/it-catalog'
 import { nlDocsChrome } from '@/lib/nl-catalog'
+import { plDocsChrome } from '@/lib/pl-catalog'
 import { ptDocsChrome } from '@/lib/pt-catalog'
 
 type Opinion = 'good' | 'bad'
@@ -38,7 +39,9 @@ export function DocsFeedback() {
                     ? ptDocsChrome.feedback
                     : locale === 'nl'
                       ? nlDocsChrome.feedback
-                      : null
+                      : locale === 'pl'
+                        ? plDocsChrome.feedback
+                        : null
     const path = useRouterState({ select: state => state.location.pathname })
     const storageKey = `docs-feedback-${path}`
     const [opinion, setOpinion] = useState<Opinion | null>(null)

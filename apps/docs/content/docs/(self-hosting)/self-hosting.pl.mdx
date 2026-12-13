@@ -1,0 +1,70 @@
+---
+title: Samodzielny hosting
+description: Zainstaluj Postdot, wybierz pamięć masową i zarządzaj instalacją.
+---
+
+Zacznij od SQLite i lokalnych mediów, aby uruchamiać Studio, API, planista
+i worker publikacji z jednego obrazu Docker. Możesz także połączyć PostgreSQL
+i pamięć masową zgodną z S3 albo [przenieść istniejącą instalację](/pl/docs/transfer)
+między tymi opcjami pamięci masowej.
+
+## Instalowanie Postdot
+
+Zacznij od [przewodnika Docker Compose](/pl/docs/installation). Obejmuje on
+opublikowany obraz, sekrety, trwałą pamięć masową i pierwsze konto. Dostępna jest
+także kompilacja ze źródeł. Przeczytaj [stabilność](/pl/docs/stability), aby
+dowiedzieć się, co obiecuje każda wersja, oraz [notatki wydania](/pl/docs/releases),
+aby poznać zmiany i kroki aktualizacji.
+
+Przed łączeniem kont sprawdź [wymagania konfiguracji platform](/pl/docs/providers/setup-effort).
+Niektóre platformy wymagają aplikacji deweloperskiej albo płatnego dostępu API.
+
+## Wybierz swoją konfigurację
+
+<Cards>
+    <Card title="SQLite i lokalne media" href="/pl/docs/installation#first-installation">
+        Przechowuj bazę danych i media w trwałym wolumenie, bez osobnej usługi bazy danych ani
+        kolejki.
+    </Card>
+    <Card title="PostgreSQL i S3" href="/pl/docs/postgresql">
+        Użyj istniejącej bazy danych i pamięci obiektowej albo uruchom skoordynowane serwery
+        Postdot.
+    </Card>
+    <Card title="HTTPS i odwrotne proxy" href="/pl/docs/reverse-proxy">
+        Skonfiguruj publiczne pochodzenie, streaming i limity przesyłania za pomocą Caddy, Nginx
+        albo Traefik.
+    </Card>
+</Cards>
+
+Wdrożenia orkiestrowane opisują [Kubernetes](/pl/docs/kubernetes)
+i [Docker Swarm](/pl/docs/docker-swarm), w tym ich wymagania dotyczące pamięci
+masowej i replik.
+
+## Utrzymuj swoją instalację
+
+Zachowaj bazę danych, media i sekrety wdrożenia. Trzymaj kopie zapasowe poza
+maszyną uruchamiającą Postdot. [Kopie zapasowe i odtwarzanie](/pl/docs/operations)
+obejmuje SQLite i PostgreSQL.
+
+- [Obsługa](/pl/docs/operations): rutynowe utrzymanie i odtwarzanie.
+- [Przenoszenie pamięci masowej](/pl/docs/transfer): przenoszenie bazy danych
+  i mediów między backendami.
+- [Notatki wydania](/pl/docs/releases): zmiany i dowody aktualizacji.
+
+## Obsługuj
+
+<Cards>
+    <Card title="Aktualizuj Postdot" href="/pl/docs/upgrade">
+        Wykonaj kopię zapasową, wdróż wydanie i sprawdź gotowość dla swojej topologii.
+    </Card>
+    <Card title="Rozwiązywanie problemów" href="/pl/docs/troubleshooting">
+        Sprawdź logowanie, przesyłanie, strumienie proxy, usługę przeglądarki i dostarczanie
+        e-maili.
+    </Card>
+    <Card title="Usługa przeglądarki" href="/pl/docs/browser-service">
+        Wdróż i zabezpiecz opcjonalną usługę przeglądarki Asystenta.
+    </Card>
+</Cards>
+
+Gdy Studio już działa, zastosuj procedurę
+[z Twojej pierwszej publikacji](/pl/docs/first-publication).

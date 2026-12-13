@@ -1,0 +1,130 @@
+---
+title: Twoja pierwsza publikacja
+description: Utwórz szkic w Studio, przejrzyj go i wybierz termin publikacji.
+---
+
+Utwórz krótką publikację tekstową na jeden kanał. Potrzebujesz dostępu do
+działającej instalacji Postdot oraz uprawnienia do edytowania projektu. Aby
+skonfigurować własną instalację, najpierw
+[zainstaluj Postdot za pomocą Docker Compose](/pl/docs/installation).
+
+Ten przewodnik używa Studio. Jeśli wolisz przygotować szkic z agentem, użyj
+[przewodnika po CLI](/pl/docs/automation#create-a-draft-for-review) albo
+[przewodnika MCP](/pl/docs/mcp), a następnie wróć do
+[przejrzenia szkicu](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Utwórz swój projekt [#1-create-your-project]
+
+Otwórz Studio i wybierz projekt albo utwórz go dla konta lub marki, dla których
+publikujesz. Pozostaw go wybranym przez cały ten przewodnik.
+
+</Step>
+<Step>
+
+## Dodaj kanał [#2-connect-a-destination]
+
+Otwórz **Kanały**, dodaj kanał wbudowany i wybierz swoją sieć. Postępuj zgodnie z
+jego [przewodnikiem połączenia](/pl/docs/providers) i sprawdź połączone konto.
+
+Aby wypróbować Postdot bez łączenia konta społecznościowego, dodaj kanał ręczny.
+Możesz przygotować publikację w Postdot i zaplanować ją, a potem opublikować ją
+samodzielnie. Lokalną automatyczną konfigurację bez aplikacji deweloperskiej ani
+tunelu opisuje [Bluesky](/pl/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Zapisz szkic [#3-prepare-a-draft]
+
+Otwórz **Nowy post**, wybierz kanał i napisz krótką wiadomość. Na przykład:
+
+<Callout title="Przykład posta" icon={false}>
+    Nasza nowa kolekcja przybywa w piątek. Zobacz, nad czym pracowaliśmy.
+</Callout>
+
+Na tę pierwszą próbę użyj kanału, który akceptuje tekst bez mediów. Sprawdź treść
+miejsca docelowego i wybierz **Zapisz jako szkic**, aby zapisać bez planowania.
+
+</Step>
+<Step>
+
+## Przejrzyj swój szkic [#4-review-in-studio]
+
+Otwórz **Kolejkę** w tym samym projekcie i wybierz szkic. Sprawdź jego tekst,
+kanał, połączone konto i brak zaplanowanego czasu. Edytuj wszystko, co chcesz
+zmienić.
+
+Jeśli szkic utworzył agent, tutaj też go przejrzyj. Jeśli jego żądanie przekroczyło
+limit czasu, przed ponowną prośbą o utworzenie szkicu sprawdź Kolejkę: Postdot
+mógł już go zapisać.
+
+</Step>
+<Step>
+
+## Zaplanuj go [#5-choose-when-it-goes-live]
+
+Możesz zostawić szkic niezaplanowany, dopóki nie będziesz gotowy. Aby go zaplanować,
+wybierz przyszły czas, przejrzyj miejsce docelowe i potwierdź planowanie w Studio.
+W przypadku kanału automatycznego upoważnia to Postdot do wysłania treści o tej
+porze.
+
+Sprawdź publikację w **Kolejce** albo znajdź ją w kalendarzu **Przeglądu**. Po
+zaplanowanym czasie sprawdź jej wynik dostarczenia. Jeśli dostarczenie się nie
+powiodło albo wynik jest niepewny, przed ponowną próbą sprawdź zapisany wynik.
+
+W przypadku kanału ręcznego samodzielnie opublikuj na miejscu docelowym, a
+następnie zapisz wynik w Postdot.
+
+Aby zatrzymać post na wszystkich kanałach naraz, otwórz go i wybierz **Anuluj
+wszystko**. Potwierdzenie wymienia zaplanowane kanały; szkice i opublikowane
+kanały pozostają bez wpływu. Anulowany post przechodzi do filtra **Anulowane** w
+Kolejce i nie można go już edytować. Aby użyć go ponownie, wybierz **Duplikuj jako
+szkic**.
+
+Aby usunąć post, wybierz **Usuń post**. Jego zaplanowane kanały zostają anulowane,
+a post przechodzi do filtra **Usunięto** w Kolejce, skąd domyślnie możesz go
+przywrócić przez 30 dni. Opublikowany post pozostaje na platformie: Postdot usuwa
+tylko własną kopię. Właściciele projektu usuwają opublikowane posty i mogą pozwolić
+edytorom robić to w ustawieniach dostępu projektu.
+
+Aby usunąć kopię na platformie, otwórz post, wybierz opublikowany kanał i wybierz
+**Usuń na [platformie]**. Post pozostaje w Postdot, a kanał pokazuje, kto usunął
+kopię na platformie i kiedy. Postdot usuwa każdą zapisaną wiadomość wątku lub
+albumu Telegram.
+
+Możesz to zrobić dla Discord, Telegram, LinkedIn, stron Facebook, Bluesky,
+Mastodon i X. Telegram pozwala botom usuwać wiadomości tylko w ciągu 48 godzin od
+wysłania. Po tym czasie usuń post w Telegramie. Facebook ogranicza usuwanie
+postów stron do kwalifikujących się aplikacji. Jeśli Twoja aplikacja nie ma
+dostępu, użyj narzędzi stron Facebooka. Mastodon prosi inne serwery o usunięcie
+ich kopii, ale nie może tego zagwarantować. Instagram obsługuje usuwanie przez
+Facebook Login z dostępem do zarządzania treścią. Wybierz **Cofnij publikację na
+DEV**, aby zwrócić artykuł do szkiców na DEV. Kanały niestandardowego HTTP oferują
+**Wycofaj z niestandardowego HTTP**, gdy
+[wycofanie jest skonfigurowane](/pl/docs/channels#retract-a-published-version).
+
+Kanały Bluesky połączone przed pojawieniem się tej opcji należy raz połączyć
+ponownie, aby umożliwić usuwanie. Jeśli Postdot nie może potwierdzić wyniku,
+na przykład po przekroczeniu limitu czasu, kanał to pokazuje: sprawdź platformę,
+a następnie spróbuj ponownie. Jeśli kanał jest teraz połączony z innym kontem niż
+to, które opublikowało post, Postdot odmawia: usuń ten post bezpośrednio na
+platformie. Te same osoby, które mogą usuwać opublikowane posty z Postdot, mogą
+je usuwać na platformie.
+
+</Step>
+</Steps>
+
+## Przewodnik Rozpocznij
+
+Przewodnik **Rozpocznij** w Studio prowadzi przez pięć kroków: utwórz projekt,
+połącz kanał, napisz szkic, zaplanuj go i połącz agenta. Oznacza ukończone kroki
+i wyróżnia następny. Wybierz **Ukryj tę listę**, aby ukryć niedokończony
+przewodnik. Otwórz go ponownie z menu konta albo wyszukując **Rozpocznij** w
+palecie poleceń. Obserwatorzy nie widzą przewodnika, gdy znajdują się w projekcie.
+
+Aby dostosować post do większej liczby miejsc docelowych, przeczytaj
+[o postach i miejscach docelowych](/pl/docs/concepts). Aby dodać pliki, przejdź
+dalej do [obrazów i filmów](/pl/docs/media).

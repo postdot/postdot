@@ -1,0 +1,8 @@
+{
+    "title": "Samodzielny hosting",
+    "description": "Zainstaluj własny Postdot i nim zarządzaj.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

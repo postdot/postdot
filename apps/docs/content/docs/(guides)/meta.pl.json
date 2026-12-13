@@ -1,0 +1,7 @@
+{
+    "title": "Poradniki",
+    "description": "Korzystaj z Postdot i zarządzaj swoimi publikacjami.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}
