@@ -1208,6 +1208,7 @@ describe('Postdot API', () => {
                 'devto',
                 'ghost',
                 'hashnode',
+                'wordpress',
                 'x',
                 'youtube',
             ])
@@ -1656,6 +1657,7 @@ describe('Postdot API', () => {
                 '/api/oauth/mastodon/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/ghost/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/hashnode/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/wordpress/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/x/connect',
                 '/api/oauth/x/callback',
                 '/api/projects/{projectId}/channels/{channelId}/publisher',

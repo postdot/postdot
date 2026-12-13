@@ -11,6 +11,7 @@ import { instagramProvider } from './instagram/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { telegramProvider } from './telegram/definition'
+import { wordpressProvider } from './wordpress/definition'
 import { xProvider } from './x/definition'
 import { youtubeProvider } from './youtube/definition'
 
@@ -26,6 +27,7 @@ export type BuiltInProviderId =
     | typeof devtoProvider.id
     | typeof ghostProvider.id
     | typeof hashnodeProvider.id
+    | typeof wordpressProvider.id
     | typeof youtubeProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
@@ -42,6 +44,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     devtoProvider,
     ghostProvider,
     hashnodeProvider,
+    wordpressProvider,
     youtubeProvider,
 ]
 

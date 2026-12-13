@@ -53,6 +53,7 @@
         "@postdot/media": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
+        "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",
         "@prometheus-io/client": "0.16.1",

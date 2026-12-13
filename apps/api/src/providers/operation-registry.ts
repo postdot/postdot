@@ -5,6 +5,7 @@ export const nonInteractiveConnectProviders = new Set([
     'devto',
     'ghost',
     'hashnode',
+    'wordpress',
     'discord',
     'telegram',
 ])
@@ -25,6 +26,13 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createWordPressPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a WordPress site using a username and application password stored encrypted at rest.',
+    },
     {
         operationId: 'createHashnodePublisherConnection',
         openWorld: true,
