@@ -36,9 +36,13 @@ export function PublicFooter() {
                         <Link href={home('#studio-tour')}>{copy.postdot.studioTour}</Link>
                         <Link href={home('#automation')}>{copy.postdot.forAgents}</Link>
                         <Link href={home('#questions')}>{copy.postdot.questions}</Link>
-                        <Link href="/features">{copy.postdot.publishingWorkflows}</Link>
-                        <Link href="/alternatives">{copy.postdot.alternatives}</Link>
-                        <Link href="/blog">{copy.postdot.blog}</Link>
+                        <Link href={localizePath('/features', locale)}>
+                            {copy.postdot.publishingWorkflows}
+                        </Link>
+                        <Link href={localizePath('/alternatives', locale)}>
+                            {copy.postdot.alternatives}
+                        </Link>
+                        <Link href={localizePath('/blog', locale)}>{copy.postdot.blog}</Link>
                     </div>
                     <div>
                         <h2>{copy.guides.heading}</h2>
@@ -84,8 +88,8 @@ export function PublicFooter() {
             <div className="home-footer-bottom">
                 <span>© 2026 Hakim Saoudi</span>
                 <span>{copy.bottom.openSource}</span>
-                <Link href="/legal">{copy.bottom.legalNotice}</Link>
-                <Link href="/privacy">{copy.bottom.privacy}</Link>
+                <Link href={localizePath('/legal', locale)}>{copy.bottom.legalNotice}</Link>
+                <Link href={localizePath('/privacy', locale)}>{copy.bottom.privacy}</Link>
                 <button type="button" className="home-footer-link" onClick={requestConsentPrompt}>
                     <CookieIcon size={14} />
                     {copy.bottom.cookieSettings}

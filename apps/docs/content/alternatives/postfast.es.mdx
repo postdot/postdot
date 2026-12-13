@@ -1,0 +1,111 @@
+---
+title: Postdot frente a PostFast
+description: Compare Postdot con PostFast en postfa.st en proyectos, canales compartidos, permisos, aprobaciones, plataformas, n8n, agentes y costes de operación.
+date: '2026-11-12'
+---
+
+## Proyectos y personas
+
+PostFast ejecuta un servicio alojado por usted. Con Postdot, usted ejecuta su propia
+instalación y usa espacios de trabajo para contener proyectos y destinos reutilizables.
+Esa elección moldea cómo organiza personas y campañas tanto como quién opera el servidor.
+
+En Postdot, cree proyectos separados para un producto, un evento o un cliente. Cada uno
+conserva sus propias publicaciones, medios y colaboradores. Adjunte un canal propio del
+espacio de trabajo a los proyectos que lo necesitan, para que compartan una conexión y
+un horario coordinado. Los miembros pueden ver horarios ocupados en un destino compartido
+mientras los permisos del proyecto controlan el acceso al contenido subyacente.
+
+El [diseño de espacios de trabajo](https://postfa.st/features/post-approvals) de PostFast
+aísla cuentas, calendarios, borradores y miembros por cliente. También le permite invitar
+clientes a revisar o enviar enlaces de conexión para que autoricen sus cuentas sociales.
+Eso conviene a un flujo impulsado por un servicio en el que la publicación de cada cliente
+vive en un entorno separado.
+
+Postdot gestiona a las personas mediante pertenencia al espacio, grupos, invitaciones y
+roles de propietario, editor o espectador del proyecto. PostFast documenta roles Admin,
+Editor y Client con anulaciones por usuario. Los revisores invitados ocupan puestos de
+usuario en su espacio de PostFast, lo que importa al elegir un plan para un elenco de clientes.
+
+## Publicación manual y revisión
+
+En Postdot, una publicación puede llegar a su hora para que la complete una persona.
+Añada un canal manual, prepare su texto y medios, y programe el trabajo en el mismo
+calendario que las publicaciones automatizadas. Publique mediante la propia interfaz del
+destino y registre el resultado. Eso mantiene los envíos comunitarios y otro trabajo
+terminado por humanos con la campaña.
+
+El [flujo de aprobación](https://postfa.st/features/post-approvals) de PostFast es una
+razón sólida para elegirlo para una aprobación estructurada en equipo. Solo publican las
+entradas en estado Aprobado. Sus permisos pueden retener el trabajo de un editor concreto
+para revisión, incluidas las entradas creadas mediante integraciones.
+
+El flujo de borrador y revisión de Postdot usa Studio y programación explícita, con el
+acceso al proyecto controlando las acciones de publicación. Un equipo que requiera una
+barrera de aprobación aplicada debería evaluar ese requisito junto a su modelo de
+planificación y acceso.
+
+## Automatización y n8n
+
+Ambas herramientas exponen una API REST y MCP. Postdot también proporciona una CLI y
+habilidades de agente. Puede pedir a un agente que prepare una publicación, la inspeccione
+en Studio y programe sus versiones de destino cuando estén listas. La
+[guía de automatización](/docs/automation) proporciona ejemplos concretos para su propia instalación.
+
+Postdot también ofrece un [Assistant dentro de Studio](/docs/assistant) con modelos que
+configura en uno o más proveedores. Puede buscar trabajo programado o crear borradores
+y pide permiso antes de hacer cambios de entrega.
+
+El [nodo n8n](/docs/n8n) de Postdot se centra en la preparación de borradores para n8n
+autoalojado: listar proyectos y canales, crear un borrador de texto sin programar y
+luego leer su estado de publicación guardado. Eso encaja con un flujo en el que un evento
+en sus otras herramientas inicia una revisión editorial.
+
+La [integración verificada con n8n](https://postfa.st/api-integrations/n8n) de PostFast se
+ejecuta en n8n Cloud y n8n autoalojado. Su nodo cubre publicación, descubrimiento de
+cuentas, analítica y URL de subida de medios. PostFast también ofrece conectores alojados
+para clientes de IA compatibles. Elíjala cuando esas conexiones gestionadas y las
+operaciones nativas más amplias del nodo sean lo que necesita.
+
+## Plataformas, formatos e idiomas
+
+Las conexiones de proveedores de Postdot cubren Bluesky, Mastodon, DEV.to, Discord, X,
+LinkedIn, Telegram, Facebook, Instagram y YouTube. Los canales manuales y los editores
+HTTP personalizados amplían los tipos de destino que puede mantener en el plan. Studio
+admite inglés, francés, español, alemán e italiano.
+
+PostFast anuncia [once redes conectadas](https://postfa.st/integration), incluidas
+YouTube, TikTok, Pinterest, Threads y Google Business Profile. Postdot también sube
+vídeos a YouTube mediante una aplicación autoalojada. La
+[guía de proveedores](/docs/providers/provider-capabilities) de Postdot detalla sus
+formatos actuales; su conexión de Instagram admite imágenes JPEG y carruseles.
+
+Para analítica y participación, PostFast ofrece informes y una bandeja social. Postdot
+conserva observaciones guardadas de proveedores para Bluesky, Mastodon, DEV.to, páginas
+de Facebook, Instagram, X y LinkedIn, con instantáneas de comentarios en publicaciones
+admitidas de los siete. Ajuste esas superficies a las cuentas que gestiona y las preguntas
+que necesita responder.
+
+## Coste y operación
+
+PostFast agrupa asignaciones de cuentas, espacios de trabajo, usuarios y colas en
+[planes de suscripción](https://postfa.st/pricing). En la fecha de revisión, la facturación
+mensual enumera Starter a €15 con cuatro cuentas sociales, un espacio de trabajo y un
+usuario, y Creator a €29 con doce cuentas, cuatro espacios de trabajo y cinco usuarios
+por espacio. Tarifa planes en lugar de cobrar una tarifa separada por puesto.
+
+La aplicación de Postdot no tiene puestos de software ni niveles de cuenta. Usted opera
+la instalación y elige su infraestructura, copias de seguridad y aplicaciones de
+proveedores. Sus roles de proyecto, destinos compartidos, cuatro idiomas de Studio e
+interfaces de automatización se incluyen en la misma aplicación con licencia AGPL.
+
+Elija SQLite o PostgreSQL para los datos y almacenamiento local o compatible con S3 para
+los medios. PostFast opera su servicio gestionado por usted. La comparación útil de
+costes incluye tanto la suscripción que elegiría como la infraestructura que quiere mantener.
+
+## Pruebe su flujo de publicación
+
+[Instale Postdot](/docs/installation), cree los proyectos en los que trabaja su equipo y
+adjunte un destino compartido. Añada un canal manual, prepare un borrador mediante su
+agente o n8n, y revise la campaña en Studio. La [guía de primera publicación](/docs/first-publication)
+recorre ese primer plan completo.

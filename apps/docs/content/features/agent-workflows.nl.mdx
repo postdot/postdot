@@ -1,0 +1,70 @@
+---
+title: Social publishing voor je agenten en scripts
+description: Bereid social posts voor via de CLI, HTTP-API of MCP van Postdot, beoordeel concepten in Studio en plan bestemmingsspecifieke publicaties.
+---
+
+Je agent kan helpen een releaseaankondiging voor te bereiden, die aan te passen voor
+meerdere bestemmingen en de concepten in Postdot op te slaan. Open Studio om het
+resultaat te beoordelen, een bijschrift te wijzigen of de publicaties te plannen. De
+agent en de webapp werken met dezelfde opgeslagen posts.
+
+Gebruik OAuth met een MCP-client of de CLI als die browseraanmelding ondersteunt.
+Gebruik een beperkte API-sleutel voor scripts en clients die er een nodig hebben. Volg de
+[gids Verbind je agent](/docs/connect-your-agent), of kies de [CLI](/docs/cli-reference),
+de [HTTP-API](/docs/reference) of de [MCP-gids](/docs/mcp). Je publicatieplan blijft
+op je eigen server.
+
+Je kunt ook werken in [Assistant in Studio](/docs/assistant). Vraag een van de modellen
+die je beheerder inschakelt om gepland werk te zoeken of concepten voor te bereiden, en
+keur wijzigingen aan levering goed in het gesprek. Een beheerder kan meerdere aanbieders
+verbinden, en je wisselt van model vanuit het gesprek. Je kunt afbeeldingen in een
+bericht plakken, en wijzigingen in een project dat je niet hebt geopend of genoemd
+wachten ook op je goedkeuring.
+
+## Van een releasenotitie tot een beoordeeld concept
+
+Geef je agent het bronmateriaal, de bestemmingen en de beoogde timing. Vraag hem een
+concept in Postdot voor te bereiden. Hij kan beschikbare projecten en kanalen
+inspecteren, de bronpost maken en de inhoud aanpassen voor elke publicatie.
+
+Je beoordeelt die concepten in Studio voordat je ze plant. Een concept kan aparte tekst,
+media en timing bevatten voor elke bestemming, zodat de agent een LinkedIn-aankondiging
+en een kortere communityversie kan voorbereiden zonder ze plat te slaan tot identieke posts.
+
+De [automatiseringsgids](/docs/automation#create-a-draft-for-review) bevat de commando’s
+en API-aanroepen om een concept ter beoordeling te maken. Hij onderscheidt ook een
+concept opslaan van een publicatie plannen.
+
+## Verbind de tools die je al gebruikt
+
+Gebruik de [CLI](/docs/cli-reference) vanuit een terminal of een agent die commando’s
+kan draaien. Gebruik de [HTTP-API](/docs/reference) vanuit je eigen applicatie of
+automatiseringsscripts. De [MCP-gids](/docs/mcp) legt uit hoe je een compatibele client
+met je installatie verbindt.
+
+Postdots [agentskills](https://github.com/postdot/postdot/tree/main/skills) geven
+instructies voor ontdekking, concepten en planning. Je agent levert de
+inhoudsvoorbereiding; Postdot bewaart de posts, planningen en leveringsstatus.
+
+Een API-sleutel bepaalt wat de integratie kan doen binnen de haar verleende toegang.
+Gebruik de [authenticatiegids](/docs/reference/authentication) om de toegang te
+configureren voor de taak die je de agent of het script wilt laten uitvoeren.
+
+## Neem het werk mee dat je met de hand publiceert
+
+Een agent kan een publicatie voor een handmatig kanaal voorbereiden als deel van dezelfde
+campagne. Je rondt de inzending af in de eigen interface van de bestemming en markeert
+haar als voltooid in Postdot. De agenda houdt dat werk naast de publicaties die via
+aanbiederverbindingen worden verstuurd.
+
+Zie [handmatig publiceren](/features/manual-publishing) voor een flow die geautomatiseerde
+posts en bestemmingen combineert waar een persoon de laatste stap uitvoert.
+
+## Draai publicatie op je eigen infrastructuur
+
+De webapp, API, planner en publicatiewerker van Postdot delen één container. Kies SQLite
+of PostgreSQL voor applicatiegegevens, en lokale of S3-compatibele opslag voor media.
+Configureer de installatie één keer en gebruik hem daarna vanuit Studio en je integraties.
+
+Begin met de [installatiegids](/docs/installation) of ga direct naar de
+[automatiseringsgids](/docs/automation) als je installatie al draait.

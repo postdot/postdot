@@ -13,6 +13,7 @@ import {
     collectDocsSlugs,
     collectEditorialPages,
     collectLocalizedDocsSlugs,
+    collectLocalizedEditorialPages,
     markdownOutputPath,
 } from './scripts/docs-paths'
 import { fetchGitHubStars } from './scripts/github-stars'
@@ -87,6 +88,23 @@ export default defineConfig({
                         path: `/llms-page/editorial/${page.section}/${page.slug}`,
                         prerender: { enabled: true, outputPath: `${page.url}.md` },
                     },
+                ]),
+                // Localized public pages: indexes, legal/privacy, editorial
+                // articles and their Markdown exports, per prefixed locale.
+                ...translatedLocales.flatMap(locale => [
+                    { path: `/${locale}/legal`, prerender: { enabled: true } },
+                    { path: `/${locale}/privacy`, prerender: { enabled: true } },
+                    ...['blog', 'alternatives', 'features'].map(section => ({
+                        path: `/${locale}/${section}`,
+                        prerender: { enabled: true },
+                    })),
+                    ...collectLocalizedEditorialPages(locale).flatMap(page => [
+                        { path: page.url, prerender: { enabled: true } },
+                        {
+                            path: `/llms-page/${locale}/editorial/${page.section}/${page.slug}`,
+                            prerender: { enabled: true, outputPath: `${page.url}.md` },
+                        },
+                    ]),
                 ]),
                 { path: '/feed-rss', prerender: { enabled: true, outputPath: '/blog/rss.xml' } },
                 { path: '/404', prerender: { enabled: true, outputPath: '/404.html' } },

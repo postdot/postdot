@@ -8,7 +8,7 @@ import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import { loadEnv } from 'vite'
 
-import { defaultLocale } from '../src/lib/i18n'
+import { defaultLocale, translatedLocales } from '../src/lib/i18n'
 
 const env = loadEnv('production', process.cwd(), '')
 const docsDsn = env.VITE_SENTRY_DSN
@@ -42,13 +42,30 @@ await writeFile(
         '/docs/reference/search/searchPostbot/ /docs/reference/search/searchPostdot 301',
         '/docs/reference/configuration/testAssistantSettings /docs/reference/configuration/testAssistantConnection 301',
         '/docs/reference/configuration/testAssistantSettings/ /docs/reference/configuration/testAssistantConnection 301',
+        // Localized compare redirects stay inside their locale.
+        ...translatedLocales.flatMap(locale => [
+            `/${locale}/compare /${locale}/alternatives 301`,
+            `/${locale}/compare/ /${locale}/alternatives 301`,
+            `/${locale}/compare/:slug /${locale}/alternatives/:slug 301`,
+            `/${locale}/compare/:slug/ /${locale}/alternatives/:slug 301`,
+        ]),
         // English is served without a prefix, so its prefix is only an alias.
         `/${defaultLocale} / 301`,
         `/${defaultLocale}/ / 301`,
         `/${defaultLocale}/docs /docs 301`,
+        `/${defaultLocale}/legal /legal 301`,
+        `/${defaultLocale}/privacy /privacy 301`,
+        `/${defaultLocale}/blog /blog 301`,
+        `/${defaultLocale}/features /features 301`,
+        `/${defaultLocale}/alternatives /alternatives 301`,
+        `/${defaultLocale}/compare /alternatives 301`,
         // A bare locale is the localized landing page now, so it is prerendered
         // (see vite.config.ts) instead of redirecting to the documentation.
-        // The one rule with a splat stays last: Cloudflare matches in order.
+        // The rules with a splat stay last: Cloudflare matches in order.
+        `/${defaultLocale}/blog/* /blog/:splat 301`,
+        `/${defaultLocale}/features/* /features/:splat 301`,
+        `/${defaultLocale}/alternatives/* /alternatives/:splat 301`,
+        `/${defaultLocale}/compare/* /alternatives/:splat 301`,
         `/${defaultLocale}/docs/* /docs/:splat 301`,
         '',
     ].join('\n')

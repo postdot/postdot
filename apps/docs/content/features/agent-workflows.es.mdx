@@ -1,0 +1,73 @@
+---
+title: Publicación social para sus agentes y scripts
+description: Prepare publicaciones sociales mediante la CLI, la API HTTP o el MCP de Postdot, revise borradores en Studio y programe publicaciones específicas por destino.
+---
+
+Su agente puede ayudarle a preparar un anuncio de versión, adaptarlo para varios
+destinos y guardar los borradores en Postdot. Abra Studio para revisar el resultado,
+cambiar un pie de foto o programar las publicaciones. El agente y la aplicación web
+trabajan con las mismas publicaciones almacenadas.
+
+Use OAuth con un cliente MCP o la CLI cuando admita inicio de sesión en el navegador.
+Use una clave API con alcance limitado para scripts y clientes que la necesiten. Siga la
+[guía Conectar su agente](/docs/connect-your-agent), o elija la [CLI](/docs/cli-reference),
+la [API HTTP](/docs/reference) o la [guía de MCP](/docs/mcp). Su plan de publicación
+permanece en su propio servidor.
+
+También puede trabajar en [Assistant dentro de Studio](/docs/assistant). Pida a uno de
+los modelos que su administrador habilite que busque trabajo programado o prepare
+borradores, y apruebe los cambios de entrega en la conversación. Un administrador puede
+conectar varios proveedores, y usted cambia de modelo desde la conversación. Puede pegar
+imágenes en un mensaje, y los cambios en un proyecto que no abrió ni mencionó también
+esperan su aprobación.
+
+## De una nota de versión a un borrador revisado
+
+Entregue a su agente el material fuente, los destinos y el momento previsto. Pídale que
+prepare un borrador en Postdot. Puede inspeccionar los proyectos y canales disponibles,
+crear la publicación fuente y adaptar el contenido para cada publicación.
+
+Usted revisa esos borradores en Studio antes de programarlos. Un borrador puede contener
+texto, medios y horarios separados para cada destino, de modo que el agente puede
+preparar un anuncio de LinkedIn y una versión comunitaria más corta sin aplanarlas en
+publicaciones idénticas.
+
+La [guía de automatización](/docs/automation#create-a-draft-for-review) incluye los
+comandos y las llamadas a la API para crear un borrador para revisión. También distingue
+guardar un borrador de programar una publicación.
+
+## Conecte las herramientas que ya usa
+
+Use la [CLI](/docs/cli-reference) desde una terminal o un agente que pueda ejecutar
+comandos. Use la [API HTTP](/docs/reference) desde su propia aplicación o scripts de
+automatización. La [guía de MCP](/docs/mcp) explica cómo conectar un cliente compatible
+a su instalación.
+
+Las [habilidades de agente](https://github.com/postdot/postdot/tree/main/skills) de
+Postdot proporcionan instrucciones para descubrimiento, redacción y programación. Su
+agente aporta la preparación del contenido; Postdot conserva las publicaciones, los
+horarios y el estado de entrega.
+
+Una clave API controla lo que la integración puede hacer dentro del acceso concedido.
+Use la [guía de autenticación](/docs/reference/authentication) para configurar el acceso
+para el trabajo que quiere que el agente o el script realice.
+
+## Incluya el trabajo que publica a mano
+
+Un agente puede preparar una publicación para un canal manual como parte de la misma
+campaña. Usted termina el envío en la propia interfaz del destino y lo marca como
+completado en Postdot. El calendario mantiene ese trabajo junto a las publicaciones
+enviadas mediante conexiones de proveedores.
+
+Vea [publicación manual](/features/manual-publishing) para ver un flujo que combina
+publicaciones automatizadas y destinos donde una persona realiza el paso final.
+
+## Ejecute la publicación en su propia infraestructura
+
+La aplicación web, la API, el programador y el worker de publicación de Postdot comparten
+un contenedor. Elija SQLite o PostgreSQL para los datos de la aplicación, y
+almacenamiento local o compatible con S3 para los medios. Configure la instalación una
+vez y luego úsela desde Studio y sus integraciones.
+
+Empiece con la [guía de instalación](/docs/installation) o vaya directamente a la
+[guía de automatización](/docs/automation) si su instalación ya está en marcha.

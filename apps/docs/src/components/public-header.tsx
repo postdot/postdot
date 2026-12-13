@@ -29,11 +29,9 @@ export function PublicHeader() {
         return () => window.removeEventListener('scroll', update)
     }, [])
     const links = [
-        { href: '/features', label: copy.product },
-        { href: '/alternatives', label: copy.alternatives },
-        { href: '/blog', label: copy.blog },
-        // Only the documentation tree is localized; the public sections
-        // above keep their English address in every language.
+        { href: localizePath('/features', locale), label: copy.product },
+        { href: localizePath('/alternatives', locale), label: copy.alternatives },
+        { href: localizePath('/blog', locale), label: copy.blog },
         { href: localizePath('/docs', locale), label: copy.documentation },
     ]
     return (

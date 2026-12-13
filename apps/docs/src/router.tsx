@@ -21,7 +21,15 @@ function RoutePendingFallback() {
  */
 async function preloadHydrationLocale() {
     if (typeof window === 'undefined') return
-    await preloadLocale(localeFromPathname(window.location.pathname)).catch(() => {})
+    const locale = localeFromPathname(window.location.pathname)
+    const { preloadPublicCopy } = await import('./lib/public-copy').catch(() => ({
+        preloadPublicCopy: async () => {},
+    }))
+    const jobs: Promise<unknown>[] = [preloadLocale(locale), preloadPublicCopy(locale)]
+    if (window.location.pathname.includes('/alternatives')) {
+        jobs.push(import('./lib/alternatives-copy').then(m => m.preloadAlternatives(locale)))
+    }
+    await Promise.all(jobs).catch(() => {})
 }
 
 export function getRouter() {

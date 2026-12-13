@@ -62,30 +62,66 @@ export function localeFromPathname(pathname: string): DocsLanguage {
     return parseLocale(first) ?? defaultLocale
 }
 
+/** Public roots that exist in every language, English unprefixed. */
+export const LOCALIZED_PUBLIC_ROOTS = [
+    '/',
+    '/docs',
+    '/blog',
+    '/features',
+    '/alternatives',
+    '/compare',
+    '/legal',
+    '/privacy',
+] as const
+
+/**
+ * Whether a pathname belongs to a page that exists in every language: the
+ * landing root, the documentation tree and the localized public pages
+ * (blog, features, alternatives, legal, privacy, and the compare redirect
+ * to alternatives). The switcher renders only there, so it never offers a
+ * change that goes nowhere.
+ */
+export function isLocalizablePathname(pathname: string): boolean {
+    const [first] = pathname.split('/').filter(Boolean)
+    if (!first && !pathname.startsWith('/')) return false
+    const unprefixed = parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
+    if (unprefixed === '/404') return false
+    return LOCALIZED_PUBLIC_ROOTS.some(
+        root => unprefixed === root || (root !== '/' && unprefixed.startsWith(`${root}/`))
+    )
+}
+
+/** The unprefixed (English) form of a pathname, whatever prefix it carries. */
+export function unprefixedPathname(pathname: string): string {
+    const [first] = pathname.split('/').filter(Boolean)
+    return parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
+}
+
+/**
+ * The `hreflang` alternates of a localized public page: the English address
+ * plus one prefixed address per translated locale, plus `x-default`.
+ */
+export function localizedAlternates(unprefixed: string): { hrefLang: string; href: string }[] {
+    const clean = unprefixedPathname(unprefixed)
+    return [
+        { hrefLang: defaultLocale, href: clean },
+        ...translatedLocales.map(locale => ({
+            hrefLang: locale,
+            href: `/${locale}${clean === '/' ? '' : clean}`,
+        })),
+        { hrefLang: 'x-default', href: clean },
+    ]
+}
+
 /**
  * The same page in another locale, keeping its query string and fragment.
  *
  * `/fr/docs/installation` read in Spanish is `/es/docs/installation`, and read
  * in English is `/docs/installation`: the prefix moves, the page does not.
- * The landing root moves the same way (`/` is `/fr`).
- *
- * Only the landing root and the documentation tree are localized. A public
- * page that exists in English only (`/blog`, `/alternatives`, …) keeps its
- * unprefixed address in every language, so switching language from there
- * never lands on a 404: the switcher changes the language of the chrome,
- * not of a page that has no translation.
+ * The landing root moves the same way (`/` is `/fr`), and so do the localized
+ * public pages (`/blog`, `/features`, `/alternatives`, `/legal`, `/privacy`
+ * and their subpaths, listed in `LOCALIZED_PUBLIC_ROOTS`).
  */
-/**
- * Whether a pathname belongs to a page that exists in every language: the
- * landing root and the documentation tree. The switcher renders only there,
- * so it never offers a change that goes nowhere on an English-only page.
- */
-export function isLocalizablePathname(pathname: string): boolean {
-    const [first] = pathname.split('/').filter(Boolean)
-    const unprefixed = parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
-    return unprefixed === '/' || unprefixed === '/docs' || unprefixed.startsWith('/docs/')
-}
-
 export function localizePath(url: string, locale: DocsLanguage): string {
     if (!url.startsWith('/') || url.startsWith('//')) return url
 
@@ -284,6 +320,18 @@ export function inLanguageForPathname(pathname: string) {
     const bare = parseLocale(pathname.split('/').filter(Boolean)[0])
     if (bare && bare !== defaultLocale && pathname === `/${bare}`) {
         return BCP47_BY_LOCALE[bare] ?? 'en-US'
+    }
+    // Localized public pages (blog, features, alternatives, legal, privacy)
+    // are translated in every prefixed locale.
+    if (bare && bare !== defaultLocale) {
+        const unprefixed = unprefixedPathname(pathname)
+        if (
+            ['/blog', '/features', '/alternatives', '/legal', '/privacy'].some(
+                root => unprefixed === root || unprefixed.startsWith(`${root}/`)
+            )
+        ) {
+            return BCP47_BY_LOCALE[bare] ?? 'en-US'
+        }
     }
     for (const [locale, slugs] of Object.entries(TRANSLATED_DOC_SLUGS_BY_LOCALE)) {
         const prefix = `/${locale}/docs`

@@ -1,0 +1,68 @@
+---
+title: Publicação social para os seus agentes e scripts
+description: Prepare posts sociais pela CLI, API HTTP ou MCP do Postdot, revise rascunhos no Studio e agende publicações específicas por destino.
+---
+
+Seu agente pode ajudar a preparar um anúncio de lançamento, adaptá-lo para vários
+destinos e salvar os rascunhos no Postdot. Abra o Studio para revisar o resultado, mudar
+uma legenda ou agendar as publicações. O agente e o app web trabalham com os mesmos posts salvos.
+
+Use OAuth com um cliente MCP ou a CLI quando ela suportar login pelo navegador. Use uma
+chave de API com escopo limitado para scripts e clientes que precisam de uma. Siga o
+[guia Conecte seu agente](/docs/connect-your-agent), ou escolha a [CLI](/docs/cli-reference),
+a [API HTTP](/docs/reference) ou o [guia MCP](/docs/mcp). Seu plano de publicação fica no
+seu próprio servidor.
+
+Você também pode trabalhar no [Assistant dentro do Studio](/docs/assistant). Peça a um
+dos modelos que seu administrador ativa para encontrar trabalho agendado ou preparar
+rascunhos, e aprove mudanças de entrega na conversa. Um administrador pode conectar
+vários provedores, e você troca de modelo pela conversa. Pode colar imagens em uma
+mensagem, e mudanças em um projeto que você não abriu nem mencionou também esperam sua aprovação.
+
+## De uma nota de lançamento a um rascunho revisado
+
+Dê ao seu agente o material-fonte, os destinos e o momento pretendido. Peça para ele
+preparar um rascunho no Postdot. Ele pode inspecionar os projetos e canais disponíveis,
+criar o post-fonte e adaptar o conteúdo para cada publicação.
+
+Você revisa esses rascunhos no Studio antes de agendá-los. Um rascunho pode conter
+texto, mídia e horário separados para cada destino, de modo que o agente pode preparar
+um anúncio no LinkedIn e uma versão de comunidade mais curta sem achatá-los em posts idênticos.
+
+O [guia de automação](/docs/automation#create-a-draft-for-review) inclui os comandos e as
+chamadas de API para criar um rascunho para revisão. Também distingue salvar um rascunho
+de agendar uma publicação.
+
+## Conecte as ferramentas que você já usa
+
+Use a [CLI](/docs/cli-reference) a partir de um terminal ou de um agente que possa
+executar comandos. Use a [API HTTP](/docs/reference) da sua própria aplicação ou de
+scripts de automação. O [guia MCP](/docs/mcp) explica como conectar um cliente compatível
+à sua instalação.
+
+As [skills de agente](https://github.com/postdot/postdot/tree/main/skills) do Postdot
+fornecem instruções para descoberta, rascunhos e agendamento. Seu agente fornece a
+preparação de conteúdo; o Postdot mantém posts, horários e estado de entrega.
+
+Uma chave de API controla o que a integração pode fazer dentro do acesso concedido a ela.
+Use o [guia de autenticação](/docs/reference/authentication) para configurar o acesso
+para o trabalho que você quer que o agente ou script execute.
+
+## Inclua o trabalho que você publica à mão
+
+Um agente pode preparar uma publicação para um canal manual como parte da mesma campanha.
+Você conclui o envio na própria interface do destino e marca como concluído no Postdot.
+O calendário mantém esse trabalho ao lado das publicações enviadas por conexões de provedores.
+
+Veja [publicação manual](/features/manual-publishing) para um fluxo que combina posts
+automatizados e destinos em que uma pessoa executa a etapa final.
+
+## Rode a publicação na sua própria infraestrutura
+
+O app web, a API, o agendador e o worker de publicação do Postdot compartilham um
+container. Escolha SQLite ou PostgreSQL para os dados do aplicativo, e armazenamento
+local ou compatível com S3 para a mídia. Configure a instalação uma vez e depois use-a
+a partir do Studio e das suas integrações.
+
+Comece pelo [guia de instalação](/docs/installation) ou vá direto ao
+[guia de automação](/docs/automation) se a sua instalação já estiver rodando.

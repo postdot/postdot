@@ -1,0 +1,64 @@
+---
+title: Planifique publicaciones sociales manuales y automatizadas juntas
+description: Mantenga las publicaciones comunitarias, los boletines y otros destinos manuales en el mismo calendario de Postdot que sus publicaciones automatizadas.
+---
+
+Algunos lugares donde publica necesitan que una persona termine el trabajo. Una
+comunidad puede esperar que usted envíe una publicación, un boletín puede tener su
+propio editor, o puede querer revisar el editor final de una plataforma antes de que
+salga nada.
+
+Cree un canal manual para esos destinos. Sus publicaciones reciben contenido, medios,
+un horario y un estado de finalización en Postdot, junto a las publicaciones que Postdot
+envía mediante una API.
+
+## Un anuncio, varios destinos
+
+Suponga que anuncia una versión. Quiere una publicación de LinkedIn, un envío comunitario
+y una mención en un boletín. Escriba la publicación una vez y luego adapte cada versión
+de canal. Dé a la versión comunitaria su propia explicación y enlace. Use un texto
+distinto y una fecha posterior para el boletín.
+
+Programe el destino automatizado y los manuales en el mismo calendario. Puede ver qué
+está planificado y qué publicaciones aún necesitan su atención sin mantener una segunda
+hoja de cálculo para los destinos fuera de sus integraciones API.
+
+## Termine usted la publicación
+
+Cuando una publicación manual llega a su hora, ábrala en Postdot y use el texto y los
+medios preparados en el propio editor del destino. Tras publicar, márcela como
+completada en Postdot, aunque haya publicado antes de la hora planeada. La cola refleja
+entonces el trabajo que ha hecho.
+
+Un canal manual también puede seguir un perfil de plataforma. Un canal desde el que
+publica en X a mano obtiene la vista previa de X, sus límites, los mensajes del hilo y
+un botón de copiar para cada mensaje, de modo que el texto que pega encaje antes de
+abrir la plataforma.
+
+Un canal manual no envía nada al destino por sí solo. Su hora programada organiza el
+trabajo que usted realizará. Eso lo hace útil tanto para destinos sin integración como
+para lugares donde quiere mantener el paso final manual.
+
+## Use las mismas herramientas de planificación
+
+Los canales manuales pertenecen al mismo flujo de proyecto que los automatizados. Puede
+preparar sus publicaciones en Studio o hacer que un agente cree borradores mediante la
+CLI, la API o el MCP. Revise el contenido, ajuste cada destino y elija cuándo debe
+aparecer en su cola.
+
+Usted decide si un destino necesita una conexión automatizada. Añadirlo a su plan no lo requiere.
+
+Una herramienta también puede asumir el último paso. Suscríbala al
+[webhook](/docs/webhooks) `publication.due`: cuando una publicación manual llega a su
+hora, la herramienta lee el contenido preparado mediante la API, lo publica y registra
+la dirección publicada en Postdot.
+
+## Pruebe un canal manual
+
+[Instale Postdot](/docs/installation), cree un proyecto y añada un canal manual. La
+[guía de primera publicación](/docs/first-publication) le guía para preparar, revisar y
+programar el contenido. Para la configuración de canales y adjuntos de proyecto, vea la
+[guía de canales](/docs/channels).
+
+Si también prepara publicaciones con un agente, lea sobre los
+[flujos de publicación con agentes](/features/agent-workflows).

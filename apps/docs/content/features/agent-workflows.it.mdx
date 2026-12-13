@@ -1,0 +1,71 @@
+---
+title: Pubblicazione social per i tuoi agenti e script
+description: Prepara post social tramite CLI, API HTTP o MCP di Postdot, rivedi bozze in Studio e programma pubblicazioni specifiche per destinazione.
+---
+
+Il tuo agente può aiutarti a preparare un annuncio di rilascio, adattarlo per più
+destinazioni e salvare le bozze in Postdot. Apri Studio per rivedere il risultato,
+cambiare una didascalia o programmare le pubblicazioni. L’agente e l’app web lavorano
+con gli stessi post archiviati.
+
+Usa OAuth con un client MCP o la CLI quando supporta l’accesso via browser. Usa una chiave
+API limitata per script e client che ne hanno bisogno. Segui la
+[guida Collega il tuo agente](/docs/connect-your-agent), oppure scegli la
+[CLI](/docs/cli-reference), l’[API HTTP](/docs/reference) o la [guida MCP](/docs/mcp).
+Il tuo piano di pubblicazione resta sul tuo server.
+
+Puoi anche lavorare in [Assistant dentro Studio](/docs/assistant). Chiedi a uno dei modelli
+che il tuo amministratore abilita di trovare lavoro programmato o preparare bozze, e
+approva le modifiche alla consegna nella conversazione. Un amministratore può collegare
+più fornitori, e cambi modello dalla conversazione. Puoi incollare immagini in un
+messaggio, e le modifiche in un progetto che non hai aperto né menzionato aspettano la
+tua approvazione.
+
+## Da una nota di rilascio a una bozza revisionata
+
+Dai al tuo agente il materiale sorgente, le destinazioni e i tempi previsti. Chiedigli
+di preparare una bozza in Postdot. Può ispezionare i progetti e i canali disponibili,
+creare il post sorgente e adattare il contenuto per ogni pubblicazione.
+
+Rivedi quelle bozze in Studio prima di programmarle. Una bozza può contenere testo,
+media e tempi separati per ogni destinazione, così l’agente può preparare un annuncio
+LinkedIn e una versione community più corta senza appiattirli in post identici.
+
+La [guida all’automazione](/docs/automation#create-a-draft-for-review) include i comandi
+e le chiamate API per creare una bozza da revisionare. Distingue anche il salvataggio di
+una bozza dalla programmazione di una pubblicazione.
+
+## Collega gli strumenti che usi già
+
+Usa la [CLI](/docs/cli-reference) da un terminale o da un agente che può eseguire
+comandi. Usa l’[API HTTP](/docs/reference) dalla tua applicazione o da script di
+automazione. La [guida MCP](/docs/mcp) spiega come collegare un client compatibile alla
+tua installazione.
+
+Le [skill per agenti](https://github.com/postdot/postdot/tree/main/skills) di Postdot
+forniscono istruzioni per scoperta, bozze e programmazione. Il tuo agente fornisce la
+preparazione dei contenuti; Postdot conserva post, orari e stato di consegna.
+
+Una chiave API controlla cosa può fare l’integrazione entro l’accesso concessole. Usa la
+[guida all’autenticazione](/docs/reference/authentication) per configurare l’accesso
+per il lavoro che vuoi che l’agente o lo script esegua.
+
+## Includi il lavoro che pubblichi a mano
+
+Un agente può preparare una pubblicazione per un canale manuale come parte della stessa
+campagna. Completi l’invio nell’interfaccia della destinazione e lo segni come completato
+in Postdot. Il calendario tiene quel lavoro accanto alle pubblicazioni inviate tramite
+connessioni dei fornitori.
+
+Vedi [pubblicazione manuale](/features/manual-publishing) per un flusso che combina post
+automatizzati e destinazioni in cui una persona esegue il passo finale.
+
+## Esegui la pubblicazione sulla tua infrastruttura
+
+L’app web, l’API, lo scheduler e il worker di pubblicazione di Postdot condividono un
+container. Scegli SQLite o PostgreSQL per i dati dell’applicazione, e archiviazione
+locale o compatibile con S3 per i media. Configura l’installazione una volta, poi usala
+da Studio e dalle tue integrazioni.
+
+Inizia dalla [guida all’installazione](/docs/installation) o vai direttamente alla
+[guida all’automazione](/docs/automation) se la tua installazione è già in esecuzione.

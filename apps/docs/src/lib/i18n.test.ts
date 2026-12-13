@@ -31,11 +31,19 @@ describe('isLocalizablePathname', () => {
         expect(isLocalizablePathname('/fr/docs/installation')).toBe(true)
     })
 
-    it('rejects English-only public pages, so the switcher never renders there', () => {
-        expect(isLocalizablePathname('/blog')).toBe(false)
-        expect(isLocalizablePathname('/alternatives/postiz')).toBe(false)
-        expect(isLocalizablePathname('/legal')).toBe(false)
+    it('accepts the localized public pages in any prefix', () => {
+        expect(isLocalizablePathname('/blog')).toBe(true)
+        expect(isLocalizablePathname('/fr/blog/post')).toBe(true)
+        expect(isLocalizablePathname('/alternatives/postiz')).toBe(true)
+        expect(isLocalizablePathname('/de/legal')).toBe(true)
+        expect(isLocalizablePathname('/privacy')).toBe(true)
+        expect(isLocalizablePathname('/features/agent-workflows')).toBe(true)
+    })
+
+    it('rejects unknown and error paths, so the switcher never renders there', () => {
         expect(isLocalizablePathname('/404')).toBe(false)
+        expect(isLocalizablePathname('/design')).toBe(false)
+        expect(isLocalizablePathname('/unknown-page')).toBe(false)
     })
 })
 
@@ -98,12 +106,14 @@ describe('localizePath', () => {
         expect(localizePath('/design', 'en')).toBe('/design')
     })
 
-    it('leaves pages without a translation unprefixed in every language', () => {
-        expect(localizePath('/blog', 'fr')).toBe('/blog')
-        expect(localizePath('/alternatives/postiz', 'de')).toBe('/alternatives/postiz')
-        expect(localizePath('/features', 'pl')).toBe('/features')
-        expect(localizePath('/legal', 'es')).toBe('/legal')
-        expect(localizePath('/fr/blog', 'de')).toBe('/blog')
+    it('prefixes the localized public pages like the documentation', () => {
+        expect(localizePath('/blog', 'fr')).toBe('/fr/blog')
+        expect(localizePath('/alternatives/postiz', 'de')).toBe('/de/alternatives/postiz')
+        expect(localizePath('/features', 'pl')).toBe('/pl/features')
+        expect(localizePath('/legal', 'es')).toBe('/es/legal')
+        expect(localizePath('/fr/blog', 'de')).toBe('/de/blog')
+        expect(localizePath('/fr/blog', 'en')).toBe('/blog')
+        expect(localizePath('/en/privacy', 'fr')).toBe('/fr/privacy')
     })
 })
 
@@ -115,6 +125,8 @@ describe('inLanguageForPathname', () => {
         expect(inLanguageForPathname('/docs/installation')).toBe('en-US')
         expect(inLanguageForPathname('/fr')).toBe('fr-FR')
         expect(inLanguageForPathname('/pl')).toBe('pl-PL')
+        expect(inLanguageForPathname('/fr/blog/post')).toBe('fr-FR')
+        expect(inLanguageForPathname('/de/legal')).toBe('de-DE')
         expect(inLanguageForPathname('/')).toBe('en-US')
     })
 })

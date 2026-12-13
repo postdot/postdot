@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 
+import { peekAlternativesTexts, preloadAlternativesTexts } from './alternatives-copy'
 import { i18n, translatedLocales } from './i18n'
 import { docsChromeFor, peekLocaleBundle, preloadLocale } from './locale-data'
+import { peekPublicCopy, preloadPublicCopy } from './public-copy'
 
 /** Every string leaf of a value, functions sampled with a placeholder label. */
 function stringsOf(value: unknown, found: string[] = []): string[] {
@@ -47,19 +49,36 @@ describe('locale bundles', () => {
     })
 
     it('writes no em dash or en dash in any locale prose', async () => {
-        await Promise.all(i18n.languages.map(locale => preloadLocale(locale)))
+        await Promise.all([
+            ...i18n.languages.map(locale => preloadLocale(locale)),
+            ...i18n.languages.map(locale => preloadPublicCopy(locale)),
+            ...i18n.languages.map(locale => preloadAlternativesTexts(locale)),
+        ])
 
         for (const locale of i18n.languages) {
             const bundle = peekLocaleBundle(locale)
-            const prose = [...stringsOf(bundle?.site), ...stringsOf(bundle?.chrome)]
+            const prose = [
+                ...stringsOf(bundle?.site),
+                ...stringsOf(bundle?.chrome),
+                ...stringsOf(peekPublicCopy(locale)),
+                ...stringsOf(peekAlternativesTexts(locale)),
+            ]
             expect(prose.filter(text => /[—–]/.test(text))).toEqual([])
         }
     })
 
     it('keeps the French typographic apostrophe in French copy', async () => {
-        await preloadLocale('fr')
+        await Promise.all([
+            preloadLocale('fr'),
+            preloadPublicCopy('fr'),
+            preloadAlternativesTexts('fr'),
+        ])
 
-        const texts = stringsOf(peekLocaleBundle('fr')?.site)
+        const texts = [
+            ...stringsOf(peekLocaleBundle('fr')?.site),
+            ...stringsOf(peekPublicCopy('fr')),
+            ...stringsOf(peekAlternativesTexts('fr')),
+        ]
         expect(texts.some(text => text.includes('’'))).toBe(true)
         expect(texts.some(text => text.includes("'"))).toBe(false)
     })
