@@ -289,7 +289,9 @@ function AssistantFields({
     }
 
     const selectedDefaultValue = defaultChoiceValue(form.defaultConnectionId, form.defaultModel)
-    const showConnections = form.enabled || saved.connections.length > 0
+    const needsProviderConnection =
+        saved.connections.length === 0 && !saved.enabled && !form.enabled
+    const showConnections = form.enabled || saved.connections.length > 0 || needsProviderConnection
 
     return (
         <SettingsSection
@@ -310,6 +312,12 @@ function AssistantFields({
                                 <Switch
                                     id="assistant-enabled"
                                     checked={form.enabled}
+                                    disabled={needsProviderConnection}
+                                    aria-describedby={
+                                        needsProviderConnection
+                                            ? 'assistant-enabled-connection-note'
+                                            : undefined
+                                    }
                                     onCheckedChange={enabled => update({ enabled })}
                                 />
                             }
@@ -318,6 +326,13 @@ function AssistantFields({
                             icon={<BotIcon />}
                             title={m.assistant_settings_enabled()}
                         />
+                        {needsProviderConnection ? (
+                            <p
+                                id="assistant-enabled-connection-note"
+                                className="px-4 pb-3 text-xs text-muted-foreground">
+                                {m.assistant_settings_connection_note()}
+                            </p>
+                        ) : null}
                         {form.enabled && defaultOptions.length > 0 ? (
                             <div className="px-4 pt-2 pb-4">
                                 <Field>
