@@ -107,6 +107,7 @@ import {
 import type { MediaStore } from '@postdot/media'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
+import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
 import type { Registry } from '@prometheus-io/client'
@@ -315,6 +316,7 @@ export interface PostdotAppOptions {
     readonly devtoFetcher?: DevtoFetcher
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
+    readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
     readonly access?: AccessStore
@@ -524,6 +526,7 @@ function createDomainApp({
     devtoFetcher,
     ghostFetcher,
     hashnodeFetcher,
+    wordpressFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
@@ -632,6 +635,7 @@ function createDomainApp({
                     devtoChannelProfileValidationAdapter,
                     ghostChannelProfileValidationAdapter,
                     hashnodeChannelProfileValidationAdapter,
+                    wordpressChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -850,6 +854,7 @@ function createDomainApp({
                 devtoFetcher,
                 ghostFetcher,
                 hashnodeFetcher,
+                wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
                 trashSettings:
@@ -1066,6 +1071,7 @@ export function createApp({
     devtoFetcher,
     ghostFetcher,
     hashnodeFetcher,
+    wordpressFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
@@ -1387,6 +1393,7 @@ export function createApp({
         devtoFetcher,
         ghostFetcher,
         hashnodeFetcher,
+        wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)
     else if (assistant !== undefined && assistant.conversations !== false) {

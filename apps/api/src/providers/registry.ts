@@ -17,6 +17,7 @@ import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
+import { wordpressModule, createWordPressAdapters } from './wordpress/module'
 import type { ProviderWorkerContext } from './worker-context'
 import { xModule, createXAdapters } from './x/module'
 import { createXRuntime, type XRuntimeOptions } from './x/runtime'
@@ -39,6 +40,7 @@ export const serverProviders = [
     devtoModule,
     ghostModule,
     hashnodeModule,
+    wordpressModule,
     xModule,
     youtubeModule,
 ] as const
@@ -101,6 +103,7 @@ export const providerWorkerFactories = [
     createDevtoAdapters,
     createGhostAdapters,
     createHashnodeAdapters,
+    createWordPressAdapters,
     createYouTubeAdapters,
 ] as const
 

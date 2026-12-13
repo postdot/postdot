@@ -71,6 +71,7 @@
         "@postdot/media": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/telegram": "workspace:*",
+        "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",
         "@prometheus-io/client": "0.16.1",
@@ -535,6 +536,18 @@
       "peerDependencies": {
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
+      },
+    },
+    "packages/wordpress": {
+      "name": "@postdot/wordpress",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
       },
     },
     "packages/x": {
@@ -1828,6 +1841,8 @@
     "@postdot/ui": ["@postdot/ui@workspace:packages/ui"],
 
     "@postdot/web": ["@postdot/web@workspace:apps/web"],
+
+    "@postdot/wordpress": ["@postdot/wordpress@workspace:packages/wordpress"],
 
     "@postdot/x": ["@postdot/x@workspace:packages/x"],
 

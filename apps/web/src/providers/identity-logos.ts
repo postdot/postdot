@@ -8,6 +8,7 @@ import instagramIcon from '@iconify-icons/logos/instagram-icon'
 import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
 import telegramIcon from '@iconify-icons/logos/telegram'
+import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
 
@@ -16,6 +17,7 @@ export const channelIcons = {
     devto: devIcon,
     ghost: ghostIcon,
     hashnode: hashnodeIcon,
+    wordpress: wordpressIcon,
     discord: discordIcon,
     facebook: facebookIcon,
     instagram: instagramIcon,
