@@ -24,7 +24,6 @@ import {
     AssistantWorkspaceStatus,
     useAssistantFrameWidth,
 } from '@/components/assistant-workspace-controls'
-import { BrowserPanel, BrowserPanelSeparator } from '@/components/browser-panel'
 import { DashboardHeader } from '@/components/dashboard-header'
 import { DashboardSidebar, workspaceSection } from '@/components/dashboard-sidebar'
 import { RecoveryNotice } from '@/components/recovery-settings'
@@ -48,6 +47,17 @@ const AssistantConversation = lazy(() =>
 )
 
 const SharedAssistantPanel = lazy(() => import('./shared-assistant-panel'))
+
+// The assistant browser panel is the heaviest part of the shell (tab strip, screencast
+// and lease handling) and it only mounts once a person opens the browser surface, so it
+// stays out of the chunk every dashboard route loads.
+const BrowserPanel = lazy(() =>
+    import('./browser-panel').then(module => ({ default: module.BrowserPanel }))
+)
+
+const BrowserPanelSeparator = lazy(() =>
+    import('./browser-panel').then(module => ({ default: module.BrowserPanelSeparator }))
+)
 
 interface DashboardShellProps {
     readonly children: ReactNode
@@ -439,11 +449,13 @@ export function DashboardShell({
                         <div
                             ref={browserSeparator}
                             className={browserSide === 'left' ? 'order-1 flex' : 'order-2 flex'}>
-                            <BrowserPanelSeparator
-                                available={browserFrameAvailable}
-                                width={browserWidth}
-                                side={browserSide}
-                            />
+                            <Suspense fallback={<div className="w-2 shrink-0" />}>
+                                <BrowserPanelSeparator
+                                    available={browserFrameAvailable}
+                                    width={browserWidth}
+                                    side={browserSide}
+                                />
+                            </Suspense>
                         </div>
                     )}
                     {browserMounted && selectedProjectId !== null && (
@@ -465,24 +477,26 @@ export function DashboardShell({
                                     ? { width: browserWidth }
                                     : undefined
                             }>
-                            <BrowserPanel
-                                // Remount per scope: the panel binds its
-                                // stream socket (project-scoped URL, frame
-                                // sequence, lease) once per mount, so a
-                                // project or conversation switch without a
-                                // remount would keep showing the old scope's
-                                // session under the new selection.
-                                key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
-                                projectId={selectedProjectId}
-                                projectName={selectedProject?.name ?? ''}
-                                conversationId={browserConversationId}
-                                canSignOut={projectRole === 'owner'}
-                                backTitle={
-                                    workspace.assistant
-                                        ? (workspace.active?.title ?? m.assistant_title())
-                                        : (selectedProject?.name ?? m.assistant_title())
-                                }
-                            />
+                            <Suspense fallback={null}>
+                                <BrowserPanel
+                                    // Remount per scope: the panel binds its
+                                    // stream socket (project-scoped URL, frame
+                                    // sequence, lease) once per mount, so a
+                                    // project or conversation switch without a
+                                    // remount would keep showing the old scope's
+                                    // session under the new selection.
+                                    key={`${selectedProjectId}:${browserConversationId ?? 'project'}`}
+                                    projectId={selectedProjectId}
+                                    projectName={selectedProject?.name ?? ''}
+                                    conversationId={browserConversationId}
+                                    canSignOut={projectRole === 'owner'}
+                                    backTitle={
+                                        workspace.assistant
+                                            ? (workspace.active?.title ?? m.assistant_title())
+                                            : (selectedProject?.name ?? m.assistant_title())
+                                    }
+                                />
+                            </Suspense>
                         </div>
                     )}
                     {workspace.assistant &&
