@@ -14,9 +14,11 @@ import {
 import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
 import { formatDateTime, formatDay, formatMonth, weekdayLabels } from '../lib/dates'
+import { queryKeys } from '../lib/query-cache'
 import { buildMonthGrid, groupByDay, publicationTitle, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
 export function CalendarScreen() {
@@ -30,12 +32,7 @@ export function CalendarScreen() {
     const [monthOffset, setMonthOffset] = useState(0)
     const [pickedKey, setPickedKey] = useState<string | null>(null)
     const selectedKey = pickedKey ?? todayKey
-    const [items, setItems] = useState<readonly QueuePublication[] | null>(null)
-    const [error, setError] = useState<'error' | 'timeout' | null>(null)
-    const [refreshing, setRefreshing] = useState(false)
     const [selected, setSelected] = useState<QueuePublication | null>(null)
-    const selectedItem =
-        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
 
     const viewCivil = useMemo(() => {
         const shifted = new Date(Date.UTC(todayCivil.year, todayCivil.month - 1 + monthOffset, 1))
@@ -45,6 +42,45 @@ export function CalendarScreen() {
         () => buildMonthGrid(viewCivil.year, viewCivil.month, projectTimeZone),
         [viewCivil, projectTimeZone]
     )
+    const monthRange = useMemo(() => {
+        const first = cells[0]?.timestamp ?? Date.now()
+        const last = cells[cells.length - 1]?.timestamp ?? first
+        return { from: first - 86_400_000, to: last + 86_400_000 }
+    }, [cells])
+
+    const loadMonth = useCallback(
+        async (signal: AbortSignal): Promise<readonly QueuePublication[]> => {
+            if (client === null || projectId === null) return []
+            const [ranged, all] = await Promise.all([
+                listAllPublications(client, projectId, {
+                    from: monthRange.from,
+                    to: monthRange.to,
+                    sort: 'scheduled_asc',
+                    signal,
+                }),
+                listAllPublications(client, projectId, { signal }),
+            ])
+            const merged = new Map<string, QueuePublication>()
+            for (const item of [...ranged, ...all]) merged.set(item.id, item)
+            return [...merged.values()]
+        },
+        [client, projectId, monthRange]
+    )
+    const calendar = useCachedQuery(
+        projectId === null ? null : queryKeys.calendar(projectId, monthRange.from, monthRange.to),
+        loadMonth
+    )
+    const { refresh, revalidate } = calendar
+    const items = calendar.data ?? null
+    const selectedItem =
+        selected === null ? null : (items?.find(item => item.id === selected.id) ?? selected)
+    const error =
+        calendar.error === null ? null : isTimeoutError(calendar.error) ? 'timeout' : 'error'
+
+    useEffect(() => {
+        if (isAuthenticationError(calendar.error)) void expireSession()
+    }, [calendar.error, expireSession])
+
     const byDay = useMemo(
         () =>
             items === null
@@ -68,44 +104,6 @@ export function CalendarScreen() {
         return typeof parsed === 'number' ? parsed : (cells[0]?.timestamp ?? Date.now())
     }, [selectedKey, projectTimeZone, cells])
 
-    const load = useCallback(async (): Promise<boolean> => {
-        if (client === null || projectId === null) return false
-        const first = cells[0]?.timestamp ?? Date.now()
-        const last = cells[cells.length - 1]?.timestamp ?? first
-        try {
-            const [ranged, all] = await Promise.all([
-                listAllPublications(client, projectId, {
-                    from: first - 86_400_000,
-                    to: last + 86_400_000,
-                    sort: 'scheduled_asc',
-                }),
-                listAllPublications(client, projectId),
-            ])
-            const merged = new Map<string, QueuePublication>()
-            for (const item of [...ranged, ...all]) merged.set(item.id, item)
-            setItems([...merged.values()])
-            setError(null)
-            return true
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return false
-            }
-            setError(isTimeoutError(caught) ? 'timeout' : 'error')
-            return false
-        }
-    }, [client, projectId, cells, expireSession])
-
-    useEffect(() => {
-        void load()
-    }, [load])
-
-    async function refresh() {
-        setRefreshing(true)
-        await load()
-        setRefreshing(false)
-    }
-
     const labels = weekdayLabels(locale, projectTimeZone)
 
     return (
@@ -114,7 +112,7 @@ export function CalendarScreen() {
                 contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
                 refreshControl={
                     <RefreshControl
-                        refreshing={refreshing}
+                        refreshing={calendar.isRefreshing}
                         onRefresh={() => void refresh()}
                         tintColor={theme.action}
                     />
@@ -234,13 +232,13 @@ export function CalendarScreen() {
                     })}
                 </View>
 
-                {items === null && !error ? <LoadingRow label={t('common_loading')} /> : null}
+                {calendar.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
                     <ErrorBanner
                         message={
                             error === 'timeout' ? t('request_timeout') : t('calendar_load_failed')
                         }
-                        onRetry={() => void load()}
+                        onRetry={() => void refresh()}
                     />
                 ) : null}
 
@@ -293,7 +291,7 @@ export function CalendarScreen() {
                     key={selectedItem.id}
                     item={selectedItem}
                     onClose={() => setSelected(null)}
-                    onChanged={load}
+                    onChanged={revalidate}
                 />
             ) : null}
         </Screen>

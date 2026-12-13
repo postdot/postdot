@@ -22,6 +22,7 @@ import {
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
 import { tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
@@ -173,6 +174,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
     const expireSession = useCallback(async () => {
         const serverUrl = connection?.serverUrl ?? null
+        queryCache.clear()
         setConnection(null)
         setProjectIdState(null)
         setProjects([])
@@ -221,6 +223,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [])
 
     const connect = useCallback(async (next: Connection, nextProjectId: string) => {
+        queryCache.clear()
         setConnection(next)
         setProjectIdState(nextProjectId)
         setSessionExpired(false)
@@ -232,12 +235,16 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [])
 
     const setProjectId = useCallback(async (next: string) => {
+        // A project switch changes every answer, so the previous project's
+        // entries and running reads go with it.
+        queryCache.clear()
         setProjectIdState(next)
         await tokenStorage.setItem(keys.projectId, next)
     }, [])
 
     const disconnect = useCallback(async () => {
         const current = connection
+        queryCache.clear()
         setConnection(null)
         setProjectIdState(null)
         setProjects([])

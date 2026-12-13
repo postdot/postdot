@@ -9,6 +9,7 @@ import {
     cancelPublication,
     checkServer,
     classifyConnectionError,
+    createMobileClient,
     extractSessionCookie,
     fetchWithTimeout,
     getPublicationEditor,
@@ -400,6 +401,37 @@ describe('listAllPublications pagination', () => {
         const single = await listPublicationsPage(client, 'project-1', { limit: 1 })
         expect(single.nextCursor).toBe('cur-1')
         expect(single.publications.map(item => item.id)).toEqual(['pub-1'])
+    })
+})
+
+describe('read cancellation', () => {
+    it('carries the caller signal down to the transport', async () => {
+        let transportSignal: AbortSignal | undefined
+        let markStarted: () => void = () => {}
+        const started = new Promise<void>(resolve => {
+            markStarted = resolve
+        })
+        const client = createMobileClient(
+            'https://example.com',
+            { kind: 'apiKey', token: 'key-1' },
+            async (_input, init) => {
+                transportSignal = init?.signal ?? undefined
+                markStarted()
+                return new Promise<Response>((_resolve, reject) => {
+                    init?.signal?.addEventListener('abort', () => {
+                        const error = new Error('aborted')
+                        error.name = 'AbortError'
+                        reject(error)
+                    })
+                })
+            }
+        )
+        const controller = new AbortController()
+        const pending = listPublicationsPage(client, 'project-1', { signal: controller.signal })
+        await started
+        controller.abort()
+        await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+        expect(transportSignal?.aborted).toBe(true)
     })
 })
 

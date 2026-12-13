@@ -13,6 +13,15 @@
 // packages/core/src/model.ts. When the mobile app graduates from prototype,
 // replace this file with generated client declarations.
 
+/**
+ * Per-call transport options. Eden merges them with the client options, so a
+ * read can carry the signal that cancels it when its screen unmounts or the
+ * person switches project.
+ */
+export interface ReadOptions {
+    readonly fetch?: { readonly signal?: AbortSignal }
+}
+
 export interface Project {
     readonly id: string
     readonly name: string
@@ -173,15 +182,17 @@ export interface CreatePostBody {
 }
 
 interface ProjectPublicationsRoute {
-    get(args?: {
-        readonly query?: {
-            readonly limit?: number
-            readonly sort?: PublicationSort
-            readonly cursor?: string
-            readonly from?: number
-            readonly to?: number
-        }
-    }): Promise<
+    get(
+        args?: {
+            readonly query?: {
+                readonly limit?: number
+                readonly sort?: PublicationSort
+                readonly cursor?: string
+                readonly from?: number
+                readonly to?: number
+            }
+        } & ReadOptions
+    ): Promise<
         TreatyResult<{
             readonly publications: readonly PublicationSummary[]
             readonly nextCursor: string | null
@@ -197,7 +208,9 @@ interface ProjectPublicationsRoute {
             }
         }
         readonly editor: {
-            get(): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
+            get(
+                args?: ReadOptions
+            ): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
         }
         readonly publish: {
             post(body: PublishManualBody): Promise<TreatyResult<unknown>>
@@ -216,16 +229,20 @@ interface ProjectPublicationsRoute {
         patch(body: CancelPublicationsBody): Promise<TreatyResult<unknown>>
     }
     readonly 'approval-requests': {
-        get(): Promise<TreatyResult<{ readonly requests: readonly PublicationApprovalRequest[] }>>
+        get(
+            args?: ReadOptions
+        ): Promise<TreatyResult<{ readonly requests: readonly PublicationApprovalRequest[] }>>
     }
 }
 
 interface ProjectRoute {
     readonly channels: {
-        get(): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
+        get(args?: ReadOptions): Promise<TreatyResult<{ readonly channels: readonly Channel[] }>>
         (args: { readonly channelId: string }): {
             readonly profile: {
-                get(): Promise<TreatyResult<{ readonly active: { readonly profile: unknown } }>>
+                get(
+                    args?: ReadOptions
+                ): Promise<TreatyResult<{ readonly active: { readonly profile: unknown } }>>
             }
         }
     }
