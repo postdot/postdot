@@ -1,4 +1,4 @@
-// cspell:words cópia
+// cspell:words cópia kopie
 import { describe, expect, it } from 'bun:test'
 
 import { createManualStore } from '../manual-store'
@@ -304,6 +304,10 @@ describe('post cancellation and duplication', () => {
         expect(duplicateTitle('A repeated title', 'pt', 100)).toBe('A repeated title (cópia)')
         expect(duplicateTitle('A repeated title (cópia)', 'pt', 100)).toBe(
             'A repeated title (cópia)'
+        )
+        expect(duplicateTitle('A repeated title', 'nl', 100)).toBe('A repeated title (kopie)')
+        expect(duplicateTitle('A repeated title (kopie)', 'nl', 100)).toBe(
+            'A repeated title (kopie)'
         )
         // A limit too small for the marker drops it and keeps the base in bounds.
         expect(duplicateTitle('A repeated title', 'en', 5)).toBe('A rep')

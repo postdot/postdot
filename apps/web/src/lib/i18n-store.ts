@@ -52,6 +52,14 @@ export async function loadLocale(locale: string): Promise<Record<string, Functio
                 catalogs.pt = mod
                 return mod
             }
+            case 'nl': {
+                const mod = (await import('@/locales/nl.js')).default as unknown as Record<
+                    string,
+                    Function
+                >
+                catalogs.nl = mod
+                return mod
+            }
             default:
                 return undefined
         }

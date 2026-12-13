@@ -143,6 +143,20 @@ const localeRules: Record<string, readonly Rule[]> = {
             ),
         },
     ],
+    'nl.json': [
+        // Inflated wording and chatty filler avoided in Dutch Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'moeiteloos|naadloos|robuust|krachtig|ontgrendelen|meeslepend|cruciaal|uitputtend|benutten|stroomlijnen|faciliteren|gebruikmaken van|eenvoudigweg|gemakkelijk|in realtime|impactvol|alstublieft|voel je vrij|maak je geen zorgen|merk op'
+            ),
+        },
+        // Studio Dutch uses informal je; guard against formal u address.
+        {
+            name: 'formal u address',
+            pattern: wholeWord('u|uw|uwe'),
+        },
+    ],
 }
 /* cspell:enable */
 

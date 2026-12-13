@@ -94,11 +94,24 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        /* cspell:disable */
+        const nlViolations = findVocabularyViolations(
+            'nl',
+            {
+                nl_profile: 'Profiel van het kanaal',
+                nl_instance: 'Deze instantie van Postdot',
+                nl_review: 'Controle vereist',
+                nl_json: 'Plak de JSON',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
         expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
         // The Portuguese word for review stays allowed; the word for instance never names Postdot.
         expect(ptViolations.map(v => v.key)).toEqual(['pt_profile', 'pt_instance', 'pt_json'])
+        // The Dutch word for review stays allowed; the word for instance never names Postdot.
+        expect(nlViolations.map(v => v.key)).toEqual(['nl_profile', 'nl_instance', 'nl_json'])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {

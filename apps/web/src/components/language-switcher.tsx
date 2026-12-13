@@ -1,4 +1,4 @@
-// cspell:words Português
+// cspell:words Português Nederlands
 import {
     Select,
     SelectContent,
@@ -19,6 +19,7 @@ const nativeLanguageNames: Record<Locale, string> = {
     de: 'Deutsch',
     it: 'Italiano',
     pt: 'Português',
+    nl: 'Nederlands',
 }
 
 export const languageLabels: Record<Locale, () => string> = {
@@ -28,6 +29,7 @@ export const languageLabels: Record<Locale, () => string> = {
     de: () => nativeLanguageNames.de,
     it: () => nativeLanguageNames.it,
     pt: () => nativeLanguageNames.pt,
+    nl: () => nativeLanguageNames.nl,
 }
 
 export function isLocale(value: unknown): value is Locale {
