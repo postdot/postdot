@@ -70,6 +70,11 @@ export default defineConfig({
             },
             pages: [
                 { path: '/', prerender: { enabled: true } },
+                // The localized landing pages, one per prefixed language.
+                ...translatedLocales.map(locale => ({
+                    path: `/${locale}`,
+                    prerender: { enabled: true },
+                })),
                 { path: '/legal', prerender: { enabled: true } },
                 { path: '/privacy', prerender: { enabled: true } },
                 ...['blog', 'alternatives', 'features'].map(section => ({

@@ -8,7 +8,7 @@ import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import { loadEnv } from 'vite'
 
-import { defaultLocale, translatedLocales } from '../src/lib/i18n'
+import { defaultLocale } from '../src/lib/i18n'
 
 const env = loadEnv('production', process.cwd(), '')
 const docsDsn = env.VITE_SENTRY_DSN
@@ -46,11 +46,8 @@ await writeFile(
         `/${defaultLocale} / 301`,
         `/${defaultLocale}/ / 301`,
         `/${defaultLocale}/docs /docs 301`,
-        // A bare locale answers before the page loads: the localized tree is the site.
-        ...translatedLocales.flatMap(locale => [
-            `/${locale} /${locale}/docs 301`,
-            `/${locale}/ /${locale}/docs 301`,
-        ]),
+        // A bare locale is the localized landing page now, so it is prerendered
+        // (see vite.config.ts) instead of redirecting to the documentation.
         // The one rule with a splat stays last: Cloudflare matches in order.
         `/${defaultLocale}/docs/* /docs/:splat 301`,
         '',

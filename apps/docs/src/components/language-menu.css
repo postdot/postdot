@@ -1,0 +1,85 @@
+.language-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-fd-foreground);
+    cursor: pointer;
+    font: inherit;
+    flex-shrink: 0;
+}
+.language-menu-trigger:hover,
+.language-menu-trigger[data-popup-open] {
+    background: color-mix(in srgb, var(--color-fd-foreground) 8%, transparent);
+}
+.language-menu-trigger:focus-visible {
+    outline: 2px solid var(--color-fd-primary);
+    outline-offset: 2px;
+}
+.language-menu-trigger-labeled {
+    padding: 0 10px;
+    gap: 7px;
+}
+.language-menu-current {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.language-menu-chevron {
+    color: var(--color-fd-muted-foreground);
+    transition: transform 0.2s ease;
+}
+.language-menu-trigger[data-popup-open] .language-menu-chevron {
+    transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+    .language-menu-chevron {
+        transition: none;
+    }
+}
+.language-flag {
+    display: block;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.language-menu-popup {
+    width: 192px;
+    padding: 6px;
+    border: 1px solid var(--color-fd-border);
+    border-radius: 14px;
+    background: var(--color-fd-popover);
+    color: var(--color-fd-foreground);
+    box-shadow: 0 10px 32px rgb(0 0 0 / 16%);
+    font-family: 'Host Grotesk', system-ui, sans-serif;
+}
+.language-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    color: var(--color-fd-muted-foreground);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+.language-menu-item:hover {
+    background: color-mix(in srgb, var(--color-fd-foreground) 7%, transparent);
+    color: var(--color-fd-foreground);
+}
+.language-menu-item:focus-visible {
+    outline: 2px solid var(--color-fd-primary);
+    outline-offset: -2px;
+}
+.language-menu-item[aria-current='page'] {
+    background: color-mix(in srgb, var(--color-fd-foreground) 10%, transparent);
+    color: var(--color-fd-foreground);
+    font-weight: 600;
+}

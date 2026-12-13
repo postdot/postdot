@@ -1,6 +1,7 @@
 import { notFound } from '@tanstack/react-router'
 
-import { type DocsLanguage, docsChromeFor } from './i18n'
+import { type DocsLanguage } from './i18n'
+import { docsChromeFor, preloadLocale } from './locale-data'
 import { getPageMarkdownUrl, isTranslation, translatedLocaleOf } from './markdown'
 import { preloadOpenAPIPage } from './openapi-preload'
 import { getOGImageUrl, seo } from './social-metadata'
@@ -12,12 +13,17 @@ import { source } from './source'
  * frontmatter stay out of the bundle that every page loads.
  */
 export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
+    // Settle the catalog and public copy chunks of this locale before render,
+    // so the provider and the chrome read settled promises in the first HTML.
+    await preloadLocale(lang)
     const page = source.getPage(slugs, { language: lang })
     if (!page) throw notFound()
     await page.data.preload()
     const hasOperations = Boolean(page.data._openapi?.preload)
     const preloaded = hasOperations ? await preloadOpenAPIPage({ data: slugs }) : undefined
     const translatedLocale = translatedLocaleOf(page)
+    if (translatedLocale && translatedLocale !== lang)
+        await preloadLocale(translatedLocale as DocsLanguage)
     const enPage = lang === 'en' ? page : source.getPage(slugs, { language: 'en' })
     const frPage = lang === 'fr' ? page : source.getPage(slugs, { language: 'fr' })
     const esPage = lang === 'es' ? page : source.getPage(slugs, { language: 'es' })

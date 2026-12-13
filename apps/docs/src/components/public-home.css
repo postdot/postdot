@@ -233,6 +233,10 @@
 .home-navigation-item:focus-visible {
     background: var(--color-fd-muted);
 }
+.home-navigation-popup .home-navigation-locale {
+    display: flex;
+    padding: 0 6px;
+}
 .home-navigation-popup .home-navigation-install {
     display: inline-flex;
     align-items: center;

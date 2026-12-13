@@ -6,7 +6,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useI18n } from 'fumadocs-ui/contexts/i18n'
 import { type FormEvent, useEffect, useState } from 'react'
 
-import { docsChromeFor } from '@/lib/i18n'
+import { docsChromeFor } from '@/lib/locale-data'
 
 type Opinion = 'good' | 'bad'
 type Sent = { opinion: Opinion; githubUrl: string }

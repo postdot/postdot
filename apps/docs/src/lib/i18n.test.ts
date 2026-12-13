@@ -77,8 +77,16 @@ describe('localizePath', () => {
     })
 
     it('does not treat a page whose name starts with a language as localized', () => {
-        expect(localizePath('/design', 'fr')).toBe('/fr/design')
+        expect(localizePath('/design', 'fr')).toBe('/design')
         expect(localizePath('/design', 'en')).toBe('/design')
+    })
+
+    it('leaves pages without a translation unprefixed in every language', () => {
+        expect(localizePath('/blog', 'fr')).toBe('/blog')
+        expect(localizePath('/alternatives/postiz', 'de')).toBe('/alternatives/postiz')
+        expect(localizePath('/features', 'pl')).toBe('/features')
+        expect(localizePath('/legal', 'es')).toBe('/legal')
+        expect(localizePath('/fr/blog', 'de')).toBe('/blog')
     })
 })
 
@@ -88,5 +96,8 @@ describe('inLanguageForPathname', () => {
         expect(inLanguageForPathname('/pl/docs/installation')).toBe('pl-PL')
         expect(inLanguageForPathname('/fr/docs/packages')).toBe('en-US')
         expect(inLanguageForPathname('/docs/installation')).toBe('en-US')
+        expect(inLanguageForPathname('/fr')).toBe('fr-FR')
+        expect(inLanguageForPathname('/pl')).toBe('pl-PL')
+        expect(inLanguageForPathname('/')).toBe('en-US')
     })
 })

@@ -4,7 +4,8 @@ import { ThemeScript } from '@wrksz/themes/script'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
 import { type ReactNode, useCallback, useMemo } from 'react'
 
-import { i18nUI, localizePath, localeFromPathname, parseLocale, rememberLocale } from '@/lib/i18n'
+import { localizePath, localeFromPathname, parseLocale, rememberLocale } from '@/lib/i18n'
+import { useLocaleBundle } from '@/lib/locale-data'
 
 const themeOptions = {
     attribute: 'class',
@@ -42,9 +43,13 @@ export function Providers({ children }: { children: ReactNode }) {
         [href, router]
     )
 
+    // The bundle of the current locale only: route loaders and the router
+    // hydration hook preload its chunk before this renders, so `use` reads a
+    // settled promise and the strings are in the first HTML.
+    const bundle = useLocaleBundle(locale)
     const i18n = useMemo(
-        () => ({ ...i18nUI.provider(locale), onLocaleChange }),
-        [locale, onLocaleChange]
+        () => ({ locale, translations: bundle.ui, onLocaleChange }),
+        [locale, bundle.ui, onLocaleChange]
     )
 
     return (

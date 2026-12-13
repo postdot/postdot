@@ -2,6 +2,8 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import Mcp from '~icons/logos/model-context-protocol-icon'
 
+import { type DocsLanguage, localizePath } from '../lib/i18n'
+import type { SiteCopy } from '../lib/site-copy/types'
 import { useReducedMotion } from '../lib/use-reduced-motion'
 import { PostdotLogo } from './brand'
 import { ProductImage } from './product-image'
@@ -45,7 +47,15 @@ function useRevealState(threshold: number) {
     return [ref, state, { onPointerEnter, onPointerLeave }] as const
 }
 
-export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
+export function UsageGallery({
+    embedded = false,
+    copy,
+    locale = 'en',
+}: {
+    embedded?: boolean
+    copy: SiteCopy['usage']
+    locale?: DocsLanguage
+}) {
     const [terminalRun, setTerminalRun] = useState(0)
     const terminal = useRef<HTMLDivElement>(null)
     const [terminalVisible, setTerminalVisible] = useState(false)
@@ -98,17 +108,17 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
             className={`usage-section ${embedded ? 'usage-embedded' : ''}`}
             aria-labelledby="usage-title">
             <div className="usage-heading">
-                <h2 id="usage-title">Connect your tools.</h2>
-                <p>Use the CLI, API, MCP or n8n to work with the same publications as Studio.</p>
+                <h2 id="usage-title">{copy.heading}</h2>
+                <p>{copy.intro}</p>
             </div>
             <div className="usage-gallery" ref={stage}>
                 <article className="usage-studio">
                     <div className="usage-caption">
                         <span className="usage-status" data-status="available">
-                            Available
+                            {copy.available}
                         </span>
                         <h3>Studio</h3>
-                        <p>Write, review and schedule in your browser.</p>
+                        <p>{copy.studio.description}</p>
                     </div>
                     <div className="usage-browser">
                         <div className="usage-browser-bar">
@@ -122,30 +132,30 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                             <ProductImage
                                 className="usage-image-light"
                                 name="compose-light"
-                                alt="Postdot Studio: composing a post with an X preview"
+                                alt={copy.studio.alt}
                                 width="1440"
                                 height="1000"
                             />
                             <ProductImage
                                 className="usage-image-dark"
                                 name="compose-dark"
-                                alt="Postdot Studio: composing a post with an X preview"
+                                alt={copy.studio.alt}
                                 width="1440"
                                 height="1000"
                             />
                         </div>
                     </div>
                     <span className="usage-studio-index" aria-hidden="true">
-                        For the hands-on.
+                        {copy.studio.indexLabel}
                     </span>
                 </article>
                 <article className="usage-mcp">
                     <div className="usage-caption">
                         <span className="usage-status" data-status="available">
-                            Available
+                            {copy.available}
                         </span>
                         <h3>MCP</h3>
-                        <p>Connect your agent to your installation.</p>
+                        <p>{copy.mcp.description}</p>
                     </div>
                     <div
                         className="usage-mcp-mark"
@@ -153,7 +163,8 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                         <Mcp aria-hidden="true" />
                     </div>
                     <div className="usage-agent-prompt">
-                        <span aria-hidden="true">“</span>Prepare next week’s posts.
+                        <span aria-hidden="true">“</span>
+                        {copy.mcp.prompt}
                         <span aria-hidden="true">”</span>
                     </div>
                     <span className="usage-medium">Model Context Protocol</span>
@@ -161,23 +172,23 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                 <article className="usage-n8n">
                     <div className="usage-caption">
                         <span className="usage-status" data-status="available">
-                            Available
+                            {copy.available}
                         </span>
                         <h3>n8n</h3>
-                        <p>Create drafts from your workflows.</p>
+                        <p>{copy.n8n.description}</p>
                     </div>
                     <WorkflowIllustration />
-                    <span className="usage-medium">Workflow integration</span>
+                    <span className="usage-medium">{copy.n8n.medium}</span>
                 </article>
                 <article
                     className="usage-cli usage-small"
                     onPointerEnter={() => setTerminalRun(value => value + 1)}>
                     <div className="usage-small-heading">
                         <span className="usage-status" data-status="available">
-                            Available
+                            {copy.available}
                         </span>
                         <h3>CLI & API</h3>
-                        <p>Manage publications from scripts and agents.</p>
+                        <p>{copy.cli.description}</p>
                     </div>
                     <div
                         ref={terminal}
@@ -189,9 +200,9 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                                 <i />
                                 <i />
                             </span>
-                            <span>postdot — terminal</span>
+                            <span>{copy.cli.terminalTitle}</span>
                             <button
-                                aria-label="Replay terminal animation"
+                                aria-label={copy.cli.replayLabel}
                                 title="Replay terminal animation"
                                 className="usage-terminal-replay"
                                 onClick={() => setTerminalRun(value => value + 1)}>
@@ -204,9 +215,7 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                                 <code>postdot --help</code>
                                 <span className="usage-terminal-cursor" aria-hidden="true" />
                             </div>
-                            <div
-                                className="usage-help-output"
-                                aria-label="Illustrative terminal showing an excerpt from CLI help">
+                            <div className="usage-help-output" aria-label={copy.cli.terminalAria}>
                                 <strong>Postdot CLI</strong>
                                 <span>Resources:</span>
                                 <div>
@@ -229,41 +238,42 @@ export function UsageGallery({ embedded = false }: { embedded?: boolean }) {
                         </div>
                     </div>
                 </article>
-                <SkillsCard />
-                <MobileCard />
+                <SkillsCard copy={copy} />
+                <MobileCard copy={copy} />
             </div>
             <p className="usage-study-note">
-                <Link href="/docs/cli-reference">CLI</Link> ·{' '}
-                <Link href="/docs/reference">HTTP API</Link> · <Link href="/docs/mcp">MCP</Link> ·{' '}
-                <Link href="/docs/n8n">n8n</Link> ·{' '}
+                <Link href={localizePath('/docs/cli-reference', locale)}>CLI</Link> ·{' '}
+                <Link href={localizePath('/docs/reference', locale)}>HTTP API</Link> ·{' '}
+                <Link href={localizePath('/docs/mcp', locale)}>MCP</Link> ·{' '}
+                <Link href={localizePath('/docs/n8n', locale)}>n8n</Link> ·{' '}
                 <a href="https://github.com/postdot/postdot/tree/main/skills">Agent skills</a>
                 <br />
-                The mobile client is planned.
+                {copy.note.mobilePlanned}
             </p>
         </section>
     )
 }
 
-function SkillsCard() {
+function SkillsCard({ copy }: { copy: SiteCopy['usage'] }) {
     const [ref, state, hover] = useRevealState(0.7)
     return (
         <article ref={ref} className="usage-skills usage-small" data-state={state} {...hover}>
             <div className="usage-small-heading">
                 <span className="usage-status" data-status="available">
-                    Available
+                    {copy.available}
                 </span>
-                <h3>Agent skills</h3>
-                <p>Install setup and publishing instructions.</p>
+                <h3>{copy.skills.title}</h3>
+                <p>{copy.skills.description}</p>
             </div>
             <div className="usage-skill-deck" aria-hidden="true">
                 <div className="usage-skill-sheet usage-skill-sheet-back">
-                    <span>Review</span>
+                    <span>{copy.skills.review}</span>
                     <i />
                     <i />
                     <i />
                 </div>
                 <div className="usage-skill-sheet usage-skill-sheet-middle">
-                    <span>Schedule</span>
+                    <span>{copy.skills.schedule}</span>
                     <i />
                     <i />
                     <i />
@@ -271,9 +281,9 @@ function SkillsCard() {
                 <div className="usage-skill-sheet usage-skill-sheet-front">
                     <span>SKILL.md</span>
                     <strong>
-                        Publish
+                        {copy.skills.publishFirst}
                         <br />
-                        with Postdot.
+                        {copy.skills.publishSecond}
                     </strong>
                     <div>
                         <i />
@@ -285,16 +295,16 @@ function SkillsCard() {
     )
 }
 
-function MobileCard() {
+function MobileCard({ copy }: { copy: SiteCopy['usage'] }) {
     const [ref, state, hover] = useRevealState(0.7)
     return (
         <article ref={ref} className="usage-mobile usage-small" data-state={state} {...hover}>
             <div className="usage-small-heading">
                 <span className="usage-status" data-status="future">
-                    Future
+                    {copy.future}
                 </span>
-                <h3>Mobile</h3>
-                <p>Take your workspace with you.</p>
+                <h3>{copy.mobile.title}</h3>
+                <p>{copy.mobile.description}</p>
             </div>
             <div className="usage-phone" aria-hidden="true">
                 <span className="usage-phone-camera" />

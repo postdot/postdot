@@ -1,13 +1,4 @@
 import { defineI18n } from 'fumadocs-core/i18n'
-import { defineI18nUI } from 'fumadocs-ui/i18n'
-
-import { deDocsChrome, deUI } from './de-catalog'
-import { esDocsChrome, esUI } from './es-catalog'
-import { frDocsChrome, frUI } from './fr-catalog'
-import { itDocsChrome, itUI } from './it-catalog'
-import { nlDocsChrome, nlUI } from './nl-catalog'
-import { plDocsChrome, plUI } from './pl-catalog'
-import { ptDocsChrome, ptUI } from './pt-catalog'
 
 /**
  * Documentation languages. English keeps its historical URLs (`/docs/...`):
@@ -28,18 +19,23 @@ export const i18n = defineI18n({
     parser: 'dot',
 })
 
-export const i18nUI = defineI18nUI(i18n, {
-    en: { displayName: 'English' },
-    fr: frUI,
-    es: esUI,
-    de: deUI,
-    it: itUI,
-    pt: ptUI,
-    nl: nlUI,
-    pl: plUI,
-})
-
 export type DocsLanguage = (typeof i18n.languages)[number]
+
+/**
+ * Each language named in itself, for the switcher. Small and fixed, so it
+ * stays in this module: the per-language catalogs load on demand instead
+ * (see `locale-data.ts` and `site-copy/index.ts`).
+ */
+export const languageNames: Record<DocsLanguage, string> = {
+    en: 'English',
+    fr: 'Français',
+    es: 'Español',
+    de: 'Deutsch',
+    it: 'Italiano',
+    pt: 'Português',
+    nl: 'Nederlands',
+    pl: 'Polski',
+}
 
 /** English, served without a prefix. */
 export const defaultLocale: DocsLanguage = i18n.defaultLanguage
@@ -71,6 +67,13 @@ export function localeFromPathname(pathname: string): DocsLanguage {
  *
  * `/fr/docs/installation` read in Spanish is `/es/docs/installation`, and read
  * in English is `/docs/installation`: the prefix moves, the page does not.
+ * The landing root moves the same way (`/` is `/fr`).
+ *
+ * Only the landing root and the documentation tree are localized. A public
+ * page that exists in English only (`/blog`, `/alternatives`, …) keeps its
+ * unprefixed address in every language, so switching language from there
+ * never lands on a 404: the switcher changes the language of the chrome,
+ * not of a page that has no translation.
  */
 export function localizePath(url: string, locale: DocsLanguage): string {
     if (!url.startsWith('/') || url.startsWith('//')) return url
@@ -81,8 +84,21 @@ export function localizePath(url: string, locale: DocsLanguage): string {
     const [first] = pathname.split('/').filter(Boolean)
     const unprefixed = parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
 
+    const localizable =
+        unprefixed === '/' || unprefixed === '/docs' || unprefixed.startsWith('/docs/')
+    if (!localizable) return unprefixed + suffix
+
     if (locale === defaultLocale) return unprefixed + suffix
     return `/${locale}${unprefixed === '/' ? '' : unprefixed}${suffix}`
+}
+
+/** The `hreflang` alternates of the landing page, one entry per language plus the default. */
+export function landingAlternates(): { hrefLang: string; href: string }[] {
+    return [
+        { hrefLang: defaultLocale, href: '/' },
+        ...translatedLocales.map(locale => ({ hrefLang: locale, href: `/${locale}` })),
+        { hrefLang: 'x-default', href: '/' },
+    ]
 }
 
 /**
@@ -95,35 +111,6 @@ export const LOCALE_COOKIE = 'postdot-locale'
 export function rememberLocale(locale: DocsLanguage) {
     if (typeof document === 'undefined') return
     document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${365 * 24 * 60 * 60}; SameSite=Lax`
-}
-
-/**
- * The interface and chrome strings of a locale, or `null` for English (whose
- * strings are the literals in the components).
- *
- * One map for the whole site: the layout, the page head, the page actions and
- * the feedback form all read their labels from here, so a locale cannot be
- * complete in one place and missing in another.
- */
-export function docsChromeFor(locale: string | undefined | null) {
-    switch (locale) {
-        case 'fr':
-            return frDocsChrome
-        case 'es':
-            return esDocsChrome
-        case 'de':
-            return deDocsChrome
-        case 'it':
-            return itDocsChrome
-        case 'pt':
-            return ptDocsChrome
-        case 'nl':
-            return nlDocsChrome
-        case 'pl':
-            return plDocsChrome
-        default:
-            return null
-    }
 }
 
 /**
@@ -283,6 +270,11 @@ const BCP47_BY_LOCALE: Record<string, string> = {
 
 /** `fr-FR`/`es-ES`/`de-DE`/`it-IT`/`pt-BR`/`nl-NL`/`pl-PL` only where the page itself is translated; fallback pages stay `en-US`. */
 export function inLanguageForPathname(pathname: string) {
+    // A bare locale is the localized landing page, translated in every language.
+    const bare = parseLocale(pathname.split('/').filter(Boolean)[0])
+    if (bare && bare !== defaultLocale && pathname === `/${bare}`) {
+        return BCP47_BY_LOCALE[bare] ?? 'en-US'
+    }
     for (const [locale, slugs] of Object.entries(TRANSLATED_DOC_SLUGS_BY_LOCALE)) {
         const prefix = `/${locale}/docs`
         if (!pathname.startsWith(prefix)) continue
