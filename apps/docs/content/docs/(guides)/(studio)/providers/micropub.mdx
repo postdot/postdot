@@ -1,0 +1,91 @@
+---
+title: Micropub
+description: Connect a Micropub endpoint with an access token.
+---
+
+To publish blog posts through Micropub, add a Micropub channel to your
+Postdot project and connect it with the address of your Micropub endpoint
+and an access token for that endpoint. Postdot sends the token as a Bearer
+token. There is no OAuth redirect to configure in Postdot. Any endpoint
+that implements the W3C Micropub protocol works, for example a Micro.blog
+endpoint or a Micropub endpoint on your own blog.
+
+## Get the access token
+
+Create or obtain an access token for the endpoint, using the settings or
+token provider your endpoint offers. Store the token privately. Anyone who
+has it can publish to the endpoint as the connected account until it is
+revoked or expires there. This Micropub token is different from a Postdot
+API key: one authorizes the endpoint, while the other authorizes clients
+of your Postdot installation.
+
+Postdot stores the token per channel, scoped to the channel and endpoint
+address. Two channels on the same host can therefore hold different tokens
+and reconnect independently, without overwriting each other.
+
+## Connect in Studio
+
+1. Open your Micropub channel in **Channels** and start its connection with
+   **Connect Micropub**.
+2. Enter the **Micropub endpoint URL**, for example
+   `https://micro.blog/micropub`. An endpoint below the origin keeps its
+   path, so give the full publishing address.
+3. Enter the **Micropub access token** and save.
+4. Check the endpoint host that Postdot shows after verification.
+
+The endpoint URL must use HTTPS, without embedded credentials, a query
+string or a fragment. Trailing slashes do not matter. Plain HTTP is
+accepted only for `localhost`, `127.0.0.1` and `[::1]`, for local
+development. Credentials remain on the server after submission.
+
+Postdot checks the connection before it stores it. It reads
+`GET {endpoint URL}?q=config` with your access token. Any successful (2xx)
+response means the endpoint accepted the token, even when a minimal
+endpoint returns an empty or non-JSON body. A successful check proves that
+the endpoint accepted the token. It does not prove that every future post
+will be accepted.
+
+Postdot does not follow redirects from the endpoint, so use the final
+HTTPS address of the endpoint.
+
+## Publish a post
+
+Use the Micropub post profile and review its fields in Studio. The title is
+optional, plain text of at most 255 characters. The body is required, text
+of at most 32,000 characters. Postdot creates the entry with a form-encoded
+`POST` request that sends `h=entry`, the title as `name` when the post has
+one, and the body as `content`. The endpoint answers with `201` or `202`
+and the address of the new post in the `Location` header. When the header
+is missing, Postdot also accepts a `url` in a JSON response body.
+
+This profile does not upload media. A publication that carries media fails
+instead of creating the post. Publish without media attachments, or add
+media on your blog after publishing.
+
+## If the connection or delivery fails
+
+An HTTP 401 error means the endpoint rejected the access token. Check that
+you copied the full token for this endpoint, and create a new token if the
+old one no longer works.
+
+An HTTP 403 error means the endpoint denied permission for this token, for
+example because the token may not create posts. Grant the token permission
+to publish at the endpoint, then reconnect.
+
+An HTTP 404 error means the endpoint was not found. Check the endpoint URL,
+including any path below the origin, and use the final HTTPS address.
+
+An HTTP 400 or 422 error means the endpoint rejected the post, for example
+because the title or body did not pass its validation. Fix the content and
+retry.
+
+An HTTP 429 error means the endpoint rate-limited the request. Wait for the
+interval the endpoint specifies and retry later. Do not create the same
+post by hand while a rate-limited delivery is pending.
+
+If a publish attempt fails after the endpoint may have accepted the post,
+for example on a timeout, a network error or a server error, Postdot marks
+the outcome uncertain. Check your blog for the post before you retry, so
+you do not create a duplicate. The same applies when the endpoint accepts
+the post but returns no post address. Saving a connection does not itself
+create or publish a post.

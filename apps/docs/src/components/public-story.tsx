@@ -1,15 +1,13 @@
-import { ArrowRightIcon } from '@solar-icons/react/linear/arrow-right'
 import { Accordion as FAQItem, Accordions as FAQ } from 'fumadocs-ui/components/accordion'
 
 import { PublicCapabilities } from './public-capabilities'
 import { PublicEntrance } from './public-entrance'
-import { Link } from './site-link'
 import { UsageGallery } from './usage-study'
 
 const questions = [
     {
         title: 'Which destinations can I connect?',
-        answer: 'Bluesky, Discord, LinkedIn, Mastodon, X, Telegram, Facebook, Instagram, YouTube and DEV.to, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
+        answer: 'Bluesky, Mastodon, Misskey, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, Slack, DEV.to, Ghost, Hashnode, WordPress, Matrix, Discourse and Micropub, plus manual and custom HTTP destinations. Check the connection guides for supported content and account requirements.',
     },
     {
         title: 'Do I need developer accounts for the networks?',
@@ -60,53 +58,12 @@ export function PublicStory() {
         <div className="home-product-story">
             <UsageGallery embedded />
             <PublicCapabilities />
-            <section className="home-chapter home-hosting" aria-labelledby="hosting-title">
-                <PublicEntrance kind="copy">
-                    <h2 id="hosting-title">Choose how you host it.</h2>
-                    <p>
-                        Run SQLite or PostgreSQL with the same Docker image. Store media locally or
-                        in an S3-compatible bucket. Move between them as your setup changes.
-                    </p>
-                </PublicEntrance>
-                <div className="home-hosting-options">
-                    <div>
-                        <h3>One service to get started</h3>
-                        <p>
-                            Studio, the API, scheduler and publication worker run together. SQLite
-                            and local media need no separate database or queue service.
-                        </p>
-                        <Link href="/docs/installation">Install with Docker Compose</Link>
-                    </div>
-                    <div>
-                        <h3>Use your existing infrastructure</h3>
-                        <p>
-                            Connect PostgreSQL and S3, or run coordinated Postdot servers with both.
-                            The same image includes the tools to transfer your data.
-                        </p>
-                        <Link href="/docs/postgresql">PostgreSQL deployment</Link>
-                    </div>
-                </div>
-            </section>
             <section
                 id="questions"
                 className="home-chapter home-questions"
                 aria-labelledby="questions-title">
                 <PublicEntrance kind="copy" className="home-questions-intro">
-                    <h2 id="questions-title">Before you get started.</h2>
-                    <nav className="home-questions-guides" aria-label="Get started with Postdot">
-                        <Link href="/docs/installation">
-                            Installation guide
-                            <ArrowRightIcon size={17} aria-hidden="true" />
-                        </Link>
-                        <Link href="/docs/automation">
-                            API & automation
-                            <ArrowRightIcon size={17} aria-hidden="true" />
-                        </Link>
-                        <Link href="/docs/assistant">
-                            Assistant in Studio
-                            <ArrowRightIcon size={17} aria-hidden="true" />
-                        </Link>
-                    </nav>
+                    <h2 id="questions-title">Frequently asked questions.</h2>
                 </PublicEntrance>
                 <FAQ className="home-faq" multiple>
                     {questions.map((question, index) => (
