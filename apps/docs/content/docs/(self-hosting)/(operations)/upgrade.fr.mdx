@@ -1,0 +1,64 @@
+---
+title: Mettre Postdot à niveau
+description: Lisez les notes de version, sauvegardez votre installation, déployez une version et récupérez en cas d’échec.
+---
+
+Lisez les [notes de version](/fr/docs/releases) avant chaque mise à niveau. Vérifiez la version de
+départ prise en charge, les notes de migration et les changements propres à votre topologie. Utilisez
+l’étiquette d’image ou l’empreinte exacte qui y figurent. N’écrasez pas une étiquette de version
+immuable. Gardez l’image précédente et la configuration de déploiement.
+
+## Préparer
+
+Créez et vérifiez un jeu de récupération avant de changer l’image. Incluez la base de données et les
+médias, les transcriptions de l’Assistant si vous en avez besoin, la configuration de déploiement et
+les secrets requis. Suivez [Sauvegarde et récupération](/fr/docs/operations) pour les étapes de capture
+et de restauration.
+
+Postdot applique ses migrations à son démarrage. Un retour arrière d’image n’inverse pas une migration
+et ne restaure pas les données modifiées. Les notes de version indiquent quelles images plus anciennes
+restent compatibles avec le nouveau schéma. Pour un retour arrière complet, restaurez la sauvegarde
+d’avant la mise à niveau avant de démarrer l’image précédente.
+
+## Déployer la version
+
+Utilisez le guide de déploiement adapté à votre topologie. Gardez le jeu de récupération jusqu’à avoir
+vérifié la nouvelle version.
+
+| Topologie                     | Appliquer l’image                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose                | Définissez `POSTDOT_IMAGE` dans `.env` à l’étiquette de version ou à l’empreinte. Lancez `docker compose pull`, puis `docker compose up -d --no-build --wait`.                              |
+| Docker Swarm avec SQLite      | Changez l’image dans `stack.yaml`, puis redéployez la pile avec sa politique de mise à jour qui arrête d’abord. Suivez [Docker Swarm](/fr/docs/docker-swarm).                               |
+| Kubernetes avec SQLite        | Changez l’image dans `postdot.yaml` et appliquez-la. Le déploiement utilise `Recreate` pour que l’ancien pod libère d’abord le volume de données. Suivez [Kubernetes](/fr/docs/kubernetes). |
+| PostgreSQL avec médias locaux | Arrêtez le serveur unique, remplacez son image et redémarrez-le. Voir [l’exploitation PostgreSQL](/fr/docs/postgresql).                                                                     |
+| PostgreSQL avec médias S3     | Mettez à jour un serveur Postdot à la fois. Attendez que chaque serveur soit prêt avant de mettre à jour le suivant. Voir [l’exploitation PostgreSQL](/fr/docs/postgresql).                 |
+
+Pour une installation Compose compilée depuis les sources, laissez `POSTDOT_IMAGE` non défini et gardez
+l’image actuelle et la révision source avant de recompiler :
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Vérifier la version
+
+Attendez que `GET /ready` retourne HTTP `200` avec `"status":"ready"`. Vérifiez chaque serveur dans un
+déploiement multi-serveurs. Connectez-vous ensuite, ouvrez un projet et lancez les vérifications sous
+**Réglages → Installation → Diagnostics**. Examinez les problèmes récents avant de reprendre le travail
+normal. Après une restauration, vérifiez aussi si la retenue de récupération est active.
+
+## Revenir en arrière
+
+Arrêtez ou réduisez tous les serveurs Postdot avant de restaurer les données. Suivez la
+[procédure de restauration](/fr/docs/operations#verify-a-restore) avec la base de données et les médias
+d’avant la mise à niveau. Restaurez aussi la copie des transcriptions de l’Assistant si vous l’avez
+sauvegardée séparément. Restaurez la configuration de déploiement et les secrets correspondants, puis
+définissez l’étiquette ou l’empreinte de l’image précédente. Démarrez Postdot et attendez `/ready` avant
+de lui router du travail. Vérifiez l’état de récupération avant de reprendre la diffusion.
+
+Pour une installation Compose compilée depuis les sources, définissez `POSTDOT_IMAGE=postdot:before-update`
+pour utiliser l’image gardée, ou recompilez la révision source enregistrée.

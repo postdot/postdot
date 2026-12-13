@@ -1,10 +1,10 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import hostGrotesk from '@/assets/host-grotesk-latin.woff2?url'
 import { Analytics } from '@/components/analytics'
 import { CookieConsent } from '@/components/cookie-consent'
-import { Providers, PublicThemeScript } from '@/components/providers'
+import { Providers, PublicThemeScript, localeFromPathname } from '@/components/providers'
 import { PublicError } from '@/components/public-error'
 import { officialProfiles, projectLinks } from '@/lib/project-links'
 import { siteDescription, siteName, siteUrl } from '@/lib/social-metadata'
@@ -41,6 +41,8 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: ReactNode }) {
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    const lang = localeFromPathname(pathname)
     const jsonLd = {
         '@context': 'https://schema.org',
         '@graph': [
@@ -72,7 +74,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     }
 
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang={lang} suppressHydrationWarning>
             <head>
                 <HeadContent />
                 <PublicThemeScript />

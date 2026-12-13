@@ -1,6 +1,8 @@
 import { notFound } from '@tanstack/react-router'
 
-import { getPageMarkdownUrl } from './markdown'
+import { frDocsChrome } from './fr-catalog'
+import type { DocsLanguage } from './i18n'
+import { getPageMarkdownUrl, isFrenchTranslation } from './markdown'
 import { preloadOpenAPIPage } from './openapi-preload'
 import { getOGImageUrl, seo } from './social-metadata'
 import { source } from './source'
@@ -10,8 +12,8 @@ import { source } from './source'
  * builds its head. Routes import this module on demand, so the page tree and
  * frontmatter stay out of the bundle that every page loads.
  */
-export async function loadDocsPage(slugs: string[]) {
-    const page = source.getPage(slugs)
+export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
+    const page = source.getPage(slugs, { language: lang })
     if (!page) throw notFound()
     await page.data.preload()
     const hasOperations = Boolean(page.data._openapi?.preload)
@@ -22,13 +24,19 @@ export async function loadDocsPage(slugs: string[]) {
         description:
             page.data.description ||
             (page.data._openapi?.method
-                ? `${page.data.title}. Postdot HTTP API reference, ${page.data._openapi.method} operation.`
+                ? lang === 'fr'
+                    ? frDocsChrome.apiDescription(
+                          page.data.title,
+                          String(page.data._openapi.method)
+                      )
+                    : `${page.data.title}. Postdot HTTP API reference, ${page.data._openapi.method} operation.`
                 : ''),
-        image: getOGImageUrl(page.slugs),
+        image: getOGImageUrl(page.slugs, isFrenchTranslation(page) ? 'fr' : 'en'),
         path: page.url,
     })
     return {
         slugs,
+        lang,
         preloaded,
         head: {
             ...head,

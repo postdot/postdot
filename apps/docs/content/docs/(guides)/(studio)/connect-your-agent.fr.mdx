@@ -1,0 +1,104 @@
+---
+title: Connectez votre agent
+description: Connectez votre assistant IA à Postdot en vous connectant avec OAuth, ou avec une clé toute prête.
+---
+
+Votre assistant IA peut lire vos projets et préparer des brouillons pour vous une fois connecté à
+Postdot. Studio vous guide dans cette connexion en moins d’une minute. Selon l’agent, vous vous
+connectez à Postdot dans le navigateur ou vous utilisez une clé créée pour la connexion. Dans les
+deux cas, vous n’avez pas à manipuler un secret à la main.
+
+<Steps>
+<Step>
+
+## Choisissez votre agent
+
+Ouvrez **Connectez votre agent** dans Studio. Retrouvez-le dans le menu de votre compte, sous
+**Réglages > Clés API**, ou dans la recherche : appuyez sur Ctrl+K (⌘K sur Mac) et choisissez
+**Connectez votre agent**. La pastille du panneau latéral l’ouvre aussi. Pendant que la liste
+**Pour commencer** est visible, utilisez son étape de connexion d’agent, car la pastille se met en
+retrait. Choisissez Claude Code, Codex, ChatGPT, Claude, Grok, n8n ou Autre.
+
+</Step>
+<Step>
+
+## Connectez-vous ou copiez le texte de configuration
+
+OAuth vient d’abord pour les clients qui le prennent en charge. Studio affiche l’adresse MCP de
+votre installation et l’étape de configuration pour votre agent. Claude Code, Codex, ChatGPT et
+Claude utilisent la connexion par navigateur. Les autres clients MCP le peuvent aussi s’ils prennent
+en charge OAuth. Aucune clé n’est nécessaire. Lancez `/mcp` dans Claude Code ou
+`codex mcp login postdot` dans Codex pour terminer la connexion après l’ajout du serveur. Dans le
+navigateur, choisissez les projets et les actions que la connexion peut utiliser. La publication
+reste désactivée jusqu’à ce que vous l’autorisiez.
+
+Pour les agents qui utilisent une clé API, Studio crée une clé faite pour cet agent et écrit un court
+texte de configuration autour d’elle. Par défaut, la clé peut lire vos projets et préparer des
+brouillons pour votre vérification. Elle ne peut pas publier, programmer, déplacer du travail
+programmé ni rien supprimer. Activez **Avancé : laissez-le publier pour vous** seulement quand vous
+voulez que l’agent publie et programme à votre demande.
+
+Pour le parcours par clé, copiez le texte et collez-le dans votre agent. L’agent stocke la clé dans sa
+configuration sécurisée ou son environnement, fait un seul appel de vérification sans danger qui liste
+vos projets, et rend compte.
+
+</Step>
+<Step>
+
+## Voyez la connexion
+
+Gardez la dernière étape ouverte pendant que votre agent fait son premier appel. Studio confirme la
+connexion quand l’appel arrive. Fermer la boîte de dialogue laisse la connexion en attente pour que
+vous puissiez revenir depuis le menu de votre compte, mais Studio retire la clé du texte. Choisissez
+**Recommencer** dans l’assistant ou **Annuler cette connexion** sous **Réglages > Clés API** pour
+annuler une connexion par clé inachevée et révoquer sa clé.
+
+</Step>
+</Steps>
+
+## Agents connectés
+
+Les connexions par navigateur apparaissent dans **Réglages > Clés API** sous **Agents connectés**,
+avec le nom du client, les projets et les actions que vous avez approuvés, et l’heure et le client du
+dernier appel. Révoquez-en un là et l’agent perd l’accès à son prochain appel. L’agent peut se
+connecter à nouveau plus tard quand vous approuvez une nouvelle demande.
+
+## Comment fonctionne la clé de démarrage rapide
+
+La clé apparaît dans **Réglages > Clés API** avec son nom (par exemple « Claude Code (démarrage
+rapide) »), une étiquette **Clé de démarrage rapide**, et l’heure et le client de son dernier appel.
+Elle agit uniquement dans vos propres droits. Elle peut lire vos projets et créer et modifier des
+brouillons et leurs étiquettes. Une clé de démarrage rapide inutilisée expire après 7 jours. Une fois
+votre agent connecté, la clé dure 180 jours à partir de la création. Créer une nouvelle clé de
+démarrage rapide pour le même agent révoque la précédente tant qu’elle est encore inutilisée.
+Révoquez une clé en un clic depuis la même liste, et l’agent perd l’accès à son prochain appel.
+L’API, MCP et le CLI montrent la même heure et le même client de dernière utilisation que Studio.
+
+Le texte porte aussi la clé elle-même, car l’objectif est que vous n’ayez jamais à copier une clé à
+la main. Studio garde ce compromis visible :
+
+- Le texte démarre replié avec la clé masquée. Il n’affiche que son préfixe et ses quatre derniers
+  caractères. **Afficher le texte complet** le révèle, et **Copier** envoie le texte réel.
+- Le texte demande à l’agent de garder la clé dans sa configuration sécurisée ou son environnement, et
+  de ne jamais la répéter ni l’imprimer dans la discussion.
+- Quiconque lit le texte complet peut utiliser la clé jusqu’à ce que vous la révoquiez, comme toute
+  clé API. Traitez un texte collé comme un identifiant : utilisez-le dans votre propre agent, pas dans
+  des discussions partagées, et révoquez la clé si une copie s’échappe.
+
+Si vous préférez créer une clé vous-même et configurer l’agent à la main, la
+[référence d’authentification de l’API](/fr/docs/reference/authentication) couvre chaque action qu’une
+clé peut détenir. Le [guide MCP](/fr/docs/mcp), la [référence du CLI](/fr/docs/cli-reference), le
+[guide n8n](/fr/docs/n8n) et le [guide Grok Bot](/fr/docs/grok-bot) décrivent chaque méthode de
+connexion en détail.
+
+## La connexion ne fonctionne pas ?
+
+Ces vérifications s’appliquent au parcours par clé API :
+
+- Copiez le texte complet avec la vraie clé. La vue masquée n’est qu’un aperçu.
+- Stockez la clé dans la configuration sécurisée de l’agent, puis relancez son appel de vérification.
+- Vérifiez que l’agent a utilisé l’adresse de votre installation et son URL `/mcp`.
+
+Masquer le texte le masque seulement dans Studio. Il reste disponible depuis le menu de votre compte,
+depuis **Réglages > Clés API**, et depuis la recherche (Ctrl+K ou ⌘K). Le choix est retenu pour votre
+compte sur chaque appareil.

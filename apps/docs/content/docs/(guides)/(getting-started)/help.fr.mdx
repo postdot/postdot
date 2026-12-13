@@ -1,0 +1,168 @@
+---
+title: Obtenir de l’aide
+description: Signalez un problème, demandez une fonction manquante ou posez une question, et sachez à quoi vous attendre.
+---
+
+Postdot grandit avec les personnes qui l’utilisent. Si quelque chose ne fonctionne pas comme
+vous l’attendiez, ou s’il vous manque quelque chose que Postdot ne fait pas encore, dites-le-nous
+sur GitHub. Nous lisons chaque signalement et faisons de notre mieux pour répondre vite et
+corriger ce qui est cassé. Vos rapports, suggestions et questions façonnent la suite, au vu de
+tous, là où vous pouvez les suivre.
+
+## Ouvrir un signalement
+
+[Ouvrez un signalement sur GitHub](https://github.com/postdot/postdot/issues/new/choose) et
+choisissez le formulaire adapté :
+
+<Cards>
+    <Card
+        title="Quelque chose ne fonctionne pas"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Une étape échoue, un post ne part pas, ou Studio affiche quelque chose d’incorrect.
+    </Card>
+    <Card
+        title="Quelque chose manque"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Un réseau, un format, une action ou un réglage dont vous avez besoin pour votre travail.
+    </Card>
+    <Card
+        title="Une question"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Comment faire quelque chose, ou si Postdot convient à ce que vous avez en tête.
+    </Card>
+</Cards>
+
+Un court signalement vaut mieux que rien. Vous n’avez pas besoin de connaître la cause :
+décrivez ce que vous avez fait, ce que vous attendiez et ce qui s’est passé à la place.
+
+## Que faut-il inclure ?
+
+- La version de Postdot. Studio l’affiche dans les paramètres de l’installation, et
+  `docker compose run --rm --no-deps postdot --version` l’imprime
+  ([identifier la version installée](/fr/docs/installation#identify-the-installed-release)).
+- Votre mode d’exécution : Docker Compose, Kubernetes ou Docker Swarm, avec SQLite ou PostgreSQL.
+- Pour un problème, les étapes qui y mènent et l’erreur que vous voyez.
+- Quand cela aide, un rapport [Diagnostics](/fr/docs/diagnostics). Il exclut les secrets et le
+  contenu des posts, mais lisez-le avant de le partager.
+
+Retirez les clés API, mots de passe, jetons et contenus privés de tout ce que vous collez. La
+[liste ci-dessous](#before-you-submit) énumère ce qu’il faut laisser de côté.
+
+## Signaler avec votre agent
+
+Vous avez rencontré une étape confuse ou un problème ? Vous pouvez partager un court rapport
+avec les mainteneurs de Postdot sur GitHub. Les signalements et votre nom d’utilisateur GitHub
+sont publics. Relisez le texte et retirez les détails privés avant de l’envoyer.
+
+Si vous travaillez avec un agent IA, il peut vous aider à rédiger ce rapport. Les compétences
+d’agent Postdot suggèrent une méthode, et vous gardez le choix à chaque étape :
+
+1. Quand votre agent rencontre un vrai problème Postdot, par exemple une étape d’installation
+   qui échoue, une version qui ne correspond pas à la documentation, un guide manquant, un bogue
+   ou une fonction manquante, il peut proposer une fois de vous aider à le signaler. Si vous dites
+   non ou ne répondez pas, il poursuit votre tâche.
+2. Si vous acceptez, il rédige un brouillon sur votre ordinateur : la version de Postdot, ce que
+   vous attendiez, ce qui s’est passé à la place et la plus petite preuve qui le montre, détails
+   privés retirés.
+3. Il vous montre le texte exact, où il irait et qui le publierait : un signalement public sur
+   [postdot/postdot](https://github.com/postdot/postdot/issues), sous le compte GitHub avec lequel
+   vous vous connectez.
+4. Vous modifiez le brouillon, ouvrez le formulaire correspondant, le collez et l’envoyez
+   vous-même. Votre agent ne l’envoie pas pour vous.
+
+Un problème de sécurité ne va jamais dans un signalement public : suivez plutôt la
+[politique de sécurité](https://github.com/postdot/postdot/security/policy).
+
+### Choisir le formulaire
+
+- Une étape d’installation échoue, la version ne correspond pas, ou quelque chose est cassé :
+  [Quelque chose ne fonctionne pas](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Un réseau, un format, une action ou un réglage dont vous avez besoin :
+  [Quelque chose manque](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Un guide que vous avez cherché sans le trouver, ou une étape que la documentation n’explique pas :
+  [Une question](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Modèles de brouillon
+
+Chaque titre correspond à un champ du formulaire. Vous pouvez donc coller chaque partie dans sa
+case. Les modèles restent en anglais, comme les formulaires GitHub.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Écrivez « unknown » ou « not tested » plutôt qu’une supposition.
+
+### Avant d’envoyer [#before-you-submit]
+
+Relisez le brouillon en entier une fois de plus et retirez :
+
+- Les clés API, mots de passe, jetons, cookies, clés de chiffrement et liens d’invitation.
+- Tout élément de votre fichier `.env` ou de la configuration complète.
+- Les noms d’hôte privés, URL internes, liens médias signés et chemins de fichiers avec votre nom
+  d’utilisateur. Ne liez que des pages publiques de documentation, sans ce qui suit `?` ou `#`.
+- Les adresses e-mail, noms et autres détails personnels.
+- Les journaux bruts, transcriptions d’agents et pièces jointes. Gardez une courte ligne d’erreur
+  si elle compte.
+- Le contenu des posts, les médias et les données clients.
+
+## Autres moyens de nous joindre
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) pour les idées et les
+  conversations ouvertes.
+- Un problème de sécurité passe par un rapport privé, jamais un signalement public : suivez la
+  [politique de sécurité](https://github.com/postdot/postdot/security/policy).
+- Suivez les versions et les nouvelles sur [X](https://x.com/postdotapp) et
+  [YouTube](https://www.youtube.com/@postdotapp).

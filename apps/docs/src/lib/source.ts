@@ -7,6 +7,8 @@ import { defineDocs } from 'fumadocs-mdx/macro'
 import { openapiPlugin } from 'fumadocs-openapi/server'
 import { createElement } from 'react'
 
+import { i18n } from './i18n'
+
 /**
  * `async: true` keeps the frontmatter in the client bundle and splits every
  * page body into its own chunk, loaded on demand.
@@ -33,6 +35,7 @@ const docs = defineDocs({
 
 export const source = loader({
     baseUrl: '/docs',
+    i18n,
     source: docs.toFumadocsSource(),
     icon(name) {
         const icons = { book: BookIcon, code: CodeIcon, document: DocumentIcon, server: ServerIcon }

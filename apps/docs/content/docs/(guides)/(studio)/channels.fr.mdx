@@ -1,0 +1,187 @@
+---
+title: Profils de canal
+description: Définissez les règles de contenu d’un canal et vérifiez l’effet des changements sur les publications en attente.
+---
+
+Les règles de contenu d’un canal décrivent ce qu’une destination accepte. Des règles valides
+ne connectent pas de compte et ne prouvent pas une diffusion : pour la publication automatique,
+vérifiez séparément la connexion du compte et le résultat de chaque diffusion. Les canaux que
+vous publiez à la main n’ont besoin d’aucun éditeur.
+
+Pour réutiliser une destination entre plusieurs projets, suivez [Partager un canal](/fr/docs/shared-channels).
+Ce guide couvre aussi la cadence, le transfert de gestion et le déplacement du travail en attente.
+
+## Publier une plateforme à la main
+
+La façon de publier un canal et la plateforme qu’il suit sont deux choix distincts. Quand vous
+ajoutez un canal, choisissez sa plateforme, puis **Publication** :
+**Automatiquement** connecte votre compte pour que Postdot publie pour vous, **À la main**
+conserve les limites de la plateforme, ses messages de fil et son aperçu pendant que vous publiez
+vous-même. Postdot vous rappelle quand un post est dû. Copiez chaque message depuis l’aperçu dans
+l’ordre, publiez-le sur la plateforme et marquez-le publié avec son lien.
+
+**Autre (publication à la main)** reste disponible pour les endroits qu’aucune plateforme intégrée
+ne couvre. Pour donner une plateforme plus tard à un tel canal, ouvrez son menu dans **Canaux** et
+choisissez **Choisir une plateforme**. Le canal reste publié à la main. Les brouillons et les posts
+programmés gardent leur texte comme premier message. Un post qui ne tient plus dans les limites de
+la plateforme est marqué à vérifier plutôt que raccourci.
+
+Les clés API, les clients MCP et le CLI utilisent les mêmes deux choix :
+`executionMode: "manual"` à la création d’un canal (`postdot channels create --execution-mode manual`), et
+`profile` sur `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Modifier les exigences représentées
+
+Ouvrez **Canaux** pour créer ou modifier une destination. Chaque fournisseur intégré définit ses
+propres limites. Pour un canal personnalisé, utilisez les contrôles de texte, de titre et de pièces
+jointes disponibles et vérifiez le résultat dans l’aperçu de l’éditeur local. L’aperçu ne touche pas
+les publications existantes et n’envoie rien.
+
+Lisez les états requis/facultatif, les unités et les explications des limites avant d’enregistrer.
+Un titre absent diffère d’un titre requis vide. Un compteur affiché sans maximum connu n’est pas une
+promesse de contenu illimité côté fournisseur.
+
+Un formulaire représente une partie d’un profil. Ce n’est pas un éditeur de schéma arbitraire. Les
+contrôles conservés/en lecture seule et la validation expliquent les exigences que le formulaire
+actuel ne peut pas modifier en sécurité. Ne supposez pas qu’un enregistrement réussi a converti ou
+retiré des règles non représentées. La validation du serveur reste l’autorité.
+
+## Vérifier, évaluer et activer
+
+Pour un canal existant, enregistrez un brouillon des règles et comparez-le aux règles actives.
+Vérifiez quelles publications le changement concerne avant de l’activer. Si vous modifiez les règles
+du brouillon, revérifiez les publications concernées et les résultats de validation. L’activation
+conserve les versions de canal déjà choisies pour la diffusion. Une publication n’adopte les règles
+modifiées que lorsque vous la choisissez.
+
+Si la page ne s’actualise pas après l’activation des règles, vérifiez quelles règles sont actives
+avant de soumettre à nouveau le changement.
+
+## Mettre à jour les exigences intégrées
+
+Quand une mise à niveau de Postdot apporte de nouvelles règles pour une plateforme, **Canaux**
+indique « De nouvelles règles sont disponibles pour ce canal » sous chaque canal concerné.
+Choisissez **Voir les nouvelles règles** (ou **Règles de contenu** dans le menu du canal), puis
+**Passer aux dernières règles**. Cela remplace les règles que vous avez modifiées pour ce canal.
+Enregistrez, vérifiez l’impact sur les publications en attente, puis appliquez. Postdot ne remplace
+jamais lui-même les règles d’un canal. **Rétablir les règles par défaut** apparaît à la place quand
+les règles du canal ont seulement été modifiées, sans nouvelle version.
+
+Les clés API avec `channel:manage`, les clients MCP et le CLI peuvent faire de même :
+`GET /api/projects/{projectId}/channels/{channelId}/profile` signale `upgradeAvailable`, et
+`POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) l’applique.
+
+Postdot utilise les nouvelles règles de contenu pour le nouveau travail. Il conserve les brouillons
+existants et les versions de canal déjà choisies pour la diffusion. Si vous raccourcissez une
+limite, un post qui tient toujours peut continuer pendant qu’un plus long demande vérification.
+Postdot conserve le texte complet des deux.
+
+Postdot vérifie le travail en attente par rapport aux règles actives avant de démarrer une nouvelle
+opération externe, y compris le travail pris en charge juste avant le changement de règles.
+Les nouvelles tentatives automatiques et manuelles doivent aussi respecter ces règles. Une version
+de canal conservée qui tient toujours peut continuer quand la façon dont Postdot la diffuse est
+inchangée et toujours prise en charge. Le travail incompatible demande vérification ;
+utilisez **Adapter aux règles actuelles**, conservez ou modifiez le contenu, puis programmez ou
+approuvez explicitement. Réessayer seul ne remplace pas une évaluation en échec.
+
+Une opération déjà envoyée à un fournisseur peut se terminer sous sa révision d’exécution épinglée.
+Son résultat et son contenu historique restent liés à cette révision. Si elle échoue, une nouvelle
+tentative doit satisfaire les exigences actuelles. L’activation ne réécrit pas l’historique et ne
+prouve pas que le fournisseur distant acceptera une requête.
+
+## Adapter un brouillon enregistré
+
+Ouvrez **Adapter aux règles actuelles** depuis la publication. Examinez les valeurs précédentes à
+côté de leurs actions de reprise. Un rattachement correspondant peut passer à un nouveau chemin.
+Choisissez **Reprendre la valeur précédente** pour chaque valeur à reporter. Postdot signale les
+champs retirés et les types de champ modifiés. Saisissez une valeur modifiée dans le contenu adapté
+plutôt que de compter sur une conversion de type.
+
+Si vous avez des modifications de destination non enregistrées, choisissez de les utiliser comme
+copie précédente. **Brouillon précédent complet** inclut le contenu structuré avancé pour les champs
+que le formulaire ne peut pas représenter. Annuler laisse le travail enregistré et local inchangé.
+
+Validez le contenu adapté, puis choisissez **Enregistrer le brouillon adapté**. Modifier le candidat
+invalide sa validation antérieure. Si une autre modification ou un changement de profil cause un
+conflit, vérifiez le dernier brouillon et le profil, puis validez à nouveau. Le candidat reste
+disponible. L’enregistrement conserve le brouillon remplacé et crée une révision de travail adaptée.
+Il ne choisit pas de cible programmée, n’approuve pas et n’envoie pas de publication.
+
+## Confirmer une destination modifiée
+
+Reconnecter le même compte ou actualiser ses identifiants n’exige pas de nouvelle confirmation.
+Changer le compte connecté, la destination choisie ou le point de terminaison HTTP personnalisé
+retient le travail automatique existant jusqu’à ce que vous vérifiez le changement.
+
+Ouvrez la publication et comparez **Compte actuel** au contenu sélectionné. Choisissez
+**Confirmer ce compte** pour l’accepter. Le contenu et l’horaire demandé restent inchangés. Une
+diffusion déjà programmée peut reprendre, y compris le travail en retard. Les brouillons restent
+des brouillons. Une publication en échec a toujours besoin de son action de nouvelle tentative
+séparée. La confirmation n’approuve pas une proposition en attente et ne remplace pas son contenu
+sélectionné.
+
+Si la destination ou la cible choisie change pendant votre vérification, actualisez et confirmez
+le nouvel état. Enregistrer un brouillon, changer son horaire ou appuyer sur Réessayer n’accepte
+pas silencieusement un autre compte.
+
+**Destinations enregistrées à l’exécution** conserve le compte ou la destination capturés pour une
+exécution. Les anciennes exécutions sans cet enregistrement affichent **Compte non enregistré**.
+Postdot ne déduit pas leur destination de la connexion du jour. Aucun jeton d’accès ni secret de
+connexion n’est copié dans cet historique.
+
+## Destinations HTTP personnalisées
+
+Les règles de contenu, la correspondance de requête et l’authentification de la connexion sont
+distinctes. Les contrôles de requête structurés apparaissent pour les contrats mappés pris en
+charge. Conservez les champs dynamiques/secrets verrouillés et examinez la comparaison
+actif/proposé. La présence d’un formulaire ne signifie pas que chaque expression est représentée.
+
+Les identifiants de connexion appartiennent à la connexion, pas au JSON du profil. Saisissez-les
+dans l’interface de connexion et gardez-les hors des journaux et des exemples. Un aperçu local ou une
+validation de schéma ne fait aucune requête de test et ne prouve pas qu’un point de terminaison
+externe accepte la correspondance. Une diffusion réelle a des effets externes et demande la même
+planification intentionnelle et la même vérification du résultat qu’un autre canal automatique.
+
+### Retirer une version publiée [#retract-a-published-version]
+
+Le retrait est facultatif. Enregistrez et activez un profil personnalisé avec une valeur
+`execution.retraction` en utilisant les [commandes du profil](/fr/docs/cli-reference).
+La version de canal publiée utilise son profil enregistré. Pour retirer une version envoyée avant
+l’activation de cette option, utilisez les contrôles propres à votre récepteur.
+
+- En mode `postdot_webhook`, définissez `retraction` à `true`. Postdot envoie un POST signé
+  `publication.retraction` au point de terminaison connecté. L’enveloppe contient
+  `publication.id`, `publication.projectId`, `publication.externalId` nullable et `channel.id`.
+  Gardez l’ID d’origine de la publication quand vous traitez la diffusion pour que votre récepteur
+  retrouve le post même s’il n’a retourné aucun ID de plateforme.
+- En mode `mapped_http`, définissez `retraction` à une correspondance de requête. Utilisez les champs
+  de requête existants et l’authentification de la connexion. Le retrait prend aussi en charge
+  `DELETE`. Mappez `/externalId` depuis le contenu pour adresser le post publié enregistré, et utilisez
+  le contexte standard pour les ID de publication et de canal. La correspondance ne reçoit ni contenu
+  du post ni média.
+
+Les deux modes envoient `x-postdot-event: publication.retraction` et un `x-postdot-delivery-id`
+stable de la forme `{publicationId}:retraction`. Dédupliquez les nouvelles tentatives par cet ID.
+En mode mappé, un `idempotencyHeader` configuré porte la même valeur. Confirmez le succès avec une
+réponse 2xx après la fin du retrait. Le mode mappé exige que le statut figure dans sa liste de succès.
+Retournez 404 ou 410 uniquement quand la cible a déjà disparu. Postdot enregistre les délais
+d’attente, les redirections et les réponses 5xx comme incertains. La politique réseau sortante
+habituelle s’applique, y compris les règles de destination privée, l’épinglage d’adresse et
+l’absence de redirections.
+
+Dans Studio, ouvrez la version de canal publiée et choisissez **Retirer via HTTP personnalisé**.
+Postdot refuse la requête si le canal pointe vers une autre destination que celle qui a publié le post.
+
+## Image et site web du canal
+
+Pour un canal personnalisé, ouvrez le menu de sa ligne et choisissez **Renommer**. La section
+**Image** permet de définir un **Site web** ou de choisir **Changer l’image** pour téléverser,
+importer l’URL d’une image, utiliser l’icône du site web ou retirer l’image. Enregistrez la boîte de
+dialogue pour appliquer les changements de nom et d’image. Les canaux de plateformes intégrées
+gardent le logo de leur marque.
+
+L’image suit le canal propre à l’espace de travail dans ses projets rattachés. Seul un gestionnaire
+du canal peut la changer. Une autorisation d’éditeur sur un autre projet rattaché ne suffit pas.
+[Formats, limites et stockage des images](/fr/docs/projects#identity-images) sont les mêmes que pour
+les images de projet et d’espace de travail.

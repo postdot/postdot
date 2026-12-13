@@ -1,0 +1,17 @@
+{
+    "title": "Connexions des fournisseurs",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "discord",
+        "devto",
+        "provider-capabilities"
+    ]
+}
