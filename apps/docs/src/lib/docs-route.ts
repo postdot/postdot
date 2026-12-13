@@ -1,15 +1,8 @@
 import { notFound } from '@tanstack/react-router'
 
-import { deDocsChrome } from './de-catalog'
-import { esDocsChrome } from './es-catalog'
-import { frDocsChrome } from './fr-catalog'
-import type { DocsLanguage } from './i18n'
-import { itDocsChrome } from './it-catalog'
+import { type DocsLanguage, docsChromeFor } from './i18n'
 import { getPageMarkdownUrl, isTranslation, translatedLocaleOf } from './markdown'
-import { nlDocsChrome } from './nl-catalog'
 import { preloadOpenAPIPage } from './openapi-preload'
-import { plDocsChrome } from './pl-catalog'
-import { ptDocsChrome } from './pt-catalog'
 import { getOGImageUrl, seo } from './social-metadata'
 import { source } from './source'
 
@@ -43,34 +36,19 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     // An untranslated fallback page serves English text at a localized URL: it
     // must not claim a localized canonical or compete with the English original.
     const fallback = lang !== 'en' && !translatedLocale
-    const chrome =
-        translatedLocale === 'fr'
-            ? frDocsChrome
-            : translatedLocale === 'es'
-              ? esDocsChrome
-              : translatedLocale === 'de'
-                ? deDocsChrome
-                : translatedLocale === 'it'
-                  ? itDocsChrome
-                  : translatedLocale === 'pt'
-                    ? ptDocsChrome
-                    : translatedLocale === 'nl'
-                      ? nlDocsChrome
-                      : translatedLocale === 'pl'
-                        ? plDocsChrome
-                        : null
+    const chrome = docsChromeFor(translatedLocale)
     const alternates =
         !fallback && enPage && (hasFr || hasEs || hasDe || hasIt || hasPt || hasNl || hasPl)
             ? [
-                  { hreflang: 'en', href: enPage.url },
-                  ...(hasFr && frPage ? [{ hreflang: 'fr', href: frPage.url }] : []),
-                  ...(hasEs && esPage ? [{ hreflang: 'es', href: esPage.url }] : []),
-                  ...(hasDe && dePage ? [{ hreflang: 'de', href: dePage.url }] : []),
-                  ...(hasIt && itPage ? [{ hreflang: 'it', href: itPage.url }] : []),
-                  ...(hasPt && ptPage ? [{ hreflang: 'pt', href: ptPage.url }] : []),
-                  ...(hasNl && nlPage ? [{ hreflang: 'nl', href: nlPage.url }] : []),
-                  ...(hasPl && plPage ? [{ hreflang: 'pl', href: plPage.url }] : []),
-                  { hreflang: 'x-default', href: enPage.url },
+                  { hrefLang: 'en', href: enPage.url },
+                  ...(hasFr && frPage ? [{ hrefLang: 'fr', href: frPage.url }] : []),
+                  ...(hasEs && esPage ? [{ hrefLang: 'es', href: esPage.url }] : []),
+                  ...(hasDe && dePage ? [{ hrefLang: 'de', href: dePage.url }] : []),
+                  ...(hasIt && itPage ? [{ hrefLang: 'it', href: itPage.url }] : []),
+                  ...(hasPt && ptPage ? [{ hrefLang: 'pt', href: ptPage.url }] : []),
+                  ...(hasNl && nlPage ? [{ hrefLang: 'nl', href: nlPage.url }] : []),
+                  ...(hasPl && plPage ? [{ hrefLang: 'pl', href: plPage.url }] : []),
+                  { hrefLang: 'x-default', href: enPage.url },
               ]
             : undefined
     const head = seo({

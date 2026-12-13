@@ -6,13 +6,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useI18n } from 'fumadocs-ui/contexts/i18n'
 import { type FormEvent, useEffect, useState } from 'react'
 
-import { deDocsChrome } from '@/lib/de-catalog'
-import { esDocsChrome } from '@/lib/es-catalog'
-import { frDocsChrome } from '@/lib/fr-catalog'
-import { itDocsChrome } from '@/lib/it-catalog'
-import { nlDocsChrome } from '@/lib/nl-catalog'
-import { plDocsChrome } from '@/lib/pl-catalog'
-import { ptDocsChrome } from '@/lib/pt-catalog'
+import { docsChromeFor } from '@/lib/i18n'
 
 type Opinion = 'good' | 'bad'
 type Sent = { opinion: Opinion; githubUrl: string }
@@ -26,22 +20,7 @@ const endpoint = '/api/feedback'
  */
 export function DocsFeedback() {
     const { locale } = useI18n()
-    const fr =
-        locale === 'fr'
-            ? frDocsChrome.feedback
-            : locale === 'es'
-              ? esDocsChrome.feedback
-              : locale === 'de'
-                ? deDocsChrome.feedback
-                : locale === 'it'
-                  ? itDocsChrome.feedback
-                  : locale === 'pt'
-                    ? ptDocsChrome.feedback
-                    : locale === 'nl'
-                      ? nlDocsChrome.feedback
-                      : locale === 'pl'
-                        ? plDocsChrome.feedback
-                        : null
+    const labels = docsChromeFor(locale)?.feedback ?? null
     const path = useRouterState({ select: state => state.location.pathname })
     const storageKey = `docs-feedback-${path}`
     const [opinion, setOpinion] = useState<Opinion | null>(null)
@@ -90,7 +69,7 @@ export function DocsFeedback() {
         <section aria-labelledby="docs-feedback-title" className="mt-12 border-t py-5">
             <div className="flex flex-wrap items-center gap-3">
                 <h2 id="docs-feedback-title" className="text-sm font-medium">
-                    {fr?.title ?? 'Was this page helpful?'}
+                    {labels?.title ?? 'Was this page helpful?'}
                 </h2>
                 {sent ? null : (
                     <div className="flex gap-2">
@@ -99,27 +78,27 @@ export function DocsFeedback() {
                             aria-pressed={opinion === 'good'}
                             onClick={() => setOpinion('good')}>
                             <LikeIcon aria-hidden="true" />
-                            {fr?.yes ?? 'Yes'}
+                            {labels?.yes ?? 'Yes'}
                         </Button>
                         <Button
                             variant={opinion === 'bad' ? 'secondary' : 'outline'}
                             aria-pressed={opinion === 'bad'}
                             onClick={() => setOpinion('bad')}>
                             <DislikeIcon aria-hidden="true" />
-                            {fr?.no ?? 'No'}
+                            {labels?.no ?? 'No'}
                         </Button>
                     </div>
                 )}
             </div>
             {sent ? (
                 <p className="mt-3 text-sm text-fd-muted-foreground" role="status">
-                    {fr?.thanks ?? 'Thank you for your feedback.'}{' '}
+                    {labels?.thanks ?? 'Thank you for your feedback.'}{' '}
                     <a
                         className="underline underline-offset-4"
                         href={sent.githubUrl}
                         target="_blank"
                         rel="noreferrer noopener">
-                        {fr?.openDiscussion ?? 'Open the discussion on GitHub'}
+                        {labels?.openDiscussion ?? 'Open the discussion on GitHub'}
                     </a>
                     .
                 </p>
@@ -130,25 +109,27 @@ export function DocsFeedback() {
                         maxLength={2000}
                         value={message}
                         onChange={event => setMessage(event.target.value)}
-                        aria-label={fr?.yourFeedback ?? 'Your feedback'}
+                        aria-label={labels?.yourFeedback ?? 'Your feedback'}
                         placeholder={
                             opinion === 'good'
-                                ? (fr?.placeholderGood ?? 'What worked well?')
-                                : (fr?.placeholderBad ?? 'What is missing or unclear?')
+                                ? (labels?.placeholderGood ?? 'What worked well?')
+                                : (labels?.placeholderBad ?? 'What is missing or unclear?')
                         }
                     />
                     <div className="flex items-center gap-3">
                         <Button type="submit" disabled={pending || !message.trim()}>
-                            {pending ? (fr?.sending ?? 'Sending') : (fr?.send ?? 'Send feedback')}
+                            {pending
+                                ? (labels?.sending ?? 'Sending')
+                                : (labels?.send ?? 'Send feedback')}
                         </Button>
                         <p className="text-xs text-fd-muted-foreground">
-                            {fr?.publicNote ??
+                            {labels?.publicNote ??
                                 'Your message is posted publicly in the GitHub discussion of this page.'}
                         </p>
                     </div>
                     {failed ? (
                         <p role="alert" className="text-sm text-destructive">
-                            {fr?.failed ?? 'The feedback could not be sent. Try again later.'}
+                            {labels?.failed ?? 'The feedback could not be sent. Try again later.'}
                         </p>
                     ) : null}
                 </form>

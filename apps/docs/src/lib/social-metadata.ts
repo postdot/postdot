@@ -45,7 +45,7 @@ export function seo({
     canonicalPath?: string
     robots?: string
     locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl'
-    alternates?: { hreflang: string; href: string }[]
+    alternates?: { hrefLang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
     const alt = path === '/' ? title : `${title} | ${siteName}`
@@ -54,7 +54,8 @@ export function seo({
             { rel: 'canonical', href: `${siteUrl}${canonicalPath ?? path}` },
             ...(alternates ?? []).map(alternate => ({
                 rel: 'alternate',
-                hreflang: alternate.hreflang,
+                // `hrefLang` is the DOM property: `hreflang` makes React warn on every SSR render.
+                hrefLang: alternate.hrefLang,
                 href: `${siteUrl}${alternate.href}`,
             })),
         ],

@@ -11,6 +11,7 @@
         "format": "oxfmt --check .",
         "format:fix": "oxfmt --write .",
         "typecheck": "tsc --noEmit",
+        "test": "bun test",
         "clean": "rimraf dist .source .tanstack .wrangler public/og public/_headers public/_redirects public/favicon.ico public/icon-192.png public/apple-touch-icon.png public/robots.txt .turbo",
         "preview": "wrangler dev --ip 127.0.0.1 --port 5174",
         "deploy": "bun run build && wrangler deploy",
@@ -20,7 +21,8 @@
         "generate:og": "bun scripts/generate-og-images.tsx",
         "check:links": "bun scripts/check-links.ts",
         "check:llms": "bun scripts/check-llms.ts",
-        "check:og": "bun scripts/check-og.ts"
+        "check:og": "bun scripts/check-og.ts",
+        "check:i18n": "bun scripts/check-i18n.ts --strict"
     },
     "dependencies": {
         "@postdot/browser-errors": "workspace:*",

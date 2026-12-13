@@ -8,6 +8,8 @@ import { appendFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
 import { loadEnv } from 'vite'
 
+import { defaultLocale, translatedLocales } from '../src/lib/i18n'
+
 const env = loadEnv('production', process.cwd(), '')
 const docsDsn = env.VITE_SENTRY_DSN
 const reporting = docsDsn ? parseErrorReportingDsn(docsDsn) : null
@@ -40,9 +42,23 @@ await writeFile(
         '/docs/reference/search/searchPostbot/ /docs/reference/search/searchPostdot 301',
         '/docs/reference/configuration/testAssistantSettings /docs/reference/configuration/testAssistantConnection 301',
         '/docs/reference/configuration/testAssistantSettings/ /docs/reference/configuration/testAssistantConnection 301',
+        // English is served without a prefix, so its prefix is only an alias.
+        `/${defaultLocale} / 301`,
+        `/${defaultLocale}/ / 301`,
+        `/${defaultLocale}/docs /docs 301`,
+        // A bare locale answers before the page loads: the localized tree is the site.
+        ...translatedLocales.flatMap(locale => [
+            `/${locale} /${locale}/docs 301`,
+            `/${locale}/ /${locale}/docs 301`,
+        ]),
+        // The one rule with a splat stays last: Cloudflare matches in order.
+        `/${defaultLocale}/docs/* /docs/:splat 301`,
         '',
     ].join('\n')
 )
+// Translations and catalogs are checked before anything is built, so a missing
+// string fails in seconds instead of after a full prerender.
+await run(['bun', 'run', 'check:i18n'])
 await run(['bun', 'run', 'sync:content'])
 await run(['bun', 'run', 'sync:umami'])
 await run(['bun', 'scripts/generate-icons.ts'])

@@ -1,22 +1,10 @@
-import { useRouterState } from '@tanstack/react-router'
+import { useRouter, useRouterState } from '@tanstack/react-router'
 import { ClientThemeProvider } from '@wrksz/themes/client'
 import { ThemeScript } from '@wrksz/themes/script'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 
-import { i18nUI, type DocsLanguage } from '@/lib/i18n'
-
-/** The default language has no URL prefix; other locales live under `/fr/`, `/es/`, `/de/`, `/it/`, `/pt/`, `/nl/` or `/pl/`. */
-export function localeFromPathname(pathname: string): DocsLanguage {
-    if (pathname === '/fr' || pathname.startsWith('/fr/')) return 'fr'
-    if (pathname === '/es' || pathname.startsWith('/es/')) return 'es'
-    if (pathname === '/de' || pathname.startsWith('/de/')) return 'de'
-    if (pathname === '/it' || pathname.startsWith('/it/')) return 'it'
-    if (pathname === '/pt' || pathname.startsWith('/pt/')) return 'pt'
-    if (pathname === '/nl' || pathname.startsWith('/nl/')) return 'nl'
-    if (pathname === '/pl' || pathname.startsWith('/pl/')) return 'pl'
-    return 'en'
-}
+import { i18nUI, localizePath, localeFromPathname, parseLocale, rememberLocale } from '@/lib/i18n'
 
 const themeOptions = {
     attribute: 'class',
@@ -33,12 +21,35 @@ export function PublicThemeScript() {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+    const router = useRouter()
     const pathname = useRouterState({ select: state => state.location.pathname })
+    const locale = localeFromPathname(pathname)
+
+    /**
+     * A language is a different URL, not a reload: the switcher writes the
+     * same page under the new prefix and the router renders it in place. The
+     * choice is also remembered, so the next visit does not ask again.
+     */
+    const onLocaleChange = useCallback(
+        (next: string) => {
+            const target = parseLocale(next)
+            if (!target) return
+            rememberLocale(target)
+            void router.navigate({ href: localizePath(pathname, target) })
+        },
+        [pathname, router]
+    )
+
+    const i18n = useMemo(
+        () => ({ ...i18nUI.provider(locale), onLocaleChange }),
+        [locale, onLocaleChange]
+    )
+
     return (
         <ClientThemeProvider {...themeOptions}>
             <RootProvider
                 theme={{ enabled: false }}
-                i18n={i18nUI.provider(localeFromPathname(pathname))}
+                i18n={i18n}
                 search={{ options: { type: 'static', api: '/api/search' } }}>
                 {children}
             </RootProvider>

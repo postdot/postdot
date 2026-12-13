@@ -6,35 +6,13 @@ import { PostdotLogo } from '@/components/brand'
 import { GitHubStarButton } from '@/components/github-star-button'
 import { PublicThemeToggle } from '@/components/public-theme-toggle'
 import { SocialIcon } from '@/components/social-icon'
-import { deDocsChrome } from '@/lib/de-catalog'
-import { esDocsChrome } from '@/lib/es-catalog'
-import { frDocsChrome } from '@/lib/fr-catalog'
-import type { DocsLanguage } from '@/lib/i18n'
-import { itDocsChrome } from '@/lib/it-catalog'
-import { nlDocsChrome } from '@/lib/nl-catalog'
-import { plDocsChrome } from '@/lib/pl-catalog'
+import { type DocsLanguage, docsChromeFor } from '@/lib/i18n'
 import { socialProfiles } from '@/lib/project-links'
-import { ptDocsChrome } from '@/lib/pt-catalog'
 import { source } from '@/lib/source'
 
 /** Documentation layout for one language tree; English keeps `/docs`, others `/<lang>/docs`. */
 export function DocsRoot({ lang }: { lang: DocsLanguage }) {
-    const labels =
-        lang === 'fr'
-            ? frDocsChrome
-            : lang === 'es'
-              ? esDocsChrome
-              : lang === 'de'
-                ? deDocsChrome
-                : lang === 'it'
-                  ? itDocsChrome
-                  : lang === 'pt'
-                    ? ptDocsChrome
-                    : lang === 'nl'
-                      ? nlDocsChrome
-                      : lang === 'pl'
-                        ? plDocsChrome
-                        : null
+    const labels = docsChromeFor(lang)
     const links: LinkItemType[] = [
         { text: labels?.navHome ?? 'Home', url: '/' },
         { text: labels?.navBlog ?? 'Blog', url: '/blog' },
@@ -55,6 +33,9 @@ export function DocsRoot({ lang }: { lang: DocsLanguage }) {
         <DocsLayout
             tree={source.getPageTree(lang)}
             tabMode="navbar"
+            // Every locale is one layout: the switcher only has to move the
+            // prefix of the current URL, never to mount a second page tree.
+            i18n
             slots={{ themeSwitch: PublicThemeToggle }}
             nav={{
                 mode: 'top',
