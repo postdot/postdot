@@ -9,6 +9,7 @@
     "ignorePaths": [
         ".git/**",
         ".agents/skills/**",
+        ".autonomos/benchmarks/**",
         ".turbo/**",
         ".worktrees/**",
         "apps/web/messages/**",
