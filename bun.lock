@@ -64,6 +64,7 @@
         "@postdot/email": "workspace:*",
         "@postdot/facebook": "workspace:*",
         "@postdot/ghost": "workspace:*",
+        "@postdot/hashnode": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
@@ -407,6 +408,18 @@
     },
     "packages/ghost": {
       "name": "@postdot/ghost",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/hashnode": {
+      "name": "@postdot/hashnode",
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
@@ -1793,6 +1806,8 @@
     "@postdot/facebook": ["@postdot/facebook@workspace:packages/facebook"],
 
     "@postdot/ghost": ["@postdot/ghost@workspace:packages/ghost"],
+
+    "@postdot/hashnode": ["@postdot/hashnode@workspace:packages/hashnode"],
 
     "@postdot/instagram": ["@postdot/instagram@workspace:packages/instagram"],
 

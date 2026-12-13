@@ -223,6 +223,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'packages/custom-http/**',
             'packages/devto/**',
             'packages/ghost/**',
+            'packages/hashnode/**',
             'packages/discord/**',
             'packages/linkedin/**',
             'packages/mastodon/**',

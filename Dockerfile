@@ -33,6 +33,7 @@ COPY packages/custom-http/package.json packages/custom-http/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/devto/package.json packages/devto/package.json
 COPY packages/ghost/package.json packages/ghost/package.json
+COPY packages/hashnode/package.json packages/hashnode/package.json
 COPY packages/discord/package.json packages/discord/package.json
 COPY packages/telegram/package.json packages/telegram/package.json
 COPY packages/facebook/package.json packages/facebook/package.json

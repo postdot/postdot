@@ -2,6 +2,7 @@ import type { createManualStore, AccessStore } from '@postdot/db'
 import type { DevtoFetcher } from '@postdot/devto'
 import type { DiscordFetcher } from '@postdot/discord'
 import type { GhostFetcher } from '@postdot/ghost'
+import type { HashnodeFetcher } from '@postdot/hashnode'
 import type { MastodonFetcher } from '@postdot/mastodon'
 import type { TelegramFetcher } from '@postdot/telegram'
 import type { Logger } from 'pino'
@@ -13,6 +14,7 @@ import { registerDevtoPublisherRoutes } from './devto/routes'
 import { registerDiscordPublisherRoutes } from './discord/routes'
 import { registerFacebookPublisherRoutes } from './facebook/routes'
 import { registerGhostPublisherRoutes } from './ghost/routes'
+import { registerHashnodePublisherRoutes } from './hashnode/routes'
 import { registerInstagramPublisherRoutes } from './instagram/routes'
 import { registerLinkedInPublisherRoutes } from './linkedin/routes'
 import { registerMastodonPublisherRoutes } from './mastodon/routes'
@@ -25,6 +27,7 @@ export interface ProviderConnectionFetchers {
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
     readonly ghostFetcher?: GhostFetcher
+    readonly hashnodeFetcher?: HashnodeFetcher
 }
 
 export interface ProviderConnectionRouteOptions extends ProviderConnectionFetchers {
@@ -44,16 +47,24 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
     options: ProviderConnectionRouteOptions
 ) {
     return registerXPublisherRoutes(
-        registerGhostPublisherRoutes(
-            registerMastodonPublisherRoutes(
-                registerDiscordPublisherRoutes(
-                    registerDevtoPublisherRoutes(
-                        registerBlueskyPublisherRoutes(
-                            registerTelegramPublisherRoutes(
-                                registerLinkedInPublisherRoutes(
-                                    registerInstagramPublisherRoutes(
-                                        registerFacebookPublisherRoutes(
-                                            registerYouTubePublisherRoutes(app, publisher, options),
+        registerHashnodePublisherRoutes(
+            registerGhostPublisherRoutes(
+                registerMastodonPublisherRoutes(
+                    registerDiscordPublisherRoutes(
+                        registerDevtoPublisherRoutes(
+                            registerBlueskyPublisherRoutes(
+                                registerTelegramPublisherRoutes(
+                                    registerLinkedInPublisherRoutes(
+                                        registerInstagramPublisherRoutes(
+                                            registerFacebookPublisherRoutes(
+                                                registerYouTubePublisherRoutes(
+                                                    app,
+                                                    publisher,
+                                                    options
+                                                ),
+                                                publisher,
+                                                options
+                                            ),
                                             publisher,
                                             options
                                         ),

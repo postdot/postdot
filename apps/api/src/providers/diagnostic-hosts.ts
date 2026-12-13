@@ -1,4 +1,8 @@
+import { HASHNODE_API_URL } from '@postdot/hashnode'
+
 import type { PlatformHostTarget } from '../modules/diagnostics/checks'
+
+const hashnodeHost = new URL(HASHNODE_API_URL).hostname
 
 interface PlatformDefinition {
     readonly label: string
@@ -31,6 +35,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
             { host: 'graph.instagram.com', port: 443 },
             { host: 'graph.facebook.com', port: 443 },
         ],
+    },
+    hashnode: {
+        label: 'Hashnode',
+        hosts: [{ host: hashnodeHost, port: 443 }],
     },
     linkedin: {
         label: 'LinkedIn',

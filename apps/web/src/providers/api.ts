@@ -3,6 +3,7 @@ import { devtoApi } from './devto/api'
 import { discordApi } from './discord/api'
 import { facebookApi } from './facebook/api'
 import { ghostApi } from './ghost/api'
+import { hashnodeApi } from './hashnode/api'
 import { instagramApi } from './instagram/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
@@ -12,6 +13,7 @@ import { youtubeApi } from './youtube/api'
 export const providerApi = {
     ...devtoApi,
     ...ghostApi,
+    ...hashnodeApi,
     ...telegramApi,
     ...discordApi,
     ...mastodonApi,

@@ -3,6 +3,7 @@ import devIcon from '@iconify-icons/logos/dev-icon'
 import discordIcon from '@iconify-icons/logos/discord-icon'
 import facebookIcon from '@iconify-icons/logos/facebook'
 import ghostIcon from '@iconify-icons/logos/ghost'
+import hashnodeIcon from '@iconify-icons/logos/hashnode-icon'
 import instagramIcon from '@iconify-icons/logos/instagram-icon'
 import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
@@ -14,6 +15,7 @@ export const channelIcons = {
     bluesky: blueskyIcon,
     devto: devIcon,
     ghost: ghostIcon,
+    hashnode: hashnodeIcon,
     discord: discordIcon,
     facebook: facebookIcon,
     instagram: instagramIcon,
