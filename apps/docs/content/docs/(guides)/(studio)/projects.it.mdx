@@ -1,0 +1,129 @@
+---
+title: Impostazioni di progetto e spazio di lavoro
+description: Imposta immagini e preferenze di programmazione di progetto e spazio di lavoro, oppure archivia e ripristina il lavoro.
+---
+
+Per ritirare un progetto, apri **Impostazioni del progetto**. Per ritirare un intero spazio
+di lavoro, apri **Impostazioni dello spazio di lavoro**. Ritirare uno spazio di lavoro
+ritira anche i suoi progetti, e Postdot li elenca prima della conferma.
+
+Fuso orario, sito web e identità del progetto condividono una barra inferiore quando li
+modifichi nelle Impostazioni del progetto. Scegli **Salva** per applicare le modifiche in
+sospeso oppure **Annulla le modifiche** per azzerarle.
+
+## Archivia e ripristina
+
+Archivia una risorsa per rimuoverla dalla selezione ordinaria conservandone contenuti,
+bozze, media, cronologia di pubblicazione, connessioni e concessioni di accesso.
+I progetti archiviati restano leggibili e rifiutano nuove modifiche o richieste di
+pubblicazione. Le chiavi API esistenti restano dell'utente e conservano l'accesso agli
+altri progetti consentiti.
+
+La schermata di impatto mostra i record interessati e il lavoro in sospeso. Se del lavoro
+è programmato, conferma il suo annullamento in questa schermata. Postdot invalida i
+tentativi OAuth in sospeso e impedisce nuove esecuzioni. Annulla il lavoro reclamato che
+non ha ancora superato il confine degli effetti esterni e attende che le operazioni già
+avviate si concludano. Un esito di pubblicazione irrisolto resta visibile nella cronologia
+conservata.
+
+Apri **Risorse archiviate** dalla stessa sezione di impostazioni per ripristinare una
+risorsa. Ripristina lo spazio di lavoro prima di ripristinare i suoi progetti. Ripristinare
+uno spazio di lavoro non ripristina automaticamente i suoi progetti, e ripristinare un
+progetto non riprogramma il lavoro annullato. Rivedi il progetto prima di pubblicare di
+nuovo.
+
+## Elimina definitivamente
+
+Scegli **Elimina definitivamente**, rivedi l'impatto e digita il nome della risorsa. Puoi
+eliminare una risorsa attiva o archiviata. Conferma l'annullamento del lavoro in sospeso e
+riconosci gli esiti esterni irrisolti quando la schermata lo richiede.
+Un risultato può essere incerto perché un provider ha accettato una richiesta senza
+restituire una risposta conclusiva.
+
+L'eliminazione rimuove contenuti locali del progetto, bozze, cronologia di pubblicazione
+e media. Canali, connessioni e credenziali propri dello spazio di lavoro che i progetti
+sopravvissuti usano restano disponibili, incluse le risorse necessarie alla loro
+cronologia conservata. Se il progetto eliminato gestiva un canale sopravvissuto, gli
+amministratori dello spazio di lavoro ne recuperano la gestione. Rivedi l'impatto della
+risorsa prima di confermare. L'eliminazione dello spazio di lavoro rimuove anche le sue
+risorse canale comuni.
+
+L'eliminazione non rimuove account o contenuti già pubblicati su piattaforme esterne.
+Rimuovi quei contenuti tramite l'interfaccia della destinazione quando necessario.
+Postdot conserva una ricevuta di rimozione minima con identificativi, nomi delle risorse,
+attore, ora e conteggi di impatto, senza contenuti di pubblicazione né segreti del provider.
+
+Postdot registra la pulizia dei media prima di rimuovere le sue righe di proprietà SQL,
+poi ritenta l'eliminazione degli oggetti in background. Un errore di storage o un riavvio
+conserva la coda. **Risorse archiviate** mostra i ritiri in sospeso che hai avviato,
+incluso l'avanzamento della pulizia. Mantieni configurati backend di storage e
+identificatore originali finché la pulizia non finisce. Un backend diverso non è prova che
+un oggetto sia stato eliminato. Un backup completo protegge temporaneamente la pulizia
+fisica.
+
+I backup creati prima dell'eliminazione contengono ancora i vecchi dati. La loro
+conservazione e le copie fuori macchina restano responsabilità dell'operatore; vedi
+[backup e ripristino](/it/docs/operations).
+
+## Immagini di identità [#identity-images]
+
+Apri **Impostazioni del progetto** o **Impostazioni dello spazio di lavoro**, poi trova
+**Immagine**. Inserisci un **Sito web** e salva per usarne automaticamente l'icona.
+Un'immagine caricata o importata da un URL ha la precedenza quando cambi il sito web.
+
+**Cambia immagine** offre **Carica…**, **Da un URL di immagine…**, **Usa l'icona del sito
+web** e **Rimuovi**. Le modifiche hanno effetto quando salvi. Rimuovere l'immagine
+ripristina il monogramma e conserva il sito web; scegliere di nuovo la sua icona è
+esplicito. Se non si trova un'icona supportata, il sito web viene salvato e puoi caricare
+un'immagine o fornirne l'URL.
+
+Usa file PNG, JPEG, WebP, GIF o ICO fino a 2 MB. Postdot memorizza un'immagine WebP
+quadrata di al massimo 256 pixel di larghezza; animazione e metadati vengono scartati.
+Le immagini importate da URL e le icone dei siti web vengono copiate in Postdot. Studio
+non deve mai caricarle dal sito originale. Gli indirizzi di rete privati vengono rifiutati
+a meno che la politica in uscita dell'installazione consenta esplicitamente quella
+destinazione.
+
+Proprietari ed editor del progetto possono cambiare le immagini del progetto.
+Proprietari e amministratori dello spazio di lavoro possono cambiare le immagini dello
+spazio di lavoro. Le stesse operazioni sono disponibili tramite la
+[CLI](/it/docs/cli-reference#identity-images) e [MCP](/it/docs/mcp).
+
+## Fuso orario di programmazione
+
+Apri **Impostazioni del progetto → Fuso orario di programmazione** per vedere o cambiare il
+fuso orario IANA del progetto. I nuovi progetti usano per impostazione predefinita il fuso
+orario del browser quando vengono creati in Studio, e possono sovrascriverlo durante la
+creazione o in seguito dalle impostazioni del progetto. Cambiare il fuso orario influisce
+su come vengono inseriti e mostrati i prossimi orari programmati senza spostare i timestamp
+esistenti.
+
+Studio mostra gli orari programmati nel fuso del progetto. Quando il suo offset UTC
+differisce dal tuo a quell'ora, Studio etichetta l'orario con il fuso del progetto.
+
+Proprietari ed editor del progetto possono aggiornare il fuso orario di programmazione del
+progetto in Studio oppure con una chiave API con permessi limitati che include
+`project:manage`.
+
+## Spazi di lavoro e permessi
+
+Proprietari del progetto e proprietari/amministratori dello spazio di lavoro possono
+ritirare i progetti. Proprietari/amministratori dello spazio di lavoro possono ritirare il
+proprio spazio di lavoro e i suoi progetti. Editor e spettatori non possono ritirare
+risorse. L'amministrazione dell'installazione non concede accesso ordinario ai contenuti
+di un altro spazio di lavoro.
+
+Prima di ritirare lo spazio di lavoro predefinito, seleziona un sostituto attivo che gestisci
+nella schermata di conferma. Postdot aggiorna il puntatore predefinito nella stessa
+transazione. L'eliminazione dello spazio di lavoro rimuove anche le sue appartenenze,
+gruppi e inviti locali; gli account delle persone e gli altri spazi di lavoro restano.
+
+Le chiavi API richiedono il ruolo attivo del proprietario, l'ambito progetti consentito e
+la capacità di azione appropriata: `project:manage` per la creazione di progetti (con
+ambito chiave Tutti i progetti), aggiornamenti del fuso orario di programmazione e
+archiviazione/ripristino; `project:permanently_delete` per l'eliminazione definitiva;
+`project:access_manage` per appartenenze al progetto, concessioni utente/team e inviti;
+`project:read` per le anteprime di impatto; e `workspace:manage` (con ambito chiave Tutti
+i progetti) per creare, configurare, archiviare, ripristinare e amministrare spazi di
+lavoro, team e inviti dello spazio di lavoro. Vedi [autenticazione](/it/docs/reference/authentication)
+per la matrice completa delle capacità.

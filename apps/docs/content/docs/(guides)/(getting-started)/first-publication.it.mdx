@@ -1,0 +1,122 @@
+---
+title: La tua prima pubblicazione
+description: Crea una bozza in Studio, rivedila e scegli quando va in pubblicazione.
+---
+
+Crea una breve pubblicazione di testo per un canale. Ti serve l'accesso a un'installazione
+Postdot in esecuzione e il permesso di modificare un progetto. Per configurare la tua
+installazione, [installa prima Postdot con Docker Compose](/it/docs/installation).
+
+Questa guida usa Studio. Per preparare la bozza con un agente, usa invece la
+[guida alla CLI](/it/docs/automation#create-a-draft-for-review) o la [guida MCP](/it/docs/mcp),
+poi torna a [rivedere la bozza](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Scegli un progetto [#1-create-your-project]
+
+Apri Studio e seleziona un progetto, oppure creane uno per l'account o il brand per cui
+pubblichi. Tienilo selezionato per tutta la guida.
+
+</Step>
+<Step>
+
+## Aggiungi un canale [#2-connect-a-destination]
+
+Apri **Canali**, aggiungi un canale integrato e seleziona la tua rete. Segui la sua
+[guida alla connessione](/it/docs/providers) e controlla l'account collegato.
+
+Per provare Postdot senza collegare un account social, aggiungi un canale manuale. Puoi
+preparare e programmare la pubblicazione in Postdot, poi pubblicarla tu stesso.
+Per una connessione automatica locale senza applicazione sviluppatore né tunnel,
+vedi [Bluesky](/it/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Salva una bozza [#3-prepare-a-draft]
+
+Apri **Nuovo post**, scegli il canale e scrivi un breve messaggio. Per esempio:
+
+<Callout title="Post di esempio" icon={false}>
+    La nostra nuova collezione arriva venerdì. Dai un'occhiata a cosa abbiamo preparato.
+</Callout>
+
+Per questo primo tentativo usa un canale che accetta testo senza media. Controlla il
+contenuto della destinazione e scegli **Salva come bozza** per salvare senza programmare.
+
+</Step>
+<Step>
+
+## Rivedi la bozza [#4-review-in-studio]
+
+Apri **Coda** nello stesso progetto e seleziona la bozza. Controlla il testo, il canale,
+l'account collegato e l'assenza di un orario programmato. Modifica ciò che vuoi cambiare.
+
+Se un agente ha creato la bozza, rivedila anche qui. Se la sua richiesta è andata in
+timeout, controlla la Coda prima di chiedergli di creare di nuovo la bozza: Postdot
+potrebbe averla salvata.
+
+</Step>
+<Step>
+
+## Programmalo [#5-choose-when-it-goes-live]
+
+Puoi lasciare la bozza senza programmazione finché non sei pronto. Per programmarla,
+scegli un orario futuro, rivedi la destinazione e conferma la programmazione in Studio.
+Per un canale automatico, questo autorizza Postdot a inviare il contenuto a quell'ora.
+
+Controlla la pubblicazione in **Coda** oppure trovala nel calendario in **Panoramica**.
+Dopo l'orario programmato, esamina il risultato dell'invio. Se l'invio non è riuscito o
+l'esito è incerto, controlla il risultato registrato prima di riprovare.
+
+Per un canale manuale, pubblica tu stesso sulla destinazione, poi registra il risultato
+in Postdot.
+
+Per fermare un post su ogni canale insieme, aprilo e scegli **Annulla tutto**. La conferma
+elenca i canali programmati; bozze e canali già pubblicati non sono toccati. Un post
+annullato passa al filtro **Annullate** della Coda e non può più essere modificato. Per
+riutilizzarlo, scegli **Duplica come bozza**.
+
+Per rimuovere un post, scegli **Elimina post**. I suoi canali programmati vengono annullati
+e il post passa al filtro **Eliminati** della Coda, dove puoi ripristinarlo per 30 giorni
+per impostazione predefinita. Un post pubblicato resta sulla piattaforma: Postdot rimuove
+solo la propria copia. I proprietari del progetto rimuovono i post pubblicati e possono
+consentirlo agli editor nelle impostazioni di accesso del progetto.
+
+Per eliminare la copia sulla piattaforma, apri il post, seleziona il canale pubblicato e
+scegli **Elimina su [piattaforma]**. Il post resta in Postdot e il canale mostra chi ha
+eliminato la copia sulla piattaforma e quando. Postdot rimuove ogni messaggio registrato
+per un thread o un album Telegram.
+
+Puoi farlo per Discord, Telegram, LinkedIn, Pagine Facebook, Bluesky, Mastodon e X.
+Telegram consente ai bot di eliminare i messaggi solo entro 48 ore dall'invio. Dopo,
+elimina il post in Telegram. Facebook limita l'eliminazione dei post delle Pagine alle
+app idonee. Se la tua app non ha accesso, usa gli strumenti Pagina di Facebook.
+Mastodon chiede agli altri server di eliminare le loro copie, ma non può garantirlo.
+Instagram supporta l'eliminazione tramite Facebook Login con accesso alla gestione dei
+contenuti. Scegli **Annulla la pubblicazione su DEV** per riportare un articolo alle bozze
+su DEV. I canali HTTP personalizzati offrono **Ritira da HTTP personalizzato** quando
+[il ritiro è configurato](/it/docs/channels#retract-a-published-version).
+
+I canali Bluesky collegati prima che questa opzione esistesse devono essere ricollegati
+una volta per consentire l'eliminazione. Se Postdot non può confermare il risultato, per
+esempio dopo un timeout, il canale lo dice: controlla la piattaforma, poi riprova. Se il
+canale ora è collegato a un account diverso da quello che ha pubblicato il post, Postdot
+rifiuta: elimina quel post sulla piattaforma stessa. Le stesse persone che possono
+rimuovere i post pubblicati da Postdot possono eliminarli sulla piattaforma.
+
+</Step>
+</Steps>
+
+## La guida Per iniziare
+
+La guida **Per iniziare** di Studio segue cinque passaggi: creare un progetto, collegare
+un canale, scrivere una bozza, programmarla e collegare un agente. Segna i passaggi
+completati ed evidenzia quello successivo. Scegli **Nascondi questo elenco** per nascondere
+una guida incompleta. Riaprila dal menu dell'account o cercando **Per iniziare** nella
+palette dei comandi. Chi guarda non vede la guida mentre si trova in un progetto.
+
+Per adattare un post a più destinazioni, leggi [post e destinazioni](/it/docs/concepts).
+Per aggiungere file, continua con [immagini e video](/it/docs/media).

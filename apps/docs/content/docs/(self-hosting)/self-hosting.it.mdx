@@ -1,0 +1,62 @@
+---
+title: Auto-hosting
+description: Installa Postdot, scegli il tuo storage e gestisci la tua installazione.
+---
+
+Inizia con SQLite e media locali per eseguire Studio, l'API, lo scheduler e il worker di
+pubblicazione da un'unica immagine Docker. Puoi anche collegare PostgreSQL e storage
+compatibile S3, oppure [trasferire un'installazione esistente](/it/docs/transfer)
+tra queste opzioni di storage.
+
+## Installa Postdot
+
+Inizia dalla [guida Docker Compose](/it/docs/installation). Tratta l'immagine pubblicata,
+i segreti, lo storage persistente e il tuo primo account. È disponibile anche una build
+dai sorgenti. Leggi [stabilità](/it/docs/stability) per ciò che ogni versione promette e
+le [note di release](/it/docs/releases) per modifiche e passaggi di aggiornamento.
+
+Prima di collegare account, controlla i
+[requisiti di configurazione delle piattaforme](/it/docs/providers/setup-effort).
+Alcune piattaforme richiedono un'applicazione sviluppatore o accesso API a pagamento.
+
+## Scegli la tua configurazione
+
+<Cards>
+    <Card title="SQLite e media locali" href="/it/docs/installation#first-installation">
+        Tieni database e media in un volume persistente, senza un servizio database o coda separato.
+    </Card>
+    <Card title="PostgreSQL e S3" href="/it/docs/postgresql">
+        Usa il tuo database e object storage esistenti, oppure esegui server Postdot coordinati.
+    </Card>
+    <Card title="HTTPS e reverse proxy" href="/it/docs/reverse-proxy">
+        Configura un'origine pubblica, streaming e limiti di caricamento con Caddy, Nginx o Traefik.
+    </Card>
+</Cards>
+
+Per distribuzioni orchestrate, vedi [Kubernetes](/it/docs/kubernetes) e
+[Docker Swarm](/it/docs/docker-swarm), inclusi requisiti di storage e repliche.
+
+## Mantieni la tua installazione
+
+Preserva database, media e segreti di distribuzione. Tieni i backup fuori dalla macchina
+che esegue Postdot. [Backup e ripristino](/it/docs/operations) tratta SQLite e PostgreSQL.
+
+- [Operazioni](/it/docs/operations): manutenzione ordinaria e ripristino.
+- [Trasferimento dello storage](/it/docs/transfer): sposta database e media tra backend.
+- [Note di release](/it/docs/releases): modifiche e prove di aggiornamento.
+
+## Opera
+
+<Cards>
+    <Card title="Aggiorna Postdot" href="/it/docs/upgrade">
+        Esegui il backup, distribuisci una release e controlla la prontezza per la tua topologia.
+    </Card>
+    <Card title="Risoluzione problemi" href="/it/docs/troubleshooting">
+        Controlla accesso, caricamenti, stream del proxy, servizio browser e invio email.
+    </Card>
+    <Card title="Servizio browser" href="/it/docs/browser-service">
+        Distribuisci e proteggi il servizio browser facoltativo dell'Assistente.
+    </Card>
+</Cards>
+
+Una volta che Studio è in esecuzione, segui [la tua prima pubblicazione](/it/docs/first-publication).

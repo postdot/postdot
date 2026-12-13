@@ -1,0 +1,109 @@
+---
+title: Collega il tuo agente
+description: Collega il tuo assistente IA a Postdot accedendo con OAuth, oppure con una chiave già pronta.
+---
+
+Il tuo assistente IA può leggere i tuoi progetti e preparare bozze per te una volta
+collegato a Postdot. Studio ti guida in quella connessione in meno di un minuto.
+A seconda dell'agente, accedi con Postdot nel browser oppure usi una chiave creata per la
+connessione. In entrambi i casi non devi gestire un segreto a mano.
+
+<Steps>
+<Step>
+
+## Scegli il tuo agente
+
+Apri **Collega il tuo agente** in Studio. Trovalo nel menu del tuo account, in
+**Impostazioni → Chiavi API**, oppure nella ricerca: premi Ctrl+K (⌘K su un Mac) e scegli
+**Collega il tuo agente**. Anche il pulsante nella barra laterale lo apre. Mentre l'elenco
+**Per iniziare** è visibile, usa il suo passaggio Collega agente perché il pulsante si fa
+da parte. Scegli Claude Code, Codex, ChatGPT, Claude, Grok, n8n o Altro.
+
+</Step>
+<Step>
+
+## Accedi o copia il prompt di configurazione
+
+OAuth viene prima per i client che lo supportano. Studio mostra l'indirizzo MCP della tua
+installazione e il passaggio di configurazione per il tuo agente. Claude Code, Codex,
+ChatGPT e Claude usano l'accesso dal browser. Altri client MCP possono farlo se supportano
+OAuth. Non serve alcuna chiave. Esegui `/mcp` in Claude Code oppure
+`codex mcp login postdot` in Codex per completare l'accesso dopo aver aggiunto il server.
+Nel browser scegli progetti e azioni che la connessione può usare. La pubblicazione resta
+disattivata finché non la consenti.
+
+Per gli agenti che usano una chiave API, Studio crea una chiave fatta per questo agente e
+vi costruisce intorno un breve prompt di configurazione. Per impostazione predefinita la
+chiave può leggere i tuoi progetti e preparare bozze per la tua revisione. Non può
+pubblicare, programmare, spostare lavoro programmato né eliminare nulla. Attiva
+**Avanzate: consenti la pubblicazione per te** solo quando vuoi che l'agente pubblichi e
+programmi su tua richiesta.
+
+Per il percorso con chiave, copia il prompt e incollalo nel tuo agente. L'agente memorizza
+la chiave nella sua configurazione sicura o nell'ambiente, fa una chiamata di prova
+innocua che elenca i tuoi progetti, e riferisce.
+
+</Step>
+<Step>
+
+## Vedi la connessione
+
+Tieni aperto l'ultimo passaggio mentre il tuo agente fa la sua prima chiamata. Studio
+conferma la connessione quando la chiamata arriva. Chiudere la finestra lascia la
+connessione in sospeso così puoi tornare dal menu del tuo account, ma Studio cancella la
+chiave dal prompt. Scegli **Ricomincia** nella procedura guidata oppure **Annulla questa
+connessione** in **Impostazioni → Chiavi API** per annullare una connessione con chiave
+incompleta e revocare la sua chiave.
+
+</Step>
+</Steps>
+
+## Agenti connessi
+
+Gli accessi dal browser compaiono in **Impostazioni → Chiavi API** sotto **Agenti connessi**,
+con il nome del client, i progetti e le azioni che hai approvato, e l'ora e il client
+dell'ultima chiamata. Revocala lì e l'agente perde l'accesso alla sua prossima chiamata.
+L'agente può accedere di nuovo in seguito quando approvi una nuova richiesta.
+
+## Come funziona la chiave di avvio rapido
+
+La chiave compare in **Impostazioni → Chiavi API** con il suo nome (per esempio,
+"Claude Code (quick start)"), un'etichetta **Chiave di avvio rapido**, e l'ora e il client
+della sua chiamata più recente. Agisce solo entro i tuoi diritti. Può leggere i tuoi
+progetti e creare e modificare bozze e i loro tag. Una chiave di avvio rapido inutilizzata
+scade dopo 7 giorni. Una volta che il tuo agente si collega, la chiave dura 180 giorni
+dalla creazione. Coniare una nuova chiave di avvio rapido per lo stesso agente revoca la
+precedente mentre è ancora inutilizzata. Revoca una chiave con un clic dallo stesso elenco,
+e l'agente perde l'accesso alla sua prossima chiamata. API, MCP e CLI mostrano la stessa
+ora e lo stesso client dell'ultimo uso di Studio.
+
+Il prompt trasporta anche la chiave stessa, perché il punto è che non devi mai copiare una
+chiave a mano. Studio mantiene visibile quel compromesso:
+
+- Il prompt parte contratto con la chiave mascherata, mostrando solo il suo prefisso e gli
+  ultimi quattro caratteri. **Mostra testo completo** la rivela, e **Copia** invia il testo
+  reale.
+- Il prompt dice all'agente di tenere la chiave nella sua configurazione sicura o
+  nell'ambiente, e di non ripeterla mai né stamparla in chat.
+- Chiunque legga il prompt completo può usare la chiave finché non la revoci, come ogni
+  chiave API. Tratta un prompt incollato come una credenziale: usalo nel tuo agente, non in
+  chat condivise, e revoca la chiave se una copia sfugge.
+
+Se preferisci creare una chiave tu stesso e configurare l'agente a mano, il
+[riferimento all'autenticazione API](/it/docs/reference/authentication) tratta ogni azione
+che una chiave può avere. La [guida MCP](/it/docs/mcp), il [riferimento CLI](/it/docs/cli-reference),
+la [guida n8n](/it/docs/n8n) e la [guida Grok Bot](/it/docs/grok-bot) descrivono ogni metodo
+di connessione in dettaglio.
+
+## Non ti collega?
+
+Questi controlli si applicano al percorso con chiave API:
+
+- Copia il prompt completo con la chiave reale. La vista mascherata è solo un'anteprima.
+- Memorizza la chiave nella configurazione sicura dell'agente, poi esegui di nuovo la sua
+  chiamata di prova.
+- Controlla che l'agente abbia usato l'indirizzo della tua installazione e il suo URL `/mcp`.
+
+Nascondere il prompt lo nasconde solo in Studio. Resta disponibile dal menu del tuo account,
+da **Impostazioni → Chiavi API**, e dalla ricerca (Ctrl+K o ⌘K), e la scelta viene ricordata
+per il tuo account su ogni dispositivo.

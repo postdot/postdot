@@ -1,0 +1,193 @@
+---
+title: Profili canale
+description: Imposta le regole sui contenuti di un canale e rivedi come le modifiche influiscono sulle pubblicazioni in sospeso.
+---
+
+Le regole sui contenuti di un canale descrivono cosa accetta una destinazione. Regole
+valide non collegano un account né provano un invio: per la pubblicazione automatica,
+controlla separatamente la connessione dell'account e ogni risultato di invio. I canali
+che pubblichi a mano non richiedono un editore.
+
+Per riusare una destinazione in più progetti, segui [Condividi un canale](/it/docs/shared-channels).
+Quella guida tratta anche cadenza, trasferimento della gestione e spostamento del lavoro
+in sospeso.
+
+## Pubblica una piattaforma a mano
+
+Come viene pubblicato un canale e quale piattaforma segue sono due scelte separate.
+Quando aggiungi un canale, scegli la sua piattaforma, poi scegli **Pubblicazione**:
+**Automatica** collega il tuo account così Postdot pubblica per te, **A mano** conserva i
+limiti, i messaggi del thread e l'anteprima della piattaforma mentre pubblichi tu stesso.
+Postdot ti avvisa quando un post è dovuto. Copia ogni messaggio dall'anteprima in ordine,
+pubblicalo sulla piattaforma e segnalo come pubblicato con il suo link.
+
+**Altro (pubblica a mano)** resta disponibile per i luoghi che nessuna piattaforma
+integrata copre. Per dare una piattaforma a un tale canale in seguito, apri il suo menu in
+**Canali** e scegli **Scegli una piattaforma**. Il canale resta pubblicato a mano. Bozze e
+post programmati conservano il loro testo come primo messaggio; un post che non rientra più
+nei limiti della piattaforma viene segnalato per la revisione invece di essere accorciato.
+
+Chiavi API, client MCP e CLI usano le stesse due scelte: `executionMode: "manual"`
+quando crei un canale (`postdot channels create --execution-mode manual`), e
+`profile` su `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Modifica i requisiti rappresentati
+
+Apri **Canali** per creare o modificare una destinazione. Ogni provider integrato imposta
+i propri limiti. Per un canale personalizzato, usa i controlli disponibili per testo,
+titolo e allegati e controlla il risultato nell'anteprima locale del composer. L'anteprima
+lascia intatte le pubblicazioni esistenti e non invia nulla.
+
+Leggi stati obbligatorio/facoltativo, unità e spiegazioni dei limiti prima di salvare. Un
+titolo assente è diverso da un titolo obbligatorio vuoto. Un conteggio mostrato senza un
+massimo noto non è una promessa di contenuti illimitati del provider.
+
+Un modulo rappresenta parte di un profilo; non è un editor di schema arbitrario.
+Controlli conservati/sola lettura e validazione spiegano requisiti che il modulo attuale
+non può cambiare in sicurezza. Non presumere che un salvataggio riuscito abbia convertito
+o rimosso regole non rappresentate. La validazione del server resta autorevole.
+
+## Rivedi, valuta e attiva
+
+Per un canale esistente, salva una bozza delle regole e confrontala con le regole attive.
+Controlla quali pubblicazioni la modifica influisce prima di attivarla. Se modifichi le
+regole della bozza, controlla di nuovo le pubblicazioni interessate e i risultati di
+validazione. L'attivazione conserva le versioni di canale già selezionate per l'invio.
+Una pubblicazione adotta le regole modificate solo quando la scegli tu.
+
+Se la pagina non si aggiorna dopo aver attivato le regole, controlla quali regole sono
+attive prima di inviare di nuovo la modifica.
+
+## Aggiorna i requisiti integrati
+
+Quando un aggiornamento di Postdot porta regole più recenti per una piattaforma, **Canali**
+dice "Sono disponibili regole più recenti per questo canale" sotto ogni canale interessato.
+Scegli **Controlla le nuove regole** (o **Regole sui contenuti** nel menu del canale), poi
+**Aggiorna alle ultime regole**. Questo sostituisce le regole che hai modificato per quel
+canale. Salva, rivedi l'impatto sulle pubblicazioni in sospeso e applica. Postdot non
+sostituisce mai da solo le regole di un canale. **Ripristina le regole predefinite**
+compare invece quando le regole del canale sono state solo modificate, senza una versione
+più recente.
+
+Chiavi API con `channel:manage`, client MCP e CLI possono fare lo stesso:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` riporta `upgradeAvailable`,
+e `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) lo applica.
+
+Postdot usa le nuove regole sui contenuti per il nuovo lavoro. Conserva le bozze esistenti
+e le versioni di canale già selezionate per l'invio. Se accorci un limite, un post che
+rientra ancora può procedere mentre uno più lungo richiede revisione. Postdot conserva il
+testo completo di entrambi.
+
+Postdot controlla il lavoro in sospeso rispetto alle regole attive prima di avviare una
+nuova operazione esterna, incluso il lavoro raccolto appena prima del cambio di regole.
+Anche i nuovi tentativi automatici e manuali devono rispettare quelle regole. Una versione
+di canale conservata che rientra ancora può continuare quando il modo in cui Postdot la
+invia è invariato e ancora supportato. Il lavoro incompatibile richiede revisione;
+usa **Adatta alle regole attuali**, conserva o modifica il contenuto, poi programma o
+approva esplicitamente. Riprovare da solo non sovrascrive una valutazione non riuscita.
+
+Un'operazione già inviata a un provider può concludersi con la sua revisione di esecuzione
+fissata. Il suo risultato e il contenuto storico restano legati a quella revisione. Se
+fallisce, un nuovo tentativo deve soddisfare i requisiti attuali. L'attivazione non
+riscrive la cronologia né prova che il provider remoto accetterà una richiesta.
+
+## Adatta una bozza salvata
+
+Apri **Adatta alle regole attuali** dalla pubblicazione. Rivedi i valori precedenti accanto
+alle loro azioni di riuso. Un collegamento corrispondente può spostarsi a un nuovo percorso;
+scegli **Riutilizza precedente** per ogni valore che vuoi riportare. Postdot segnala
+i campi rimossi e i tipi di campo modificati. Inserisci un valore modificato nel contenuto
+adattato invece di affidarti a una conversione di tipo.
+
+Se hai modifiche di destinazione non salvate, scegli se usarle come copia precedente.
+**Bozza precedente completa** include contenuti strutturati avanzati per i campi che il
+modulo non può rappresentare. Annulla lascia invariati lavoro salvato e locale.
+
+Valida il contenuto adattato, poi scegli **Salva la bozza adattata**. Modificare il
+candidato invalida la sua validazione precedente. Se un'altra modifica o un cambio di
+profilo causa un conflitto, rivedi la bozza e il profilo più recenti, poi valida di nuovo;
+il candidato resta disponibile. Salvare conserva la bozza sostituita e crea una revisione
+di lavoro adattata. Non seleziona una destinazione programmata, non approva né invia una
+pubblicazione.
+
+## Conferma una destinazione modificata
+
+Ricollegare lo stesso account o aggiornarne le credenziali non richiede una nuova conferma.
+Cambiare l'account collegato, la destinazione selezionata o l'endpoint HTTP personalizzato
+blocca il lavoro automatico esistente finché non rivedi la modifica.
+
+Apri la pubblicazione e confronta **Destinazione attuale** con il contenuto selezionato.
+Scegli **Conferma la destinazione attuale** per accettarla. Contenuto e programmazione
+richiesta restano invariati; l'invio già programmato può riprendere, incluso il lavoro in
+ritardo. Le bozze restano bozze. Una pubblicazione non riuscita richiede comunque la sua
+azione di nuovo tentativo separata. La conferma non approva una proposta in sospeso né ne
+sostituisce il contenuto selezionato.
+
+Se la destinazione o la destinazione selezionata cambia mentre la rivedi, aggiorna e
+conferma il nuovo stato. Salvare una bozza, cambiarne l'ora o premere Riprova non accetta
+silenziosamente un account diverso.
+
+**Destinazioni registrate all'esecuzione** conserva l'account o la destinazione catturati
+per un'esecuzione. Le esecuzioni vecchie senza quella registrazione mostrano
+**Destinazione non registrata**; Postdot non deduce la loro destinazione dalla connessione
+di oggi. Nessun token di accesso o segreto di connessione viene copiato in questa cronologia.
+
+## Destinazioni HTTP personalizzate
+
+Regole sui contenuti, mappatura delle richieste e autenticazione della connessione sono
+distinte. Controlli strutturati delle richieste compaiono per i contratti mappati
+supportati. Conserva i campi bloccati dinamici/segreti ed esamina il confronto
+attivo/proposto; la presenza di un modulo non significa che ogni espressione sia
+rappresentata.
+
+Le credenziali di connessione appartengono alla connessione, non al JSON del profilo.
+Inseriscile tramite l'interfaccia della connessione e tienile fuori da log/esempi.
+Un'anteprima locale o una validazione dello schema non fa richieste di prova e non prova
+che un endpoint esterno accetti la mappatura. Un invio reale ha effetti esterni e richiede
+la stessa programmazione intenzionale e revisione dell'esito di un altro canale automatico.
+
+### Ritira una versione pubblicata [#retract-a-published-version]
+
+Il ritiro è facoltativo. Salva e attiva un profilo personalizzato con un valore
+`execution.retraction` usando i [comandi profilo](/it/docs/cli-reference).
+La versione di canale pubblicata usa il suo profilo registrato. Per ritirare una versione
+inviata prima di aver abilitato questa opzione, usa i controlli del tuo ricevitore.
+
+- Nella modalità `postdot_webhook`, imposta `retraction` su `true`. Postdot invia una POST
+  `publication.retraction` firmata all'endpoint collegato. La busta contiene
+  `publication.id`, `publication.projectId`, `publication.externalId` nullable e
+  `channel.id`. Conserva l'ID originale della pubblicazione quando gestisci l'invio così
+  il tuo ricevitore può trovare il post anche se non ha restituito un ID piattaforma.
+- Nella modalità `mapped_http`, imposta `retraction` su una mappatura di richiesta. Usa i
+  campi di richiesta esistenti e l'autenticazione della connessione. Il ritiro supporta
+  anche `DELETE`. Mappa `/externalId` dal contenuto per indirizzare il post piattaforma
+  registrato e usa il contesto standard per gli ID di pubblicazione e canale. La mappatura
+  non riceve contenuti del post né media.
+
+Entrambe le modalità inviano `x-postdot-event: publication.retraction` e un
+`x-postdot-delivery-id` stabile di `{publicationId}:retraction`. Deduplica i nuovi
+tentativi tramite quell'ID. In modalità mappata, un `idempotencyHeader` configurato
+trasporta lo stesso valore. Conferma il successo con una risposta 2xx dopo il completamento
+del ritiro. La modalità mappata richiede che lo stato sia nel suo elenco di successi.
+Restituisci 404 o 410 solo quando la destinazione è già sparita. Postdot registra timeout,
+reindirizzamenti e risposte 5xx come incerti. Si applica la normale politica di rete in
+uscita, incluse regole per destinazioni private, fissaggio degli indirizzi e nessun
+reindirizzamento.
+
+In Studio, apri la versione di canale pubblicata e scegli **Ritira da HTTP personalizzato**.
+Postdot rifiuta la richiesta se il canale punta a una destinazione diversa da quella che ha
+pubblicato il post.
+
+## Immagine e sito web del canale
+
+Per un canale personalizzato, apri il menu della sua riga e scegli **Rinomina**. La sezione
+**Immagine** ti consente di impostare un **Sito web** oppure scegliere **Cambia immagine**
+per caricare, importare un URL di immagine, usare l'icona del sito web o rimuovere
+l'immagine. Salva la finestra per applicare le modifiche di nome e immagine. I canali
+piattaforma integrati conservano il loro logo del brand.
+
+L'immagine segue il canale proprio dello spazio di lavoro nei suoi progetti collegati.
+Solo un gestore del canale può cambiarla; una concessione di editor su un altro progetto
+collegato non basta. [Formati, limiti e storage delle immagini](/it/docs/projects#identity-images)
+sono gli stessi per le immagini di progetto e spazio di lavoro.

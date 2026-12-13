@@ -1,0 +1,117 @@
+---
+title: Post e destinazioni
+description: Come si uniscono contenuto condiviso, adattamenti per destinazione e invio.
+---
+
+L'annuncio di una collezione potrebbe richiedere un breve messaggio su Bluesky e un post
+più lungo su LinkedIn. In Postdot scrivi un unico annuncio condiviso, poi dai a ogni
+pubblicazione il suo contenuto e la sua data.
+
+## Un post, più pubblicazioni
+
+Il **post** contiene la fonte condivisa: titolo, testo e media. Ogni destinazione riceve
+una **pubblicazione** con il proprio adattamento, la propria programmazione e la propria
+cronologia di esecuzione.
+
+| Elemento               | Esempio dell'annuncio della collezione                       |
+| ---------------------- | ------------------------------------------------------------ |
+| Post                   | Il testo e le immagini condivisi dell'annuncio               |
+| Pubblicazione Bluesky  | Un breve messaggio programmato per venerdì mattina           |
+| Pubblicazione LinkedIn | Un'introduzione più lunga programmata per venerdì pomeriggio |
+
+Nel composer unificato, la scheda **Tutti i canali** contiene il testo condiviso. Ogni
+canale che segue ancora il testo condiviso si aggiorna con esso; modificare una scheda
+canale dà a quel canale il suo testo senza cambiare gli altri né le pubblicazioni passate.
+Salvare la fonte non invia nulla.
+
+## Bozze di nuovi post
+
+Studio salva automaticamente una composizione incompleta per autore in ogni progetto e la
+elenca in **Coda → Bozze**. Aprila per continuare a scrivere. Scegli **Ricomincia** e
+conferma per eliminare la bozza salvata.
+
+Se un'altra scheda salva mentre modifichi, Studio conserva entrambe le versioni e ti chiede
+di confrontarle prima di scegliere quale tenere. Scegli **Programma** per creare un post
+dalla composizione salvata, poi Studio rimuove la sua riga salvata automaticamente da
+**Bozze**. **Salva come bozza** crea un post con pubblicazioni non programmate.
+
+Puoi anche aggiungere una destinazione a un post esistente. La nuova destinazione parte
+come bozza dalla fonte salvata; le pubblicazioni esistenti restano invariate. Se il post
+usa già un canale, conferma esplicitamente la destinazione aggiuntiva. Il testo locale non
+salvato non è la fonte per questa operazione.
+
+## Fissa o rimuovi il fissaggio da una versione di canale pubblicata
+
+1. Apri un post pubblicato e seleziona il suo canale.
+2. Apri **Azioni sul canale** e scegli **Fissa su [piattaforma]** o **Rimuovi dai fissati su [piattaforma]**.
+3. Conferma la modifica. Studio mostra **Fissato su [piattaforma]** quando il fissaggio è confermato.
+
+Aprire **Azioni sul canale** controlla anche la piattaforma quando può riportare il
+fissaggio. Telegram riporta solo l'ultimo messaggio fissato. Quando Telegram indica un
+messaggio diverso, Studio conserva il suo ultimo stato confermato per questo post. Se
+l'esito è incerto, controlla il post sulla piattaforma prima di riprovare.
+
+Vedi i [requisiti per il fissaggio](/it/docs/providers/provider-capabilities#pin-a-published-post)
+per i canali supportati e i passaggi di ricollegamento.
+
+## Modifica un post esistente
+
+Le modifiche di testo alle bozze si salvano mentre scrivi. Per una pubblicazione programmata,
+scegli **Applica** nella barra inferiore per aggiornarne il testo, oppure **Annulla le
+modifiche** per scartare le modifiche in sospeso. Le modifiche alla programmazione o alla
+modalità di invio si applicano subito e offrono **Annulla azione**.
+
+## Dove si inseriscono canali ed editori
+
+Un **canale** descrive la destinazione e i suoi requisiti di contenuto. Un **editore**
+collegato fornisce la connessione per l'invio automatico. Un canale manuale non ha un
+editore: consegni tu il contenuto e registri il risultato in Postdot.
+
+Lo spazio di lavoro possiede canali, profili e connessioni.
+Un progetto usa un canale tramite un collegamento esplicito. Il progetto gestore ne
+controlla la configurazione comune; ogni progetto conserva i propri post, media e
+cronologia di pubblicazione. Le connessioni restano disponibili quando la persona che le
+ha collegate se ne va. Vedi [condividere un canale](/it/docs/shared-channels) per accesso
+e visibilità nel calendario.
+
+Le immagini precedenti alla `0.1.0-alpha.3` usano canali e connessioni propri del progetto
+e non includono i workflow dei canali condivisi.
+
+## Una bozza salvata non è un risultato di invio
+
+Una pubblicazione può essere una bozza, essere programmata per l'invio, oppure avere un
+risultato pubblicato o non riuscito. Controlla il suo stato di invio invece di supporre che
+salvare il contenuto o raggiungere l'orario programmato significhi che la destinazione lo
+ha ricevuto.
+
+Un esito ambiguo significa che il risultato del provider è incerto. Controlla cosa è
+successo prima di riprovare, perché un altro tentativo potrebbe inviare il contenuto due
+volte.
+
+Segui [la tua prima pubblicazione](/it/docs/first-publication) per provare questo workflow
+in Studio, oppure [collega un provider](/it/docs/providers) per configurare una destinazione.
+
+## Modifica una versione di canale pubblicata
+
+Apri la versione di canale pubblicata in Studio e scegli **Modifica su** seguito dal nome
+della piattaforma da **Azioni sul canale**. Rivedi le modifiche, poi scegli **Applica
+modifica**. La modifica si applica a quel canale sulla piattaforma. Il post condiviso e le
+sue altre versioni di canale conservano il proprio contenuto.
+
+| Piattaforma     | Contenuto modificabile                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon        | Testo del post. Visibilità, allegati, avviso sui contenuti e sondaggio restano come pubblicati. Un sondaggio chiuso blocca la modifica.           |
+| DEV Community   | Titolo, corpo Markdown, tag, URL dell'immagine di copertina, URL canonico e serie.                                                                |
+| Discord         | Testo di un messaggio inviato dal bot collegato.                                                                                                  |
+| Telegram        | Testo di un messaggio inviato dal bot collegato, oppure la didascalia del suo media o album. I sondaggi pubblicati non possono essere modificati. |
+| LinkedIn        | Commento. I media pubblicati restano fissi.                                                                                                       |
+| Pagina Facebook | Messaggio del post della Pagina.                                                                                                                  |
+
+Per un thread cambia solo il primo messaggio; i messaggi successivi restano come pubblicati.
+La piattaforma applica i suoi limiti di contenuto correnti. Bluesky, X e Instagram non
+offrono la modifica dei post pubblicati tramite le loro API. Per i canali manuali e le
+versioni pubblicate a mano, fai le modifiche direttamente sulla piattaforma.
+
+Il canale deve ancora essere collegato all'account che ha pubblicato la versione.
+Se Postdot non può confermare il risultato, controlla il post pubblicato sulla piattaforma
+prima di modificare di nuovo.

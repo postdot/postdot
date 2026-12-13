@@ -19,6 +19,7 @@ import {
     collectEditorialPages,
     collectEsDocsSlugs,
     collectFrDocsSlugs,
+    collectItDocsSlugs,
 } from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
@@ -182,13 +183,13 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' | 'de' = 'en') {
+async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' | 'de' | 'it' = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de|it)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de)$/, '')
+            .replace(/\.(fr|es|de|it)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -252,8 +253,18 @@ for (const slug of deSlugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
+const itSlugs = collectItDocsSlugs()
+for (const slug of itSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'it')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`it/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
 console.log(
-    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages and ${deSlugs.length} German pages.`
+    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages and ${itSlugs.length} Italian pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {
