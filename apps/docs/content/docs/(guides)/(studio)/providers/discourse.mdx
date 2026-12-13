@@ -41,7 +41,7 @@ installation.
 
 The site URL must use HTTPS, without embedded credentials, a query string or
 a fragment. Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
-`::1`, for local development. A trailing slash does not matter. Credentials
+`[::1]`, for local development. A trailing slash does not matter. Credentials
 remain on the server after submission.
 
 Postdot checks the connection before it stores it. It reads
@@ -50,9 +50,9 @@ key to allow writing topics: a global key reports empty scopes and passes,
 while a granular key must permit writing topics or posts. When you enter a
 category ID, Postdot also reads `GET /c/{categoryId}/show.json` and shows
 the category name. Leave the category empty to publish to the forum default
-category. A successful check proves that the key belongs to the shown
-account and can write topics. It does not prove that every future post will
-be accepted.
+category. A successful check proves that the key can write topics. It does
+not confirm that the API username belongs to that key's owner or prove that
+every future post will be accepted.
 
 The category ID is stored on the channel connection, not in the shared
 account credentials. Two channels can therefore use the same bot account
@@ -69,7 +69,8 @@ body is Markdown text of at most 32,000 characters. Postdot creates a new
 topic with `POST /posts.json`, sending the title and the body as the topic
 `raw` text, plus the category when the channel has one. Postdot records the
 topic address it returns, in the canonical form
-`{site URL}/t/{slug}/{topicId}`.
+`{site URL}/t/{slug}/{topicId}` (or `{site URL}/t/{topicId}` when the forum
+omits a valid slug).
 
 This profile does not upload media. A publication that carries media fails
 instead of creating the topic. Publish without media attachments, or add
@@ -85,10 +86,11 @@ An HTTP 403 error at connection time usually means the key cannot write
 topics. Use a global key, or a granular key with the `topics:write` scope,
 then reconnect. A read-only key is rejected for the same reason.
 
-An HTTP 404 error means the requested resource was not found. For a
-category, the category ID may be wrong, or the account behind the key may
-not be able to see that category. Copy the numeric ID from the category
-address and check the account's access to it, then reconnect.
+An `invalid_category` error at connection time (or HTTP 404 from Discourse)
+means the requested resource was not found. For a category, the category ID
+may be wrong, or the account behind the key may not be able to see that
+category. Copy the numeric ID from the category address and check the
+account's access to it, then reconnect.
 
 An HTTP 422 error means Discourse rejected the title or body, for example
 validation errors from the forum. Postdot includes the first error summary
