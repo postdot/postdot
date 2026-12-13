@@ -1,0 +1,116 @@
+---
+title: Posts e destinos
+description: Como conteúdo compartilhado, adaptações por destino e entrega se encaixam.
+---
+
+Um anúncio de coleção pode precisar de uma mensagem curta no Bluesky e um post
+mais longo no LinkedIn. No Postdot, escreva um anúncio compartilhado e depois dê a cada
+publicação seu próprio conteúdo e sua própria data.
+
+## Um post, várias publicações
+
+O **post** guarda a fonte compartilhada: título, texto e mídia. Cada destino recebe
+uma **publicação** com sua própria adaptação, agenda e histórico de execução.
+
+| Item                   | Exemplo do anúncio da coleção                                  |
+| ---------------------- | -------------------------------------------------------------- |
+| Post                   | O texto e as imagens compartilhados do anúncio                 |
+| Publicação no Bluesky  | Uma mensagem curta agendada para a manhã de sexta-feira        |
+| Publicação no LinkedIn | Uma introdução mais longa agendada para a tarde de sexta-feira |
+
+No compositor unificado, a guia **Todos os canais** guarda o texto compartilhado. Qualquer
+canal que ainda segue o texto compartilhado atualiza com ele; editar a guia de um canal
+dá a esse canal seu próprio texto sem mudar os outros nem publicações passadas.
+Salvar a fonte não envia nada.
+
+## Rascunhos de novos posts
+
+O Studio salva automaticamente uma composição inacabada por autor em cada projeto e a lista
+em **Fila → Rascunhos**. Abra-a para continuar escrevendo. Escolha **Começar de novo** e
+confirme para excluir o rascunho salvo.
+
+Se outra guia salvar enquanto você edita, o Studio mantém as duas versões e pede para você
+compará-las antes de escolher qual manter. Escolha **Agendar** para criar um
+post a partir da composição salva; depois o Studio remove sua linha salva automaticamente de
+**Rascunhos**. **Salvar como rascunho** cria um post com publicações não agendadas.
+
+Você também pode adicionar um destino a um post existente. O novo destino começa como
+rascunho a partir da fonte salva; publicações existentes ficam como estão. Se o post
+já usa um canal, confirme o destino adicional explicitamente. Texto local não salvo não é a
+fonte para esta operação.
+
+## Fixar ou desafixar uma versão de canal publicada
+
+1. Abra um post publicado e selecione seu canal.
+2. Abra **Ações do canal** e escolha **Fixar em [plataforma]** ou **Desafixar em [plataforma]**.
+3. Confirme a mudança. O Studio mostra **Fixado em [plataforma]** quando a fixação é confirmada.
+
+Abrir **Ações do canal** também verifica a plataforma quando ela pode informar a fixação.
+O Telegram informa só a mensagem fixada mais recente. Quando o Telegram nomeia uma
+mensagem diferente, o Studio mantém seu último estado confirmado para este post. Se o
+resultado está incerto, confira o post na plataforma antes de tentar de novo.
+
+Veja [requisitos de fixação](/pt/docs/providers/provider-capabilities#pin-a-published-post)
+para canais aceitos e etapas de reconexão.
+
+## Editar um post existente
+
+Edições de texto em rascunhos salvam enquanto você digita. Para uma publicação agendada,
+escolha **Aplicar** na barra inferior para atualizar seu texto, ou **Descartar alterações** para
+descartar as edições pendentes. Mudanças na agenda ou no modo de entrega valem
+imediatamente e oferecem **Desfazer**.
+
+## Onde canais e publicadores se encaixam
+
+Um **canal** descreve o destino e seus requisitos de conteúdo. Um **publicador**
+conectado fornece a conexão para entrega automática. Um canal manual não tem
+publicador: você entrega o conteúdo você mesmo e registra o resultado no Postdot.
+
+O espaço de trabalho é dono de canais, perfis e conexões.
+Um projeto usa um canal por meio de um vínculo explícito. O projeto gestor
+controla sua configuração comum; cada projeto mantém seus próprios posts, mídia e
+histórico de publicações. As conexões continuam disponíveis quando a pessoa que as
+conectou sai. Veja [compartilhar um canal](/pt/docs/shared-channels) para acesso e
+visibilidade no calendário.
+
+Imagens antes da `0.1.0-alpha.3` usam canais e conexões do próprio projeto
+e não incluem fluxos de canais compartilhados.
+
+## Um rascunho salvo não é um resultado de entrega
+
+Uma publicação pode ser um rascunho, estar agendada para entrega, ou ter um
+resultado publicado ou com falha. Confira seu estado de entrega em vez de supor que salvar o conteúdo
+ou chegar ao horário agendado significa que o destino o recebeu.
+
+Um resultado ambíguo significa que o resultado do provedor está incerto. Confira o que
+aconteceu antes de tentar de novo, pois outra tentativa pode enviar o conteúdo duas
+vezes.
+
+Siga [sua primeira publicação](/pt/docs/first-publication) para experimentar este fluxo no
+Studio, ou [conecte um provedor](/pt/docs/providers) para configurar um destino.
+
+## Editar uma versão de canal publicada
+
+Abra a versão de canal publicada no Studio e escolha **Editar em** seguido do nome
+da plataforma em **Ações do canal**. Revise as mudanças e escolha **Aplicar edição**. A
+mudança vale para esse canal na plataforma. O post compartilhado e suas outras
+versões de canal mantêm seu próprio conteúdo.
+
+| Plataforma         | Conteúdo editável                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon           | Texto do post. Visibilidade, anexos, aviso de conteúdo e enquete ficam como publicados. Uma enquete encerrada bloqueia a edição. |
+| DEV Community      | Título, corpo em Markdown, etiquetas, URL da imagem de capa, URL canônica e série.                                               |
+| Discord            | Texto de uma mensagem enviada pelo bot conectado.                                                                                |
+| Telegram           | Texto de uma mensagem enviada pelo bot conectado, ou a legenda da mídia ou do álbum. Enquetes publicadas não podem ser editadas. |
+| LinkedIn           | Comentário. A mídia publicada fica fixa.                                                                                         |
+| Página do Facebook | Mensagem do post da Página.                                                                                                      |
+
+Para um tópico, só a primeira mensagem muda; mensagens posteriores ficam como publicadas.
+A plataforma aplica seus
+limites atuais de conteúdo. Bluesky, X e Instagram não expõem edição de posts
+publicados em suas APIs. Para canais manuais e versões publicadas manualmente,
+faça as mudanças diretamente na plataforma.
+
+O canal precisa continuar conectado à conta que publicou a versão.
+Se o Postdot não conseguir confirmar o resultado, confira o post publicado na plataforma
+antes de editar de novo.

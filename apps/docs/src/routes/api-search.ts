@@ -7,7 +7,7 @@ import { source } from '@/lib/source'
 /**
  * Each non-English bucket holds only real translations. Untranslated pages
  * fall back to English at render time, but indexing them again under `fr`,
- * `es`, `de` or `it` would double the export with duplicate English content.
+ * `es`, `de`, `it` or `pt` would double the export with duplicate English content.
  */
 const searchSource = Object.create(source) as typeof source
 searchSource.getPages = (language?: string) =>
@@ -36,6 +36,7 @@ export const Route = createFileRoute('/api-search')({
                         es: 'spanish',
                         de: 'german',
                         it: 'italian',
+                        pt: 'portuguese',
                     },
                 }).export()
                 return new Response(JSON.stringify(index), {

@@ -20,6 +20,7 @@ import {
     collectEsDocsSlugs,
     collectFrDocsSlugs,
     collectItDocsSlugs,
+    collectPtDocsSlugs,
 } from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
@@ -183,13 +184,13 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' | 'de' | 'it' = 'en') {
+async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de|it)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de|it|pt)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de|it)$/, '')
+            .replace(/\.(fr|es|de|it|pt)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -254,6 +255,7 @@ for (const slug of deSlugs) {
     })
 }
 const itSlugs = collectItDocsSlugs()
+const ptSlugs = collectPtDocsSlugs()
 for (const slug of itSlugs) {
     const { path, title, description } = await frontmatterOf(slug, 'it')
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
@@ -263,8 +265,17 @@ for (const slug of itSlugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
+for (const slug of ptSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'pt')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`pt/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
 console.log(
-    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages and ${itSlugs.length} Italian pages.`
+    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages, ${esSlugs.length} Spanish pages, ${deSlugs.length} German pages, ${itSlugs.length} Italian pages and ${ptSlugs.length} Portuguese pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {

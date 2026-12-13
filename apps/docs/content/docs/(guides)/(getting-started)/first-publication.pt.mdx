@@ -1,0 +1,122 @@
+---
+title: Sua primeira publicação
+description: Crie um rascunho no Studio, revise-o e escolha quando ele vai ao ar.
+---
+
+Crie uma publicação curta de texto para um canal. Você precisa de acesso a uma instalação
+do Postdot em execução e de permissão para editar um projeto. Para configurar sua própria
+instalação, [instale o Postdot com o Docker Compose](/pt/docs/installation) primeiro.
+
+Este guia usa o Studio. Para preparar o rascunho com um agente, use o
+[guia da CLI](/pt/docs/automation#create-a-draft-for-review) ou o [guia MCP](/pt/docs/mcp)
+e depois volte para [revisar seu rascunho](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Escolha um projeto [#1-create-your-project]
+
+Abra o Studio e selecione um projeto, ou crie um para a conta ou marca para a qual você
+publica. Mantenha-o selecionado durante todo este guia.
+
+</Step>
+<Step>
+
+## Adicione um canal [#2-connect-a-destination]
+
+Abra **Canais**, adicione um canal integrado e selecione sua rede. Siga o
+[guia de conexão](/pt/docs/providers) dele e confira a conta conectada.
+
+Para experimentar o Postdot sem conectar uma conta social, adicione um canal manual. Você
+pode preparar e agendar a publicação no Postdot e depois publicá-la você mesmo.
+Para uma conexão automática local sem aplicativo de desenvolvedor ou túnel,
+veja [Bluesky](/pt/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Salve um rascunho [#3-prepare-a-draft]
+
+Abra **Novo post**, escolha seu canal e escreva uma mensagem curta. Por exemplo:
+
+<Callout title="Post de exemplo" icon={false}>
+    Nossa nova coleção chega na sexta-feira. Veja o que preparamos.
+</Callout>
+
+Para esta primeira tentativa, use um canal que aceite texto sem mídia. Confira o conteúdo
+do destino e escolha **Salvar como rascunho** para salvar sem agendar.
+
+</Step>
+<Step>
+
+## Revise seu rascunho [#4-review-in-studio]
+
+Abra **Fila** no mesmo projeto e selecione o rascunho. Confira o texto, o canal,
+a conta conectada e a ausência de horário agendado. Edite o que quiser mudar.
+
+Se um agente criou o rascunho, revise-o aqui também. Se a solicitação dele expirou,
+confira a Fila antes de pedir para criar o rascunho de novo: o Postdot pode já tê-lo salvo.
+
+</Step>
+<Step>
+
+## Agende-o [#5-choose-when-it-goes-live]
+
+Você pode deixar o rascunho sem agendamento até estar pronto. Para agendá-lo, escolha
+um horário futuro, revise o destino e confirme o agendamento no Studio. Para um
+canal automático, isso autoriza o Postdot a enviar o conteúdo nesse horário.
+
+Confira a publicação na **Fila** ou encontre-a no calendário da **Visão geral**.
+Após o horário agendado, examine o resultado da entrega. Se a entrega falhou ou o
+resultado está incerto, confira o resultado registrado antes de tentar de novo.
+
+Para um canal manual, publique você mesmo no destino e depois registre o resultado
+no Postdot.
+
+Para parar um post em todos os canais de uma vez, abra-o e escolha **Cancelar tudo**. A
+confirmação nomeia os canais agendados; rascunhos e canais publicados não são
+afetados. Um post cancelado vai para o filtro **Canceladas** da Fila e não pode
+mais ser editado. Para usá-lo de novo, escolha **Duplicar como rascunho**.
+
+Para remover um post, escolha **Excluir post**. Seus canais agendados são cancelados
+e o post vai para o filtro **Excluídas** da Fila, onde você pode restaurá-lo por 30 dias
+por padrão. Um post publicado fica na plataforma: o Postdot remove só a própria cópia.
+Proprietários do projeto removem posts publicados e podem permitir que editores
+façam isso nas configurações de acesso do projeto.
+
+Para excluir a cópia na plataforma, abra o post, selecione o canal publicado e escolha
+**Excluir em [plataforma]**. O post fica no Postdot e o canal mostra quem excluiu
+a cópia da plataforma e quando. O Postdot remove cada mensagem que registrou para um tópico
+ou álbum do Telegram.
+
+Você pode fazer isso para Discord, Telegram, LinkedIn, Páginas do Facebook, Bluesky, Mastodon
+e X. O Telegram permite que bots excluam mensagens só dentro de 48 horas do envio. Depois
+disso, exclua o post no Telegram. O Facebook restringe a exclusão de posts de Páginas a
+aplicativos elegíveis. Se seu aplicativo não tem acesso, use as ferramentas de Página do Facebook.
+O Mastodon pede a outros servidores que excluam suas cópias, mas não pode garantir isso.
+O Instagram aceita exclusão pelo Login do Facebook com acesso de gerenciamento de conteúdo.
+Escolha **Despublicar no DEV** para devolver um artigo aos rascunhos no DEV. Canais HTTP
+personalizados oferecem **Retratar do HTTP personalizado** quando a
+[retratação está configurada](/pt/docs/channels#retract-a-published-version).
+
+Canais do Bluesky conectados antes de essa opção existir precisam ser reconectados uma vez
+para permitir a exclusão. Se o Postdot não conseguir confirmar o resultado, por exemplo após um
+tempo limite, o canal avisa: confira a plataforma e tente de novo. Se o
+canal agora está conectado a uma conta diferente da que publicou o
+post, o Postdot recusa: exclua esse post na própria plataforma. As mesmas
+pessoas que podem remover posts publicados do Postdot podem excluí-los na
+plataforma.
+
+</Step>
+</Steps>
+
+## O guia Começar
+
+O guia **Começar** do Studio percorre cinco etapas: criar um projeto, conectar um
+canal, escrever um rascunho, agendá-lo e conectar um agente. Ele marca as etapas concluídas
+e destaca a seguinte. Escolha **Ocultar esta lista** para ocultar um guia inacabado.
+Reabra-o no menu da conta ou pesquisando por **Começar** na paleta de comandos.
+Visualizadores não veem o guia enquanto estão em um projeto.
+
+Para adaptar um post a mais destinos, leia [posts e destinos](/pt/docs/concepts).
+Para adicionar arquivos, continue com [imagens e vídeos](/pt/docs/media).
