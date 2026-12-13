@@ -582,6 +582,7 @@ export type {
     MutationResult as SharedChannelMutationResult,
     ProjectChannelView,
     WorkspaceChannelContext,
+    WorkspaceChannelUsage,
     WorkspaceChannelView,
 } from './workspace-channel-store'
 

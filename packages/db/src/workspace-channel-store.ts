@@ -93,10 +93,24 @@ export interface ProjectChannelView extends ChannelRecord {
           }
 }
 
-export type WorkspaceChannelView = Omit<
+/** A workspace channel without its project-relative attachment fields. */
+export type WorkspaceChannelSummary = Omit<
     ProjectChannelView,
     'projectId' | 'attachmentState' | 'attachmentRevision' | 'canWithdraw'
 >
+
+/** A workspace channel plus every project that uses it, detached uses included. */
+export type WorkspaceChannelView = WorkspaceChannelSummary & {
+    readonly usages: readonly WorkspaceChannelUsage[]
+}
+
+/** One project attachment of a channel the caller may read. */
+export interface WorkspaceChannelUsage {
+    readonly projectId: string
+    readonly name: string
+    readonly state: 'active' | 'detached'
+    readonly revision: number
+}
 
 export interface ChannelOccupancyItem {
     readonly channelId: string
@@ -241,6 +255,34 @@ export function createWorkspaceChannelStore(
         }
         return { ...batch, attachments }
     }
+    /**
+     * Attached projects per channel in one read per 500 ids, so a page of
+     * channels never pays a query per channel to learn where it is used.
+     */
+    const usagesByChannel = async (
+        ids: readonly string[],
+        includeDetached: boolean
+    ): Promise<Map<string, WorkspaceChannelUsage[]>> => {
+        const usages = new Map<string, WorkspaceChannelUsage[]>()
+        for (const id of ids) usages.set(id, [])
+        for (const chunk of chunksOf(ids)) {
+            const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            const includeAll = `?${chunk.length + 1}`
+            const rows = await sql
+                .statement<WorkspaceChannelUsage & { channelId: string }, [...string[], number]>(
+                    `select a.channel_id as channelId,a.project_id as projectId,p.name,a.state,a.revision from project_channel_attachments a join projects p on p.workspace_id=a.workspace_id and p.id=a.project_id where a.channel_id in (${placeholders}) and (${includeAll}=1 or a.state='active') order by p.name,p.id`
+                )
+                .all(chunk[0]!, ...chunk.slice(1), includeDetached ? 1 : 0)
+            for (const row of rows)
+                usages.get(row.channelId)?.push({
+                    projectId: row.projectId,
+                    name: row.name,
+                    state: row.state,
+                    revision: row.revision,
+                })
+        }
+        return usages
+    }
     const managerFor = async (channelId: string, batch?: ChannelReadBatch) =>
         batch === undefined ? manager.get(channelId) : (batch.managers.get(channelId) ?? null)
     const isActive = async (
@@ -322,6 +364,43 @@ export function createWorkspaceChannelStore(
             const decisions = await ctx.authorization.authorizeProjects(missing, action)
             for (const projectId of missing)
                 batch.projects.set(`${action}\n${projectId}`, decisions.get(projectId) === true)
+        }
+    }
+    /**
+     * Answers every lifecycle question a page can ask in one read per kind, so
+     * a list of rows never pays a query per row to learn whether the project or
+     * workspace around it is still active. Absent rows read as active, exactly
+     * as the single-row path reports them.
+     */
+    const preloadActivity = async (
+        batch: ChannelReadBatch,
+        ids: {
+            readonly projects: readonly string[]
+            readonly workspaces: readonly string[]
+        }
+    ): Promise<void> => {
+        const kinds = [
+            ['project', ids.projects],
+            ['workspace', ids.workspaces],
+        ] as const
+        for (const [kind, values] of kinds) {
+            const missing = [...new Set(values)].filter(id => !batch.active.has(`${kind}:${id}`))
+            for (const chunk of chunksOf(missing)) {
+                const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+                const rows = await sql
+                    .statement<{ resourceId: string; state: string }, [string, ...string[]]>(
+                        `select resource_id as resourceId,state from resource_lifecycles where kind=?1 and resource_id in (${placeholders})`
+                    )
+                    .all(kind, ...chunk)
+                for (const row of rows)
+                    batch.active.set(
+                        `${kind}:${row.resourceId}`,
+                        Promise.resolve(row.state === 'active')
+                    )
+                for (const id of chunk)
+                    if (!batch.active.has(`${kind}:${id}`))
+                        batch.active.set(`${kind}:${id}`, Promise.resolve(true))
+            }
         }
     }
     const manages = async (
@@ -668,7 +747,7 @@ export function createWorkspaceChannelStore(
         shared: boolean,
         contextProjectId?: string,
         batch?: ChannelReadBatch
-    ): Promise<WorkspaceChannelView> => {
+    ): Promise<WorkspaceChannelSummary> => {
         const managing = await managerFor(row.id, batch)
         const projects =
             contextProjectId === undefined
@@ -1116,6 +1195,12 @@ export function createWorkspaceChannelStore(
                 }))
             }, 'immediate')
         },
+        /**
+         * A workspace page: channels, their planning state, the projects that
+         * use each of them and every decision a row needs are answered in a
+         * bounded number of reads, so the listing costs the same whether the
+         * workspace owns one channel or many.
+         */
         async listWorkspace(
             ctx: WorkspaceChannelContext,
             workspaceId: string,
@@ -1132,42 +1217,68 @@ export function createWorkspaceChannelStore(
                 const channels = await channelsById(channelIds)
                 let batch = await managersByChannel(newChannelReadBatch(), channelIds)
                 batch = await attachmentsByChannel(batch, channelIds)
+                await preloadActivity(batch, {
+                    projects: [...batch.managers.values()].flatMap(value =>
+                        value === null ? [] : [value.projectId]
+                    ),
+                    workspaces: [id, ...[...channels.values()].map(row => row.workspaceId)],
+                })
+                await preloadProjectDecisions(
+                    ctx,
+                    batch,
+                    [...(batch.attachments?.values() ?? [])].flat(),
+                    ['read_channels']
+                )
+                await preloadProjectDecisions(
+                    ctx,
+                    batch,
+                    [...batch.managers.values()].flatMap(value =>
+                        value === null ? [] : [value.projectId]
+                    ),
+                    ['manage_channels', 'share_channels']
+                )
                 const views = await mapSequential(values, async value => {
                     const row = channels.get(value.id)
-                    if (!row) return []
-                    return (await readable(ctx, row, batch))
-                        ? [await describe(ctx, row, value.shared === 1, undefined, batch)]
-                        : []
+                    if (!row || !(await readable(ctx, row, batch))) return []
+                    return [await describe(ctx, row, value.shared === 1, undefined, batch)]
                 })
-                return views.flat()
+                const visible = views.flat()
+                if (visible.length === 0) return []
+                const usages = await usagesByChannel(
+                    visible.map(view => view.id),
+                    true
+                )
+                await preloadActivity(batch, {
+                    projects: [...usages.values()].flat().map(usage => usage.projectId),
+                    workspaces: [],
+                })
+                await preloadProjectDecisions(
+                    ctx,
+                    batch,
+                    [...usages.values()].flat().map(usage => usage.projectId),
+                    ['read_channels']
+                )
+                return mapSequential(visible, async view => ({
+                    ...view,
+                    usages: await filterSequential(
+                        usages.get(view.id) ?? [],
+                        async usage =>
+                            (await projectAllowed(ctx, usage.projectId, 'read_channels', batch)) ===
+                            true
+                    ),
+                }))
             }, 'deferred')
         },
         async listProjectUsages(
             ctx: WorkspaceChannelContext,
             channelId: string,
             includeDetached = false
-        ): Promise<
-            | readonly {
-                  readonly projectId: string
-                  readonly name: string
-                  readonly state: 'active' | 'detached'
-                  readonly revision: number
-              }[]
-            | null
-        > {
+        ): Promise<readonly WorkspaceChannelUsage[] | null> {
             return database.sql.transaction(async () => {
                 const row = await channel.get(requireNonBlank(channelId, 'channelId'))
                 if (!row || !(await readable(ctx, row))) return null
                 const usages = await sql
-                    .statement<
-                        {
-                            projectId: string
-                            name: string
-                            state: 'active' | 'detached'
-                            revision: number
-                        },
-                        [string, number]
-                    >(
+                    .statement<WorkspaceChannelUsage, [string, number]>(
                         `select a.project_id as projectId,p.name,a.state,a.revision from project_channel_attachments a join projects p on p.workspace_id=a.workspace_id and p.id=a.project_id where a.channel_id=? and (?=1 or a.state='active') order by p.name,p.id`
                     )
                     .all(row.id, includeDetached ? 1 : 0)
