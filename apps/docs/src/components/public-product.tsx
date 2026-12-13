@@ -1,5 +1,6 @@
-import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+
+import { useReducedMotion } from '../lib/use-reduced-motion'
 
 import './public-product.css'
 import { ProductImage } from './product-image'
@@ -31,7 +32,6 @@ export function PublicProduct() {
     const [revealed, setRevealed] = useState(false)
     const [manual, setManual] = useState(false)
     const reduced = useReducedMotion()
-    const { scrollYProgress } = useScroll({ target: scene, offset: ['start start', 'end end'] })
     useEffect(() => {
         const query = window.matchMedia(
             '(max-width: 900px), (max-height: 699px), (prefers-reduced-motion: reduce)'
@@ -41,11 +41,32 @@ export function PublicProduct() {
         query.addEventListener('change', update)
         return () => query.removeEventListener('change', update)
     }, [])
-    useMotionValueEvent(scrollYProgress, 'change', value => {
+    useEffect(() => {
         if (manual || reduced) return
-        setRevealed(value > 0.06)
-        setActive(value < 0.38 ? 0 : value < 0.7 ? 1 : 2)
-    })
+        const node = scene.current
+        if (node === null) return
+        let frame = 0
+        const update = () => {
+            frame = 0
+            const rect = node.getBoundingClientRect()
+            const span = rect.height - window.innerHeight
+            const progress =
+                span > 0 ? Math.min(1, Math.max(0, -rect.top / span)) : rect.top <= 0 ? 1 : 0
+            setRevealed(progress > 0.06)
+            setActive(progress < 0.38 ? 0 : progress < 0.7 ? 1 : 2)
+        }
+        const schedule = () => {
+            if (frame === 0) frame = window.requestAnimationFrame(update)
+        }
+        update()
+        window.addEventListener('scroll', schedule, { passive: true })
+        window.addEventListener('resize', schedule)
+        return () => {
+            if (frame !== 0) window.cancelAnimationFrame(frame)
+            window.removeEventListener('scroll', schedule)
+            window.removeEventListener('resize', schedule)
+        }
+    }, [manual, reduced])
     return (
         <div
             ref={scene}

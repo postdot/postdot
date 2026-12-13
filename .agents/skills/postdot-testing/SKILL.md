@@ -108,13 +108,13 @@ Delivery cadence lives in [postdot-delivery](../postdot-delivery/SKILL.md).
   whitespace checks. Packaged distribution notices use the full suite. Changes to
   the docs application get its build and affected workspace checks. Integration
   changes get the independent npm package workflow where its paths match.
-- Studio-only PRs also run affected workspace checks, Web and client on PostgreSQL,
-  the full browser matrix, the production build and footprint budget, and container
-  recovery. Edits limited to Studio component, library or UI unit tests run static and unit checks
-  on the affected workspaces and Web and client on PostgreSQL. Backend changes run the entire CI suite, including PostgreSQL
-  parity and upgrade acceptance. Unknown paths use the full suite.
-- Pushes to `main`, `release/**` and `validation/**`, and PRs from or into release
-  branches, always run every job. Add the `ci:full` label to run every job on any PR.
+- Studio-only PRs also run affected static and unit checks, the full browser matrix, and
+  the production build and footprint budget. Edits limited to Studio component, library or UI
+  unit tests run static and unit checks on the affected workspaces. Backend changes run the
+  entire CI suite, including PostgreSQL parity, container recovery and upgrade acceptance.
+  Unknown paths use the full suite.
+- Pushes to `main` and `validation/**`, and PRs from or into release branches, always run
+  every job. Add the `ci:full` label to run every job on any PR.
   GitHub starts a new run when the label changes. Leave the broad proof to CI.
 - Never rerun CI or push again only to get green. Read the failed log
   (`gh run view <id> --log-failed`, artifacts for Playwright traces) and fix the cause.

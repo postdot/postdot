@@ -40,10 +40,20 @@ assertion to get green; list every intentionally changed expectation in the pull
 
 ## Review
 
-One adversarial review per batch, by a different model from the author, reading the diff
-against `origin/main`. It ranks findings by severity with a concrete failure scenario and
-lists weakened tests. Blocking findings are fixed in one local commit and one push. Merge
-with `gh pr merge <n> --squash --match-head-commit <sha>` after checking the base is `main`.
+Review runs in two tiers, so worker models carry the per-batch load and the orchestrator
+reviews a wave once:
+
+1. Cross-review between worker models first. The author model is model A. A different worker
+   model (model B) reads the diff against `origin/main` adversarially against ADR-103,
+   performance and test hygiene. It ranks findings by severity with a concrete failure
+   scenario and lists weakened tests. Blocking findings are fixed in one local commit and
+   one push.
+2. Grouped final review and merge by the orchestrator. After a wave of batches passes
+   cross-review and CI, the orchestrator reads the wave together, checks that the batches
+   fit together, and merges each pull request with
+   `gh pr merge <n> --squash --match-head-commit <sha>` after checking the base is `main`.
+   Grouping preserves orchestrator quota without lowering quality, because tier 1 has
+   already removed per-batch defects.
 
 ## Human-like QA
 
