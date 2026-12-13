@@ -1,0 +1,102 @@
+---
+title: Verbind je agent
+description: Verbind je AI-assistent met Postdot door in te loggen met OAuth, of met een kant-en-klare sleutel.
+---
+
+Je AI-assistent kan je projecten lezen en concepten voor je voorbereiden zodra hij verbinding maakt
+met Postdot. Studio begeleidt je in minder dan een minuut door die verbinding. Afhankelijk van de
+agent log je in de browser in bij Postdot of gebruik je een sleutel die voor de verbinding is gemaakt.
+Je hoeft in beide gevallen geen geheim met de hand te behandelen.
+
+<Steps>
+<Step>
+
+## Kies je agent
+
+Open **Verbind je agent** in Studio. Vind het in je accountmenu, onder **Instellingen > API-sleutels**,
+of in zoeken: druk op Ctrl+K (⌘K op een Mac) en kies **Verbind je agent**. De zijbalkpil opent het
+ook. Gebruik terwijl de **Aan de slag**-checklist zichtbaar is haar stap Agent verbinden, want de pil
+treedt dan terug. Kies Claude Code, Codex, ChatGPT, Claude, Grok, n8n of Anders.
+
+</Step>
+<Step>
+
+## Log in of kopieer de installatieprompt
+
+OAuth komt eerst voor clients die het ondersteunen. Studio toont het MCP-adres van je installatie en
+de installatiestap voor je agent. Claude Code, Codex, ChatGPT en Claude gebruiken inloggen in de
+browser. Andere MCP-clients kunnen dat ook als ze OAuth ondersteunen. Er is geen sleutel nodig. Voer
+`/mcp` uit in Claude Code of `codex mcp login postdot` in Codex om het inloggen te voltooien nadat je
+de server hebt toegevoegd. Kies in de browser de projecten en acties die de verbinding mag gebruiken.
+Publiceren blijft uit totdat je het toestaat.
+
+Studio maakt voor agents die een API-sleutel gebruiken een sleutel die voor deze agent is gemaakt,
+en schrijft er een korte installatieprompt omheen. De sleutel kan standaard je projecten lezen en
+concepten voor je beoordeling voorbereiden. Ze kan niet publiceren, plannen, gepland werk verplaatsen
+of iets verwijderen. Zet **Geavanceerd: laat hem voor je publiceren** alleen aan wanneer je wilt dat
+de agent op je verzoek publiceert en plant.
+
+Kopieer voor het sleutelpad de prompt en plak haar in je agent. De agent slaat de sleutel op in haar
+eigen beveiligde configuratie of omgeving, doet één onschadelijke proefaanroep die je projecten
+opsomt, en rapporteert terug.
+
+</Step>
+<Step>
+
+## Zie de verbinding
+
+Houd de laatste stap open terwijl je agent zijn eerste aanroep doet. Studio bevestigt de verbinding
+zodra de aanroep arriveert. Het dialoogvenster sluiten laat de verbinding in afwachting, zodat je
+kunt terugkeren vanuit je accountmenu. Studio wist dan wel de sleutel uit de prompt. Kies **Opnieuw
+beginnen** in de wizard of **Deze verbinding annuleren** onder **Instellingen > API-sleutels** om een
+onafgemaakte sleutelverbinding te annuleren en haar sleutel in te trekken.
+
+</Step>
+</Steps>
+
+## Verbonden agents
+
+Browserinlogpogingen verschijnen in **Instellingen > API-sleutels** onder **Verbonden agents**, met
+de clientnaam, de projecten en acties die je goedkeurde, en de tijd en client van de meest recente
+aanroep. Trek er een in en de agent verliest toegang bij zijn volgende aanroep. De agent kan later
+opnieuw inloggen wanneer je een nieuw verzoek goedkeurt.
+
+## Hoe de snelstartsleutel werkt
+
+De sleutel verschijnt in **Instellingen > API-sleutels** met haar naam (bijvoorbeeld
+"Claude Code (snelstart)"), een label **Snelstartsleutel**, en de tijd en client van haar meest
+recente aanroep. Ze handelt alleen binnen je eigen rechten. Ze kan je projecten lezen en concepten
+en hun tags maken en bewerken. Een ongebruikte snelstartsleutel verloopt na 7 dagen. Zodra je agent
+verbinding maakt, duurt de sleutel 180 dagen vanaf het aanmaken. Een nieuwe snelstartsleutel maken
+voor dezelfde agent trekt de vorige in terwijl die nog ongebruikt is. Trek een sleutel in met één klik
+vanuit dezelfde lijst en de agent verliest toegang bij zijn volgende aanroep. De API, MCP en CLI tonen
+dezelfde laatst-gebruikt-tijd en client als Studio.
+
+De prompt draagt ook de sleutel zelf, want het punt is dat je nooit een sleutel met de hand hoeft te
+kopiëren. Studio houdt die afweging zichtbaar:
+
+- De prompt begint ingeklapt met de sleutel gemaskeerd. Alleen het voorvoegsel en de laatste vier tekens
+  zijn zichtbaar. **Volledige prompt tonen** onthult haar, en **Kopiëren** verstuurt de echte tekst.
+- De prompt zegt de agent de sleutel in haar beveiligde configuratie of omgeving te bewaren en haar
+  nooit terug te herhalen of in chat af te drukken.
+- Iedereen die de volledige prompt leest, kan de sleutel gebruiken totdat je haar intrekt, net als elke
+  andere API-sleutel. Behandel een geplakte prompt als een inloggegeven: gebruik haar in je eigen agent,
+  niet in gedeelde chats, en trek de sleutel in als een kopie ontsnapt.
+
+Maak je liever zelf een sleutel en configureer je de agent met de hand, dan behandelt de
+[API-authenticatiereferentie](/nl/docs/reference/authentication) elke actie die een sleutel kan
+bevatten. De [MCP-handleiding](/nl/docs/mcp), [CLI-referentie](/nl/docs/cli-reference),
+[n8n-handleiding](/nl/docs/n8n) en [Grok Bot-handleiding](/nl/docs/grok-bot) beschrijven elke
+verbindingsmethode in detail.
+
+## Geen verbinding?
+
+Deze controles gelden voor het API-sleutelpad:
+
+- Kopieer de volledige prompt met de echte sleutel. De gemaskeerde weergave is alleen een voorbeeld.
+- Sla de sleutel op in de beveiligde configuratie van de agent en voer daarna haar proefaanroep opnieuw uit.
+- Controleer dat de agent je installatieadres en haar `/mcp`-URL gebruikte.
+
+De prompt verbergen verbergt haar alleen in Studio. Ze blijft beschikbaar vanuit je accountmenu,
+vanuit **Instellingen > API-sleutels** en vanuit zoeken (Ctrl+K of ⌘K). De keuze wordt voor je account
+op elk apparaat onthouden.

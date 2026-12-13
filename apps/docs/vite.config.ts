@@ -16,6 +16,7 @@ import {
     collectEsDocsSlugs,
     collectFrDocsSlugs,
     collectItDocsSlugs,
+    collectNlDocsSlugs,
     collectPtDocsSlugs,
     markdownOutputPath,
 } from './scripts/docs-paths'
@@ -28,6 +29,7 @@ const esSlugs = collectEsDocsSlugs()
 const deSlugs = collectDeDocsSlugs()
 const itSlugs = collectItDocsSlugs()
 const ptSlugs = collectPtDocsSlugs()
+const nlSlugs = collectNlDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
 // The releases page is the one place that names versions; the site reads the latest from it.
 const releasesPage = readFileSync(
@@ -148,6 +150,14 @@ export default defineConfig({
                 ...ptSlugs.map(slug => ({
                     path: `/llms-page/pt/docs${slug ? `/${slug}` : ''}`,
                     prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'pt') },
+                })),
+                ...slugs.map(slug => ({
+                    path: `/nl/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true },
+                })),
+                ...nlSlugs.map(slug => ({
+                    path: `/llms-page/nl/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'nl') },
                 })),
             ],
         }),

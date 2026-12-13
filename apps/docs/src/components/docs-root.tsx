@@ -11,6 +11,7 @@ import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 import type { DocsLanguage } from '@/lib/i18n'
 import { itDocsChrome } from '@/lib/it-catalog'
+import { nlDocsChrome } from '@/lib/nl-catalog'
 import { socialProfiles } from '@/lib/project-links'
 import { ptDocsChrome } from '@/lib/pt-catalog'
 import { source } from '@/lib/source'
@@ -28,7 +29,9 @@ export function DocsRoot({ lang }: { lang: DocsLanguage }) {
                   ? itDocsChrome
                   : lang === 'pt'
                     ? ptDocsChrome
-                    : null
+                    : lang === 'nl'
+                      ? nlDocsChrome
+                      : null
     const links: LinkItemType[] = [
         { text: labels?.navHome ?? 'Home', url: '/' },
         { text: labels?.navBlog ?? 'Blog', url: '/blog' },

@@ -1,0 +1,6 @@
+{
+    "title": "Codebasis",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

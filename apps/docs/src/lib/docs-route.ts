@@ -6,6 +6,7 @@ import { frDocsChrome } from './fr-catalog'
 import type { DocsLanguage } from './i18n'
 import { itDocsChrome } from './it-catalog'
 import { getPageMarkdownUrl, isTranslation, translatedLocaleOf } from './markdown'
+import { nlDocsChrome } from './nl-catalog'
 import { preloadOpenAPIPage } from './openapi-preload'
 import { ptDocsChrome } from './pt-catalog'
 import { getOGImageUrl, seo } from './social-metadata'
@@ -29,11 +30,13 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const dePage = lang === 'de' ? page : source.getPage(slugs, { language: 'de' })
     const itPage = lang === 'it' ? page : source.getPage(slugs, { language: 'it' })
     const ptPage = lang === 'pt' ? page : source.getPage(slugs, { language: 'pt' })
+    const nlPage = lang === 'nl' ? page : source.getPage(slugs, { language: 'nl' })
     const hasFr = Boolean(frPage && isTranslation(frPage, 'fr') && enPage !== undefined)
     const hasEs = Boolean(esPage && isTranslation(esPage, 'es') && enPage !== undefined)
     const hasDe = Boolean(dePage && isTranslation(dePage, 'de') && enPage !== undefined)
     const hasIt = Boolean(itPage && isTranslation(itPage, 'it') && enPage !== undefined)
     const hasPt = Boolean(ptPage && isTranslation(ptPage, 'pt') && enPage !== undefined)
+    const hasNl = Boolean(nlPage && isTranslation(nlPage, 'nl') && enPage !== undefined)
     // An untranslated fallback page serves English text at a localized URL: it
     // must not claim a localized canonical or compete with the English original.
     const fallback = lang !== 'en' && !translatedLocale
@@ -48,9 +51,11 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
                   ? itDocsChrome
                   : translatedLocale === 'pt'
                     ? ptDocsChrome
-                    : null
+                    : translatedLocale === 'nl'
+                      ? nlDocsChrome
+                      : null
     const alternates =
-        !fallback && enPage && (hasFr || hasEs || hasDe || hasIt || hasPt)
+        !fallback && enPage && (hasFr || hasEs || hasDe || hasIt || hasPt || hasNl)
             ? [
                   { hreflang: 'en', href: enPage.url },
                   ...(hasFr && frPage ? [{ hreflang: 'fr', href: frPage.url }] : []),
@@ -58,6 +63,7 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
                   ...(hasDe && dePage ? [{ hreflang: 'de', href: dePage.url }] : []),
                   ...(hasIt && itPage ? [{ hreflang: 'it', href: itPage.url }] : []),
                   ...(hasPt && ptPage ? [{ hreflang: 'pt', href: ptPage.url }] : []),
+                  ...(hasNl && nlPage ? [{ hreflang: 'nl', href: nlPage.url }] : []),
                   { hreflang: 'x-default', href: enPage.url },
               ]
             : undefined
@@ -75,7 +81,7 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
         path: page.url,
         canonicalPath: fallback ? enPage?.url : undefined,
         robots: fallback ? 'noindex, follow' : undefined,
-        locale: (translatedLocale as 'fr' | 'es' | 'de' | 'it' | 'pt' | undefined) ?? 'en',
+        locale: (translatedLocale as 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | undefined) ?? 'en',
         alternates,
     })
     return {
