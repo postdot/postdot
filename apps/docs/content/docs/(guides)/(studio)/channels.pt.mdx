@@ -1,0 +1,189 @@
+---
+title: Perfis de canal
+description: Defina as regras de conteúdo de um canal e revise como mudanças afetam publicações pendentes.
+---
+
+As regras de conteúdo de um canal descrevem o que um destino aceita. Regras válidas não
+conectam uma conta nem provam uma entrega: para publicação automática, confira a conexão
+da conta e cada resultado de entrega separadamente. Canais que você publica manualmente não
+precisam de publicador.
+
+Para reutilizar um destino em vários projetos, siga [Compartilhar um canal](/pt/docs/shared-channels).
+Esse guia também cobre cadência, transferência de gestão e movimentação de trabalho pendente.
+
+## Publicar uma plataforma manualmente
+
+Como um canal é publicado e qual plataforma ele segue são duas escolhas separadas.
+Ao adicionar um canal, escolha sua plataforma e depois escolha **Publicação**:
+**Automática** conecta sua conta para o Postdot publicar por você, **Manual** mantém
+os limites, as mensagens do tópico e a pré-visualização da plataforma enquanto você publica
+você mesmo. O Postdot avisa quando um post vence. Copie cada mensagem da pré-visualização em
+ordem, publique-a na plataforma e marque-a como publicada com seu link.
+
+**Outro (publicar manualmente)** continua disponível para lugares que nenhuma plataforma
+integrada cobre. Para dar uma plataforma a um canal desses depois, abra seu menu em
+**Canais** e escolha **Escolha uma plataforma**. O canal continua publicado manualmente.
+Rascunhos e posts agendados mantêm seu texto como primeira mensagem; um post que não cabe mais
+nos limites da plataforma é marcado para revisão em vez de encurtado.
+
+Chaves API, clientes MCP e a CLI usam as mesmas duas escolhas: `executionMode: "manual"`
+ao criar um canal (`postdot channels create --execution-mode manual`), e
+`profile` em `POST …/profile/upgrade` (`postdot channels upgrade-profile --preset x`).
+
+## Editar requisitos representados
+
+Abra **Canais** para criar ou editar um destino. Cada provedor integrado define seus
+próprios limites. Para um canal personalizado, use os controles disponíveis de texto, título
+e anexos e confira o resultado na pré-visualização local do compositor. Pré-visualizar deixa
+publicações existentes intactas e não envia nada.
+
+Leia estados obrigatório/opcional, unidades e explicações de limites antes de salvar. Um
+título ausente é diferente de um título obrigatório vazio. Uma contagem mostrada sem um
+máximo conhecido não é uma promessa de conteúdo ilimitado do provedor.
+
+Um formulário representa parte de um perfil; não é um editor de esquema arbitrário.
+Controles preservados/somente leitura e validação explicam requisitos que o formulário atual
+não pode mudar com segurança. Não suponha que um salvamento bem-sucedido converteu ou removeu
+regras não representadas. A validação do servidor continua sendo a autoridade.
+
+## Revisar, avaliar e ativar
+
+Para um canal existente, salve um rascunho das regras e compare-o com as regras ativas.
+Confira quais publicações a mudança afeta antes de ativá-la. Se você editar as
+regras do rascunho, confira de novo as publicações afetadas e os resultados de validação.
+A ativação mantém as versões de canal já selecionadas para entrega. Uma publicação
+adota as regras alteradas só quando você escolhe isso.
+
+Se a página não atualizar depois que você ativar as regras, confira quais regras
+estão ativas antes de enviar a mudança de novo.
+
+## Atualizar requisitos integrados
+
+Quando uma atualização do Postdot traz regras mais novas para uma plataforma, **Canais** diz
+"Regras mais recentes disponíveis para este canal" em cada canal afetado. Escolha
+**Revisar novas regras** (ou **Regras de conteúdo** no menu do canal) e depois **Atualizar para
+as regras mais recentes**. Isso substitui regras que você mudou para esse canal. Salve, revise
+o impacto em publicações pendentes e aplique. O Postdot nunca substitui as regras de um canal
+por conta própria. **Restaurar as regras padrão** aparece em vez disso quando as regras
+do canal foram só editadas, sem uma versão mais nova.
+
+Chaves API com `channel:manage`, clientes MCP e a CLI podem fazer o mesmo:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` informa `upgradeAvailable`,
+e `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) aplica isso.
+
+O Postdot usa as novas regras de conteúdo para trabalho novo. Ele mantém rascunhos existentes e
+as versões de canal já selecionadas para entrega. Se você encurta um limite,
+um post que ainda cabe pode continuar enquanto um mais longo precisa de revisão. O Postdot
+mantém o texto completo dos dois.
+
+O Postdot verifica o trabalho pendente contra as regras ativas antes de iniciar uma nova
+operação externa, incluindo trabalho que ele pegou logo antes da mudança de regras.
+Tentativas automáticas e manuais também precisam atender a essas regras. Uma versão de canal
+retida que ainda cabe pode continuar quando o modo de entrega do Postdot não mudou
+e continua aceito. Trabalho incompatível precisa de revisão;
+use **Adaptar às regras atuais**, preserve ou edite o conteúdo e depois agende ou
+aprove explicitamente. Tentar de novo sozinho não anula uma avaliação com falha.
+
+Uma operação já enviada a um provedor pode terminar sob sua revisão de execução fixada.
+Seu resultado e conteúdo histórico ficam ligados a essa revisão. Se ela
+falhar, uma nova tentativa precisa atender aos requisitos atuais. A ativação não
+reescreve o histórico nem prova que o provedor remoto aceitará uma solicitação.
+
+## Adaptar um rascunho salvo
+
+Abra **Adaptar às regras atuais** a partir da publicação. Revise os valores anteriores ao lado
+de suas ações de reutilização. Um vínculo correspondente pode ir para um novo caminho;
+escolha **Reutilizar anterior** para cada valor que você quer aproveitar. O Postdot sinaliza
+campos removidos e tipos de campo alterados. Insira um valor alterado no conteúdo
+adaptado em vez de depender de uma conversão de tipo.
+
+Se você tem edições de destino não salvas, escolha se vai usá-las como cópia anterior.
+**Rascunho anterior completo** inclui conteúdo estruturado avançado para campos
+que o formulário não pode representar. Cancelar deixa o trabalho salvo e local como está.
+
+Valide o conteúdo adaptado e depois escolha **Salvar rascunho adaptado**. Editar o candidato
+invalida sua validação anterior. Se outra edição ou mudança de perfil
+causar um conflito, revise o rascunho e o perfil mais recentes e valide de novo; o
+candidato continua disponível. Salvar preserva o rascunho substituído e cria uma
+revisão de trabalho adaptada. Isso não seleciona um destino agendado, não aprova nem envia
+uma publicação.
+
+## Confirmar um destino alterado
+
+Reconectar a mesma conta ou atualizar suas credenciais não exige uma
+nova confirmação. Mudar a conta conectada, o destino selecionado ou o endpoint HTTP
+personalizado segura o trabalho automático existente até você revisar a mudança.
+
+Abra a publicação e compare **Conta atual** com o conteúdo selecionado.
+Escolha **Confirmar esta conta** para aceitá-la. O conteúdo e o horário
+pedido ficam como estão; a entrega já agendada pode retomar,
+inclusive trabalho vencido. Rascunhos continuam rascunhos. Uma publicação com falha ainda precisa
+de sua ação separada de nova tentativa. A confirmação não aprova uma proposta pendente nem
+substitui seu conteúdo selecionado.
+
+Se o destino ou o alvo selecionado mudar enquanto você o revisa, atualize e
+confirme o novo estado. Salvar um rascunho, mudar seu horário ou pressionar Tentar de novo não
+aceita silenciosamente uma conta diferente.
+
+**Destinos registrados na execução** preserva a conta ou destino
+capturados para uma execução. Execuções antigas sem esse registro mostram **Conta não registrada**;
+o Postdot não deduz seu destino da conexão de hoje.
+Nenhum token de acesso ou segredo de conexão é copiado para este histórico.
+
+## Destinos HTTP personalizados
+
+Regras de conteúdo, mapeamento de solicitação e autenticação de conexão são distintos.
+Controles estruturados de solicitação aparecem para contratos mapeados aceitos. Preserve
+campos dinâmicos/secretos bloqueados e examine a comparação ativa/proposta; a
+presença de um formulário não significa que toda expressão esteja representada.
+
+Credenciais de conexão pertencem à conexão, não ao JSON do perfil. Insira-as
+pela interface de conexão e mantenha-as fora de logs/exemplos. Uma pré-visualização local ou
+validação de esquema não faz solicitação de teste e não prova que um
+endpoint externo aceita o mapeamento. Uma entrega real tem efeitos externos e precisa
+do mesmo agendamento intencional e revisão de resultado que outro canal automático.
+
+### Retratar uma versão publicada [#retract-a-published-version]
+
+A retratação é opcional. Salve e ative um perfil personalizado com um valor
+`execution.retraction` usando os [comandos de perfil](/pt/docs/cli-reference).
+A versão de canal publicada usa seu perfil registrado. Para retratar uma versão
+enviada antes de você habilitar esta opção, use os próprios controles do seu receptor.
+
+- No modo `postdot_webhook`, defina `retraction` como `true`. O Postdot envia um POST
+  `publication.retraction` assinado para o endpoint conectado. O envelope contém
+  `publication.id`, `publication.projectId`, `publication.externalId` anulável
+  e `channel.id`. Mantenha o ID original da publicação ao lidar com a entrega para que
+  seu receptor encontre o post mesmo quando ele não retornou um ID de plataforma.
+- No modo `mapped_http`, defina `retraction` como um mapeamento de solicitação. Use os campos de
+  solicitação existentes e a autenticação de conexão. A retratação também aceita
+  `DELETE`. Mapeie `/externalId` do conteúdo para endereçar o post da plataforma registrado
+  e use o contexto padrão para os IDs de publicação e canal. O mapeamento
+  não recebe conteúdo de post nem mídia.
+
+Os dois modos enviam `x-postdot-event: publication.retraction` e um
+`x-postdot-delivery-id` estável de `{publicationId}:retraction`. Deduplique tentativas por esse
+ID. No modo mapeado, um `idempotencyHeader` configurado carrega o mesmo valor.
+Confirme o sucesso com uma resposta 2xx após a conclusão da retratação. O modo mapeado
+exige que o status esteja em sua lista de sucessos. Retorne 404 ou 410 só quando o
+alvo já sumiu. O Postdot registra tempos limite, redirecionamentos e respostas 5xx como
+incertos. A política de rede de saída usual vale, incluindo regras para
+destinos privados, fixação de endereços e nenhum redirecionamento.
+
+No Studio, abra a versão de canal publicada e escolha **Retratar do HTTP personalizado**.
+O Postdot recusa a solicitação se o canal aponta para um destino diferente do que
+publicou o post.
+
+## Imagem e site do canal
+
+Para um canal personalizado, abra o menu da sua linha e escolha **Renomear**. A seção
+**Imagem** permite definir um **Site** ou escolher **Alterar imagem** para enviar,
+importar uma URL de imagem, usar o ícone do site ou remover a imagem. Salve o diálogo
+para aplicar as mudanças de nome e imagem. Canais de plataforma integrados mantêm seu logotipo
+da marca.
+
+A imagem segue o canal do espaço de trabalho em seus projetos vinculados. Só
+um gerente do canal pode alterá-la; uma concessão de editor em outro projeto vinculado é
+insuficiente. [Formatos, limites e armazenamento de imagens](/pt/docs/projects#identity-images)
+são os mesmos para imagens de projeto e de espaço de trabalho.

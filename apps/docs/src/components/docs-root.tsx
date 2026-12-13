@@ -12,6 +12,7 @@ import { frDocsChrome } from '@/lib/fr-catalog'
 import type { DocsLanguage } from '@/lib/i18n'
 import { itDocsChrome } from '@/lib/it-catalog'
 import { socialProfiles } from '@/lib/project-links'
+import { ptDocsChrome } from '@/lib/pt-catalog'
 import { source } from '@/lib/source'
 
 /** Documentation layout for one language tree; English keeps `/docs`, others `/<lang>/docs`. */
@@ -25,7 +26,9 @@ export function DocsRoot({ lang }: { lang: DocsLanguage }) {
                 ? deDocsChrome
                 : lang === 'it'
                   ? itDocsChrome
-                  : null
+                  : lang === 'pt'
+                    ? ptDocsChrome
+                    : null
     const links: LinkItemType[] = [
         { text: labels?.navHome ?? 'Home', url: '/' },
         { text: labels?.navBlog ?? 'Blog', url: '/blog' },

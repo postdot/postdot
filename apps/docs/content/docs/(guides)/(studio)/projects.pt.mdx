@@ -1,0 +1,123 @@
+---
+title: Configurações de projeto e espaço de trabalho
+description: Defina imagens e preferências de agendamento de projeto e espaço de trabalho, ou arquive e restaure trabalho.
+---
+
+Para aposentar um projeto, abra **Configurações do projeto**. Para aposentar um espaço de
+trabalho inteiro, abra **Configurações do espaço de trabalho**. Aposentar um espaço de trabalho
+também aposenta seus projetos, e o Postdot os lista antes de você confirmar.
+
+O fuso horário do projeto, o site e a identidade compartilham uma barra inferior
+quando você os edita nas Configurações do projeto. Escolha **Salvar** para aplicar as mudanças
+pendentes ou **Descartar alterações** para desfazê-las.
+
+## Arquivar e restaurar
+
+Arquive um recurso para tirá-lo da seleção comum mantendo seu
+conteúdo, rascunhos, mídia, histórico de publicações, conexões e concessões de acesso.
+Projetos arquivados continuam legíveis e recusam novas edições ou solicitações de
+publicação. Chaves API existentes continuam sendo do usuário e mantêm acesso a outros
+projetos permitidos.
+
+A tela de impacto mostra os registros afetados e o trabalho pendente. Se há trabalho
+agendado, confirme seu cancelamento nesta tela. O Postdot invalida tentativas pendentes
+de OAuth e impede novas execuções. Ele cancela o trabalho reivindicado que não
+cruzou o limite de efeito externo e espera as operações já iniciadas
+terminarem. Um resultado de publicação não resolvido continua visível no histórico
+retido.
+
+Abra **Recursos arquivados** na mesma seção de configurações para restaurar um recurso.
+Restaure o espaço de trabalho antes de restaurar seus projetos. Restaurar um espaço de trabalho
+não restaura seus projetos automaticamente, e restaurar um projeto não
+reagenda trabalho cancelado. Revise o projeto antes de publicar de
+novo.
+
+## Excluir permanentemente
+
+Escolha **Excluir permanentemente**, revise o impacto e digite o nome do recurso.
+Você pode excluir um recurso ativo ou arquivado. Confirme o cancelamento do trabalho pendente
+e reconheça resultados externos não resolvidos quando a tela solicitar isso.
+Um resultado pode ser incerto porque um provedor aceitou uma solicitação sem retornar
+uma resposta conclusiva.
+
+A exclusão remove conteúdo local do projeto, rascunhos, histórico de publicações e mídia.
+Canais, conexões e credenciais do espaço de trabalho que projetos sobreviventes usam
+continuam disponíveis, incluindo recursos necessários ao seu histórico retido. Se o
+projeto excluído gerenciava um canal sobrevivente, administradores do espaço de trabalho recuperam sua
+gestão. Revise o impacto no recurso antes de confirmar. A exclusão do espaço de trabalho também
+remove seus recursos comuns de canal.
+
+A exclusão não apaga contas nem conteúdo já publicado em
+plataformas externas. Remova esse conteúdo pela própria interface do destino
+quando necessário. O Postdot retém um recibo mínimo de remoção com identificadores,
+nomes de recursos, autor, horário e contagens de impacto, sem conteúdo de publicação nem
+segredos de provedor.
+
+O Postdot registra a limpeza de mídia antes de remover suas linhas de propriedade SQL e depois
+tenta a exclusão de objetos em segundo plano. Uma falha de armazenamento ou reinicialização preserva a
+fila. **Recursos arquivados** mostra aposentadorias pendentes que você iniciou, incluindo
+o progresso da limpeza. Mantenha o backend de armazenamento original e o identificador da loja
+configurados até a limpeza terminar. Um backend diferente não é evidência de que um
+objeto foi excluído. Um backup completo bloqueia temporariamente a limpeza física.
+
+Backups feitos antes da exclusão ainda contêm os dados antigos. Sua retenção e
+cópias fora da máquina continuam responsabilidade do operador; veja
+[backup e recuperação](/pt/docs/operations).
+
+## Imagens de identidade [#identity-images]
+
+Abra **Configurações do projeto** ou **Configurações do espaço de trabalho** e encontre **Imagem**. Insira um
+**Site** e salve para usar seu ícone automaticamente. Uma imagem enviada ou uma imagem
+importada de uma URL tem precedência quando você muda o site.
+
+**Alterar imagem** oferece **Enviar…**, **De uma URL de imagem…**, **Usar o ícone do site**
+e **Remover**. Mudanças valem quando você salva. Remover a imagem
+restaura o monograma e mantém o site; escolher seu ícone de novo é explícito.
+Se nenhum ícone aceito for encontrado, o site é salvo e você pode enviar uma imagem
+ou informar sua URL.
+
+Use arquivos PNG, JPEG, WebP, GIF ou ICO de até 2 MB. O Postdot guarda uma imagem WebP quadrada
+com no máximo 256 pixels de largura; animação e metadados são descartados. Imagens importadas
+de URLs e ícones de sites são copiados para dentro do Postdot. O Studio nunca precisa carregá-los
+do site original. Endereços de rede privada são recusados, a menos que a
+política de saída da instalação permita esse destino explicitamente.
+
+Proprietários e editores do projeto podem mudar imagens do projeto. Proprietários e
+administradores do espaço de trabalho podem mudar imagens do espaço de trabalho. As mesmas operações estão disponíveis
+pela [CLI](/pt/docs/cli-reference#identity-images) e pelo [MCP](/pt/docs/mcp).
+
+## Fuso do agendamento
+
+Abra **Configurações do projeto → Fuso do agendamento** para ver ou mudar
+o fuso IANA do projeto. Projetos novos usam por padrão o fuso do seu navegador quando
+criados no Studio, e podem substituí-lo durante a criação ou depois nas configurações do
+projeto. Mudar o fuso afeta como os próximos horários agendados são inseridos
+e exibidos sem mover carimbos existentes.
+
+O Studio mostra horários agendados no fuso do projeto. Quando seu deslocamento UTC difere
+do seu nesse horário, o Studio rotula o horário com o fuso do projeto.
+
+Proprietários e editores do projeto podem atualizar o fuso do agendamento do projeto no Studio
+ou com uma chave API com escopo que inclua `project:manage`.
+
+## Espaços de trabalho e permissões
+
+Proprietários do projeto e proprietários/administradores do espaço de trabalho podem aposentar projetos. Proprietários/
+administradores do espaço de trabalho podem aposentar seu próprio espaço de trabalho e seus projetos. Editores
+e visualizadores não podem aposentar recursos. A administração da instalação não concede
+acesso comum ao conteúdo de outro espaço de trabalho.
+
+Antes de aposentar o espaço de trabalho padrão, selecione um substituto ativo que você
+gerencia na tela de confirmação. O Postdot atualiza o ponteiro padrão na
+mesma transação. A exclusão do espaço de trabalho também remove suas associações locais, grupos
+e convites; as contas das pessoas e outros espaços de trabalho permanecem.
+
+Chaves API exigem o papel ativo do dono, o escopo de projeto permitido e a
+capacidade de ação adequada: `project:manage` para criação de projetos (com
+escopo de chave Todos os projetos), atualizações de fuso do agendamento e arquivar/restaurar;
+`project:permanently_delete` para exclusão permanente; `project:access_manage`
+para associação ao projeto, concessões de usuário/equipe e convites; `project:read` para
+pré-visualizações de impacto; e `workspace:manage` (com escopo de chave Todos os projetos) para
+criar, configurar, arquivar, restaurar e administrar espaços de trabalho, equipes
+e convites do espaço de trabalho. Veja [autenticação](/pt/docs/reference/authentication)
+para a matriz completa de capacidades.

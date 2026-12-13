@@ -8,21 +8,22 @@ your destination needs a key, automatic registration, a developer app or reviewe
 API access. Then choose the provider you want to connect. [Capability coverage](/docs/providers/provider-capabilities)
 describes available formats and engagement support.
 
-| Provider  | What you need                                                            | Guide                                                                                                                     |
-| --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Bluesky   | Account handle and OAuth; local or public client configuration           | [Connect Bluesky](/docs/providers/bluesky)                                                                                |
-| Mastodon  | Account and instance origin; OAuth application registration is automatic | [Connect Mastodon](/docs/providers/mastodon)                                                                              |
-| LinkedIn  | Configured OAuth application and member or organization access           | [Connect LinkedIn](/docs/providers/linkedin)                                                                              |
-| X         | Configured OAuth 2.0 application with publishing access                  | [Connect X](/docs/providers/x)                                                                                            |
-| Instagram | Configured OAuth application with Unified Login and professional account | [Connect Instagram](/docs/providers/instagram)                                                                            |
-| YouTube   | Configured Google OAuth application and access to a YouTube channel      | [Connect YouTube](/docs/providers/youtube)                                                                                |
-| Discord   | Bot token and destination channel ID                                     | [Connect Discord](/docs/providers/discord)                                                                                |
-| Telegram  | Bot token and channel administrator posting rights                       | [Setup requirements](/docs/providers/setup-effort#compare-the-supported-destinations)                                     |
-| Facebook  | Configured Meta app and access to the target Page                        | [Own-business and external access](/docs/providers/setup-effort#facebook-and-instagram-your-accounts-or-other-businesses) |
-| DEV.to    | Account API key                                                          | [Connect DEV.to](/docs/providers/devto)                                                                                   |
-| Ghost     | Self-hosted site URL and custom integration Admin API key                | [Connect Ghost](/docs/providers/ghost)                                                                                    |
-| Hashnode  | Publication host and Personal Access Token; active Pro plan required     | [Connect Hashnode](/docs/providers/hashnode)                                                                              |
-| WordPress | Self-hosted site URL, username and application password                  | [Connect WordPress](/docs/providers/wordpress)                                                                            |
+| Provider  | What you need                                                                        | Guide                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Bluesky   | Account handle and OAuth; local or public client configuration                       | [Connect Bluesky](/docs/providers/bluesky)                                                                                |
+| Mastodon  | Account and instance origin; OAuth application registration is automatic             | [Connect Mastodon](/docs/providers/mastodon)                                                                              |
+| Misskey   | Self-hosted server URL and access token with `read:account` and `write:notes` scopes | [Connect Misskey](/docs/providers/misskey)                                                                                |
+| LinkedIn  | Configured OAuth application and member or organization access                       | [Connect LinkedIn](/docs/providers/linkedin)                                                                              |
+| X         | Configured OAuth 2.0 application with publishing access                              | [Connect X](/docs/providers/x)                                                                                            |
+| Instagram | Configured OAuth application with Unified Login and professional account             | [Connect Instagram](/docs/providers/instagram)                                                                            |
+| YouTube   | Configured Google OAuth application and access to a YouTube channel                  | [Connect YouTube](/docs/providers/youtube)                                                                                |
+| Discord   | Bot token and destination channel ID                                                 | [Connect Discord](/docs/providers/discord)                                                                                |
+| Telegram  | Bot token and channel administrator posting rights                                   | [Setup requirements](/docs/providers/setup-effort#compare-the-supported-destinations)                                     |
+| Facebook  | Configured Meta app and access to the target Page                                    | [Own-business and external access](/docs/providers/setup-effort#facebook-and-instagram-your-accounts-or-other-businesses) |
+| DEV.to    | Account API key                                                                      | [Connect DEV.to](/docs/providers/devto)                                                                                   |
+| Ghost     | Self-hosted site URL and custom integration Admin API key                            | [Connect Ghost](/docs/providers/ghost)                                                                                    |
+| Hashnode  | Publication host and Personal Access Token; active Pro plan required                 | [Connect Hashnode](/docs/providers/hashnode)                                                                              |
+| WordPress | Self-hosted site URL, username and application password                              | [Connect WordPress](/docs/providers/wordpress)                                                                            |
 
 ## Who configures what?
 
@@ -34,7 +35,7 @@ the channel in Studio.
 Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
 and YouTube) connect from **Channels** in Studio with a human browser session.
 Non-OAuth providers (`custom-http`, `devto`, `discord`, `ghost`, `hashnode`,
-`telegram` and `wordpress`) can be connected in Studio or through the HTTP API
+`misskey`, `telegram` and `wordpress`) can be connected in Studio or through the HTTP API
 and MCP using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
 or serves as a social network token. Social account login is separate from
 signing into Postdot.
