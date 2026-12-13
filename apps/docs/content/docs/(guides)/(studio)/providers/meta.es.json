@@ -17,6 +17,8 @@
         "ghost",
         "hashnode",
         "wordpress",
+        "matrix",
+        "discourse",
         "provider-capabilities"
     ]
 }

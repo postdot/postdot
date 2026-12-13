@@ -1,0 +1,105 @@
+---
+title: Matrix
+description: Connect a Matrix account to an unencrypted room.
+---
+
+To publish messages to Matrix, add a Matrix channel to your Postdot project and
+connect it with an access token for an account on your homeserver and the ID
+of a room that account has joined. Postdot uses that token without an OAuth
+redirect. There is no developer app to register and no callback to configure.
+The room must not use end-to-end encryption: Postdot sends plaintext messages
+and cannot post to encrypted rooms.
+
+## Create the access token
+
+Join the destination room with the account that should publish, then get an
+access token for that account. In many Matrix clients, including Element, the
+token is in the account settings under **Help and about**, in the advanced
+section. A client can also obtain one by logging in through
+`POST /_matrix/client/v3/login`.
+
+Store the token privately. A login token does not expire on its own and gives
+full access to the account, like a password. Anyone who has it can act as the
+account until it is invalidated, for example by logging the session out on the
+homeserver. This Matrix token is different from a Postdot API key: one
+authorizes the Matrix account, while the other authorizes clients of your
+Postdot installation.
+
+## Find the room ID
+
+Copy the internal room ID from the room settings or details in your Matrix
+client. A room ID starts with `!` and is followed by an opaque part, for
+example `!abc123:matrix.org`. Rooms on Matrix Room version 12 have IDs
+without the `:server` suffix, for example `!abc123`. A room name or a room
+alias such as `#room:matrix.org` will not work.
+
+## Connect in Studio
+
+1. Open your Matrix channel in **Channels** and start its connection with
+   **Connect Matrix**.
+2. Enter the **Matrix homeserver URL**, for example `https://matrix.org`.
+   Use the homeserver origin: a scheme and host, with no path, user name,
+   query string or embedded credentials. A self-hosted homeserver such as
+   Synapse, Conduit or Dendrite works when it is reachable over HTTPS.
+3. Enter the **Matrix room ID** and the **Matrix access token**, then save.
+4. Check the Matrix account and room that Postdot shows after verification.
+
+The homeserver URL must use HTTPS. Plain HTTP is accepted only for
+`localhost`, `127.0.0.1` and `[::1]`, for local development. Credentials
+remain on the server after submission.
+
+Postdot checks the connection before it stores it. It reads your account
+with `GET /_matrix/client/v3/account/whoami`, then reads your membership
+state for the room with `m.room.member/{userId}` and requires
+`membership` to be `join`. It also reads `m.room.encryption` and rejects the
+room when that state is present, because an encrypted room cannot receive
+the plaintext messages Postdot sends. When the room has a name, Postdot
+reads `m.room.name` and shows that name for the destination. A successful
+check proves that the token belongs to the shown account, that the account
+has joined the room, and that the room is not encrypted. It does not prove
+that every future message will be accepted.
+
+Postdot does not follow redirects from the homeserver, so use the final
+HTTPS origin of the homeserver.
+
+## Publish a message
+
+Use the Matrix message profile and review its fields in Studio. The message
+text is required, plain text of at most 4,000 characters. Postdot publishes
+it with `PUT /_matrix/client/v3/rooms/{roomId}/send/m.room.message/{txnId}`
+as an `m.text` message. Each publication uses a stable transaction ID
+derived from the publication, so a retry of the same publication reuses the
+same transaction ID instead of creating a second message when the homeserver
+already accepted the first attempt.
+
+This profile sends text only. A publication that carries media fails instead
+of creating the message. Publish text only, or add media in your Matrix
+client after publishing.
+
+## If the connection or delivery fails
+
+A `M_UNKNOWN_TOKEN` or `M_MISSING_TOKEN` error means the homeserver rejected
+the access token. Check that you copied the full token for the account that
+joined the room, and get a new token if the old one was logged out. A
+`M_USER_DEACTIVATED` error means the account was deactivated on the
+homeserver. Reactivate the account there, or connect a different account
+that has joined the room.
+
+A `M_FORBIDDEN` error, or a room that is not found, usually means the
+account has not joined the room, or the room ID is wrong. Join the room with
+the account behind the token and copy the internal room ID starting with
+`!` from the room settings, then reconnect. The same applies when your
+membership state in the room is not `join`, for example `leave` or `invite`.
+
+Postdot rejects encrypted rooms at connection time. Choose a room without
+end-to-end encryption, then reconnect.
+
+A `M_LIMIT_EXCEEDED` error means the homeserver rate-limited the request.
+Wait for the interval the homeserver specifies and retry later. Do not
+resend the same message by hand while a rate-limited delivery is pending.
+
+If a publish attempt fails after the homeserver may have accepted the
+message, for example on a timeout or a server error, Postdot marks the
+outcome uncertain. Check the room for the message before you retry, so you
+do not create a duplicate. Saving a connection does not itself create or
+publish a message.
