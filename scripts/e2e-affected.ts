@@ -58,7 +58,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/components/user-preferences-page.tsx',
         ],
         specs: [
-            'e2e/access-132-instance-access.spec.ts',
+            'e2e/access-invitations.spec.ts',
             'e2e/access-219-password-reset.spec.ts',
             'e2e/sign-in-security.spec.ts',
             'e2e/account-settings.spec.ts',
@@ -89,12 +89,11 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/lib/project-access-verification.ts',
         ],
         specs: [
-            'e2e/access-135-workspace-invitation.spec.ts',
+            'e2e/access-invitations.spec.ts',
             'e2e/project-access-roles.spec.ts',
             'e2e/access-137-user-api-keys.spec.ts',
             'e2e/design-121-shell.spec.ts',
-            'e2e/web-310-overview-viewer-actions.spec.ts',
-            'e2e/web-312-live-access-revocation.spec.ts',
+            'e2e/access-live-changes.spec.ts',
             'e2e/web-314-editor-access-state.spec.ts',
         ],
     },
@@ -129,11 +128,11 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'apps/web/src/lib/editor-experiment/**',
         ],
         specs: [
-            'e2e/design-121-narrow-new-publication.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/new-publication-recovery.spec.ts',
-            'e2e/composer-concurrent-editing.spec.ts',
+            'e2e/composer-conflicts.spec.ts',
+            'e2e/composer-draft-lifecycle.spec.ts',
             'e2e/composer-account-isolation.spec.ts',
-            'e2e/composer-session-renewal.spec.ts',
             'e2e/composer-pending-media.spec.ts',
             'e2e/editor-composer-pilot.spec.ts',
             'e2e/editor-experiment.spec.ts',
@@ -172,7 +171,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         ],
         specs: [
             'e2e/layout-stability.spec.ts',
-            'e2e/publication-approval.spec.ts',
+            'e2e/publication-lifecycle.spec.ts',
             'e2e/publication-detail-actions.spec.ts',
             'e2e/queue-bulk-actions.spec.ts',
             'e2e/web-124-outcome-states.spec.ts',
@@ -193,9 +192,9 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'e2e/media-upload-fixture.ts',
         ],
         specs: [
-            'e2e/design-121-narrow-new-publication.spec.ts',
+            'e2e/design-121-shell.spec.ts',
             'e2e/publication-media.spec.ts',
-            'e2e/media-upload-recovery.spec.ts',
+            'e2e/media-library.spec.ts',
             'e2e/composer-pending-media.spec.ts',
             'e2e/web-124-outcome-states.spec.ts',
         ],
@@ -237,8 +236,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'e2e/channel-provider-connections.spec.ts',
             'e2e/manual-channels.spec.ts',
             'e2e/design-121-shell.spec.ts',
-            'e2e/provider-application-settings.spec.ts',
-            'e2e/publisher-connection-recovery.spec.ts',
+            'e2e/provider-configuration.spec.ts',
         ],
     },
     {
@@ -258,7 +256,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         specs: [
             'e2e/design-121-shell.spec.ts',
             'e2e/web-124-outcome-states.spec.ts',
-            'e2e/web-310-overview-viewer-actions.spec.ts',
+            'e2e/access-live-changes.spec.ts',
         ],
     },
     {
@@ -309,7 +307,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
         specs: [
             'e2e/realtime-validation.spec.ts',
             'e2e/web-124-outcome-states.spec.ts',
-            'e2e/web-312-live-access-revocation.spec.ts',
+            'e2e/access-live-changes.spec.ts',
         ],
     },
     {
@@ -335,7 +333,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'e2e/account-settings.spec.ts',
             'e2e/design-121-shell.spec.ts',
             'e2e/installation-settings.spec.ts',
-            'e2e/provider-application-settings.spec.ts',
+            'e2e/provider-configuration.spec.ts',
             'e2e/settings-people.spec.ts',
         ],
     },
