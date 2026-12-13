@@ -285,6 +285,8 @@ describe('assistant browser takeover routes and conversation locks', () => {
         const firstOpenStarted = Promise.withResolvers<void>()
         const busyToolResult = Promise.withResolvers<string>()
         const secondSuccessResult = Promise.withResolvers<string>()
+        const failureToolResult = Promise.withResolvers<string>()
+        const afterFailureResult = Promise.withResolvers<string>()
 
         const sidecar = await startFixtureSidecar({
             async onOpen(url) {
@@ -292,6 +294,7 @@ describe('assistant browser takeover routes and conversation locks', () => {
                     firstOpenStarted.resolve()
                     await openGate.promise
                 }
+                if (url.includes('failing-conv')) throw new Error('navigation failed')
             },
         })
 
@@ -322,10 +325,26 @@ describe('assistant browser takeover routes and conversation locks', () => {
                         name: 'browser_open',
                         args: { profile: 'shared', url: 'https://blog.example/second-after' },
                     }
+                } else if (last.role === 'user' && last.content.includes('Run third fails')) {
+                    call = {
+                        id: 'call_third_fails',
+                        name: 'browser_open',
+                        args: { profile: 'shared', url: 'https://blog.example/failing-conv' },
+                    }
+                } else if (last.role === 'user' && last.content.includes('Run fourth after')) {
+                    call = {
+                        id: 'call_fourth_after',
+                        name: 'browser_open',
+                        args: { profile: 'shared', url: 'https://blog.example/fourth-after' },
+                    }
                 } else if (last.role === 'tool' && last.content.includes('busy in another')) {
                     busyToolResult.resolve(last.content)
                 } else if (last.role === 'tool' && last.content.includes('second-after')) {
                     secondSuccessResult.resolve(last.content)
+                } else if (last.role === 'tool' && last.content.includes('could not complete')) {
+                    failureToolResult.resolve(last.content)
+                } else if (last.role === 'tool' && last.content.includes('fourth-after')) {
+                    afterFailureResult.resolve(last.content)
                 }
 
                 const chunk = (delta: object, reason: string | null) =>
@@ -451,6 +470,21 @@ describe('assistant browser takeover routes and conversation locks', () => {
                 // Conversation B can now use the shared profile cleanly.
                 await runtime.send('u-lock', convB.id, 'Run second after', project.id)
                 expect(await secondSuccessResult.promise).toContain('blog.example/second-after')
+                await runtime.stop('u-lock', convB.id)
+
+                // A command that fails after the sidecar took its conversation
+                // lock must still release that lock. Otherwise the profile stays
+                // busy for the lock's five minutes, and the next conversation
+                // waits out the whole test budget instead of being served.
+                const convC = await runtime.create('u-lock')
+                await runtime.send('u-lock', convC.id, 'Run third fails', project.id)
+                expect(await failureToolResult.promise).toContain(
+                    'The browser could not complete this action'
+                )
+                await runtime.stop('u-lock', convC.id)
+
+                await runtime.send('u-lock', convA.id, 'Run fourth after', project.id)
+                expect(await afterFailureResult.promise).toContain('blog.example/fourth-after')
             } finally {
                 await runtime.close()
             }

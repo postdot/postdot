@@ -1266,6 +1266,11 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                               const idempotencyKey = `call-${execApi.callId}`
                                   .replace(/[^A-Za-z0-9_:-]/g, '-')
                                   .slice(0, 128)
+                              // Claim the session before the command is dispatched: the
+                              // sidecar takes its conversation lock as the action starts,
+                              // so one that fails, is interrupted, or is still in flight
+                              // must stay releasable by stop, close and the sweep.
+                              browserProfiles.add(sessionKey)
                               const result = await browser(
                                   projectId,
                                   profileName,
@@ -1279,7 +1284,6 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
                                       ...(due ? { requireExistingSession: true } : {}),
                                   }
                               )
-                              browserProfiles.add(sessionKey)
                               const page = recordBrowserPage(
                                   sessionKey,
                                   result,
@@ -2437,7 +2441,10 @@ export function createAssistantRuntime(options: AssistantRuntimeOptions) {
         sessionKey: string,
         excludeConversationId: string
     ): Promise<void> {
-        const prefix = `${targetUserId}:`
+        // Same `userId/conversationId` key shape as `keyFor`, so the sweep sees
+        // this person's conversations. A different separator here matched nothing
+        // and left every finished conversation's lock standing.
+        const prefix = keyFor(targetUserId, '')
         const excludedKey = keyFor(targetUserId, excludeConversationId)
         for (const [key, opened] of openConversations) {
             if (key === excludedKey || !key.startsWith(prefix)) continue

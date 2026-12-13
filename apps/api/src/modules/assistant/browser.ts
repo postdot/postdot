@@ -399,6 +399,13 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                     'BROWSER_DELETE_UNSUPPORTED'
                 )
             }
+            if (action === 'unlock' && (await config.sessions.read(projectId, profile)) === null) {
+                // Releasing a conversation lock never creates the session it is
+                // releasing: a profile with no stored session has no lock to
+                // clear, and an unlock must not leave a fresh empty archive
+                // behind after a sign-out.
+                return { unlocked: false }
+            }
             // Take a start slot before the session is ensured, so a full
             // server refuses here instead of after a fifth page started.
             let queueTicket: string | undefined
