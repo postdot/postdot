@@ -94,14 +94,14 @@ export function PublicCapabilities() {
                 <article className="capability-detail capability-languages">
                     <div
                         className="capability-greetings"
-                        aria-label="Hello, Bonjour, Hola, Hallo and Ciao">
+                        aria-label="Hello, Bonjour, Hola, Hallo, Ciao, Olá and Hoi">
                         <span lang="en">Hello.</span>
                         <span lang="fr">Bonjour.</span>
                         <span lang="es">Hola.</span>
                         <span lang="de">Hallo.</span>
                         <span lang="it">Ciao.</span>
                         <span lang="pt">Olá.</span>
-                        <span lang="nl">Hallo.</span>
+                        <span lang="nl">Hoi.</span>
                     </div>
                     <div
                         className="capability-flag-ribbon"
