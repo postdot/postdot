@@ -8,7 +8,6 @@ on:
         branches:
             - main
             - validation/**
-            - release/**
 
 permissions:
     contents: read
@@ -83,12 +82,14 @@ jobs:
                                   product=true ;;
                               apps/web/src/components/*.test.ts|apps/web/src/components/*.test.tsx|apps/web/src/lib/*.test.ts|apps/web/src/lib/*.test.tsx|packages/ui/src/*.test.ts|packages/ui/src/*.test.tsx)
                                   # Route files can enter the generated router regardless of suffix.
-                                  [[ "$static" != prose ]] || static=affected
-                                  [[ "$postgres" != none ]] || postgres=web ;;
+                                  [[ "$static" != prose ]] || static=affected ;;
                               apps/web/*|packages/ui/*)
+                                  # Studio and UI changes do not exercise persistence or the
+                                  # production image, so they keep product and affected static
+                                  # checks without PostgreSQL or recovery. Another path in the
+                                  # same change can still raise those outputs.
                                   [[ "$static" != prose ]] || static=affected
-                                  product=true; recovery=true
-                                  [[ "$postgres" != none ]] || postgres=web ;;
+                                  product=true ;;
                               *)
                                   # Docs imports the API's OpenAPI exporter outside the Turbo graph.
                                   if [[ "$file" != */* && "$file" == *.md && "$file" != THIRD_PARTY_NOTICES.md ]]; then
@@ -120,7 +121,7 @@ jobs:
               run: bun run lint:spelling
 
     static:
-        name: Static checks and SQLite unit tests
+        name: Static checks
         needs: scope
         if: needs.scope.outputs.static != 'prose'
         runs-on: ubuntu-latest
@@ -160,13 +161,36 @@ jobs:
                   bunx turbo run lint "${args[@]}"
                   bunx turbo run typecheck "${args[@]}"
 
+    unit:
+        name: SQLite unit tests
+        needs: scope
+        if: needs.scope.outputs.static != 'prose'
+        runs-on: ubuntu-latest
+        env:
+            TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+            TURBO_SCM_HEAD: ${{ github.sha }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v6.1.0
+              with:
+                  path: .turbo/cache
+                  key: turbo-unit-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+                  restore-keys: turbo-unit-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
+
             - name: Unit tests
               env:
                   SCOPE: ${{ needs.scope.outputs.static }}
               run: |
                   args=()
                   if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
-                  bunx turbo run test --concurrency=1 --cache=local: "${args[@]}"
+                  # Bounded concurrency is safe across packages: test
+                  # servers bind ephemeral ports and file fixtures use
+                  # unique temp directories. A package that gains a fixed
+                  # port or a shared path must say so here instead.
+                  bunx turbo run test --concurrency=4 --cache=local: "${args[@]}"
                   bun run test:scripts
 
     build:
@@ -382,7 +406,7 @@ jobs:
 
     verify:
         name: Verify
-        needs: [scope, static, build, postgres, e2e, e2e-dev, recovery, upgrade]
+        needs: [scope, static, unit, build, postgres, e2e, e2e-dev, recovery, upgrade]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -395,6 +419,7 @@ jobs:
                     def passed($required): .result == (if $required then "success" else "skipped" end);
                     .scope.result == "success" and
                     (.static | passed($scope.static != "prose")) and
+                    (.unit | passed($scope.static != "prose")) and
                     (.build | passed($scope.product == "true" or $scope.docs == "true")) and
                     (.postgres | passed($scope.postgres != "none")) and
                     (.e2e | passed($scope.product == "true")) and

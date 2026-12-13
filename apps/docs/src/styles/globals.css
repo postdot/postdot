@@ -40,6 +40,18 @@
 body {
     font-family: 'Host Grotesk', system-ui, sans-serif;
 }
+
+/* Smooth in-page navigation (replaces the removed smooth-scroll library);
+   scroll-padding keeps anchored sections clear of the sticky header. */
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px;
+}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
 .brand {
     display: inline-flex;
     align-items: center;

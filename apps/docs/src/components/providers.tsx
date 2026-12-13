@@ -3,8 +3,6 @@ import { ThemeScript } from '@wrksz/themes/script'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
 import type { ReactNode } from 'react'
 
-import { PublicScroll } from './public-scroll'
-
 const themeOptions = {
     attribute: 'class',
     defaultTheme: 'light',
@@ -25,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
             <RootProvider
                 theme={{ enabled: false }}
                 search={{ options: { type: 'static', api: '/api/search' } }}>
-                <PublicScroll>{children}</PublicScroll>
+                {children}
             </RootProvider>
         </ClientThemeProvider>
     )

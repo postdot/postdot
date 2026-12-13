@@ -13,7 +13,6 @@ import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
 import { Link } from '@tanstack/react-router'
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
 import {
     useEffect,
     useRef,
@@ -162,12 +161,8 @@ export function PublicationChannelTabs({
         const variant = channelVariant(channel.id, identityPeers)
         return variant === undefined ? channel.name : `${channel.name} · ${variant}`
     }
-    const reduceMotion = useReducedMotion()
     const railRef = useRef<HTMLDivElement>(null)
     const pendingFocus = useRef<{ channelId: string; selected: boolean } | null>(null)
-    const movement = reduceMotion
-        ? { duration: 0 }
-        : { type: 'spring' as const, stiffness: 420, damping: 38 }
     function addChannel(channelId: string) {
         const channel = channels.find(item => item.id === channelId)
         if (targets.some(target => target.channelId === channelId)) return
@@ -226,7 +221,7 @@ export function PublicationChannelTabs({
     }
 
     return (
-        <LayoutGroup id="new-publication-channels">
+        <>
             {/* P1 to P3: labelled chips. The pressed chip is what the editor edits; "All channels"
                 edits the text every channel shares. Channels not yet chosen follow, then
                 channel creation closes the list. */}
@@ -258,13 +253,11 @@ export function PublicationChannelTabs({
                         if (channel === undefined) return null
                         const active = activeTabId === target.id
                         return (
-                            <motion.div
+                            <div
                                 key={target.id}
-                                layoutId={`channel-${channel.id}`}
-                                transition={movement}
                                 data-channel-selected="true"
                                 className={cn(
-                                    'flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
+                                    'publication-channel-chip flex h-9 min-w-0 max-w-64 items-center overflow-hidden rounded-full',
                                     active
                                         ? 'bg-primary/12 text-primary ring-2 ring-primary/70'
                                         : 'bg-surface-control shadow-control'
@@ -306,7 +299,7 @@ export function PublicationChannelTabs({
                                     onClick={() => removeChannel(target)}>
                                     <CloseIcon aria-hidden="true" className="size-3.5" />
                                 </IconButton>
-                            </motion.div>
+                            </div>
                         )
                     })}
                 </div>
@@ -316,11 +309,9 @@ export function PublicationChannelTabs({
                         role="group"
                         aria-label={m.publication_new_destinations()}>
                         {availableChannels.map(channel => (
-                            <motion.div
+                            <div
                                 key={channel.id}
-                                layoutId={`channel-${channel.id}`}
-                                transition={movement}
-                                className="min-w-0 shrink-0">
+                                className="publication-channel-chip min-w-0 shrink-0">
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -342,13 +333,13 @@ export function PublicationChannelTabs({
                                     </span>
                                     <AddIcon aria-hidden="true" className="size-3.5 shrink-0" />
                                 </Button>
-                            </motion.div>
+                            </div>
                         ))}
                         {createChannel}
                     </div>
                 ) : null}
             </div>
-        </LayoutGroup>
+        </>
     )
 }
 

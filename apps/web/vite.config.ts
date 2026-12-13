@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -10,9 +12,71 @@ import { defineConfig, loadEnv, normalizePath, type Plugin } from 'vite'
 import { readStudioBuildIdentity, type ReleaseIdentity } from './src/lib/release-identity'
 
 function translationCatalog(): Plugin {
-    const messages = normalizePath(fileURLToPath(new URL('./messages/', import.meta.url)))
-    const project = normalizePath(fileURLToPath(new URL('./project.inlang/', import.meta.url)))
+    const webRoot = normalizePath(fileURLToPath(new URL('./', import.meta.url)))
+    const messages = join(webRoot, 'messages')
+    const project = join(webRoot, 'project.inlang')
     const compiler = fileURLToPath(new URL('../../scripts/i18n-compile.ts', import.meta.url))
+    const stampPath = join(webRoot, '.i18n/catalog.json')
+    const generatedRoot = join(webRoot, 'src')
+
+    function listFiles(directory: string): string[] {
+        return readdirSync(directory, { recursive: true, withFileTypes: true })
+            .filter(entry => entry.isFile())
+            .map(entry => join(entry.parentPath, entry.name))
+    }
+
+    /** Content fingerprint matching scripts/i18n-compile.ts so stale timestamps cannot fool it. */
+    function catalogDigest(): string {
+        const rootDirectory = resolve(webRoot, '../..')
+        const inputs = [
+            compiler,
+            fileURLToPath(new URL('../../scripts/i18n-split-locales.ts', import.meta.url)),
+            join(rootDirectory, 'bun.lock'),
+            ...listFiles(messages),
+            join(project, 'settings.json'),
+            ...readdirSync(project)
+                .filter(name => name.startsWith('paraglide.config.'))
+                .map(name => join(project, name)),
+        ]
+        const hash = createHash('sha256')
+        for (const path of inputs.sort()) {
+            const contents = readFileSync(path)
+            hash.update(JSON.stringify([relative(rootDirectory, path), contents.length]))
+            hash.update(contents)
+        }
+        return hash.digest('hex')
+    }
+
+    /**
+     * The package scripts already run i18n:compile before dev/build, so buildStart only
+     * spawns the compiler when that run did not happen (clean checkout, a direct `vite`
+     * call) or when the input content digest differs from the stamp. watchChange below
+     * still recompiles on every message edit in dev.
+     */
+    function compiledCatalogIsFresh(): boolean {
+        try {
+            if (!existsSync(stampPath)) return false
+            const stamp = JSON.parse(readFileSync(stampPath, 'utf8')) as {
+                digest?: unknown
+                files?: unknown
+            }
+            if (
+                typeof stamp.digest !== 'string' ||
+                !Array.isArray(stamp.files) ||
+                stamp.files.length === 0
+            ) {
+                return false
+            }
+            return (
+                stamp.digest === catalogDigest() &&
+                stamp.files.every(
+                    file => typeof file === 'string' && existsSync(join(generatedRoot, file))
+                )
+            )
+        } catch {
+            return false
+        }
+    }
 
     function compile() {
         return new Promise<void>((resolve, reject) => {
@@ -31,7 +95,7 @@ function translationCatalog(): Plugin {
         async buildStart() {
             this.addWatchFile(messages)
             this.addWatchFile(project)
-            await compile()
+            if (!compiledCatalogIsFresh()) await compile()
         },
         async watchChange(path) {
             if (
