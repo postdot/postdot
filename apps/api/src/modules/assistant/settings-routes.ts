@@ -159,15 +159,10 @@ function invalidDictation(error: TranscriptionSettingsError) {
     }
 }
 
-function invalid(
-    error: AssistantSettingsError & {
-        readonly reason:
-            | 'missing_fields'
-            | 'invalid_base_url'
-            | 'missing_api_key'
-            | 'too_many_connections'
-    }
-) {
+function invalid(error: {
+    readonly message: string
+    readonly reason: Exclude<AssistantSettingsError['reason'], 'connection_missing'>
+}) {
     return {
         error: { code: `assistant_${error.reason}` as const, message: error.message },
     }
@@ -244,7 +239,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                         return status(400, {
                             error: { code: 'assistant_missing_fields', message: error.message },
                         })
-                    return status(400, invalid({ ...error, reason: error.reason }))
+                    return status(400, invalid({ message: error.message, reason: error.reason }))
                 }
             }
         )
@@ -303,7 +298,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                         return status(400, {
                             error: { code: 'assistant_missing_fields', message: error.message },
                         })
-                    return status(400, invalid({ ...error, reason: error.reason }))
+                    return status(400, invalid({ message: error.message, reason: error.reason }))
                 }
             }
         )
@@ -340,7 +335,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                     if (!(error instanceof AssistantSettingsError)) throw error
                     if (error.reason === 'connection_missing')
                         return status(404, missingConnection(error))
-                    return status(400, invalid({ ...error, reason: error.reason }))
+                    return status(400, invalid({ message: error.message, reason: error.reason }))
                 }
             }
         )
@@ -407,7 +402,7 @@ export function registerAssistantSettingsRoutes<const Routes extends Record<stri
                     if (!(error instanceof AssistantSettingsError)) throw error
                     if (error.reason === 'connection_missing')
                         return status(404, missingConnection(error))
-                    return status(400, invalid({ ...error, reason: error.reason }))
+                    return status(400, invalid({ message: error.message, reason: error.reason }))
                 }
             }
         )
