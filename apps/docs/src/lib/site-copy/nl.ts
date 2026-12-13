@@ -9,7 +9,7 @@ const copy: SiteCopy = {
     header: {
         skipToContent: 'Naar de inhoud springen',
         primaryNavigation: 'Hoofd-navigatie',
-        home: 'Postdot home',
+        home: 'Postdot startpagina',
         menu: 'Menu',
         install: 'Installeren',
         product: 'Product',
@@ -21,7 +21,7 @@ const copy: SiteCopy = {
         label: 'Kies taal',
     },
     footer: {
-        home: 'Postdot home',
+        home: 'Postdot startpagina',
         documentationLinks: 'Links naar de documentatie',
         postdot: {
             heading: 'Postdot',

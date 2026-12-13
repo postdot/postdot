@@ -783,7 +783,8 @@
     .home-mobile-menu {
         display: block;
     }
-    .home-header-star {
+    .home-header-star,
+    .home-header .home-header-language {
         display: none;
     }
     .home-intro {

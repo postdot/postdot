@@ -75,6 +75,17 @@ export function localeFromPathname(pathname: string): DocsLanguage {
  * never lands on a 404: the switcher changes the language of the chrome,
  * not of a page that has no translation.
  */
+/**
+ * Whether a pathname belongs to a page that exists in every language: the
+ * landing root and the documentation tree. The switcher renders only there,
+ * so it never offers a change that goes nowhere on an English-only page.
+ */
+export function isLocalizablePathname(pathname: string): boolean {
+    const [first] = pathname.split('/').filter(Boolean)
+    const unprefixed = parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
+    return unprefixed === '/' || unprefixed === '/docs' || unprefixed.startsWith('/docs/')
+}
+
 export function localizePath(url: string, locale: DocsLanguage): string {
     if (!url.startsWith('/') || url.startsWith('//')) return url
 
@@ -84,8 +95,7 @@ export function localizePath(url: string, locale: DocsLanguage): string {
     const [first] = pathname.split('/').filter(Boolean)
     const unprefixed = parseLocale(first) ? pathname.slice(first!.length + 1) || '/' : pathname
 
-    const localizable =
-        unprefixed === '/' || unprefixed === '/docs' || unprefixed.startsWith('/docs/')
+    const localizable = isLocalizablePathname(pathname)
     if (!localizable) return unprefixed + suffix
 
     if (locale === defaultLocale) return unprefixed + suffix

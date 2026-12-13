@@ -36,6 +36,9 @@ function copyOf(locale: DocsLanguage): Promise<SiteCopy> {
         loaded.set(locale, module.default)
         return module.default
     })
+    promise.catch(() => {
+        if (pending.get(locale) === promise) pending.delete(locale)
+    })
     pending.set(locale, promise)
     return promise
 }

@@ -189,6 +189,7 @@ export function LanguageMenu({
             <PopoverContent
                 // The menu names languages; the instruction lives only in the
                 // trigger's aria-label, never as visible text.
+                role="group"
                 aria-label={label}
                 align="end"
                 sideOffset={8}

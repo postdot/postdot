@@ -4,7 +4,7 @@ const copy: SiteCopy = {
     meta: {
         title: 'Postdot: Self-Hosting für soziale Beiträge',
         description:
-            'Schreiben, passen Sie an und planen Sie Beiträge pro Kanal in einer Open-Source-Anwendung auf Ihrem eigenen Server. Ein Docker-Image, SQLite oder PostgreSQL und eine CLI, API und MCP für Agenten.',
+            'Schreiben Sie, passen Sie an und planen Sie Beiträge pro Kanal in einer Open-Source-Anwendung auf Ihrem eigenen Server. Ein Docker-Image, SQLite oder PostgreSQL und eine CLI, API und MCP für Agenten.',
     },
     header: {
         skipToContent: 'Zum Inhalt springen',

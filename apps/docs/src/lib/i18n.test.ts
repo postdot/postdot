@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     inLanguageForPathname,
+    isLocalizablePathname,
     localizePath,
     localeFromPathname,
     parseLocale,
@@ -19,6 +20,22 @@ describe('parseLocale', () => {
 
     it('lists every prefixed locale once, in switcher order', () => {
         expect(translatedLocales).toEqual(['fr', 'es', 'de', 'it', 'pt', 'nl', 'pl'])
+    })
+})
+
+describe('isLocalizablePathname', () => {
+    it('accepts the landing root and the documentation tree, in any prefix', () => {
+        expect(isLocalizablePathname('/')).toBe(true)
+        expect(isLocalizablePathname('/fr')).toBe(true)
+        expect(isLocalizablePathname('/docs')).toBe(true)
+        expect(isLocalizablePathname('/fr/docs/installation')).toBe(true)
+    })
+
+    it('rejects English-only public pages, so the switcher never renders there', () => {
+        expect(isLocalizablePathname('/blog')).toBe(false)
+        expect(isLocalizablePathname('/alternatives/postiz')).toBe(false)
+        expect(isLocalizablePathname('/legal')).toBe(false)
+        expect(isLocalizablePathname('/404')).toBe(false)
     })
 })
 

@@ -116,6 +116,11 @@ function bundleOf(locale: DocsLanguage): Promise<LocaleBundle> {
         loaded.set(locale, bundle)
         return bundle
     })
+    // A failed chunk fetch must not poison this locale for the session: the
+    // next caller retries the import instead of reusing the rejection.
+    promise.catch(() => {
+        if (pending.get(locale) === promise) pending.delete(locale)
+    })
     pending.set(locale, promise)
     return promise
 }

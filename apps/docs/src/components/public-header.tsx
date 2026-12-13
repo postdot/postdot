@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
-import { localeFromPathname, localizePath } from '@/lib/i18n'
+import { isLocalizablePathname, localeFromPathname, localizePath } from '@/lib/i18n'
 import { useSiteCopy } from '@/lib/site-copy'
 
 import { PostdotLogo } from './brand'
@@ -19,6 +19,9 @@ export function PublicHeader() {
     const pathname = useRouterState({ select: state => state.location.pathname })
     const locale = localeFromPathname(pathname)
     const copy = useSiteCopy(locale).header
+    // English-only pages have no localized twin to switch to, so the menu
+    // only renders where switching lands on a real localized page.
+    const showLanguageMenu = isLocalizablePathname(pathname)
     useEffect(() => {
         const update = () => setRaised(window.scrollY > 24)
         update()
@@ -55,7 +58,7 @@ export function PublicHeader() {
                 </nav>
                 <div className="home-header-actions">
                     <GitHubStarButton className="home-header-star" />
-                    <LanguageMenu />
+                    {showLanguageMenu ? <LanguageMenu className="home-header-language" /> : null}
                     <PublicThemeToggle />
                     <Button
                         nativeButton={false}
@@ -91,9 +94,11 @@ export function PublicHeader() {
                                         </Link>
                                     ))}
                                 </nav>
-                                <div className="home-navigation-locale">
-                                    <LanguageMenu />
-                                </div>
+                                {showLanguageMenu ? (
+                                    <div className="home-navigation-locale">
+                                        <LanguageMenu />
+                                    </div>
+                                ) : null}
                                 <GitHubStarButton className="home-navigation-star" />
                                 <Button
                                     nativeButton={false}

@@ -61,7 +61,7 @@ const copy: SiteCopy = {
         titleFirst: 'Pubblicazione social.',
         titleSecond: 'Per te e i tuoi agenti.',
         intro: 'Scrivi il tuo prossimo post o lascia che un agente lo prepari. Rivedi il contenuto, adatta ogni destinazione e gestisci ciò che viene pubblicato.',
-        primaryCta: 'Self-host Postdot',
+        primaryCta: 'Installa Postdot in autonomia',
         secondaryCta: 'Esplora la documentazione',
         releaseSuffix: '. Un’immagine Docker per Linux AMD64 e ARM64.',
     },
