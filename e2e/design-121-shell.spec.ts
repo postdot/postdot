@@ -231,7 +231,7 @@ async function expectNoHorizontalOverflow(page: Page) {
     expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth)
 }
 
-test('keeps instance settings separate from project navigation', async ({ page }) => {
+test('keeps installation settings separate from project navigation', async ({ page }) => {
     test.setTimeout(30_000)
 
     const suffix = randomUUID().slice(0, 8)
