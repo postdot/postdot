@@ -32,10 +32,11 @@ import {
     isInsufficientApiKeyError,
     isTimeoutError,
     listApprovalRequests,
-    listPublications,
+    listPublicationsPage,
     MobileApiError,
     rejectRequest,
     type CadenceConflictError,
+    type PublicationsPage,
 } from '../lib/api'
 import {
     civilFromTimestamp,
@@ -44,48 +45,73 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { publicationTitle } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { fontFor, radius } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 export function ApprovalsScreen() {
     const { t, client, projectId, theme, expireSession } = useApp()
-    const [requests, setRequests] = useState<readonly PublicationApprovalRequest[] | null>(null)
-    const [publications, setPublications] = useState<ReadonlyMap<string, QueuePublication>>(
-        new Map()
-    )
-    const [error, setError] = useState<'error' | 'timeout' | null>(null)
-    const [refreshing, setRefreshing] = useState(false)
 
-    const load = useCallback(async () => {
-        if (client === null || projectId === null) return
-        try {
-            const [loadedRequests, loadedPublications] = await Promise.all([
-                listApprovalRequests(client, projectId),
-                listPublications(client, projectId),
-            ])
-            setRequests(loadedRequests)
-            setPublications(new Map(loadedPublications.map(item => [item.id, item])))
-            setError(null)
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return
-            }
-            setError(isTimeoutError(caught) ? 'timeout' : 'error')
-        }
-    }, [client, projectId, expireSession])
+    const loadRequests = useCallback(
+        async (signal: AbortSignal): Promise<readonly PublicationApprovalRequest[]> => {
+            if (client === null || projectId === null) return []
+            return listApprovalRequests(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    // The same keys the queue and the badge read: one answer per project,
+    // shared by every screen that needs it.
+    const loadPublications = useCallback(
+        async (signal: AbortSignal): Promise<PublicationsPage> => {
+            if (client === null || projectId === null) return { publications: [], nextCursor: null }
+            return listPublicationsPage(client, projectId, { signal })
+        },
+        [client, projectId]
+    )
+    const approvals = useCachedQuery(
+        projectId === null ? null : queryKeys.approvalRequests(projectId),
+        loadRequests
+    )
+    const publicationList = useCachedQuery(
+        projectId === null ? null : queryKeys.publications(projectId),
+        loadPublications
+    )
+    const publications = useMemo(
+        () =>
+            new Map(
+                (publicationList.data?.publications ?? []).map(item => [item.id, item] as const)
+            ),
+        [publicationList.data]
+    )
+    const failure = approvals.error !== null ? approvals.error : publicationList.error
+    const error = failure === null ? null : isTimeoutError(failure) ? 'timeout' : 'error'
+    const requests = approvals.data ?? null
+    const refreshing = approvals.isRefreshing || publicationList.isRefreshing
+    const refreshApprovals = approvals.refresh
+    const refreshPublications = publicationList.refresh
+
+    const refresh = useCallback(() => {
+        void refreshApprovals()
+        void refreshPublications()
+    }, [refreshApprovals, refreshPublications])
 
     useEffect(() => {
-        void load()
-    }, [load])
+        if (
+            isAuthenticationError(approvals.error) ||
+            isAuthenticationError(publicationList.error)
+        ) {
+            void expireSession()
+        }
+    }, [approvals.error, publicationList.error, expireSession])
 
-    async function refresh() {
-        setRefreshing(true)
-        await load()
-        setRefreshing(false)
-    }
+    // A decision changes the queue, the calendar and the badge as well, so the
+    // whole project scope goes stale and every reader asks again.
+    const onDecided = useCallback(() => {
+        if (projectId !== null) invalidateProjectQueries(projectId)
+    }, [projectId])
 
     return (
         <Screen>
@@ -98,12 +124,12 @@ export function ApprovalsScreen() {
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
-                            onRefresh={() => void refresh()}
+                            onRefresh={refresh}
                             tintColor={theme.action}
                         />
                     }>
                     <TitleRow title={t('approvals_title')} />
-                    {requests === null && !error ? (
+                    {approvals.isLoading && !error ? (
                         <LoadingRow label={t('common_loading')} />
                     ) : null}
                     {error ? (
@@ -113,7 +139,7 @@ export function ApprovalsScreen() {
                                     ? t('request_timeout')
                                     : t('approvals_load_failed')
                             }
-                            onRetry={() => void load()}
+                            onRetry={refresh}
                         />
                     ) : null}
                     {requests !== null && requests.length === 0 ? (
@@ -128,7 +154,7 @@ export function ApprovalsScreen() {
                             key={request.id}
                             request={request}
                             publication={publications.get(request.publicationId)}
-                            onDecided={() => void load()}
+                            onDecided={onDecided}
                         />
                     ))}
                 </ScrollView>

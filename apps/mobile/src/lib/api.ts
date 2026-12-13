@@ -510,9 +510,15 @@ export async function listProjects(client: PostdotClient): Promise<readonly Proj
 
 export async function listChannels(
     client: PostdotClient,
-    projectId: string
+    projectId: string,
+    signal?: AbortSignal
 ): Promise<readonly Channel[]> {
-    return unwrap(await client.api.projects({ projectId }).channels.get()).channels
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(await client.api.projects({ projectId }).channels.get(readOptions(signal)))
+                .channels
+    )
 }
 
 export interface PublicationsPage {
@@ -525,6 +531,8 @@ export interface ListPublicationsOptions {
     readonly sort?: PublicationSortValue
     readonly from?: number
     readonly to?: number
+    /** Stops the request when the screen that asked for it is gone. */
+    readonly signal?: AbortSignal
 }
 
 export type PublicationSortValue =
@@ -540,22 +548,55 @@ export interface ListPublicationsPageOptions extends ListPublicationsOptions {
     readonly cursor?: string
 }
 
+/**
+ * Eden merges per-call `fetch` options with the client ones, so a read can
+ * carry the caller's signal down to the transport, where `fetchWithTimeout`
+ * forwards it to the real request.
+ */
+function readOptions(signal: AbortSignal | undefined) {
+    return signal === undefined ? {} : { fetch: { signal } }
+}
+
+/** A read the caller canceled. It is not a failure to show. */
+function canceledReadError(): Error {
+    const error = new Error('request canceled')
+    error.name = 'AbortError'
+    return error
+}
+
+/**
+ * Eden turns a transport abort into its own error envelope, which would read as
+ * a server failure. A read that carries a signal reports the cancellation
+ * instead, so screens can ignore it and keep the data they already show.
+ */
+async function withReadSignal<T>(signal: AbortSignal | undefined, read: () => Promise<T>) {
+    try {
+        return await read()
+    } catch (error) {
+        if (signal !== undefined && signal.aborted) throw canceledReadError()
+        throw error
+    }
+}
+
 /** Fetch one cursor page. The queue drives its Load more step from `nextCursor`. */
 export async function listPublicationsPage(
     client: PostdotClient,
     projectId: string,
     options: ListPublicationsPageOptions = {}
 ): Promise<PublicationsPage> {
-    return unwrap(
-        await client.api.projects({ projectId }).publications.get({
-            query: {
-                limit: options.limit ?? 100,
-                sort: options.sort ?? 'queue',
-                ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
-                ...(options.from === undefined ? {} : { from: options.from }),
-                ...(options.to === undefined ? {} : { to: options.to }),
-            },
-        })
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).publications.get({
+                query: {
+                    limit: options.limit ?? 100,
+                    sort: options.sort ?? 'queue',
+                    ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
+                    ...(options.from === undefined ? {} : { from: options.from }),
+                    ...(options.to === undefined ? {} : { to: options.to }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
     )
 }
 
@@ -584,30 +625,53 @@ export async function listAllPublications(
 export async function listPublications(
     client: PostdotClient,
     projectId: string,
-    limit = 100
+    limit = 100,
+    signal?: AbortSignal
 ): Promise<readonly PublicationSummary[]> {
-    return unwrap(
-        await client.api
-            .projects({ projectId })
-            .publications.get({ query: { limit, sort: 'queue' } })
-    ).publications
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).publications.get({
+                    query: { limit, sort: 'queue' },
+                    ...readOptions(signal),
+                })
+            ).publications
+    )
 }
 
 export async function getChannelProfile(
     client: PostdotClient,
     projectId: string,
-    channelId: string
+    channelId: string,
+    signal?: AbortSignal
 ): Promise<unknown> {
-    return unwrap(await client.api.projects({ projectId }).channels({ channelId }).profile.get())
-        .active.profile
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .channels({ channelId })
+                    .profile.get(readOptions(signal))
+            ).active.profile
+    )
 }
 
 export async function listApprovalRequests(
     client: PostdotClient,
-    projectId: string
+    projectId: string,
+    signal?: AbortSignal
 ): Promise<readonly PublicationApprovalRequest[]> {
-    return unwrap(await client.api.projects({ projectId }).publications['approval-requests'].get())
-        .requests
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .publications['approval-requests'].get(readOptions(signal))
+            ).requests
+    )
 }
 
 export async function approveRequest(
@@ -653,11 +717,19 @@ export async function rejectRequest(
 export async function getPublicationEditor(
     client: PostdotClient,
     projectId: string,
-    publicationId: string
+    publicationId: string,
+    signal?: AbortSignal
 ): Promise<PublicationEditorState> {
-    return unwrap(
-        await client.api.projects({ projectId }).publications({ publicationId }).editor.get()
-    ).editor
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api
+                    .projects({ projectId })
+                    .publications({ publicationId })
+                    .editor.get(readOptions(signal))
+            ).editor
+    )
 }
 
 /**
