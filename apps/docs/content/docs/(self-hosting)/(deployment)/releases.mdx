@@ -21,7 +21,6 @@ one release a week.
 - Studio archive: `postdot-studio-0.6.0.tar.gz`, listed in `SHA256SUMS`.
 - [Matching source](https://github.com/postdot/postdot/tree/pending).
 - [Publication and native acceptance](pending).
-- [Source integration CI](pending).
 
 ### Upgrade from 0.5.0
 
@@ -158,9 +157,10 @@ encrypted at rest. A guide for each provider covers its setup.
 ### Studio and docs in eight languages
 
 Studio now ships in eight languages: English, German, Spanish, French,
-Italian, Dutch, Polish and Portuguese. The documentation, the public site
-and the blog are localized in the same eight languages, loaded lazily per
-locale so a page downloads only the language it shows.
+Italian, Dutch, Polish and Portuguese. The core documentation guides, the
+public site and the blog are localized in the same eight languages, with
+reference pages falling back to English. They load lazily per locale, so a
+page downloads only the language it shows.
 
 ### Platform setup wizard
 
@@ -190,8 +190,9 @@ guide.
 
 - Dependencies are refreshed. The assistant provider packages take their
   1.10.0 minor, and `@cloudflare/workers-types` takes its latest patch.
-  Image rendering now uses `@resvg/resvg-wasm` instead of the native
-  `@resvg/resvg-js`, so that step needs no native binary. Bun stays 1.4.5
+  Image rendering in the API now uses `@resvg/resvg-wasm` instead of the
+  native `@resvg/resvg-js`, so the runtime image needs no native binary
+  for that step. Bun stays 1.4.5
   and FFmpeg stays 9.1, with hybrid post-quantum key exchange
   (`X25519MLKEM768`) unchanged.
 - This release ships with `@postdot/cli` `0.6.0` and

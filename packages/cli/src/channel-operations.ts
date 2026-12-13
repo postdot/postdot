@@ -1,6 +1,6 @@
 import { Option, type Command } from 'commander'
 
-import { nonnegativeInteger, readJsonObject } from './input'
+import { nonnegativeInteger, positiveInteger, readJsonObject } from './input'
 import {
     commandAt,
     runOperation,
@@ -830,7 +830,7 @@ export function registerChannelOperations(program: Command) {
         command.requiredOption('--site-url <value>', 'Discourse site url')
         command.requiredOption('--api-username <value>', 'Discourse API username')
         secretOptions(command, 'api-key', 'apiKey')
-        command.option('--category-id <value>', 'Discourse category id', nonnegativeInteger)
+        command.option('--category-id <value>', 'Discourse category id', positiveInteger)
         runOperation<{
             channel: string
             siteUrl: string

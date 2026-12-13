@@ -4,7 +4,7 @@
 
 These files preserve upstream license texts and notices without changing their
 terms. Root LICENSE covers original Postdot material. The collection below
-includes the 2026-12-04 installation inventory and supplementary upstream texts.
+includes the 2026-12-13 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
@@ -39,29 +39,30 @@ license with its files. Notices for branded symbols do not grant trademark right
   attribution for the empty-state SVG pack by ravi kumar. The Figma resource
   page independently confirmed the owner-supplied license and creator.
 
-## Alpha.16 archives without shipped notice files
+## 0.6.0 snapshot without shipped notice files
 
-- `@aws-sdk/credential-provider-http@3.972.88`
-- `@aws-sdk/credential-provider-login@3.972.94`
-- `@aws-sdk/nested-clients@3.998.5`
-- `@earendil-works/chord@1.7.0`
-- `@earendil-works/pi-ai@1.7.0`
-- `@earendil-works/pi-codemode@1.7.0`
-- `@earendil-works/pi-durable@1.7.0`
-- `@earendil-works/pi-schema@1.7.0`
-- `@earendil-works/pi-telemetry@1.7.0`
+- `@aws-sdk/credential-provider-http@3.972.91`
+- `@aws-sdk/credential-provider-login@3.972.96`
+- `@aws-sdk/nested-clients@3.998.7`
+- `@earendil-works/chord@1.10.0`
+- `@earendil-works/pi-ai@1.10.0`
+- `@earendil-works/pi-codemode@1.10.0`
+- `@earendil-works/pi-durable@1.10.0`
+- `@earendil-works/pi-schema@1.10.0`
+- `@earendil-works/pi-telemetry@1.10.0`
 - `@esbuild/linux-x64@0.28.2`
+- `@fumadocs/base-ui@16.20.5`
+- `@resvg/resvg-wasm@2.6.2`
 - `@scalar/openapi-types@0.9.10`
 - `@uppy/components@2.1.1`
 - `@wrksz/themes@1.1.0`
 - `data-uri-to-buffer@4.0.1`
+- `fumadocs-openapi@12.6.14`
 - `mdast-util-inline-spoiler@2.1.0`
 - `micromark-extension-inline-spoiler@2.1.0`
 - `mime-match@1.0.2`
 - `proxy-agent-negotiate@1.1.0`
-- `react-remove-scroll-bar@2.3.8`
 - `remark-inline-spoiler@2.1.0`
-- `standardwebhooks@1.3.0`
 - `wildcard@1.1.2`
 
 ## Recovered upstream texts from the October inventory
