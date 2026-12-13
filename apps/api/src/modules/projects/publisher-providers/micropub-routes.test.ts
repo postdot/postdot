@@ -327,10 +327,9 @@ describe('Micropub publisher connection routes', () => {
                 await publisher.credentialStore.listPublisherCredentials(projectId)
             ).filter(credential => credential.providerId === 'micropub')
             expect(credentials).toHaveLength(2)
-            expect(credentials.map(credential => credential.externalAccountId).sort()).toEqual([
-                `${firstChannelId}:${endpointUrl}`,
-                `${secondChannelId}:${endpointUrl}`,
-            ])
+            expect(credentials.map(credential => credential.externalAccountId).sort()).toEqual(
+                [`${firstChannelId}:${endpointUrl}`, `${secondChannelId}:${endpointUrl}`].sort()
+            )
 
             const firstSecrets = await publisher.credentialStore.resolvePublisherCredentialSecrets(
                 projectId,
