@@ -3,7 +3,7 @@ title: Provider capabilities
 description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Postdot publishes to fourteen networks, plus manual and custom HTTP channels. Each network's API
+Postdot publishes to fifteen networks, plus manual and custom HTTP channels. Each network's API
 sets the limits for formats, stats and comments. The
 [connection guides](/docs/providers) list the account each network needs.
 
@@ -21,6 +21,7 @@ sets the limits for formats, stats and comments. The
 | YouTube     | Yes     | No                 |
 | Telegram    | Yes     | No                 |
 | Discord     | Yes     | No                 |
+| Slack       | Yes     | No                 |
 | DEV.to      | Yes     | Yes                |
 | Ghost       | Yes     | No                 |
 | Hashnode    | Yes     | No                 |
@@ -49,6 +50,7 @@ type or a missing permission can narrow what a network accepts.
 | Hashnode    | Markdown article with optional cover image                 | No native performance/conversation surface                                                                           |
 | WordPress   | Markdown article converted to HTML                         | No native performance/conversation surface                                                                           |
 | Discord     | Message with images or MP4                                 | No native performance/conversation surface                                                                           |
+| Slack       | Text only, up to 4,000 characters                          | No native performance/conversation surface                                                                           |
 | X           | Weighted text, images, thread or quote                     | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
 | LinkedIn    | Member/organization text, images, MP4 or repost            | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
 | Telegram    | Message, photo/video, album or anonymous text-answer poll  | No native performance/conversation surface                                                                           |
@@ -85,7 +87,7 @@ For threads and albums, the action applies to the first message.
 | Discord     | Give the bot permission to pin messages in the destination channel.                                                  |
 | Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
 
-X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode, Misskey and
+X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode, Misskey, Slack and
 WordPress do not expose pinning through their publishing APIs. Manual channels
 have no platform connection.
 

@@ -133,10 +133,6 @@ export const NL_TRANSLATED_DOC_SLUGS = [
 ] as const
 
 /**
- * Slugs that have a real Portuguese file (the empty slug is the Portuguese root).
- * Keep in sync with the `*.pt.mdx` files under `content/docs`.
- */
-/**
  * Slugs that have a real Polish file (the empty slug is the Polish root).
  * Keep in sync with the `*.pl.mdx` files under `content/docs`.
  */
@@ -155,6 +151,10 @@ export const PL_TRANSLATED_DOC_SLUGS = [
     'mcp',
 ] as const
 
+/**
+ * Slugs that have a real Portuguese file (the empty slug is the Portuguese root).
+ * Keep in sync with the `*.pt.mdx` files under `content/docs`.
+ */
 export const PT_TRANSLATED_DOC_SLUGS = [
     '',
     'concepts',
