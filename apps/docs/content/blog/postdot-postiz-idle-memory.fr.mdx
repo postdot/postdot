@@ -1,0 +1,126 @@
+---
+title: 'Postdot contre Postiz : 83 MiB contre 2,303 MiB au repos'
+description: 'Nous avons mesuré deux planificateurs de réseaux sociaux auto-hébergés sur trois installations fraîches chacun. Voici où part la mémoire.'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+Le 12 novembre 2026, nous avons mesuré la mémoire au repos de Postdot et de Postiz sur
+trois installations fraîches chacun. Postdot utilisait **83 MiB**. Le déploiement Docker
+Compose officiel de Postiz utilisait **2,303 MiB** sur la même machine, avant qu’aucun
+compte ni aucune publication n’existe.
+
+Nous construisons Postdot pour tenir à côté des outils que vous hébergez déjà. Son
+application web, son API, son planificateur et son worker de publication partagent un
+seul conteneur. Pour ce test, nous avons choisi SQLite pour la base de données et des
+fichiers locaux pour les médias, afin que l’installation n’ait besoin d’aucun autre service.
+
+Si vous exécutez plusieurs applications sur le même serveur, vous savez déjà comment
+leur mémoire s’additionne. Un planificateur passe son temps à attendre la prochaine
+publication, et son empreinte au repos occupe de la capacité pendant toute cette attente.
+
+## Un conteneur contre huit
+
+Les deux installations incluaient leur stockage et leurs services de support. Pour
+Postdot, cela signifiait un conteneur avec un volume persistant. Pour Postiz, nous avons
+utilisé les services fournis par sa configuration Compose officielle.
+
+![Mémoire au repos des conteneurs : Postdot 83 MiB ; Postiz 2,303 MiB, comprenant son application, PostgreSQL et Redis, et les services Temporal.](/blog/media/idle-memory-comparison.png)
+
+| Installation                                     | Conteneurs en cours d’exécution | Mémoire moyenne au repos | Plage des moyennes des exécutions |
+| ------------------------------------------------ | ------------------------------: | -----------------------: | --------------------------------: |
+| Postdot 0.1.0-alpha.7, SQLite et fichiers locaux |                               1 |               **83 MiB** |                     82.9-83.9 MiB |
+| Postiz v2.25.3, déploiement Compose officiel     |                               8 |            **2,303 MiB** |                   2,296-2,308 MiB |
+
+Le déploiement complet de Postiz détenait environ **28 fois plus de mémoire au repos**.
+Avant de connecter un compte de publication, il occupait plus de 2,200 MiB de RAM
+supplémentaire sur le serveur.
+
+## Où part la mémoire
+
+La [configuration Compose de Postiz](https://github.com/gitroomhq/postiz-docker-compose)
+que nous avons testée exécutait l’application aux côtés de PostgreSQL, Redis et
+Temporal. Temporal apportait sa propre base PostgreSQL, Elasticsearch, une interface
+web et des outils d’administration, pour un total de huit conteneurs en cours d’exécution.
+
+| Composant Postiz                                              | Mémoire moyenne au repos |
+| ------------------------------------------------------------- | -----------------------: |
+| Conteneur applicatif                                          |                1,303 MiB |
+| PostgreSQL et Redis de l’application                          |                   45 MiB |
+| Services Temporal, dont leur base de données et Elasticsearch |                  955 MiB |
+| **Déploiement complet**                                       |            **2,303 MiB** |
+
+L’application représentait plus de la moitié du total. Temporal et ses services de
+support représentaient l’essentiel du reste. Le PostgreSQL et le Redis de l’application
+utilisaient ensemble 45 MiB.
+
+Les conteneurs applicatifs seuls utilisaient **1,303 MiB contre 83 MiB**, une différence
+d’environ 16 pour 1. Une grande partie de l’écart restait dans l’application elle-même.
+
+Si vous exécutez déjà PostgreSQL, Redis et Temporal, Postiz vous laisse
+[connecter ces services](https://docs.postiz.com/self-host/installation/system-requirements)
+au lieu de deployer les services inclus. La répartition montre quelles parties de
+l’installation mesurée vous partageriez.
+
+## Une pile plus petite change ce que vous devez exploiter
+
+Avec la configuration que nous avons mesurée, vous déployez Postdot, montez un volume
+et sauvegardez la base de données et les médias qui y sont stockés. Vous avez un seul
+service applicatif à mettre à jour et à inspecter quand quelque chose ne va pas. Vous
+pouvez l’ajouter à côté de vos autres outils sans configurer de cache ni de plateforme
+de flux de travail pour lui.
+
+Choisissez **SQLite ou PostgreSQL** pour les données de l’application, et des
+**fichiers locaux ou un stockage compatible S3** pour les médias. Les deux choix sont
+indépendants : vous pouvez utiliser SQLite avec S3 ou PostgreSQL avec des médias
+locaux, via la même image Postdot. Les
+[outils de transfert](https://postdot.app/docs/transfer) vous laissent déplacer la base
+de données ou les médias lorsque vous changez de configuration. Pour ce test, nous avons
+gardé les deux sur le serveur avec SQLite et des fichiers locaux.
+
+## Ce que vous obtenez dans ce conteneur Postdot
+
+Dans Studio, l’application web de Postdot, vous rédigez une publication et adaptez son
+texte, ses médias et sa planification pour chaque destination. Les canaux automatisés
+et manuels partagent le calendrier, afin que vous puissiez garder une publication que
+vous publierez vous-même avec celles que Postdot envoie pour vous.
+
+Le CLI, l’API HTTP et l’interface MCP donnent aux scripts et aux agents accès au même
+flux de publication. Vous pouvez préparer des publications avec un agent et les relire
+dans Studio, ou travailler entièrement depuis l’application web. Le planificateur et le
+worker de publication tournent dans le même service dans les deux cas.
+
+## Comment nous avons mesuré
+
+Nous avons exécuté les tests le 12 novembre 2026, sur une station de travail AMD Ryzen
+7 5800X avec 32 GB de RAM et Docker 29.9.3. Aucun autre conteneur ne tournait pendant
+les tests répétés. Les deux applications utilisaient des images publiées épinglées par
+digest.
+
+Pour chacune des trois exécutions par produit, nous sommes partis de volumes de données
+fraîches. Nous avons attendu la disponibilité, puis laissé 240 secondes pour que Postiz
+se stabilise et 60 secondes pour Postdot. Nous avons collecté 16 échantillons
+`docker stats --no-stream` par conteneur, avec un délai de 15 secondes entre les
+commandes d’échantillonnage. Nous avons calculé la moyenne de chaque exécution, puis
+moyenné les trois moyennes d’exécution. Le tableau arrondit les moyennes globales au
+MiB entier.
+
+Pour Postiz, nous avons utilisé la configuration Compose officielle avec son image
+applicative épinglée à v2.25.3 et un secret JWT généré. Pour Postdot, nous avons utilisé
+0.1.0-alpha.7 avec SQLite, des médias locaux et une journalisation au niveau error.
+Aucun utilisateur, canal connecté ni publication n’existait dans aucune des installations.
+
+Les chiffres décrivent la mémoire de travail des conteneurs au repos pour ces versions
+et configurations.
+
+Données et scripts : [rapport de mesure et digests d’images](/research/idle-memory-2026-11-12/report.md),
+[script d’échantillonnage](/research/idle-memory-2026-11-12/sample.sh), [script d’exécution](/research/idle-memory-2026-11-12/repeat.sh),
+et [données brutes et notes de déploiement](/research/idle-memory-2026-11-12/README.md).
+
+## Essayez Postdot sur votre propre serveur
+
+Pour exécuter Postdot aux côtés de vos autres outils, suivez le
+[guide d’installation Docker Compose](https://postdot.app/docs/installation), connectez
+vos canaux et préparez votre première publication dans Studio.
+
+Pour la comparaison plus large des produits, lisez [Postdot contre Postiz](/alternatives/postiz).

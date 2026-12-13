@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { alternatives, comparisonDimensions, postdotComparison } from '../src/lib/alternatives'
-import { appRoot, collectEditorialPages } from './docs-paths'
+import { translatedLocales } from '../src/lib/i18n'
+import { appRoot, collectEditorialPages, collectLocalizedEditorialPages } from './docs-paths'
 
 const root = join(appRoot, 'dist/client')
 const sitemap = await readFile(join(root, 'sitemap.xml'), 'utf8')
@@ -113,6 +114,45 @@ for (const section of ['blog', 'alternatives', 'features']) {
     const html = await readFile(join(root, `${section}.html`), 'utf8')
     if (!html.includes(`/${section}/`)) throw new Error(`Empty editorial index: ${section}`)
 }
+// Localized editorial exports: every prefixed article renders in its own
+// language, with its own canonical URL, sitemap entry and Markdown file.
+let localizedCount = 0
+for (const locale of translatedLocales) {
+    for (const page of collectLocalizedEditorialPages(locale)) {
+        const html = await readFile(join(root, `${page.url}.html`), 'utf8')
+        const markdown = await readFile(join(root, `${page.url}.md`), 'utf8')
+        let headings = 0
+        let canonical = ''
+        await new HTMLRewriter()
+            .on('h1', {
+                element() {
+                    headings++
+                },
+            })
+            .on('link[rel="canonical"]', {
+                element(element) {
+                    canonical = element.getAttribute('href') ?? ''
+                },
+            })
+            .transform(new Response(html))
+            .text()
+        if (headings !== 1 || !canonical.endsWith(page.url))
+            throw new Error(`Missing localized editorial heading or canonical: ${page.url}`)
+        if (!sitemap.includes(`<loc>${canonical}</loc>`))
+            throw new Error(`Missing localized sitemap URL: ${page.url}`)
+        if (!markdown.startsWith('# ') || !markdown.includes(`URL: ${page.url}`))
+            throw new Error(`Incomplete localized Markdown export: ${page.url}`)
+        localizedCount++
+    }
+    for (const section of ['blog', 'alternatives', 'features', 'legal', 'privacy']) {
+        const html = await readFile(join(root, `${locale}/${section}.html`), 'utf8')
+        if (!html.includes(`/${locale}/`))
+            throw new Error(`Empty localized index: ${locale}/${section}`)
+    }
+}
 console.log(
     `Editorial export: ${count} pages, canonical URLs, sitemap, structured data, Markdown, LLM indexes and RSS.`
+)
+console.log(
+    `Localized editorial export: ${localizedCount} pages across ${translatedLocales.length} locales.`
 )

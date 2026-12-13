@@ -1,0 +1,72 @@
+---
+title: Social Publishing für Ihre Agenten und Skripte
+description: Bereiten Sie Social Posts über Postdots CLI, HTTP-API oder MCP vor, prüfen Sie Entwürfe in Studio und planen Sie ziel-spezifische Veröffentlichungen.
+---
+
+Ihr Agent kann helfen, eine Release-Ankündigung vorzubereiten, sie für mehrere Ziele
+anzupassen und die Entwürfe in Postdot zu speichern. Öffnen Sie Studio, um das Ergebnis
+zu prüfen, eine Bildunterschrift zu ändern oder die Veröffentlichungen zu planen. Agent
+und Web-App arbeiten mit denselben gespeicherten Beiträgen.
+
+Nutzen Sie OAuth mit einem MCP-Client oder der CLI, wenn sie Browser-Anmeldung
+unterstützt. Nutzen Sie einen begrenzten API-Key für Skripte und Clients, die einen
+brauchen. Folgen Sie dem [Leitfaden Agenten verbinden](/docs/connect-your-agent), oder
+wählen Sie die [CLI](/docs/cli-reference), die [HTTP-API](/docs/reference) oder den
+[MCP-Leitfaden](/docs/mcp). Ihr Veröffentlichungsplan bleibt auf Ihrem eigenen Server.
+
+Sie können auch in [Assistant in Studio](/docs/assistant) arbeiten. Bitten Sie eines der
+Modelle, die Ihr Administrator aktiviert, geplante Arbeit zu finden oder Entwürfe
+vorzubereiten, und genehmigen Sie Zustellungsänderungen in der Konversation. Ein
+Administrator kann mehrere Anbieter verbinden, und Sie wechseln das Modell aus der
+Konversation. Sie können Bilder in eine Nachricht einfügen, und Änderungen in einem
+Projekt, das Sie nicht geöffnet oder erwähnt haben, warten ebenfalls auf Ihre Freigabe.
+
+## Von einer Release-Notiz zu einem geprüften Entwurf
+
+Geben Sie Ihrem Agenten das Quellmaterial, die Ziele und den beabsichtigten Zeitpunkt.
+Bitten Sie ihn, einen Entwurf in Postdot vorzubereiten. Er kann verfügbare Projekte und
+Kanäle prüfen, den Quellbeitrag erstellen und den Inhalt für jede Veröffentlichung anpassen.
+
+Sie prüfen diese Entwürfe in Studio, bevor Sie sie planen. Ein Entwurf kann separate
+Texte, Medien und Zeitpläne für jedes Ziel enthalten, sodass der Agent eine
+LinkedIn-Ankündigung und eine kürzere Community-Version vorbereiten kann, ohne sie in
+identische Beiträge zu flach zu drücken.
+
+Der [Automatisierungsleitfaden](/docs/automation#create-a-draft-for-review) enthält die
+Befehle und API-Aufrufe zum Erstellen eines Entwurfs zur Prüfung. Er unterscheidet auch
+das Speichern eines Entwurfs vom Planen einer Veröffentlichung.
+
+## Verbinden Sie die Tools, die Sie bereits nutzen
+
+Nutzen Sie die [CLI](/docs/cli-reference) aus einem Terminal oder einem Agenten, der
+Befehle ausführen kann. Nutzen Sie die [HTTP-API](/docs/reference) aus Ihrer eigenen
+Anwendung oder aus Automatisierungs-Skripten. Der [MCP-Leitfaden](/docs/mcp) erklärt,
+wie Sie einen kompatiblen Client mit Ihrer Installation verbinden.
+
+Postdots [Agenten-Skills](https://github.com/postdot/postdot/tree/main/skills) bieten
+Anleitungen für Discovery, Entwerfen und Planen. Ihr Agent liefert die
+Inhaltsvorbereitung; Postdot behält Beiträge, Zeitpläne und Zustellungszustand.
+
+Ein API-Key steuert, was die Integration innerhalb des ihr gewährten Zugriffs tun kann.
+Nutzen Sie den [Authentifizierungsleitfaden](/docs/reference/authentication), um den
+Zugriff für die Aufgabe zu konfigurieren, die Agent oder Skript erledigen soll.
+
+## Beziehen Sie die Arbeit ein, die Sie von Hand veröffentlichen
+
+Ein Agent kann eine Veröffentlichung für einen manuellen Kanal als Teil derselben
+Kampagne vorbereiten. Sie schließen die Einreichung in der eigenen Oberfläche des Ziels
+ab und markieren sie in Postdot als erledigt. Der Kalender hält diese Arbeit neben den
+über Anbieterverbindungen gesendeten Veröffentlichungen.
+
+Siehe [manuelles Veröffentlichen](/features/manual-publishing) für einen Ablauf, der
+automatisierte Beiträge und Ziele kombiniert, bei denen eine Person den letzten Schritt ausführt.
+
+## Betreiben Sie Publishing auf Ihrer eigenen Infrastruktur
+
+Postdots Web-App, API, Scheduler und Veröffentlichungs-Worker teilen sich einen
+Container. Wählen Sie SQLite oder PostgreSQL für Anwendungsdaten und lokalen oder
+S3-kompatiblen Speicher für Medien. Konfigurieren Sie die Installation einmal und nutzen
+Sie sie dann aus Studio und Ihren Integrationen.
+
+Beginnen Sie mit dem [Installationsleitfaden](/docs/installation) oder gehen Sie direkt
+zum [Automatisierungsleitfaden](/docs/automation), wenn Ihre Installation bereits läuft.

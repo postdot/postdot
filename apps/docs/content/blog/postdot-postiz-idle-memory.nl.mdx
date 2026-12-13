@@ -1,0 +1,121 @@
+---
+title: 'Postdot tegen Postiz: 83 MiB tegen 2,303 MiB in rust'
+description: 'We maten twee zelfgehoste socialmediaplanners in elk drie verse installaties. Hier gaat het geheugen heen.'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+Op 12 november 2026 maten we het rustgeheugen van Postdot en Postiz in elk drie verse
+installaties. Postdot gebruikte **83 MiB**. De officiële Docker Compose-implementatie
+van Postiz gebruikte **2,303 MiB** op dezelfde machine, voordat een van beide een
+account of een post had.
+
+We bouwen Postdot om naast de tools te passen die je al host. De webapp, API, planner
+en publicatiewerker delen één container. Voor deze test kozen we SQLite voor de database
+en lokale bestanden voor media, zodat de installatie geen andere diensten nodig had.
+
+Als je meerdere applicaties op dezelfde server draait, weet je al hoe hun geheugen
+optelt. Een planner wacht het grootste deel van de tijd op de volgende publicatie, en
+zijn rustvoetafdruk bezet capaciteit gedurende dat wachten.
+
+## Eén container tegen acht
+
+Beide installaties omvatten hun opslag en ondersteunende diensten. Voor Postdot
+betekende dat één container met een persistent volume. Voor Postiz gebruikten we de
+diensten uit de officiële Compose-configuratie.
+
+![Rustgeheugen van containers: Postdot 83 MiB; Postiz 2,303 MiB, bestaande uit de applicatie, PostgreSQL en Redis, en Temporal-diensten.](/blog/media/idle-memory-comparison.png)
+
+| Installatie                                       | Draaiende containers | Gemiddeld rustgeheugen | Bereik van de uitvoeringsgemiddelden |
+| ------------------------------------------------- | -------------------: | ---------------------: | -----------------------------------: |
+| Postdot 0.1.0-alpha.7, SQLite en lokale bestanden |                    1 |             **83 MiB** |                        82.9-83.9 MiB |
+| Postiz v2.25.3, officiële Compose-implementatie   |                    8 |          **2,303 MiB** |                      2,296-2,308 MiB |
+
+De volledige implementatie van Postiz hield ongeveer **28 keer zoveel geheugen in
+rust**. Voordat een publicatieaccount was verbonden, nam ze meer dan 2,200 MiB extra
+RAM van de server in beslag.
+
+## Waar het geheugen heen gaat
+
+De [Postiz Compose-opstelling](https://github.com/gitroomhq/postiz-docker-compose) die
+we testten draaide de applicatie naast PostgreSQL, Redis en Temporal. Temporal bracht
+zijn eigen PostgreSQL-database, Elasticsearch, een webinterface en beheertoools mee,
+voor in totaal acht draaiende containers.
+
+| Postiz-component                                           | Gemiddeld rustgeheugen |
+| ---------------------------------------------------------- | ---------------------: |
+| Applicatiecontainer                                        |              1,303 MiB |
+| PostgreSQL en Redis van de applicatie                      |                 45 MiB |
+| Temporal-diensten, inclusief hun database en Elasticsearch |                955 MiB |
+| **Volledige implementatie**                                |          **2,303 MiB** |
+
+De applicatie was goed voor meer dan de helft van het totaal. Temporal en zijn
+ondersteunende diensten waren goed voor het grootste deel van de rest. De PostgreSQL-
+en Redis-diensten van de applicatie gebruikten samen 45 MiB.
+
+Alleen de applicatiecontainers gebruikten **1,303 MiB tegen 83 MiB**, een verschil van
+ongeveer 16 op 1. Een groot deel van het gat bleef binnen de applicatie zelf.
+
+Als je al PostgreSQL, Redis en Temporal draait, laat Postiz je
+[die diensten verbinden](https://docs.postiz.com/self-host/installation/system-requirements)
+in plaats van de meegeleverde diensten te implementeren. De uitsplitsing toont welke
+delen van de gemeten installatie je zou delen.
+
+## Een kleinere stack verandert wat je moet beheren
+
+Met de configuratie die we maten implementeer je Postdot, koppel je een volume en maak
+je een back-up van de database en media die daarin zijn opgeslagen. Je hebt één
+applicatiedienst om bij te werken en te inspecteren als er iets misgaat. Je kunt hem
+naast je andere tools plaatsen zonder er een cache of workflowplatform voor in te richten.
+
+Kies **SQLite of PostgreSQL** voor applicatiegegevens, en **lokale bestanden of
+S3-compatibele opslag** voor media. De twee keuzes zijn onafhankelijk: je kunt SQLite
+met S3 of PostgreSQL met lokale media gebruiken, via dezelfde Postdot-image. De
+[transfertools](https://postdot.app/docs/transfer) laten je de database of media
+verplaatsen als je je opstelling verandert. Voor deze test hielden we beide op de
+server met SQLite en lokale bestanden.
+
+## Wat je in die Postdot-container krijgt
+
+In Studio, de webapp van Postdot, schrijf je een publicatie en pas je tekst, media en
+planning aan voor elke bestemming. Geautomatiseerde en handmatige kanalen delen de
+agenda, zodat je een post die je zelf publiceert kunt bewaren naast de posts die
+Postdot voor je verstuurt.
+
+De CLI, HTTP-API en MCP-interface geven scripts en agenten toegang tot dezelfde
+publicatieflow. Je kunt posts voorbereiden met een agent en ze beoordelen in Studio, of
+de hele tijd vanuit de webapp werken. De planner en publicatiewerker draaien in beide
+gevallen in dezelfde dienst.
+
+## Hoe we het maten
+
+We draaiden de tests op 12 november 2026, op een AMD Ryzen 7 5800X-werkstation met
+32 GB RAM en Docker 29.9.3. Tijdens de herhaalde tests draaide geen andere container.
+Beide applicaties gebruikten uitgebrachte images, vastgezet op digest.
+
+Voor elk van drie uitvoeringen per product begonnen we met verse datavolumes. We
+wachtten op gereedheid en lieten Postiz daarna 240 seconden bezinken en Postdot 60
+seconden. We verzamelden 16 `docker stats --no-stream`-samples per container, met
+15 seconden slaap tussen samplingcommando’s. We berekenden het gemiddelde van elke
+uitvoering en middel daarna de drie uitvoeringsgemiddelden. De tabel rondt de totale
+gemiddelden af op hele MiB.
+
+Voor Postiz gebruikten we de officiële Compose-configuratie met het applicatie-image
+vastgezet op v2.25.3 en een gegenereerd JWT-secret. Voor Postdot gebruikten we
+0.1.0-alpha.7 met SQLite, lokale media en logging op error-niveau. In geen van beide
+installaties bestonden gebruikers, verbonden kanalen of publicaties.
+
+De cijfers beschrijven het working-set-geheugen van containers in rust voor deze
+versies en configuraties.
+
+Gegevens en scripts: [meetrapport en imagedigests](/research/idle-memory-2026-11-12/report.md),
+[samplingscript](/research/idle-memory-2026-11-12/sample.sh), [uitvoeringsscript](/research/idle-memory-2026-11-12/repeat.sh),
+en [ruwe gegevens en implementatienotities](/research/idle-memory-2026-11-12/README.md).
+
+## Probeer Postdot op je eigen server
+
+Om Postdot naast je andere tools te draaien, volg je de
+[Docker Compose-installatiegids](https://postdot.app/docs/installation), verbind je je
+kanalen en bereid je je eerste publicatie voor in Studio.
+
+Voor de bredere productvergelijking lees je [Postdot tegen Postiz](/alternatives/postiz).

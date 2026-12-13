@@ -21,6 +21,8 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapXmlRouteImport } from './routes/sitemap-xml'
 import { Route as LangIndexRouteImport } from './routes/$lang/index'
 import { Route as LangDocsRouteImport } from './routes/$lang/docs'
+import { Route as LangLegalRouteImport } from './routes/$lang/legal'
+import { Route as LangPrivacyRouteImport } from './routes/$lang/privacy'
 import { Route as AlternativesIndexRouteImport } from './routes/alternatives/index'
 import { Route as AlternativesSlugRouteImport } from './routes/alternatives/$slug'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
@@ -31,13 +33,22 @@ import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as FeaturesIndexRouteImport } from './routes/features/index'
 import { Route as FeaturesSlugRouteImport } from './routes/features/$slug'
+import { Route as LangAlternativesIndexRouteImport } from './routes/$lang/alternatives/index'
+import { Route as LangAlternativesSlugRouteImport } from './routes/$lang/alternatives/$slug'
+import { Route as LangBlogIndexRouteImport } from './routes/$lang/blog/index'
+import { Route as LangBlogSlugRouteImport } from './routes/$lang/blog/$slug'
+import { Route as LangCompareIndexRouteImport } from './routes/$lang/compare/index'
+import { Route as LangCompareSlugRouteImport } from './routes/$lang/compare/$slug'
 import { Route as LangDocsIndexRouteImport } from './routes/$lang/docs/index'
 import { Route as LangDocsSplatRouteImport } from './routes/$lang/docs/$'
+import { Route as LangFeaturesIndexRouteImport } from './routes/$lang/features/index'
+import { Route as LangFeaturesSlugRouteImport } from './routes/$lang/features/$slug'
 import { Route as LlmsPageDocsIndexRouteImport } from './routes/llms-page/docs/index'
 import { Route as LlmsPageDocsSplatRouteImport } from './routes/llms-page/docs/$'
 import { Route as LlmsPageEditorialSplatRouteImport } from './routes/llms-page/editorial/$'
 import { Route as LlmsPageLangDocsIndexRouteImport } from './routes/llms-page/$lang/docs/index'
 import { Route as LlmsPageLangDocsSplatRouteImport } from './routes/llms-page/$lang/docs/$'
+import { Route as LlmsPageLangEditorialSplatRouteImport } from './routes/llms-page/$lang/editorial/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -99,6 +110,16 @@ const LangDocsRoute = LangDocsRouteImport.update({
   path: '/$lang/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LangLegalRoute = LangLegalRouteImport.update({
+  id: '/$lang/legal',
+  path: '/$lang/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangPrivacyRoute = LangPrivacyRouteImport.update({
+  id: '/$lang/privacy',
+  path: '/$lang/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlternativesIndexRoute = AlternativesIndexRouteImport.update({
   id: '/alternatives/',
   path: '/alternatives/',
@@ -149,6 +170,36 @@ const FeaturesSlugRoute = FeaturesSlugRouteImport.update({
   path: '/features/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LangAlternativesIndexRoute = LangAlternativesIndexRouteImport.update({
+  id: '/$lang/alternatives/',
+  path: '/$lang/alternatives/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangAlternativesSlugRoute = LangAlternativesSlugRouteImport.update({
+  id: '/$lang/alternatives/$slug',
+  path: '/$lang/alternatives/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangBlogIndexRoute = LangBlogIndexRouteImport.update({
+  id: '/$lang/blog/',
+  path: '/$lang/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangBlogSlugRoute = LangBlogSlugRouteImport.update({
+  id: '/$lang/blog/$slug',
+  path: '/$lang/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangCompareIndexRoute = LangCompareIndexRouteImport.update({
+  id: '/$lang/compare/',
+  path: '/$lang/compare/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangCompareSlugRoute = LangCompareSlugRouteImport.update({
+  id: '/$lang/compare/$slug',
+  path: '/$lang/compare/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LangDocsIndexRoute = LangDocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -158,6 +209,16 @@ const LangDocsSplatRoute = LangDocsSplatRouteImport.update({
   id: '/$',
   path: '/$',
   getParentRoute: () => LangDocsRoute,
+} as any)
+const LangFeaturesIndexRoute = LangFeaturesIndexRouteImport.update({
+  id: '/$lang/features/',
+  path: '/$lang/features/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangFeaturesSlugRoute = LangFeaturesSlugRouteImport.update({
+  id: '/$lang/features/$slug',
+  path: '/$lang/features/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsPageDocsIndexRoute = LlmsPageDocsIndexRouteImport.update({
   id: '/llms-page/docs/',
@@ -184,6 +245,12 @@ const LlmsPageLangDocsSplatRoute = LlmsPageLangDocsSplatRouteImport.update({
   path: '/llms-page/$lang/docs/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsPageLangEditorialSplatRoute =
+  LlmsPageLangEditorialSplatRouteImport.update({
+    id: '/llms-page/$lang/editorial/$',
+    path: '/llms-page/$lang/editorial/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -197,6 +264,8 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/sitemap-xml': typeof SitemapXmlRoute
   '/$lang/docs': typeof LangDocsRouteWithChildren
+  '/$lang/legal': typeof LangLegalRoute
+  '/$lang/privacy': typeof LangPrivacyRoute
   '/alternatives/$slug': typeof AlternativesSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -208,12 +277,21 @@ export interface FileRoutesByFullPath {
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/features/': typeof FeaturesIndexRoute
+  '/$lang/alternatives/$slug': typeof LangAlternativesSlugRoute
+  '/$lang/blog/$slug': typeof LangBlogSlugRoute
+  '/$lang/compare/$slug': typeof LangCompareSlugRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/$lang/features/$slug': typeof LangFeaturesSlugRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/$lang/alternatives/': typeof LangAlternativesIndexRoute
+  '/$lang/blog/': typeof LangBlogIndexRoute
+  '/$lang/compare/': typeof LangCompareIndexRoute
   '/$lang/docs/': typeof LangDocsIndexRoute
+  '/$lang/features/': typeof LangFeaturesIndexRoute
   '/llms-page/docs/': typeof LlmsPageDocsIndexRoute
   '/llms-page/$lang/docs/$': typeof LlmsPageLangDocsSplatRoute
+  '/llms-page/$lang/editorial/$': typeof LlmsPageLangEditorialSplatRoute
   '/llms-page/$lang/docs/': typeof LlmsPageLangDocsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -226,6 +304,8 @@ export interface FileRoutesByTo {
   '/llms-txt': typeof LlmsTxtRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap-xml': typeof SitemapXmlRoute
+  '/$lang/legal': typeof LangLegalRoute
+  '/$lang/privacy': typeof LangPrivacyRoute
   '/alternatives/$slug': typeof AlternativesSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -237,12 +317,21 @@ export interface FileRoutesByTo {
   '/compare': typeof CompareIndexRoute
   '/docs': typeof DocsIndexRoute
   '/features': typeof FeaturesIndexRoute
+  '/$lang/alternatives/$slug': typeof LangAlternativesSlugRoute
+  '/$lang/blog/$slug': typeof LangBlogSlugRoute
+  '/$lang/compare/$slug': typeof LangCompareSlugRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/$lang/features/$slug': typeof LangFeaturesSlugRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/$lang/alternatives': typeof LangAlternativesIndexRoute
+  '/$lang/blog': typeof LangBlogIndexRoute
+  '/$lang/compare': typeof LangCompareIndexRoute
   '/$lang/docs': typeof LangDocsIndexRoute
+  '/$lang/features': typeof LangFeaturesIndexRoute
   '/llms-page/docs': typeof LlmsPageDocsIndexRoute
   '/llms-page/$lang/docs/$': typeof LlmsPageLangDocsSplatRoute
+  '/llms-page/$lang/editorial/$': typeof LlmsPageLangEditorialSplatRoute
   '/llms-page/$lang/docs': typeof LlmsPageLangDocsIndexRoute
 }
 export interface FileRoutesById {
@@ -258,6 +347,8 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/sitemap-xml': typeof SitemapXmlRoute
   '/$lang/docs': typeof LangDocsRouteWithChildren
+  '/$lang/legal': typeof LangLegalRoute
+  '/$lang/privacy': typeof LangPrivacyRoute
   '/alternatives/$slug': typeof AlternativesSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/compare/$slug': typeof CompareSlugRoute
@@ -269,12 +360,21 @@ export interface FileRoutesById {
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/features/': typeof FeaturesIndexRoute
+  '/$lang/alternatives/$slug': typeof LangAlternativesSlugRoute
+  '/$lang/blog/$slug': typeof LangBlogSlugRoute
+  '/$lang/compare/$slug': typeof LangCompareSlugRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
+  '/$lang/features/$slug': typeof LangFeaturesSlugRoute
   '/llms-page/docs/$': typeof LlmsPageDocsSplatRoute
   '/llms-page/editorial/$': typeof LlmsPageEditorialSplatRoute
+  '/$lang/alternatives/': typeof LangAlternativesIndexRoute
+  '/$lang/blog/': typeof LangBlogIndexRoute
+  '/$lang/compare/': typeof LangCompareIndexRoute
   '/$lang/docs/': typeof LangDocsIndexRoute
+  '/$lang/features/': typeof LangFeaturesIndexRoute
   '/llms-page/docs/': typeof LlmsPageDocsIndexRoute
   '/llms-page/$lang/docs/$': typeof LlmsPageLangDocsSplatRoute
+  '/llms-page/$lang/editorial/$': typeof LlmsPageLangEditorialSplatRoute
   '/llms-page/$lang/docs/': typeof LlmsPageLangDocsIndexRoute
 }
 export interface FileRouteTypes {
@@ -291,6 +391,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sitemap-xml'
     | '/$lang/docs'
+    | '/$lang/legal'
+    | '/$lang/privacy'
     | '/alternatives/$slug'
     | '/blog/$slug'
     | '/compare/$slug'
@@ -302,12 +404,21 @@ export interface FileRouteTypes {
     | '/compare/'
     | '/docs/'
     | '/features/'
+    | '/$lang/alternatives/$slug'
+    | '/$lang/blog/$slug'
+    | '/$lang/compare/$slug'
     | '/$lang/docs/$'
+    | '/$lang/features/$slug'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/$lang/alternatives/'
+    | '/$lang/blog/'
+    | '/$lang/compare/'
     | '/$lang/docs/'
+    | '/$lang/features/'
     | '/llms-page/docs/'
     | '/llms-page/$lang/docs/$'
+    | '/llms-page/$lang/editorial/$'
     | '/llms-page/$lang/docs/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -320,6 +431,8 @@ export interface FileRouteTypes {
     | '/llms-txt'
     | '/privacy'
     | '/sitemap-xml'
+    | '/$lang/legal'
+    | '/$lang/privacy'
     | '/alternatives/$slug'
     | '/blog/$slug'
     | '/compare/$slug'
@@ -331,12 +444,21 @@ export interface FileRouteTypes {
     | '/compare'
     | '/docs'
     | '/features'
+    | '/$lang/alternatives/$slug'
+    | '/$lang/blog/$slug'
+    | '/$lang/compare/$slug'
     | '/$lang/docs/$'
+    | '/$lang/features/$slug'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/$lang/alternatives'
+    | '/$lang/blog'
+    | '/$lang/compare'
     | '/$lang/docs'
+    | '/$lang/features'
     | '/llms-page/docs'
     | '/llms-page/$lang/docs/$'
+    | '/llms-page/$lang/editorial/$'
     | '/llms-page/$lang/docs'
   id:
     | '__root__'
@@ -351,6 +473,8 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/sitemap-xml'
     | '/$lang/docs'
+    | '/$lang/legal'
+    | '/$lang/privacy'
     | '/alternatives/$slug'
     | '/blog/$slug'
     | '/compare/$slug'
@@ -362,12 +486,21 @@ export interface FileRouteTypes {
     | '/compare/'
     | '/docs/'
     | '/features/'
+    | '/$lang/alternatives/$slug'
+    | '/$lang/blog/$slug'
+    | '/$lang/compare/$slug'
     | '/$lang/docs/$'
+    | '/$lang/features/$slug'
     | '/llms-page/docs/$'
     | '/llms-page/editorial/$'
+    | '/$lang/alternatives/'
+    | '/$lang/blog/'
+    | '/$lang/compare/'
     | '/$lang/docs/'
+    | '/$lang/features/'
     | '/llms-page/docs/'
     | '/llms-page/$lang/docs/$'
+    | '/llms-page/$lang/editorial/$'
     | '/llms-page/$lang/docs/'
   fileRoutesById: FileRoutesById
 }
@@ -383,6 +516,8 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SitemapXmlRoute: typeof SitemapXmlRoute
   LangDocsRoute: typeof LangDocsRouteWithChildren
+  LangLegalRoute: typeof LangLegalRoute
+  LangPrivacyRoute: typeof LangPrivacyRoute
   AlternativesSlugRoute: typeof AlternativesSlugRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CompareSlugRoute: typeof CompareSlugRoute
@@ -392,10 +527,19 @@ export interface RootRouteChildren {
   BlogIndexRoute: typeof BlogIndexRoute
   CompareIndexRoute: typeof CompareIndexRoute
   FeaturesIndexRoute: typeof FeaturesIndexRoute
+  LangAlternativesSlugRoute: typeof LangAlternativesSlugRoute
+  LangBlogSlugRoute: typeof LangBlogSlugRoute
+  LangCompareSlugRoute: typeof LangCompareSlugRoute
+  LangFeaturesSlugRoute: typeof LangFeaturesSlugRoute
   LlmsPageDocsSplatRoute: typeof LlmsPageDocsSplatRoute
   LlmsPageEditorialSplatRoute: typeof LlmsPageEditorialSplatRoute
+  LangAlternativesIndexRoute: typeof LangAlternativesIndexRoute
+  LangBlogIndexRoute: typeof LangBlogIndexRoute
+  LangCompareIndexRoute: typeof LangCompareIndexRoute
+  LangFeaturesIndexRoute: typeof LangFeaturesIndexRoute
   LlmsPageDocsIndexRoute: typeof LlmsPageDocsIndexRoute
   LlmsPageLangDocsSplatRoute: typeof LlmsPageLangDocsSplatRoute
+  LlmsPageLangEditorialSplatRoute: typeof LlmsPageLangEditorialSplatRoute
   LlmsPageLangDocsIndexRoute: typeof LlmsPageLangDocsIndexRoute
 }
 
@@ -485,6 +629,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LangDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$lang/legal': {
+      id: '/$lang/legal'
+      path: '/$lang/legal'
+      fullPath: '/$lang/legal'
+      preLoaderRoute: typeof LangLegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/privacy': {
+      id: '/$lang/privacy'
+      path: '/$lang/privacy'
+      fullPath: '/$lang/privacy'
+      preLoaderRoute: typeof LangPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/alternatives/': {
       id: '/alternatives/'
       path: '/alternatives'
@@ -555,6 +713,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$lang/alternatives/': {
+      id: '/$lang/alternatives/'
+      path: '/$lang/alternatives'
+      fullPath: '/$lang/alternatives/'
+      preLoaderRoute: typeof LangAlternativesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/alternatives/$slug': {
+      id: '/$lang/alternatives/$slug'
+      path: '/$lang/alternatives/$slug'
+      fullPath: '/$lang/alternatives/$slug'
+      preLoaderRoute: typeof LangAlternativesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/blog/': {
+      id: '/$lang/blog/'
+      path: '/$lang/blog'
+      fullPath: '/$lang/blog/'
+      preLoaderRoute: typeof LangBlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/blog/$slug': {
+      id: '/$lang/blog/$slug'
+      path: '/$lang/blog/$slug'
+      fullPath: '/$lang/blog/$slug'
+      preLoaderRoute: typeof LangBlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/compare/': {
+      id: '/$lang/compare/'
+      path: '/$lang/compare'
+      fullPath: '/$lang/compare/'
+      preLoaderRoute: typeof LangCompareIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/compare/$slug': {
+      id: '/$lang/compare/$slug'
+      path: '/$lang/compare/$slug'
+      fullPath: '/$lang/compare/$slug'
+      preLoaderRoute: typeof LangCompareSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$lang/docs/': {
       id: '/$lang/docs/'
       path: '/'
@@ -568,6 +768,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$lang/docs/$'
       preLoaderRoute: typeof LangDocsSplatRouteImport
       parentRoute: typeof LangDocsRoute
+    }
+    '/$lang/features/': {
+      id: '/$lang/features/'
+      path: '/$lang/features'
+      fullPath: '/$lang/features/'
+      preLoaderRoute: typeof LangFeaturesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/features/$slug': {
+      id: '/$lang/features/$slug'
+      path: '/$lang/features/$slug'
+      fullPath: '/$lang/features/$slug'
+      preLoaderRoute: typeof LangFeaturesSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/llms-page/docs/': {
       id: '/llms-page/docs/'
@@ -602,6 +816,13 @@ declare module '@tanstack/react-router' {
       path: '/llms-page/$lang/docs/$'
       fullPath: '/llms-page/$lang/docs/$'
       preLoaderRoute: typeof LlmsPageLangDocsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-page/$lang/editorial/$': {
+      id: '/llms-page/$lang/editorial/$'
+      path: '/llms-page/$lang/editorial/$'
+      fullPath: '/llms-page/$lang/editorial/$'
+      preLoaderRoute: typeof LlmsPageLangEditorialSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -645,6 +866,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SitemapXmlRoute: SitemapXmlRoute,
   LangDocsRoute: LangDocsRouteWithChildren,
+  LangLegalRoute: LangLegalRoute,
+  LangPrivacyRoute: LangPrivacyRoute,
   AlternativesSlugRoute: AlternativesSlugRoute,
   BlogSlugRoute: BlogSlugRoute,
   CompareSlugRoute: CompareSlugRoute,
@@ -654,10 +877,19 @@ const rootRouteChildren: RootRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   CompareIndexRoute: CompareIndexRoute,
   FeaturesIndexRoute: FeaturesIndexRoute,
+  LangAlternativesSlugRoute: LangAlternativesSlugRoute,
+  LangBlogSlugRoute: LangBlogSlugRoute,
+  LangCompareSlugRoute: LangCompareSlugRoute,
+  LangFeaturesSlugRoute: LangFeaturesSlugRoute,
   LlmsPageDocsSplatRoute: LlmsPageDocsSplatRoute,
   LlmsPageEditorialSplatRoute: LlmsPageEditorialSplatRoute,
+  LangAlternativesIndexRoute: LangAlternativesIndexRoute,
+  LangBlogIndexRoute: LangBlogIndexRoute,
+  LangCompareIndexRoute: LangCompareIndexRoute,
+  LangFeaturesIndexRoute: LangFeaturesIndexRoute,
   LlmsPageDocsIndexRoute: LlmsPageDocsIndexRoute,
   LlmsPageLangDocsSplatRoute: LlmsPageLangDocsSplatRoute,
+  LlmsPageLangEditorialSplatRoute: LlmsPageLangEditorialSplatRoute,
   LlmsPageLangDocsIndexRoute: LlmsPageLangDocsIndexRoute,
 }
 export const routeTree = rootRouteImport

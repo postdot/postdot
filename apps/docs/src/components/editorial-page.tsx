@@ -1,8 +1,10 @@
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { type ComponentProps, type ReactNode, use } from 'react'
 
-import { getAlternative } from '@/lib/alternatives'
-import { type EditorialPage, type EditorialSection, getEditorialSection } from '@/lib/editorial'
+import { useAlternatives } from '@/lib/alternatives-copy'
+import { type EditorialPage, type EditorialSection } from '@/lib/editorial'
+import { type DocsLanguage, localizePath } from '@/lib/i18n'
+import { usePublicCopy } from '@/lib/public-copy'
 
 import { ComparisonMatrix, ComparisonOverview, ComparisonTry } from './comparison'
 import { PublicFooter } from './public-footer'
@@ -12,23 +14,25 @@ import { Link } from './site-link'
 import './public-home.css'
 import './editorial-page.css'
 
-const components = {
-    ...defaultMdxComponents,
-    a: ({ href = '', ...props }: ComponentProps<'a'>) => {
-        // Downloads and static Markdown must bypass the application router.
-        return /\.(?:md|csv|sh|py|zip|yaml)(?:$|[?#])/.test(href) ||
-            href.startsWith('/research/') ? (
-            <a href={href} {...props} />
-        ) : (
-            <Link href={href} {...props} />
-        )
-    },
-    table: (props: ComponentProps<'table'>) => (
-        <div className="editorial-table" role="region" aria-label="Comparison table" tabIndex={0}>
-            <table {...props} />
-        </div>
-    ),
-    img: (props: ComponentProps<'img'>) => <img loading="lazy" {...props} />,
+function mdxComponents(tableLabel: string) {
+    return {
+        ...defaultMdxComponents,
+        a: ({ href = '', ...props }: ComponentProps<'a'>) => {
+            // Downloads and static Markdown must bypass the application router.
+            return /\.(?:md|csv|sh|py|zip|yaml)(?:$|[?#])/.test(href) ||
+                href.startsWith('/research/') ? (
+                <a href={href} {...props} />
+            ) : (
+                <Link href={href} {...props} />
+            )
+        },
+        table: (props: ComponentProps<'table'>) => (
+            <div className="editorial-table" role="region" aria-label={tableLabel} tabIndex={0}>
+                <table {...props} />
+            </div>
+        ),
+        img: (props: ComponentProps<'img'>) => <img loading="lazy" {...props} />,
+    }
 }
 
 export function EditorialShell({ children }: { children: ReactNode }) {
@@ -46,33 +50,38 @@ export function EditorialShell({ children }: { children: ReactNode }) {
 export function EditorialIndex({
     section,
     pages,
+    locale = 'en',
 }: {
     section: EditorialSection
     pages: EditorialPage[]
+    locale?: DocsLanguage
 }) {
-    const { title, description } = getEditorialSection(section)
+    const copy = usePublicCopy(locale).editorial
+    const area = copy.sections[section]
     return (
         <EditorialShell>
             <div className="editorial-index">
-                <h1>{title}</h1>
-                <p className="editorial-intro">{description}</p>
+                <h1>{area.title}</h1>
+                <p className="editorial-intro">{area.description}</p>
                 {section === 'blog' ? (
                     <a className="editorial-read" href="/blog/rss.xml">
-                        RSS feed
+                        {copy.rssFeed}
                     </a>
                 ) : null}
                 <div className="editorial-list">
                     {pages.map(page => (
                         <article key={page.url}>
                             {section === 'blog' && page.data.date ? (
-                                <time dateTime={page.data.date}>{formatDate(page.data.date)}</time>
+                                <time dateTime={page.data.date}>
+                                    {formatDate(page.data.date, locale)}
+                                </time>
                             ) : null}
                             <h2>
                                 <Link href={page.url}>{page.data.title}</Link>
                             </h2>
                             <p>{page.data.description}</p>
                             <Link className="editorial-read" href={page.url}>
-                                {section === 'blog' ? 'Read article' : 'Read more'}
+                                {section === 'blog' ? copy.readArticle : copy.readMore}
                                 <span className="sr-only">: {page.data.title}</span>
                             </Link>
                         </article>
@@ -83,8 +92,8 @@ export function EditorialIndex({
     )
 }
 
-function formatDate(value: string) {
-    return new Intl.DateTimeFormat('en', {
+function formatDate(value: string, locale: DocsLanguage) {
+    return new Intl.DateTimeFormat(locale, {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -95,41 +104,51 @@ function formatDate(value: string) {
 export function EditorialArticle({
     page,
     section,
+    locale = 'en',
 }: {
     page: EditorialPage
     section: EditorialSection
+    locale?: DocsLanguage
 }) {
+    const copy = usePublicCopy(locale).editorial
     const { toc } = use(page.data.load())
     const Content = page.data.body
-    const area = getEditorialSection(section)
-    const alternative = section === 'alternatives' ? getAlternative(page.slugs[0] ?? '') : undefined
+    const area = copy.sections[section]
+    const alternatives = useAlternatives(locale)
+    const alternative =
+        section === 'alternatives'
+            ? alternatives.items.find(item => item.slug === (page.slugs[0] ?? ''))
+            : undefined
+    const components = mdxComponents(copy.comparisonTableLabel)
     return (
         <EditorialShell>
             <article className="editorial-article">
                 <header className="editorial-heading">
-                    <nav aria-label="Breadcrumb">
-                        <Link href="/">Home</Link>
+                    <nav aria-label={copy.breadcrumb}>
+                        <Link href={localizePath('/', locale)}>{copy.home}</Link>
                         <span aria-hidden="true">/</span>
-                        <Link href={`/${section}`}>{area.title}</Link>
+                        <Link href={localizePath(`/${section}`, locale)}>{area.title}</Link>
                     </nav>
                     <h1>{page.data.title}</h1>
                     <p className="editorial-intro">{page.data.description}</p>
                     <div className="editorial-meta">
-                        {page.data.author ? <span>By {page.data.author}</span> : null}
+                        {page.data.author ? <span>{copy.byAuthor(page.data.author)}</span> : null}
                         {page.data.date ? (
                             <span>
-                                {section === 'blog' ? '' : 'Reviewed '}
-                                <time dateTime={page.data.date}>{formatDate(page.data.date)}</time>
+                                {section === 'blog' ? '' : copy.reviewed}
+                                <time dateTime={page.data.date}>
+                                    {formatDate(page.data.date, locale)}
+                                </time>
                             </span>
                         ) : null}
-                        <a href={`${page.url}.md`}>Read as Markdown</a>
+                        <a href={`${page.url}.md`}>{copy.readAsMarkdown}</a>
                     </div>
                 </header>
                 {alternative ? (
                     <>
-                        <nav className="comparison-jumps" aria-label="Comparison sections">
-                            <a href="#workflow-fit">Which tool fits?</a>
-                            <a href="#capability-comparison">At a glance</a>
+                        <nav className="comparison-jumps" aria-label={copy.jumpsLabel}>
+                            <a href="#workflow-fit">{copy.whichToolFits}</a>
+                            <a href="#capability-comparison">{copy.atAGlance}</a>
                             {toc
                                 .filter(item => item.depth === 2)
                                 .map(item => (
@@ -138,17 +157,17 @@ export function EditorialArticle({
                                     </a>
                                 ))}
                         </nav>
-                        <ComparisonOverview item={alternative} />
-                        <ComparisonTry />
-                        <ComparisonMatrix item={alternative} />
+                        <ComparisonOverview item={alternative} locale={locale} />
+                        <ComparisonTry locale={locale} />
+                        <ComparisonMatrix item={alternative} locale={locale} />
                     </>
                 ) : null}
                 <div className="editorial-layout">
                     <div className="editorial-prose">
                         <Content components={components} />
                     </div>
-                    <aside className="editorial-toc" aria-label="On this page">
-                        <p>On this page</p>
+                    <aside className="editorial-toc" aria-label={copy.onThisPageLabel}>
+                        <p>{copy.onThisPage}</p>
                         <nav>
                             {toc
                                 .filter(item => item.depth === 2)
@@ -158,8 +177,10 @@ export function EditorialArticle({
                                     </a>
                                 ))}
                         </nav>
-                        <Link href="/docs/installation" className="home-action">
-                            Install Postdot
+                        <Link
+                            href={localizePath('/docs/installation', locale)}
+                            className="home-action">
+                            {copy.installPostdot}
                         </Link>
                     </aside>
                 </div>

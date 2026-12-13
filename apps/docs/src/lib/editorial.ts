@@ -2,6 +2,8 @@ import { loader } from 'fumadocs-core/source'
 import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineCollections } from 'fumadocs-mdx/macro'
 
+import { i18n, type DocsLanguage } from './i18n'
+
 const editorialSchema = pageSchema.extend({
     date: pageSchema.shape.title
         .unwrap()
@@ -32,12 +34,28 @@ const features = defineCollections({
     postprocess: { includeProcessedMarkdown: true },
 })
 
-export const blogSource = loader({ baseUrl: '/blog', source: blog.toFumadocsSource() })
+/**
+ * Editorial collections carry the shared `i18n` config (`parser: 'dot'`,
+ * `fallbackLanguage: 'en'`, `hideLocale: 'default-locale'`) with
+ * `async: true` above, so `page.fr.mdx` is the French chunk of `page.mdx`
+ * and every translated body loads as its own lazy chunk. English keeps the
+ * unprefixed URLs; other locales live under `/<lang>/…` via `page.url`.
+ */
+export const blogSource = loader({
+    baseUrl: '/blog',
+    i18n,
+    source: blog.toFumadocsSource(),
+})
 export const comparisonSource = loader({
     baseUrl: '/alternatives',
+    i18n,
     source: comparisons.toFumadocsSource(),
 })
-export const featureSource = loader({ baseUrl: '/features', source: features.toFumadocsSource() })
+export const featureSource = loader({
+    baseUrl: '/features',
+    i18n,
+    source: features.toFumadocsSource(),
+})
 
 export const editorialSections = [
     {
@@ -76,8 +94,13 @@ export function editorialMarkdown(path: string) {
     return `${path}.md`
 }
 
-export function sortedArticles() {
+export function sortedArticles(locale: DocsLanguage = 'en') {
     return blogSource
-        .getPages()
+        .getPages(locale)
         .toSorted((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''))
+}
+
+/** The editorial source of a section, in the language of the reader. */
+export function editorialPages(section: EditorialSection, locale: DocsLanguage = 'en') {
+    return getEditorialSection(section).source.getPages(locale)
 }

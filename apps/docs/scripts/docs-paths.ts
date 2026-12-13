@@ -81,6 +81,28 @@ export function collectLocalizedDocsSlugs(locale: string): string[] {
     return collectLocalizedDocsFiles(locale).map(page => page.slug)
 }
 
+/** A localized editorial page: the slug it serves and the file that holds it. */
+export interface LocalizedEditorialPage {
+    section: 'blog' | 'alternatives' | 'features'
+    slug: string
+    url: string
+    file: string
+    locale: string
+}
+
+/** Localized files of a locale in an editorial collection (`page.<locale>.mdx`). */
+export function collectLocalizedEditorialPages(locale: string): LocalizedEditorialPage[] {
+    return (['blog', 'alternatives', 'features'] as const).flatMap(section =>
+        collectLocalizedDocsFiles(locale, path.join(appRoot, 'content', section)).map(page => ({
+            section,
+            slug: page.slug,
+            url: `/${locale}/${section}/${page.slug}`,
+            file: page.file,
+            locale,
+        }))
+    )
+}
+
 /** Editorial collections share flat, descriptive slugs outside the documentation tree. */
 export function collectEditorialPages() {
     return (['blog', 'alternatives', 'features'] as const).flatMap(section =>

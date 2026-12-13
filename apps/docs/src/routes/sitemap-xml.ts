@@ -16,9 +16,17 @@ export const Route = createFileRoute('/sitemap-xml')({
                     ...translatedLocales.map(locale => `/${locale}`),
                     '/legal',
                     '/privacy',
+                    ...translatedLocales.flatMap(locale => [
+                        `/${locale}/legal`,
+                        `/${locale}/privacy`,
+                        ...editorialSections.flatMap(section => [
+                            `/${locale}/${section.key}`,
+                            ...section.source.getPages(locale).map(page => page.url),
+                        ]),
+                    ]),
                     ...editorialSections.flatMap(section => [
                         `/${section.key}`,
-                        ...section.source.getPages().map(page => page.url),
+                        ...section.source.getPages('en').map(page => page.url),
                     ]),
                     ...source
                         .getPages()

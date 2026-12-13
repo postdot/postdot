@@ -32,8 +32,11 @@ export function DocsRoot({ lang }: { lang: DocsLanguage }) {
     const labels = docsChromeFor(lang)
     const links: LinkItemType[] = [
         { text: labels?.navHome ?? 'Home', url: localizePath('/', lang) },
-        { text: labels?.navBlog ?? 'Blog', url: '/blog' },
-        { text: labels?.navAlternatives ?? 'Alternatives', url: '/alternatives' },
+        { text: labels?.navBlog ?? 'Blog', url: localizePath('/blog', lang) },
+        {
+            text: labels?.navAlternatives ?? 'Alternatives',
+            url: localizePath('/alternatives', lang),
+        },
         // The header shows the button from 1024 px; below, it opens the navigation drawer.
         { type: 'custom', on: 'nav', children: <GitHubStarButton /> },
         { type: 'custom', on: 'menu', children: <GitHubStarButton className="github-star-menu" /> },

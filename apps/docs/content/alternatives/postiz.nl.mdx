@@ -1,0 +1,115 @@
+---
+title: Postdot tegen Postiz
+description: Vergelijk projecten, gedeelde kanalen, handmatig publiceren, teamtoegang, talen, n8n en agentflows tussen twee opensource-publicatietools.
+date: '2026-11-12'
+---
+
+## Projecten en mensen
+
+Een productlancering en een communityevenement hebben misschien aparte posts, media en
+medewerkers nodig terwijl ze naar hetzelfde bedrijfsaccount publiceren. Zet die campagnes
+in Postdot in aparte projecten en koppel hetzelfde werkruimte-eigen kanaal aan beide. De
+projecten hergebruiken de verbinding en inhoudsregels ervan. Het beherende project
+stuurt de instellingen van het gedeelde kanaal. Elk project behoudt zijn eigen inhoud en toegang.
+
+Gedeeld ritme en bezette tijdslots helpen de projecten rond elkaar te plannen. Mensen die
+de inhoud van een ander project niet kunnen lezen zien de bezette tijden zonder posttekst
+of projectnaam. Je kunt samenwerken aan een bestemming zonder elke campagne open te zetten
+voor iedereen die haar gebruikt. De [gids voor gedeelde kanalen](/docs/shared-channels) toont de flow.
+
+Postiz organiseert kanalen in [klantgroepen](https://docs.postiz.com/general/channels/customers),
+die de agenda filteren en de accounts van een klant samen selecteren. Een kanaal hoort bij
+hooguit één klantgroep. Dat past bij een bureau dat een lijst klantaccounts organiseert.
+Postdots kanaalkoppelingen passen bij meerdere afzonderlijk beheerde projecten die één bestemming gebruiken.
+
+Postdot onderscheidt ook werkruimtelidmaatschap van projectrollen. Gebruik
+werkruimtegroepen en uitnodigingen om mensen te organiseren en wijs daarna eigenaar-,
+bewerker- of kijkertoegang toe aan projecten. Postiz’ [organisatierollen](https://docs.postiz.com/general/settings/team)
+zijn User, Admin en Super Admin. Beide hebben teambeheer; hun toegangsmodellen werken op
+verschillende niveaus.
+
+Mensen komen op uitnodiging bij een Postdot-installatie. Ze kunnen hun aanmelding
+beschermen met een authenticatorapp of een passkey, en een beheerder kan tweefactorauthenticatie
+vereisen of de identiteitsaanbieder van het team (OpenID Connect) verbinden vanuit Studio,
+zonder de implementatie te wijzigen. Zie [aanmelden en beveiliging](/docs/sign-in-and-security).
+
+## Handmatig publiceren en beoordelen
+
+Een publicatieplan omvat vaak werk dat een persoon zal indienen. Voeg een handmatig kanaal
+toe voor een communitypost, een nieuwsbriefvermelding of een bestemming waar je in de
+editor van het platform wilt afronden. Bereid tekst, media en timing voor in Postdot.
+Wanneer je hem zelf publiceert, registreer het resultaat in dezelfde wachtrij als
+geautomatiseerde publicaties.
+
+Dat is nuttig wanneer één aankondiging een geautomatiseerde LinkedIn-post en een handmatig
+ingediende communityversie nodig heeft. De communityinzending blijft deel van de campagne
+in plaats van een aparte herinnering te worden. Lees over [handmatig publiceren](/features/manual-publishing).
+
+Postiz heeft een nuttig alternatief voor externe beoordeling: [openbare previewlinks](https://docs.postiz.com/general/approvals)
+laten een klant een post lezen en reageren zonder een Postiz-account. De gids legt uit dat
+dit een feedbackflow is; een persoon verplaatst het concept daarna naar gepland. Kies hem
+wanneer lichte klantgoedkeuring telt. Postdots flow houdt conceptbeoordeling en planning in
+Studio, met publicatieacties gestuurd door projecttoegang.
+
+## Automatisering en n8n
+
+Postdot geeft je de CLI, HTTP-API, MCP en installeerbare skills. Een agent kan projecten en
+kanalen inspecteren, een bronpost voorbereiden en de bestemmingspublicaties ervan aanpassen.
+Je kunt de opgeslagen concepten beoordelen in Studio voordat je ze plant. De agent werkt met
+dezelfde inhoud die je in de webapp bewerkt.
+
+Postdot biedt ook een [Assistant in Studio](/docs/assistant) met modellen die je configureert
+over één of meerdere aanbieders. Hij kan gepland werk opzoeken of concepten maken en vraagt
+toestemming voordat hij leveringswijzigingen aanbrengt.
+
+Verander een releasegebeurtenis uit een ander systeem in een concept dat je in Studio
+beoordeelt. Gebruik de [Postdot n8n-node](/docs/n8n) in zelfgehoste n8n om een project en
+kanaal te vinden, een ongepland tekstconcept te maken en de opgeslagen publicatie te lezen.
+Voor bredere eigen flows gebruik je de HTTP-API.
+
+Postiz heeft ook [CLI- en MCP-toegang](https://docs.postiz.com/mcp/introduction), en zijn
+[n8n-communitynode](https://postiz.com/blog/use-postiz-with-n-8-n) ondersteunt plannen.
+Agenttoegang is gemeenschappelijk terrein. Vergelijk welke operaties je wilt automatiseren,
+hoe je toegang verleent en waar de beoordelaar van het resultaat zal werken.
+
+## Platforms, formaten en talen
+
+Postdots gedocumenteerde aanbiederverbindingen dekken Bluesky, Mastodon, DEV.to, Discord,
+X, LinkedIn, Telegram, Facebook, Instagram en YouTube. Hij ondersteunt ook handmatige
+kanalen en eigen HTTP-publishers. Het [inhoudsprofiel](/docs/providers/provider-capabilities)
+van een verbinding definieert de formaten: Instagram accepteert een JPEG-afbeelding of
+carrousel, en Facebook ondersteunt paginatekst, een link of een foto. Telegram ondersteunt
+meerdere bericht- en mediavormen.
+
+Postiz’ [platformreferentie](https://docs.postiz.com/general/platforms/overview) dekt een
+bredere kant, waaronder TikTok, Pinterest en Threads. Als je campagne van die bestemmingen
+of rijkere videoformaten afhangt, is dat een substantiële reden om Postiz te kiezen.
+
+In Studio kunnen Postdot-gebruikers Engels, Frans, Spaans, Duits, Italiaans, Portugees,
+Nederlands of Pools kiezen. De [actieve taalconfiguratie](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+van Postiz bevat ook Engels, Frans, Spaans, Duits en andere. Beide kunnen meertalige teams bedienen.
+
+Voor rapportage documenteert Postiz [analyses per account en per post](https://docs.postiz.com/general/analytics)
+over meerdere netwerken. Postdot bewaart opgeslagen observaties voor Bluesky, Mastodon,
+DEV.to, Facebookpagina’s, Instagram, X en LinkedIn, met reactiesnapshots van alle zeven.
+X- en LinkedIn-uitlezingen hangen af van de toegang van je aanbiederapp. Kies op basis van
+de specifieke accounts en resultaten die je moet volgen.
+
+## Kosten en werking
+
+Beide applicaties bieden opensource-zelfhosten. Postiz verkoopt ook cloudabonnementen;
+zijn [plangids](https://docs.postiz.com/cloud/plans) beschrijft accounttoelagen en
+teamfuncties. De Postdot-applicatie omvat projectmodel, rollen, talen en integraties
+samen, zonder betaalde feature-editie.
+
+Postdot draait één applicatiedienst met onafhankelijke database- en mediakeuzes: SQLite
+of PostgreSQL, en lokale bestanden of S3-compatibele opslag. De zelfgehoste stack van
+Postiz gebruikt PostgreSQL, Redis en Temporal. Het [rustgeheugenexperiment](/blog/postdot-postiz-idle-memory)
+onderzoekt dat implementatieverschil in detail.
+
+## Probeer je publicatieflow
+
+[Installeer Postdot](/docs/installation), maak een werkruimte en projecten en koppel een
+kanaal waar je hem nodig hebt. Voeg een handmatige bestemming toe en bereid de volgende
+aankondiging in beide vormen voor. De [gids voor je eerste publicatie](/docs/first-publication)
+neemt je van een leeg project naar beoordeelde en geplande inhoud.

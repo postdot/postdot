@@ -1,0 +1,108 @@
+---
+title: Postdot contra Mixpost
+description: Compare o Postdot com Mixpost Lite e Pro em canais compartilhados, equipes, idiomas, plataformas, automação e os recursos incluídos em cada edição.
+date: '2026-11-12'
+---
+
+## Projetos e pessoas
+
+Se você está considerando o Mixpost auto-hospedado, comece escolhendo a edição que combina
+com sua equipe. Lite é a edição gratuita sob licença MIT no
+[repositório público](https://github.com/inovector/mixpost). Pro é a edição comercial, com
+mais provedores, espaços de trabalho, colaboração e automação.
+
+O Postdot inclui espaços de trabalho, projetos, grupos, convites e papéis de projeto no
+mesmo aplicativo. Um espaço de trabalho pode conter vários projetos, cada um com seus
+próprios posts, mídias e colaboradores. Proprietários e administradores do espaço gerenciam
+a organização; proprietários, editores e visualizadores de projeto trabalham dentro do
+acesso concedido aos seus projetos. A segurança de login faz parte de cada instalação:
+autenticação de dois fatores, chaves de acesso e login único com seu provedor de
+identidade, configurados no Studio. Veja [login e segurança](/docs/sign-in-and-security).
+
+Um destino pode servir a mais de um projeto. Anexe o mesmo canal a um lançamento de
+produto e a um projeto de eventos, reutilize sua conexão e coordene os horários ocupados.
+O [fluxo de canal compartilhado](/docs/shared-channels) mantém o gerenciamento do canal
+separado da permissão para publicar por meio dele. Você pode manter campanhas distintas
+compartilhando uma conta da empresa.
+
+O [modelo de espaços de trabalho](https://mixpost.app/features) do Mixpost Pro separa marcas
+e clientes, com usuários, configurações e papéis por espaço. Isso é útil para equipes que
+querem cada cliente em um ambiente de publicação isolado.
+
+## Publicação manual e revisão
+
+O Postdot dá aos destinos que você publica por conta própria o mesmo lugar no plano das
+contas conectadas. Um canal manual armazena a publicação preparada, a mídia e a data; você
+conclui o envio no destino e registra o resultado no Postdot. Pode planejar um anúncio da
+comunidade ao lado de um post social agendado sem manter outro calendário.
+
+O Mixpost Pro é forte na revisão formal: seus
+[recursos de colaboração](https://mixpost.app/features) incluem fluxos de aprovação,
+comentários de revisão e uma linha do tempo de atividades. O Pro também adiciona uma caixa
+de engajamento e relatórios mais amplos. São motivos úteis para comprar sua edição comercial
+quando revisão e gestão de engajamento orientam seu trabalho.
+
+O Postdot oferece revisão de rascunhos no Studio e agendamento explícito com permissões de
+publicação limitadas ao projeto. Se você precisa das cadeias de aprovação do Mixpost ou dos
+recursos comerciais voltados ao cliente, compare essas tarefas diretamente com o processo
+da sua equipe.
+
+## Automação e n8n
+
+O Postdot inclui CLI, API HTTP, MCP e skills de agentes. Seu agente pode preparar rascunhos
+que você revisa no Studio, e scripts podem trabalhar com os mesmos posts e publicações. O
+[nó da comunidade do n8n](/docs/n8n) lista projetos e canais, cria rascunhos de texto não
+agendados e lê o estado das publicações no n8n auto-hospedado.
+
+O Postdot também oferece um [Assistant dentro do Studio](/docs/assistant) com modelos que
+você configura em um ou mais provedores. Ele pode procurar trabalho agendado ou criar
+rascunhos e pede permissão antes de fazer mudanças de entrega.
+
+O [guia de agentes](https://mixpost.app/agents) do Mixpost inclui explicitamente MCP, CLI e
+API REST no Pro e Enterprise auto-hospedados, e exclui o acesso de agentes do Lite. Sua
+[referência de API](https://docs.mixpost.app/api/) também aponta para um nó da comunidade do
+n8n. A diferença é o que a edição inclui, não se o Mixpost pode trabalhar com agentes.
+
+Para uma pipeline que transforma notas de lançamento em rascunhos, o Postdot permite que
+ferramentas de escrita, fluxo e revisão editorial permaneçam separados. Uma ferramenta
+externa prepara o conteúdo; o Postdot mantém as versões de destino e seu estado de publicação.
+
+## Plataformas, formatos e idiomas
+
+A [comparação de edições](https://mixpost.app/pricing) do Mixpost lista Páginas do
+Facebook, X e Mastodon para o Lite. Suas edições pagas expandem o catálogo para destinos
+como Instagram, LinkedIn, YouTube, TikTok, Pinterest e Bluesky.
+
+O Postdot inclui conexões para Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram,
+Facebook, Instagram e YouTube. Isso dá a uma equipe que precisa de LinkedIn, Bluesky e
+Discord uma opção de software livre diferente das três redes listadas do Mixpost Lite. Use
+o [guia de capacidades de provedores](/docs/providers/provider-capabilities) para combinar
+formatos com os posts que você planeja. Em especial, a conexão do Instagram do Postdot
+aceita uma imagem JPEG ou um carrossel.
+
+O Studio do Postdot suporta inglês, francês, espanhol, alemão, italiano, português,
+neerlandês e polonês. O Mixpost lista suporte multilíngue no Pro e apresenta uma
+[seleção de idiomas mais ampla](https://mixpost.app/features), incluindo preferências por
+usuário. Uma equipe multilíngue deve comparar os idiomas necessários e a edição que os fornece.
+
+## Custo e operação
+
+O Postdot distribui o aplicativo sob AGPL-3.0-only, com seu acesso a projetos, conexões de
+provedores e superfícies de integração juntos. O Mixpost Lite usa MIT. O código pago e os
+termos comerciais do Mixpost são uma oferta separada daquele codebase Lite público.
+
+A [página de preços auto-hospedados](https://mixpost.app/pricing) lista Pro a $299 e
+Enterprise a $1,199, antes de impostos, com um ano de atualizações e uso continuado da
+versão comprada. O Enterprise adiciona recursos para operar um negócio por assinatura. O
+Mixpost também oferece um [serviço Cloud](https://mixpost.app/cloud) separado.
+
+O Postdot permite escolher SQLite ou PostgreSQL e mídia local ou compatível com S3 de forma
+independente. O Mixpost fornece caminhos de instalação com Docker, PHP autônomo e Laravel.
+Se você já opera aplicativos Laravel, essa integração pode combinar bem com sua infraestrutura.
+
+## Experimente o seu fluxo de publicação
+
+Comece pelo [guia de instalação do Postdot](/docs/installation). Crie os projetos em que
+trabalha, convide colaboradores e anexe seus canais. Experimente uma publicação conectada
+e um [destino manual](/features/manual-publishing), depois conecte seu agente ou fluxo do
+n8n quando quiser preparar rascunhos a partir de outra ferramenta.

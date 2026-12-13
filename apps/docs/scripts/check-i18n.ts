@@ -37,6 +37,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { peekAlternativesTexts, preloadAlternativesTexts } from '../src/lib/alternatives-copy'
 import {
     TRANSLATED_DOC_SLUGS_BY_LOCALE,
     i18n,
@@ -44,7 +45,8 @@ import {
     translatedLocales,
 } from '../src/lib/i18n'
 import { docsChromeFor, peekLocaleBundle, preloadLocale } from '../src/lib/locale-data'
-import { appRoot, collectLocalizedDocsFiles } from './docs-paths'
+import { peekPublicCopy, preloadPublicCopy } from '../src/lib/public-copy'
+import { appRoot, collectDocsSlugs, collectLocalizedDocsFiles } from './docs-paths'
 
 const contentDir = path.join(appRoot, 'content', 'docs')
 const strict = process.argv.includes('--strict')
@@ -147,6 +149,87 @@ async function checkCatalogs() {
             `site-copy ${canonicalSite.length - siteMissing.length}/${canonicalSite.length}`,
             problems
         )
+    }
+
+    // Public-page copy and comparison texts: one lazy module per locale,
+    // checked with the same union-of-keys parity over all eight languages.
+    await Promise.all([
+        ...i18n.languages.map(locale => preloadPublicCopy(locale)),
+        ...i18n.languages.map(locale => preloadAlternativesTexts(locale)),
+    ])
+    const publicCatalogs = i18n.languages.map(locale => peekPublicCopy(locale))
+    const canonicalPublic = unionKeys(publicCatalogs)
+    const altCatalogs = i18n.languages.map(locale => peekAlternativesTexts(locale))
+    const canonicalAlt = [
+        ...new Set(altCatalogs.flatMap(catalog => flattenAltKeys(catalog))),
+    ].sort()
+    for (const [index, locale] of i18n.languages.entries()) {
+        const pub = publicCatalogs[index]
+        const pubMissing = missingKeys(canonicalPublic, pub)
+        const alt = altCatalogs[index]
+        const altMissing = canonicalAlt.filter(key => !new Set(flattenAltKeys(alt)).has(key))
+        const problems = [
+            ...(pub ? [] : ['no public copy: this locale has no public-page copy']),
+            ...pubMissing.map(key => `missing public-copy key: ${key}`),
+            ...(alt ? [] : ['no alternatives copy: this locale has no comparison texts']),
+            ...altMissing.map(key => `missing alternatives-copy key: ${key}`),
+        ]
+        announce(
+            locale,
+            `public-copy ${canonicalPublic.length - pubMissing.length}/${canonicalPublic.length}  ` +
+                `alternatives-copy ${canonicalAlt.length - altMissing.length}/${canonicalAlt.length}`,
+            problems
+        )
+    }
+}
+
+/** Leaf paths of a comparison-texts module, array elements included by index. */
+export function flattenAltKeys(value: unknown, prefix = ''): string[] {
+    if (value === undefined || value === null) return []
+    if (Array.isArray(value))
+        return value.flatMap((entry, index) =>
+            flattenAltKeys(entry, prefix ? `${prefix}[${index}]` : `[${index}]`)
+        )
+    if (typeof value !== 'object') return [prefix]
+    return Object.entries(value)
+        .filter(([, entry]) => entry !== undefined)
+        .flatMap(([key, entry]) => flattenAltKeys(entry, prefix ? `${prefix}.${key}` : key))
+        .sort()
+}
+
+/**
+ * Editorial MDX parity: every English blog, features and alternatives page
+ * needs a `<locale>.mdx` sibling in every prefixed locale, and a localized
+ * file with no English page translates nothing.
+ */
+async function checkEditorialFiles() {
+    for (const locale of translatedLocales) {
+        const problems: string[] = []
+        let total = 0
+        for (const section of ['blog', 'features', 'alternatives'] as const) {
+            const dir = path.join(appRoot, 'content', section)
+            const english = collectDocsSlugs(dir)
+            total += english.length
+            const files = collectLocalizedDocsFiles(locale, dir)
+            const { missing, orphans } = compareSlugs(
+                english,
+                files.map(file => file.slug)
+            )
+            problems.push(
+                ...missing.map(slug => `missing ${section}/${slug}.${locale}.mdx`),
+                ...orphans.map(
+                    slug => `localized ${section}/${slug}.${locale}.mdx has no English page`
+                )
+            )
+            for (const file of files) {
+                const body = await readFile(file.file, 'utf8')
+                if (!body.startsWith('---\n'))
+                    problems.push(`no frontmatter: ${path.relative(appRoot, file.file)}`)
+                if (/[\u2014\u2013]/.test(body))
+                    problems.push(`em/en dash in prose: ${path.relative(appRoot, file.file)}`)
+            }
+        }
+        announce(locale, `editorial ${total - problems.length}/${total}`, problems)
     }
 }
 
@@ -292,6 +375,7 @@ async function main() {
     )
 
     await checkCatalogs()
+    await checkEditorialFiles()
     await checkSlugs()
     await checkSidebars()
     const behind = await reportFreshness()

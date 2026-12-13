@@ -1,0 +1,73 @@
+---
+title: Publication sociale pour vos agents et vos scripts
+description: Préparez des publications sociales via le CLI, l’API HTTP ou le MCP de Postdot, relisez les brouillons dans Studio et planifiez des publications propres à chaque destination.
+---
+
+Votre agent peut vous aider à préparer une annonce de version, à l’adapter pour
+plusieurs destinations et à enregistrer les brouillons dans Postdot. Ouvrez Studio pour
+relire le résultat, modifier une légende ou planifier les publications. L’agent et
+l’application web travaillent avec les mêmes publications stockées.
+
+Utilisez OAuth avec un client MCP ou le CLI lorsqu’il prend en charge la connexion par
+navigateur. Utilisez une clé API limitée pour les scripts et clients qui en ont besoin.
+Suivez le [guide Connecter votre agent](/docs/connect-your-agent), ou choisissez le
+[CLI](/docs/cli-reference), l’[API HTTP](/docs/reference) ou le [guide MCP](/docs/mcp).
+Votre plan de publication reste sur votre propre serveur.
+
+Vous pouvez aussi travailler dans [Assistant dans Studio](/docs/assistant). Demandez à
+l’un des modèles que votre administrateur active de trouver le travail planifié ou de
+préparer des brouillons, et approuvez les changements de livraison dans la conversation.
+Un administrateur peut connecter plusieurs fournisseurs, et vous changez de modèle
+depuis la conversation. Vous pouvez coller des images dans un message, et les changements
+dans un projet que vous n’avez ni ouvert ni mentionné attendent aussi votre approbation.
+
+## D’une note de version à un brouillon relu
+
+Donnez à votre agent le matériel source, les destinations et le moment prévu. Demandez-lui
+de préparer un brouillon dans Postdot. Il peut inspecter les projets et canaux
+disponibles, créer la publication source et adapter le contenu pour chaque publication.
+
+Vous relisez ces brouillons dans Studio avant de les planifier. Un brouillon peut
+contenir un texte, des médias et un calendrier distincts pour chaque destination, afin
+que l’agent puisse préparer une annonce LinkedIn et une version communautaire plus courte
+sans les aplatir en publications identiques.
+
+Le [guide d’automatisation](/docs/automation#create-a-draft-for-review) inclut les
+commandes et appels API pour créer un brouillon à relire. Il distingue aussi
+l’enregistrement d’un brouillon de la planification d’une publication.
+
+## Connectez les outils que vous utilisez déjà
+
+Utilisez le [CLI](/docs/cli-reference) depuis un terminal ou un agent qui peut exécuter
+des commandes. Utilisez l’[API HTTP](/docs/reference) depuis votre propre application
+ou vos scripts d’automatisation. Le [guide MCP](/docs/mcp) explique comment connecter
+un client compatible à votre installation.
+
+Les [compétences d’agent](https://github.com/postdot/postdot/tree/main/skills) de
+Postdot fournissent des instructions pour la découverte, la rédaction et la
+planification. Votre agent fournit la préparation du contenu ; Postdot conserve les
+publications, les planifications et l’état de livraison.
+
+Une clé API contrôle ce que l’intégration peut faire dans les limites de l’accès qui lui
+est accordé. Utilisez le [guide d’authentification](/docs/reference/authentication) pour
+configurer l’accès au travail que vous voulez que l’agent ou le script accomplisse.
+
+## Incluez le travail que vous publiez à la main
+
+Un agent peut préparer une publication pour un canal manuel dans le cadre de la même
+campagne. Vous terminez la soumission dans l’interface propre de la destination et
+marquez l’opération comme terminée dans Postdot. Le calendrier garde ce travail aux
+côtés des publications envoyées via les connexions fournisseurs.
+
+Voyez la [publication manuelle](/features/manual-publishing) pour un flux qui combine
+des publications automatisées et des destinations où une personne accomplit la dernière étape.
+
+## Exécutez la publication sur votre propre infrastructure
+
+L’application web, l’API, le planificateur et le worker de publication de Postdot
+partagent un seul conteneur. Choisissez SQLite ou PostgreSQL pour les données de
+l’application, et un stockage local ou compatible S3 pour les médias. Configurez
+l’installation une fois, puis utilisez-la depuis Studio et vos intégrations.
+
+Commencez par le [guide d’installation](/docs/installation) ou passez directement au
+[guide d’automatisation](/docs/automation) si votre installation fonctionne déjà.

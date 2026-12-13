@@ -1,0 +1,62 @@
+---
+title: Planuj razem posty społecznościowe ręczne i automatyczne
+description: Trzymaj posty społecznościowe, newslettery i inne ręczne miejsca docelowe w tym samym kalendarzu Postdot co automatyczne publikacje.
+---
+
+Niektóre miejsca, w których publikujesz, wymagają, aby człowiek dokończył zadanie.
+Społeczność może oczekiwać, że sam prześlesz post, newsletter może mieć własnego
+redaktora albo możesz chcieć przejrzeć końcowy kompozytor platformy, zanim cokolwiek wyjdzie.
+
+Utwórz kanał ręczny dla tych miejsc docelowych. Jego publikacje otrzymują treść, media,
+harmonogram i stan ukończenia w Postdot, obok postów, które Postdot wysyła przez API.
+
+## Jedno ogłoszenie, kilka miejsc docelowych
+
+Załóżmy, że ogłaszasz wydanie. Chcesz post na LinkedIn, wysyłkę społecznościową
+i wzmiankę w newsletterze. Napisz post raz, a potem dostosuj każdą wersję kanału. Daj
+wersji społecznościowej własne wyjaśnienie i link. Użyj innego tekstu i późniejszej daty
+dla newslettera.
+
+Zaplanuj automatyczne miejsce docelowe i ręczne w tym samym kalendarzu. Widzisz, co jest
+zaplanowane i które publikacje wciąż wymagają Twojej uwagi, bez prowadzenia drugiego
+arkusza dla miejsc docelowych spoza integracji API.
+
+## Dokończ publikację samodzielnie
+
+Gdy publikacja ręczna nadejdzie, otwórz ją w Postdot i użyj przygotowanego tekstu
+i mediów we własnym edytorze miejsca docelowego. Po publikacji oznacz ją jako
+ukończoną w Postdot, nawet jeśli opublikowałeś przed zaplanowanym czasem. Kolejka
+odzwierciedla wtedy wykonaną przez Ciebie pracę.
+
+Kanał ręczny może też podążać za profilem platformy. Kanał, na którym publikujesz na X
+ręcznie, otrzymuje podgląd X, jego limity, wiadomości wątku i przycisk kopiowania dla
+każdej wiadomości, dzięki czemu wklejony tekst pasuje, zanim otworzysz platformę.
+
+Kanał ręczny sam w sobie niczego nie wysyła do miejsca docelowego. Jego zaplanowany
+czas organizuje pracę, którą wykonasz. Dzięki temu jest przydatny zarówno dla miejsc
+bez integracji, jak i miejsc, w których chcesz zachować ostatni krok ręczny.
+
+## Używaj tych samych narzędzi planowania
+
+Kanały ręczne należą do tego samego przepływu projektu co kanały automatyczne. Możesz
+przygotowywać ich publikacje w Studio albo sprawić, by agent tworzył szkice przez CLI,
+API lub MCP. Przejrzyj treść, dostosuj każde miejsce docelowe i wybierz, kiedy ma się
+pojawić w kolejce.
+
+Decydujesz, czy miejsce docelowe wymaga połączenia automatycznego. Dodanie go do planu
+go nie wymaga.
+
+Narzędzie może też przejąć ostatni krok. Zasubskrybuj je na
+[webhook](/docs/webhooks) `publication.due`: gdy publikacja ręczna osiągnie swój czas,
+narzędzie odczytuje przygotowaną treść przez API, publikuje ją i zapisuje opublikowany
+adres w Postdot.
+
+## Wypróbuj kanał ręczny
+
+[Zainstaluj Postdot](/docs/installation), utwórz projekt i dodaj kanał ręczny.
+[Przewodnik po pierwszej publikacji](/docs/first-publication) przeprowadza przez
+przygotowanie, przegląd i planowanie treści. Konfigurację kanałów i załączniki projektów
+znajdziesz w [przewodniku kanałów](/docs/channels).
+
+Jeśli przygotowujesz posty także z agentem, przeczytaj o
+[przepływach publikacji agentów](/features/agent-workflows).
