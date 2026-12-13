@@ -31,5 +31,5 @@ export const Route = createFileRoute('/$lang/blog/')({
 function Page() {
     const { locale } = Route.useLoaderData()
     const pages = sortedArticles(locale)
-    return <EditorialIndex section="blog" pages={pages as never} locale={locale} />
+    return <EditorialIndex section="blog" pages={pages} locale={locale} />
 }

@@ -80,7 +80,10 @@ export const editorialSections = [
 ] as const
 
 export type EditorialSection = (typeof editorialSections)[number]['key']
-export type EditorialPage = (typeof blogSource)['$inferPage']
+export type EditorialPage =
+    | (typeof blogSource)['$inferPage']
+    | (typeof comparisonSource)['$inferPage']
+    | (typeof featureSource)['$inferPage']
 
 export function getEditorialSection(section: EditorialSection) {
     return editorialSections.find(item => item.key === section)!

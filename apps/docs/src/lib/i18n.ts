@@ -62,19 +62,6 @@ export function localeFromPathname(pathname: string): DocsLanguage {
     return parseLocale(first) ?? defaultLocale
 }
 
-/**
- * The same page in another locale, keeping its query string and fragment.
- *
- * `/fr/docs/installation` read in Spanish is `/es/docs/installation`, and read
- * in English is `/docs/installation`: the prefix moves, the page does not.
- * The landing root moves the same way (`/` is `/fr`).
- *
- * Only the landing root and the documentation tree are localized. A public
- * page that exists in English only (`/blog`, `/alternatives`, …) keeps its
- * unprefixed address in every language, so switching language from there
- * never lands on a 404: the switcher changes the language of the chrome,
- * not of a page that has no translation.
- */
 /** Public roots that exist in every language, English unprefixed. */
 export const LOCALIZED_PUBLIC_ROOTS = [
     '/',
@@ -126,6 +113,15 @@ export function localizedAlternates(unprefixed: string): { hrefLang: string; hre
     ]
 }
 
+/**
+ * The same page in another locale, keeping its query string and fragment.
+ *
+ * `/fr/docs/installation` read in Spanish is `/es/docs/installation`, and read
+ * in English is `/docs/installation`: the prefix moves, the page does not.
+ * The landing root moves the same way (`/` is `/fr`), and so do the localized
+ * public pages (`/blog`, `/features`, `/alternatives`, `/legal`, `/privacy`
+ * and their subpaths, listed in `LOCALIZED_PUBLIC_ROOTS`).
+ */
 export function localizePath(url: string, locale: DocsLanguage): string {
     if (!url.startsWith('/') || url.startsWith('//')) return url
 

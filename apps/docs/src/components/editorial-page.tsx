@@ -14,7 +14,7 @@ import { Link } from './site-link'
 import './public-home.css'
 import './editorial-page.css'
 
-function mdxComponents(tableLabel: string) {
+function mdxComponents(tableLabel: string, locale: DocsLanguage) {
     return {
         ...defaultMdxComponents,
         a: ({ href = '', ...props }: ComponentProps<'a'>) => {
@@ -23,7 +23,9 @@ function mdxComponents(tableLabel: string) {
                 href.startsWith('/research/') ? (
                 <a href={href} {...props} />
             ) : (
-                <Link href={href} {...props} />
+                // Internal links in MDX are written unprefixed; keep the reader
+                // in their language instead of dropping them back to English.
+                <Link href={localizePath(href, locale)} {...props} />
             )
         },
         table: (props: ComponentProps<'table'>) => (
@@ -114,12 +116,7 @@ export function EditorialArticle({
     const { toc } = use(page.data.load())
     const Content = page.data.body
     const area = copy.sections[section]
-    const alternatives = useAlternatives(locale)
-    const alternative =
-        section === 'alternatives'
-            ? alternatives.items.find(item => item.slug === (page.slugs[0] ?? ''))
-            : undefined
-    const components = mdxComponents(copy.comparisonTableLabel)
+    const components = mdxComponents(copy.comparisonTableLabel, locale)
     return (
         <EditorialShell>
             <article className="editorial-article">
@@ -144,23 +141,8 @@ export function EditorialArticle({
                         <a href={`${page.url}.md`}>{copy.readAsMarkdown}</a>
                     </div>
                 </header>
-                {alternative ? (
-                    <>
-                        <nav className="comparison-jumps" aria-label={copy.jumpsLabel}>
-                            <a href="#workflow-fit">{copy.whichToolFits}</a>
-                            <a href="#capability-comparison">{copy.atAGlance}</a>
-                            {toc
-                                .filter(item => item.depth === 2)
-                                .map(item => (
-                                    <a key={item.url} href={item.url}>
-                                        {item.title}
-                                    </a>
-                                ))}
-                        </nav>
-                        <ComparisonOverview item={alternative} locale={locale} />
-                        <ComparisonTry locale={locale} />
-                        <ComparisonMatrix item={alternative} locale={locale} />
-                    </>
+                {section === 'alternatives' ? (
+                    <EditorialComparison page={page} locale={locale} toc={toc} />
                 ) : null}
                 <div className="editorial-layout">
                     <div className="editorial-prose">
@@ -186,5 +168,43 @@ export function EditorialArticle({
                 </div>
             </article>
         </EditorialShell>
+    )
+}
+
+/**
+ * Alternatives-only blocks of an article. Rendered only for the alternatives
+ * section, so blog and features articles never suspend on the alternatives
+ * chunk (which their loaders deliberately do not preload).
+ */
+function EditorialComparison({
+    page,
+    locale,
+    toc,
+}: {
+    page: EditorialPage
+    locale: DocsLanguage
+    toc: { depth: number; url: string; title: ReactNode }[]
+}) {
+    const copy = usePublicCopy(locale).editorial
+    const alternatives = useAlternatives(locale)
+    const alternative = alternatives.items.find(item => item.slug === (page.slugs[0] ?? ''))
+    if (!alternative) return null
+    return (
+        <>
+            <nav className="comparison-jumps" aria-label={copy.jumpsLabel}>
+                <a href="#workflow-fit">{copy.whichToolFits}</a>
+                <a href="#capability-comparison">{copy.atAGlance}</a>
+                {toc
+                    .filter(item => item.depth === 2)
+                    .map(item => (
+                        <a key={item.url} href={item.url}>
+                            {item.title}
+                        </a>
+                    ))}
+            </nav>
+            <ComparisonOverview item={alternative} locale={locale} />
+            <ComparisonTry locale={locale} />
+            <ComparisonMatrix item={alternative} locale={locale} />
+        </>
     )
 }

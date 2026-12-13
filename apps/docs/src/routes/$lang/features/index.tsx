@@ -31,5 +31,5 @@ export const Route = createFileRoute('/$lang/features/')({
 function Page() {
     const { locale } = Route.useLoaderData()
     const pages = getEditorialSection('features').source.getPages(locale)
-    return <EditorialIndex section="features" pages={pages as never} locale={locale} />
+    return <EditorialIndex section="features" pages={pages} locale={locale} />
 }
