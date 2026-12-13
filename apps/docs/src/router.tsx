@@ -1,7 +1,28 @@
 import { afterPageLoad, installChunkRecovery } from '@postdot/browser-errors/recovery'
 import { createRouter } from '@tanstack/react-router'
 
+import { localeFromPathname } from './lib/i18n'
+import { preloadLocale } from './lib/locale-data'
 import { routeTree } from './routeTree.gen'
+
+function RoutePendingFallback() {
+    return null
+}
+
+/**
+ * Settle the locale chunk the first client render reads with `use()`.
+ *
+ * Hydration does not re-run the route loaders that preload the chunk on the
+ * server, so without this the first render suspends on the dynamic import
+ * and the router swaps the prerendered tree for its pending fallback until
+ * it resolves: a visible blank page on every cold load. The prerendered page
+ * stays painted while `hydrate` runs, so awaiting the chunk here costs no
+ * flash, only a later interactivity start.
+ */
+async function preloadHydrationLocale() {
+    if (typeof window === 'undefined') return
+    await preloadLocale(localeFromPathname(window.location.pathname)).catch(() => {})
+}
 
 export function getRouter() {
     const dsn = import.meta.env.VITE_SENTRY_DSN
@@ -24,6 +45,14 @@ export function getRouter() {
 
     return createRouter({
         routeTree,
+        hydrate: preloadHydrationLocale,
+        // Registered only so `defaultPendingMs` applies: the router keeps the
+        // current screen while a load is pending, and presents this component
+        // when the delay elapses. Ten seconds exceeds any cold first load, so
+        // in practice the current screen simply stays until the new locale
+        // chunk is ready instead of flashing the empty pending fallback.
+        defaultPendingComponent: RoutePendingFallback,
+        defaultPendingMs: 10_000,
         defaultPreload: 'intent',
         scrollRestoration: true,
         scrollRestorationBehavior: 'instant',

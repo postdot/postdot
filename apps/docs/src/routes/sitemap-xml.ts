@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { editorialSections } from '@/lib/editorial'
+import { translatedLocales } from '@/lib/i18n'
 import { isTranslation } from '@/lib/markdown'
 import { siteUrl } from '@/lib/social-metadata'
 import { source } from '@/lib/source'
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/sitemap-xml')({
             GET: () => {
                 const paths = [
                     '/',
+                    ...translatedLocales.map(locale => `/${locale}`),
                     '/legal',
                     '/privacy',
                     ...editorialSections.flatMap(section => [

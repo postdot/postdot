@@ -1,32 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 
+import type { SiteCopy } from '@/lib/site-copy/types'
+
 import { useReducedMotion } from '../lib/use-reduced-motion'
 
 import './public-product.css'
 import { ProductImage } from './product-image'
 
-const views = [
-    {
-        name: 'compose',
-        label: 'Prepare your next publication.',
-        description: 'Prepare one post. Adapt each destination.',
-        alt: 'Postdot Studio composing a post with destination previews',
-    },
-    {
-        name: 'queue',
-        label: 'Know what is going out.',
-        description: 'Follow what is ready, scheduled or needs attention.',
-        alt: 'Postdot publication queue with destination states and scheduled times',
-    },
-    {
-        name: 'calendar',
-        label: 'Make room for what comes next.',
-        description: 'See your publications across the week ahead.',
-        alt: 'Postdot publication calendar showing the publishing schedule',
-    },
-] as const
+const views = ['compose', 'queue', 'calendar'] as const
 
-export function PublicProduct() {
+export function PublicProduct({ copy }: { copy: SiteCopy['product'] }) {
     const scene = useRef<HTMLDivElement>(null)
     const [active, setActive] = useState(0)
     const [revealed, setRevealed] = useState(false)
@@ -73,26 +56,26 @@ export function PublicProduct() {
             id="studio-tour"
             role="region"
             className="home-product-scene home-studio-tour"
-            aria-label="Explore three views of Postdot Studio">
+            aria-label={copy.ariaLabel}>
             <div className="home-tour-sticky" data-revealed={revealed}>
                 <div className="home-tour-slides">
                     {views.map((view, index) => (
                         <figure
-                            id={`studio-view-${view.name}`}
-                            key={view.name}
+                            id={`studio-view-${view}`}
+                            key={view}
                             className="home-tour-slide"
                             data-active={active === index}
                             data-position={index < active ? 'before' : 'after'}
                             aria-hidden={manual || reduced ? undefined : active !== index}>
                             <figcaption className="home-tour-caption">
-                                <h2>{view.label}</h2>
-                                <p>{view.description}</p>
+                                <h2>{copy.views[view].label}</h2>
+                                <p>{copy.views[view].description}</p>
                             </figcaption>
                             <div className="home-tour-images home-product-window">
                                 <ProductImage
                                     className="home-shot home-shot-light"
-                                    name={`${view.name}-light`}
-                                    alt={`${view.alt}, using an example project`}
+                                    name={`${view}-light`}
+                                    alt={`${copy.views[view].alt}${copy.exampleSuffix}`}
                                     width="1440"
                                     height="1000"
                                     loading={index === 0 ? 'eager' : 'lazy'}
@@ -102,8 +85,8 @@ export function PublicProduct() {
                                 />
                                 <ProductImage
                                     className="home-shot home-shot-dark"
-                                    name={`${view.name}-dark`}
-                                    alt={`${view.alt} in dark mode, using an example project`}
+                                    name={`${view}-dark`}
+                                    alt={`${copy.views[view].alt}${copy.darkExampleSuffix}`}
                                     width="1440"
                                     height="1000"
                                     loading={index === 0 ? 'eager' : 'lazy'}

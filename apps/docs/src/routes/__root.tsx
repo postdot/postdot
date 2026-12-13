@@ -7,12 +7,18 @@ import { CookieConsent } from '@/components/cookie-consent'
 import { Providers, PublicThemeScript } from '@/components/providers'
 import { PublicError } from '@/components/public-error'
 import { inLanguageForPathname, localeFromPathname } from '@/lib/i18n'
+import { preloadLocale } from '@/lib/locale-data'
 import { officialProfiles, projectLinks } from '@/lib/project-links'
 import { siteDescription, siteName, siteUrl } from '@/lib/social-metadata'
 
 import appCss from '@/styles/globals.css?url'
 
 export const Route = createRootRoute({
+    // The provider and the chrome read the current locale with `use()`;
+    // settling its chunk here covers every route, including the 404 page.
+    loader: async ({ location }) => {
+        await preloadLocale(localeFromPathname(location.pathname))
+    },
     head: () => ({
         meta: [
             { charSet: 'utf-8' },

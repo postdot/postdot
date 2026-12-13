@@ -1,3 +1,4 @@
+import { parseLocale } from './i18n'
 import { xHandle } from './project-links'
 
 export const siteName = 'Postdot'
@@ -48,7 +49,10 @@ export function seo({
     alternates?: { hrefLang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
-    const alt = path === '/' ? title : `${title} | ${siteName}`
+    // The landing titles already carry the brand, at the root and at a bare locale.
+    const isLanding =
+        path === '/' || (path.startsWith('/') && parseLocale(path.slice(1)) !== undefined)
+    const alt = isLanding ? title : `${title} | ${siteName}`
     return {
         links: [
             { rel: 'canonical', href: `${siteUrl}${canonicalPath ?? path}` },
@@ -60,7 +64,7 @@ export function seo({
             })),
         ],
         meta: [
-            { title: path === '/' ? title : `${title} | ${siteName}` },
+            { title: isLanding ? title : `${title} | ${siteName}` },
             ...(description ? [{ name: 'description', content: description }] : []),
             ...(robots ? [{ name: 'robots', content: robots }] : []),
             { property: 'og:title', content: title },

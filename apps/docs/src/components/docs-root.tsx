@@ -4,17 +4,34 @@ import type { LinkItemType } from 'fumadocs-ui/layouts/shared'
 
 import { PostdotLogo } from '@/components/brand'
 import { GitHubStarButton } from '@/components/github-star-button'
+import { LanguageMenu } from '@/components/language-menu'
 import { PublicThemeToggle } from '@/components/public-theme-toggle'
 import { SocialIcon } from '@/components/social-icon'
-import { type DocsLanguage, docsChromeFor } from '@/lib/i18n'
+import { type DocsLanguage, localizePath } from '@/lib/i18n'
+import { docsChromeFor } from '@/lib/locale-data'
 import { socialProfiles } from '@/lib/project-links'
 import { source } from '@/lib/source'
+
+/**
+ * Language menu of the documentation: the site switcher, so the control
+ * reads the same everywhere. The notebook layout renders this slot in its
+ * header and in the drawer footer; it passes an icon child the menu does
+ * not need, since the menu draws its own flag.
+ */
+function DocsLanguageSelect() {
+    return <LanguageMenu />
+}
+
+/** The menu names the active language itself, so the slot label stays empty. */
+function DocsLanguageSelectText() {
+    return null
+}
 
 /** Documentation layout for one language tree; English keeps `/docs`, others `/<lang>/docs`. */
 export function DocsRoot({ lang }: { lang: DocsLanguage }) {
     const labels = docsChromeFor(lang)
     const links: LinkItemType[] = [
-        { text: labels?.navHome ?? 'Home', url: '/' },
+        { text: labels?.navHome ?? 'Home', url: localizePath('/', lang) },
         { text: labels?.navBlog ?? 'Blog', url: '/blog' },
         { text: labels?.navAlternatives ?? 'Alternatives', url: '/alternatives' },
         // The header shows the button from 1024 px; below, it opens the navigation drawer.
@@ -36,7 +53,10 @@ export function DocsRoot({ lang }: { lang: DocsLanguage }) {
             // Every locale is one layout: the switcher only has to move the
             // prefix of the current URL, never to mount a second page tree.
             i18n
-            slots={{ themeSwitch: PublicThemeToggle }}
+            slots={{
+                themeSwitch: PublicThemeToggle,
+                languageSelect: { root: DocsLanguageSelect, text: DocsLanguageSelectText },
+            }}
             nav={{
                 mode: 'top',
                 title: (

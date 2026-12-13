@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import ClaudeIcon from '~icons/logos/claude-icon'
 import OpenAIIcon from '~icons/logos/openai-icon'
 
-import { docsChromeFor } from '@/lib/i18n'
+import { docsChromeFor } from '@/lib/locale-data'
 
 import './docs-page-actions.css'
 

@@ -9,6 +9,8 @@ import Telegram from '~icons/logos/telegram'
 import X from '~icons/logos/x'
 import YouTube from '~icons/logos/youtube-icon'
 
+import type { SiteCopy } from '@/lib/site-copy/types'
+
 const providers = [
     { name: 'Bluesky', Icon: Bluesky },
     { name: 'Discord', Icon: Discord },
@@ -21,7 +23,7 @@ const providers = [
     { name: 'YouTube', Icon: YouTube },
 ]
 
-export function PublicDestinations() {
+export function PublicDestinations({ copy }: { copy: SiteCopy['destinations'] }) {
     const ref = useRef<HTMLDivElement>(null)
     const [inView, setInView] = useState(true)
     const [visible, setVisible] = useState(true)
@@ -41,21 +43,21 @@ export function PublicDestinations() {
         return () => document.removeEventListener('visibilitychange', update)
     }, [])
     return (
-        <div id="networks" className="home-connections" aria-label="Social network integrations">
-            <p className="home-connections-caption">Connect your networks.</p>
+        <div id="networks" className="home-connections" aria-label={copy.ariaLabel}>
+            <p className="home-connections-caption">{copy.caption}</p>
             <div
                 ref={ref}
                 className="home-connections-marquee"
                 data-paused={!inView || !visible}
                 tabIndex={0}
-                aria-label="Network integrations. Focus or hover to stop scrolling.">
+                aria-label={copy.marqueeLabel}>
                 <div className="home-connections-track">
-                    {[0, 1].map(copy => (
+                    {[0, 1].map(copyIndex => (
                         <ul
-                            key={copy}
-                            aria-label={copy === 0 ? 'Supported connected channels' : undefined}
+                            key={copyIndex}
+                            aria-label={copyIndex === 0 ? copy.groupLabel : undefined}
                             className="home-connections-list"
-                            aria-hidden={copy === 1}>
+                            aria-hidden={copyIndex === 1}>
                             {providers.map(provider => (
                                 <li
                                     key={provider.name}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 
-import { docsChromeFor, i18n, i18nUI, translatedLocales } from '../src/lib/i18n'
+import { i18n, translatedLocales } from '../src/lib/i18n'
+import { docsChromeFor, peekLocaleBundle, preloadLocale } from '../src/lib/locale-data'
 import { compareSlugs, flattenKeys, missingKeys, unionKeys } from './check-i18n'
 
 describe('flattenKeys', () => {
@@ -63,8 +64,9 @@ describe('compareSlugs', () => {
 })
 
 describe('the catalogs of the site', () => {
-    it('gives every prefixed locale the same keys, whichever locale carries them', () => {
-        const ui = translatedLocales.map(locale => i18nUI.provider(locale).translations)
+    it('gives every prefixed locale the same keys, whichever locale carries them', async () => {
+        await Promise.all(translatedLocales.map(locale => preloadLocale(locale)))
+        const ui = translatedLocales.map(locale => peekLocaleBundle(locale)?.ui)
         const chrome = translatedLocales.map(locale => docsChromeFor(locale))
         const canonicalUI = unionKeys(ui)
         const canonicalChrome = unionKeys(chrome)

@@ -39,12 +39,11 @@ import { fileURLToPath } from 'node:url'
 
 import {
     TRANSLATED_DOC_SLUGS_BY_LOCALE,
-    docsChromeFor,
     i18n,
-    i18nUI,
     parseLocale,
     translatedLocales,
 } from '../src/lib/i18n'
+import { docsChromeFor, peekLocaleBundle, preloadLocale } from '../src/lib/locale-data'
 import { appRoot, collectLocalizedDocsFiles } from './docs-paths'
 
 const contentDir = path.join(appRoot, 'content', 'docs')
@@ -106,10 +105,15 @@ function announce(locale: string, detail: string, problems: string[]) {
 }
 
 async function checkCatalogs() {
-    const uiCatalogs = translatedLocales.map(locale => i18nUI.provider(locale).translations)
+    // Catalogs and site copy load on demand now: settle every locale chunk
+    // first, then read the loaded bundles synchronously.
+    await Promise.all(i18n.languages.map(locale => preloadLocale(locale)))
+    const uiCatalogs = translatedLocales.map(locale => peekLocaleBundle(locale)?.ui)
     const chromeCatalogs = translatedLocales.map(locale => docsChromeFor(locale))
+    const siteCatalogs = i18n.languages.map(locale => peekLocaleBundle(locale)?.site)
     const canonicalUI = unionKeys(uiCatalogs)
     const canonicalChrome = unionKeys(chromeCatalogs)
+    const canonicalSite = unionKeys(siteCatalogs)
 
     for (const [index, locale] of translatedLocales.entries()) {
         const ui = uiCatalogs[index]
@@ -117,7 +121,7 @@ async function checkCatalogs() {
         const uiMissing = missingKeys(canonicalUI, ui)
         const chromeMissing = missingKeys(canonicalChrome, chrome)
         const problems = [
-            ...(ui ? [] : ['no UI catalog: this locale is missing from `i18nUI`']),
+            ...(ui ? [] : ['no UI catalog: this locale bundle has no translations']),
             ...uiMissing.map(key => `missing UI key: ${key}`),
             ...(chrome ? [] : ['no chrome catalog: `docsChromeFor` returns null']),
             ...chromeMissing.map(key => `missing chrome key: ${key}`),
@@ -127,6 +131,20 @@ async function checkCatalogs() {
             locale,
             `ui ${canonicalUI.length - uiMissing.length}/${canonicalUI.length}  ` +
                 `chrome ${canonicalChrome.length - chromeMissing.length}/${canonicalChrome.length}`,
+            problems
+        )
+    }
+
+    for (const [index, locale] of i18n.languages.entries()) {
+        const site = siteCatalogs[index]
+        const siteMissing = missingKeys(canonicalSite, site)
+        const problems = [
+            ...(site ? [] : ['no site copy: this locale bundle has no public copy']),
+            ...siteMissing.map(key => `missing site-copy key: ${key}`),
+        ]
+        announce(
+            locale,
+            `site-copy ${canonicalSite.length - siteMissing.length}/${canonicalSite.length}`,
             problems
         )
     }

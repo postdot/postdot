@@ -6,10 +6,13 @@ import {
     getEditorialSection,
     type EditorialSection,
 } from './editorial'
+import { preloadLocale } from './locale-data'
 import { officialProfiles } from './project-links'
 import { seo, siteUrl } from './social-metadata'
 
 export async function loadEditorialPage(section: EditorialSection, slug: string) {
+    // Editorial pages are English only; settle the English chrome before render.
+    await preloadLocale('en')
     const page = getEditorialSection(section).source.getPage(slug.split('/').filter(Boolean))
     if (!page) throw notFound()
     await page.data.preload()
