@@ -9,7 +9,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
-import { de, enUS, es, fr, it, nl, pt } from 'date-fns/locale'
+import { de, enUS, es, fr, it, nl, pl, pt } from 'date-fns/locale'
 import {
     useCallback,
     useLayoutEffect,
@@ -1171,7 +1171,7 @@ function viewName(
     return settings.i18n.viewNames[view]
 }
 
-const dateFnsLocales = { de, en: enUS, es, fr, it, nl, pt } as const
+const dateFnsLocales = { de, en: enUS, es, fr, it, nl, pl, pt } as const
 
 function calendarLocale(locale: string): keyof typeof dateFnsLocales {
     return locale === 'fr' ||
@@ -1179,7 +1179,8 @@ function calendarLocale(locale: string): keyof typeof dateFnsLocales {
         locale === 'de' ||
         locale === 'it' ||
         locale === 'pt' ||
-        locale === 'nl'
+        locale === 'nl' ||
+        locale === 'pl'
         ? locale
         : 'en'
 }

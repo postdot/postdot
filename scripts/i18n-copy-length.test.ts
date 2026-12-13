@@ -230,7 +230,7 @@ describe('i18n copy length guard', () => {
                 readFileSync(join(root, 'scripts/i18n-copy-length-baseline.json'), 'utf8')
             ) as unknown
         )
-        for (const locale of ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl']) {
+        for (const locale of ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl']) {
             const catalog = JSON.parse(
                 readFileSync(join(root, `apps/web/messages/${locale}.json`), 'utf8')
             ) as Record<string, unknown>
