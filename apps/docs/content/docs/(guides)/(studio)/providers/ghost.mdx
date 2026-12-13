@@ -67,10 +67,10 @@ The article is created with `POST /ghost/api/admin/posts/?source=html`.
 
 ## If the connection fails
 
-An invalid-key error can mean the key was rejected or no longer works. Check
-that the key has the `id:secret` form, belongs to the intended Ghost site, and
-generate a replacement in the integration settings if needed. A `403` response
-means Ghost rejected the key permissions. A redirect response means the site
+An `invalid_admin_api_key` error can mean the key was rejected, lacks
+permission, or no longer works. Check that the key has the `id:secret` form,
+belongs to the intended Ghost site, and generate a replacement in the
+integration settings if needed. A redirect response means the site
 URL redirects somewhere else: enter the final HTTPS origin instead. A
 provider-unavailable error can also reflect a network or remote service
 failure; replacing a valid key repeatedly will not resolve that.
