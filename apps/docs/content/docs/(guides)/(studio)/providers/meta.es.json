@@ -12,6 +12,9 @@
         "youtube",
         "discord",
         "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
         "provider-capabilities"
     ]
 }

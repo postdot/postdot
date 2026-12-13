@@ -3,7 +3,7 @@ title: Provider capabilities
 description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Postdot publishes to ten networks, plus manual and custom HTTP channels. Each network's API
+Postdot publishes to thirteen networks, plus manual and custom HTTP channels. Each network's API
 sets the limits for formats, stats and comments. The
 [connection guides](/docs/providers) list the account each network needs.
 
@@ -21,6 +21,9 @@ sets the limits for formats, stats and comments. The
 | Telegram    | Yes     | No                 |
 | Discord     | Yes     | No                 |
 | DEV.to      | Yes     | Yes                |
+| Ghost       | Yes     | No                 |
+| Hashnode    | Yes     | No                 |
+| WordPress   | Yes     | No                 |
 | Manual      | You     | You                |
 | Custom HTTP | Yes     | No                 |
 
@@ -35,20 +38,23 @@ requests like yours decide what comes next.
 Before you prepare a post, check the channel's rules and connection in Studio: an account
 type or a missing permission can narrow what a network accepts.
 
-| Destination | Publishing                                                | Saved performance / conversations                                                                                    |
-| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card, thread or quote             | Post and account observations, public conversation snapshots/replies                                                 |
-| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)  | Status and account observations, public conversation snapshots/replies                                               |
-| DEV.to      | Markdown article with optional cover                      | Article observations and read-only comment snapshots                                                                 |
-| Discord     | Message with images or MP4                                | No native performance/conversation surface                                                                           |
-| X           | Weighted text, images, thread or quote                    | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
-| LinkedIn    | Member/organization text, images, MP4 or repost           | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll | No native performance/conversation surface                                                                           |
-| Facebook    | Page text, link or up to ten photos                       | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
-| Instagram   | One JPEG or 2–10 JPEGs in a carousel                      | Media and account insights, comment snapshots, replies and first comments                                            |
-| YouTube     | One MP4, including files eligible for Shorts              | No native performance/conversation surface                                                                           |
-| Manual      | Record your own delivery result                           | No native provider collector                                                                                         |
-| Custom HTTP | Profile-defined request and response interpretation       | No native provider collector                                                                                         |
+| Destination | Publishing                                                 | Saved performance / conversations                                                                                    |
+| ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Text, images, MP4, link card, thread or quote              | Post and account observations, public conversation snapshots/replies                                                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)   | Status and account observations, public conversation snapshots/replies                                               |
+| DEV.to      | Markdown article with optional cover                       | Article observations and read-only comment snapshots                                                                 |
+| Ghost       | Markdown article converted to HTML, optional feature image | No native performance/conversation surface                                                                           |
+| Hashnode    | Markdown article with optional cover image                 | No native performance/conversation surface                                                                           |
+| WordPress   | Markdown article converted to HTML                         | No native performance/conversation surface                                                                           |
+| Discord     | Message with images or MP4                                 | No native performance/conversation surface                                                                           |
+| X           | Weighted text, images, thread or quote                     | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
+| LinkedIn    | Member/organization text, images, MP4 or repost            | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll  | No native performance/conversation surface                                                                           |
+| Facebook    | Page text, link or up to ten photos                        | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
+| Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                    | Media and account insights, comment snapshots, replies and first comments                                            |
+| YouTube     | One MP4, including files eligible for Shorts               | No native performance/conversation surface                                                                           |
+| Manual      | Record your own delivery result                            | No native provider collector                                                                                         |
+| Custom HTTP | Profile-defined request and response interpretation        | No native provider collector                                                                                         |
 
 [First comments](/docs/first-comments) are a separate automatic-delivery feature
 for native Bluesky, Mastodon, Facebook Page, Instagram and X publications. They do
@@ -77,8 +83,9 @@ For threads and albums, the action applies to the first message.
 | Discord     | Give the bot permission to pin messages in the destination channel.                                                  |
 | Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
 
-X, LinkedIn, Facebook Page, Instagram and DEV Community do not expose pinning
-through their publishing APIs. Manual channels have no platform connection.
+X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode and
+WordPress do not expose pinning through their publishing APIs. Manual channels
+have no platform connection.
 
 ## React to or repost a published post
 

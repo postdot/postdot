@@ -1,0 +1,110 @@
+---
+title: WordPress
+description: Connect a self-hosted WordPress site with an application password.
+---
+
+To publish posts to a self-hosted WordPress site, add a WordPress channel to
+your Postdot project and connect it with a WordPress username and an
+application password. Postdot uses those credentials without an OAuth redirect.
+There is no developer app review and no callback to configure.
+
+## Create the application password
+
+In WordPress, open **Users → Profile** for the account that should publish, and
+create a new application password in the **Application Passwords** section.
+Name it, for example `Postdot`, and copy the generated password. WordPress
+shows it in groups separated by spaces, such as `xxxx xxxx xxxx xxxx`. Enter it
+in Postdot exactly as generated. Postdot also accepts the same password without
+the grouping spaces.
+
+Use an application password, not the account password. Revoke the application
+password in WordPress to disconnect Postdot.
+
+The account behind the password needs the `publish_posts` capability. The
+Author, Editor and Administrator roles have it. A Contributor cannot publish
+posts and cannot use this channel. Postdot checks the capability when you
+connect and refuses accounts without it.
+
+## Connect in Studio
+
+1. Open your WordPress channel in **Channels** and start its connection with
+   **Connect WordPress**.
+2. Enter the **WordPress site URL**. Include the installation path for a
+   subdirectory install, for example `https://example.com/blog`.
+3. Enter the **WordPress username** of the account that owns the application
+   password.
+4. Enter the **WordPress application password** and save.
+5. Check the WordPress site name shown after verification.
+
+Postdot verifies the credentials against
+`GET /wp-json/wp/v2/users/me?context=edit`, with HTTP Basic authentication made
+from the username and application password. Verification fails when the account
+lacks `publish_posts`. The site URL must use HTTPS, without embedded
+credentials, a query string or a fragment. Plain HTTP is accepted only for
+`localhost`, `127.0.0.1` and `::1`, for local development. A trailing slash
+does not matter. Credentials remain on the server after submission.
+
+Postdot resolves the site host name, checks the destination, and connects to a
+checked address. Infrastructure metadata endpoints and other non-public
+destinations stay blocked unless your operator allows them in the outbound
+destination policy. The REST API must be reachable at
+`<site URL>/wp-json/wp/v2/`. With plain permalinks, WordPress can leave that
+path unreachable on some server setups. Choose a non-plain permalink structure
+in **Settings → Permalinks**, for example **Post name**, and test the address
+before you connect.
+
+## Prepare a post
+
+Use the WordPress article profile and review its fields in Studio. Title and
+body are required. Postdot converts the Markdown body to HTML for the WordPress
+REST API. The conversion covers headings, paragraphs, lists, blockquotes,
+fenced code blocks, links, images, emphasis and strikethrough. Raw HTML in the
+source text is escaped, so post text cannot inject markup into the WordPress
+site.
+
+- **Excerpt** (`excerpt`): short summary shown in WordPress post listings and
+  previews, at most 1,000 characters. Leave it unset to omit it.
+- **Publish immediately** (`status`): choose **Publish** to publish live, or
+  **Draft** to save the post as a draft in WordPress. When the field is unset,
+  Postdot publishes live.
+- **Slug** (`slug`): URL segment of the post, using lowercase letters, numbers
+  and hyphens, at most 255 characters. Leave it unset and WordPress derives one
+  from the title.
+
+Limits in the shipped profile: the title is at most 255 characters and the
+Markdown body is at most 1,000,000 characters. The username is at most 255
+characters and cannot contain a colon.
+
+This profile does not send Postdot media attachments. A publication that
+carries media fails instead of creating the post. Publish without media
+attachments, or add images in WordPress after publishing.
+
+The post is created with `POST /wp-json/wp/v2/posts?_fields=id,link`.
+
+## If the connection fails
+
+An authentication error means WordPress rejected the username or application
+password. Check that the password belongs to that username, was generated as
+an application password, and has not been revoked. Application Passwords also
+need a site address that WordPress trusts for the REST API, which in practice
+means HTTPS outside local development.
+
+An access-denied error means the account lacks `publish_posts`. Give the
+account a role that can publish posts, such as Author, Editor or Administrator,
+then reconnect. A Contributor account cannot publish.
+
+A REST API unreachable error means nothing answered at
+`<site URL>/wp-json/wp/v2/`. Check the site URL, including a subdirectory
+path, and the permalink settings. A redirect response means the address
+redirects elsewhere: enter the final site address instead, because Postdot does
+not follow redirects. A provider-unavailable error can also reflect a network
+or remote service failure; replacing valid credentials repeatedly will not
+resolve that.
+
+If a publish attempt fails after WordPress may have accepted the post, Postdot
+marks the outcome uncertain. Check the WordPress site for the post before you
+retry, so you do not create a duplicate.
+
+The [WordPress REST API handbook](https://developer.wordpress.org/rest-api/)
+describes application password authentication and the posts endpoint. Saving a
+connection does not itself create or publish a post.
