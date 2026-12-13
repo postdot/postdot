@@ -1,5 +1,12 @@
 # @postdot/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- Add `publishers connect-discourse`, `publishers connect-ghost`, `publishers connect-hashnode`, `publishers connect-matrix`, `publishers connect-micropub`, `publishers connect-misskey`, `publishers connect-slack` and `publishers connect-wordpress`, each taking its credentials through the usual `-file` or `-stdin` options, and `workspaces teams delete`.
+- Rename the weekly usage count setting to telemetry in `settings usage-telemetry` help and output. The removed telemetry notice endpoints also drop the `noticeDismissedAt` and `noticeShownAt` fields from the settings responses this CLI prints.
+
 ## 0.4.0
 
 ### Minor Changes

@@ -29,7 +29,7 @@
         "@dicebear/styles": "10.6.0",
         "@iconify-icons/flag": "2.0.5",
         "@iconify-icons/logos": "2.0.8",
-        "@iconify-icons/simple-icons": "2.0.5",
+        "@iconify-icons/simple-icons": "2.0.14",
         "@iconify/react": "6.0.5",
         "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",

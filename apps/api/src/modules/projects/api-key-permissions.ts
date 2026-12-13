@@ -479,6 +479,7 @@ export function requiredApiKeyCapability(
         if (segments[3] === 'teams') {
             if (segments.length === 4 && normalizedMethod === 'POST') return 'workspace:manage'
             if (segments.length === 5 && normalizedMethod === 'PATCH') return 'workspace:manage'
+            if (segments.length === 5 && normalizedMethod === 'DELETE') return 'workspace:manage'
             if (segments.length === 6 && segments[5] === 'members') {
                 if (normalizedMethod === 'GET') return 'project:read'
                 if (normalizedMethod === 'POST') return 'workspace:manage'

@@ -12,6 +12,11 @@ export function nonnegativeInteger(value: string) {
         throw new InvalidArgumentError('Expected a nonnegative safe integer.')
     return Number(value)
 }
+export function positiveInteger(value: string) {
+    const parsed = nonnegativeInteger(value)
+    if (parsed < 1) throw new InvalidArgumentError('Expected a positive safe integer.')
+    return parsed
+}
 export function commaSeparatedIds(value: string) {
     const ids = value.split(',').map(id => id.trim())
     if (ids.some(id => !id))
