@@ -351,6 +351,21 @@ export function createResourceLifecycleStore(
                 }
             }
         }
+        // A project asked for on its own and through its workspace arrives twice when
+        // the two ids land in different chunks, and each chunk is only ordered
+        // within itself. Keep one row per id and order every bucket by id, so the
+        // totals, `projects` and fingerprint never depend on where a chunk broke.
+        for (const [key, bucket] of itemsByResource) {
+            if (!key.startsWith('workspace:')) continue
+            const byId = new Map<string, ProjectRow>()
+            for (const row of bucket) byId.set(row.id, row)
+            itemsByResource.set(
+                key,
+                [...byId.values()].sort((left, right) =>
+                    left.id < right.id ? -1 : left.id > right.id ? 1 : 0
+                )
+            )
+        }
         const itemsOf = (kind: ResourceKind, id: string) =>
             itemsByResource.get(`${kind}:${id}`) ?? []
         const metrics = await readProjectMetrics([

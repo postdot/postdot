@@ -615,3 +615,55 @@ it('reads a workspace impact for many projects at once and agrees with each proj
         closeDatabase(db)
     }
 })
+
+it('counts a workspace once when a child project is requested across a chunk boundary', async () => {
+    const db = createDatabase(':memory:')
+    try {
+        await runMigrations(db)
+        const manual = createManualStore(db)
+        const lifecycle = createResourceLifecycleStore(db)
+        const workspaceId = await seedTestWorkspace(db)
+        const projects: string[] = []
+        for (const name of ['Overlap A', 'Overlap B']) {
+            const created = await manual.createProject({
+                workspaceId,
+                name,
+                subjectId: 'operator',
+                displayName: 'Operator',
+            })
+            projects.push(created.project.id)
+            await manual.createChannel({
+                projectId: created.project.id,
+                subjectId: 'operator',
+                name: `${name} channel`,
+            })
+        }
+        const workspaceOnly = await lifecycle.impact('workspace', workspaceId)
+        expect(workspaceOnly?.projects.map(project => project.id)).toEqual([...projects].sort())
+        expect(workspaceOnly?.counts.channels).toBe(2)
+
+        // The child project is asked for on its own at index 0 and its workspace at
+        // index 501, so the two ids land in different 500-id chunks: the child's row
+        // comes back through `id in (...)` in the first chunk and again through
+        // `workspace_id in (...)` in the second.
+        const filler = Array.from({ length: 500 }, (_, index) => ({
+            kind: 'project' as const,
+            id: `absent-project-${index}`,
+        }))
+        const requests = [
+            { kind: 'project' as const, id: projects[0]! },
+            ...filler,
+            { kind: 'workspace' as const, id: workspaceId },
+        ]
+        const batched = await lifecycle.impacts(requests)
+
+        // One row per project, ordered by id, and the same snapshot the workspace
+        // reports on its own — the fingerprint included.
+        expect(batched.at(-1)).toEqual(workspaceOnly)
+        expect(batched.at(-1)?.projects).toHaveLength(2)
+        expect(batched.at(-1)?.counts.channels).toBe(2)
+        expect(batched[0]).toEqual(await lifecycle.impact('project', projects[0]!))
+    } finally {
+        closeDatabase(db)
+    }
+})
