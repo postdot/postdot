@@ -1,10 +1,9 @@
-import type { MotionValue } from 'motion/react'
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
 interface MediaViewerThumbnailsProps {
@@ -29,46 +28,29 @@ const minThumbSize = 56
 const maxThumbSize = 80
 const followerMargin = 4
 
-const thumbnailSpringConfig = {
-    stiffness: 200,
-    damping: 20,
-    mass: 0.1,
-}
-
-const followerSpringConfig = {
-    stiffness: 200,
-    damping: 15,
-    mass: 0.1,
-}
-
 export function MediaViewerThumbnails({
     assets,
     activeIndex,
     onAssetChange,
 }: MediaViewerThumbnailsProps) {
     useLanguage()
+    const reduceMotion = useReducedMotion()
 
-    const dockRef = useRef<HTMLDivElement>(null)
-    const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
     const thumbContainerRef = useRef<HTMLDivElement>(null)
     const thumbGroupRef = useRef<HTMLDivElement>(null)
     const dragRef = useRef<ThumbnailDrag | null>(null)
-    const isDraggingRef = useRef(false)
     const suppressClickRef = useRef(false)
-    const trackX = useMotionValue(0)
+    const [trackX, setTrackX] = useState(0)
     const dragConstraintsRef = useRef<DragConstraints>({ left: 0, right: 0 })
     const [dragConstraints, setDragConstraints] = useState<DragConstraints>({
         left: 0,
         right: 0,
     })
     const [isDragging, setIsDragging] = useState(false)
+    const [mouseX, setMouseX] = useState(Number.POSITIVE_INFINITY)
     const [followed, setFollowed] = useState<HTMLButtonElement | null>(null)
-    const followerSpring = {
-        width: useSpring(0, followerSpringConfig),
-        height: useSpring(0, followerSpringConfig),
-        left: useSpring(0, followerSpringConfig),
-        bottom: useSpring(0, followerSpringConfig),
-    }
+    const [follower, setFollower] = useState({ width: 0, height: 0, left: 0, bottom: 0 })
+    const mouseFrame = useRef(0)
 
     const updateDragConstraints = useCallback(() => {
         const thumbGroup = thumbGroupRef.current
@@ -87,10 +69,11 @@ export function MediaViewerThumbnails({
             current.left === next.left && current.right === next.right ? current : next
         )
 
-        const currentX = trackX.get()
-        const clampedX = Math.max(next.left, Math.min(next.right, currentX))
-        if (clampedX !== currentX) trackX.set(clampedX)
-    }, [trackX])
+        setTrackX(current => {
+            const clamped = Math.max(next.left, Math.min(next.right, current))
+            return clamped === current ? current : clamped
+        })
+    }, [])
 
     useEffect(() => {
         updateDragConstraints()
@@ -113,6 +96,13 @@ export function MediaViewerThumbnails({
         updateDragConstraints()
     }, [assets.length, updateDragConstraints])
 
+    useEffect(
+        () => () => {
+            if (mouseFrame.current !== 0) window.cancelAnimationFrame(mouseFrame.current)
+        },
+        []
+    )
+
     function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
         if (event.pointerType === 'mouse' && event.button !== 0) return
         updateDragConstraints()
@@ -121,17 +111,20 @@ export function MediaViewerThumbnails({
 
         dragRef.current = {
             pointerId: event.pointerId,
-            startTrackX: trackX.get(),
+            startTrackX: trackX,
             startX: event.clientX,
             moved: false,
         }
-        isDraggingRef.current = true
         setIsDragging(true)
         event.currentTarget.setPointerCapture(event.pointerId)
     }
 
     function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-        mouseX.set(event.clientX)
+        if (mouseFrame.current === 0)
+            mouseFrame.current = window.requestAnimationFrame(() => {
+                mouseFrame.current = 0
+                setMouseX(event.clientX)
+            })
         const drag = dragRef.current
         if (drag === null || drag.pointerId !== event.pointerId) return
 
@@ -142,11 +135,7 @@ export function MediaViewerThumbnails({
         event.preventDefault()
 
         const constraints = dragConstraintsRef.current
-        const nextX = Math.max(
-            constraints.left,
-            Math.min(constraints.right, drag.startTrackX + delta)
-        )
-        trackX.set(nextX)
+        setTrackX(Math.max(constraints.left, Math.min(constraints.right, drag.startTrackX + delta)))
     }
 
     function finishPointerDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -157,15 +146,17 @@ export function MediaViewerThumbnails({
             event.currentTarget.releasePointerCapture(event.pointerId)
         }
         dragRef.current = null
-        isDraggingRef.current = false
         setIsDragging(false)
-        mouseX.set(event.clientX)
-
         if (drag.moved) {
             window.setTimeout(() => {
                 suppressClickRef.current = false
             }, 0)
         }
+        if (mouseFrame.current === 0)
+            mouseFrame.current = window.requestAnimationFrame(() => {
+                mouseFrame.current = 0
+                setMouseX(event.clientX)
+            })
     }
 
     useEffect(() => {
@@ -191,10 +182,12 @@ export function MediaViewerThumbnails({
 
             const { width, height, left, bottom } = followed.getBoundingClientRect()
             const containerRect = group.getBoundingClientRect()
-            followerSpring.width.set(width + followerMargin * 2)
-            followerSpring.height.set(height + followerMargin * 2)
-            followerSpring.left.set(left - containerRect.left - followerMargin)
-            followerSpring.bottom.set(bottom - containerRect.bottom - followerMargin)
+            setFollower({
+                width: width + followerMargin * 2,
+                height: height + followerMargin * 2,
+                left: left - containerRect.left - followerMargin,
+                bottom: containerRect.bottom - bottom - followerMargin,
+            })
         }
 
         const resizeObserver = new ResizeObserver(updateFollower)
@@ -210,27 +203,23 @@ export function MediaViewerThumbnails({
             resizeObserver.disconnect()
             mutationObserver.disconnect()
         }
-    }, [
-        followed,
-        followerSpring.bottom,
-        followerSpring.height,
-        followerSpring.left,
-        followerSpring.width,
-    ])
+    }, [followed])
 
     return (
-        <motion.div
-            ref={dockRef}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+        <div
             role="group"
             aria-label={m.media_viewer_thumbnails()}
             data-media-viewer-thumbnails="true"
             className="relative z-30 h-20 w-full shrink-0 bg-background/20 backdrop-blur-md"
-            onMouseMove={event => mouseX.set(event.pageX)}
-            onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}>
-            <motion.div
+            onMouseMove={event => {
+                if (mouseFrame.current === 0)
+                    mouseFrame.current = window.requestAnimationFrame(() => {
+                        mouseFrame.current = 0
+                        setMouseX(event.clientX)
+                    })
+            }}
+            onMouseLeave={() => setMouseX(Number.POSITIVE_INFINITY)}>
+            <div
                 ref={thumbContainerRef}
                 data-media-viewer-thumbnail-track="true"
                 style={{
@@ -239,7 +228,7 @@ export function MediaViewerThumbnails({
                         : dragConstraints.left !== dragConstraints.right
                           ? 'grab'
                           : 'default',
-                    x: trackX,
+                    transform: `translateX(${trackX}px)`,
                 }}
                 className="relative flex h-20 w-full touch-pan-y justify-center"
                 onPointerDown={handlePointerDown}
@@ -247,9 +236,18 @@ export function MediaViewerThumbnails({
                 onPointerUp={finishPointerDrag}
                 onPointerCancel={finishPointerDrag}>
                 <div ref={thumbGroupRef} className="absolute bottom-3 flex w-max items-end gap-3">
-                    <motion.div
+                    <div
+                        data-media-viewer-follower="true"
                         className="pointer-events-none absolute z-0 rounded-lg border-2 border-border/40 bg-surface-raised/50"
-                        style={{ ...followerSpring }}
+                        style={{
+                            width: follower.width,
+                            height: follower.height,
+                            left: follower.left,
+                            bottom: follower.bottom,
+                            transition: reduceMotion
+                                ? 'none'
+                                : 'width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                        }}
                     />
                     {assets.map((asset, index) => (
                         <DockThumbnail
@@ -262,8 +260,8 @@ export function MediaViewerThumbnails({
                         />
                     ))}
                 </div>
-            </motion.div>
-        </motion.div>
+            </div>
+        </div>
     )
 }
 
@@ -276,28 +274,34 @@ function DockThumbnail({
 }: {
     readonly asset: MediaReference
     readonly active: boolean
-    readonly mouseX: MotionValue<number>
-    readonly suppressClickRef: React.RefObject<boolean | null>
+    readonly mouseX: number
+    readonly suppressClickRef: React.RefObject<boolean>
     readonly onAssetChange: (asset: MediaReference) => void
 }) {
     const thumbRef = useRef<HTMLButtonElement>(null)
-    const distance = useTransform(mouseX, value => {
-        const bounds = thumbRef.current?.getBoundingClientRect() ?? { x: 0, width: 0 }
-        return value - bounds.x - bounds.width / 2
-    })
-    const widthTransform = useTransform(
-        distance,
-        [-minThumbSize * 2, 0, minThumbSize * 2],
-        [minThumbSize, maxThumbSize, minThumbSize]
-    )
-    const size = useSpring(widthTransform, thumbnailSpringConfig)
+    const [size, setSize] = useState(minThumbSize)
     const representation = readyRepresentation(asset)
 
+    useEffect(() => {
+        const node = thumbRef.current
+        if (node === null) return
+        const rect = node.getBoundingClientRect()
+        const distance = mouseX - (rect.left + rect.width / 2)
+        const span = minThumbSize * 2
+        let width: number
+        if (distance <= -span) width = minThumbSize
+        else if (distance < 0)
+            width = minThumbSize + ((distance + span) / span) * (maxThumbSize - minThumbSize)
+        else if (distance < span)
+            width = maxThumbSize - (distance / span) * (maxThumbSize - minThumbSize)
+        else width = minThumbSize
+        setSize(Math.round(width))
+    }, [mouseX])
+
     return (
-        <motion.button
+        <button
             ref={thumbRef}
             type="button"
-            dragPropagation
             aria-label={m.media_open_asset({ filename: asset.asset.originalFilename })}
             aria-current={active ? 'true' : undefined}
             data-media-viewer-thumbnail="true"
@@ -320,6 +324,6 @@ function DockThumbnail({
                 draggable={false}
                 className="pointer-events-none size-full select-none rounded-md object-cover"
             />
-        </motion.button>
+        </button>
     )
 }

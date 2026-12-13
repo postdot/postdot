@@ -7,7 +7,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@postdot/ui/components/dialog'
-import { useLenis } from 'lenis/react'
 
 import { ProductImage } from './product-image'
 
@@ -20,15 +19,10 @@ export function PublicScreenshot({
     title: string
     eager?: boolean
 }) {
-    const lenis = useLenis()
     const sizes = { calendar: [1128, 720], queue: [1128, 700] } as const
     const size = sizes[name]
     return (
-        <Dialog
-            onOpenChange={open => {
-                if (open) lenis?.stop()
-                else lenis?.start()
-            }}>
+        <Dialog>
             <DialogTrigger
                 render={
                     <Button
@@ -65,7 +59,7 @@ export function PublicScreenshot({
                 <DialogDescription>
                     An example project in the real Postdot interface.
                 </DialogDescription>
-                <div className="home-screenshot-scroll" data-lenis-prevent>
+                <div className="home-screenshot-scroll">
                     <ProductImage
                         className="home-shot-light"
                         name={`${name}-light`}

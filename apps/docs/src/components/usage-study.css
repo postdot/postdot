@@ -1344,3 +1344,72 @@
 .usage-terminal-head {
     font-size: 10px;
 }
+
+/* Hover lift for the Studio browser mock (replaces the previous motion whileHover). */
+.usage-browser {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .usage-studio:hover .usage-browser {
+        transform: translateY(-8px);
+    }
+}
+
+/* Skill deck and phone states (data-state on the card: rest, open, hovered). */
+.usage-skill-sheet {
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.usage-skill-sheet-back {
+    transform: translateX(-32px) rotate(-12deg);
+}
+.usage-skill-sheet-middle {
+    transform: translateX(32px) rotate(9deg);
+}
+.usage-skill-sheet-front {
+    transform: none;
+}
+.usage-skills[data-state='rest'] .usage-skill-sheet-back,
+.usage-skills[data-state='rest'] .usage-skill-sheet-middle {
+    transform: none;
+}
+.usage-skills[data-state='rest'] .usage-skill-sheet-front {
+    transform: translateY(12px);
+}
+.usage-skills[data-state='hovered'] .usage-skill-sheet-back {
+    transform: translateX(-40px) rotate(-17deg);
+}
+.usage-skills[data-state='hovered'] .usage-skill-sheet-middle {
+    transform: translateX(40px) rotate(14deg);
+}
+
+.usage-phone {
+    transform: translateY(0) rotate(-6deg);
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.usage-mobile[data-state='rest'] .usage-phone {
+    transform: translateY(30px) rotate(9deg);
+}
+.usage-mobile[data-state='hovered'] .usage-phone {
+    transform: translateY(-8px) rotate(-11deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .usage-browser,
+    .usage-skill-sheet,
+    .usage-phone {
+        transition: none;
+    }
+    .usage-studio:hover .usage-browser {
+        transform: none;
+    }
+    .usage-skills[data-state] .usage-skill-sheet-back,
+    .usage-skills[data-state] .usage-skill-sheet-middle {
+        transform: none;
+    }
+    .usage-skills[data-state] .usage-skill-sheet-front {
+        transform: translateY(12px);
+    }
+    .usage-mobile[data-state] .usage-phone {
+        transform: translateY(30px) rotate(9deg);
+    }
+}

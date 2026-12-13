@@ -1,4 +1,3 @@
-import { useInView } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import Bluesky from '~icons/logos/bluesky'
 import Discord from '~icons/logos/discord-icon'
@@ -24,8 +23,17 @@ const providers = [
 
 export function PublicDestinations() {
     const ref = useRef<HTMLDivElement>(null)
-    const inView = useInView(ref)
+    const [inView, setInView] = useState(true)
     const [visible, setVisible] = useState(true)
+    useEffect(() => {
+        const node = ref.current
+        if (node === null) return
+        const observer = new IntersectionObserver(entries =>
+            setInView(entries.some(entry => entry.isIntersecting))
+        )
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
     useEffect(() => {
         const update = () => setVisible(!document.hidden)
         update()
