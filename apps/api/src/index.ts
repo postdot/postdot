@@ -57,6 +57,7 @@ import {
     type DatabaseHandle,
 } from '@postdot/db'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
+import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
 
 import { createApp } from './app'
 import { initializeInstanceBootstrapGuard } from './bootstrap-token'
@@ -802,6 +803,11 @@ async function startServerWithRuntimeLock(
     const mastodonFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    const misskeyFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `/api/i` returns pinned notes too and exceeds the 64 KiB default.
+        maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -917,6 +923,7 @@ async function startServerWithRuntimeLock(
         ghostFetcher: mastodonFetcher,
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
+        misskeyFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

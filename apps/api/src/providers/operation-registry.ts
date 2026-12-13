@@ -6,6 +6,7 @@ export const nonInteractiveConnectProviders = new Set([
     'ghost',
     'hashnode',
     'wordpress',
+    'misskey',
     'discord',
     'telegram',
 ])
@@ -26,6 +27,12 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createMisskeyPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance: 'Connects a Misskey server using an access token stored encrypted at rest.',
+    },
     {
         operationId: 'createWordPressPublisherConnection',
         openWorld: true,

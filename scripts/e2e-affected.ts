@@ -225,6 +225,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'packages/ghost/**',
             'packages/hashnode/**',
             'packages/wordpress/**',
+            'packages/misskey/**',
             'packages/discord/**',
             'packages/linkedin/**',
             'packages/mastodon/**',
