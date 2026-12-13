@@ -106,6 +106,7 @@ test('creates tags without losing composition and synchronizes archived assignme
         await expect(archived).toBeChecked()
         await archived.click()
         await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
         await page.getByRole('button', { name: 'Add tag', exact: true }).click()
         await expect(archived).toHaveCount(0)
         await page.getByRole('menu').press('Escape')
