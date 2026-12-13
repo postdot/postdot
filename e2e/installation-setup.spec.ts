@@ -66,7 +66,7 @@ async function waitForReady(apiOrigin: string): Promise<void> {
     throw new Error(`Isolated Postdot API did not become ready at ${apiOrigin}`)
 }
 
-test('requires the instance bootstrap token on /setup in production mode and claims the instance cleanly', async ({
+test('requires the installation bootstrap token on /setup in production mode and claims the installation cleanly', async ({
     page,
     baseURL,
 }) => {
