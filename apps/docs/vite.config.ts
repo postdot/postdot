@@ -12,6 +12,7 @@ import { latestPublishedRelease, parseReleaseSections } from '../../scripts/rele
 import {
     collectDocsSlugs,
     collectEditorialPages,
+    collectEsDocsSlugs,
     collectFrDocsSlugs,
     markdownOutputPath,
 } from './scripts/docs-paths'
@@ -20,6 +21,7 @@ import { githubRepository } from './src/lib/project-links'
 
 const slugs = collectDocsSlugs()
 const frSlugs = collectFrDocsSlugs()
+const esSlugs = collectEsDocsSlugs()
 const githubStars = await fetchGitHubStars(githubRepository)
 // The releases page is the one place that names versions; the site reads the latest from it.
 const releasesPage = readFileSync(
@@ -99,8 +101,8 @@ export default defineConfig({
                         prerender: { enabled: true, outputPath: markdownOutputPath(slug) },
                     },
                 ]),
-                // French tree: every page renders (English fallback where untranslated),
-                // but only real translations export their own Markdown resource.
+                // Localized trees: every page renders (English fallback where
+                // untranslated), but only real translations export Markdown.
                 ...slugs.map(slug => ({
                     path: `/fr/docs${slug ? `/${slug}` : ''}`,
                     prerender: { enabled: true },
@@ -108,6 +110,14 @@ export default defineConfig({
                 ...frSlugs.map(slug => ({
                     path: `/llms-page/fr/docs${slug ? `/${slug}` : ''}`,
                     prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'fr') },
+                })),
+                ...slugs.map(slug => ({
+                    path: `/es/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true },
+                })),
+                ...esSlugs.map(slug => ({
+                    path: `/llms-page/es/docs${slug ? `/${slug}` : ''}`,
+                    prerender: { enabled: true, outputPath: markdownOutputPath(slug, 'es') },
                 })),
             ],
         }),

@@ -26,7 +26,7 @@ export function collectDocsSlugs(
             )
         } else if (entry.name.endsWith('.mdx')) {
             const name = entry.name.slice(0, -'.mdx'.length)
-            // `page.fr.mdx` is the French file of `page.mdx`, not its own slug.
+            // `page.fr.mdx`/`page.es.mdx` is a localized file of `page.mdx`, not its own slug.
             if (/\.[a-z]{2}$/.test(name)) continue
             slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
         }
@@ -35,33 +35,44 @@ export function collectDocsSlugs(
 }
 
 /** Where the markdown of a page is served, matching `getPageMarkdownUrl`. */
-export function markdownOutputPath(slug: string, locale: 'en' | 'fr' = 'en') {
+export function markdownOutputPath(slug: string, locale: 'en' | 'fr' | 'es' = 'en') {
     const segments = slug ? slug.split('/').map(encodeURIComponent) : []
-    const base = locale === 'fr' ? '/llms.mdx/fr/docs' : '/llms.mdx/docs'
+    const base = locale === 'en' ? '/llms.mdx/docs' : `/llms.mdx/${locale}/docs`
     return `${base}/${[...segments, 'content.md'].join('/')}`
 }
 
-/** Slugs that have a French file (`page.fr.mdx` serves the slug of `page.mdx`). */
-export function collectFrDocsSlugs(
+/** Slugs that have a localized file (`page.<locale>.mdx` serves the slug of `page.mdx`). */
+export function collectLocalizedDocsSlugs(
+    locale: 'fr' | 'es',
     dir: string = path.join(appRoot, 'content', 'docs'),
     prefix: string[] = []
 ): string[] {
     const slugs: string[] = []
+    const suffix = `.${locale}.mdx`
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         if (entry.isDirectory()) {
             const grouped = /^\((.+)\)$/.test(entry.name)
             slugs.push(
-                ...collectFrDocsSlugs(
+                ...collectLocalizedDocsSlugs(
+                    locale,
                     path.join(dir, entry.name),
                     grouped ? prefix : [...prefix, entry.name]
                 )
             )
-        } else if (entry.name.endsWith('.fr.mdx')) {
-            const name = entry.name.slice(0, -'.fr.mdx'.length)
+        } else if (entry.name.endsWith(suffix)) {
+            const name = entry.name.slice(0, -suffix.length)
             slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
         }
     }
     return slugs.sort()
+}
+
+export function collectFrDocsSlugs() {
+    return collectLocalizedDocsSlugs('fr')
+}
+
+export function collectEsDocsSlugs() {
+    return collectLocalizedDocsSlugs('es')
 }
 
 /** Editorial collections share flat, descriptive slugs outside the documentation tree. */

@@ -12,7 +12,13 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
 import satori from 'satori'
 
-import { appRoot, collectDocsSlugs, collectEditorialPages, collectFrDocsSlugs } from './docs-paths'
+import {
+    appRoot,
+    collectDocsSlugs,
+    collectEditorialPages,
+    collectEsDocsSlugs,
+    collectFrDocsSlugs,
+} from './docs-paths'
 
 /** Network logos from the same Iconify set the pages use, read from the local package. */
 const logo = (name: string) => {
@@ -175,16 +181,16 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(slug: string, locale: 'en' | 'fr' = 'en') {
+async function frontmatterOf(slug: string, locale: 'en' | 'fr' | 'es' = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
+        const fileLocale = /\.(fr|es)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.fr$/, '')
+            .replace(/\.(fr|es)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
-        const isFr = bare.endsWith('.fr')
-        if (resolved !== slug || (locale === 'fr') !== isFr) continue
+        if (resolved !== slug || fileLocale !== locale) continue
         const source = await readFile(join(contentRoot, name), 'utf8')
         const block = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ''
         const data = Bun.YAML.parse(block) as { title?: string; description?: string } | null
@@ -225,8 +231,18 @@ for (const slug of frSlugs) {
         section: `Documentation / ${sectionOf(path)}`,
     })
 }
+const esSlugs = collectEsDocsSlugs()
+for (const slug of esSlugs) {
+    const { path, title, description } = await frontmatterOf(slug, 'es')
+    const segments = slug ? slug.split('/').map(encodeURIComponent) : []
+    await write(`es/docs/${[...segments, 'image.png'].join('/')}`, {
+        title: title ?? 'Documentation',
+        description,
+        section: `Documentation / ${sectionOf(path)}`,
+    })
+}
 console.log(
-    `OG images: home, ${slugs.length} documentation pages and ${frSlugs.length} French pages.`
+    `OG images: home, ${slugs.length} documentation pages, ${frSlugs.length} French pages and ${esSlugs.length} Spanish pages.`
 )
 
 for (const section of ['blog', 'alternatives', 'features']) {

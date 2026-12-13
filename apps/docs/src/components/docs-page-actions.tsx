@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import ClaudeIcon from '~icons/logos/claude-icon'
 import OpenAIIcon from '~icons/logos/openai-icon'
 
+import { esDocsChrome } from '@/lib/es-catalog'
 import { frDocsChrome } from '@/lib/fr-catalog'
 
 import './docs-page-actions.css'
@@ -13,9 +14,9 @@ type CopyState = 'idle' | 'copied' | 'failed'
 
 /** A new chat reads the page's Markdown first, so the reader repeats nothing. */
 function agentPrompt(markdownUrl: string, locale?: string) {
-    return locale === 'fr'
-        ? frDocsChrome.pageActions.prompt(markdownUrl)
-        : `Read ${markdownUrl} and help me with Postdot`
+    if (locale === 'fr') return frDocsChrome.pageActions.prompt(markdownUrl)
+    if (locale === 'es') return esDocsChrome.pageActions.prompt(markdownUrl)
+    return `Read ${markdownUrl} and help me with Postdot`
 }
 
 /**
@@ -31,7 +32,12 @@ export function DocsPageActions({
     absoluteMarkdownUrl: string
 }) {
     const { locale } = useI18n()
-    const fr = locale === 'fr' ? frDocsChrome.pageActions : null
+    const fr =
+        locale === 'fr'
+            ? frDocsChrome.pageActions
+            : locale === 'es'
+              ? esDocsChrome.pageActions
+              : null
     const [copyState, setCopyState] = useState<CopyState>('idle')
 
     useEffect(() => {

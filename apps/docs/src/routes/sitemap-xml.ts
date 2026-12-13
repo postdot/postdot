@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { editorialSections } from '@/lib/editorial'
-import { isFrenchTranslation } from '@/lib/markdown'
+import { isTranslation } from '@/lib/markdown'
 import { siteUrl } from '@/lib/social-metadata'
 import { source } from '@/lib/source'
 
-/** Prerendered to `/sitemap.xml`. French fallbacks duplicate English pages, so only real translations join the sitemap. */
+/** Prerendered to `/sitemap.xml`. Localized fallbacks duplicate English pages, so only real translations join the sitemap. */
 export const Route = createFileRoute('/sitemap-xml')({
     server: {
         handlers: {
@@ -20,7 +20,12 @@ export const Route = createFileRoute('/sitemap-xml')({
                     ]),
                     ...source
                         .getPages()
-                        .filter(page => page.locale !== 'fr' || isFrenchTranslation(page))
+                        .filter(
+                            page =>
+                                page.locale === 'en' ||
+                                page.locale === undefined ||
+                                isTranslation(page, page.locale)
+                        )
                         .map(page => page.url),
                 ]
                 const urls = paths.map(path => `<url><loc>${siteUrl}${path}</loc></url>`).join('')
