@@ -15,12 +15,12 @@ nahe der Oberseite von Studio auf einem Telefon. Eine neue Unterhaltung beginnt 
 Projekt, das Sie geöffnet haben. Schreiben Sie eine Nachricht und drücken Sie Eingabe oder
 Umschalt+Eingabe, um eine Zeile hinzuzufügen. Postdot streamt die Antwort und führt alle
 Aktionen darüber auf. Jede Unterhaltung führt jeweils eine Antwort aus und zeigt dasselbe
-Transkript in jedem Tab. **Stopp** beendet die aktuelle Antwort, und nicht gesendeter Text
+Transkript in jedem Tab. **Anhalten** beendet die aktuelle Antwort, und nicht gesendeter Text
 bleibt im Composer, wenn Sie gehen und zurückkehren.
 
-Nach der Einrichtung sitzt die runde Schaltfläche **Assistant öffnen** in der unteren rechten
+Nach der Einrichtung sitzt die runde Schaltfläche **Assistent öffnen** in der unteren rechten
 Ecke. Auf einem größeren Bildschirm öffnet sie die Unterhaltung neben Ihrer Seite; auf einem
-Telefon öffnet sie Assistant. **Assistant einklappen** führt die Unterhaltung zur Schaltfläche
+Telefon öffnet sie Assistant. **Assistenten einklappen** führt die Unterhaltung zur Schaltfläche
 zurück, die angezeigt wird, wenn Assistant arbeitet oder auf eine Genehmigung wartet.
 
 Wenn eine Unterhaltung auf eine Studio-Seite verlinkt, wählen Sie **Daneben öffnen**, um
@@ -31,7 +31,7 @@ Wählen Sie auf einem Telefon **Öffnen** und dann **Zurück zur Unterhaltung**.
 
 ## Teilen Sie eine Assistant-Unterhaltung [#share-an-assistant-conversation]
 
-Ein Installations-Administrator kann **Geteilte Assistant-Unterhaltungen** in **Einstellungen
+Ein Installations-Administrator kann **Gemeinsame Assistenten-Unterhaltungen** in **Einstellungen
 → Installation → Allgemein → Labs** einschalten. Öffnen Sie **Assistant**, wählen Sie **Neue
 Unterhaltung** und wählen Sie, wer sie lesen kann, bevor Sie die erste Nachricht senden.
 
@@ -91,7 +91,7 @@ Fragen Sie nach einer Kanal-Vorschau, einer gefilterten Warteschlangen-Liste, ei
 Kalender-Woche oder einem Monat oder einem Diagramm für eine in Leistung gespeicherte
 Engagement-Kennzahl. Wählen Sie **Daneben öffnen**, um die passende Seite zu öffnen, oder
 **Öffnen** auf einem Telefon. Eine Liste mit mehr als zehn Veröffentlichungen hat einen Link
-**Alle in der Warteschlange zeigen**. Ansichten bleiben in der Unterhaltung, solange Sie Zugang
+**Alle in der Warteschlange anzeigen**. Ansichten bleiben in der Unterhaltung, solange Sie Zugang
 zu ihren Daten haben.
 
 Wenn Assistant Auswahlmöglichkeiten anbietet, wählen Sie eine, um sie als Ihre Antwort zu
@@ -105,7 +105,7 @@ Titel-Treffer erscheinen zuerst, und ein Ergebnis mit einem Auszug springt zu di
 Nachricht. Nach einem Upgrade fügt Postdot ältere Unterhaltungen zur Nachrichten-Suche hinzu,
 während es sie indexiert. Verwenden Sie das Menü einer Unterhaltung, um sie umzubenennen,
 anzuheften oder zu löschen. Öffnen Sie **Einstellungen → Persönlich → Konto** und wählen Sie
-**Alle Unterhaltungen löschen**, um alle Ihre Unterhaltungen zu entfernen.
+**Alle Gespräche löschen**, um alle Ihre Unterhaltungen zu entfernen.
 
 Suchen Sie Ihre Unterhaltungen über die CLI mit `postdot assistant search "spring newsletter"`,
 über die [Assistant-Such-API](/de/docs/reference/assistant/searchAssistantConversations) oder
@@ -120,7 +120,7 @@ wechseln. OpenRouter-Modell-IDs, die auf `:free` enden, tragen ein **Kostenlos**
 In der Auswahl kann ein Installations-Administrator **Modelle verwalten** oder **Verbindung
 hinzufügen** wählen oder [Anbieter und Modelle in den Einstellungen verbinden](/de/docs/assistant-setup#set-it-up).
 
-Öffnen Sie **Token-Nutzung** im Unterhaltungs-Kopf, um die vom Modell gemeldeten Eingabe-,
+Öffnen Sie **Tokenverbrauch** im Unterhaltungs-Kopf, um die vom Modell gemeldeten Eingabe-,
 Ausgabe- und Gesamt-Tokens zu sehen. Falls das Kontext-Limit bekannt ist, zeigt das Panel,
 wie viel die letzte Antwort genutzt hat und wann Postdot ältere Nachrichten zuletzt
 zusammengefasst hat. Das Transkript behält die ursprünglichen Nachrichten.
@@ -144,7 +144,7 @@ unverändert bleibt.
 
 Wählen Sie **Diktieren** neben dem Composer und erlauben Sie Mikrofon-Zugang, wenn der
 Browser fragt. Während Sie sprechen, zeigt der Composer **Aufnahme** und die verbleibende
-Zeit. Wählen Sie **Aufnahme stoppen**, um das Audio zu transkribieren, oder **Abbrechen**
+Zeit. Wählen Sie **Aufnahme beenden**, um das Audio zu transkribieren, oder **Abbrechen**
 oder Escape, um es zu verwerfen. Postdot fügt den Text dort ein, wo der Cursor war, sodass
 Sie ihn vor dem Senden bearbeiten können. Die Aufnahme stoppt am Limit, das ein Administrator
 gesetzt hat.
@@ -158,14 +158,14 @@ keine Browser-Spracherkennung.
 
 ## Veröffentlichen Sie mit dem Browser auf Ihrem Blog (Labs)
 
-Ein Installations-Administrator muss **Assistant-Browser** in **Einstellungen → Installation
+Ein Installations-Administrator muss **Assistenten-Browser** in **Einstellungen → Installation
 → Allgemein → Labs** einschalten, seinen [Browser-Dienst](/de/docs/browser-service)
 bereitstellen und bestätigen, dass der Dienst in derselben Einstellungs-Ansicht verbunden ist.
 Lesen Sie die [Browser-Anleitung](/de/docs/browser) zu Projekt-Zugang, Anmeldung,
 gespeicherten Tabs, Wiederherstellungs-Verhalten und Steuerungen.
 
 Um eine von Hand zu veröffentlichende Veröffentlichung über eine Website zu planen, öffnen Sie
-**Assistant-Anweisung** aus dem Kanal-Menü. Legen Sie ihren Browser-Sitzungs-Namen, die
+**Anweisung für den Assistenten** aus dem Kanal-Menü. Legen Sie ihren Browser-Sitzungs-Namen, die
 Anweisung und den Veröffentlichungs-Modus fest und planen Sie dann eine Veröffentlichung.
 Der Lauf erscheint in der Assistant-Historie der Person, die die Anweisung gespeichert hat.
 **Vor dem Veröffentlichen bestätigen** pausiert vor dem endgültigen Absenden zu Ihrer
@@ -191,7 +191,7 @@ Installations-Administrator kann die Erinnerung für alle aktivieren. Wenn Sie A
 bitten, sich etwas zu merken, oder dieselbe Vorliebe zweimal in einer Unterhaltung
 korrigieren, schlägt er einen kurzen Eintrag auf einer Karte vor. Prüfen oder bearbeiten Sie
 ihn, wählen Sie **Alle meine Projekte** oder **Nur in** dem aktuellen Projekt und wählen Sie
-dann **Speichern** oder **Jetzt nicht**. Eine Projekt-Vorliebe überschreibt eine
+dann **Speichern** oder **Nicht jetzt**. Eine Projekt-Vorliebe überschreibt eine
 Alle-Projekte-Vorliebe zum selben Thema, während Ihre aktuelle Anfrage beide überschreibt.
 
 Wählen Sie **Rückgängig**, um eine gespeicherte Vorliebe zu entfernen und das wiederherzustellen,

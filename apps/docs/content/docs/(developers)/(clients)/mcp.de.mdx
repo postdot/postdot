@@ -57,7 +57,7 @@ Konfigurations-Datei. Widerrufen Sie ihn in Studio, wenn der Agent ihn nicht meh
         claude mcp add --transport http postdot https://postdot.example.com/mcp
         ```
 
-        Übergeben Sie einen API-Schlüssel in der Bearer-Überschrift des Servers:
+        Übergeben Sie einen API-Schlüssel in der Bearer-Header des Servers:
 
         ```bash
         claude mcp add --transport http postdot https://postdot.example.com/mcp \
@@ -149,7 +149,7 @@ Konfigurations-Datei. Widerrufen Sie ihn in Studio, wenn der Agent ihn nicht meh
         Fügen Sie dies in Grok ein:
 
         ```text
-        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer YOUR_POSTDOT_API_KEY. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="n8n">
@@ -262,14 +262,14 @@ erklärt, wer geteilte Historie lesen kann.
 - Anbieter-Konten von Drittanbietern wie LinkedIn, Bluesky, X, Facebook, Instagram oder
   Mastodon verbinden. Verbinden Sie sie in Studio; MCP kann Anbieter-Anwendungs-Anmeldedaten
   und Nicht-OAuth-Kanäle verwalten.
-- Das Audit-Protokoll lesen oder Sitzungs-only-Browser-Routen für Passwort-Änderungen,
+- Das Audit-Protokoll lesen oder Sitzungsgebundene Browser-Routen für Passwort-Änderungen,
   Einladungs-Annahmen oder Ereignis-Streams verwenden.
 - Einen Aufruf mit einem Browser-Sitzungs-Cookie authentifizieren. Gehostete Clients nutzen
   OAuth oder einen API-Schlüssel.
 
 ## Betreiben Sie den Endpunkt
 
-Der `/mcp`-Endpunkt ist standardmäßig ein. Setzen Sie `POSTDOT_MCP_ENABLED=false`, um ihn
+Der `/mcp`-Endpunkt ist standardmäßig aktiv. Setzen Sie `POSTDOT_MCP_ENABLED=false`, um ihn
 auszuschalten. Er behält keinen Sitzungs-Status und kann hinter einem Proxy auf jedem
 Postdot-Server laufen. Anfragen und Antworten sind begrenzt; Antworten dürfen 100.000
 Zeichen nicht überschreiten.
