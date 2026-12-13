@@ -662,6 +662,30 @@ export function createResourceLifecycleStore(
                 )
             }, 'deferred')
         },
+        /**
+         * Batch form of `state` for list surfaces. One query answers the whole
+         * page, so a project list never pays a round trip per project. Ids
+         * without a row are absent from the map, exactly as `state` would
+         * report them as active.
+         */
+        async states(
+            kind: ResourceKind,
+            ids: readonly string[]
+        ): Promise<Map<string, ResourceState>> {
+            const unique = [...new Set(ids.filter(id => id.length > 0))]
+            const found = new Map<string, ResourceState>()
+            if (unique.length === 0) return found
+
+            const placeholders = unique.map((_, index) => `?${index + 2}`).join(', ')
+            const records = await rows<{ id: string; state: ResourceState }>(
+                `select resource_id as id, state from resource_lifecycles
+                 where kind = ?1 and resource_id in (${placeholders})`,
+                kind,
+                ...unique
+            )
+            for (const record of records) found.set(record.id, record.state)
+            return found
+        },
         async projectState(id: string): Promise<ResourceState> {
             return database.sql.transaction(async () => {
                 const workspace = (await projects('project', id))[0]?.workspace_id
