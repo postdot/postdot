@@ -24,11 +24,12 @@ const methodColor: Record<string, string> = {
 }
 
 function methodLabel(method: string) {
-    const color = methodColor[method] ?? 'text-fd-muted-foreground'
+    const normalized = method.toUpperCase()
+    const color = methodColor[normalized] ?? 'text-fd-muted-foreground'
     return createElement(
         'span',
-        { className: `font-mono font-medium ${color} text-xs ms-auto` },
-        method
+        { className: `font-mono font-medium ${color} ms-auto text-xs text-nowrap` },
+        normalized
     )
 }
 
@@ -61,14 +62,14 @@ export function openapiPageTree(): LoaderPlugin {
 }
 
 function decorate(node: Item, page: OpenAPIPage): Item {
-    if (page.deprecated === true) {
+    if (page.deprecated) {
         node.name = createElement(
             'span',
             { className: 'fd-page-tree-item-name line-through' },
             node.name
         )
     }
-    if (page.webhook === true) {
+    if (page.webhook) {
         node.name = createElement(
             Fragment,
             null,
@@ -83,7 +84,7 @@ function decorate(node: Item, page: OpenAPIPage): Item {
                 'Webhook'
             )
         )
-    } else if (typeof page.method === 'string') {
+    } else if (typeof page.method === 'string' && page.method.length > 0) {
         node.name = createElement(Fragment, null, node.name, ' ', methodLabel(page.method))
     }
     return node
