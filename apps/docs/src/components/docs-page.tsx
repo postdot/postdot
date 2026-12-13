@@ -6,7 +6,7 @@ import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/page'
 import { type ComponentProps, use, useMemo } from 'react'
 
-import { getPageMarkdownAbsoluteUrl, getPageMarkdownUrl, isFrenchTranslation } from '@/lib/markdown'
+import { getPageMarkdownAbsoluteUrl, getPageMarkdownUrl, translatedLocaleOf } from '@/lib/markdown'
 import type { source } from '@/lib/source'
 
 import { OpenAPIPage } from './api-page'
@@ -37,9 +37,9 @@ export function DocsPageView({ page, preloaded }: { page: Page; preloaded?: Prel
         }),
         [preloaded]
     )
-    // A French URL serving untranslated English text keeps the French chrome,
-    // but the article itself must announce English to assistive technology.
-    const fallback = page.locale === 'fr' && !isFrenchTranslation(page)
+    // A localized URL serving untranslated English text keeps the localized
+    // chrome, but the article itself must announce English to assistive technology.
+    const fallback = page.locale !== undefined && page.locale !== 'en' && !translatedLocaleOf(page)
     const article = (
         <>
             <DocsTitle>{page.data.title}</DocsTitle>

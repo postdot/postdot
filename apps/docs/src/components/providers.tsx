@@ -6,9 +6,11 @@ import type { ReactNode } from 'react'
 
 import { i18nUI, type DocsLanguage } from '@/lib/i18n'
 
-/** The default language has no URL prefix; French pages live under `/fr/`. */
+/** The default language has no URL prefix; other locales live under `/fr/` or `/es/`. */
 export function localeFromPathname(pathname: string): DocsLanguage {
-    return pathname === '/fr' || pathname.startsWith('/fr/') ? 'fr' : 'en'
+    if (pathname === '/fr' || pathname.startsWith('/fr/')) return 'fr'
+    if (pathname === '/es' || pathname.startsWith('/es/')) return 'es'
+    return 'en'
 }
 
 const themeOptions = {
