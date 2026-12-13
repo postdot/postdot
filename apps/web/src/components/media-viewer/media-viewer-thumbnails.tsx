@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 
 interface MediaViewerThumbnailsProps {
@@ -33,6 +34,7 @@ export function MediaViewerThumbnails({
     onAssetChange,
 }: MediaViewerThumbnailsProps) {
     useLanguage()
+    const reduceMotion = useReducedMotion()
 
     const thumbContainerRef = useRef<HTMLDivElement>(null)
     const thumbGroupRef = useRef<HTMLDivElement>(null)
@@ -242,8 +244,9 @@ export function MediaViewerThumbnails({
                             height: follower.height,
                             left: follower.left,
                             bottom: follower.bottom,
-                            transition:
-                                'width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                            transition: reduceMotion
+                                ? 'none'
+                                : 'width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
                         }}
                     />
                     {assets.map((asset, index) => (

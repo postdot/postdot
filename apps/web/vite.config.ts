@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -24,34 +25,54 @@ function translationCatalog(): Plugin {
             .map(entry => join(entry.parentPath, entry.name))
     }
 
-    /** Inputs whose change makes the compiled catalog stale (mirrors scripts/i18n-compile.ts). */
-    function catalogInputs(): string[] {
-        return [
+    /** Content fingerprint matching scripts/i18n-compile.ts so stale timestamps cannot fool it. */
+    function catalogDigest(): string {
+        const rootDirectory = resolve(webRoot, '../..')
+        const inputs = [
             compiler,
             fileURLToPath(new URL('../../scripts/i18n-split-locales.ts', import.meta.url)),
-            join(webRoot, '../../bun.lock'),
+            join(rootDirectory, 'bun.lock'),
             ...listFiles(messages),
-            ...listFiles(project),
+            join(project, 'settings.json'),
+            ...readdirSync(project)
+                .filter(name => name.startsWith('paraglide.config.'))
+                .map(name => join(project, name)),
         ]
+        const hash = createHash('sha256')
+        for (const path of inputs.sort()) {
+            const contents = readFileSync(path)
+            hash.update(JSON.stringify([relative(rootDirectory, path), contents.length]))
+            hash.update(contents)
+        }
+        return hash.digest('hex')
     }
 
     /**
      * The package scripts already run i18n:compile before dev/build, so buildStart only
      * spawns the compiler when that run did not happen (clean checkout, a direct `vite`
-     * call) or when an input changed after the stamp was written. watchChange below still
-     * recompiles on every message edit in dev.
+     * call) or when the input content digest differs from the stamp. watchChange below
+     * still recompiles on every message edit in dev.
      */
     function compiledCatalogIsFresh(): boolean {
         try {
             if (!existsSync(stampPath)) return false
-            const stamp = JSON.parse(readFileSync(stampPath, 'utf8')) as { files?: unknown }
-            if (!Array.isArray(stamp.files) || stamp.files.length === 0) return false
-            const generated = stamp.files.every(
-                file => typeof file === 'string' && existsSync(join(generatedRoot, file))
+            const stamp = JSON.parse(readFileSync(stampPath, 'utf8')) as {
+                digest?: unknown
+                files?: unknown
+            }
+            if (
+                typeof stamp.digest !== 'string' ||
+                !Array.isArray(stamp.files) ||
+                stamp.files.length === 0
+            ) {
+                return false
+            }
+            return (
+                stamp.digest === catalogDigest() &&
+                stamp.files.every(
+                    file => typeof file === 'string' && existsSync(join(generatedRoot, file))
+                )
             )
-            if (!generated) return false
-            const stampTime = statSync(stampPath).mtimeMs
-            return catalogInputs().every(file => statSync(file).mtimeMs < stampTime)
         } catch {
             return false
         }

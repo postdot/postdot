@@ -28,18 +28,22 @@ test('opens the week view with the morning post in view', async ({ page }) => {
 
     // Weeks start on Monday, so on Sunday "tomorrow" already belongs to the
     // next week and the default week view would not contain the posts. Pin the
-    // calendar to tomorrow's date key and schedule both posts on that day: the
-    // visible week then always contains them, and both times stay in the future
-    // (the API rejects a scheduledAt in the past).
+    // calendar to tomorrow's local date key and schedule both posts on that
+    // local day: the visible week then always contains them in every timezone,
+    // and both times stay in the future (the API rejects a past scheduledAt).
     const day = 86_400_000
     const anchorDay = new Date(Date.now() + day)
-    const dateKey = anchorDay.toISOString().slice(0, 10)
+    const dateKey = [
+        anchorDay.getFullYear(),
+        String(anchorDay.getMonth() + 1).padStart(2, '0'),
+        String(anchorDay.getDate()).padStart(2, '0'),
+    ].join('-')
     for (const [text, hour] of [
         ['Morning anchor post', 9],
         ['Evening anchor post', 22],
     ] as const) {
         const at = new Date(anchorDay.getTime())
-        at.setUTCHours(hour, 0, 0, 0)
+        at.setHours(hour, 0, 0, 0)
         const res = await page.request.post(`/api/projects/${project.id}/posts`, {
             data: {
                 sourceContent: { body: { format: 'plain_text', text }, media: [] },

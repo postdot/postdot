@@ -230,6 +230,14 @@ export function MediaViewer({
         swipe.lastTime = event.timeStamp
     }
 
+    function handleSwipePointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+        const swipe = swipePointer.current
+        if (swipe === null || swipe.pointerId !== event.pointerId) return
+        swipePointer.current = null
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
     function handleSwipePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
         const swipe = swipePointer.current
         if (swipe === null || swipe.pointerId !== event.pointerId) return
@@ -336,7 +344,7 @@ export function MediaViewer({
                                     onPointerDown={handleSwipePointerDown}
                                     onPointerMove={handleSwipePointerMove}
                                     onPointerUp={handleSwipePointerUp}
-                                    onPointerCancel={handleSwipePointerUp}
+                                    onPointerCancel={handleSwipePointerCancel}
                                     className="absolute inset-0 z-10 flex touch-pan-y items-center justify-center">
                                     {image ? (
                                         <MediaViewerZoomableImage
