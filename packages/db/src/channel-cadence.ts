@@ -5,7 +5,6 @@ import { DomainInvariantError } from '@postdot/core'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { scalarMaxSql } from './sql/dialect'
 import type { SqlDialect } from './sql/port'
-import { mapSequential } from './sql/sequential'
 
 export interface ChannelCadence {
     channelId: string
@@ -202,20 +201,34 @@ export function createChannelCadenceStore(database: DatabaseHandle) {
             }[]
         }) {
             return database.sql.transaction(async () => {
-                for (const candidate of input.candidates)
+                if (input.candidates.length > 0) {
+                    const placeholders = input.candidates
+                        .map((_, index) => `?${index + 1}`)
+                        .join(', ')
                     await sql
                         .statement(
-                            'delete from publication_cadence_overrides where publication_id=?'
+                            `delete from publication_cadence_overrides where publication_id in (${placeholders})`
                         )
-                        .run(candidate.id)
+                        .run(...input.candidates.map(candidate => candidate.id))
+                }
                 const warnings: CadenceWarning[] = []
                 const snapshots: unknown[] = []
-                for (const channelId of [
-                    ...new Set(input.candidates.map(p => p.channelId)),
-                ].sort()) {
+                const channelIds = [...new Set(input.candidates.map(p => p.channelId))].sort()
+                const rulesByChannel = new Map<string, ChannelCadence>()
+                if (channelIds.length > 0) {
+                    const placeholders = channelIds.map((_, index) => `?${index + 1}`).join(', ')
+                    const rows = await sql
+                        .statement<ChannelCadence, [string, ...string[]]>(`
+                    select channel_id as channelId, revision, time_zone as timeZone, daily_max as dailyMax,
+                    weekly_max as weeklyMax, minimum_interval_ms as minimumIntervalMs from channel_cadence where channel_id in (${placeholders})
+                `)
+                        .all(channelIds[0]!, ...channelIds.slice(1))
+                    for (const row of rows) rulesByChannel.set(row.channelId, row)
+                }
+                for (const channelId of channelIds) {
                     if (!input.candidates.some(c => c.channelId === channelId && c.at !== null))
                         continue
-                    const rules = await get(channelId)
+                    const rules = rulesByChannel.get(channelId) ?? null
                     if (!rules || (rules.dailyMax === null && rules.weeklyMax === null)) continue
                     const existing = (
                         await sql
@@ -270,29 +283,32 @@ export function createChannelCadenceStore(database: DatabaseHandle) {
                     }
                 }
                 if (!warnings.length) return
+                const revisionPlaceholders = input.candidates
+                    .map((_, index) => `?${index + 2}`)
+                    .join(', ')
+                const revisionRows = await sql
+                    .statement<Record<string, unknown>, [string, ...string[]]>(
+                        `select p.id as id,p.state as state,p.scheduled_at as scheduled_at,p.updated_at as updated_at,p.target_revision_id as target_revision_id,
+                    (select max(e.sequence) from audit_events e where e.entity_id=p.id and e.project_id=p.project_id) as journalRevision
+                    from publications p where p.project_id=?1 and p.id in (${revisionPlaceholders})`
+                    )
+                    .all(input.projectId, ...input.candidates.map(candidate => candidate.id))
+                const revisionsById = new Map(revisionRows.map(row => [row.id as string, row]))
                 const confirmation = cadenceFingerprint({
                     projectId: input.projectId,
-                    candidates: await mapSequential(
-                        input.candidates,
-                        async ({ actualId: _actualId, ...candidate }) =>
-                            candidate.immediate
-                                ? {
-                                      ...candidate,
-                                      at: cadencePeriod(
-                                          candidate.at!,
-                                          (await get(candidate.channelId))!.timeZone
-                                      ),
-                                  }
-                                : candidate
+                    candidates: input.candidates.map(({ actualId: _actualId, ...candidate }) =>
+                        candidate.immediate
+                            ? {
+                                  ...candidate,
+                                  at: cadencePeriod(
+                                      candidate.at!,
+                                      rulesByChannel.get(candidate.channelId)!.timeZone
+                                  ),
+                              }
+                            : candidate
                     ),
-                    publicationRevisions: await mapSequential(
-                        input.candidates,
-                        async candidate =>
-                            await sql
-                                .statement(`select p.id,p.state,p.scheduled_at,p.updated_at,p.target_revision_id,
-                    (select max(e.sequence) from audit_events e where e.entity_id=p.id and e.project_id=p.project_id) as journalRevision
-                    from publications p where p.project_id=? and p.id=?`)
-                                .get(input.projectId, candidate.id)
+                    publicationRevisions: input.candidates.map(
+                        candidate => revisionsById.get(candidate.id) ?? null
                     ),
                     snapshots,
                     warnings,
