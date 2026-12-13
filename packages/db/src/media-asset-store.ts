@@ -48,6 +48,7 @@ import {
 } from './sql/dialect'
 import { likeCaseInsensitiveSql } from './sql/dialect'
 import type { SqlDatabase, SqlDialect } from './sql/port'
+import { chunksOf } from './sql/sequential'
 import { createTemporaryVideoRetention } from './temporary-video-retention'
 
 const DEFAULT_UPLOAD_INTENT_TTL_MS = 15 * 60 * 1_000
@@ -635,23 +636,24 @@ export function createMediaAssetStore(
         assetIds: readonly string[]
     ): Promise<Map<string, MediaRepresentationRow[]>> => {
         const byAsset = new Map<string, MediaRepresentationRow[]>()
-        if (assetIds.length === 0) return byAsset
-        const placeholders = assetIds.map((_, index) => `?${index + 2}`).join(', ')
-        const rows = await sql
-            .statement<MediaRepresentationRow, [string, ...string[]]>(
-                `
+        for (const chunk of chunksOf(assetIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            const rows = await sql
+                .statement<MediaRepresentationRow, [string, ...string[]]>(
+                    `
         select ${representationColumns}
         from media_representations
         where project_id = ?1
           and asset_id in (${placeholders})
         order by asset_id, created_at, id
     `
-            )
-            .all(projectId, ...assetIds)
-        for (const row of rows) {
-            const representations = byAsset.get(row.assetId) ?? []
-            representations.push(row)
-            byAsset.set(row.assetId, representations)
+                )
+                .all(projectId, ...chunk)
+            for (const row of rows) {
+                const representations = byAsset.get(row.assetId) ?? []
+                representations.push(row)
+                byAsset.set(row.assetId, representations)
+            }
         }
         return byAsset
     }

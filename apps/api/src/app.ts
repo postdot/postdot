@@ -1141,6 +1141,9 @@ export function createApp({
             settings: settings.settings,
             labs: resolvedLabsSettings,
             onError: error => settings.onError?.(error),
+            // On a cluster this host is the elected leader: turns admitted
+            // on other nodes cannot wake it in-process, so it polls sooner.
+            clustered: settings.cluster !== undefined,
         })
         wakeSharedAssistant = stopShared.wake
         return createAssistantRuntime({

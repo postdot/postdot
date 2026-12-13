@@ -63,6 +63,18 @@ const toolKeyCapabilities = assistantKeyCapabilities.filter(
 export const sharedWorkerEnabledDelayMs = 30_000
 /** Fallback cadence while Labs is off: the switch is rechecked, nothing else runs. */
 export const sharedWorkerDisabledDelayMs = 60_000
+/**
+ * Fallback cadence on the elected host of a multi-node (PostgreSQL) cluster.
+ * Turns admitted on non-leader nodes have no in-process wake on this host,
+ * so the leader rechecks often enough that they do not wait out the
+ * single-node cadence.
+ */
+export const sharedWorkerClusterDelayMs = 2_000
+
+/** The idle fallback while Labs is on: short in a cluster, gentle on one node. */
+export function sharedWorkerIdleDelayMs(clustered: boolean): number {
+    return clustered ? sharedWorkerClusterDelayMs : sharedWorkerEnabledDelayMs
+}
 
 export interface SharedWorkerSchedulerOptions {
     /** One poll. Resolves with whether Labs is enabled after the poll. */
@@ -83,10 +95,11 @@ export interface SharedWorkerScheduler {
 
 /**
  * Runs the shared Assistant poll without idle hammering: one immediate run
- * at start, then a gentle fallback timer (30s with Labs on, 60s with Labs
- * off). Work created through the routes wakes the scheduler, so a new turn
- * starts at once while an idle installation reads Labs rarely and writes
- * nothing. A wake during a run queues exactly one follow-up run.
+ * at start, then a gentle fallback timer (the caller's enabled cadence
+ * with Labs on, 60s with Labs off). Work created through the routes wakes
+ * the scheduler, so a new turn starts at once while an idle installation
+ * reads Labs rarely and writes nothing. A wake during a run queues exactly
+ * one follow-up run.
  */
 export function createSharedWorkerScheduler(
     options: SharedWorkerSchedulerOptions
@@ -169,6 +182,12 @@ export function startSharedAssistantWorker(options: {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly labs: Pick<InstallationLabsSettingsStore, 'isEnabled'>
     readonly onError: (cause: unknown) => void
+    /**
+     * True on the elected host of a multi-node deployment. Non-leader nodes
+     * admit turns without a handle to this worker, so the idle fallback is
+     * the short cluster cadence instead of the single-node one.
+     */
+    readonly clustered?: boolean
 }): SharedAssistantWorkerStop {
     const { database, auth } = options
     const conversations = createSharedAssistantConversationStore(database)
@@ -453,26 +472,56 @@ export function startSharedAssistantWorker(options: {
 
     const active = new Map<string, Promise<unknown>>()
     let scheduler: SharedWorkerScheduler | undefined
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined
+    /**
+     * Asks for a poll on the next timer turn, coalesced to one pending ask.
+     * Task completion must never re-enter the poll synchronously: a parked
+     * conversation whose run returns idle at once would otherwise spin
+     * through microtasks and starve the event loop.
+     */
+    const wakeOnTimerTurn = () => {
+        if (wakeTimer !== undefined || stop.signal.aborted) return
+        wakeTimer = setTimeout(() => {
+            wakeTimer = undefined
+            scheduler?.wake()
+        }, 0)
+        wakeTimer.unref?.()
+    }
     async function poll(): Promise<boolean> {
         if (stop.signal.aborted) return false
         const settings = options.settings.current()
         if (!settings || !(await labsEnabled())) return false
         await approvals.expireOverdue()
+        // Set when the running cap stops this poll from starting every
+        // pending conversation; those wait for a slot to free.
+        let capped = false
         for (const id of await turns.pendingConversations()) {
-            if (stop.signal.aborted || active.size >= settings.limits.maxRunning) break
+            if (stop.signal.aborted) break
+            if (active.size >= settings.limits.maxRunning) {
+                capped = true
+                break
+            }
             if (active.has(id)) continue
             const task = (async () => {
                 const card = await approvals.ready(id)
-                if (card) await runtime.executeApproved({ conversationId: id, ...card })
-                else await runtime.run(id)
-            })()
-                .catch(options.onError)
-                .finally(() => {
+                if (card)
+                    return (await runtime.executeApproved({ conversationId: id, ...card })).kind
+                return (await runtime.run(id)).kind
+            })().then(
+                kind => {
                     active.delete(id)
-                    // A freed slot may admit the next pending conversation now,
-                    // instead of at the next fallback tick.
-                    scheduler?.wake()
-                })
+                    // Only real work (or a capped poll with work still
+                    // waiting) earns an immediate follow-up. An idle or
+                    // parked outcome changes nothing: the fallback timer
+                    // covers it, and waking here would spin.
+                    const didWork = kind !== 'idle' && kind !== 'gone'
+                    if ((didWork || capped) && !stop.signal.aborted) wakeOnTimerTurn()
+                },
+                cause => {
+                    active.delete(id)
+                    options.onError(cause)
+                }
+            )
             active.set(id, task)
         }
         return true
@@ -480,10 +529,13 @@ export function startSharedAssistantWorker(options: {
     scheduler = createSharedWorkerScheduler({
         run: poll,
         onError: options.onError,
+        enabledDelayMs: sharedWorkerIdleDelayMs(options.clustered ?? false),
     })
     scheduler.start()
     const stopWorker = async () => {
         scheduler?.stop()
+        if (wakeTimer !== undefined) clearTimeout(wakeTimer)
+        wakeTimer = undefined
         stop.abort()
         await Promise.allSettled(active.values())
     }

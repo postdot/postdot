@@ -31,10 +31,10 @@ export function createDatabase(filename: string): PostdotDatabase {
         if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
             throw new Error('SQLite could not enable WAL journal mode')
         }
-        // NORMAL is the recommended WAL setting: commits stay durable across
-        // process and OS loss, and only an OS crash or power loss can lose
-        // the last transactions (FULL also syncs the WAL header per commit).
-        client.run('PRAGMA synchronous = NORMAL')
+        // FULL is load-bearing (ADR-009): the publishing claim fence must
+        // survive power loss, so a provider-accepted post is never retried
+        // as a duplicate public post after a crash.
+        client.run('PRAGMA synchronous = FULL')
         client.run('PRAGMA foreign_keys = ON')
         if (filename !== ':memory:') {
             // A 64 MiB page cache and in-memory temp tables serve the working

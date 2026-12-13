@@ -15,9 +15,11 @@ import {
 import { openTestDatabase } from '@postdot/db/testing'
 
 import { createApp } from '../../app'
+import { createAuthenticatedElysia, createAuthRoutes } from '../../plugins/auth'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createAssistantSettingsService } from './settings'
 import { sharedProjectRefusal } from './shared-models'
+import { registerSharedAssistantRoutes } from './shared-routes'
 
 const baseURL = 'http://localhost:3000'
 const secret = 'postdot-test-secret-postdot-test-secret'
@@ -1065,5 +1067,77 @@ it('narrows scope by patch at the API layer and hides the conversation from the 
         expect(reopened.status).toBe(409)
     } finally {
         await fixtureApp.close()
+    }
+})
+
+it('wakes the shared worker when an approval is allowed or declined', async () => {
+    const opened = await openTestDatabase()
+    try {
+        const auth = createAuth(opened.database, {
+            baseURL,
+            secret,
+            access: createAccessStore(opened.database),
+            allowAdditionalSignups: true,
+        })
+        let wakes = 0
+        const decisions: boolean[] = []
+        const app = registerSharedAssistantRoutes(createAuthenticatedElysia(auth), {
+            labsSettings: { isEnabled: async () => true },
+            configured: () => true,
+            conversations: {} as never,
+            turns: {} as never,
+            approvals: {
+                decide: async (
+                    _principal: unknown,
+                    _conversationId: string,
+                    _position: number,
+                    _callId: string,
+                    allow: boolean
+                ) => {
+                    decisions.push(allow)
+                    return { kind: 'decided' }
+                },
+            } as never,
+            wake: () => {
+                wakes++
+            },
+        }).use(createAuthRoutes(auth))
+        const signedUp = await app.handle(
+            new Request(`${baseURL}/api/auth/sign-up/email`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: baseURL },
+                body: JSON.stringify({
+                    email: 'decider@postdot.local',
+                    name: 'Decider',
+                    password: 'correct-horse-battery-staple',
+                }),
+            })
+        )
+        const cookie = signedUp.headers.get('set-cookie')?.split(';', 1)[0]
+        if (!cookie) throw new Error(`Sign-up failed: ${signedUp.status}`)
+        const decide = (decision: 'approve' | 'decline', callId: string) =>
+            app.handle(
+                new Request(
+                    `${baseURL}/api/assistant/shared/conversations/c1/approvals/${callId}/${decision}`,
+                    {
+                        method: 'POST',
+                        headers: { cookie, 'content-type': 'application/json', origin: baseURL },
+                        body: JSON.stringify({ position: 1 }),
+                    }
+                )
+            )
+
+        const allowed = await decide('approve', 'call-1')
+        expect(allowed.status).toBe(200)
+        expect(await allowed.json()).toEqual({ state: 'allowed' })
+        expect(wakes).toBe(1)
+
+        const declined = await decide('decline', 'call-2')
+        expect(declined.status).toBe(200)
+        expect(await declined.json()).toEqual({ state: 'declined' })
+        expect(wakes).toBe(2)
+        expect(decisions).toEqual([true, false])
+    } finally {
+        await opened.close()
     }
 })

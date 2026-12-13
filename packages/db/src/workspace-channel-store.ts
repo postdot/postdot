@@ -18,7 +18,7 @@ import { invalidProfileError } from './manual-store/content-codec'
 import { toProject } from './manual-store/project-channel-mappers'
 import type { ProjectRow } from './manual-store/rows'
 import { scalarMaxSql } from './sql/dialect'
-import { filterSequential, mapSequential, someSequential } from './sql/sequential'
+import { chunksOf, filterSequential, mapSequential, someSequential } from './sql/sequential'
 import { createWorkspaceActorStore } from './workspace-actor-store'
 
 export type ChannelProjectAction =
@@ -152,14 +152,15 @@ export function createWorkspaceChannelStore(
     /** Batched channel read for list operations: one query instead of one per row. */
     const channelsById = async (ids: readonly string[]): Promise<Map<string, ChannelRecord>> => {
         const byId = new Map<string, ChannelRecord>()
-        if (ids.length === 0) return byId
-        const placeholders = ids.map((_, index) => `?${index + 1}`).join(', ')
-        const rows = await sql
-            .statement<ChannelRecord, [string, ...string[]]>(
-                `${channelSelect} where c.id in (${placeholders})`
-            )
-            .all(ids[0]!, ...ids.slice(1))
-        for (const row of rows) byId.set(row.id, row)
+        for (const chunk of chunksOf(ids)) {
+            const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            const rows = await sql
+                .statement<ChannelRecord, [string, ...string[]]>(
+                    `${channelSelect} where c.id in (${placeholders})`
+                )
+                .all(chunk[0]!, ...chunk.slice(1))
+            for (const row of rows) byId.set(row.id, row)
+        }
         return byId
     }
     const manager = sql.statement<{ projectId: string; name: string }, [string]>(
@@ -193,35 +194,37 @@ export function createWorkspaceChannelStore(
         batch: ChannelReadBatch,
         ids: readonly string[]
     ): Promise<ChannelReadBatch> => {
-        if (ids.length === 0) return batch
-        const placeholders = ids.map((_, index) => `?${index + 1}`).join(', ')
-        const rows = await sql
-            .statement<
-                { channelId: string; projectId: string; name: string },
-                [string, ...string[]]
-            >(
-                `select m.channel_id as channelId,m.project_id as projectId,p.name from channel_managers m join projects p on p.id=m.project_id where m.channel_id in (${placeholders})`
-            )
-            .all(ids[0]!, ...ids.slice(1))
         const managers = new Map<string, { projectId: string; name: string } | null>(batch.managers)
-        for (const row of rows)
-            managers.set(row.channelId, { projectId: row.projectId, name: row.name })
+        for (const chunk of chunksOf(ids)) {
+            const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            const rows = await sql
+                .statement<
+                    { channelId: string; projectId: string; name: string },
+                    [string, ...string[]]
+                >(
+                    `select m.channel_id as channelId,m.project_id as projectId,p.name from channel_managers m join projects p on p.id=m.project_id where m.channel_id in (${placeholders})`
+                )
+                .all(chunk[0]!, ...chunk.slice(1))
+            for (const row of rows)
+                managers.set(row.channelId, { projectId: row.projectId, name: row.name })
+        }
         return { ...batch, managers }
     }
     const attachmentsByChannel = async (
         batch: ChannelReadBatch,
         ids: readonly string[]
     ): Promise<ChannelReadBatch> => {
-        if (ids.length === 0) return { ...batch, attachments: new Map() }
-        const placeholders = ids.map((_, index) => `?${index + 1}`).join(', ')
-        const rows = await sql
-            .statement<{ channelId: string; projectId: string }, [string, ...string[]]>(
-                `select channel_id as channelId,project_id as projectId from project_channel_attachments where channel_id in (${placeholders}) and state='active' order by channel_id,project_id`
-            )
-            .all(ids[0]!, ...ids.slice(1))
         const attachments = new Map<string, string[]>()
         for (const id of ids) attachments.set(id, [])
-        for (const row of rows) attachments.get(row.channelId)?.push(row.projectId)
+        for (const chunk of chunksOf(ids)) {
+            const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+            const rows = await sql
+                .statement<{ channelId: string; projectId: string }, [string, ...string[]]>(
+                    `select channel_id as channelId,project_id as projectId from project_channel_attachments where channel_id in (${placeholders}) and state='active' order by channel_id,project_id`
+                )
+                .all(chunk[0]!, ...chunk.slice(1))
+            for (const row of rows) attachments.get(row.channelId)?.push(row.projectId)
+        }
         return { ...batch, attachments }
     }
     const managerFor = async (channelId: string, batch?: ChannelReadBatch) =>
@@ -972,13 +975,13 @@ export function createWorkspaceChannelStore(
                 // one per row. A project with no lifecycle row is active.
                 const projectIds = [...new Set(rows.map(row => row.projectId))]
                 const lifecycleByProject = new Map<string, string>()
-                if (projectIds.length > 0) {
-                    const placeholders = projectIds.map((_, index) => `?${index + 1}`).join(', ')
+                for (const chunk of chunksOf(projectIds)) {
+                    const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
                     const lifecycleRows = await sql
                         .statement<{ projectId: string; state: string }, [string, ...string[]]>(
                             `select resource_id as projectId,state from resource_lifecycles where kind='project' and resource_id in (${placeholders})`
                         )
-                        .all(projectIds[0]!, ...projectIds.slice(1))
+                        .all(chunk[0]!, ...chunk.slice(1))
                     for (const row of lifecycleRows)
                         lifecycleByProject.set(row.projectId, row.state)
                 }

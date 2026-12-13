@@ -7,18 +7,24 @@ import { openTestDatabase } from '@postdot/db/testing'
 import { defaultAssistantLimits } from './settings'
 import {
     createSharedWorkerScheduler,
+    sharedWorkerClusterDelayMs,
     sharedWorkerDisabledDelayMs,
     sharedWorkerEnabledDelayMs,
+    sharedWorkerIdleDelayMs,
     startSharedAssistantWorker,
 } from './shared-worker'
+
+/** Drains every pending microtask chain: timer callbacks cannot run until it resolves. */
+async function flushMicrotasks(): Promise<void> {
+    await new Promise<void>(resolve => setImmediate(resolve))
+    await new Promise<void>(resolve => setImmediate(resolve))
+}
 
 function fakeTimers() {
     let now = 0
     let nextId = 1
     const timers = new Map<number, { at: number; callback: () => void }>()
-    const flush = async () => {
-        for (let index = 0; index < 20; index++) await Promise.resolve()
-    }
+    const flush = flushMicrotasks
     return {
         setTimer(callback: () => void, delayMs: number): number {
             const id = nextId++
@@ -47,9 +53,35 @@ function fakeTimers() {
     }
 }
 
-test('the fallback cadence is gentle in both Labs states', () => {
+test('the fallback cadence is gentle in both Labs states, and short in a cluster', () => {
     expect(sharedWorkerEnabledDelayMs).toBe(30_000)
     expect(sharedWorkerDisabledDelayMs).toBe(60_000)
+    expect(sharedWorkerClusterDelayMs).toBe(2_000)
+    expect(sharedWorkerIdleDelayMs(true)).toBe(sharedWorkerClusterDelayMs)
+    expect(sharedWorkerIdleDelayMs(false)).toBe(sharedWorkerEnabledDelayMs)
+})
+
+test('the cluster cadence rechecks after two seconds, not thirty', async () => {
+    const timers = fakeTimers()
+    let runs = 0
+    const scheduler = createSharedWorkerScheduler({
+        run: async () => {
+            runs++
+            return true
+        },
+        onError: () => {},
+        enabledDelayMs: sharedWorkerIdleDelayMs(true),
+        setTimer: timers.setTimer,
+        clearTimer: timers.clearTimer,
+    })
+    scheduler.start()
+    await timers.flush()
+    expect(runs).toBe(1)
+    await timers.advance(sharedWorkerClusterDelayMs - 1)
+    expect(runs).toBe(1)
+    await timers.advance(1)
+    expect(runs).toBe(2)
+    scheduler.stop()
 })
 
 test('the poller runs at once at start, then waits out the idle fallback', async () => {
@@ -192,16 +224,17 @@ test('a failed poll is reported and the fallback cadence continues', async () =>
     expect(runs).toBe(2)
 })
 
-test('the worker polls once at start, again only on wake, and never after stop', async () => {
-    const opened = await openTestDatabase()
-    let checks = 0
-    const errors: unknown[] = []
-    const stop = startSharedAssistantWorker({
-        database: opened.database,
-        auth: createAuth(opened.database, {
+function startTestWorker(
+    database: Parameters<typeof startSharedAssistantWorker>[0]['database'],
+    isEnabled: () => Promise<boolean>,
+    errors: unknown[]
+) {
+    return startSharedAssistantWorker({
+        database,
+        auth: createAuth(database, {
             baseURL: 'http://localhost:3000',
             secret: 'postdot-test-secret-postdot-test-secret',
-            access: createAccessStore(opened.database, { now: () => 1_800_000_000_000 }),
+            access: createAccessStore(database, { now: () => 1_800_000_000_000 }),
             allowAdditionalSignups: true,
         }),
         origin: 'http://localhost:3000',
@@ -214,31 +247,95 @@ test('the worker polls once at start, again only on wake, and never after stop',
                 limits: defaultAssistantLimits,
             }),
         },
-        labs: {
-            isEnabled: async () => {
-                checks++
-                return false
-            },
-        },
+        labs: { isEnabled },
         onError: cause => errors.push(cause),
     })
-    // With Labs off the whole poll chain is microtasks: settings, the fake
-    // switch, return. Flushing them settles the poll without any timer.
-    const flush = async () => {
-        for (let index = 0; index < 50; index++) await Promise.resolve()
+}
+
+/** A Labs switch that counts checks and resolves barrier waiters deterministically. */
+function countingLabs(enabled: boolean) {
+    let checks = 0
+    const waiters: Array<() => void> = []
+    return {
+        get checks() {
+            return checks
+        },
+        isEnabled: async () => {
+            checks++
+            for (const wake of waiters.splice(0)) wake()
+            return enabled
+        },
+        async untilChecks(expected: number): Promise<void> {
+            while (checks < expected) await new Promise<void>(resolve => waiters.push(resolve))
+        },
     }
+}
+
+test('the worker polls once at start, again only on wake, and never after stop', async () => {
+    const opened = await openTestDatabase()
+    const labs = countingLabs(false)
+    const errors: unknown[] = []
+    const stop = startTestWorker(opened.database, labs.isEnabled, errors)
     try {
-        await flush()
-        expect(checks).toBe(1)
+        await labs.untilChecks(1)
+        await flushMicrotasks()
+        expect(labs.checks).toBe(1)
         stop.wake()
-        await flush()
-        expect(checks).toBe(2)
+        await labs.untilChecks(2)
+        await flushMicrotasks()
+        expect(labs.checks).toBe(2)
     } finally {
         await stop()
     }
     stop.wake()
-    await flush()
-    expect(checks).toBe(2)
+    await flushMicrotasks()
+    expect(labs.checks).toBe(2)
     expect(errors).toEqual([])
     await opened.close()
+})
+
+test('a parked conversation returning idle never spins the poller', async () => {
+    const opened = await openTestDatabase()
+    const { sql } = opened.database
+    const now = Date.now()
+    // A queued turn parked behind a pending approval card: every poll sees
+    // it in pendingConversations, and every run answers idle because the
+    // model path must never claim a parked turn.
+    await sql
+        .statement(
+            `insert into assistant_shared_conversations
+             (id, created_by_name, title, connection_id, model, created_at, updated_at, last_activity_at)
+             values ('parked-conversation', 'Fixture', 'Parked', 'connection', 'model', ?1, ?1, ?1)`
+        )
+        .run(now)
+    await sql
+        .statement(
+            `insert into assistant_shared_turns
+             (conversation_id, position, author_name, send_id, admission_ceiling, status, updated_at)
+             values ('parked-conversation', 1, 'Fixture', 'send-1', '{}', 'queued', ?1)`
+        )
+        .run(now)
+    await sql
+        .statement(
+            `insert into assistant_shared_approvals
+             (conversation_id, position, call_id, tool, snapshot, target_key, expires_at, created_at)
+             values ('parked-conversation', 1, 'call-1', 'fixture.tool', '{}', 'fixture', ?2, ?1)`
+        )
+        .run(now, now + 3_600_000)
+    const labs = countingLabs(true)
+    const errors: unknown[] = []
+    const stop = startTestWorker(opened.database, labs.isEnabled, errors)
+    try {
+        await labs.untilChecks(1)
+        // Timer barriers: a completion-driven microtask loop would
+        // starve these timers and never reach the assertions.
+        await new Promise(resolve => setTimeout(resolve, 10))
+        expect(labs.checks).toBe(1)
+        await new Promise(resolve => setTimeout(resolve, 10))
+        expect(labs.checks).toBe(1)
+        expect(errors).toEqual([])
+    } finally {
+        await stop()
+        await opened.close()
+    }
 })

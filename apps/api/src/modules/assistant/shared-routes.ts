@@ -830,7 +830,7 @@ export function registerSharedAssistantRoutes<const Routes extends Record<string
                     allow
                 )
                 if (decided.kind === 'decided') {
-                    if (allow) options.wake?.()
+                    options.wake?.()
                     return { state: allow ? ('allowed' as const) : ('declined' as const) }
                 }
                 if (decided.kind === 'gone') return status(404, sharedNotFound)

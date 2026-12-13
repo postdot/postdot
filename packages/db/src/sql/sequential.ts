@@ -14,6 +14,21 @@ export async function mapSequential<T, R>(
     return results
 }
 
+/** Upper bound for one generated `IN (?, ...)` list, in either dialect. */
+export const inListChunkSize = 500
+
+/**
+ * Splits items into bounded groups. Batched reads build one statement per
+ * group, so a very large workspace can never hit an engine's
+ * bind-parameter ceiling with a single `IN` list.
+ */
+export function chunksOf<T>(items: readonly T[], chunkSize = inListChunkSize): T[][] {
+    const chunks: T[][] = []
+    for (let index = 0; index < items.length; index += chunkSize)
+        chunks.push(items.slice(index, index + chunkSize))
+    return chunks
+}
+
 /** Sequential `every`: stops at the first item that does not match. */
 export async function everySequential<T>(
     items: readonly T[],
