@@ -19,6 +19,7 @@
         "wordpress",
         "matrix",
         "discourse",
+        "micropub",
         "provider-capabilities"
     ]
 }

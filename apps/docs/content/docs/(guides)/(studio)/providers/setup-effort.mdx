@@ -40,6 +40,7 @@ charges and limits before committing to a deployment.
 | [WordPress site](/docs/providers/wordpress)                 | Site URL, username and application password                                | Create an application password for an account with `publish_posts`; the REST API under `/wp-json/wp/v2/` must be reachable, which can require non-plain permalinks |
 | [Matrix room](/docs/providers/matrix)                       | Homeserver URL, room ID and access token                                   | Get a login access token for an account that has joined the room; the room must not use end-to-end encryption, because Postdot sends plaintext messages            |
 | [Discourse forum](/docs/providers/discourse)                | Site URL, API username and API key, with an optional category ID           | Create a global key or a granular key with the `topics:write` scope at `/admin/api/keys`; a read-only key cannot publish                                           |
+| [Micropub endpoint](/docs/providers/micropub)               | Endpoint URL and access token                                              | Create or obtain a Bearer access token for the endpoint, for example in its account settings; no separate OAuth app or callback in this flow                       |
 | Telegram channel                                            | Bot token and channel reference                                            | Create a bot through BotFather, then make it a channel administrator with posting rights                                                                           |
 | [Mastodon account](/docs/providers/mastodon)                | Instance origin and OAuth authorization                                    | Postdot registers the app on that instance; its operator must allow registration and the requested access                                                          |
 | [Misskey account](/docs/providers/misskey)                  | Server URL and access token                                                | Create a token in the server's API settings with `read:account` and `write:notes`; the server must be reachable over HTTPS                                         |
@@ -122,5 +123,5 @@ support separately from these connection requirements.
 - [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
 
 Requirements checked November 1, 2026, December 2, 2026 for YouTube, and
-December 13, 2026 for Ghost, Hashnode and WordPress. The
+December 13, 2026 for Ghost, Hashnode, Micropub and WordPress. The
 current developer console and provider documentation determine actual access.
