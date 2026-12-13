@@ -1,5 +1,5 @@
 import { cn } from '@postdot/ui/lib/utils'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export type StatusTone = 'positive' | 'attention' | 'critical' | 'neutral' | 'progress'
 
@@ -49,14 +49,29 @@ export function StatusText({
     readonly tone: StatusTone
     readonly variant?: 'text' | 'chip'
 }) {
+    // A tone change pulses once so the new state reads as a change, not as a
+    // word that was always in this colour. The first mount never pulses.
+    const previousToneRef = useRef(tone)
+    const [pulseTone, setPulseTone] = useState<StatusTone | null>(null)
+    useEffect(() => {
+        if (previousToneRef.current === tone) return
+        previousToneRef.current = tone
+        setPulseTone(tone)
+    }, [tone])
+
     return (
         <span
+            key={pulseTone ?? 'idle'}
+            onAnimationEnd={event => {
+                if (event.target === event.currentTarget) setPulseTone(null)
+            }}
             data-status-tone={tone}
             data-status-variant={variant === 'chip' ? 'chip' : undefined}
             className={cn(
                 'inline-flex shrink-0 items-center text-xs font-medium whitespace-nowrap',
                 toneClass[tone],
                 variant === 'chip' && ['rounded-full px-2 py-0.5 leading-4', chipClass[tone]],
+                pulseTone !== null && 'postdot-status-pulse',
                 className
             )}>
             {children}

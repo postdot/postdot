@@ -312,6 +312,13 @@ export function AgentConnectDialog({
     const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const stepHeadingRef = useRef<HTMLHeadingElement | null>(null)
     const firstStepRenderRef = useRef(true)
+    // The step entrance travels towards the new step: forward steps arrive
+    // from the right, a step back arrives from the left.
+    const previousStepRef = useRef(step)
+    const stepDirection = step >= previousStepRef.current ? 'forward' : 'back'
+    useEffect(() => {
+        previousStepRef.current = step
+    }, [step])
     const baseUrl = window.location.origin
 
     async function mint(selected: AgentId) {
@@ -724,7 +731,7 @@ export function AgentConnectDialog({
                     <StepIndicator step={step} connected={connectedClient !== null} />
                 </div>
                 <ScrollRegion
-                    className="min-h-0 flex-1"
+                    className={`min-h-0 flex-1 postdot-step-enter${stepDirection === 'back' ? ' postdot-step-enter-back' : ''}`}
                     key={step}
                     rootClassName="flex min-h-0 flex-1 flex-col">
                     {step === 1 ? (
