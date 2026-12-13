@@ -1,3 +1,4 @@
+import type { PublicationApprovalRequest } from '@postdot/client'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
@@ -8,8 +9,10 @@ import { SolarIcon, type IconName } from './components/Icon'
 import { AppButton, MutedText, Segmented } from './components/ui'
 import { listApprovalRequests } from './lib/api'
 import type { MobileLocale } from './lib/i18n'
+import { queryKeys } from './lib/query-cache'
 import { AppProvider, useApp, type ThemePreference } from './lib/state'
 import { fontFor } from './lib/theme'
+import { useCachedQuery } from './lib/use-query'
 import { ApprovalsScreen } from './screens/ApprovalsScreen'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { ComposeScreen } from './screens/ComposeScreen'
@@ -47,20 +50,25 @@ function Shell() {
     } = useApp()
     const [tab, setTab] = useState<Tab>('queue')
     const [settingsOpen, setSettingsOpen] = useState(false)
-    const [approvalCount, setApprovalCount] = useState(0)
 
-    const loadApprovalCount = useCallback(async () => {
-        if (client === null || projectId === null) return
-        try {
-            setApprovalCount((await listApprovalRequests(client, projectId)).length)
-        } catch {
-            setApprovalCount(0)
-        }
-    }, [client, projectId])
+    const loadApprovals = useCallback(
+        async (signal: AbortSignal): Promise<readonly PublicationApprovalRequest[]> => {
+            if (client === null || projectId === null) return []
+            return listApprovalRequests(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const approvals = useCachedQuery(
+        projectId === null ? null : queryKeys.approvalRequests(projectId),
+        loadApprovals
+    )
+    const approvalCount = approvals.data?.length ?? 0
 
+    // Switching tabs repaints the badge from cache. The server is asked again
+    // only when the cached answer is past its freshness window.
     useEffect(() => {
-        void loadApprovalCount()
-    }, [loadApprovalCount, tab])
+        void approvals.revalidate()
+    }, [tab, approvals.revalidate])
 
     const currentProject = projects.find(project => project.id === projectId)
     const serverHost = connection === null ? '' : connection.serverUrl.replace(/^https?:\/\//, '')

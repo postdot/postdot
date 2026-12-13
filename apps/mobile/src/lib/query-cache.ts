@@ -1,0 +1,248 @@
+/**
+ * A small stale-while-revalidate cache for the reads the app repeats.
+ *
+ * Screens unmount on every tab switch in this prototype, so a plain `useEffect`
+ * fetch sends the same request again and again, shows a loading row each time,
+ * and lets a slow response from a previous project land in state. This module
+ * keeps the last answer per key, shares one request between concurrent readers,
+ * and cancels work nobody is waiting for any more.
+ *
+ * It carries no dependency and knows nothing about React, so the rules below
+ * are unit tested directly. `use-query.ts` is the React binding.
+ */
+
+/** Reads stay fresh for 20 seconds: long enough for a tab round trip. */
+export const DEFAULT_QUERY_TTL_MS = 20_000
+
+export interface QueryCacheOptions {
+    /** Injectable clock, so tests control expiry without sleeping. */
+    readonly now?: () => number
+    /** Freshness window applied when a call does not name its own. */
+    readonly ttlMs?: number
+}
+
+export interface QueryLoadOptions {
+    /** Freshness window for this read only. */
+    readonly ttlMs?: number
+    /** Ignore a fresh cache entry and ask the server again. */
+    readonly force?: boolean
+}
+
+export type QueryLoader<T> = (signal: AbortSignal) => Promise<T>
+
+/**
+ * The cache stopped a read because its key was invalidated, cleared or
+ * released. Callers show nothing for it: the person never asked for it.
+ */
+export class QueryCanceledError extends Error {
+    readonly key: string
+
+    constructor(key: string) {
+        super(`Query canceled: ${key}`)
+        this.name = 'QueryCanceledError'
+        this.key = key
+    }
+}
+
+/** True for the cache's own cancellation and for a transport abort. */
+export function isQueryCanceled(error: unknown): boolean {
+    return (
+        error instanceof QueryCanceledError ||
+        (error instanceof Error && error.name === 'AbortError')
+    )
+}
+
+interface CacheEntry {
+    readonly value: unknown
+    readonly storedAt: number
+    /** A mutation invalidated this entry; it stays readable until replaced. */
+    readonly stale: boolean
+}
+
+interface InFlight {
+    readonly controller: AbortController
+    promise: Promise<unknown>
+}
+
+export type QueryInvalidationListener = (prefix: string) => void
+
+export class QueryCache {
+    private readonly entries = new Map<string, CacheEntry>()
+    private readonly inFlight = new Map<string, InFlight>()
+    private readonly holders = new Map<string, number>()
+    private readonly listeners = new Set<QueryInvalidationListener>()
+    private readonly clock: () => number
+    private readonly defaultTtlMs: number
+
+    constructor(options: QueryCacheOptions = {}) {
+        this.clock = options.now ?? (() => Date.now())
+        this.defaultTtlMs = options.ttlMs ?? DEFAULT_QUERY_TTL_MS
+    }
+
+    /** The stored value, fresh or stale, without starting a request. */
+    peek<T>(key: string): T | undefined {
+        return this.entries.get(key)?.value as T | undefined
+    }
+
+    has(key: string): boolean {
+        return this.entries.has(key)
+    }
+
+    /** Milliseconds since the stored value arrived, or null when absent. */
+    ageOf(key: string): number | null {
+        const entry = this.entries.get(key)
+        return entry === undefined ? null : this.clock() - entry.storedAt
+    }
+
+    isFresh(key: string, ttlMs: number = this.defaultTtlMs): boolean {
+        const entry = this.entries.get(key)
+        if (entry === undefined) return false
+        return !entry.stale && this.clock() - entry.storedAt < ttlMs
+    }
+
+    /**
+     * Store a value the caller composed locally, for example the next page of
+     * a cursor list. Readers of the key are notified so they can repaint.
+     */
+    set<T>(key: string, value: T): void {
+        this.entries.set(key, { value, storedAt: this.clock(), stale: false })
+        this.notify(key)
+    }
+
+    /**
+     * Read through the cache: a fresh entry answers immediately, a concurrent
+     * read of the same key joins the running request, and only a stale or
+     * absent key starts a new one.
+     */
+    load<T>(key: string, loader: QueryLoader<T>, options: QueryLoadOptions = {}): Promise<T> {
+        if (options.force !== true && this.isFresh(key, options.ttlMs)) {
+            return Promise.resolve(this.peek<T>(key) as T)
+        }
+        const running = this.inFlight.get(key)
+        if (running !== undefined) return running.promise as Promise<T>
+
+        const record: InFlight = {
+            controller: new AbortController(),
+            promise: Promise.resolve(),
+        }
+        this.inFlight.set(key, record)
+        record.promise = this.execute(key, record, loader)
+        return record.promise as Promise<T>
+    }
+
+    /**
+     * Mark every entry under `prefix` stale, cancel its running request and
+     * tell the subscribers. Callers pass a project scope after a mutation.
+     */
+    invalidate(prefix: string): void {
+        let notified = false
+        for (const [key, entry] of this.entries) {
+            if (!key.startsWith(prefix)) continue
+            this.entries.set(key, { ...entry, stale: true })
+            notified = true
+        }
+        for (const [key, record] of this.inFlight) {
+            if (!key.startsWith(prefix)) continue
+            this.inFlight.delete(key)
+            record.controller.abort()
+            notified = true
+        }
+        if (notified) this.notify(prefix)
+    }
+
+    /**
+     * Drop everything and cancel every running request. Used when the person
+     * switches project or signs out: the next screen starts from nothing and
+     * nothing in flight can paint the old scope. No subscriber is notified,
+     * because there is nothing left to repaint.
+     */
+    clear(): void {
+        this.entries.clear()
+        for (const record of this.inFlight.values()) record.controller.abort()
+        this.inFlight.clear()
+    }
+
+    /**
+     * Announce a key. Readers call `load` again, which answers from cache when
+     * the entry is still fresh and from the server when it is not.
+     */
+    notify(prefix: string): void {
+        for (const listener of this.listeners) listener(prefix)
+    }
+
+    subscribe(listener: QueryInvalidationListener): () => void {
+        this.listeners.add(listener)
+        return () => {
+            this.listeners.delete(listener)
+        }
+    }
+
+    /**
+     * Hold a key while a screen uses it. The last release cancels the running
+     * request, so leaving a tab stops work nobody reads. Releasing twice is
+     * harmless.
+     */
+    retain(key: string): () => void {
+        this.holders.set(key, (this.holders.get(key) ?? 0) + 1)
+        let released = false
+        return () => {
+            if (released) return
+            released = true
+            const remaining = (this.holders.get(key) ?? 1) - 1
+            if (remaining > 0) {
+                this.holders.set(key, remaining)
+                return
+            }
+            this.holders.delete(key)
+            const record = this.inFlight.get(key)
+            if (record === undefined) return
+            this.inFlight.delete(key)
+            record.controller.abort()
+        }
+    }
+
+    private async execute<T>(key: string, record: InFlight, loader: QueryLoader<T>): Promise<T> {
+        try {
+            const value = await loader(record.controller.signal)
+            // Invalidation, clearing and the last release all drop the record.
+            // A loader that ignores its signal can still answer late, and that
+            // answer belongs to a scope the person already left.
+            if (this.inFlight.get(key) !== record) throw new QueryCanceledError(key)
+            this.inFlight.delete(key)
+            this.entries.set(key, { value, storedAt: this.clock(), stale: false })
+            return value
+        } catch (error) {
+            if (this.inFlight.get(key) === record) this.inFlight.delete(key)
+            if (record.controller.signal.aborted) throw new QueryCanceledError(key)
+            throw error
+        }
+    }
+}
+
+/**
+ * Query keys, all scoped by project so a project switch cannot read another
+ * project's answer. Every prefix ends in the project scope returned by
+ * `project`, which is what a mutation invalidates.
+ */
+export const queryKeys = {
+    project: (projectId: string) => `project:${projectId}:`,
+    approvalRequests: (projectId: string) => `${queryKeys.project(projectId)}approval-requests`,
+    publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
+    channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
+    calendar: (projectId: string, from: number, to: number) =>
+        `${queryKeys.project(projectId)}calendar:${from}:${to}`,
+    publicationEditor: (projectId: string, publicationId: string) =>
+        `${queryKeys.project(projectId)}publication:${publicationId}`,
+} as const
+
+/** One cache for the app: screens share entries, and sign-out clears it. */
+export const queryCache = new QueryCache()
+
+/**
+ * A write changed what the server returns for this project, so every screen
+ * that reads it has to ask again. This covers approve, reject, publish, undo,
+ * reschedule, cancel, retry and compose.
+ */
+export function invalidateProjectQueries(projectId: string): void {
+    queryCache.invalidate(queryKeys.project(projectId))
+}

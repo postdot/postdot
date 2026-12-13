@@ -57,6 +57,7 @@ import {
     platformLabel,
     publicationActionFlags,
 } from '../lib/publication-detail'
+import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
 import { fontFor, radius } from '../lib/theme'
@@ -127,15 +128,30 @@ export function PublicationSheet({
     )
     const [scheduleError, setScheduleError] = useState<MessageKey | null>(null)
 
+    // One read at a time: closing the sheet, opening another publication or a
+    // reload after an action cancels the previous request instead of leaving
+    // it to land on a sheet that moved on.
+    const editorRequest = useRef<AbortController | null>(null)
     const loadEditor = useCallback(
         async (showLoading = true) => {
             if (client === null || projectId === null) return
+            editorRequest.current?.abort()
+            const controller = new AbortController()
+            editorRequest.current = controller
             if (showLoading) setLoadState('loading')
             try {
-                setEditor(await getPublicationEditor(client, projectId, item.id))
+                const loaded = await getPublicationEditor(
+                    client,
+                    projectId,
+                    item.id,
+                    controller.signal
+                )
+                if (controller.signal.aborted) return
+                setEditor(loaded)
                 setCopied(false)
                 setLoadState('ready')
             } catch (caught) {
+                if (controller.signal.aborted || isQueryCanceled(caught)) return
                 if (isAuthenticationError(caught)) {
                     void expireSession()
                     return
@@ -148,6 +164,9 @@ export function PublicationSheet({
 
     useEffect(() => {
         void loadEditor()
+        return () => {
+            editorRequest.current?.abort()
+        }
     }, [loadEditor])
 
     useEffect(() => {
@@ -168,6 +187,9 @@ export function PublicationSheet({
      * inside the sheet, where the person can see it past the modal.
      */
     const refreshAfterAction = useCallback(async (): Promise<void> => {
+        // This action changed the project's publications, so every cached list
+        // that reads them is stale: the queue, the calendar and the badge.
+        if (projectId !== null) invalidateProjectQueries(projectId)
         await loadEditor(false)
         let refreshed = false
         try {
@@ -177,7 +199,7 @@ export function PublicationSheet({
         }
         setListRefreshFailed(!refreshed)
         if (!refreshed) announce('pub_list_refresh_failed')
-    }, [loadEditor, onChanged, announce])
+    }, [loadEditor, onChanged, announce, projectId])
 
     const text = useMemo(() => (editor === null ? null : channelVersionText(editor)), [editor])
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])

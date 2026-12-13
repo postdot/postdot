@@ -35,6 +35,7 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import {
     countGraphemes,
@@ -43,6 +44,7 @@ import {
     type BodyTextConstraint,
 } from '../lib/text-constraints'
 import { fontFor } from '../lib/theme'
+import { useCachedQuery } from '../lib/use-query'
 
 type ScheduleMode = 'now' | 'later'
 
@@ -52,12 +54,15 @@ interface PendingCadence {
     readonly assetIds: readonly string[]
 }
 
+interface ComposeCatalog {
+    readonly channels: readonly Channel[]
+    readonly constraints: ReadonlyMap<string, BodyTextConstraint | null>
+}
+
+const noConstraints: ReadonlyMap<string, BodyTextConstraint | null> = new Map()
+
 export function ComposeScreen({ onCreated }: { readonly onCreated: () => void }) {
     const { t, client, projectId, theme, connection, projectTimeZone, expireSession } = useApp()
-    const [channels, setChannels] = useState<readonly Channel[] | null>(null)
-    const [constraints, setConstraints] = useState<ReadonlyMap<string, BodyTextConstraint | null>>(
-        new Map()
-    )
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
     const [title, setTitle] = useState('')
     const [text, setText] = useState('')
@@ -71,36 +76,61 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     const [busy, setBusy] = useState(false)
     const [cadence, setCadence] = useState<PendingCadence | null>(null)
 
-    const loadChannels = useCallback(async () => {
-        if (client === null || projectId === null) return
-        try {
-            const loaded = await listChannels(client, projectId)
+    const loadCatalog = useCallback(
+        async (signal: AbortSignal): Promise<ComposeCatalog> => {
+            if (client === null || projectId === null) {
+                return { channels: [], constraints: noConstraints }
+            }
+            const loaded = await listChannels(client, projectId, signal)
             const active = loaded.filter(channel => channel.state === 'active')
-            setChannels(active)
-            setSelected(new Set(active.map(channel => channel.id)))
+            // One profile read per channel, all sharing the screen's signal: a
+            // tab switch cancels the whole set instead of letting it finish.
             const profiles = await Promise.all(
                 active.map(async channel => {
                     try {
-                        const profile = await getChannelProfile(client, projectId, channel.id)
+                        const profile = await getChannelProfile(
+                            client,
+                            projectId,
+                            channel.id,
+                            signal
+                        )
                         return [channel.id, getBodyTextConstraint(profile)] as const
-                    } catch {
+                    } catch (caught) {
+                        if (isQueryCanceled(caught)) throw caught
                         return [channel.id, null] as const
                     }
                 })
             )
-            setConstraints(new Map(profiles))
-        } catch (caught) {
-            if (isAuthenticationError(caught)) {
-                void expireSession()
-                return
-            }
-            setError(isTimeoutError(caught) ? t('request_timeout') : t('compose_load_failed'))
-        }
-    }, [client, projectId, t, expireSession])
+            return { channels: active, constraints: new Map(profiles) }
+        },
+        [client, projectId]
+    )
+    const catalog = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadCatalog
+    )
+    const channels = catalog.data?.channels ?? null
+    const constraints = catalog.data?.constraints ?? noConstraints
+    const loadError =
+        catalog.error === null
+            ? null
+            : isTimeoutError(catalog.error)
+              ? t('request_timeout')
+              : t('compose_load_failed')
+
+    // Select every active channel once, so a background revalidation cannot
+    // undo a choice the person made.
+    useEffect(() => {
+        const loaded = catalog.data
+        if (loaded === undefined) return
+        setSelected(current =>
+            current.size > 0 ? current : new Set(loaded.channels.map(channel => channel.id))
+        )
+    }, [catalog.data])
 
     useEffect(() => {
-        void loadChannels()
-    }, [loadChannels])
+        if (isAuthenticationError(catalog.error)) void expireSession()
+    }, [catalog.error, expireSession])
 
     async function pickMedia() {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -156,6 +186,9 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 cadenceConfirmation,
                 mediaAssetIds: assetIds,
             })
+            // A new post changes the queue, the calendar and the approvals
+            // list, so the project scope goes stale for every reader.
+            invalidateProjectQueries(projectId)
             setCadence(null)
             setDone(intent.kind === 'draft' ? 'draft' : 'posted')
             setText('')
@@ -288,7 +321,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     }}>
                     {t('channels_label')}
                 </Text>
-                {channels === null ? <LoadingRow label={t('common_loading')} /> : null}
+                {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                 {(channels ?? []).map(channel => {
                     const isSelected = selected.has(channel.id)
                     return (
@@ -415,6 +448,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             </View>
 
             {error !== null ? <ErrorBanner message={error} /> : null}
+            {error === null && loadError !== null ? <ErrorBanner message={loadError} /> : null}
             {cadence !== null ? (
                 <CadenceConfirm
                     warnings={cadence.conflict.warnings}
