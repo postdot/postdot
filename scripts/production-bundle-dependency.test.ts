@@ -118,10 +118,11 @@ describe('production bundle dependency guard', () => {
 })
 
 /**
- * Picks the served entry out of a build's outputs. Native addons ride along
- * as `.node` assets beside the entry, the way the image copies the whole
- * bundle directory. Anything else beside the entry is a defect: the image
- * carries bundles and assets, not unbundled modules.
+ * Picks the served entry out of a build's outputs. Files the bundle reads at
+ * run time ride along beside the entry, the way the image copies the whole
+ * bundle directory: native addons as `.node`, and the SVG renderer's
+ * WebAssembly module as `.wasm`. Anything else beside the entry is a defect:
+ * the image carries bundles and assets, not unbundled modules.
  */
 function selectBundleEntryPath(
     outputs: readonly { readonly path: string; readonly kind: string }[]
@@ -134,7 +135,7 @@ function selectBundleEntryPath(
     }
     for (const output of outputs) {
         if (output.kind === 'entry-point') continue
-        if (!output.path.endsWith('.node')) {
+        if (!output.path.endsWith('.node') && !output.path.endsWith('.wasm')) {
             throw new Error(
                 `The production bundle produced an unexpected output beside the entry: ${output.path}`
             )

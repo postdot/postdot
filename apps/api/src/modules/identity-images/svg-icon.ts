@@ -1,8 +1,32 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- the asset import has no declaration to import
+/// <reference path="../../wasm-asset.d.ts" />
 import { identityImageMaxBytes, identityImageMaxDimension } from '@postdot/db'
-import { Resvg } from '@resvg/resvg-js'
+import { initWasm, Resvg } from '@resvg/resvg-wasm'
+import resvgWasmAsset from '@resvg/resvg-wasm/index_bg.wasm' with { type: 'file' }
 
 const MAX_SVG_ELEMENTS = 4_096
 const MAX_SVG_ASPECT_RATIO = 16
+
+/**
+ * The renderer is a WebAssembly module, so it has to be instantiated before the
+ * first render, and `initWasm` rejects a second call: one cached promise stands
+ * in for every caller. The bundler emits the `.wasm` file beside the chunks and
+ * this module receives its path, which also resolves inside the virtual root of
+ * a `--compile` binary.
+ */
+let resvgWasm: Promise<void> | undefined
+
+function loadResvgWasm(): Promise<void> {
+    resvgWasm ??= Bun.file(new URL(resvgWasmAsset, import.meta.url))
+        .arrayBuffer()
+        .then(bytes => initWasm(bytes))
+        .catch(error => {
+            // A failed instantiation must not poison every later render.
+            resvgWasm = undefined
+            throw error
+        })
+    return resvgWasm
+}
 
 /**
  * Rasterizes a downloaded SVG icon to PNG at the stored identity image size.
@@ -10,7 +34,7 @@ const MAX_SVG_ASPECT_RATIO = 16
  * resources, and system fonts stay disabled, so a hostile document cannot
  * make the server load anything while it renders.
  */
-function rasterizeSvgIconNow(bytes: Uint8Array): Uint8Array {
+async function rasterizeSvgIconNow(bytes: Uint8Array): Promise<Uint8Array> {
     if (bytes.byteLength === 0 || bytes.byteLength > identityImageMaxBytes) {
         throw new Error('SVG icon is empty or too large')
     }
@@ -20,18 +44,22 @@ function rasterizeSvgIconNow(bytes: Uint8Array): Uint8Array {
     if (/<!entity/i.test(text)) {
         throw new Error('SVG icon with entity declarations is not supported')
     }
-    // Rendering is synchronous CPU work on the event loop. Cap the element
-    // count so a pathological document cannot stall the server.
+    // Rendering is CPU work on the event loop. Cap the element count so a
+    // pathological document cannot stall the server.
     const elementCount = text.match(/<[a-zA-Z][a-zA-Z0-9:._-]*/g)?.length ?? 0
     if (elementCount > MAX_SVG_ELEMENTS) {
         throw new Error('SVG icon has too many elements')
     }
-    const parsed = new Resvg(Buffer.from(bytes), {
-        font: { loadSystemFonts: false },
-        logLevel: 'error',
-    })
-    const width = parsed.width
-    const height = parsed.height
+    await loadResvgWasm()
+    const probe = new Resvg(bytes, { font: { loadSystemFonts: false } })
+    let width: number
+    let height: number
+    try {
+        width = probe.width
+        height = probe.height
+    } finally {
+        probe.free()
+    }
     if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
         throw new Error('SVG icon has no usable size')
     }
@@ -42,13 +70,21 @@ function rasterizeSvgIconNow(bytes: Uint8Array): Uint8Array {
     // Fit into the stored-size box. Scaling by width alone would let a tall
     // canvas allocate unbounded height before any pixel guard runs.
     const scale = Math.min(identityImageMaxDimension / width, identityImageMaxDimension / height)
-    const png = new Resvg(Buffer.from(bytes), {
+    const fitted = new Resvg(bytes, {
         fitTo: { mode: 'zoom', value: scale },
         font: { loadSystemFonts: false },
-        logLevel: 'error',
     })
-        .render()
-        .asPng()
+    let png: Uint8Array
+    try {
+        const image = fitted.render()
+        try {
+            png = image.asPng()
+        } finally {
+            image.free()
+        }
+    } finally {
+        fitted.free()
+    }
     if (png.byteLength === 0) {
         throw new Error('SVG icon rendered no image')
     }
