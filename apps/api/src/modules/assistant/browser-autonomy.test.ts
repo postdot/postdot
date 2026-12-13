@@ -2154,7 +2154,9 @@ describe('assistant browser autonomy, URL validation, and scoped uploads', () =>
             expect(
                 scripted.toolResults.some(t => t.includes('The project browser is signed out'))
             ).toBe(true)
-            expect(browserCalls).toEqual(['open'])
+            // The open is the only command that reached the page; the trailing
+            // unlock only releases the conversation lock the open had claimed.
+            expect(browserCalls.filter(action => action !== 'unlock')).toEqual(['open'])
             // Settlement runs on the submission promise, just after the final
             // frame the text wait observed; poll the durable run state.
             let run = await fixture.dueStore.run(fixture.userId, conversation!.id)

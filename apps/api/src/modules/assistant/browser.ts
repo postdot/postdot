@@ -354,6 +354,57 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
         return (await config.sessions.read(projectId, profile)) !== null
     }
 
+    /**
+     * Clears the sidecar's conversation lock from a session row that already
+     * exists. The sidecar only compares the conversation it was last driven by,
+     * so this needs no start slot, no ensure and no audit: it is the one command
+     * that must not resurrect a profile somebody just signed out of.
+     */
+    async function unlockConversation(
+        projectId: string,
+        session: ProjectBrowserSessionKey,
+        options: AssistantBrowserCommandOptions
+    ): Promise<Record<string, unknown>> {
+        const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
+        let response: Response
+        try {
+            response = await fetch(new URL('/command', config.origin), {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${config.token}`,
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    actor: 'assistant',
+                    action: 'unlock',
+                    id: session.archiveId,
+                    profileKey: session.profileKey,
+                    ownerId: projectDigest(projectId),
+                    timeoutMs,
+                    ...(options.conversationId !== undefined
+                        ? { conversationId: options.conversationId }
+                        : {}),
+                }),
+                redirect: 'error',
+                signal: AbortSignal.timeout(timeoutMs),
+            })
+        } catch {
+            throw new AssistantBrowserError(503, 'The browser is unavailable')
+        }
+        if (!response.ok) {
+            const { error, code } = (await response.json().catch(() => ({}))) as {
+                error?: string
+                code?: string
+            }
+            throw new AssistantBrowserError(
+                response.status,
+                error ?? 'The browser is unavailable',
+                code
+            )
+        }
+        return (await response.json()) as Record<string, unknown>
+    }
+
     const command: AssistantBrowserCommand = Object.assign(
         async function browserCommand(
             projectId: string,
@@ -398,6 +449,17 @@ export function createAssistantBrowser(config: AssistantBrowserConfig): Assistan
                     'Sign out of a project browser session from the project sign-out route',
                     'BROWSER_DELETE_UNSUPPORTED'
                 )
+            }
+            if (action === 'unlock') {
+                // Releasing a conversation lock is control-plane work: it opens
+                // no page, takes no start slot, and must never create, reopen or
+                // audit the session it is releasing. The row read here is the
+                // one the sidecar was told about, so a sign-out that lands
+                // between this read and the unlock cannot be undone by it.
+                const session = await config.sessions.read(projectId, profile)
+                return session === null
+                    ? { unlocked: false }
+                    : await unlockConversation(projectId, session, options)
             }
             // Take a start slot before the session is ensured, so a full
             // server refuses here instead of after a fifth page started.
