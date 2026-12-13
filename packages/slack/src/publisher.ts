@@ -94,6 +94,18 @@ const FORBIDDEN_ERRORS = new Set([
     'not_in_channel',
     'restricted_action',
     'cant_post_in_channel',
+    'no_permission',
+    'ekm_access_denied',
+    'app_access_restricted',
+    'access_denied',
+    'channel_is_limited_access',
+])
+
+const TRANSIENT_ERRORS = new Set([
+    'internal_error',
+    'fatal_error',
+    'service_unavailable',
+    'request_timeout',
 ])
 
 const INVALID_REQUEST_ERRORS = new Set([
@@ -105,9 +117,26 @@ const INVALID_REQUEST_ERRORS = new Set([
     'invalid_arguments',
 ])
 
-function readSlackError(body: unknown): string | null {
+interface SlackErrorInfo {
+    readonly error: string
+    readonly needed: string | null
+}
+
+const SLACK_SCOPE_PATTERN = /^[a-z0-9:._-]+$/u
+
+function readSlackError(body: unknown): SlackErrorInfo | null {
     if (!isRecord(body) || body.ok !== false) return null
-    return readNonBlank(body.error)
+    const error = readNonBlank(body.error)
+    if (error === null) return null
+    const rawNeeded = body.needed
+    const needed =
+        typeof rawNeeded === 'string' &&
+        rawNeeded.length > 0 &&
+        rawNeeded.length <= 64 &&
+        SLACK_SCOPE_PATTERN.test(rawNeeded)
+            ? rawNeeded
+            : null
+    return { error, needed }
 }
 
 function readRetryAfter(response: Response): string | null {
@@ -127,15 +156,20 @@ function rateLimitedFailure(response: Response): SlackOperationFailure {
     )
 }
 
-function classifySlackError(error: string, context: 'read' | 'publish'): SlackOperationFailure {
-    void context
+function classifySlackError(
+    error: string,
+    context: 'read' | 'publish',
+    needed: string | null
+): SlackOperationFailure {
     if (AUTHENTICATION_ERRORS.has(error)) {
         return permanentFailure('authentication_required', 'Slack rejected the bot token')
     }
     if (error === 'missing_scope') {
         return permanentFailure(
             'forbidden',
-            'Slack denied permission for this request. Grant the bot the chat:write and channels:read scopes'
+            needed === null
+                ? 'Slack denied permission for this request. Grant the bot the chat:write scope and the channel read scope for this channel kind: channels:read, groups:read for private channels, or im:read for direct messages'
+                : `The Slack bot token is missing the required "${needed}" scope.`
         )
     }
     if (error === 'not_in_channel') {
@@ -162,6 +196,11 @@ function classifySlackError(error: string, context: 'read' | 'publish'): SlackOp
     if (error === 'ratelimited') {
         return retryableFailure('rate_limited', 'Slack rate-limited the request; retry later')
     }
+    if (TRANSIENT_ERRORS.has(error)) {
+        return context === 'publish'
+            ? ambiguousFailure('provider_failure', 'Slack did not confirm the message outcome')
+            : retryableFailure('provider_failure', 'Slack could not verify the connection')
+    }
     return permanentFailure('invalid_request', 'Slack rejected the request')
 }
 
@@ -172,10 +211,10 @@ function classifyResponse(
 ): SlackOperationFailure {
     const slackError = readSlackError(body)
     if (slackError !== null) {
-        if (slackError === 'ratelimited' && response.status === 429) {
+        if (slackError.error === 'ratelimited' && response.status === 429) {
             return rateLimitedFailure(response)
         }
-        if (slackError === 'ratelimited') {
+        if (slackError.error === 'ratelimited') {
             const retryAfter = readRetryAfter(response)
             return retryableFailure(
                 'rate_limited',
@@ -184,7 +223,7 @@ function classifyResponse(
                     : `Slack rate-limited the request; retry after ${retryAfter} seconds`
             )
         }
-        return classifySlackError(slackError, context)
+        return classifySlackError(slackError.error, context, slackError.needed)
     }
     const status = response.status
     if (status >= 300 && status < 400) {

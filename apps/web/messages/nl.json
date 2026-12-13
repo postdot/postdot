@@ -4543,7 +4543,7 @@
     "provider_slack_channel_invalid": "Voer een Slack-kanaal-ID in die begint met C, G of D.",
     "provider_slack_bot_token": "Slack-bottoken",
     "provider_slack_bot_token_required": "Voer een Slack-bottoken in die begint met xoxb-.",
-    "provider_slack_bot_token_help": "Slack-appinstellingen → API: maak een bottoken (xoxb-) met chat:write en channels:read.",
+    "provider_slack_bot_token_help": "Slack-appinstellingen → API: maak een bottoken (xoxb-) met chat:write en channels:read (groups:read voor privékanalen).",
     "provider_slack_description": "Verbind een Slack-bot met het kanaal waarheen Postdot publiceert.",
     "provider_slack_connect_label": "Slack verbinden",
     "editor_field_hashnode_tag": "Hashnode-tags moeten 1 tot 50 tekens bevatten.",

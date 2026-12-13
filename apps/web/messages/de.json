@@ -861,7 +861,7 @@
     "provider_slack_channel_invalid": "Geben Sie eine Slack-Kanal-ID ein, die mit C, G oder D beginnt.",
     "provider_slack_bot_token": "Slack-Bot-Token",
     "provider_slack_bot_token_required": "Geben Sie ein Slack-Bot-Token ein, das mit xoxb- beginnt.",
-    "provider_slack_bot_token_help": "Slack-App-Einstellungen → API: Erstellen Sie ein Bot-Token (xoxb-) mit chat:write und channels:read.",
+    "provider_slack_bot_token_help": "Slack-App-Einstellungen → API: Erstellen Sie ein Bot-Token (xoxb-) mit chat:write und channels:read (groups:read für private Kanäle).",
     "provider_slack_description": "Verbinden Sie einen Slack-Bot mit dem Kanal, auf dem Postdot veröffentlichen soll.",
     "provider_slack_connect_label": "Slack verbinden",
     "provider_endpoint_url": "Endpunkt-URL",

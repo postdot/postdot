@@ -341,6 +341,31 @@ describe('Slack error classification', () => {
             expected: { type: 'permanent_failure', code: 'forbidden' },
         },
         {
+            name: 'no_permission maps to forbidden',
+            slackError: 'no_permission',
+            expected: { type: 'permanent_failure', code: 'forbidden' },
+        },
+        {
+            name: 'ekm_access_denied maps to forbidden',
+            slackError: 'ekm_access_denied',
+            expected: { type: 'permanent_failure', code: 'forbidden' },
+        },
+        {
+            name: 'app_access_restricted maps to forbidden',
+            slackError: 'app_access_restricted',
+            expected: { type: 'permanent_failure', code: 'forbidden' },
+        },
+        {
+            name: 'access_denied maps to forbidden',
+            slackError: 'access_denied',
+            expected: { type: 'permanent_failure', code: 'forbidden' },
+        },
+        {
+            name: 'channel_is_limited_access maps to forbidden',
+            slackError: 'channel_is_limited_access',
+            expected: { type: 'permanent_failure', code: 'forbidden' },
+        },
+        {
             name: 'channel_not_found maps to invalid_request',
             slackError: 'channel_not_found',
             expected: { type: 'permanent_failure', code: 'invalid_request' },
@@ -411,8 +436,97 @@ describe('Slack error classification', () => {
         if (outcome.type === 'permanent_failure') {
             expect(outcome.errorMessage).toContain('chat:write')
             expect(outcome.errorMessage).toContain('channels:read')
+            expect(outcome.errorMessage).toContain('groups:read')
+            expect(outcome.errorMessage).toContain('im:read')
         }
     })
+
+    it('missing_scope surfaces the needed scope Slack reports', async () => {
+        const { fetcher } = recordingFetcher([
+            Response.json({ ok: false, error: 'missing_scope', needed: 'groups:read' }),
+        ])
+        const publisher = createSlackPublisher({ fetcher })
+        const outcome = await publisher.publishMessage({
+            botToken: BOT_TOKEN,
+            channelId: CHANNEL_ID,
+            text: 'Hello',
+        })
+        expect(outcome.type).toBe('permanent_failure')
+        if (outcome.type === 'permanent_failure') {
+            expect(outcome.code).toBe('forbidden')
+            expect(outcome.errorMessage).toContain('groups:read')
+            expect(outcome.errorMessage).not.toContain(BOT_TOKEN)
+        }
+
+        const verifyPublisher = createSlackPublisher({
+            fetcher: recordingFetcher([
+                Response.json({ ok: false, error: 'missing_scope', needed: 'groups:read' }),
+            ]).fetcher,
+        })
+        const verified = await verifyPublisher.verifyConnection({
+            botToken: BOT_TOKEN,
+            channelId: CHANNEL_ID,
+        })
+        expect(verified.kind).toBe('failure')
+        if (verified.kind === 'failure') {
+            expect(verified.outcome.errorMessage).toContain('groups:read')
+        }
+    })
+
+    it('ignores a malformed needed scope and falls back to naming the read scopes', async () => {
+        const { fetcher } = recordingFetcher([
+            Response.json({
+                ok: false,
+                error: 'missing_scope',
+                needed: 'groups:read"; DROP TABLE',
+            }),
+        ])
+        const publisher = createSlackPublisher({ fetcher })
+        const outcome = await publisher.publishMessage({
+            botToken: BOT_TOKEN,
+            channelId: CHANNEL_ID,
+            text: 'Hello',
+        })
+        expect(outcome.type).toBe('permanent_failure')
+        if (outcome.type === 'permanent_failure') {
+            expect(outcome.errorMessage).toContain('channels:read')
+            expect(outcome.errorMessage).not.toContain('DROP TABLE')
+        }
+    })
+
+    const transientErrors = [
+        'internal_error',
+        'fatal_error',
+        'service_unavailable',
+        'request_timeout',
+    ] as const
+
+    for (const error of transientErrors) {
+        it(`verification: ${error} maps to retryable provider_failure`, async () => {
+            const { fetcher } = recordingFetcher([slackError(error)])
+            const publisher = createSlackPublisher({ fetcher })
+            const result = await publisher.verifyConnection({
+                botToken: BOT_TOKEN,
+                channelId: CHANNEL_ID,
+            })
+            expect(result).toMatchObject({
+                kind: 'failure',
+                outcome: { type: 'retryable_failure', code: 'provider_failure' },
+            })
+        })
+
+        it(`publishing: ${error} maps to ambiguous provider_failure`, async () => {
+            const { fetcher } = recordingFetcher([slackError(error)])
+            const publisher = createSlackPublisher({ fetcher })
+            const outcome = await publisher.publishMessage({
+                botToken: BOT_TOKEN,
+                channelId: CHANNEL_ID,
+                text: 'Hello',
+            })
+            expect(outcome).toMatchObject({ type: 'ambiguous', code: 'provider_failure' })
+            expect(JSON.stringify(outcome)).not.toContain(BOT_TOKEN)
+        })
+    }
 
     it('not_in_channel message tells the user to invite the bot', async () => {
         const { fetcher } = recordingFetcher([slackError('not_in_channel')])

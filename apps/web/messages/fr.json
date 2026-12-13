@@ -861,7 +861,7 @@
     "provider_slack_channel_invalid": "Saisissez un identifiant de canal Slack commençant par C, G ou D.",
     "provider_slack_bot_token": "Jeton de bot Slack",
     "provider_slack_bot_token_required": "Saisissez un jeton de bot Slack commençant par xoxb-.",
-    "provider_slack_bot_token_help": "Paramètres Slack → API : créez un jeton de bot (xoxb-) avec chat:write et channels:read.",
+    "provider_slack_bot_token_help": "Paramètres Slack → API : créez un jeton de bot (xoxb-) avec chat:write et channels:read (groups:read pour les canaux privés).",
     "provider_slack_description": "Connectez un bot Slack au salon où Postdot publiera.",
     "provider_slack_connect_label": "Connecter Slack",
     "provider_endpoint_url": "URL de l’endpoint",
