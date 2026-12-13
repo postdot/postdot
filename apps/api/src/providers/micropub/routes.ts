@@ -1,6 +1,7 @@
 import { createNetworkControlledFetcher } from '@postdot/custom-http'
 import type { AccessStore } from '@postdot/db'
 import {
+    MICROPUB_MAX_RESPONSE_BYTES,
     MICROPUB_PROVIDER,
     createMicropubPublisher,
     isMicropubAccessToken,
@@ -129,7 +130,11 @@ export function registerMicropubPublisherRoutes<const Routes extends Record<stri
             }
 
             const micropub = createMicropubPublisher({
-                fetcher: options.micropubFetcher ?? createNetworkControlledFetcher(),
+                fetcher:
+                    options.micropubFetcher ??
+                    createNetworkControlledFetcher({
+                        maxResponseBytes: MICROPUB_MAX_RESPONSE_BYTES,
+                    }),
             })
             const verified = await micropub.verifyConnection({
                 endpointUrl,
@@ -190,11 +195,15 @@ export function registerMicropubPublisherRoutes<const Routes extends Record<stri
             }
 
             const accountName = new URL(verified.value.endpointUrl).host
+            // Scope the credential per channel: two channels on the same
+            // Micropub host can hold different tokens, and reconnecting this
+            // channel must never overwrite another channel's credential.
+            const scopedAccountId = `${params.channelId}:${verified.value.endpointUrl}`
             const savedCredential = await credentialStore.createPublisherCredential({
                 projectId: params.projectId,
                 connectedByActorId: actorId,
                 providerId: MICROPUB_PROVIDER,
-                externalAccountId: verified.value.accountId,
+                externalAccountId: scopedAccountId,
                 externalAccountName: accountName,
                 scopes: [],
                 accessToken,
@@ -240,7 +249,7 @@ export function registerMicropubPublisherRoutes<const Routes extends Record<stri
                 endpointUrl: verified.value.endpointUrl,
                 destination: {
                     type: 'account' as const,
-                    id: credentialExternalAccountId(savedCredential, verified.value.accountId),
+                    id: credentialExternalAccountId(savedCredential, scopedAccountId),
                     name: accountName,
                 },
             })

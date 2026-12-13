@@ -78,22 +78,30 @@ function withTimeout(fetcher: MicropubFetcher, timeoutMs: number): MicropubFetch
 
 const MAX_ERROR_SUMMARY_LENGTH = 200
 
-function sanitizeSummary(value: unknown): string | null {
+function sanitizeSummary(value: unknown, accessToken?: string): string | null {
     if (typeof value !== 'string') return null
     let withoutControls = ''
     for (const character of value) {
         const code = character.codePointAt(0) ?? 0
         withoutControls += code < 0x20 || code === 0x7f ? ' ' : character
     }
-    const cleaned = withoutControls.replace(/\s+/gu, ' ').trim()
+    // A buggy endpoint must never echo the credential back in an error.
+    const redacted =
+        accessToken === undefined || accessToken.length === 0
+            ? withoutControls
+            : withoutControls.split(accessToken).join('[redacted]')
+    const cleaned = redacted.replace(/\s+/gu, ' ').trim()
     return cleaned.length > 0 ? cleaned.slice(0, MAX_ERROR_SUMMARY_LENGTH) : null
 }
 
-function readMicropubError(body: unknown): { error: string | null; description: string | null } {
+function readMicropubError(
+    body: unknown,
+    accessToken?: string
+): { error: string | null; description: string | null } {
     if (!isRecord(body)) return { error: null, description: null }
     return {
         error: readNonBlank(body.error),
-        description: sanitizeSummary(body.error_description),
+        description: sanitizeSummary(body.error_description, accessToken),
     }
 }
 
@@ -119,8 +127,8 @@ function rateLimitedFailure(response: Response): MicropubOperationFailure {
 const AUTHENTICATION_ERRORS = new Set(['unauthorized', 'invalid_token'])
 const FORBIDDEN_ERRORS = new Set(['forbidden', 'insufficient_scope'])
 
-function invalidRequestFailure(body: unknown): MicropubOperationFailure {
-    const { description } = readMicropubError(body)
+function invalidRequestFailure(body: unknown, accessToken?: string): MicropubOperationFailure {
+    const { description } = readMicropubError(body, accessToken)
     return permanentFailure(
         'invalid_request',
         description === null
@@ -132,9 +140,10 @@ function invalidRequestFailure(body: unknown): MicropubOperationFailure {
 function classifyResponse(
     response: Response,
     body: unknown,
-    context: 'read' | 'publish'
+    context: 'read' | 'publish',
+    accessToken?: string
 ): MicropubOperationFailure {
-    const { error } = readMicropubError(body)
+    const { error } = readMicropubError(body, accessToken)
     if (error !== null && AUTHENTICATION_ERRORS.has(error)) {
         return permanentFailure('authentication_required', 'Micropub rejected the access token')
     }
@@ -142,7 +151,7 @@ function classifyResponse(
         return permanentFailure('forbidden', 'Micropub denied permission for this request')
     }
     if (error === 'invalid_request') {
-        return invalidRequestFailure(body)
+        return invalidRequestFailure(body, accessToken)
     }
     const status = response.status
     if (status >= 300 && status < 400) {
@@ -166,7 +175,7 @@ function classifyResponse(
         return rateLimitedFailure(response)
     }
     if (status === 400 || status === 422) {
-        return invalidRequestFailure(body)
+        return invalidRequestFailure(body, accessToken)
     }
     if (status >= 500) {
         return context === 'publish'
@@ -208,8 +217,7 @@ function resolvePostUrl(value: unknown, endpointUrl: string): string | null {
     const raw = readNonBlank(value)
     if (raw === null || /\s/u.test(raw) || hasControlCharacter(raw)) return null
     try {
-        const origin = new URL(endpointUrl).origin
-        const url = new URL(raw, `${origin}/`)
+        const url = new URL(raw, endpointUrl)
         if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
         if (url.username.length > 0 || url.password.length > 0) return null
         return url.href
@@ -248,7 +256,8 @@ export function createMicropubPublisher(options: MicropubPublisherOptions): Micr
                 credentials: 'omit',
             })
             const parsed = await readJsonResponse(response)
-            if (!response.ok) return { failure: classifyResponse(response, parsed.body, context) }
+            if (!response.ok)
+                return { failure: classifyResponse(response, parsed.body, context, accessToken) }
             return parsed
         } catch (error) {
             return { failure: classifyException(error, context) }
@@ -288,17 +297,12 @@ export function createMicropubPublisher(options: MicropubPublisherOptions): Micr
                 'read'
             )
             if ('failure' in config) return operationFailure(config.failure)
-            if (!isRecord(config.body)) {
-                return operationFailure(
-                    retryableFailure(
-                        'invalid_response',
-                        'Micropub returned an invalid configuration'
-                    )
-                )
-            }
+            // `q=config` is a SHOULD per W3C Micropub §3.7.1: any 2xx means
+            // the endpoint accepted the token, even with an empty or
+            // non-JSON body from a minimal server.
 
             return operationSuccess({
-                accountId: new URL(credentials.endpointUrl).origin,
+                accountId: credentials.endpointUrl,
                 endpointUrl: credentials.endpointUrl,
             } satisfies MicropubConnection)
         },

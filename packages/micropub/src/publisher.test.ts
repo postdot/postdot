@@ -57,7 +57,7 @@ describe('Micropub publisher verification', () => {
 
         expect(result).toEqual({
             kind: 'success',
-            value: { accountId: 'https://micro.blog', endpointUrl: ENDPOINT_URL },
+            value: { accountId: ENDPOINT_URL, endpointUrl: ENDPOINT_URL },
         })
         expect(calls).toHaveLength(1)
         expect(calls[0]!.url).toBe(`${ENDPOINT_URL}?q=config`)
@@ -77,7 +77,7 @@ describe('Micropub publisher verification', () => {
         expect(result).toMatchObject({ kind: 'success' })
     })
 
-    it('rejects a non-object config response as invalid_response', async () => {
+    it('accepts any 2xx config response, including non-object JSON bodies', async () => {
         for (const body of [[], 'ok', 42, null] as const) {
             const { fetcher } = recordingFetcher([Response.json(body)])
             const result = await createMicropubPublisher({ fetcher }).verifyConnection({
@@ -85,11 +85,22 @@ describe('Micropub publisher verification', () => {
                 accessToken: ACCESS_TOKEN,
             })
             expect(result).toMatchObject({
-                kind: 'failure',
-                outcome: { type: 'retryable_failure', code: 'invalid_response' },
+                kind: 'success',
+                value: { accountId: ENDPOINT_URL, endpointUrl: ENDPOINT_URL },
             })
-            expect(JSON.stringify(result)).not.toContain(ACCESS_TOKEN)
         }
+    })
+
+    it('accepts a 200 config response with an empty body', async () => {
+        const { fetcher } = recordingFetcher([new Response(null, { status: 200 })])
+        const result = await createMicropubPublisher({ fetcher }).verifyConnection({
+            endpointUrl: ENDPOINT_URL,
+            accessToken: ACCESS_TOKEN,
+        })
+        expect(result).toMatchObject({
+            kind: 'success',
+            value: { accountId: ENDPOINT_URL, endpointUrl: ENDPOINT_URL },
+        })
     })
 
     it('maps 401 and OAuth error codes to authentication_required', async () => {
@@ -315,6 +326,20 @@ describe('Micropub publisher publishing', () => {
         })
     })
 
+    it('resolves a relative Location against the endpoint URL path', async () => {
+        const { fetcher } = recordingFetcher([createdResponse('posts/2026/hello')])
+        const result = await createMicropubPublisher({ fetcher }).publishPost({
+            endpointUrl: 'https://micro.blog/blog/micropub',
+            accessToken: ACCESS_TOKEN,
+            bodyText: 'Body',
+        })
+        expect(result).toEqual({
+            type: 'published',
+            externalId: 'https://micro.blog/blog/posts/2026/hello',
+            externalUrl: 'https://micro.blog/blog/posts/2026/hello',
+        })
+    })
+
     it('falls back to the JSON body url when no Location header is present', async () => {
         const { fetcher } = recordingFetcher([
             createdResponse(null, { url: 'https://micro.blog/posts/2' }),
@@ -418,6 +443,25 @@ describe('Micropub publisher publishing', () => {
             errorMessage: expect.stringContaining('bad xxx'),
         })
         expect(errorMessage.length <= 240).toBe(true)
+    })
+
+    it('redacts the access token when an endpoint echoes it in error_description', async () => {
+        const { fetcher } = recordingFetcher([
+            micropubError(400, {
+                error: 'invalid_request',
+                error_description: `token ${ACCESS_TOKEN} was rejected`,
+            }),
+        ])
+        const result = await createMicropubPublisher({ fetcher }).publishPost({
+            endpointUrl: ENDPOINT_URL,
+            accessToken: ACCESS_TOKEN,
+            bodyText: 'Body',
+        })
+        expect(result).toMatchObject({ type: 'permanent_failure', code: 'invalid_request' })
+        expect(JSON.stringify(result)).not.toContain(ACCESS_TOKEN)
+        if (result.type === 'permanent_failure') {
+            expect(result.errorMessage).toContain('[redacted]')
+        }
     })
 
     it('maps rate limiting to a retryable failure', async () => {

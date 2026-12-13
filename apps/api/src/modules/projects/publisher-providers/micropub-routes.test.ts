@@ -136,7 +136,11 @@ describe('Micropub publisher connection routes', () => {
                 kind: 'micropub',
                 providerId: 'micropub',
                 endpointUrl,
-                destination: { type: 'account', id: 'https://micro.blog', name: 'micro.blog' },
+                destination: {
+                    type: 'account',
+                    id: `${channelId}:https://micro.blog/micropub`,
+                    name: 'micro.blog',
+                },
             })
             expect(JSON.stringify(body)).not.toContain(accessToken)
 
@@ -268,6 +272,76 @@ describe('Micropub publisher connection routes', () => {
             expect(await second.json()).toMatchObject({
                 error: { code: 'publisher_exists' },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps separate credentials for two channels on the same endpoint host', async () => {
+        const tokenA = 'micropub-token-a-value'
+        const tokenB = 'micropub-token-b-value'
+        const micropub = createMicropubFetcher([jsonResponse({}), jsonResponse({})])
+        const { app, database, publisher } = await createFixture(micropub.fetcher)
+
+        try {
+            const cookie = await signUp(app, 'micropub-two-channels@postdot.local')
+            const { projectId, channelId: firstChannelId } = await createMicropubChannel(
+                app,
+                cookie
+            )
+            const secondChannelResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({ name: 'Second blog', profile: 'micropub' }),
+                }
+            )
+            expect(secondChannelResponse.status).toBe(201)
+            const secondChannelBody = (await secondChannelResponse.json()) as {
+                channel: { id: string }
+            }
+            const secondChannelId = secondChannelBody.channel.id
+
+            const first = await jsonRequest(app, connectPath(projectId, firstChannelId), cookie, {
+                method: 'POST',
+                body: connectBody({ accessToken: tokenA }),
+            })
+            expect(first.status).toBe(200)
+            const firstBody = (await first.json()) as {
+                connection: { credentialId: string }
+            }
+
+            const second = await jsonRequest(app, connectPath(projectId, secondChannelId), cookie, {
+                method: 'POST',
+                body: connectBody({ accessToken: tokenB }),
+            })
+            expect(second.status).toBe(200)
+            const secondBody = (await second.json()) as {
+                connection: { credentialId: string }
+            }
+            expect(secondBody.connection.credentialId).not.toBe(firstBody.connection.credentialId)
+
+            const credentials = (
+                await publisher.credentialStore.listPublisherCredentials(projectId)
+            ).filter(credential => credential.providerId === 'micropub')
+            expect(credentials).toHaveLength(2)
+            expect(credentials.map(credential => credential.externalAccountId).sort()).toEqual([
+                `${firstChannelId}:${endpointUrl}`,
+                `${secondChannelId}:${endpointUrl}`,
+            ])
+
+            const firstSecrets = await publisher.credentialStore.resolvePublisherCredentialSecrets(
+                projectId,
+                firstBody.connection.credentialId
+            )
+            const secondSecrets = await publisher.credentialStore.resolvePublisherCredentialSecrets(
+                projectId,
+                secondBody.connection.credentialId
+            )
+            expect(firstSecrets?.accessToken).toBe(tokenA)
+            expect(secondSecrets?.accessToken).toBe(tokenB)
         } finally {
             await closeTestDatabase(database)
         }

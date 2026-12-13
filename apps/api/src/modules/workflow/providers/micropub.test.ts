@@ -41,8 +41,12 @@ function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): Publis
         channelName: 'IndieWeb blog',
         kind: 'micropub',
         credentialId: 'credential-micropub',
-        externalAccountId: 'https://micro.blog',
-        destination: { type: 'account', id: 'https://micro.blog', name: 'micro.blog' },
+        externalAccountId: 'channel-micropub:https://micro.blog/micropub',
+        destination: {
+            type: 'account',
+            id: 'channel-micropub:https://micro.blog/micropub',
+            name: 'micro.blog',
+        },
         providerId: 'micropub',
         credentialState: 'active',
         credentialExpiresAt: null,
@@ -142,7 +146,7 @@ function stubPublisher(publishPost: MicropubPublisher['publishPost']): MicropubP
         async verifyConnection() {
             return {
                 kind: 'success',
-                value: { accountId: 'https://micro.blog', endpointUrl: ENDPOINT_URL },
+                value: { accountId: ENDPOINT_URL, endpointUrl: ENDPOINT_URL },
             }
         },
         publishPost,
