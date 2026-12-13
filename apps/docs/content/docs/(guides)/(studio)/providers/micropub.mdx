@@ -7,8 +7,9 @@ To publish blog posts through Micropub, add a Micropub channel to your
 Postdot project and connect it with the address of your Micropub endpoint
 and an access token for that endpoint. Postdot sends the token as a Bearer
 token. There is no OAuth redirect to configure in Postdot. Any endpoint
-that implements the W3C Micropub protocol works, for example a Micro.blog
-endpoint or a Micropub endpoint on your own blog.
+that implements the W3C Micropub protocol and answers the `q=config`
+configuration query works, for example a Micro.blog endpoint or a Micropub
+endpoint on your own blog.
 
 ## Get the access token
 
@@ -41,9 +42,9 @@ development. Credentials remain on the server after submission.
 Postdot checks the connection before it stores it. It reads
 `GET {endpoint URL}?q=config` with your access token. Any successful (2xx)
 response means the endpoint accepted the token, even when a minimal
-endpoint returns an empty or non-JSON body. A successful check proves that
-the endpoint accepted the token. It does not prove that every future post
-will be accepted.
+endpoint returns an empty or non-JSON body. It does not prove that every
+future post will be accepted, and saving a connection does not itself create
+or publish a post.
 
 Postdot does not follow redirects from the endpoint, so use the final
 HTTPS address of the endpoint.
@@ -51,8 +52,9 @@ HTTPS address of the endpoint.
 ## Publish a post
 
 Use the Micropub post profile and review its fields in Studio. The title is
-optional, plain text of at most 255 characters. The body is required, text
-of at most 32,000 characters. Postdot creates the entry with a form-encoded
+optional (at most 255 characters). The body is required (at most 32,000
+characters), sent verbatim in the `content` form field so plain text and
+Markdown publish as written. Postdot creates the entry with a form-encoded
 `POST` request that sends `h=entry`, the title as `name` when the post has
 one, and the body as `content`. The endpoint answers with `201` or `202`
 and the address of the new post in the `Location` header. When the header
@@ -72,12 +74,15 @@ An HTTP 403 error means the endpoint denied permission for this token, for
 example because the token may not create posts. Grant the token permission
 to publish at the endpoint, then reconnect.
 
-An HTTP 404 error means the endpoint was not found. Check the endpoint URL,
-including any path below the origin, and use the final HTTPS address.
+An HTTP 404 error means the endpoint was not found, or that the server does
+not implement the `q=config` query used during connection checks. Check the
+endpoint URL, including any path below the origin, and confirm that the
+server answers `GET {endpoint URL}?q=config`.
 
-An HTTP 400 or 422 error means the endpoint rejected the post, for example
-because the title or body did not pass its validation. Fix the content and
-retry.
+An HTTP 400 error at connection time is reported as an invalid endpoint URL
+(including when a server rejects `q=config`). During publishing, an HTTP 400
+or 422 error means the endpoint rejected the post, for example because the
+title or body did not pass its validation. Fix the content and retry.
 
 An HTTP 429 error means the endpoint rate-limited the request. Wait for the
 interval the endpoint specifies and retry later. Do not create the same
@@ -87,5 +92,4 @@ If a publish attempt fails after the endpoint may have accepted the post,
 for example on a timeout, a network error or a server error, Postdot marks
 the outcome uncertain. Check your blog for the post before you retry, so
 you do not create a duplicate. The same applies when the endpoint accepts
-the post but returns no post address. Saving a connection does not itself
-create or publish a post.
+the post but returns no post address.
