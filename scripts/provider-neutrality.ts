@@ -18,6 +18,7 @@ export const builtInProviderNames = [
     'wordpress',
     'misskey',
     'slack',
+    'matrix',
     'x',
 ] as const
 

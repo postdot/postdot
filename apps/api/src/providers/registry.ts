@@ -15,6 +15,7 @@ import { linkedinModule, createLinkedinAdapters } from './linkedin/module'
 import { createLinkedInRuntime, type LinkedInRuntimeOptions } from './linkedin/runtime'
 import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
+import { matrixModule, createMatrixAdapters } from './matrix/module'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { slackModule, createSlackAdapters } from './slack/module'
@@ -37,6 +38,7 @@ export const serverProviders = [
     mastodonModule,
     misskeyModule,
     slackModule,
+    matrixModule,
     discordModule,
     telegramModule,
     facebookModule,
@@ -101,6 +103,7 @@ export const providerWorkerFactories = [
     createMastodonAdapters,
     createMisskeyAdapters,
     createSlackAdapters,
+    createMatrixAdapters,
     createXAdapters,
     createDiscordAdapters,
     createTelegramAdapters,

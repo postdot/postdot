@@ -8,6 +8,7 @@ export const nonInteractiveConnectProviders = new Set([
     'wordpress',
     'misskey',
     'slack',
+    'matrix',
     'discord',
     'telegram',
 ])
@@ -28,6 +29,14 @@ export const assistantAnalyticsUnavailable =
     'Saved engagement is available for Bluesky, Mastodon and DEV.'
 
 export const providerConnectionTools: readonly McpToolEntry[] = [
+    {
+        operationId: 'createMatrixPublisherConnection',
+        rename: { roomId: 'matrixRoomId' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Matrix homeserver, room ID and access token stored encrypted at rest.',
+    },
     {
         operationId: 'createSlackPublisherConnection',
         rename: { channelId: 'slackChannelId' },

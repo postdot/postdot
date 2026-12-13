@@ -811,6 +811,9 @@ async function startServerWithRuntimeLock(
     const slackFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    const matrixFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
     const mediaUrlFetcher = createNetworkControlledBinaryFetcher({
         privateDestinations: config.network.privateDestinations,
         // URL imports buffer the upstream response. Larger media uses the streaming PUT.
@@ -928,6 +931,7 @@ async function startServerWithRuntimeLock(
         wordpressFetcher: mastodonFetcher,
         misskeyFetcher,
         slackFetcher,
+        matrixFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),
         recovery,

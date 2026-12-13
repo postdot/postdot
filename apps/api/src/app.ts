@@ -104,6 +104,7 @@ import {
     type MastodonThreadReader,
     type MastodonAnalyticsReader,
 } from '@postdot/mastodon'
+import { matrixChannelProfileValidationAdapter, type MatrixFetcher } from '@postdot/matrix'
 import type { MediaStore } from '@postdot/media'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
@@ -320,6 +321,7 @@ export interface PostdotAppOptions {
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
     readonly slackFetcher?: SlackFetcher
+    readonly matrixFetcher?: MatrixFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
     /** The shared Postdot instance access store. */
@@ -532,6 +534,7 @@ function createDomainApp({
     hashnodeFetcher,
     misskeyFetcher,
     slackFetcher,
+    matrixFetcher,
     wordpressFetcher,
     assistantMemory,
     assistantSearch,
@@ -644,6 +647,7 @@ function createDomainApp({
                     wordpressChannelProfileValidationAdapter,
                     misskeyChannelProfileValidationAdapter,
                     slackChannelProfileValidationAdapter,
+                    matrixChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
                     facebookChannelProfileValidationAdapter,
@@ -864,6 +868,7 @@ function createDomainApp({
                 hashnodeFetcher,
                 misskeyFetcher,
                 slackFetcher,
+                matrixFetcher,
                 wordpressFetcher,
                 access: accessStore,
                 securitySettings: securitySettingsStore,
@@ -1083,6 +1088,7 @@ export function createApp({
     hashnodeFetcher,
     misskeyFetcher,
     slackFetcher,
+    matrixFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
@@ -1407,6 +1413,7 @@ export function createApp({
         hashnodeFetcher,
         misskeyFetcher,
         slackFetcher,
+        matrixFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))
     if (leadership !== undefined) cluster?.onLeadership(leadership)

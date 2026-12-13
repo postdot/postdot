@@ -68,6 +68,7 @@
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
+        "@postdot/matrix": "workspace:*",
         "@postdot/media": "workspace:*",
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
@@ -465,6 +466,18 @@
       "dependencies": {
         "@postdot/core": "workspace:*",
         "entities": "9.0.0",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/matrix": {
+      "name": "@postdot/matrix",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
@@ -1856,6 +1869,8 @@
     "@postdot/linkedin": ["@postdot/linkedin@workspace:packages/linkedin"],
 
     "@postdot/mastodon": ["@postdot/mastodon@workspace:packages/mastodon"],
+
+    "@postdot/matrix": ["@postdot/matrix@workspace:packages/matrix"],
 
     "@postdot/media": ["@postdot/media@workspace:packages/media"],
 
