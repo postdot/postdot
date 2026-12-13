@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 import { closeDatabase, createDatabase } from './client'
 
-test('file connections choose WAL, full durability, foreign keys and a bounded busy wait', async () => {
+test('file connections choose WAL, normal synchronous mode, foreign keys and a bounded busy wait', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'postdot-sqlite-policy-'))
     try {
         for (let opening = 0; opening < 2; opening++) {
@@ -16,7 +16,13 @@ test('file connections choose WAL, full durability, foreign keys and a bounded b
                     journal_mode: 'wal',
                 })
                 expect(database.$client.query('PRAGMA synchronous').get()).toEqual({
-                    synchronous: 2,
+                    synchronous: 1,
+                })
+                expect(database.$client.query('PRAGMA cache_size').get()).toEqual({
+                    cache_size: -64000,
+                })
+                expect(database.$client.query('PRAGMA temp_store').get()).toEqual({
+                    temp_store: 2,
                 })
                 expect(database.$client.query('PRAGMA busy_timeout').get()).toEqual({
                     timeout: 5000,
@@ -31,6 +37,11 @@ test('file connections choose WAL, full durability, foreign keys and a bounded b
         const memory = createDatabase(':memory:')
         expect(memory.$client.query('PRAGMA journal_mode').get()).toEqual({
             journal_mode: 'memory',
+        })
+        // The 64 MiB cache is a file-backed setting; in-memory databases keep
+        // the SQLite default.
+        expect(memory.$client.query('PRAGMA cache_size').get()).toEqual({
+            cache_size: -2000,
         })
         closeDatabase(memory)
     } finally {

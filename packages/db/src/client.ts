@@ -31,8 +31,17 @@ export function createDatabase(filename: string): PostdotDatabase {
         if (mode?.journal_mode !== 'wal' && mode?.journal_mode !== 'memory') {
             throw new Error('SQLite could not enable WAL journal mode')
         }
-        client.run('PRAGMA synchronous = FULL')
+        // NORMAL is the recommended WAL setting: commits stay durable across
+        // process and OS loss, and only an OS crash or power loss can lose
+        // the last transactions (FULL also syncs the WAL header per commit).
+        client.run('PRAGMA synchronous = NORMAL')
         client.run('PRAGMA foreign_keys = ON')
+        if (filename !== ':memory:') {
+            // A 64 MiB page cache and in-memory temp tables serve the working
+            // set of a self-hosted installation without touching disk.
+            client.run('PRAGMA cache_size = -64000')
+            client.run('PRAGMA temp_store = MEMORY')
+        }
         const sql: SqlDatabase = new SqliteSqlDatabase(client)
         return { sql, $client: client }
     } catch (error) {
