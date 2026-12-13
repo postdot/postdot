@@ -134,6 +134,15 @@ const localeRules: Record<string, readonly Rule[]> = {
             pattern: /[«»]/,
         },
     ],
+    'pt.json': [
+        // Inflated wording and chatty filler avoided in Portuguese Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'sem esforço|robusto|alavancar|otimizar|poderoso|desbloquear|em tempo real|impactante|por favor|simplesmente|facilmente|não hesite'
+            ),
+        },
+    ],
 }
 /* cspell:enable */
 
