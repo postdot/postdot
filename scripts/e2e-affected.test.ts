@@ -31,14 +31,11 @@ test('profile feedback helpers select the registered validation journey', () => 
         'apps/api/src/modules/projects/profile-validation-feedback.ts',
         'apps/web/src/lib/profile-validation-feedback.ts',
     ]) {
-        const result = resolveAffectedScenarios(
-            [path],
-            ['e2e/profile-definition-validation.spec.ts']
-        )
+        const result = resolveAffectedScenarios([path], ['e2e/profile-definitions.spec.ts'])
         expect(result.mode).toBe('targeted')
         if (result.mode === 'targeted')
             expect(result.scenarios.map(scenario => scenario.spec)).toContain(
-                'e2e/profile-definition-validation.spec.ts'
+                'e2e/profile-definitions.spec.ts'
             )
     }
 })

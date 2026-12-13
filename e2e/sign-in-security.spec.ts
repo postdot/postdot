@@ -1,8 +1,76 @@
 import { createHmac, randomUUID } from 'node:crypto'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+
+// What a person can add to their own sign-in beyond a password, and what the sign-in page
+// says when one method is missing (SPEC-015): a passkey, an authenticator app with backup
+// codes, and email recovery that the installation has not configured yet.
+test('adds a passkey, signs in with it, then removes it', async ({
+    page,
+    browserName,
+    baseURL,
+}) => {
+    test.skip(browserName !== 'chromium', 'The virtual authenticator is a Chromium feature.')
+    test.setTimeout(90_000)
+    // Browsers refuse an IP address as passkey domain; localhost reaches the same server.
+    const origin = new URL(baseURL!)
+    test.skip(origin.protocol !== 'http:', 'The TLS proxy run keeps its own certificate host.')
+    origin.hostname = 'localhost'
+    const at = (path: string) => new URL(path, origin).href
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('WebAuthn.enable')
+    await cdp.send('WebAuthn.addVirtualAuthenticator', {
+        options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true,
+        },
+    })
+
+    const email = `passkey-${randomUUID()}@example.test`
+    expect(
+        (
+            await page.request.post(at('/api/auth/sign-up/email'), {
+                data: { name: 'Passkey person', email, password: 'passkey-password' },
+            })
+        ).status()
+    ).toBe(200)
+
+    await page.goto(at('/dashboard/preferences/account'))
+    const security = page.locator('section[aria-labelledby="account-security"]')
+    await security.getByRole('button', { name: en.passkeys_add, exact: true }).click()
+    const dialog = page.locator('[role="dialog"]:not([data-slot="toast"])')
+    await dialog.getByLabel(en.passkeys_name_label, { exact: true }).fill('Test laptop')
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
+    await expect(page.getByText(en.passkeys_added)).toBeVisible()
+    await expect(security.locator('[data-passkey-row]')).toContainText('Test laptop')
+
+    // Sign out, then sign in with the passkey only.
+    await page.context().clearCookies()
+    await page.goto(at('/login'))
+    await page.getByRole('button', { name: en.passkeys_sign_in, exact: true }).click()
+    await expect(page).toHaveURL(/\/dashboard/u)
+
+    await page.goto(at('/dashboard/preferences/account'))
+    await security
+        .getByRole('button', {
+            name: en.passkeys_actions.replace('{name}', 'Test laptop'),
+            exact: true,
+        })
+        .click()
+    await page.getByRole('menuitem', { name: en.passkeys_remove, exact: true }).click()
+    await dialog.getByRole('button', { name: en.passkeys_remove, exact: true }).click()
+    await expect(security.locator('[data-passkey-row]')).toHaveCount(0)
+})
+
+// Folded from two-factor.spec.ts.
 
 // AUTH-700 (SPEC-015): a person turns on two-factor with an authenticator app, then signs in
 // with a code and, on another device, with a backup code.
@@ -125,4 +193,16 @@ test('turns on two-factor, then signs in with a code and with a backup code', as
         .click()
     await expect(reusePage.getByRole('alert')).toContainText(en.two_factor_error_backup_code)
     await reuseContext.close()
+})
+
+// Folded from access-219-password-reset-offline.spec.ts.
+
+test('explains when email password recovery is not configured', async ({ page }) => {
+    await page.goto('/forgot-password')
+    await page.getByLabel('Email', { exact: true }).fill('operator@postdot.local')
+    await page.getByRole('button', { name: 'Send reset link', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toHaveText(
+        'Password recovery is unavailable because email delivery is not configured.'
+    )
 })

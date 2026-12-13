@@ -1,9 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import AxeBuilder from './support/accessibility'
 import { createAuthenticatedProject } from './support/session'
+
+// What the Studio frame owes the browser beyond a working flow: a switch thumb centred at
+// every root font size, a geometry that stays put while a selection changes, and no automated
+// accessibility violation on the core project surfaces.
 
 // GH #195: selecting a tab or a segment never moves, resizes or hides another one.
 test('keeps tab rows and segmented controls in place across selection', async ({ page }) => {
@@ -197,4 +202,92 @@ async function createAccountAndProject(page: Page, suffix: string): Promise<void
         name: `E2E-121 filters project ${suffix}`,
         navigateToOverview: true,
     })
+}
+
+// Folded from switch-geometry.spec.ts.
+
+for (const rootSize of [14, 16, 20]) {
+    test(`centers the switch thumb at a ${rootSize}px root font size`, async ({ page }) => {
+        const { projectId } = await createAuthenticatedProject(page, {
+            name: `Switch project ${randomUUID()}`,
+        })
+        await page.goto(`/dashboard/projects/${projectId}/overview`)
+        await page.evaluate(size => {
+            document.documentElement.style.fontSize = `${size}px`
+        }, rootSize)
+        await expect(page.locator('html')).toHaveCSS('font-size', `${rootSize}px`)
+        await page.getByRole('button', { name: 'Search Postdot', exact: true }).click()
+        const track = page.getByRole('switch', { name: 'All projects', exact: true })
+
+        const near = (rootSize * 3) / 16
+        const far = (rootSize * 21) / 16
+        for (const checked of [true, false]) {
+            if (!checked) await track.click()
+            await expect(track).toHaveAttribute('aria-checked', String(checked))
+            await expect.soft
+                .poll(
+                    () =>
+                        track.locator('[data-slot="switch-thumb"]').evaluate(thumb => {
+                            const outer = thumb.parentElement!.getBoundingClientRect()
+                            const inner = thumb.getBoundingClientRect()
+                            return {
+                                left: inner.left - outer.left,
+                                right: outer.right - inner.right,
+                                top: inner.top - outer.top,
+                                bottom: outer.bottom - inner.bottom,
+                            }
+                        }),
+                    { message: `Thumb gaps with checked=${checked}`, timeout: 2000 }
+                )
+                .toEqual({
+                    left: checked ? far : near,
+                    right: checked ? near : far,
+                    top: near,
+                    bottom: near,
+                })
+        }
+    })
+}
+
+// Folded from accessibility-smoke.spec.ts.
+
+test('keeps core project surfaces free of automated accessibility violations', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    const projectId = await createSmokeAccountAndProject(page, randomUUID().slice(0, 8))
+
+    for (const path of [
+        'overview',
+        'performance',
+        'queue',
+        'media',
+        'channels',
+        'tags',
+        'access',
+        'invitations',
+        'publications/new',
+    ]) {
+        await page.goto(`/dashboard/projects/${projectId}/${path}`)
+        await expect(page.locator('[data-dashboard-scroll]')).toBeVisible()
+
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations, `Accessibility violations on ${path}`).toEqual([])
+    }
+
+    // Command palette dialog accessibility
+    await page.keyboard.press('Control+k')
+    await expect(page.locator('[role="dialog"]')).toBeVisible()
+    const paletteResults = await new AxeBuilder({ page }).analyze()
+    expect(paletteResults.violations, 'Accessibility violations on search palette dialog').toEqual(
+        []
+    )
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[role="dialog"]')).toBeHidden()
+})
+
+async function createSmokeAccountAndProject(page: Page, suffix: string): Promise<string> {
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E accessibility project ${suffix}`,
+    })
+    return projectId
 }
