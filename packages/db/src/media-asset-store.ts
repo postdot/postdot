@@ -48,7 +48,7 @@ import {
 } from './sql/dialect'
 import { likeCaseInsensitiveSql } from './sql/dialect'
 import type { SqlDatabase, SqlDialect } from './sql/port'
-import { mapSequential } from './sql/sequential'
+import { chunksOf } from './sql/sequential'
 import { createTemporaryVideoRetention } from './temporary-video-retention'
 
 const DEFAULT_UPLOAD_INTENT_TTL_MS = 15 * 60 * 1_000
@@ -630,6 +630,33 @@ export function createMediaAssetStore(
           and asset_id = ?2
         order by created_at, id
     `)
+    /** One batched read for a whole listing page, grouped in each asset's own order. */
+    const listRepresentationsByAsset = async (
+        projectId: string,
+        assetIds: readonly string[]
+    ): Promise<Map<string, MediaRepresentationRow[]>> => {
+        const byAsset = new Map<string, MediaRepresentationRow[]>()
+        for (const chunk of chunksOf(assetIds)) {
+            const placeholders = chunk.map((_, index) => `?${index + 2}`).join(', ')
+            const rows = await sql
+                .statement<MediaRepresentationRow, [string, ...string[]]>(
+                    `
+        select ${representationColumns}
+        from media_representations
+        where project_id = ?1
+          and asset_id in (${placeholders})
+        order by asset_id, created_at, id
+    `
+                )
+                .all(projectId, ...chunk)
+            for (const row of rows) {
+                const representations = byAsset.get(row.assetId) ?? []
+                representations.push(row)
+                byAsset.set(row.assetId, representations)
+            }
+        }
+        return byAsset
+    }
     const loadIntentStatement = sql.statement<MediaUploadIntentRow, [string, string]>(`
         select ${intentColumns}
         from media_upload_intents
@@ -2759,12 +2786,13 @@ export function createMediaAssetStore(
                     )
                     const hasMore = rows.length > limit
                     const pageRows = rows.slice(0, limit)
-                    const pageData = await mapSequential(pageRows, async asset => ({
+                    const representationsByAsset = await listRepresentationsByAsset(
+                        normalizedProjectId,
+                        pageRows.map(asset => asset.id)
+                    )
+                    const pageData = pageRows.map(asset => ({
                         asset,
-                        representations: await listRepresentationsStatement.all(
-                            normalizedProjectId,
-                            asset.id
-                        ),
+                        representations: representationsByAsset.get(asset.id) ?? [],
                     }))
                     const items = pageData.map(({ asset, representations }) => ({
                         asset: toMediaAsset(asset),
@@ -2817,11 +2845,15 @@ export function createMediaAssetStore(
                 )
                 const hasMore = rows.length > limit
                 const pageRows = rows.slice(0, limit)
-                const items = await mapSequential(pageRows, async asset => ({
+                const representationsByAsset = await listRepresentationsByAsset(
+                    normalizedProjectId,
+                    pageRows.map(asset => asset.id)
+                )
+                const items = pageRows.map(asset => ({
                     asset: toMediaAsset(asset),
-                    representations: (
-                        await listRepresentationsStatement.all(normalizedProjectId, asset.id)
-                    ).map(toMediaRepresentation),
+                    representations: (representationsByAsset.get(asset.id) ?? []).map(
+                        toMediaRepresentation
+                    ),
                 }))
                 const last = hasMore ? items.at(-1) : undefined
 
