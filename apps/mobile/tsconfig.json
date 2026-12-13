@@ -9,6 +9,6 @@
             "@postdot/client": ["./types/postdot-client.d.ts"]
         }
     },
-    "include": ["src/**/*.ts", "src/**/*.tsx", "expo-entry.ts", "scripts/**/*.ts"],
+    "include": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
     "exclude": ["node_modules", ".expo", "dist", "src/**/*.test.ts", "src/**/*.test.tsx"]
 }

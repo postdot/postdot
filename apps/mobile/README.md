@@ -8,7 +8,10 @@ and calendar, compose a post with photos, and decide approvals.
 Expo with React Native is the long-term mobile stack, and mobile stays behind
 Studio in priority. The decision, the alternatives, and the target production
 architecture are recorded in
-[ADR-112](../../.autonomos/decisions/ADR-112-mobile-companion-architecture.md).
+[ADR-112](../../.autonomos/decisions/ADR-112-mobile-companion-architecture.md);
+navigation now runs on Expo Router and Android is the first store target
+([ADR-114](../../.autonomos/decisions/ADR-114-expo-router-and-android-first.md)).
+The application id is `app.postdot.mobile` on both platforms.
 
 Screens:
 
@@ -162,9 +165,10 @@ declarations when the mobile app graduates from prototype.
 ## Scope limits
 
 Phase 1 only. There are no push notifications, no offline queue, no store
-submission, and no OAuth sign-in yet. The app still keeps the active tab in
-`useState` instead of a navigator; the target architecture names the
-replacement. Screenshots of the real device flow need
+submission, and no OAuth sign-in yet. Navigation is file-based Expo Router
+routes under `src/app/` (connect, the four tabs, and settings as a modal
+route), so tabs keep their state and deep links open a route directly.
+Screenshots of the real device flow need
 a desktop browser or phone renders, which follow-up work records separately.
 
 Third-party notices for the mobile dependencies are tracked separately from
