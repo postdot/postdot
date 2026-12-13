@@ -59,6 +59,107 @@ const toolKeyCapabilities = assistantKeyCapabilities.filter(
     capability => capability !== 'memory:read' && capability !== 'memory:write'
 )
 
+/** Fallback cadence while the shared Assistant is idle and Labs is on. */
+export const sharedWorkerEnabledDelayMs = 30_000
+/** Fallback cadence while Labs is off: the switch is rechecked, nothing else runs. */
+export const sharedWorkerDisabledDelayMs = 60_000
+
+export interface SharedWorkerSchedulerOptions {
+    /** One poll. Resolves with whether Labs is enabled after the poll. */
+    readonly run: () => Promise<boolean>
+    readonly onError: (cause: unknown) => void
+    readonly enabledDelayMs?: number
+    readonly disabledDelayMs?: number
+    readonly setTimer?: (callback: () => void, delayMs: number) => unknown
+    readonly clearTimer?: (handle: unknown) => void
+}
+
+export interface SharedWorkerScheduler {
+    start(): void
+    /** Run a poll now instead of waiting for the fallback timer. */
+    wake(): void
+    stop(): void
+}
+
+/**
+ * Runs the shared Assistant poll without idle hammering: one immediate run
+ * at start, then a gentle fallback timer (30s with Labs on, 60s with Labs
+ * off). Work created through the routes wakes the scheduler, so a new turn
+ * starts at once while an idle installation reads Labs rarely and writes
+ * nothing. A wake during a run queues exactly one follow-up run.
+ */
+export function createSharedWorkerScheduler(
+    options: SharedWorkerSchedulerOptions
+): SharedWorkerScheduler {
+    const setTimer = options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs))
+    const clearTimer =
+        options.clearTimer ??
+        ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>))
+    let timer: unknown
+    let running = false
+    let queued = false
+    let stopped = false
+    let enabled = false
+
+    async function tick(): Promise<void> {
+        if (stopped) return
+        if (running) {
+            queued = true
+            return
+        }
+        running = true
+        try {
+            enabled = await options.run()
+        } catch (cause) {
+            options.onError(cause)
+        } finally {
+            running = false
+            if (!stopped && queued) {
+                queued = false
+                void tick()
+            } else {
+                schedule()
+            }
+        }
+    }
+
+    function schedule(): void {
+        if (stopped) return
+        const delay = enabled
+            ? (options.enabledDelayMs ?? sharedWorkerEnabledDelayMs)
+            : (options.disabledDelayMs ?? sharedWorkerDisabledDelayMs)
+        timer = setTimer(() => void tick(), delay)
+        const unref = (timer as { unref?: unknown } | null)?.unref
+        if (typeof unref === 'function') unref.call(timer)
+    }
+
+    return {
+        start() {
+            void tick()
+        },
+        wake() {
+            if (stopped) return
+            if (running) {
+                queued = true
+                return
+            }
+            clearTimer(timer)
+            timer = undefined
+            void tick()
+        },
+        stop() {
+            stopped = true
+            clearTimer(timer)
+            timer = undefined
+        },
+    }
+}
+
+/** Stops the shared Assistant worker; `wake` asks it to poll right away. */
+export type SharedAssistantWorkerStop = (() => Promise<void>) & {
+    readonly wake: () => void
+}
+
 /** Runs on the same elected host as the private Assistant, with separate context and credentials. */
 export function startSharedAssistantWorker(options: {
     readonly database: DatabaseHandle
@@ -68,7 +169,7 @@ export function startSharedAssistantWorker(options: {
     readonly settings: { current(): AssistantActiveConfig | undefined }
     readonly labs: Pick<InstallationLabsSettingsStore, 'isEnabled'>
     readonly onError: (cause: unknown) => void
-}) {
+}): SharedAssistantWorkerStop {
     const { database, auth } = options
     const conversations = createSharedAssistantConversationStore(database)
     const turns = createSharedAssistantTurnStore(database)
@@ -351,35 +452,40 @@ export function startSharedAssistantWorker(options: {
     })
 
     const active = new Map<string, Promise<unknown>>()
-    let polling = false
-    async function poll() {
-        if (stop.signal.aborted || polling) return
-        polling = true
-        try {
-            const settings = options.settings.current()
-            if (!settings || !(await labsEnabled())) return
-            await approvals.expireOverdue()
-            for (const id of await turns.pendingConversations()) {
-                if (stop.signal.aborted || active.size >= settings.limits.maxRunning) break
-                if (active.has(id)) continue
-                const task = (async () => {
-                    const card = await approvals.ready(id)
-                    if (card) await runtime.executeApproved({ conversationId: id, ...card })
-                    else await runtime.run(id)
-                })()
-                    .catch(options.onError)
-                    .finally(() => active.delete(id))
-                active.set(id, task)
-            }
-        } finally {
-            polling = false
+    let scheduler: SharedWorkerScheduler | undefined
+    async function poll(): Promise<boolean> {
+        if (stop.signal.aborted) return false
+        const settings = options.settings.current()
+        if (!settings || !(await labsEnabled())) return false
+        await approvals.expireOverdue()
+        for (const id of await turns.pendingConversations()) {
+            if (stop.signal.aborted || active.size >= settings.limits.maxRunning) break
+            if (active.has(id)) continue
+            const task = (async () => {
+                const card = await approvals.ready(id)
+                if (card) await runtime.executeApproved({ conversationId: id, ...card })
+                else await runtime.run(id)
+            })()
+                .catch(options.onError)
+                .finally(() => {
+                    active.delete(id)
+                    // A freed slot may admit the next pending conversation now,
+                    // instead of at the next fallback tick.
+                    scheduler?.wake()
+                })
+            active.set(id, task)
         }
+        return true
     }
-    const timer = setInterval(() => void poll().catch(options.onError), 1000)
-    timer.unref?.()
-    return async () => {
+    scheduler = createSharedWorkerScheduler({
+        run: poll,
+        onError: options.onError,
+    })
+    scheduler.start()
+    const stopWorker = async () => {
+        scheduler?.stop()
         stop.abort()
-        clearInterval(timer)
         await Promise.allSettled(active.values())
     }
+    return Object.assign(stopWorker, { wake: () => scheduler?.wake() })
 }

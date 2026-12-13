@@ -518,6 +518,7 @@ function createDomainApp({
     assistantMemory,
     assistantSearch,
     guidelines,
+    sharedAssistantWake,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
@@ -525,6 +526,8 @@ function createDomainApp({
     guidelines: ProjectGuidelineService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
+    /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
+    sharedAssistantWake?: () => void
 }) {
     // Elysia compiles its routes at runtime and loads the TypeBox namespaces
     // through a dynamic require it cannot bundle. The production image carries
@@ -657,12 +660,16 @@ function createDomainApp({
     const eventJournal = createEventJournalStore(database)
     // The shared Assistant conversation contract reads these stores directly: every route is a
     // database read or write with its own live authorization, never a relay to the leader.
+    // The worker starts with the assistant runtime (later, on the elected host), so routes wake
+    // it through the caller's holder; while no worker runs, wake is a no-op and the fallback
+    // timer and the next start cover any pending turn.
     const sharedAssistant = {
         conversations: createSharedAssistantConversationStore(database),
         turns: createSharedAssistantTurnStore(database),
         search: createSharedAssistantSearchStore(database),
         mentions: createSharedAssistantMentionStore(database),
         approvals: createSharedAssistantApprovalStore(database),
+        wake: sharedAssistantWake,
     }
 
     const app = new Elysia({ name: 'postdot-api' })
@@ -1135,6 +1142,7 @@ export function createApp({
             labs: resolvedLabsSettings,
             onError: error => settings.onError?.(error),
         })
+        wakeSharedAssistant = stopShared.wake
         return createAssistantRuntime({
             stopShared,
             conversations: createAssistantConversationStore(database),
@@ -1217,7 +1225,10 @@ export function createApp({
                       : undefined,
         }
     }
+    // Set by startAssistant while the shared worker runs; routes wake through it.
+    let wakeSharedAssistant: (() => void) | undefined
     const app = createDomainApp({
+        sharedAssistantWake: () => wakeSharedAssistant?.(),
         browserAccess: browserAccessGate,
         browserQueue,
         // Always the resolved store: omitting it would make a Labs save
