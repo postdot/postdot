@@ -18,21 +18,39 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     await page.data.preload()
     const hasOperations = Boolean(page.data._openapi?.preload)
     const preloaded = hasOperations ? await preloadOpenAPIPage({ data: slugs }) : undefined
+    const translated = isFrenchTranslation(page)
+    const enPage = lang === 'en' ? page : source.getPage(slugs, { language: 'en' })
+    const frPage = lang === 'fr' ? page : source.getPage(slugs, { language: 'fr' })
+    const hasFr = (frPage ? isFrenchTranslation(frPage) : false) && enPage !== undefined
+    // An untranslated fallback page serves English text at a French URL: it must
+    // not claim a French canonical or compete with the English original.
+    const fallbackFr = lang === 'fr' && !translated
     const head = seo({
         title: page.data.title,
         // Generated API pages have no authored description: say what the operation is.
         description:
             page.data.description ||
             (page.data._openapi?.method
-                ? lang === 'fr'
+                ? translated
                     ? frDocsChrome.apiDescription(
                           page.data.title,
                           String(page.data._openapi.method)
                       )
                     : `${page.data.title}. Postdot HTTP API reference, ${page.data._openapi.method} operation.`
                 : ''),
-        image: getOGImageUrl(page.slugs, isFrenchTranslation(page) ? 'fr' : 'en'),
+        image: getOGImageUrl(page.slugs, translated ? 'fr' : 'en'),
         path: page.url,
+        canonicalPath: fallbackFr ? enPage?.url : undefined,
+        robots: fallbackFr ? 'noindex, follow' : undefined,
+        locale: translated ? 'fr' : 'en',
+        alternates:
+            hasFr && enPage && frPage
+                ? [
+                      { hreflang: 'en', href: enPage.url },
+                      { hreflang: 'fr', href: frPage.url },
+                      { hreflang: 'x-default', href: enPage.url },
+                  ]
+                : undefined,
     })
     return {
         slugs,

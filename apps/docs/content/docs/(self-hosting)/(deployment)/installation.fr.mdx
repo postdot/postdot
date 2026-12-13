@@ -165,7 +165,7 @@ alpha.12, la migration 0016 en expansion seule ajoute l’enregistrement d’adr
 l’Assistant. Depuis alpha.11, la migration 0015 en expansion seule ajoute les connexions multi-fournisseurs
 de l’assistant et migre toute configuration mono-fournisseur enregistrée dans la connexion `default`.
 Depuis alpha.10, la migration 0014 ajoute les réglages de dictée chiffrés. Depuis alpha.9, les migrations
-0005 à 0013 ajoutent d’abord les webhooks, les réglages de connexion et de sécurité, Diagnostics et le
+0005 à 0013 ajoutent d’abord les webhooks, les réglages de connexion et de sécurité, Diagnostic et le
 stockage de l’Assistant.
 
 ### Assistant facultatif
@@ -309,7 +309,7 @@ configuration ne prouve pas la compatibilité du stockage.
 ### Définir un budget pour les envois de médias
 
 Un administrateur peut limiter l’espace alloué aux médias d’origine dans tous les projets dans Studio
-(**Réglages > Général > Stockage média**), avec `postdot settings media set --max-source-bytes <bytes>`,
+(**Réglages → Général → Stockage média**), avec `postdot settings media set --max-source-bytes <bytes>`,
 l’API ou MCP. Le budget s’applique au magasin actif local ou compatible S3 et prend effet immédiatement.
 Un budget plus bas refuse les nouveaux envois et ne retire jamais de fichiers. `POSTDOT_MEDIA_MAX_SOURCE_BYTES`
 ne définit que la valeur initiale, par exemple `10000000000` pour 10 Go.
@@ -349,7 +349,7 @@ une installation existante entre SQLite et PostgreSQL, voir
 ## Utilisation des ressources
 
 Avec SQLite et un stockage média local, Postdot n’a besoin d’aucun serveur de base de données, cache,
-file ni magasin d’objets. Démarré et laissé au repos sans compte configuré, la compilation `0.4.0`
+file ni magasin d’objets. Démarrée et laissée au repos sans compte configuré, la version `0.4.0`
 occupait environ 126 Mio de mémoire (médiane de cinq exécutions, 126 à 127 Mio). Nous avons mesuré cela
 en décembre 2026 avec le script d’empreinte des sources Postdot (`bun run measure:footprint`), qui
 démarre l’API compilée contre une base SQLite vide sur un hôte Linux x64 et lit sa mémoire résidente.

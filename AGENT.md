@@ -24,7 +24,9 @@ posts and writes outside the projects in scope
 - **Language:** English. Read `PERSONA.md` before writing prose for people.
 - **Repository language:** Keep code, comments, Autonomos artifacts, and test
   descriptions in English. Non-English locales (`fr`, `es`, `de`, `it`, `pt`) belong only in
-  translation catalogs and generated localization output; run the CSpell spelling gate.
+  translation catalogs, generated localization output, and localized documentation files
+  (`*.<locale>.mdx` and `meta.<locale>.json` under `apps/docs/content/docs/`, see
+  [ADR-113](.autonomos/decisions/ADR-113-documentation-localization.md)); run the CSpell spelling gate.
 - **Protocol:** Follow `.autonomos/PROTOCOL.md` and the installed harness workflows. Keep task state in `.autonomos/TASKS.md` and session evidence in `.autonomos/worklogs/`.
 - **Handoff:** End every completed pass with a concrete recommended next task, or state that none was identified so the owner can plan the next sprint.
 - **Validation, integration cadence, and testing:** Follow [ADR-077](.autonomos/decisions/ADR-077-two-validation-obligations.md) for local integration into `main`, proportionate validation, browser modes (`/editor-lab` vs `POSTDOT_E2E_PRODUCTION_WEB=true`), documentation-only changes, flake investigation, and evolving test assertions.
