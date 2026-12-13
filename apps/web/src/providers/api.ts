@@ -1,6 +1,7 @@
 import { blueskyApi } from './bluesky/api'
 import { devtoApi } from './devto/api'
 import { discordApi } from './discord/api'
+import { discourseApi } from './discourse/api'
 import { facebookApi } from './facebook/api'
 import { ghostApi } from './ghost/api'
 import { hashnodeApi } from './hashnode/api'
@@ -25,6 +26,7 @@ export const providerApi = {
     ...misskeyApi,
     ...slackApi,
     ...matrixApi,
+    ...discourseApi,
     ...xApi,
     ...blueskyApi,
     ...linkedinApi,

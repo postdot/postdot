@@ -97,6 +97,10 @@
       "path": "packages/matrix",
     },
     {
+      "name": "discourse",
+      "path": "packages/discourse",
+    },
+    {
       "name": "auth",
       "path": "packages/auth",
     },

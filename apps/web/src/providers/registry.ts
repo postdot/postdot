@@ -4,6 +4,7 @@ import { blueskyProvider } from './bluesky/definition'
 import type { ProviderDefinition } from './contract'
 import { devtoProvider } from './devto/definition'
 import { discordProvider } from './discord/definition'
+import { discourseProvider } from './discourse/definition'
 import { facebookProvider } from './facebook/definition'
 import { ghostProvider } from './ghost/definition'
 import { hashnodeProvider } from './hashnode/definition'
@@ -25,6 +26,7 @@ export type BuiltInProviderId =
     | typeof misskeyProvider.id
     | typeof slackProvider.id
     | typeof matrixProvider.id
+    | typeof discourseProvider.id
     | typeof xProvider.id
     | typeof discordProvider.id
     | typeof telegramProvider.id
@@ -45,6 +47,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     misskeyProvider,
     slackProvider,
     matrixProvider,
+    discourseProvider,
     xProvider,
     discordProvider,
     telegramProvider,

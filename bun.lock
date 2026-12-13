@@ -61,6 +61,7 @@
         "@postdot/db": "workspace:*",
         "@postdot/devto": "workspace:*",
         "@postdot/discord": "workspace:*",
+        "@postdot/discourse": "workspace:*",
         "@postdot/email": "workspace:*",
         "@postdot/facebook": "workspace:*",
         "@postdot/ghost": "workspace:*",
@@ -359,6 +360,18 @@
     },
     "packages/discord": {
       "name": "@postdot/discord",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/discourse": {
+      "name": "@postdot/discourse",
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
@@ -1856,6 +1869,8 @@
     "@postdot/devto": ["@postdot/devto@workspace:packages/devto"],
 
     "@postdot/discord": ["@postdot/discord@workspace:packages/discord"],
+
+    "@postdot/discourse": ["@postdot/discourse@workspace:packages/discourse"],
 
     "@postdot/docs": ["@postdot/docs@workspace:apps/docs"],
 
