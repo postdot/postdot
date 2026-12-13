@@ -1,4 +1,5 @@
 import { CopyButton } from '@/components/secret-box'
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import * as m from '@/paraglide/messages.js'
 
 import type {
@@ -11,7 +12,9 @@ import { OAuthApplicationFields } from '../oauth-application-fields'
 export const application: ProviderApplicationDefinition = {
     ...oauthApplicationRules,
     label: () => 'YouTube',
+    subtitle: m.provider_apps_provider_youtube_description,
     Fields: YouTubeApplicationFields,
+    Guide: () => <SetupGuideLink provider="youtube" />,
 }
 
 function YouTubeApplicationFields(props: ProviderApplicationFieldsProps) {

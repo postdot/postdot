@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
@@ -18,6 +18,15 @@ import { openChannelOption } from './support/post-editor'
 // metadata that never assumes an AI disclosure.
 
 const DIALOG_SELECTOR = '[role="alertdialog"], [role="dialog"]:not([data-slot="toast"])'
+
+/**
+ * Step 1 of the application wizard: the platform is a card, not a dropdown.
+ * Card names are the platform names; the subtitle is only a description.
+ */
+async function choosePlatform(dialog: Locator, name: string) {
+    await dialog.getByRole('radio', { name, exact: true }).click()
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
+}
 
 async function maybeScreenshot(page: Page, filename: string) {
     const directory = process.env.POSTDOT_DIALOG_SCREENSHOT_DIR
@@ -48,8 +57,7 @@ test('configures an Instagram application with distinct credentials and retains 
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
     await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page.getByRole('option', { name: 'Instagram', exact: true }).click()
+    await choosePlatform(dialog, 'Instagram')
     await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(initialName)
     await dialog.getByLabel(en.provider_instagram_app_id, { exact: true }).fill('123456789')
     await dialog
@@ -63,6 +71,8 @@ test('configures an Instagram application with distinct credentials and retains 
         ''
     )
     await expect(dialog).toContainText(en.provider_instagram_https_required)
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
+    await expect(dialog).toContainText(initialName)
     const saved = page.waitForResponse(
         response =>
             response.url().endsWith('/api/settings/provider-applications') &&
@@ -113,11 +123,11 @@ test('turns X quote posts on for an X application and keeps them off by default'
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
     await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page.getByRole('option', { name: en.provider_apps_provider_x, exact: true }).click()
+    await choosePlatform(dialog, en.provider_apps_provider_x)
     await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(name)
     await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('x-client')
     await dialog.getByLabel(en.provider_apps_client_secret, { exact: true }).fill('x-secret')
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
     const quotes = dialog.getByRole('switch', { name: en.provider_apps_x_quote_posts })
     const meteredReads = dialog.getByRole('switch', {
         name: en.provider_apps_x_metered_reads_enabled,
@@ -187,18 +197,25 @@ test('keeps publisher application configuration in a focused and recoverable for
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page.getByRole('option', { name: en.provider_apps_provider_x, exact: true }).click()
+    await choosePlatform(dialog, en.provider_apps_provider_x)
     await expect(
         dialog.getByLabel(en.provider_apps_x_callback_uri, { exact: true })
     ).toHaveAttribute('readonly', '')
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page.getByRole('option', { name: en.provider_apps_provider_bluesky, exact: true }).click()
-    await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveCount(0)
-    await dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true }).click()
-    await page
-        .getByRole('option', { name: en.provider_apps_provider_linkedin, exact: true })
+    await dialog
+        .getByRole('button', { name: en.provider_apps_change_platform, exact: true })
         .click()
+    await choosePlatform(dialog, en.provider_apps_provider_bluesky)
+    await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveCount(0)
+    await dialog
+        .getByRole('button', { name: en.provider_apps_change_platform, exact: true })
+        .click()
+    await choosePlatform(dialog, en.provider_apps_provider_linkedin)
+    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(applicationName)
+    await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('synthetic-client')
+    await dialog
+        .getByLabel(en.provider_apps_client_secret, { exact: true })
+        .fill('synthetic-secret')
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
     const community = dialog.getByRole('switch', {
         name: en.provider_apps_linkedin_community_management_enabled,
     })
@@ -209,11 +226,6 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(memberFeed).toBeDisabled()
     await community.click()
     await memberFeed.click()
-    await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(applicationName)
-    await dialog.getByLabel(en.provider_apps_client_id, { exact: true }).fill('synthetic-client')
-    await dialog
-        .getByLabel(en.provider_apps_client_secret, { exact: true })
-        .fill('synthetic-secret')
     const endpoint = '/api/settings/provider-applications'
     await page.route(endpoint, async route => {
         if (route.request().method() === 'POST')
@@ -222,6 +234,10 @@ test('keeps publisher application configuration in a focused and recoverable for
     })
     await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
     await expect(dialog.getByRole('alert')).toBeVisible()
+    // The failed attempt keeps the review in front of the operator, and the
+    // credentials survive a walk back to their step.
+    await expect(dialog).toContainText(applicationName)
+    await dialog.getByRole('button', { name: en.common_back, exact: true }).click()
     await expect(dialog.getByLabel(en.provider_apps_name, { exact: true })).toHaveValue(
         applicationName
     )
@@ -230,6 +246,7 @@ test('keeps publisher application configuration in a focused and recoverable for
     )
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.unroute(endpoint)
+    await dialog.getByRole('button', { name: en.common_continue, exact: true }).click()
     await dialog.getByRole('button', { name: en.provider_apps_create, exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const row = page
@@ -238,9 +255,12 @@ test('keeps publisher application configuration in a focused and recoverable for
     await expect(row).toBeVisible()
     await row.getByRole('button', { name: en.provider_apps_edit_action, exact: true }).click()
     await expect(dialog.getByLabel(en.provider_apps_client_secret, { exact: true })).toHaveValue('')
+    // Editing keeps one direct form: the platform is named, never re-chosen.
+    await expect(dialog).toContainText(en.provider_apps_provider_linkedin)
+    await expect(dialog.getByRole('radiogroup')).toHaveCount(0)
     await expect(
-        dialog.getByRole('combobox', { name: en.provider_apps_provider, exact: true })
-    ).toBeDisabled()
+        dialog.getByRole('button', { name: en.provider_apps_change_platform, exact: true })
+    ).toHaveCount(0)
     await dialog.getByLabel(en.provider_apps_name, { exact: true }).fill(renamedApplication)
     await dialog.getByRole('button', { name: en.provider_apps_save, exact: true }).click()
     await expect(dialog).toHaveCount(0)
@@ -270,6 +290,9 @@ test('keeps publisher application configuration in a focused and recoverable for
             expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
             await captureEvidenceScreenshot(page, testInfo, `oauth-list-${theme}-${width}.png`)
             await page.getByRole('button', { name: en.provider_apps_new, exact: true }).click()
+            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+            await captureEvidenceScreenshot(page, testInfo, `oauth-platforms-${theme}-${width}.png`)
+            await choosePlatform(dialog, en.provider_apps_provider_linkedin)
             await expect(
                 dialog.getByLabel(en.provider_apps_client_secret, { exact: true })
             ).toHaveValue('')
@@ -293,6 +316,10 @@ test('keeps publisher application configuration in a focused and recoverable for
     await openLanguageMenu(page)
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     await page.getByRole('button', { name: fr.provider_apps_new, exact: true }).click()
+    await dialog
+        .getByRole('radio', { name: fr.provider_apps_provider_linkedin, exact: true })
+        .click()
+    await dialog.getByRole('button', { name: fr.common_continue, exact: true }).click()
     await expect(dialog.getByLabel(fr.provider_apps_client_secret, { exact: true })).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await captureEvidenceScreenshot(page, testInfo, 'oauth-form-fr-mobile.png')

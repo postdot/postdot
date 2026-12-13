@@ -6,6 +6,7 @@ import { OAuthApplicationFields } from '../oauth-application-fields'
 export const application: ProviderApplicationDefinition = {
     ...oauthApplicationRules,
     label: m.provider_apps_provider_facebook,
+    subtitle: m.provider_apps_provider_facebook_description,
     Fields: props => (
         <OAuthApplicationFields
             {...props}

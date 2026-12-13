@@ -344,7 +344,7 @@ export function ProviderApplicationSettingsPage() {
                 </SettingsSection>
             </SettingsPage>
             <DialogContent
-                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised sm:max-w-xl"
+                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised sm:max-w-2xl"
                 showCloseButton={!pending}>
                 <DialogTitle className="shrink-0 pr-6">
                     {editingId === null ? m.provider_apps_new() : m.provider_apps_edit()}

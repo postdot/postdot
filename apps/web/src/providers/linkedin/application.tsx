@@ -7,22 +7,32 @@ import {
 } from '@postdot/ui/components/field'
 import { Switch } from '@postdot/ui/components/switch'
 
+import { SetupGuideLink } from '@/components/setup-guide-link'
 import * as m from '@/paraglide/messages.js'
 
-import type { ProviderApplicationDefinition } from '../application-contract'
+import type {
+    ProviderApplicationDefinition,
+    ProviderApplicationFieldsProps,
+} from '../application-contract'
 import { oauthApplicationRules } from '../oauth-application'
 import { OAuthApplicationFields } from '../oauth-application-fields'
 export const application: ProviderApplicationDefinition = {
     ...oauthApplicationRules,
     label: m.provider_apps_provider_linkedin,
+    subtitle: m.provider_apps_provider_linkedin_description,
     input: form => ({
         ...oauthApplicationRules.input(form),
         communityManagementEnabled: form.communityManagementEnabled,
         memberFeedReadEnabled: form.memberFeedReadEnabled,
     }),
-    Fields: props => (
+    Fields: props => <OAuthApplicationFields {...props} fields={{}} />,
+    Options: LinkedInOptions,
+    Guide: () => <SetupGuideLink provider="linkedin" />,
+}
+
+function LinkedInOptions(props: ProviderApplicationFieldsProps) {
+    return (
         <>
-            <OAuthApplicationFields {...props} fields={{}} />
             <Field orientation="horizontal" className="items-start">
                 <Switch
                     id="provider-application-linkedin-community-management-enabled"
@@ -69,5 +79,5 @@ export const application: ProviderApplicationDefinition = {
                 </FieldContent>
             </Field>
         </>
-    ),
+    )
 }
