@@ -47,12 +47,21 @@ Two API changes need attention:
   image and video uploads have location and other embedded metadata
   stripped before they are stored. There is no backfill.
 
-No operation is added in this release, and no existing request gains a
-required field. The CLI telemetry commands keep their names and options;
-only their help text now says telemetry instead of weekly usage counts. If
-you pin the CLI, `npm install -g @postdot/cli@0.5.0` replaces `0.4.0`. In
-n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release changes no
-n8n nodes.
+Nine operations are added, and no existing request gains a required field.
+The eight new publishing channels each add a publisher connect operation,
+and workspace groups can now be deleted with
+`DELETE /api/workspaces/{workspaceId}/teams/{teamId}`. Deleting a team with
+an API key needs the `workspace:manage` capability, like its sibling team
+operations. The MCP catalog gains the team delete tool, and the CLI gains
+`publishers connect-discourse`, `publishers connect-ghost`,
+`publishers connect-hashnode`, `publishers connect-matrix`,
+`publishers connect-micropub`, `publishers connect-misskey`,
+`publishers connect-slack`, `publishers connect-wordpress` and
+`workspaces teams delete`. The CLI telemetry commands keep their names and
+options; only their help text now says telemetry instead of weekly usage
+counts. If you pin the CLI, `npm install -g @postdot/cli@0.6.0` replaces
+`0.4.0`. In n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release
+changes no n8n nodes.
 
 ### Connect your agent: OAuth first
 
@@ -91,7 +100,9 @@ instead of surviving in the client. Wizard feedback now names the reason a
 check failed. Phone-width dead taps in settings and the ending sheet are
 fixed. Dialog footers stay reachable on phones and settings switches apply
 at once; the connect wizard also gained Start over, and the first-run guide
-can reopen from Projects.
+can reopen from Projects. Assistant settings errors no longer surface as
+validation failures, and the assistant and dictation switches now say
+Enable.
 
 ### Assistant browser popups and presentation (Lab)
 
@@ -137,6 +148,37 @@ font, uses the shared date-time pickers with project zone labels, and keeps
 inputs above the keyboard on small screens. The app stays a prototype from a checkout; it
 is not in the server image or any app store.
 
+### Eight new publishing channels
+
+Ghost, Hashnode, WordPress, Misskey, Slack, Matrix, Discourse and Micropub
+join the publishing channels. Each one connects from Studio, the CLI or MCP
+with the credentials that service expects, and those credentials are stored
+encrypted at rest. A guide for each provider covers its setup.
+
+### Studio and docs in eight languages
+
+Studio now ships in eight languages: English, German, Spanish, French,
+Italian, Dutch, Polish and Portuguese. The documentation, the public site
+and the blog are localized in the same eight languages, loaded lazily per
+locale so a page downloads only the language it shows.
+
+### Platform setup wizard
+
+Setting up a provider application now runs through a three-step wizard:
+pick the platform, add its credentials, then review its options. Editing
+an application you already have keeps one direct form. Complex provider
+dialogs also carry discreet links to their setup guides, so the steps sit
+next to the form that needs them.
+
+### Performance and reliability
+
+Channel authorization, project access and workspace channel reads are
+batched, and SQLite runs with WAL and NORMAL sync. The channels editors,
+the assistant pane and the browser panel load only when opened, and a lazy
+pane that fails now shows its own error instead of taking the page with it.
+A failed browser command also releases the browser lock it still held, and
+the calendar reschedule dialog no longer blocks the page behind it.
+
 ### Documentation
 
 New and rewritten pages cover upgrading step by step, troubleshooting a
@@ -148,9 +190,11 @@ guide.
 
 - Dependencies are refreshed. The assistant provider packages take their
   1.10.0 minor, and `@cloudflare/workers-types` takes its latest patch.
-  Bun stays 1.4.5 and FFmpeg stays 9.1, with hybrid post-quantum key
-  exchange (`X25519MLKEM768`) unchanged.
-- This release ships with `@postdot/cli` `0.5.0` and
+  Image rendering now uses `@resvg/resvg-wasm` instead of the native
+  `@resvg/resvg-js`, so that step needs no native binary. Bun stays 1.4.5
+  and FFmpeg stays 9.1, with hybrid post-quantum key exchange
+  (`X25519MLKEM768`) unchanged.
+- This release ships with `@postdot/cli` `0.6.0` and
   `@postdot/n8n-nodes-postdot` `0.1.1`.
 
 ### Known issue
