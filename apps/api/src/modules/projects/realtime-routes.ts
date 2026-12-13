@@ -655,6 +655,23 @@ export function createUserEventStream({
     }
     request.signal.addEventListener('abort', cleanupApiKeyUses, { once: true })
 
+    // A new mention is not a journal fact either: it reaches this stream as
+    // an in-memory wakeup, and the durable mention rows stay the truth.
+    let pendingMentionsChanged = false
+    const unsubscribeMentionsChanged = userChanges?.subscribeMentionsChanged?.(userId, () => {
+        pendingMentionsChanged = true
+    })
+    const cleanupMentionsChanged = () => {
+        unsubscribeMentionsChanged?.()
+        pendingMentionsChanged = false
+        request.signal.removeEventListener('abort', cleanupMentionsChanged)
+    }
+    request.signal.addEventListener('abort', cleanupMentionsChanged, { once: true })
+    const cleanupUserSignals = () => {
+        cleanupApiKeyUses()
+        cleanupMentionsChanged()
+    }
+
     function cleanupShutdownSubscription(): void {
         unsubscribeShutdown?.()
         unsubscribeShutdown = undefined
@@ -663,7 +680,7 @@ export function createUserEventStream({
     function close(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -680,7 +697,7 @@ export function createUserEventStream({
     ) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -699,7 +716,7 @@ export function createUserEventStream({
     function closeWithAccessRevoked(controller: ReadableStreamDefaultController<Uint8Array>) {
         if (closed) return
         closed = true
-        cleanupApiKeyUses()
+        cleanupUserSignals()
         cleanupShutdownSubscription()
         releaseWait?.()
         releaseWait = undefined
@@ -729,7 +746,7 @@ export function createUserEventStream({
                 controller.enqueue(encoder.encode(streamConnectedComment))
             } catch {
                 closed = true
-                cleanupApiKeyUses()
+                cleanupUserSignals()
                 cleanupShutdownSubscription()
             }
         },
@@ -768,6 +785,12 @@ export function createUserEventStream({
                     signal => `event: user.api-key-used\ndata: ${JSON.stringify(signal)}\n\n`
                 )
                 pendingApiKeyUses.clear()
+                if (pendingMentionsChanged) {
+                    pendingMentionsChanged = false
+                    frames.push(
+                        `event: user.mentions-changed\ndata: ${JSON.stringify({ userId })}\n\n`
+                    )
+                }
                 for (const entry of entries) {
                     let sequence: number
                     try {
@@ -799,7 +822,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(frames.join('')))
                     } catch {
                         closed = true
-                        cleanupApiKeyUses()
+                        cleanupUserSignals()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -815,7 +838,7 @@ export function createUserEventStream({
                         controller.enqueue(encoder.encode(': heartbeat\n\n'))
                     } catch {
                         closed = true
-                        cleanupApiKeyUses()
+                        cleanupUserSignals()
                         cleanupShutdownSubscription()
                         return
                     }
@@ -844,7 +867,7 @@ export function createUserEventStream({
         },
         cancel() {
             closed = true
-            cleanupApiKeyUses()
+            cleanupUserSignals()
             cleanupShutdownSubscription()
             releaseWait?.()
             releaseWait = undefined
