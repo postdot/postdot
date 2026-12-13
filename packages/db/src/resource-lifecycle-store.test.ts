@@ -532,3 +532,86 @@ it('reads lifecycle state for more ids than one parameter list allows', async ()
         closeDatabase(db)
     }
 })
+
+it('reads a workspace impact for many projects at once and agrees with each project read', async () => {
+    const db = createDatabase(':memory:')
+    try {
+        await runMigrations(db)
+        const { counter, handle } = countingDatabaseHandle(db)
+        const manual = createManualStore(handle)
+        const lifecycle = createResourceLifecycleStore(handle)
+        const workspaceId = await seedTestWorkspace(handle)
+        const projects: string[] = []
+        const channel = async (projectId: string, name: string) => {
+            const created = await manual.createChannel({
+                projectId,
+                subjectId: 'operator',
+                name,
+            })
+            if (created === null) throw new Error(`Channel ${name} was not created`)
+            return created.id
+        }
+        for (const name of ['First', 'Second', 'Third']) {
+            const created = await manual.createProject({
+                workspaceId,
+                name,
+                subjectId: 'operator',
+                displayName: 'Operator',
+            })
+            projects.push(created.project.id)
+            const channelId = await channel(created.project.id, `${name} channel`)
+            // Scheduled work lands in `pending` and in the per-state publication
+            // counts, which are exactly the numbers the batch has to reproduce.
+            await manual.createPost({
+                projectId: created.project.id,
+                subjectId: 'operator',
+                sourceContent: {
+                    body: { text: `${name} source`, format: 'plain_text' },
+                    media: [],
+                },
+                publications: [1, 2].map(offset => ({
+                    channelId,
+                    deliveryMode: 'manual' as const,
+                    scheduledAt: Date.now() + offset * 60_000,
+                })),
+            })
+        }
+        const requests = [
+            ...projects.map(projectId => ({ kind: 'project' as const, id: projectId })),
+            { kind: 'workspace' as const, id: workspaceId },
+        ]
+
+        // The batch is only an optimisation: every snapshot must be the one a
+        // single read reports, fingerprint included.
+        const single = []
+        for (const request of requests)
+            single.push(await lifecycle.impact(request.kind, request.id))
+        expect(await lifecycle.impacts(requests)).toEqual(single)
+        expect(single.at(-1)?.counts.publications).toBe(6)
+        expect(single.at(-1)?.pending).toBe(6)
+
+        // A workspace impact reads its projects with bounded `IN` lists, so the
+        // number of statements does not follow the number of projects.
+        const measure = async () => {
+            counter.statements = 0
+            const impact = await lifecycle.impacts([{ kind: 'workspace', id: workspaceId }])
+            return { cost: counter.statements, impact }
+        }
+        const narrow = await measure()
+        for (const name of ['Fourth', 'Fifth', 'Sixth', 'Seventh']) {
+            const created = await manual.createProject({
+                workspaceId,
+                name,
+                subjectId: 'operator',
+                displayName: 'Operator',
+            })
+            await channel(created.project.id, `${name} channel`)
+        }
+        const wide = await measure()
+        expect(wide.impact[0]?.projects).toHaveLength(7)
+        expect(wide.impact[0]?.counts.channels).toBe(7)
+        expect(wide.cost).toBe(narrow.cost)
+    } finally {
+        closeDatabase(db)
+    }
+})

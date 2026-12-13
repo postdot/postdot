@@ -2092,6 +2092,61 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             return decisions
         },
 
+        /**
+         * Which of these resources the person may manage, as one page-wide
+         * answer. `canAccessProject` with the owner role and `canManageWorkspace`
+         * are the same rules a single check reads, so a retired-resource list
+         * reads its whole page with one instance membership, one workspace role
+         * list and one bounded grant read, instead of a grant, a workspace and an
+         * instance read per row. Keys are `project:<id>` and `workspace:<id>`, so
+         * one set answers a page that mixes both kinds.
+         */
+        async manageableResources(
+            requests: readonly { readonly kind: 'project' | 'workspace'; readonly id: string }[],
+            userId: string
+        ): Promise<Set<string>> {
+            const manageable = new Set<string>()
+            const subject = requireNonBlank(userId, 'userId')
+            if ((await loadInstanceMembershipStatement.get(subject))?.state !== 'enabled')
+                return manageable
+            const managerRoles: readonly AccessWorkspaceRole[] = ['owner', 'admin']
+            const managedWorkspaces = new Set(
+                (await this.listWorkspacesForUser(subject))
+                    .filter(workspace => managerRoles.includes(workspace.role))
+                    .map(workspace => workspace.id)
+            )
+            const projectIds: string[] = []
+            for (const request of requests) {
+                if (request.kind === 'workspace') {
+                    if (managedWorkspaces.has(request.id)) manageable.add(`workspace:${request.id}`)
+                    continue
+                }
+                if (request.id.trim().length > 0) projectIds.push(request.id.trim())
+            }
+            if (projectIds.length === 0) return manageable
+            const owners = await this.canAccessProjects(projectIds, subject, 'owner')
+            const workspaceByProject = new Map<string, string | null>()
+            for (const chunk of chunksOf([...new Set(projectIds)])) {
+                const placeholders = chunk.map((_, index) => `?${index + 1}`).join(', ')
+                for (const row of await sql
+                    .statement<
+                        { readonly id: string; readonly workspaceId: string | null },
+                        string[]
+                    >(
+                        `select id, workspace_id as workspaceId from projects where id in (${placeholders})`
+                    )
+                    .all(...chunk))
+                    workspaceByProject.set(row.id, row.workspaceId)
+            }
+            for (const projectId of new Set(projectIds)) {
+                const workspaceId = workspaceByProject.get(projectId) ?? null
+                const managesWorkspace = workspaceId !== null && managedWorkspaces.has(workspaceId)
+                if (owners.get(projectId) === true || managesWorkspace)
+                    manageable.add(`project:${projectId}`)
+            }
+            return manageable
+        },
+
         async ensureProjectOwnerMembership(input: {
             readonly projectId: string
             readonly userId: string

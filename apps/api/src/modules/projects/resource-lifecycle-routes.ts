@@ -66,14 +66,8 @@ export function registerResourceLifecycleRoutes<const Routes extends Record<stri
     lifecycle: ResourceLifecycleStore
 ) {
     async function canManage(kind: ResourceKind, id: string, userId: string) {
-        if (kind === 'workspace') return access.canManageWorkspace(id, userId)
-        return (
-            (await access.canAccessProject(id, userId, 'owner')) ||
-            (async () => {
-                const workspace = await access.getProjectWorkspaceId(id)
-                return workspace !== null && (await access.canManageWorkspace(workspace, userId))
-            })()
-        )
+        const manageable = await access.manageableResources([{ kind, id }], userId)
+        return manageable.has(`${kind}:${id}`)
     }
     async function read(kind: ResourceKind, id: string, userId: string) {
         if (
@@ -136,21 +130,25 @@ export function registerResourceLifecycleRoutes<const Routes extends Record<stri
                     authMethod === 'user_api_key' && apiKeyProjectIds != null
                         ? new Set(apiKeyProjectIds)
                         : null
-                const resources = []
-                for (const item of await lifecycle.retired()) {
-                    if (
-                        scopedProjectIds !== null &&
-                        (item.kind !== 'project' || !scopedProjectIds.has(item.id))
-                    ) {
-                        continue
-                    }
-                    const visible =
-                        (await canManage(item.kind, item.id, user.id)) ||
-                        (await lifecycle.canReadReceipt(item.kind, item.id, user.id))
-                    if (!visible) continue
-                    const impact = await lifecycle.impact(item.kind, item.id)
-                    if (impact !== null) resources.push(impact)
-                }
+                // The archives page lists every retired resource, so both the
+                // permission decision and the snapshots answer the whole page at
+                // once: a per-row impact used to cost about thirty count
+                // statements, so the list grew with what it described.
+                const retired = (await lifecycle.retired()).filter(
+                    item =>
+                        scopedProjectIds === null ||
+                        (item.kind === 'project' && scopedProjectIds.has(item.id))
+                )
+                const manageable = await access.manageableResources(retired, user.id)
+                const receipts = await lifecycle.readableReceipts(retired, user.id)
+                const visible = retired.filter(
+                    item =>
+                        manageable.has(`${item.kind}:${item.id}`) ||
+                        receipts.has(`${item.kind}:${item.id}`)
+                )
+                const resources = (await lifecycle.impacts(visible)).filter(
+                    (impact): impact is NonNullable<typeof impact> => impact !== null
+                )
                 return { resources }
             }
         )
