@@ -530,6 +530,29 @@
     height: 2px;
     background: #bc896d;
     transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.capability-expression[data-open='true'] .capability-word-underline {
+    transform: scaleX(1);
+}
+.capability-expression[data-open='true']:hover .capability-word-underline {
+    animation: capability-underline-sweep 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes capability-underline-sweep {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .capability-word-underline {
+        transform: scaleX(1);
+        transition: none;
+        animation: none;
+    }
 }
 .capability-writing-tools {
     display: flex;

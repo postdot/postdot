@@ -1,7 +1,7 @@
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { PaperclipIcon } from '@solar-icons/react/linear/paperclip'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
-import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ChannelsScene, MediaScene, ProjectsScene } from './capability-scenes'
 import { PublicEntrance } from './public-entrance'
@@ -9,7 +9,23 @@ import { PublicEntrance } from './public-entrance'
 import './public-capabilities.css'
 
 export function PublicCapabilities() {
-    const reduced = useReducedMotion()
+    const expressionRef = useRef<HTMLElement>(null)
+    const [expressionOpen, setExpressionOpen] = useState(false)
+    useEffect(() => {
+        const node = expressionRef.current
+        if (node === null) return
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries.some(entry => entry.isIntersecting)) {
+                    setExpressionOpen(true)
+                    observer.disconnect()
+                }
+            },
+            { threshold: 0.5 }
+        )
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [])
     return (
         <section className="home-capabilities" aria-labelledby="capabilities-title">
             <PublicEntrance kind="copy" className="capabilities-heading">
@@ -54,29 +70,16 @@ export function PublicCapabilities() {
                     <ChannelsScene />
                     <p className="capability-small-caption">Connected, manual or custom.</p>
                 </article>
-                <motion.article
+                <article
+                    ref={expressionRef}
                     className="capability-detail capability-expression"
-                    initial="rest"
-                    whileInView="open"
-                    whileHover={reduced ? undefined : 'active'}
-                    viewport={{ once: true, amount: 0.5 }}>
+                    data-open={expressionOpen ? 'true' : undefined}>
                     <h3>Make it yours.</h3>
                     <div className="capability-typesetting" aria-hidden="true">
                         <strong>Your words,</strong>
                         <em>
                             your way.
-                            <motion.span
-                                className="capability-word-underline"
-                                variants={{
-                                    rest: { scaleX: reduced ? 1 : 0 },
-                                    open: { scaleX: 1 },
-                                    active: { scaleX: [0, 1] },
-                                }}
-                                transition={{
-                                    duration: reduced ? 0 : 0.65,
-                                    ease: [0.16, 1, 0.3, 1],
-                                }}
-                            />
+                            <span className="capability-word-underline" />
                         </em>
                         <div className="capability-writing-tools">
                             <SmileCircleIcon size={26} />
@@ -87,7 +90,7 @@ export function PublicCapabilities() {
                     <p className="capability-small-caption">
                         Text, emoji & media. Tools adapt to the network.
                     </p>
-                </motion.article>
+                </article>
                 <article className="capability-detail capability-languages">
                     <div
                         className="capability-greetings"
