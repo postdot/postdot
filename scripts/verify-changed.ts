@@ -80,7 +80,7 @@ const GUIDANCE_PATTERNS = [
 
 /**
  * Files whose change can affect every workspace or the gates themselves. They get the same
- * static and unit proof as CI's static job instead of a guessed subset.
+ * static and unit proof as CI's static and unit jobs instead of a guessed subset.
  */
 const BROAD_PATTERNS = [
     'package.json',
