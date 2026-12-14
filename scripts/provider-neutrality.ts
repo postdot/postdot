@@ -21,12 +21,13 @@ export const builtInProviderNames = [
     'matrix',
     'discourse',
     'micropub',
+    'threads',
     'x',
     'tiktok',
 ] as const
 
 const providerNamePattern =
-    /youtube|tiktok|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
+    /youtube|tiktok|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|threads(?=Publisher|Fetcher|OAuth|ChannelProfile|Connection|Provider|Adapters|Runtime|Worker)|@postdot\/threads|\/providers\/threads|publisher\/threads|['"]threads['"]|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
 const providerFieldWords = [

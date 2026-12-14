@@ -42,6 +42,7 @@ COPY packages/discourse/package.json packages/discourse/package.json
 COPY packages/micropub/package.json packages/micropub/package.json
 COPY packages/discord/package.json packages/discord/package.json
 COPY packages/telegram/package.json packages/telegram/package.json
+COPY packages/threads/package.json packages/threads/package.json
 COPY packages/facebook/package.json packages/facebook/package.json
 COPY packages/instagram/package.json packages/instagram/package.json
 COPY packages/youtube/package.json packages/youtube/package.json

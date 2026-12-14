@@ -16,6 +16,7 @@ import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
 import { slackProvider } from './slack/definition'
 import { telegramProvider } from './telegram/definition'
+import { threadsProvider } from './threads/definition'
 import { tiktokProvider } from './tiktok/definition'
 import { wordpressProvider } from './wordpress/definition'
 import { xProvider } from './x/definition'
@@ -39,6 +40,7 @@ export type BuiltInProviderId =
     | typeof ghostProvider.id
     | typeof hashnodeProvider.id
     | typeof wordpressProvider.id
+    | typeof threadsProvider.id
     | typeof youtubeProvider.id
     | typeof tiktokProvider.id
 
@@ -62,6 +64,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     ghostProvider,
     hashnodeProvider,
     wordpressProvider,
+    threadsProvider,
     youtubeProvider,
     tiktokProvider,
 ]

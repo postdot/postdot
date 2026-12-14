@@ -30,6 +30,7 @@ const apiComposition = new Set([
     'providers/registry.ts',
     'providers/removal-registry.ts',
     'providers/routes.ts',
+    'providers/worker-context.ts',
 ])
 
 // Generated localization catalogs contain provider copy and message identifiers.

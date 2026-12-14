@@ -962,16 +962,16 @@ CLI; see [Operations](/docs/operations#reset-two-factor-authentication-for-an-ac
 
 ## Project and publication operations
 
-| Command group                  | Available actions                                                                                                                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                                                                                       |
-| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                                                                                    |
-| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                                                                                       |
-| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                                                                                  |
-| `publishers`                   | Connect DEV Community, Discord, Telegram, a custom HTTP endpoint, Discourse, Ghost, Hashnode, Matrix, Micropub, Misskey, Slack, or WordPress. Supply credentials through the command's `-file` or `-stdin` options. |
-| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                   |
-| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                       |
-| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                             |
+| Command group                  | Available actions                                                                                                                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instance`                     | Check `health`, `readiness`, `recovery-status`, and `version`. Inspect pending `retirements` with an API key.                                                                                                                |
+| `search`, `categories`, `tags` | Find project content and visible people (`--kind person` or `content`), manage installation categories, and manage project tags.                                                                                             |
+| `projects`                     | Create projects, set time zones or categories, and manage members, invitations, user grants, and team grants.                                                                                                                |
+| `workspaces`                   | Manage workspace members, teams, invitations, and shared channels.                                                                                                                                                           |
+| `publishers`                   | Connect DEV Community, Discord, Telegram, a custom HTTP endpoint, Discourse, Ghost, Hashnode, Matrix, Micropub, Misskey, Slack, Threads, or WordPress. Supply credentials through the command's `-file` or `-stdin` options. |
+| `posts`                        | Inspect sources, save source content, and add destination drafts.                                                                                                                                                            |
+| `publications`                 | Manage approvals, tags and first comments, inspect adoption options, rebase drafts, and confirm destinations.                                                                                                                |
+| `analytics`                    | Read project metrics, read current or historical Bluesky, DEV Community, Mastodon, Facebook, Instagram, X and LinkedIn metrics, and request collection.                                                                      |
 
 Use `--help` after the command for its flags and required confirmation. The
 server validates permissions, revision checks, and delivery timing. After

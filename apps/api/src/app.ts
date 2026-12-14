@@ -112,6 +112,7 @@ import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@po
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
+import { threadsChannelProfileValidationAdapter, type ThreadsFetcher } from '@postdot/threads'
 import { tiktokChannelProfileValidationAdapter, type TikTokFetcher } from '@postdot/tiktok'
 import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
@@ -327,6 +328,7 @@ export interface PostdotAppOptions {
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
+    readonly threadsFetcher?: ThreadsFetcher
     readonly micropubFetcher?: MicropubFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
@@ -543,6 +545,7 @@ function createDomainApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    threadsFetcher,
     micropubFetcher,
     wordpressFetcher,
     assistantMemory,
@@ -658,6 +661,7 @@ function createDomainApp({
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
+                    threadsChannelProfileValidationAdapter,
                     micropubChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
@@ -883,6 +887,7 @@ function createDomainApp({
                 slackFetcher,
                 matrixFetcher,
                 discourseFetcher,
+                threadsFetcher,
                 micropubFetcher,
                 wordpressFetcher,
                 access: accessStore,
@@ -1106,6 +1111,7 @@ export function createApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    threadsFetcher,
     micropubFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
@@ -1434,6 +1440,7 @@ export function createApp({
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        threadsFetcher,
         micropubFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))

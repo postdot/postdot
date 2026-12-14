@@ -13,6 +13,7 @@ export const nonInteractiveConnectProviders = new Set([
     'micropub',
     'discord',
     'telegram',
+    'threads',
     'tiktok',
 ])
 export const providerAnalyticsIds = new Set([
@@ -122,6 +123,13 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         openWorld: true,
         confirm: true,
         guidance: 'Connects a Telegram bot token and chat ID stored encrypted at rest.',
+    },
+    {
+        operationId: 'createThreadsPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Threads account using a long-lived access token stored encrypted at rest.',
     },
 ]
 

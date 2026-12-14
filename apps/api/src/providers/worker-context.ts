@@ -4,6 +4,7 @@ export interface ProviderWorkerContext {
     readonly fetcher: ProviderFetcher
     readonly discourseFetcher?: ProviderFetcher
     readonly micropubFetcher?: ProviderFetcher
+    readonly threadsFetcher?: ProviderFetcher
 }
 
 type ProviderFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
