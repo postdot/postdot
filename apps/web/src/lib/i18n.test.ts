@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import * as m from '../paraglide/messages.js'
 import { formatDate, formatDateTime, formatNumber } from './format.js'
 import { isLocaleLoaded, loadLocale } from './i18n-store.js'
+import { isRtlLocale, localeDir } from './locale-direction.js'
 
 describe('web localization foundation', () => {
     beforeAll(async () => {
@@ -23,6 +24,10 @@ describe('web localization foundation', () => {
         await loadLocale('vi')
         await loadLocale('th')
         await loadLocale('hi')
+        await loadLocale('pt-pt')
+        await loadLocale('ar')
+        await loadLocale('fa')
+        await loadLocale('ur')
     })
     test('compiles every shipped catalog with typed interpolation', () => {
         const englishMenuLabel = String(m.language_menu_label({}, { locale: 'en' }))
@@ -42,6 +47,10 @@ describe('web localization foundation', () => {
         const vietnameseMenuLabel = String(m.language_menu_label({}, { locale: 'vi' }))
         const thaiMenuLabel = String(m.language_menu_label({}, { locale: 'th' }))
         const hindiMenuLabel = String(m.language_menu_label({}, { locale: 'hi' }))
+        const europeanPortugueseMenuLabel = String(m.language_menu_label({}, { locale: 'pt-pt' }))
+        const arabicMenuLabel = String(m.language_menu_label({}, { locale: 'ar' }))
+        const persianMenuLabel = String(m.language_menu_label({}, { locale: 'fa' }))
+        const urduMenuLabel = String(m.language_menu_label({}, { locale: 'ur' }))
 
         const frenchLanguage = 'Français'
         const spanishLanguage = 'Español'
@@ -59,6 +68,10 @@ describe('web localization foundation', () => {
         const vietnameseLanguage = 'Tiếng Việt'
         const thaiLanguage = 'ไทย'
         const hindiLanguage = 'हिन्दी'
+        const europeanPortugueseLanguage = 'Português (Portugal)'
+        const arabicLanguage = 'العربية'
+        const persianLanguage = 'فارسی'
+        const urduLanguage = 'اردو'
 
         const frenchSwitchLabel = String(
             m.language_switch_to({ language: frenchLanguage }, { locale: 'fr' })
@@ -108,6 +121,18 @@ describe('web localization foundation', () => {
         const hindiSwitchLabel = String(
             m.language_switch_to({ language: hindiLanguage }, { locale: 'hi' })
         )
+        const europeanPortugueseSwitchLabel = String(
+            m.language_switch_to({ language: europeanPortugueseLanguage }, { locale: 'pt-pt' })
+        )
+        const arabicSwitchLabel = String(
+            m.language_switch_to({ language: arabicLanguage }, { locale: 'ar' })
+        )
+        const persianSwitchLabel = String(
+            m.language_switch_to({ language: persianLanguage }, { locale: 'fa' })
+        )
+        const urduSwitchLabel = String(
+            m.language_switch_to({ language: urduLanguage }, { locale: 'ur' })
+        )
 
         expect(englishMenuLabel).toBe('Language')
         expect(frenchMenuLabel).toBe('Langue')
@@ -126,6 +151,10 @@ describe('web localization foundation', () => {
         expect(vietnameseMenuLabel).toBe('Ngôn ngữ')
         expect(thaiMenuLabel).toBe('ภาษา')
         expect(hindiMenuLabel).toBe('भाषा')
+        expect(europeanPortugueseMenuLabel).toBe('Idioma')
+        expect(arabicMenuLabel).toBe('اللغة')
+        expect(persianMenuLabel).toBe('زبان')
+        expect(urduMenuLabel).toBe('زبان')
 
         expect(frenchSwitchLabel).toContain(frenchLanguage)
         expect(spanishSwitchLabel).toContain(spanishLanguage)
@@ -143,9 +172,13 @@ describe('web localization foundation', () => {
         expect(vietnameseSwitchLabel).toContain(vietnameseLanguage)
         expect(thaiSwitchLabel).toContain(thaiLanguage)
         expect(hindiSwitchLabel).toContain(hindiLanguage)
+        expect(europeanPortugueseSwitchLabel).toContain(europeanPortugueseLanguage)
+        expect(arabicSwitchLabel).toContain(arabicLanguage)
+        expect(persianSwitchLabel).toContain(persianLanguage)
+        expect(urduSwitchLabel).toContain(urduLanguage)
     })
 
-    test('keeps the reviewed media copy translated across all 17 locales', () => {
+    test('keeps the reviewed media copy translated across all 21 locales', () => {
         const englishUpload = String(m.media_upload({}, { locale: 'en' }))
         const frenchUpload = String(m.media_upload({}, { locale: 'fr' }))
         const spanishUpload = String(m.media_upload({}, { locale: 'es' }))
@@ -163,6 +196,10 @@ describe('web localization foundation', () => {
         const vietnameseUpload = String(m.media_upload({}, { locale: 'vi' }))
         const thaiUpload = String(m.media_upload({}, { locale: 'th' }))
         const hindiUpload = String(m.media_upload({}, { locale: 'hi' }))
+        const europeanPortugueseUpload = String(m.media_upload({}, { locale: 'pt-pt' }))
+        const arabicUpload = String(m.media_upload({}, { locale: 'ar' }))
+        const persianUpload = String(m.media_upload({}, { locale: 'fa' }))
+        const urduUpload = String(m.media_upload({}, { locale: 'ur' }))
 
         expect(englishUpload).toBe('Add media')
         expect(frenchUpload).toBe('Ajouter un média')
@@ -181,6 +218,10 @@ describe('web localization foundation', () => {
         expect(vietnameseUpload).toBe('Thêm phương tiện')
         expect(thaiUpload).toBe('เพิ่มสื่อ')
         expect(hindiUpload).toBe('मीडिया जोड़ें')
+        expect(europeanPortugueseUpload).toBe('Adicionar multimédia')
+        expect(arabicUpload).toBe('إضافة وسائط')
+        expect(persianUpload).toBe('افزودن رسانه')
+        expect(urduUpload).toBe('میڈیا شامل کریں')
 
         const spanishUploading = String(
             m.media_uploading({ filename: 'hero.png' }, { locale: 'es' })
@@ -221,6 +262,16 @@ describe('web localization foundation', () => {
         )
         const thaiUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'th' }))
         const hindiUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'hi' }))
+        const europeanPortugueseUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'pt-pt' })
+        )
+        const arabicUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'ar' })
+        )
+        const persianUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'fa' })
+        )
+        const urduUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'ur' }))
 
         expect(spanishUploading).toContain('hero.png')
         expect(germanUploading).toContain('hero.png')
@@ -237,6 +288,10 @@ describe('web localization foundation', () => {
         expect(vietnameseUploading).toContain('hero.png')
         expect(thaiUploading).toContain('hero.png')
         expect(hindiUploading).toContain('hero.png')
+        expect(europeanPortugueseUploading).toContain('hero.png')
+        expect(arabicUploading).toContain('hero.png')
+        expect(persianUploading).toContain('hero.png')
+        expect(urduUploading).toContain('hero.png')
     })
 
     test('deduplicates locale catalog loading and formats dates and numbers by interface locale', async () => {
@@ -280,5 +335,27 @@ describe('web localization foundation', () => {
         expect(formatNumber(1234.5, 'hi')).toBe('1,234.5')
         // Russian groups thousands with a non-breaking space.
         expect(formatNumber(1234.5, 'ru')).toBe('1\u00a0234,5')
+        // European Portuguese prints a numeric date and groups thousands only from four digits.
+        expect(formatDate(timestamp, 'UTC', 'pt-pt')).toBe('15/12/2027')
+        expect(formatNumber(1234.5, 'pt-pt')).toBe('1234,5')
+        // Arabic keeps Latin digits and names the afternoon in Arabic.
+        expect(formatDate(timestamp, 'UTC', 'ar')).toContain('2027')
+        expect(formatDateTime(timestamp, 'UTC', 'ar')).toContain('م')
+        // Persian uses the Persian calendar, Persian digits and the Arabic decimal separator.
+        expect(formatDate(timestamp, 'UTC', 'fa')).toContain('۱۴۰۶')
+        expect(formatNumber(1234.5, 'fa')).toContain('٫')
+        // Urdu names the month.
+        expect(formatDate(timestamp, 'UTC', 'ur')).toContain('دسمبر')
+    })
+
+    test('marks the right-to-left Studio catalogs and leaves the others left to right', () => {
+        expect(localeDir('ar')).toBe('rtl')
+        expect(localeDir('fa')).toBe('rtl')
+        expect(localeDir('ur')).toBe('rtl')
+        expect(localeDir('pt-pt')).toBe('ltr')
+        expect(localeDir('en')).toBe('ltr')
+        expect(isRtlLocale('ar')).toBe(true)
+        expect(isRtlLocale('pt-pt')).toBe(false)
+        expect(isRtlLocale('he')).toBe(false)
     })
 })

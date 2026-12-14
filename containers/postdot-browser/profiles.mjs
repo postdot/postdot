@@ -128,6 +128,10 @@ const browserLocaleRegions = {
     vi: 'VN',
     th: 'TH',
     hi: 'IN',
+    'pt-pt': 'PT',
+    ar: 'SA',
+    fa: 'IR',
+    ur: 'PK',
 }
 
 /**

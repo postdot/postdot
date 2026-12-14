@@ -397,6 +397,10 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                                 Type.Literal('vi'),
                                 Type.Literal('th'),
                                 Type.Literal('hi'),
+                                Type.Literal('pt-pt'),
+                                Type.Literal('ar'),
+                                Type.Literal('fa'),
+                                Type.Literal('ur'),
                             ])
                         ),
                     })

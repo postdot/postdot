@@ -13,9 +13,11 @@ import {
     type WeekNumberProps,
 } from 'react-day-picker'
 import {
+    ar,
     de,
     enUS,
     es,
+    faIR,
     fr,
     hi,
     id as idID,
@@ -239,9 +241,17 @@ const calendarLocales = {
     nl,
     pl,
     pt,
+    'pt-pt': pt,
+    ar,
+    fa: faIR,
     ru,
     th,
     tr,
+    // react-day-picker and date-fns ship no Urdu locale, and a DayPickerLocale has to
+    // carry date-fns' whole format and localize surface. The grid therefore keeps its
+    // Latin-digit day numbers and Gregorian month names while the Studio copy around it
+    // stays Urdu. Replace this with a real ur locale once one ships.
+    ur: enUS,
     vi,
     zh: zhCN,
 }

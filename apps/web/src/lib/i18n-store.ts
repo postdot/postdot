@@ -140,6 +140,38 @@ export async function loadLocale(locale: string): Promise<Record<string, Functio
                 catalogs.hi = mod
                 return mod
             }
+            case 'pt-pt': {
+                const mod = (await import('@/locales/pt-pt.js')).default as unknown as Record<
+                    string,
+                    Function
+                >
+                catalogs['pt-pt'] = mod
+                return mod
+            }
+            case 'ar': {
+                const mod = (await import('@/locales/ar.js')).default as unknown as Record<
+                    string,
+                    Function
+                >
+                catalogs.ar = mod
+                return mod
+            }
+            case 'fa': {
+                const mod = (await import('@/locales/fa.js')).default as unknown as Record<
+                    string,
+                    Function
+                >
+                catalogs.fa = mod
+                return mod
+            }
+            case 'ur': {
+                const mod = (await import('@/locales/ur.js')).default as unknown as Record<
+                    string,
+                    Function
+                >
+                catalogs.ur = mod
+                return mod
+            }
             default:
                 return undefined
         }

@@ -10,9 +10,11 @@ import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import {
+    ar,
     de,
     enUS,
     es,
+    faIR,
     fr,
     hi,
     id as idID,
@@ -1190,9 +1192,11 @@ function viewName(
 }
 
 const dateFnsLocales = {
+    ar,
     de,
     en: enUS,
     es,
+    fa: faIR,
     fr,
     hi,
     id: idID,
@@ -1202,6 +1206,7 @@ const dateFnsLocales = {
     nl,
     pl,
     pt,
+    'pt-pt': pt,
     ru,
     th,
     tr,
@@ -1225,7 +1230,10 @@ function calendarLocale(locale: string): keyof typeof dateFnsLocales {
         locale === 'tr' ||
         locale === 'vi' ||
         locale === 'th' ||
-        locale === 'hi'
+        locale === 'hi' ||
+        locale === 'pt-pt' ||
+        locale === 'ar' ||
+        locale === 'fa'
         ? locale
         : 'en'
 }
