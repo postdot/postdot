@@ -1,4 +1,4 @@
-// Mobile-side type contract for the shared client, phase 1 prototype.
+// Mobile-side type contract for the shared client.
 //
 // apps/mobile/tsconfig.json maps `@postdot/client` here so the React Native
 // typecheck does not pull server sources (apps/api, packages/db, packages/core)
@@ -10,8 +10,8 @@
 //
 // Only the surface this app calls is declared. Field shapes mirror the server
 // response models in apps/api/src/modules/projects/models.ts and
-// packages/core/src/model.ts. When the mobile app graduates from prototype,
-// replace this file with generated client declarations.
+// packages/core/src/model.ts. Replace this file with generated client
+// declarations when the shared client can emit them for React Native.
 
 /**
  * Per-call transport options. Eden merges them with the client options, so a

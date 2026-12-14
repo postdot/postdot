@@ -1,4 +1,5 @@
 const { getDefaultConfig } = require('expo/metro-config')
+const { withUniwindConfig } = require('uniwind/metro')
 const path = require('path')
 
 const projectRoot = __dirname
@@ -12,4 +13,7 @@ config.resolver.nodeModulesPaths = [
 ]
 config.resolver.disableHierarchicalLookup = false
 
-module.exports = config
+module.exports = withUniwindConfig(config, {
+    cssEntryFile: path.resolve(projectRoot, 'src/global.css'),
+    dtsFile: path.resolve(projectRoot, 'src/uniwind.d.ts'),
+})

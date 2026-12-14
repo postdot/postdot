@@ -24,6 +24,13 @@ import { resolveProjectTimeZone } from './date-time'
 import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
+import {
+    createShowcaseFetcher,
+    SHOWCASE_ENABLED,
+    showcaseData,
+    showcaseServerUrl,
+    showcaseUserLabel,
+} from './showcase'
 import { tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
@@ -61,6 +68,18 @@ interface AppState {
 
 const AppContext = createContext<AppState | null>(null)
 
+/**
+ * Showcase builds (`EXPO_PUBLIC_SHOWCASE=1`) boot straight into a local
+ * authenticated session backed by the fixture fetcher. The production
+ * flow below is untouched and the flag is never set in release builds.
+ */
+const showcaseFetcher = SHOWCASE_ENABLED ? createShowcaseFetcher() : null
+const showcaseConnection: Connection = {
+    serverUrl: showcaseServerUrl,
+    credentials: { kind: 'apiKey', token: 'showcase' },
+    userLabel: showcaseUserLabel,
+}
+
 const keys = {
     connection: 'postdot.connection',
     projectId: 'postdot.projectId',
@@ -88,6 +107,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
 
     useEffect(() => {
+        if (SHOWCASE_ENABLED) {
+            setConnection(showcaseConnection)
+            setProjectIdState(showcaseData.project.id)
+            setProjects([showcaseData.project])
+            setReady(true)
+            return
+        }
         let cancelled = false
         void (async () => {
             const [storedConnection, storedProjectId, storedLocale, storedTheme] =
@@ -168,7 +194,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         () =>
             connection === null
                 ? null
-                : createMobileClient(connection.serverUrl, connection.credentials),
+                : showcaseFetcher !== null
+                  ? createMobileClient(
+                        connection.serverUrl,
+                        connection.credentials,
+                        showcaseFetcher
+                    )
+                  : createMobileClient(connection.serverUrl, connection.credentials),
         [connection]
     )
 
@@ -254,7 +286,9 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             tokenStorage.removeItem(keys.connection),
             tokenStorage.removeItem(keys.projectId),
         ])
-        if (current !== null) await signOutRequest(current.serverUrl, current.credentials)
+        if (current !== null && !SHOWCASE_ENABLED) {
+            await signOutRequest(current.serverUrl, current.credentials)
+        }
     }, [connection])
 
     const value = useMemo<AppState>(

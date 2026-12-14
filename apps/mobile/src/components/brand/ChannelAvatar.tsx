@@ -1,0 +1,88 @@
+import { Image } from 'expo-image'
+import { useState, type ReactElement } from 'react'
+import { Text, View } from 'react-native'
+
+import { fontFor } from '../../lib/theme'
+import { channelMonogram } from './channel-monogram'
+import { ProviderLogo } from './ProviderLogo'
+
+/**
+ * A channel identity: its remote image when one loads, otherwise a monogram
+ * fallback. Images use expo-image with memory and disk caching so avatars
+ * survive restarts without a network round trip. When `profileId` names a
+ * built-in provider and `showBadge` is set, a crisp corner badge carries the
+ * real provider mark over the image or monogram.
+ */
+export function ChannelAvatar({
+    name,
+    imageUrl,
+    profileId,
+    size = 40,
+    showBadge = false,
+    backgroundColor = '#eaeaea',
+    foregroundColor = '#1c1c1c',
+}: {
+    readonly name: string
+    readonly imageUrl?: string | null
+    readonly profileId?: string
+    readonly size?: number
+    readonly showBadge?: boolean
+    readonly backgroundColor?: string
+    readonly foregroundColor?: string
+}): ReactElement {
+    const [imageFailed, setImageFailed] = useState(false)
+    const showImage = imageUrl !== undefined && imageUrl !== null && imageUrl !== '' && !imageFailed
+    const badgeSize = Math.max(12, Math.round(size * 0.45))
+    return (
+        <View
+            accessibilityLabel={name}
+            style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+            <View
+                style={{
+                    width: size,
+                    height: size,
+                    borderRadius: size * 0.28,
+                    backgroundColor,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                }}>
+                {showImage ? (
+                    <Image
+                        source={{ uri: imageUrl }}
+                        cachePolicy="memory-disk"
+                        contentFit="cover"
+                        style={{ width: size, height: size }}
+                        onError={() => setImageFailed(true)}
+                        accessibilityLabel={name}
+                    />
+                ) : (
+                    <Text
+                        style={{
+                            color: foregroundColor,
+                            fontFamily: fontFor(600),
+                            fontSize: size * 0.36,
+                        }}>
+                        {channelMonogram(name)}
+                    </Text>
+                )}
+            </View>
+            {showBadge && profileId !== undefined ? (
+                <View
+                    style={{
+                        position: 'absolute',
+                        right: -badgeSize * 0.18,
+                        bottom: -badgeSize * 0.18,
+                        width: badgeSize,
+                        height: badgeSize,
+                        borderRadius: badgeSize * 0.3,
+                        backgroundColor: '#ffffff',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}>
+                    <ProviderLogo profileId={profileId} size={badgeSize * 0.72} />
+                </View>
+            ) : null}
+        </View>
+    )
+}

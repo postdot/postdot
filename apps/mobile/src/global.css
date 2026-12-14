@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+/*
+ * Postdot semantic tokens for the native app, mirroring
+ * packages/ui/src/styles/globals.css (Studio) and src/lib/theme.ts:
+ * crisp ink on paper in light mode, paper on ink in dark mode. The web
+ * app separates the page surface (background), the recessed field and
+ * inset surfaces, the neutral control fill (action), and raised cards;
+ * the mobile scale keeps those roles so screens rebuilt later can use
+ * className utilities against the same names Studio uses.
+ */
+:root {
+    --background: #f4f4f4;
+    --foreground: #1c1c1c;
+    --surface-raised: #ffffff;
+    --surface-overlay: #ffffff;
+    --surface-inset: #ededed;
+    --surface-selected: #e4e4e4;
+    --surface-sidebar: #eaeaea;
+    --surface-field: #ffffff;
+    --surface-control: #f4f4f4;
+    --card: var(--surface-raised);
+    --card-foreground: var(--foreground);
+    --popover: var(--surface-overlay);
+    --popover-foreground: var(--foreground);
+    --action: #1c1c1c;
+    --action-foreground: #ffffff;
+    --primary: #2457d6;
+    --primary-foreground: #ffffff;
+    --secondary: var(--surface-control);
+    --secondary-foreground: #1c1c1c;
+    --muted: var(--surface-inset);
+    --muted-foreground: #666666;
+    --accent: #ededed;
+    --accent-foreground: #1c1c1c;
+    --destructive: #c62828;
+    --destructive-foreground: #ffffff;
+    --border: #e2e2e2;
+    --input: #dcdcdc;
+    --ring: #2457d6;
+    --state-attention: #b35c12;
+    --state-queued: #2e6b7a;
+    --state-draft: #6d6d64;
+    --state-published: #1e7d46;
+    --state-failed: #c62828;
+    --radius: 3px;
+}
+
+:root[data-theme='dark'] {
+    --background: #171717;
+    --foreground: #f4f4f4;
+    --surface-raised: #202020;
+    --surface-overlay: #202020;
+    --surface-inset: #252525;
+    --surface-selected: #323232;
+    --surface-sidebar: #101010;
+    --surface-field: #171717;
+    --surface-control: #2e2e2e;
+    --card: var(--surface-raised);
+    --card-foreground: var(--foreground);
+    --popover: var(--surface-overlay);
+    --popover-foreground: var(--foreground);
+    --action: #f4f4f4;
+    --action-foreground: #171717;
+    --primary: #94b5ff;
+    --primary-foreground: #171717;
+    --secondary: var(--surface-control);
+    --secondary-foreground: #f4f4f4;
+    --muted: var(--surface-inset);
+    --muted-foreground: #aaaaaa;
+    --accent: #2e2e2e;
+    --accent-foreground: var(--foreground);
+    --destructive: #f2857f;
+    --destructive-foreground: #171717;
+    --border: #2e2e2e;
+    --input: #2e2e2e;
+    --ring: #94b5ff;
+    --state-attention: #f0b26b;
+    --state-queued: #8fd0dd;
+    --state-draft: #b8b8ae;
+    --state-published: #7fd6a4;
+    --state-failed: #f2857f;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-surface-raised: var(--surface-raised);
+    --color-surface-overlay: var(--surface-overlay);
+    --color-surface-inset: var(--surface-inset);
+    --color-surface-selected: var(--surface-selected);
+    --color-surface-sidebar: var(--surface-sidebar);
+    --color-surface-field: var(--surface-field);
+    --color-surface-control: var(--surface-control);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-action: var(--action);
+    --color-action-foreground: var(--action-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-state-attention: var(--state-attention);
+    --color-state-queued: var(--state-queued);
+    --color-state-draft: var(--state-draft);
+    --color-state-published: var(--state-published);
+    --color-state-failed: var(--state-failed);
+    --radius-sm: var(--radius);
+    --radius-md: var(--radius);
+    --radius-lg: var(--radius);
+}

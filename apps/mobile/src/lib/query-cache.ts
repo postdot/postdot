@@ -1,7 +1,7 @@
 /**
  * A small stale-while-revalidate cache for the reads the app repeats.
  *
- * Screens unmount on every tab switch in this prototype, so a plain `useEffect`
+ * Screens unmount on every tab switch, so a plain `useEffect`
  * fetch sends the same request again and again, shows a loading row each time,
  * and lets a slow response from a previous project land in state. This module
  * keeps the last answer per key, shares one request between concurrent readers,

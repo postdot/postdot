@@ -435,7 +435,14 @@
         "xrpc",
         "YYYYMMDDTHHMMSS",
         "Zoomable",
-        "zriz"
+        "zriz",
+        "legendapp",
+        "Northwind",
+        "northwind",
+        "northwindstudio",
+        "uniwind",
+        "Uniwind",
+        "worklets"
     ],
     "ignoreWords": [
         "aede",

@@ -2,9 +2,13 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 
-import { SolarIcon } from '../components/Icon'
+import '../global.css'
+
+import { PostdotLogo } from '../components/brand/PostdotLogo'
 import { AppProvider, useApp } from '../lib/state'
 
 function Splash() {
@@ -17,7 +21,7 @@ function Splash() {
                 alignItems: 'center',
                 justifyContent: 'center',
             }}>
-            <SolarIcon name="layers" color={theme.foreground} size={32} />
+            <PostdotLogo size={32} color={theme.foreground} />
             <StatusBar style={dark ? 'light' : 'dark'} />
         </SafeAreaView>
     )
@@ -48,9 +52,13 @@ function RootLayout() {
 export default function Layout() {
     return (
         <SafeAreaProvider>
-            <AppProvider>
-                <RootLayout />
-            </AppProvider>
+            <GestureHandlerRootView style={{ flex: 1 }}>
+                <KeyboardProvider>
+                    <AppProvider>
+                        <RootLayout />
+                    </AppProvider>
+                </KeyboardProvider>
+            </GestureHandlerRootView>
         </SafeAreaProvider>
     )
 }

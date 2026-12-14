@@ -2,7 +2,7 @@ import type { Project } from '@postdot/client'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
-import { SolarIcon } from '../components/Icon'
+import { PostdotLogo } from '../components/brand/PostdotLogo'
 import {
     AppButton,
     ErrorBanner,
@@ -151,7 +151,7 @@ export function ConnectScreen() {
     return (
         <ScrollScreen>
             <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
-                <SolarIcon name="layers" color={theme.foreground} size={36} />
+                <PostdotLogo size={36} color={theme.foreground} />
                 <Text
                     style={{
                         color: theme.foreground,
