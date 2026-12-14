@@ -1,0 +1,38 @@
+---
+title: Đăng bài mạng xã hội cho agent và script
+description: Chuẩn bị bài đăng qua CLI, HTTP API hoặc MCP của Postdot, duyệt bản nháp trong Studio và lên lịch bản đăng riêng cho từng nơi đăng.
+---
+
+Agent có thể giúp chuẩn bị thông báo phát hành, điều chỉnh nó cho nhiều nơi đăng và lưu bản nháp trong Postdot. Hãy mở Studio để duyệt kết quả, đổi chú thích hoặc lên lịch bản đăng. Agent và ứng dụng web làm việc trên cùng những bài đăng đã lưu.
+
+Hãy dùng OAuth với ứng dụng MCP hoặc CLI khi ứng dụng hỗ trợ đăng nhập trên trình duyệt. Dùng khóa API có phạm vi cho script và ứng dụng cần khóa. Làm theo [hướng dẫn kết nối agent](/docs/connect-your-agent), hoặc chọn [CLI](/docs/cli-reference), [HTTP API](/docs/reference) hay [hướng dẫn MCP](/docs/mcp). Kế hoạch đăng bài vẫn nằm trên máy chủ.
+
+Cũng có thể làm việc trong [Assistant ngay trong Studio](/docs/assistant). Hãy đề nghị một trong những model mà quản trị viên bật tìm công việc đã lên lịch hoặc chuẩn bị bản nháp, và phê duyệt các thay đổi về gửi bài ngay trong cuộc trò chuyện. Quản trị viên có thể kết nối nhiều nhà cung cấp, và có thể đổi model từ cuộc trò chuyện. Có thể dán hình ảnh vào tin nhắn, và những thay đổi trong dự án không mở hay không nhắc tới cũng chờ phê duyệt.
+
+## Từ một ghi chú phát hành đến bản nháp đã duyệt
+
+Hãy đưa cho agent tài liệu nguồn, các nơi đăng và thời điểm dự kiến. Đề nghị agent chuẩn bị một bản nháp trong Postdot. Agent xem được các dự án và kênh hiện có, tạo bài đăng nguồn và điều chỉnh nội dung cho từng bản đăng.
+
+Bạn duyệt những bản nháp đó trong Studio trước khi lên lịch. Một bản nháp có thể chứa văn bản, media và thời điểm riêng cho từng nơi đăng, nên agent chuẩn bị được một thông báo LinkedIn và một bản ngắn cho cộng đồng mà không làm chúng thành những bài đăng giống hệt nhau.
+
+[Hướng dẫn tự động hóa](/docs/automation#create-a-draft-for-review) gồm các lệnh và lời gọi API để tạo một bản nháp chờ duyệt. Hướng dẫn cũng phân biệt việc lưu bản nháp với việc lên lịch một bản đăng.
+
+## Kết nối những công cụ sẵn có
+
+Hãy dùng [CLI](/docs/cli-reference) từ terminal hoặc từ một agent chạy được lệnh. Dùng [HTTP API](/docs/reference) từ ứng dụng hoặc script tự động hóa. [Hướng dẫn MCP](/docs/mcp) giải thích cách kết nối một ứng dụng tương thích với bản cài đặt.
+
+[Kỹ năng agent](https://github.com/postdot/postdot/tree/main/skills) của Postdot cung cấp hướng dẫn cho việc khám phá, soạn nháp và lên lịch. Agent đảm nhận việc chuẩn bị nội dung; Postdot giữ bài đăng, lịch và trạng thái gửi.
+
+Một khóa API quyết định những gì tích hợp làm được trong phạm vi quyền đã cấp. Hãy dùng [hướng dẫn xác thực](/docs/reference/authentication) để cấu hình quyền truy cập cho công việc mà bạn muốn agent hoặc script thực hiện.
+
+## Gộp cả phần bạn tự đăng
+
+Agent chuẩn bị được một bản đăng cho kênh thủ công trong cùng chiến dịch. Bạn hoàn tất việc gửi trong giao diện của chính nơi đăng và đánh dấu xong trong Postdot. Lịch vẫn giữ phần việc đó bên cạnh những bản đăng gửi qua kết nối nhà cung cấp.
+
+Xem [đăng bài thủ công](/features/manual-publishing) để biết một quy trình kết hợp bài đăng tự động với những nơi đăng mà con người thực hiện bước cuối.
+
+## Chạy việc đăng bài trên hạ tầng riêng
+
+Ứng dụng web, API, bộ lên lịch và trình xử lý bản đăng của Postdot dùng chung một container. Hãy chọn SQLite hoặc PostgreSQL cho dữ liệu ứng dụng, và lưu trữ cục bộ hoặc tương thích S3 cho media. Cấu hình bản cài đặt một lần, rồi dùng từ Studio và các tích hợp.
+
+Hãy bắt đầu với [hướng dẫn cài đặt](/docs/installation) hoặc đi thẳng tới [hướng dẫn tự động hóa](/docs/automation) nếu bản cài đặt đã chạy.

@@ -1,0 +1,209 @@
+---
+title: Assistant
+description: Assistant ile işleri bulun, taslak hazırlayın ve değişiklikleri bir yayını etkilemeden önce gözden geçirin.
+---
+
+Studio’da **Assistant** bölümünü açarak nelerin zamanlandığını sorabilir, notları taslağa
+dönüştürebilir veya bir gönderiyi bulabilirsiniz. Assistant sizin proje erişiminizi ve rolünüzü
+kullanır. Önce bir kurulum yöneticisinin onu etkinleştirmesi ve bir model bağlaması gerekir.
+[Assistant’ı kurma](/tr/docs/assistant-setup) sayfasına bakın.
+
+## Bir sohbet başlatın
+
+Kenar çubuğunda **Assistant** seçeneğini seçin veya telefonda Studio’nun üst kısmındaki Assistant
+düğmesini kullanın. Yeni bir sohbet, açık olan projede başlar. Bir mesaj yazıp Enter’a basın ya da
+yeni satır eklemek için Shift+Enter kullanın. Postdot yanıtı akış hâlinde iletir ve varsa işlemleri
+yanıtın üstünde listeler. Her sohbet aynı anda tek yanıt yürütür ve her sekmede aynı dökümü
+gösterir. **Durdur** geçerli yanıtı bitirir; gönderilmemiş metin, sohbetten ayrılıp geri
+döndüğünüzde düzenleyicide kalır.
+
+Kurulumdan sonra yuvarlak **Assistant’ı aç** düğmesi sağ alt köşede durur. Daha büyük bir ekranda
+sohbeti sayfanızın yanında açar; telefonda Assistant’ı açar. **Assistant’ı daralt** sohbeti düğmeye
+geri döndürür; düğme, Assistant çalışırken veya bir onay beklerken bunu gösterir.
+
+Bir sohbet bir Studio sayfasına bağlantı verdiğinde ikisini de görünür tutmak için **Yanında aç**
+seçeneğini seçin. Ayırıcıyı sürükleyin ya da odaklayıp ok tuşlarıyla sayfayı yeniden boyutlandırın.
+Sayfayı taşımak için **Tarafları değiştir**, sohbete dönmek için **Studio sayfasını kapat**
+seçeneğini kullanın. Telefonda **Aç** seçeneğini, ardından **Sohbete dön** seçeneğini seçin.
+
+## Bir Assistant sohbetini paylaşın [#share-an-assistant-conversation]
+
+Bir kurulum yöneticisi **Ayarlar → Kurulum → Genel → Labs** bölümünde
+**Paylaşılan Assistant sohbetleri** seçeneğini açabilir. **Assistant** bölümünü açın,
+**Yeni sohbet** seçeneğini seçin ve ilk mesajı göndermeden önce kimlerin okuyabileceğini
+belirleyin.
+
+| Kapsam         | Saklanan geçmişi kimler okuyabilir                |
+| -------------- | ------------------------------------------------- |
+| Özel           | Siz. Yeni sohbetler burada başlar.                |
+| Proje          | O projeye okuma erişimi olan kişiler.             |
+| Kanal          | Kanalı içeren projeye okuma erişimi olan kişiler. |
+| Projeler arası | Seçili her projeye okuma erişimi olan kişiler.    |
+
+Sonradan yapılan bir kapsam değişikliği yeni bir erişim koşulu ekler. Okuyucular, geçerli kapsamdan
+bir projeyi çıkardıktan sonra bile önceki tüm koşulları karşılamaya devam etmelidir. Özel sohbetler
+özel kalır; başkalarıyla çalışmak için geçmişi olmayan yeni bir sohbet başlatın. Kişilerin mesaj
+göndermek için en az bir projede, yeniden adlandırma, modeli ya da kapsamı değiştirme, arşivleme ve
+geri yükleme için geçerli her projede düzenleme erişimi olmalıdır. Proje sahipleri arşivlenmiş
+sohbetleri kalıcı olarak silebilir.
+
+Sohbeti okuyabilecek bir kişiye bildirim göndermek için **Bir kişiden bahset** seçeneğini kullanın.
+O kişi, mesajı açan bir uygulama içi bildirim alır. Assistant her yazarı adlandırır ve yanıtları
+yanıtladıkları mesajın altına yerleştirir. Bir turu yalnızca başlatan kişi o turun işlemlerini
+onaylayabilir. Otomatik istemciler için
+[API anahtarı izinleri](/tr/docs/reference/authentication#use-an-api-key),
+[CLI referansı](/tr/docs/cli-reference#shared-assistant-conversations) ve
+[MCP araçları](/tr/docs/mcp#work-with-shared-conversations) sayfalarına bakın.
+
+Assistant’tan bir proje veya kanal kuralını hatırlamasını istediğinizde Assistant bu kuralı
+**Proje ayarları → Yönergeler** bölümüne kaydedebilir. Kural, onu kimin ne zaman eklediğini veya
+değiştirdiğini ve onu ekleyen sohbete bir bağlantıyı gösterir. Proje yöneticileri kuralı
+düzenleyebilir veya kaldırabilir.
+
+## İş isteyin ve değişiklikleri gözden geçirin
+
+Assistant projeleriniz genelinde okuyabilir. Açık projenin veya **@** ile başvurduğunuz projenin
+dışındaki değişiklikler, taslak oluşturma dahil, onayınızı bekler.
+
+| Onay olmadan                                                       | Onayınızdan sonra                                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Projeleri, kanalları, yayınları, gönderileri ve medyayı listelemek | Taslakları zamanlamak veya zamanlanmış bir yayını taşımak                |
+| Yayın metnini ve kanal sürümlerini okumak                          | Zamanlanmış bir yayını iptal etmek ya da başarısız olanı yeniden denemek |
+| Adını verdiğiniz kanallarda zamanlanmamış taslaklar oluşturmak     | Elle yapılan bir yayını yayınlandı olarak işaretlemek                    |
+| Yeni bir taslağa medya eklemek                                     | Bir taslağı silmek veya var olan bir gönderiye medya eklemek             |
+
+Onay kartları projeyi adlandırır ve etkilenen gönderileri ve kanalları gösterir. Zamanlanmış saati,
+medyayı veya yayınlanmış URL’yi kontrol edin, sonra **Onayla** ya da **Reddet** seçeneğini seçin.
+İstek ile onayınız arasında bir gönderide, yayında veya kanalda yapılan değişiklik işlemi durdurur
+ve sizden onu yeniden gözden geçirmenizi ister. Kartlar siz karar verene kadar, yeniden başlatmadan
+sonra da kalır.
+
+Saatler projenin saat dilimini kullanır. Zamanlanmış bir saat bir kanalın gönderi sınırını aşıyorsa
+Assistant devam etmeden önce sorar.
+
+## Sonuçları Studio’da okuyun
+
+Bir kanal önizlemesi, filtrelenmiş bir Kuyruk listesi, bir takvim haftası veya ayı ya da Performance
+bölümünde kayıtlı tek bir etkileşim metriği için grafik isteyin. Eşleşen sayfayı açmak için
+**Yanında aç**, telefonda **Aç** seçeneğini seçin. Ondan fazla yayın içeren bir listede
+**Tümünü Kuyruk’ta göster** bağlantısı bulunur. Verilerine erişiminiz olduğu sürece görünümler
+sohbette kalır.
+
+Assistant seçenekler sunduğunda yanıt olarak göndermek için birini seçin. Seçiminiz sohbette
+işaretli kalır.
+
+## Bir sohbeti bulun
+
+Assistant kenar çubuğunda **Yeni sohbet** seçeneğini seçin. Model, sohbeti ilk alışverişe göre
+adlandırır. Başlığa veya hatırladığınız bir sözcüğe göre arayın; başlık eşleşmeleri önce görünür ve
+özet içeren bir sonuç doğrudan o mesaja gider. Bir güncellemeden sonra Postdot, eski sohbetleri
+indeksledikçe mesaj aramasına ekler. Bir sohbeti yeniden adlandırmak, sabitlemek veya silmek için
+menüsünü kullanın. Tüm sohbetlerinizi kaldırmak için **Ayarlar → Kişisel → Hesap** bölümünü açın ve
+**Tüm sohbetleri sil** seçeneğini seçin.
+
+Sohbetlerinizde CLI’dan `postdot assistant search "spring newsletter"` ile,
+[Assistant arama API’si](/tr/docs/reference/assistant/searchAssistantConversations) üzerinden veya
+`search_assistant_conversations` MCP aracıyla arama yapın.
+
+Düzenleyicinin yanında bir model seçin. Birden çok sağlayıcı bağlıysa sağlayıcıya göre filtreleyin
+veya model adına göre arayın. Varsa bir akıl yürütme düzeyi seçin. Seçiminiz sohbet başına
+kaydedilir; yeni sohbetler kurulumun varsayılanını kullanır. Bir sağlayıcı veya model sonradan
+devre dışı bırakılırsa başka bir kullanılabilir model seçin ya da varsayılana geçmek için
+**[model] ile devam et** seçeneğini seçin. `:free` ile biten OpenRouter model kimlikleri bir
+**Free** rozeti taşır. Seçicide bir kurulum yöneticisi **Modelleri yönet** veya **Bağlantı ekle**
+seçeneğini seçebilir ya da
+[Ayarlar’da sağlayıcıları ve modelleri bağlayabilir](/tr/docs/assistant-setup#set-it-up).
+
+Modelin bildirdiği girdi, çıktı ve toplam belirteçleri görmek için sohbet başlığında
+**Belirteç kullanımı** seçeneğini açın. Bağlam sınırı biliniyorsa panel, son yanıtın bağlamın ne
+kadarını kullandığını ve Postdot’un eski mesajları en son ne zaman özetlediğini gösterir. Döküm
+özgün mesajları korur.
+
+## Medya ekleyin
+
+Projenin medya kitaplığından dosya seçmek veya yeni dosya yüklemek için düzenleyicinin yanındaki
+**Medya ekle** seçeneğini seçin. Görselleri düzenleyiciye sürükleyip bırakabilir veya
+yapıştırabilirsiniz. Postdot onları kitaplığa yükler ve imlecin bulunduğu yere satır içi çipler
+ekler. Kopyalanmış metni yapıştırdığınızda, uygulama ayrıca bir resim de önerse metin korunur.
+
+Görsel kabul eden bir model için Postdot, son iki mesajınızdaki her başvuruyla birlikte en uzun
+kenarı 768 piksele kadar olan bir önizleme gönderir. Önizleme yoksa veya çok büyükse model dosya
+adını alır. Diğer modeller adı ve açıklamayı alır. Assistant’tan medyayla bir taslak oluşturmasını
+veya var olan bir gönderiye medya eklemesini isteyin. Var olan kanal sürümleri, siz değişikliği
+gönderi sayfasında uygulayana kadar içeriklerini korur; böylece zamanlanmış işler değişmez.
+
+## Bir mesajı dikte edin
+
+Düzenleyicinin yanındaki **Dikte et** seçeneğini seçin ve tarayıcı sorduğunda mikrofon erişimine
+izin verin. Siz konuşurken düzenleyici **Kaydediliyor** ve kalan süreyi gösterir. Sesi yazıya
+dökmek için **Kaydı durdur**, atmak için **İptal** veya Escape seçeneğini kullanın. Postdot metni
+imlecin bulunduğu yere ekler; böylece göndermeden önce düzenleyebilirsiniz. Kayıt, yöneticinin
+belirlediği sınırda durur.
+
+Dikte yapılandırılmamışsa kurulum iletişim kutusu neyin istenmesi gerektiğini açıklar. Bir kurulum
+yöneticisi [dikteyi yapılandırabilir](/tr/docs/assistant-setup#set-up-dictation). Postdot kaydı o
+yazıya dökme hizmetine gönderir ve sesi yalnızca istek süresince bellekte tutar. Sesi hiçbir zaman
+diske, sohbete veya günlüklere yazmaz. Yazıya dökme sağlayıcısı kaydı kendi koşullarıyla alır.
+Studio tarayıcının konuşma tanıma özelliğini kullanmaz.
+
+## Tarayıcıyla blogunuza yayınlayın (Labs)
+
+Bir kurulum yöneticisi **Ayarlar → Kurulum → Genel → Labs** bölümünde **Assistant tarayıcısı**
+seçeneğini açmalı, [tarayıcı hizmetini](/tr/docs/browser-service) dağıtmalı ve hizmetin bağlandığını
+aynı ayar görünümünde onaylamalıdır. Proje erişimi, oturum açma, kaydedilmiş sekmeler, geri yükleme
+davranışı ve denetimler için [Tarayıcı kılavuzunu](/tr/docs/browser) okuyun.
+
+Elle yapılan bir yayını bir web sitesi üzerinden zamanlamak için kanal menüsünden
+**Assistant yönergesi** seçeneğini açın. Tarayıcı oturumu adını, yönergeyi ve yayınlama modunu
+ayarlayın, sonra bir yayın zamanlayın. Çalıştırma, yönergeyi kaydeden kişinin Assistant geçmişinde
+görünür. **Yayınlamadan önce onayla** son gönderimden önce onayınız için durur. Bu duraklama bir
+gönder düğmesine tıklamayı, bir formu gönderecek Enter tuşuna basmayı ve standart gönderi
+kısayollarını kapsar; ancak alanların doldurulması hiçbir zaman duraklamaz.
+**Özerk olarak yayınla** duraklamadan gönderir ve çalıştırmayı izin verilen alan adlarıyla
+sınırlayabilir. Bir çalıştırma yeniden denemeden önce durursa web sitesini kontrol edin; yayın, siz
+onu yayınlandı olarak kaydedene veya yeniden zamanlayana kadar Kuyruk’unuzda kalır. Yönergeyi
+temizleyerek yeniden elle yayınlayın.
+
+CLI, `postdot channels assistant-instruction` ve `postdot channels set-assistant-instruction`
+komutlarını sunar. MCP, `get_channel_assistant_instruction` ve
+`set_channel_assistant_instruction` araçlarını sunar. API, `GET` ve
+`PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction` kullanır.
+
+## Tercihlerinizi hatırlayın [#remember-your-preferences]
+
+Assistant dilinizi, üslubunuzu, gönderi uzunluğunu, biçimi, hedef kitleyi veya zamanlama
+alışkanlıklarınızı hatırlayabilir. Bellek, kurulum için ve sizin için etkinleştirilmiş olmalıdır.
+İlk kart ayarınızı açmayı önerir; bir kurulum yöneticisi belleği herkes için etkinleştirebilir.
+Assistant’tan bir şeyi hatırlamasını istediğinizde veya bir sohbette aynı tercihi iki kez
+düzelttiğinizde bir kartta kısa bir kayıt önerir. Kaydı gözden geçirin ya da düzenleyin,
+**Tüm projelerim** veya yalnızca geçerli proje için **Yalnızca şurada** seçeneğini seçin, ardından
+**Kaydet** ya da **Şimdi değil** seçeneğini seçin. Aynı konuda bir proje tercihi, tüm projeler için
+geçerli tercihin üzerine geçer; geçerli isteğiniz ise ikisinin de üzerine geçer.
+
+Kaydedilmiş bir tercihi kaldırmak ve yerine geçtiği değeri geri getirmek için **Geri al** seçeneğini
+seçin. Kaydedilmiş bir tercih, siz silene kadar kalır; kaynağı olan sohbeti silseniz bile.
+Tercihlerinizi gözden geçirmek, eklemek, düzenlemek, indirmek veya silmek için
+**Ayarlar → Kişisel → Assistant belleği** bölümünü açın. Belleği kapatmak kayıtlı girdileri korur
+ama uygulanmalarını durdurur. Bir projeye ait tercihler, projeden ayrıldığınızda silinir. Assistant
+yalnızca kendi mesajlarınızdan onayladığınız şeyleri kaydeder; gönderilerden veya araç
+sonuçlarından asla. Tercihler içeriği ve üslubu biçimlendirir; işlemleri ya da başka bir projeye
+erişimi yetkilendirmez ve parola, anahtar veya belirteç içeremez. Bir yönetici
+[belleği etkinleştirebilir ve sınırlarını belirleyebilir](/tr/docs/assistant-setup#turn-on-memory).
+
+## İşlemleri ve verileri görünür tutun
+
+Assistant gönderi metnini, kanal adlarını ve araç sonuçlarını başvuru malzemesi olarak değerlendirir.
+Bir model bunları yine de yanlış okuyabilir, bu yüzden bir işlemi onaylamadan önce onu ve
+ayrıntılarını gözden geçirin. Üzerinde çalıştığınız projede zamanlanmamış bir taslak oluşturmak
+onay gerektirmez. Harici bağlantılar hedef ana makinesini gösterir ve yeni bir sekmede açılır.
+
+İlk mesajınızdan sonra Postdot, **Ayarlar → Kişisel → API anahtarları** bölümünde bir
+**Studio assistant** API anahtarı oluşturur. Assistant bu anahtarı kullanır, böylece işlemleri
+geçmişinizde sizin adınıza görünür. Anahtar projeleri okuyabilir, yayınları yönetebilir ve
+gönderebilir; erişimi, diğer API anahtarlarını veya kurulum ayarlarını değiştiremez. Anahtarı
+silmek, sonraki mesajınız yeni bir anahtar oluşturana kadar Assistant işlemlerini durdurur. Tüm
+sohbetleri silmek anahtarı da siler.
+
+Mesajlarınız, Assistant’ın yanıtları ve işlem sonuçları yöneticinizin yapılandırdığı model
+sağlayıcısına gider. Veri koşulları içeriğinize uyan bir sağlayıcı seçin veya kendi sunucunuzda
+çalışan bir model hakkında bilgi isteyin.

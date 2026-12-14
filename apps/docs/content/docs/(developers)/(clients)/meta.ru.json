@@ -1,0 +1,6 @@
+{
+    "title": "Клиенты и интеграции",
+    "defaultOpen": true,
+    "pages": ["automation", "webhooks", "n8n", "mcp", "grok-bot", "cli-reference"],
+    "icon": "code"
+}

@@ -1,4 +1,4 @@
-import { parseLocale } from './i18n'
+import { type DocsLanguage, parseLocale, translatedLocales } from './i18n'
 import { xHandle } from './project-links'
 
 export const siteName = 'Postdot'
@@ -12,21 +12,33 @@ export const siteUrl = (import.meta.env.VITE_SITE_URL ?? 'http://127.0.0.1:5174'
 )
 
 export function getOGImageUrl(slugs: string[], locale?: string) {
-    const base =
-        locale === 'fr' ||
-        locale === 'es' ||
-        locale === 'de' ||
-        locale === 'it' ||
-        locale === 'pt' ||
-        locale === 'nl' ||
-        locale === 'pl' ||
-        locale === 'ja' ||
-        locale === 'zh' ||
-        locale === 'ko' ||
-        locale === 'id'
-            ? `/og/${locale}/docs`
-            : '/og/docs'
+    // Every translated locale gets the card its own frontmatter produced.
+    const translated = translatedLocales.includes(locale as DocsLanguage)
+    const base = translated ? `/og/${locale}/docs` : '/og/docs'
     return `${base}/${[...slugs, 'image.png'].map(encodeURIComponent).join('/')}`
+}
+
+/**
+ * `og:locale` tags: a language and a region joined with an underscore, so a
+ * reader following the card lands on the right variant of the page.
+ */
+const OG_LOCALES: Record<string, string> = {
+    fr: 'fr_FR',
+    es: 'es_ES',
+    de: 'de_DE',
+    it: 'it_IT',
+    pt: 'pt_BR',
+    nl: 'nl_NL',
+    pl: 'pl_PL',
+    ja: 'ja_JP',
+    zh: 'zh_CN',
+    ko: 'ko_KR',
+    id: 'id_ID',
+    ru: 'ru_RU',
+    tr: 'tr_TR',
+    vi: 'vi_VN',
+    th: 'th_TH',
+    hi: 'hi_IN',
 }
 
 /** Head tags shared by every page: title, description, canonical and social cards. */
@@ -49,7 +61,7 @@ export function seo({
     /** Canonical target when it differs from this page, e.g. an untranslated fallback points at English. */
     canonicalPath?: string
     robots?: string
-    locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'ja' | 'zh' | 'ko' | 'id'
+    locale?: DocsLanguage
     alternates?: { hrefLang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
@@ -78,30 +90,7 @@ export function seo({
                 ? [
                       {
                           property: 'og:locale',
-                          content:
-                              locale === 'fr'
-                                  ? 'fr_FR'
-                                  : locale === 'es'
-                                    ? 'es_ES'
-                                    : locale === 'de'
-                                      ? 'de_DE'
-                                      : locale === 'it'
-                                        ? 'it_IT'
-                                        : locale === 'pt'
-                                          ? 'pt_BR'
-                                          : locale === 'nl'
-                                            ? 'nl_NL'
-                                            : locale === 'pl'
-                                              ? 'pl_PL'
-                                              : locale === 'ja'
-                                                ? 'ja_JP'
-                                                : locale === 'zh'
-                                                  ? 'zh_CN'
-                                                  : locale === 'ko'
-                                                    ? 'ko_KR'
-                                                    : locale === 'id'
-                                                      ? 'id_ID'
-                                                      : 'en_US',
+                          content: OG_LOCALES[locale] ?? 'en_US',
                       },
                   ]
                 : []),

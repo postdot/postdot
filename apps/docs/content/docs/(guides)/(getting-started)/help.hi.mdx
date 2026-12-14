@@ -1,0 +1,162 @@
+---
+title: सहायता पाएँ
+description: समस्या बताएँ, छूटे हुए फ़ीचर का अनुरोध करें या सवाल पूछें, और जानें कि आप क्या उम्मीद कर सकते हैं।
+---
+
+Postdot उन लोगों के साथ बढ़ता है जो इसे इस्तेमाल करते हैं। अगर कुछ आपकी उम्मीद के मुताबिक़ काम नहीं
+करता, या आपको कोई ऐसी चीज़ चाहिए जो Postdot अभी नहीं करता, तो GitHub पर हमें बताएँ। हम हर issue
+पढ़ते हैं और जल्दी जवाब देने तथा जो टूटा है उसे ठीक करने की पूरी कोशिश करते हैं। आपकी रिपोर्ट, सुझाव
+और सवाल यह तय करते हैं कि आगे क्या आएगा, खुले मंच पर जहाँ आप उन्हें फ़ॉलो कर सकते हैं।
+
+## issue खोलें
+
+[GitHub पर issue खोलें](https://github.com/postdot/postdot/issues/new/choose) और वह फ़ॉर्म चुनें जो
+आपसे मेल खाता है:
+
+<Cards>
+    <Card
+        title="कुछ काम नहीं करता"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        कोई चरण विफल होता है, कोई पोस्ट नहीं जाती, या Studio कुछ गलत दिखाता है।
+    </Card>
+    <Card
+        title="कुछ छूट रहा है"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        कोई नेटवर्क, फ़ॉर्मैट, क्रिया या सेटिंग जो आपके काम के लिए चाहिए।
+    </Card>
+    <Card
+        title="एक सवाल"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        कोई काम कैसे करें, या Postdot आपके इरादे के मुताबिक़ है या नहीं।
+    </Card>
+</Cards>
+
+छोटा issue, बिना किसी issue के बेहतर है। आपको कारण जानने की ज़रूरत नहीं: बताएँ आपने क्या किया, क्या उम्मीद
+रखी और उसके बजाय क्या हुआ।
+
+## क्या शामिल करें
+
+- Postdot का वर्ज़न। Studio इसे installation settings में दिखाता है, और
+  `docker compose run --rm --no-deps postdot --version` इसे प्रिंट करता है
+  ([इंस्टॉल किया गया रिलीज़ पहचानें](/hi/docs/installation#identify-the-installed-release))।
+- आप इसे कैसे चलाते हैं: Docker Compose, Kubernetes या Docker Swarm, SQLite या PostgreSQL के साथ।
+- किसी समस्या के लिए, उस तक पहुँचाने वाले चरण और जो error आप देखते हैं।
+- जब काम आए, एक [Diagnostics](/hi/docs/diagnostics) रिपोर्ट। इसमें सीक्रेट और पोस्ट का कंटेंट नहीं
+  आता, पर साझा करने से पहले उसे पढ़ें।
+
+आप जो भी पेस्ट करें, उसमें से API keys, पासवर्ड, टोकन और निजी कंटेंट हटाएँ।
+[नीचे दी गई चेकलिस्ट](#before-you-submit) बताती है कि क्या छोड़ना है।
+
+## अपने एजेंट से रिपोर्ट करें
+
+कोई उलझाने वाला चरण या समस्या मिली? आप GitHub पर Postdot मेंटेनर के साथ छोटी रिपोर्ट साझा कर सकते
+हैं। issues और आपका GitHub username सार्वजनिक होते हैं। भेजने से पहले टेक्स्ट देखें और निजी जानकारी
+हटाएँ।
+
+अगर आप किसी AI एजेंट के साथ काम करते हैं, तो वह यह रिपोर्ट लिखने में मदद कर सकता है। Postdot एजेंट
+स्किल एक तरीका सुझाते हैं, और हर कदम पर फ़ैसला आपका ही रहता है:
+
+1. जब आपका एजेंट किसी ठोस Postdot समस्या से टकराता है, जैसे कोई install चरण विफल होना, डॉक्स से मेल
+   न खाने वाला वर्ज़न, कोई छूटी हुई गाइड, कोई बग या कोई छूटा हुआ फ़ीचर, तो वह एक बार आपको उसे रिपोर्ट
+   करने में मदद की पेशकश कर सकता है। अगर आप मना करें या जवाब न दें, तो वह आपका काम जारी रखता है।
+2. अगर आप हाँ कहें, तो वह आपके कंप्यूटर पर ड्राफ़्ट लिखता है: Postdot का वर्ज़न, आपने क्या उम्मीद की,
+   उसके बजाय क्या हुआ और वह सबसे छोटा सबूत जो इसे दिखाता है, निजी जानकारी हटाकर।
+3. वह आपको सटीक टेक्स्ट, यह कहाँ जाएगा और इसे कौन पोस्ट करेगा, दिखाता है:
+   [postdot/postdot](https://github.com/postdot/postdot/issues) पर एक सार्वजनिक issue, उसी GitHub
+   अकाउंट से जिससे आप साइन इन करते हैं।
+4. आप ड्राफ़्ट संपादित करते हैं, मिलता-जुलता फ़ॉर्म खोलते हैं, उसे पेस्ट करते हैं और खुद भेजते हैं।
+   आपका एजेंट आपकी तरफ़ से नहीं भेजता।
+
+सुरक्षा की कोई समस्या कभी सार्वजनिक issue में न जाए: इसके बजाय
+[सुरक्षा नीति](https://github.com/postdot/postdot/security/policy) फ़ॉलो करें।
+
+### फ़ॉर्म चुनें
+
+- कोई install चरण विफल हो, वर्ज़न मेल न खाए, या कुछ टूटा हो:
+  [कुछ काम नहीं करता](https://github.com/postdot/postdot/issues/new?template=bug_report.yml)।
+- कोई नेटवर्क, फ़ॉर्मैट, क्रिया या सेटिंग जो आपको चाहिए:
+  [कुछ छूट रहा है](https://github.com/postdot/postdot/issues/new?template=feature_request.yml)।
+- कोई गाइड जो आपने खोजा और नहीं मिला, या कोई चरण जिसे डॉक्स नहीं समझाते:
+  [एक सवाल](https://github.com/postdot/postdot/issues/new?template=question.yml)।
+
+### ड्राफ़्ट टेम्पलेट
+
+हर हेडिंग फ़ॉर्म के किसी फ़ील्ड से मेल खाती है, इसलिए आप हर हिस्से को उसके बॉक्स में पेस्ट कर सकते हैं।
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+अनुमान लगाने के बजाय "unknown" या "not tested" लिखें।
+
+### भेजने से पहले [#before-you-submit]
+
+पूरा ड्राफ़्ट एक बार और पढ़ें और ये हटाएँ:
+
+- API keys, पासवर्ड, टोकन, कुकी, एन्क्रिप्शन keys और निमंत्रण लिंक।
+- आपकी `.env` फ़ाइल या पूरी कॉन्फ़िगरेशन से कुछ भी।
+- निजी होस्टनाम, आंतरिक URL, साइन किए गए मीडिया लिंक और आपके username वाले फ़ाइल पाथ। सिर्फ़
+  सार्वजनिक डॉक्स पेज का लिंक दें, `?` या `#` के बाद वाला हिस्सा छोड़कर।
+- ईमेल पते, नाम और दूसरी निजी जानकारी।
+- रॉ लॉग, एजेंट ट्रांसक्रिप्ट और अटैचमेंट। अगर ज़रूरी हो तो error की एक छोटी लाइन रखें।
+- पोस्ट का कंटेंट, मीडिया और ग्राहक डेटा।
+
+## हमसे संपर्क के और तरीके
+
+- विचारों और खुली बातचीत के लिए [GitHub Discussions](https://github.com/postdot/postdot/discussions)।
+- सुरक्षा की कोई समस्या निजी रिपोर्ट से जाती है, कभी सार्वजनिक issue से नहीं:
+  [सुरक्षा नीति](https://github.com/postdot/postdot/security/policy) फ़ॉलो करें।
+- रिलीज़ और ख़बरें [X](https://x.com/postdotapp) और
+  [YouTube](https://www.youtube.com/@postdotapp) पर फ़ॉलो करें।

@@ -38,8 +38,13 @@ export const Route = createFileRoute('/api-search')({
                         it: 'italian',
                         pt: 'portuguese',
                         nl: 'dutch',
-                        // ZBSearch has no Polish stemmer; multilingual keeps Polish tokens whole.
+                        // ZBSearch has no Polish or Thai stemmer; multilingual keeps their tokens whole.
                         pl: 'multilingual',
+                        th: 'multilingual',
+                        ru: 'russian',
+                        tr: 'turkish',
+                        vi: 'vietnamese',
+                        hi: 'indian',
                     },
                 }).export()
                 return new Response(JSON.stringify(index), {

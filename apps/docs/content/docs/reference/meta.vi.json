@@ -1,0 +1,7 @@
+{
+    "title": "Tham chiếu API",
+    "description": "Hợp đồng HTTP và xác thực.",
+    "root": true,
+    "pages": ["index", "authentication", "...(generated)"],
+    "icon": "document"
+}

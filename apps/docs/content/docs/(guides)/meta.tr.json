@@ -1,0 +1,7 @@
+{
+    "title": "Kılavuzlar",
+    "description": "Postdot’u kullanın ve yayınlarınızı yönetin.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

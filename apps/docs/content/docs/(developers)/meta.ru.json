@@ -1,0 +1,8 @@
+{
+    "title": "Разработка",
+    "description": "Создавайте клиентов, интеграции и вклад в проект.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

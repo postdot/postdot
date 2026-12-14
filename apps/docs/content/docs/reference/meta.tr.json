@@ -1,0 +1,7 @@
+{
+    "title": "API referansı",
+    "description": "HTTP sözleşmeleri ve kimlik doğrulama.",
+    "root": true,
+    "pages": ["index", "authentication", "...(generated)"],
+    "icon": "document"
+}

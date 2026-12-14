@@ -1,0 +1,64 @@
+---
+title: Kendi sunucunuzda barındırma
+description: Postdot’u kurun, depolamanızı seçin ve kurulumunuzu yönetin.
+---
+
+Studio’yu, API’yi, zamanlayıcıyı ve yayın işçisini tek bir Docker imajından çalıştırmak için SQLite
+ve yerel medyayla başlayın. PostgreSQL ve S3 uyumlu depolamayı da bağlayabilir ya da
+[var olan bir kurulumu](/tr/docs/transfer) bu depolama seçenekleri arasında taşıyabilirsiniz.
+
+## Postdot’u kurun
+
+[Docker Compose kılavuzuyla](/tr/docs/installation) başlayın. Kılavuz yayınlanan imajı, sırları,
+kalıcı depolamayı ve ilk hesabınızı kapsar. Kaynaktan derleme de mümkündür. Her sürümün ne vaat
+ettiği için [kararlılık](/tr/docs/stability) sayfasını, değişiklikler ve güncelleme adımları için
+[sürüm notlarını](/tr/docs/releases) okuyun.
+
+Hesapları bağlamadan önce [platform kurulum gereksinimlerini](/tr/docs/providers/setup-effort)
+kontrol edin. Bazı platformlar bir geliştirici uygulaması veya ücretli API erişimi gerektirir.
+
+## Kurulumunuzu seçin
+
+<Cards>
+    <Card title="SQLite ve yerel medya" href="/tr/docs/installation#first-installation">
+        Veritabanını ve medyayı kalıcı bir birimde tutun; ayrı bir veritabanı veya kuyruk hizmeti
+        gerekmez.
+    </Card>
+    <Card title="PostgreSQL ve S3" href="/tr/docs/postgresql">
+        Var olan veritabanınızı ve nesne depolamanızı kullanın ya da eşgüdümlü Postdot sunucuları
+        çalıştırın.
+    </Card>
+    <Card title="HTTPS ve ters vekil sunucu" href="/tr/docs/reverse-proxy">
+        Caddy, Nginx veya Traefik ile genel bir kaynak adresi, akış ve yükleme sınırları
+        yapılandırın.
+    </Card>
+</Cards>
+
+Düzenlenmiş dağıtımlar için depolama ve kopya gereksinimleri dahil [Kubernetes](/tr/docs/kubernetes)
+ve [Docker Swarm](/tr/docs/docker-swarm) sayfalarına bakın.
+
+## Kurulumunuzu koruyun
+
+Veritabanını, medyayı ve dağıtım sırlarını koruyun. Yedekleri Postdot’u çalıştıran makinenin dışında
+tutun. [Yedekleme ve kurtarma](/tr/docs/operations) SQLite ve PostgreSQL’i kapsar.
+
+- [İşletim](/tr/docs/operations): rutin bakım ve kurtarma.
+- [Depolama taşıma](/tr/docs/transfer): veritabanını ve medyayı arka uçlar arasında taşıyın.
+- [Sürüm notları](/tr/docs/releases): değişiklikler ve güncelleme kanıtları.
+
+## İşletin
+
+<Cards>
+    <Card title="Postdot’u güncelleyin" href="/tr/docs/upgrade">
+        Yedek alın, bir sürümü dağıtın ve topolojiniz için hazır olma durumunu kontrol edin.
+    </Card>
+    <Card title="Sorun giderme" href="/tr/docs/troubleshooting">
+        Oturum açmayı, yüklemeleri, vekil akışlarını, tarayıcı hizmetini ve e-posta gönderimini
+        kontrol edin.
+    </Card>
+    <Card title="Tarayıcı hizmeti" href="/tr/docs/browser-service">
+        İsteğe bağlı Assistant tarayıcı hizmetini dağıtın ve güvenli hâle getirin.
+    </Card>
+</Cards>
+
+Studio çalışmaya başladığında [ilk yayınınızı](/tr/docs/first-publication) izleyin.

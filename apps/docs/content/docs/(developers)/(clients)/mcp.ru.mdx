@@ -1,0 +1,287 @@
+---
+title: Подключите агента через MCP
+description: Позвольте ассистенту с поддержкой MCP читать и готовить вашу работу в Postdot, входя через OAuth или с ограниченным ключом API.
+---
+
+Подключите агента к `/mcp` на своей установке Postdot. Postdot сам предоставляет конечную точку
+Model Context Protocol. Используйте вход через браузер, если ваш клиент поддерживает OAuth.
+Используйте ограниченный ключ API, если клиенту нужны учётные данные Bearer.
+[Руководство по подключению агента](/ru/docs/connect-your-agent) описывает оба пути.
+
+Агент действует от имени вашего аккаунта в тех же ограничениях проектов и действий, которые
+действуют для утверждённого подключения или ключа в [API](/ru/docs/automation).
+
+## Подключение
+
+### Вход через Postdot (OAuth)
+
+Клиенты с поддержкой OAuth входят, зная только адрес MCP. Postdot публикует документы обнаружения
+по источнику вашей установки, поэтому клиент сам находит процесс входа:
+
+1. Добавьте собственный сервер MCP с адресом `https://postdot.example.com/mcp`.
+2. Выберите вход через OAuth, когда клиент спросит, как аутентифицироваться.
+3. В открывшемся окне браузера войдите в Postdot и утвердите показанные проекты и действия. По
+   умолчанию подключение может читать проекты и готовить черновики. Публикация остаётся
+   выключенной, пока вы не разрешите её на экране утверждения.
+4. Вернитесь к агенту. Он продлевает подключение до истечения срока.
+
+Вы управляете такими подключениями в Studio в разделе
+**Настройки > Ключи API > Подключённые агенты**. Отзыв завершает доступ при следующем вызове.
+
+### Использование ключа API
+
+Создайте ключ в Studio в разделе **Настройки**, затем **Ключи API**. Ограничьте его проектами,
+которые нужны агенту, и выдайте только те действия, которые ему положены. Ключ с ограничениями
+`project:read` и `publication:manage` может читать и готовить черновики, но не может планировать
+или публиковать. Все действия описаны в разделе
+[аутентификация](/ru/docs/reference/authentication).
+
+Добавьте сервер по HTTP и передайте ключ в заголовке Bearer. Замените
+`https://postdot.example.com` своим адресом. Держите ключ в секретных настройках клиента, а не
+в общем файле конфигурации. Отзовите его в Studio, когда агент больше в нём не нуждается.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Другое']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        Для OAuth добавьте Postdot, а затем выполните `/mcp` в Claude Code, чтобы войти:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        Для ключа API передайте его в заголовке Bearer сервера:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Вставьте это в Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        Для OAuth добавьте сервер командой
+        `codex mcp add postdot --url https://postdot.example.com/mcp`, затем выполните
+        `codex mcp login postdot`, чтобы войти.
+
+        Для ключа API добавьте сервер в `~/.codex/config.toml` и задайте переменную окружения
+        через свою защищённую конфигурацию:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex отправляет указанную переменную окружения как заголовок `Authorization`, поэтому ключ
+        остаётся в вашей оболочке. `codex mcp list` перечисляет настроенные серверы.
+
+        Вставьте это в Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT в веб-версии добавляет собственные серверы MCP в разделе
+        [Plugins](https://chatgpt.com/plugins): нажмите кнопку с плюсом, выберите
+        **Add custom MCP server**, назовите его Postdot, введите
+        `https://postdot.example.com/mcp` в поле **Connection** и выберите
+        аутентификацию OAuth. Затем выберите **Create as a plugin** и утвердите
+        подключение в открывшемся окне браузера. Копировать ключ не нужно.
+
+        Вставьте это в ChatGPT:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude обращается к удалённым серверам MCP из сети Anthropic, поэтому конечной точке нужен
+        публичный адрес HTTPS на порту 443. Приватной сети нужен список разрешённых адресов
+        Anthropic. В приложении Claude:
+
+        1. Откройте **Customize**, затем **Connectors** и выберите **Add custom connector**.
+           Владельцы добавляют его в **Organization settings**, затем в **Connectors**.
+        2. Введите `https://postdot.example.com/mcp`.
+        3. Для **Sign-in method** выберите **OAuth**. Claude откроет окно браузера:
+           войдите в Postdot и утвердите показанные проекты и действия. Более старые
+           конфигурации по-прежнему могут выбрать **API key**, вставить ключ и задать
+           **Send as** как **Authorization: Bearer**.
+        4. Выберите **Add**, затем подключите коннектор в разговоре через **+**, далее
+           **Connectors**.
+
+        Вставьте это в Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok читает записи серверов из своей конфигурации `mcp.json`. Удалённый сервер
+        принимает `url`, а заголовки аутентификации указываются в `headers`:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        Вставьте это в Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n обращается к серверам MCP через узел MCP Client Tool. Добавьте учётные данные Bearer
+        со своим ключом Postdot, затем задайте конечную точку `https://postdot.example.com/mcp`.
+
+        Для сценариев, которые только готовят черновики, [узел Postdot](/ru/docs/n8n) покрывает те же
+        действия без клиента MCP.
+
+        Вставьте это в системное сообщение AI Agent, который использует узел:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Другое">
+        Для OAuth добавьте удалённый сервер MCP с этим адресом и войдите через Postdot:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        Если клиенту нужен ключ API, используйте заголовок Bearer:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Для клиента с поддержкой OAuth вставьте это агенту:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## Что умеет агент
+
+Postdot предоставляет только инструменты, разрешённые возможностями подключения и вашими текущими
+ролями в аккаунте. Ключи с ограничением по проекту не могут управлять рабочими пространствами или
+настройками установки.
+
+| Область                       | Примеры                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Рабочие пространства и доступ | Управлять рабочими пространствами, проектами, участниками, командами и приглашениями                                           |
+| Каналы и подключения          | Читать каналы и подключения, управлять учётными данными без OAuth и профилями каналов                                          |
+| Посты и публикации            | Создавать черновики, редактировать и планировать работу, публиковать, повторять попытку или разрешать неопределённый результат |
+| Теги, медиа и аналитика       | Управлять тегами и медиа, читать сохранённые метрики или запрашивать поддерживаемые обновления                                 |
+| Установка                     | Управлять ключами API, участниками, почтой, восстановлением и приложениями провайдеров с нужными правами                       |
+
+Точные аргументы, разрешения, внешние эффекты и необходимость подтверждения для каждой операции
+ищите в схемах инструментов.
+
+### Подтверждение и работа с секретами
+
+Изменения опубликованной работы, расписаний, доступа, ключей API, членства в рабочем пространстве,
+подключений провайдеров, утверждений и настроек установки требуют `confirm: true`. Создание
+незапланированного черновика не требует. Инструменты учётных данных и приглашений один раз
+возвращают новый секрет в разговоре. Выдавайте `api_key:manage` или `instance:admin` только
+доверенным операторам и отзывайте учётные данные, если кто-то поделился их расшифровкой.
+
+## Изображения проектов, рабочих пространств и каналов
+
+Используйте `set_*_website`, `upload_*_image`, `import_*_image_url`, `use_*_website_icon` и
+`remove_*_image` для проектов, рабочих пространств и каналов проекта. Загрузки принимают base64 без
+префикса data URL и ограничены 2 MB. Файлы PNG, JPEG, WebP, GIF и ICO преобразуются в квадратные
+изображения WebP шириной не более 256 пикселей. При импорте удалённого изображения сервер проверяет
+свою политику исходящей сети на каждом перенаправлении. Роли проектов, рабочих пространств и каналов
+по-прежнему действуют; изменения изображения рабочего пространства требуют подтверждения.
+
+## Работа с общими разговорами [#work-with-shared-conversations]
+
+Включите **Общие разговоры с Assistant** в **Настройки → Установка → Общие → Labs**. Дайте агенту
+нужное действие `conversation:read`, `conversation:write`, `conversation:manage` или
+`conversation:approve` и доступ к соответствующим проектам. Каждый вызов проверяет текущий доступ.
+Утверждать действия хода может только его автор, а права записи или управления не дают права
+утверждения.
+
+| Работа              | Инструменты MCP                                                                                                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Чтение и опрос      | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Поиск               | `search_shared_assistant_conversations`; ключи с ограничением по проекту также используют `list_project_shared_assistant_conversations` и `search_project_shared_assistant_conversations`                                                                                       |
+| Упоминание людей    | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Запись и управление | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Решение и остановка | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+Область разговора задаётся при создании и может только уменьшаться. Поиск фильтрует по области до
+ранжирования, постраничного вывода, фрагментов и подсчётов. Удалить разговор можно, только если он
+в архиве. [Руководство по Studio](/ru/docs/assistant#share-an-assistant-conversation) объясняет, кто
+может читать общую историю.
+
+## Чего нет
+
+- Загружать медиа публикаций через Studio или CLI. MCP может импортировать медиа по публичному URL
+  и загружать изображения идентичности.
+- Подключать сторонние аккаунты публикаторов, например LinkedIn, Bluesky, X, Facebook, Instagram
+  или Mastodon. Подключайте их в Studio; MCP может управлять учётными данными приложений
+  провайдеров и каналами без OAuth.
+- Читать журнал аудита или использовать доступные только в сеансе браузерные маршруты для смены
+  пароля, принятия приглашения или потоков событий.
+- Аутентифицировать вызов с помощью cookie сеанса браузера. Облачные клиенты используют OAuth или
+  ключ API.
+
+## Эксплуатация
+
+Конечная точка `/mcp` включена по умолчанию. Задайте `POSTDOT_MCP_ENABLED=false`, чтобы её
+выключить. Она не хранит состояние сеанса и может работать за прокси на любом сервере Postdot.
+Запросы и ответы ограничены; ответы не могут превышать 100 000 символов.
+
+## Настройте модели ассистента Studio
+
+Шаги настройки и переменные окружения описаны в разделе
+[Настройка Assistant](/ru/docs/assistant-setup). Администратору установки нужно `instance:admin`;
+записи и удаления требуют `confirm: true`.
+
+| Задача                       | Инструменты MCP                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Подключения провайдеров      | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Модели и настройки установки | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Диктовка                     | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+Просматривайте разговоры в Studio. Инструменты настройки меняют подключения провайдеров и настройки
+установки; они не читают историю разговоров.
+
+## Применяйте сохранённые предпочтения пользователя
+
+Перед подготовкой черновика вызовите `list_assistant_memories` с ID проекта. Используйте
+предпочтения человека для всех проектов и для проекта, чтобы выдержать стиль, и следуйте его
+текущему запросу, если он отличается. Предпочтения не дают прав на действия.
+
+С согласия человека используйте `save_assistant_memory`, `update_assistant_memory`,
+`delete_assistant_memory` или `clear_assistant_memories`, чтобы менять предпочтения. Для его
+собственного переключателя памяти используйте `get_assistant_memory_settings` и
+`save_assistant_memory_settings`. Ключам API нужны `memory:read` или `memory:write`, если они не
+разрешают все действия. См.
+[Запоминайте свои предпочтения](/ru/docs/assistant#remember-your-preferences) и
+[Настройка Assistant](/ru/docs/assistant-setup#turn-on-memory).

@@ -1,0 +1,6 @@
+{
+    "title": "Начало работы",
+    "defaultOpen": true,
+    "pages": ["[Установите Postdot](/ru/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

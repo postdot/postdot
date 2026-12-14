@@ -5,7 +5,8 @@ import { defineI18n } from 'fumadocs-core/i18n'
  * `hideLocale: 'default-locale'` shows the prefix only for the other
  * languages (`/fr/docs/...`, `/es/docs/...`, `/de/docs/...`, `/it/docs/...`,
  * `/pt/docs/...`, `/nl/docs/...`, `/pl/docs/...`, `/ja/docs/...`,
- * `/zh/docs/...`, `/ko/docs/...`, `/id/docs/...`). Untranslated pages fall
+ * `/zh/docs/...`, `/ko/docs/...`, `/id/docs/...`, `/ru/docs/...`,
+ * `/tr/docs/...`, `/vi/docs/...`, `/th/docs/...`, `/hi/docs/...`). Untranslated pages fall
  * back to English content, so no locale tree has broken links or missing
  * pages.
  *
@@ -13,7 +14,25 @@ import { defineI18n } from 'fumadocs-core/i18n'
  * `page.mdx`, and `meta.fr.json` the French sidebar of a folder.
  */
 export const i18n = defineI18n({
-    languages: ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'ja', 'zh', 'ko', 'id'],
+    languages: [
+        'en',
+        'fr',
+        'es',
+        'de',
+        'it',
+        'pt',
+        'nl',
+        'pl',
+        'ja',
+        'zh',
+        'ko',
+        'id',
+        'ru',
+        'tr',
+        'vi',
+        'th',
+        'hi',
+    ],
     defaultLanguage: 'en',
     hideLocale: 'default-locale',
     fallbackLanguage: 'en',
@@ -40,6 +59,11 @@ export const languageNames: Record<DocsLanguage, string> = {
     zh: '简体中文',
     ko: '한국어',
     id: 'Bahasa Indonesia',
+    ru: 'Русский',
+    tr: 'Türkçe',
+    vi: 'Tiếng Việt',
+    th: 'ไทย',
+    hi: 'हिन्दी',
 }
 
 /** English, served without a prefix. */
@@ -374,6 +398,101 @@ export const ID_TRANSLATED_DOC_SLUGS = [
     'mcp',
 ] as const
 
+/**
+ * Slugs that have a real Russian file (the empty slug is the Russian root).
+ * Keep in sync with the `*.ru.mdx` files under `content/docs`.
+ */
+export const RU_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
+/**
+ * Slugs that have a real Turkish file (the empty slug is the Turkish root).
+ * Keep in sync with the `*.tr.mdx` files under `content/docs`.
+ */
+export const TR_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
+/**
+ * Slugs that have a real Vietnamese file (the empty slug is the Vietnamese root).
+ * Keep in sync with the `*.vi.mdx` files under `content/docs`.
+ */
+export const VI_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
+/**
+ * Slugs that have a real Thai file (the empty slug is the Thai root).
+ * Keep in sync with the `*.th.mdx` files under `content/docs`.
+ */
+export const TH_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
+/**
+ * Slugs that have a real Hindi file (the empty slug is the Hindi root).
+ * Keep in sync with the `*.hi.mdx` files under `content/docs`.
+ */
+export const HI_TRANSLATED_DOC_SLUGS = [
+    '',
+    'concepts',
+    'first-publication',
+    'help',
+    'channels',
+    'projects',
+    'assistant',
+    'connect-your-agent',
+    'self-hosting',
+    'installation',
+    'upgrade',
+    'mcp',
+] as const
+
 /** The declared translations of every prefixed locale, checked against disk by `check:i18n`. */
 export const TRANSLATED_DOC_SLUGS_BY_LOCALE: Record<string, readonly string[]> = {
     fr: FR_TRANSLATED_DOC_SLUGS,
@@ -387,6 +506,11 @@ export const TRANSLATED_DOC_SLUGS_BY_LOCALE: Record<string, readonly string[]> =
     zh: ZH_TRANSLATED_DOC_SLUGS,
     ko: KO_TRANSLATED_DOC_SLUGS,
     id: ID_TRANSLATED_DOC_SLUGS,
+    ru: RU_TRANSLATED_DOC_SLUGS,
+    tr: TR_TRANSLATED_DOC_SLUGS,
+    vi: VI_TRANSLATED_DOC_SLUGS,
+    th: TH_TRANSLATED_DOC_SLUGS,
+    hi: HI_TRANSLATED_DOC_SLUGS,
 }
 
 const BCP47_BY_LOCALE: Record<string, string> = {
@@ -401,9 +525,14 @@ const BCP47_BY_LOCALE: Record<string, string> = {
     zh: 'zh-CN',
     ko: 'ko-KR',
     id: 'id-ID',
+    ru: 'ru-RU',
+    tr: 'tr-TR',
+    vi: 'vi-VN',
+    th: 'th-TH',
+    hi: 'hi-IN',
 }
 
-/** `fr-FR`/`es-ES`/`de-DE`/`it-IT`/`pt-BR`/`nl-NL`/`pl-PL`/`ja-JP`/`zh-CN`/`ko-KR`/`id-ID` only where the page itself is translated; fallback pages stay `en-US`. */
+/** `fr-FR`/`es-ES`/`de-DE`/`it-IT`/`pt-BR`/`nl-NL`/`pl-PL`/`ja-JP`/`zh-CN`/`ko-KR`/`id-ID`/`ru-RU`/`tr-TR`/`vi-VN`/`th-TH`/`hi-IN` only where the page itself is translated; fallback pages stay `en-US`. */
 export function inLanguageForPathname(pathname: string) {
     // A bare locale is the localized landing page, translated in every language.
     const bare = parseLocale(pathname.split('/').filter(Boolean)[0])

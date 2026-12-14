@@ -1,0 +1,7 @@
+{
+    "title": "गाइड",
+    "description": "Postdot इस्तेमाल करें और अपनी पोस्ट संभालें।",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

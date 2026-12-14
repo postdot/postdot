@@ -1,0 +1,120 @@
+---
+title: Postdot’a karşı Postiz
+description: İki açık kaynak yayın aracını projeler, paylaşılan kanallar, elle yayınlama, ekip erişimi, diller, n8n ve ajan iş akışları açısından karşılaştırın.
+date: '2026-11-12'
+---
+
+## Projeler ve kişiler
+
+Bir ürün lansmanı ve bir topluluk etkinliği, aynı şirket hesabına yayın yaparken ayrı gönderilere,
+medyaya ve ekip arkadaşlarına ihtiyaç duyabilir. Postdot’ta bu kampanyaları ayrı projelere koyun ve
+aynı çalışma alanına ait kanalı ikisine de ekleyin. Projeler onun bağlantısını ve içerik kurallarını
+yeniden kullanır. Paylaşılan kanal ayarlarını yöneten proje denetler. Her proje kendi içeriğini ve
+erişimini korur.
+
+Paylaşılan yayın sıklığı ve dolu zaman aralıkları, projelerin birbirlerine göre plan yapmasına
+yardımcı olur. Başka bir projenin içeriğini okuyamayan kişiler, gönderi metnini ve proje adını
+görmeden o projenin dolu saatlerini görür. Bir hedef üzerinde, onu kullanan herkese her kampanyayı
+açmadan birlikte çalışabilirsiniz. [Paylaşılan kanal kılavuzu](/docs/shared-channels) iş akışını
+gösterir.
+
+Postiz kanalları [müşteri gruplarına](https://docs.postiz.com/general/channels/customers) göre
+düzenler; bu gruplar takvimi filtreler ve bir müşterinin hesaplarını birlikte seçer. Bir kanal en
+fazla bir müşteri grubuna aittir. Bu, müşteri hesaplarından oluşan bir liste yöneten ajanslar için
+uygundur. Postdot’un kanal eklemeleri, tek bir hedefi kullanan ve ayrı ayrı yönetilen birkaç proje
+için uygundur.
+
+Postdot ayrıca çalışma alanı üyeliğini proje rollerinden ayırır. Kişileri düzenlemek için çalışma
+alanı gruplarını ve davetleri kullanın, sonra projelere sahip, editör veya görüntüleyici erişimi
+atayın. Postiz’in [organizasyon rolleri](https://docs.postiz.com/general/settings/team) User, Admin
+ve Super Admin’dir. İkisinde de ekip yönetimi vardır; erişim modelleri farklı düzeylerde çalışır.
+
+Kişiler bir Postdot kurulumuna davetle katılır. Oturum açmalarını bir doğrulayıcı uygulama veya bir
+geçiş anahtarıyla koruyabilirler; bir yönetici iki adımlı doğrulamayı zorunlu kılabilir ya da ekibin
+kimlik sağlayıcısını (OpenID Connect) dağıtımı değiştirmeden Studio’dan bağlayabilir.
+[Oturum açma ve güvenlik](/docs/sign-in-and-security) sayfasına bakın.
+
+## Elle yayınlama ve gözden geçirme
+
+Bir yayın planı çoğu zaman bir kişinin göndereceği işleri de içerir. Bir topluluk gönderisi, bültende
+bir anma ya da platformun düzenleyicisinde bitirmek istediğiniz bir hedef için elle yönetilen bir
+kanal ekleyin. Metnini, medyasını ve zamanlamasını Postdot’ta hazırlayın. Kendiniz yayınladığınızda
+sonucu otomatik yayınlarla aynı kuyruğa kaydedin.
+
+Bu, bir duyurunun otomatik bir LinkedIn gönderisine ve elle gönderilen bir topluluk sürümüne ihtiyaç
+duyduğu durumlarda işe yarar. Topluluk gönderimi ayrı bir hatırlatmaya dönüşmek yerine kampanyanın
+parçası olarak kalır. [Elle yayınlama](/features/manual-publishing) sayfasını okuyun.
+
+Postiz’in dış inceleme için kullanışlı bir alternatifi vardır:
+[herkese açık önizleme bağlantıları](https://docs.postiz.com/general/approvals), bir müşterinin
+Postiz hesabı olmadan bir gönderiyi okuyup yorum bırakmasına izin verir. Kılavuzu bunun bir geri
+bildirim iş akışı olduğunu açıklar; ardından bir kişi taslağı zamanlanmış duruma taşır. Hafif bir
+müşteri onayı önemliyse bunu seçin. Postdot’un iş akışı taslak incelemesini ve zamanlamayı Studio’da
+tutar, yayınlama işlemleri proje erişimiyle denetlenir.
+
+## Otomasyon ve n8n
+
+Postdot size CLI, HTTP API, MCP ve kurulabilir beceriler sunar. Bir ajan projeleri ve kanalları
+inceleyebilir, bir kaynak gönderi hazırlayabilir ve hedef yayınlarını uyarlayabilir. Kaydedilmiş
+taslakları zamanlamadan önce Studio’da gözden geçirebilirsiniz. Ajan, web uygulamasında
+düzenlediğiniz aynı içerikle çalışır.
+
+Postdot ayrıca [Studio içinde bir Assistant](/docs/assistant) sunar; modelleri bir veya daha fazla
+sağlayıcıda siz yapılandırırsınız. Zamanlanmış işleri arayabilir veya taslak oluşturabilir ve
+gönderim değişikliklerini yapmadan önce izin ister.
+
+Başka bir sistemdeki bir sürüm olayını Studio’da gözden geçirebileceğiniz bir taslağa dönüştürün.
+Kendi sunucunuzdaki n8n içinde [Postdot n8n düğümünü](/docs/n8n) kullanarak bir proje ve kanal
+bulun, zamanlanmamış bir metin taslağı oluşturun ve kaydedilmiş yayını okuyun. Daha geniş özel iş
+akışları için HTTP API’yi kullanın.
+
+Postiz’in de [CLI ve MCP erişimi](https://docs.postiz.com/mcp/introduction) vardır ve
+[n8n topluluk düğümü](https://postiz.com/blog/use-postiz-with-n-8-n) zamanlamayı destekler. Ajan
+erişimi ortak zemin. Hangi işlemleri otomatikleştirmek istediğinizi, erişimi nasıl verdiğinizi ve
+sonucu inceleyen kişinin nerede çalışacağını karşılaştırın.
+
+## Platformlar, biçimler ve diller
+
+Postdot’un belgelenmiş sağlayıcı bağlantıları Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
+Telegram, Facebook, Instagram ve YouTube’u kapsar. Ayrıca elle yönetilen kanalları ve özel HTTP
+yayıncılarını destekler. Bir bağlantının
+[içerik profili](/docs/providers/provider-capabilities) biçimlerini tanımlar: Instagram JPEG bir
+görsel ya da karusel kabul eder, Facebook Sayfa metnini, bir bağlantıyı veya bir fotoğrafı destekler.
+Telegram birkaç mesaj ve medya biçimini destekler.
+
+Postiz’in [platform referansı](https://docs.postiz.com/general/platforms/overview) TikTok, Pinterest
+ve Threads dahil daha geniş bir katalog kapsar. Kampanyanız bu hedeflere veya daha zengin video
+biçimlerine bağlıysa Postiz’i seçmek için ciddi bir neden vardır.
+
+Studio’da Postdot kullanıcıları İngilizce, Fransızca, İspanyolca, Almanca, İtalyanca, Portekizce,
+Felemenkçe veya Lehçe seçebilir. Postiz’in
+[etkin dil yapılandırması](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)
+da İngilizce, Fransızca, İspanyolca, Almanca ve diğerlerini içerir. İkisi de çok dilli ekiplere hizmet
+verebilir.
+
+Raporlama için Postiz, birkaç ağda
+[hesap düzeyinde ve gönderi başına analitikler](https://docs.postiz.com/general/analytics)
+belgeler. Postdot, Bluesky, Mastodon, DEV.to, Facebook Sayfaları, Instagram, X ve LinkedIn için
+saklanan gözlemleri, yedisinin tamamından yorum anlık görüntüleriyle birlikte tutar. X ve LinkedIn
+okumaları, sağlayıcı uygulamanızın sahip olduğu erişime bağlıdır. İzlemeniz gereken hesaplara ve
+sonuçlara göre seçin.
+
+## Maliyet ve işletim
+
+İki uygulama da açık kaynak kendi sunucunuzda barındırma sunar. Postiz ayrıca Cloud abonelikleri
+satar; [plan kılavuzu](https://docs.postiz.com/cloud/plans) hesap kotalarını ve ekip özelliklerini
+anlatır. Postdot’un uygulaması proje modelini, rollerini, dillerini ve entegrasyonlarını birlikte
+içerir; ücretli bir özellik sürümü yoktur.
+
+Postdot, bağımsız veritabanı ve medya seçimleriyle tek bir uygulama hizmeti çalıştırır: SQLite veya
+PostgreSQL ve yerel dosyalar veya S3 uyumlu depolama. Postiz’in kendi sunucunuzdaki yığını
+PostgreSQL, Redis ve Temporal kullanır.
+[Boştaki bellek deneyi](/blog/postdot-postiz-idle-memory) bu dağıtım farkını ayrıntılı olarak
+inceler.
+
+## Yayın iş akışınızı deneyin
+
+[Postdot’u kurun](/docs/installation), bir çalışma alanı ve projeler oluşturun, sonra ihtiyaç
+duyduğunuz yere bir kanal ekleyin. Elle yönetilen bir hedef ekleyin ve sıradaki duyuruyu iki biçimde
+de hazırlayın. [İlk yayın kılavuzu](/docs/first-publication) sizi boş bir projeden gözden
+geçirilmiş ve zamanlanmış içeriğe götürür.

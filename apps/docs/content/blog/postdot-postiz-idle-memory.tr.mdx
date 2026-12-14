@@ -1,0 +1,113 @@
+---
+title: 'Postdot’a karşı Postiz: boşta 83 MiB ve 2,303 MiB'
+description: 'Kendi sunucunuzda çalışan iki sosyal medya zamanlayıcısını, her biri için üç yeni kurulumda ölçtük. Belleğin nereye gittiği burada.'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+12 Kasım 2026’da Postdot ve Postiz’in boşta bellek kullanımını her biri için üç yeni kurulumda
+ölçtük. Postdot **83 MiB** kullandı. Postiz’in resmi Docker Compose dağıtımı aynı makinede
+**2,303 MiB** kullandı; ikisinde de henüz bir hesap ya da gönderi yoktu.
+
+Postdot’u zaten barındırdığınız araçların yanına sığacak biçimde geliştiriyoruz. Web uygulaması,
+API, zamanlayıcı ve yayın işçisi tek bir konteyneri paylaşır. Bu testte veritabanı için SQLite,
+medya için yerel dosyalar seçtik; böylece kurulum başka bir hizmete ihtiyaç duymadı.
+
+Aynı sunucuda birkaç uygulama çalıştırıyorsanız belleklerinin nasıl biriktiğini zaten biliyorsunuz.
+Bir zamanlayıcı, sıradaki yayını bekleyerek zaman geçirir ve boştaki ayak izi bu bekleme boyunca
+kapasiteyi tutar.
+
+## Bir konteyner, sekiz konteyner
+
+İki kurulum da depolamayı ve destekleyici hizmetleri içeriyordu. Postdot için bu, kalıcı bir birime
+sahip tek bir konteyner demekti. Postiz için resmi Compose yapılandırmasının sağladığı hizmetleri
+kullandık.
+
+![Boştaki konteyner belleği: Postdot 83 MiB; Postiz 2,303 MiB (uygulaması, PostgreSQL ve Redis ve Temporal hizmetleri).](/blog/media/idle-memory-comparison.png)
+
+| Kurulum                                         | Çalışan konteyner | Ortalama boşta bellek | Çalıştırma ortalamalarının aralığı |
+| ----------------------------------------------- | ----------------: | --------------------: | ---------------------------------: |
+| Postdot 0.1.0-alpha.7, SQLite ve yerel dosyalar |                 1 |            **83 MiB** |                      82.9-83.9 MiB |
+| Postiz v2.25.3, resmi Compose dağıtımı          |                 8 |         **2,303 MiB** |                    2,296-2,308 MiB |
+
+Postiz’in eksiksiz dağıtımı boşta yaklaşık **28 kat daha fazla bellek** tuttu. Bir yayın hesabı
+bağlanmadan önce sunucunun RAM’inde 2,200 MiB’den fazla ek yer kapladı.
+
+## Bellek nereye gidiyor
+
+Test ettiğimiz [Postiz Compose kurulumu](https://github.com/gitroomhq/postiz-docker-compose)
+uygulamayı PostgreSQL, Redis ve Temporal ile birlikte çalıştırıyordu. Temporal kendi PostgreSQL
+veritabanını, Elasticsearch’ü, bir web arayüzünü ve yönetim araçlarını getirdi; toplamda sekiz
+çalışan konteyner oluştu.
+
+| Postiz bileşeni                                           | Ortalama boşta bellek |
+| --------------------------------------------------------- | --------------------: |
+| Uygulama konteyneri                                       |             1,303 MiB |
+| Uygulamanın PostgreSQL ve Redis’i                         |                45 MiB |
+| Temporal hizmetleri, veritabanları ve Elasticsearch dahil |               955 MiB |
+| **Eksiksiz dağıtım**                                      |         **2,303 MiB** |
+
+Uygulama, toplamın yarısından fazlasını oluşturdu. Geri kalanın çoğunu Temporal ve onu destekleyen
+hizmetler oluşturdu. Uygulamanın PostgreSQL ve Redis örnekleri birlikte 45 MiB kullandı.
+
+Tek başına uygulama konteynerleri **1,303 MiB’ye karşı 83 MiB** kullandı; bu yaklaşık 16 katlık bir
+fark. Farkın büyük bölümü uygulamanın kendi içinde kaldı.
+
+PostgreSQL, Redis ve Temporal’i zaten çalıştırıyorsanız Postiz, paketle gelen örnekleri dağıtmak
+yerine [bu hizmetlere bağlanmanıza](https://docs.postiz.com/self-host/installation/system-requirements)
+izin verir. Döküm, ölçülen kurulumun hangi bölümlerini paylaşacağınızı gösterir.
+
+## Daha küçük bir yığın, işletmeniz gerekeni değiştirir
+
+Ölçtüğümüz yapılandırmayla Postdot’u dağıtır, bir birim bağlar ve orada saklanan veritabanını ve
+medyayı yedeklersiniz. Bir şeyler ters gittiğinde güncelleyeceğiniz ve inceleyeceğiniz tek bir
+uygulama hizmeti olur. Onun için bir önbellek veya iş akışı platformu kurmadan diğer araçlarınızın
+yanına ekleyebilirsiniz.
+
+Uygulama verileri için **SQLite veya PostgreSQL**, medya için **yerel dosyalar veya S3 uyumlu
+depolama** seçin. İki seçim birbirinden bağımsızdır: aynı Postdot imajıyla SQLite’ı S3 ile ya da
+PostgreSQL’i yerel medyayla kullanabilirsiniz. [Taşıma araçları](https://postdot.app/docs/transfer),
+kurulumunuzu değiştirdiğinizde veritabanını veya medyayı taşımanıza olanak tanır. Bu testte ikisini
+de SQLite ve yerel dosyalarla sunucuda tuttuk.
+
+## O Postdot konteynerinde neler var
+
+Postdot’un web uygulaması Studio’da bir yayın yazar ve metnini, medyasını ve zamanlamasını her hedef
+için uyarlarsınız. Otomatik ve elle yönetilen kanallar takvimi paylaşır; böylece kendiniz
+yayınlayacağınız bir gönderiyi Postdot’un sizin için gönderdiklerinin yanında tutabilirsiniz.
+
+CLI, HTTP API ve MCP arayüzü betiklere ve ajanlara aynı yayın iş akışına erişim verir. Gönderileri
+bir ajanla hazırlayıp Studio’da gözden geçirebilir ya da baştan sona web uygulamasından
+çalışabilirsiniz. İki durumda da zamanlayıcı ve yayın işçisi aynı hizmette çalışır.
+
+## Nasıl ölçtük
+
+Testleri 12 Kasım 2026’da 32 GB RAM ve Docker 29.9.3 kurulu bir AMD Ryzen 7 5800X iş istasyonunda
+çalıştırdık. Yinelenen testler sırasında başka hiçbir konteyner çalışmıyordu. İki uygulama da
+özetle sabitlenmiş yayınlanmış imajlar kullandı.
+
+Her ürün için üç çalıştırmanın her birine yeni veri birimleriyle başladık. Hazır olma durumunu
+bekledik, sonra Postiz’in yerleşmesi için 240 saniye, Postdot için 60 saniye tanıdık. Konteyner
+başına 16 `docker stats --no-stream` örneği topladık ve örnekleme komutları arasında 15 saniye
+bekledik. Her çalıştırmanın ortalamasını, sonra üç çalıştırma ortalamasının ortalamasını hesapladık.
+Tablo, genel ortalamaları tam MiB’ye yuvarlar.
+
+Postiz için resmi Compose yapılandırmasını, uygulama imajı v2.25.3’e sabitlenmiş ve üretilmiş bir
+JWT sırrıyla kullandık. Postdot için 0.1.0-alpha.7’yi SQLite, yerel medya ve hata düzeyinde
+günlükleme ile kullandık. İki kurulumda da hiçbir kullanıcı, bağlı kanal veya yayın yoktu.
+
+Rakamlar, bu sürümler ve yapılandırmalar için boştaki konteyner çalışma kümesi belleğini tanımlar.
+
+Veriler ve betikler: [ölçüm raporu ve imaj özetleri](/research/idle-memory-2026-11-12/report.md),
+[örnekleme betiği](/research/idle-memory-2026-11-12/sample.sh),
+[çalıştırma betiği](/research/idle-memory-2026-11-12/repeat.sh) ve
+[ham veriler ve dağıtım notları](/research/idle-memory-2026-11-12/README.md).
+
+## Postdot’u kendi sunucunuzda deneyin
+
+Postdot’u diğer araçlarınızın yanında çalıştırmak için
+[Docker Compose kurulum kılavuzunu](https://postdot.app/docs/installation) izleyin, kanallarınızı
+bağlayın ve ilk yayınınızı Studio’da hazırlayın.
+
+Daha geniş ürün karşılaştırması için [Postdot’a karşı Postiz](/alternatives/postiz) sayfasını
+okuyun.

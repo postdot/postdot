@@ -1,0 +1,288 @@
+---
+title: MCP ile bir ajan bağlayın
+description: MCP uyumlu bir asistanın OAuth ile veya kapsamlı bir API anahtarıyla oturum açarak Postdot işlerinizi okumasına ve hazırlamasına izin verin.
+---
+
+Ajanınızı Postdot kurulumunuzdaki `/mcp` adresine bağlayın. Postdot, Model Context Protocol uç
+noktasını doğrudan sunar. İstemciniz OAuth destekliyorsa tarayıcıda oturum açmayı kullanın. Bearer
+kimlik bilgisi gerekiyorsa kapsamlı bir API anahtarı kullanın.
+[Ajanınızı bağlayın kılavuzu](/tr/docs/connect-your-agent) iki yolu da adım adım anlatır.
+
+Ajan, [API](/tr/docs/automation) içinde onaylanmış bir bağlantıya veya bir anahtara uygulanan aynı
+proje ve işlem sınırları içinde sizin hesabınız olarak davranır.
+
+## Bağlanın
+
+### Postdot ile oturum açın (OAuth)
+
+OAuth destekleyen istemciler yalnızca MCP adresiyle oturum açar. Postdot keşif belgelerini kurulum
+kaynak adresinizde yayınlar, böylece istemci oturum açma akışını kendisi bulur:
+
+1. `https://postdot.example.com/mcp` adresiyle özel bir MCP sunucusu ekleyin.
+2. İstemci kimlik doğrulama yöntemini sorduğunda OAuth ile oturum açmayı seçin.
+3. Açılan tarayıcı penceresinde Postdot’ta oturum açın ve gösterilen projeleri ve işlemleri
+   onaylayın. Bağlantı varsayılan olarak projeleri okuyabilir ve taslak hazırlayabilir. Onay
+   ekranında izin vermediğiniz sürece yayınlama kapalı kalır.
+4. Ajana dönün. Ajan bağlantıyı süresi dolmadan yeniler.
+
+Bu bağlantıları Studio’da **Ayarlar > API anahtarları > Bağlı ajanlar** altında yönetirsiniz. Birini
+geçersiz kılmak, bir sonraki çağrıda erişimini sona erdirir.
+
+### API anahtarı kullanın
+
+Studio’da **Ayarlar**, ardından **API anahtarları** altında bir anahtar oluşturun. Anahtarı ajanın
+ihtiyaç duyduğu projelerle sınırlayın ve yalnızca sahip olması gereken işlemleri verin. `project:read`
+ve `publication:manage` ile sınırlı bir anahtar taslakları okuyabilir ve hazırlayabilir, ancak
+zamanlayamaz veya yayınlayamaz. Her işlem için
+[kimlik doğrulama](/tr/docs/reference/authentication) sayfasına bakın.
+
+Sunucuyu HTTP üzerinden ekleyin ve anahtarı bir Bearer başlığında geçirin.
+`https://postdot.example.com` yerine kendi adresinizi yazın. Anahtarı paylaşılan bir yapılandırma
+dosyasında değil, istemcinin gizli ayarlarında tutun. Ajan artık ihtiyaç duymadığında anahtarı
+Studio’da geçersiz kılın.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Diğer']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        OAuth için Postdot’u ekleyin, sonra oturum açmak için Claude Code’da `/mcp` komutunu
+        çalıştırın:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        API anahtarı için anahtarı sunucunun Bearer başlığında geçirin:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Bunu Claude Code’a yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        OAuth için sunucuyu
+        `codex mcp add postdot --url https://postdot.example.com/mcp` ile ekleyin, sonra oturum
+        açmak için `codex mcp login postdot` çalıştırın.
+
+        API anahtarı için sunucuyu `~/.codex/config.toml` dosyasına ekleyin ve ortam değişkenini
+        güvenli yapılandırmanız üzerinden ayarlayın:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex, adlandırılmış ortam değişkenini `Authorization` başlığı olarak gönderir, böylece
+        anahtar kabuğunuzda kalır. `codex mcp list` yapılandırılmış sunucuları listeler.
+
+        Bunu Codex’e yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        Web üzerindeki ChatGPT özel MCP sunucularını
+        [Eklentiler](https://chatgpt.com/plugins) bölümünden ekler: artı düğmesini seçin,
+        **Özel MCP sunucusu ekle** seçeneğini seçin, adını Postdot yapın, **Bağlantı** altına
+        `https://postdot.example.com/mcp` girin ve OAuth kimlik doğrulamasını seçin. Ardından
+        **Eklenti olarak oluştur** seçeneğini seçin ve açılan tarayıcı penceresinde bağlantıyı
+        onaylayın. Kopyalanacak anahtar yok.
+
+        Bunu ChatGPT’ye yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude uzak MCP sunucularına Anthropic’in ağından erişir, bu yüzden uç noktanın 443 numaralı
+        bağlantı noktasında herkese açık bir HTTPS adresi olmalıdır. Özel bir ağ, Anthropic’in
+        adresleri için bir izin listesi gerektirir. Claude uygulamasında:
+
+        1. **Özelleştir**, ardından **Bağlayıcılar** bölümünü açın ve **Özel bağlayıcı ekle**
+           seçeneğini seçin. Sahipler bunu **Kuruluş ayarları** altında, ardından **Bağlayıcılar**
+           bölümünde ekler.
+        2. `https://postdot.example.com/mcp` girin.
+        3. **Oturum açma yöntemi** için **OAuth** seçin. Claude bir tarayıcı penceresi açar:
+           Postdot’ta oturum açın ve gösterilen projeleri ve işlemleri onaylayın. Eski kurulumlar
+           hâlâ **API anahtarı** seçeneğini seçebilir, anahtarı yapıştırabilir ve **Şu şekilde
+           gönder** ayarını **Authorization: Bearer** yapabilir.
+        4. **Ekle** seçeneğini seçin, sonra bir sohbette **+**, ardından **Bağlayıcılar** yoluyla
+           bağlayıcıyı bağlayın.
+
+        Bunu Claude’a yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok sunucu girdilerini `mcp.json` yapılandırmasından okur. Uzak bir sunucu bir `url` alır ve
+        kimlik doğrulama başlıkları `headers` altına gider:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        Bunu Grok’a yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n, MCP sunucularına MCP Client Tool düğümüyle erişir. Postdot anahtarınızla bir Bearer
+        kimlik bilgisi ekleyin, sonra uç noktayı `https://postdot.example.com/mcp` olarak ayarlayın.
+
+        Yalnızca taslak hazırlayan iş akışları için [Postdot düğümü](/tr/docs/n8n) aynı işlemleri
+        MCP istemcisi olmadan kapsar.
+
+        Bunu düğümü kullanan AI Agent’ın sistem iletisine yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Diğer">
+        OAuth için bu adresle uzak bir MCP sunucusu ekleyin ve Postdot ile oturum açın:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        İstemci bir API anahtarı gerektiriyorsa bir Bearer başlığı kullanın:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        OAuth destekleyen bir istemci için bunu ajana yapıştırın:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## Ajanın yapabilecekleri
+
+Postdot yalnızca bağlantının yeteneklerinin ve geçerli hesap rollerinizin izin verdiği araçları
+sunar. Proje kapsamlı anahtarlar çalışma alanlarını veya kurulum ayarlarını yönetemez.
+
+| Alan                       | Örnekler                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Çalışma alanları ve erişim | Çalışma alanlarını, projeleri, üyeleri, ekipleri ve davetleri yönetmek                                              |
+| Kanallar ve bağlantılar    | Kanalları ve bağlantıları okumak, OAuth dışı kimlik bilgilerini ve kanal profillerini yönetmek                      |
+| Gönderiler ve yayınlar     | Taslak oluşturmak, işleri düzenlemek ve zamanlamak, yayınlamak, yeniden denemek veya belirsiz bir sonucu çözümlemek |
+| Etiketler, medya, analitik | Etiketleri ve medyayı yönetmek, kayıtlı metrikleri okumak veya desteklenen yenilemeleri istemek                     |
+| Kurulum                    | API anahtarlarını, üyeleri, e-postayı, kurtarmayı ve sağlayıcı uygulamalarını gerekli yetkiyle yönetmek             |
+
+Her işlemin tam bağımsız değişkenleri, izinleri, dış etkileri ve onay gereksinimi için araç
+şemalarını kullanın.
+
+### Onay ve sırların işlenmesi
+
+Yayınlanmış işlerde, zamanlamalarda, erişimde, API anahtarlarında, çalışma alanı üyeliğinde,
+sağlayıcı bağlantılarında, onaylarda ve kurulum ayarlarında yapılan değişiklikler `confirm: true`
+gerektirir. Zamanlanmamış bir taslak oluşturmak gerektirmez. Kimlik bilgisi ve davet araçları yeni
+sırlarını sohbette bir kez döndürür. `api_key:manage` veya `instance:admin` yetkisini yalnızca
+güvendiğiniz operatörlere verin ve biri dökümünü paylaşırsa kimlik bilgisini geçersiz kılın.
+
+## Proje, çalışma alanı ve kanal görselleri
+
+Projeler, çalışma alanları ve proje kanalları için `set_*_website`, `upload_*_image`,
+`import_*_image_url`, `use_*_website_icon` ve `remove_*_image` araçlarını kullanın. Yüklemeler, veri
+URL’si ön eki olmadan base64 kabul eder ve 2 MB ile sınırlıdır. PNG, JPEG, WebP, GIF ve ICO
+dosyaları en fazla 256 piksel genişliğinde kare WebP görsellerine dönüşür. Sunucu, uzak bir görseli
+içe aktarırken her yönlendirmede giden ağ politikasını kontrol eder. Proje, çalışma alanı ve kanal
+rolleri yine geçerlidir; çalışma alanı görseli değişiklikleri onay gerektirir.
+
+## Paylaşılan sohbetlerle çalışın [#work-with-shared-conversations]
+
+**Ayarlar → Kurulum → Genel → Labs** bölümünde **Paylaşılan Assistant sohbetleri** seçeneğini açın.
+Ajana gereken `conversation:read`, `conversation:write`, `conversation:manage` veya
+`conversation:approve` işlemini ve ilgili projelere erişimi verin. Her çağrı geçerli erişimi kontrol
+eder. Bir turun işlemlerini yalnızca o turun yazarı onaylayabilir; yazma veya yönetme izni onay
+yetkisi vermez.
+
+| İş                        | MCP araçları                                                                                                                                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Okuma ve yoklama          | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Arama                     | `search_shared_assistant_conversations`; projeyle sınırlı anahtarlar `list_project_shared_assistant_conversations` ve `search_project_shared_assistant_conversations` araçlarını da kullanır                                                                                    |
+| Kişilerden bahsetme       | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Yazma ve yönetme          | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Karar verme veya durdurma | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+Sohbet kapsamı oluşturulurken belirlenir ve yalnızca daraltılabilir. Arama, kapsamı sıralamadan,
+sayfalamadan, özetlerden ve sayımlardan önce filtreler. Bir sohbeti silmek için arşivlenmiş olması
+gerekir. [Studio kılavuzu](/tr/docs/assistant#share-an-assistant-conversation) paylaşılan geçmişi
+kimlerin okuyabileceğini açıklar.
+
+## Sunulmayanlar
+
+- Yayın medyasını Studio veya CLI üzerinden yükleyin. MCP medyayı herkese açık bir URL’den içe
+  aktarabilir ve kimlik görselleri yükleyebilir.
+- LinkedIn, Bluesky, X, Facebook, Instagram veya Mastodon gibi üçüncü taraf yayıncı hesaplarını
+  bağlayın. Bunları Studio’da bağlayın; MCP sağlayıcı uygulama kimlik bilgilerini ve OAuth dışı
+  kanalları yönetebilir.
+- Denetim günlüğünü okuyun veya parola değişiklikleri, davet kabulü ya da olay akışları için
+  yalnızca oturuma özel tarayıcı yollarını kullanın.
+- Bir çağrının kimliğini tarayıcı oturumu çereziyle doğrulayın. Barındırılan istemciler OAuth veya
+  bir API anahtarı kullanır.
+
+## İşletin
+
+`/mcp` uç noktası varsayılan olarak açıktır. Kapatmak için `POSTDOT_MCP_ENABLED=false` ayarlayın.
+Oturum durumu tutmaz ve herhangi bir Postdot sunucusunda bir vekil sunucunun arkasında çalışabilir.
+İstekler ve yanıtlar sınırlıdır; yanıtlar 100.000 karakteri aşamaz.
+
+## Studio’nun assistant modellerini yapılandırın
+
+Kurulum adımları ve ortam değişkenleri için [Assistant’ı kurma](/tr/docs/assistant-setup) sayfasını
+kullanın. Bir kurulum yöneticisi `instance:admin` gerektirir; yazma ve kaldırma işlemleri
+`confirm: true` gerektirir.
+
+| Görev                        | MCP araçları                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sağlayıcı bağlantıları       | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Modeller ve kurulum ayarları | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Dikte                        | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+Sohbetleri gözden geçirmek için Studio’yu kullanın. Kurulum araçları sağlayıcı bağlantılarını ve
+kurulum ayarlarını değiştirir; sohbet geçmişini okumaz.
+
+## Kullanıcının kayıtlı tercihlerini uygulayın
+
+Taslak yazmadan önce proje kimliğiyle `list_assistant_memories` aracını çağırın. Üslup için kişinin
+tüm projeler ve proje tercihlerini kullanın; geçerli istekleri farklıysa onu izleyin. Tercihler
+işlemleri yetkilendirmez.
+
+Kişinin onayıyla tercihleri değiştirmek için `save_assistant_memory`, `update_assistant_memory`,
+`delete_assistant_memory` veya `clear_assistant_memories` araçlarını kullanın. Kişinin kendi bellek
+anahtarı için `get_assistant_memory_settings` ve `save_assistant_memory_settings` araçlarını
+kullanın. API anahtarları, her işleme izin vermiyorlarsa `memory:read` veya `memory:write` gerektirir.
+[Tercihlerinizi hatırlayın](/tr/docs/assistant#remember-your-preferences) ve
+[Assistant kurulumu](/tr/docs/assistant-setup#turn-on-memory) sayfalarına bakın.

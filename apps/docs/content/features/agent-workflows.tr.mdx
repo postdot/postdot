@@ -1,0 +1,66 @@
+---
+title: Ajanlarınız ve betikleriniz için sosyal yayıncılık
+description: Sosyal gönderileri Postdot’un CLI’ı, HTTP API’si veya MCP’si üzerinden hazırlayın, taslakları Studio’da gözden geçirin ve hedefe özel yayınları zamanlayın.
+---
+
+Ajanınız bir sürüm duyurusu hazırlamaya, onu birkaç hedefe uyarlamaya ve taslakları Postdot’a
+kaydetmeye yardımcı olabilir. Sonucu gözden geçirmek, bir açıklamayı değiştirmek veya yayınları
+zamanlamak için Studio’yu açın. Ajan ve web uygulaması aynı kaydedilmiş gönderilerle çalışır.
+
+Tarayıcıda oturum açmayı destekleyen bir MCP istemcisi veya CLI ile OAuth kullanın. Betikler ve
+ihtiyaç duyan istemciler için kapsamlı bir API anahtarı kullanın.
+[Ajanınızı bağlayın kılavuzunu](/docs/connect-your-agent) izleyin ya da
+[CLI](/docs/cli-reference), [HTTP API](/docs/reference) veya [MCP kılavuzunu](/docs/mcp)
+seçin. Yayın planınız kendi sunucunuzda kalır.
+
+[Studio içindeki Assistant](/docs/assistant) ile de çalışabilirsiniz. Yöneticinizin
+etkinleştirdiği modellerden birinden zamanlanmış işleri bulmasını veya taslak hazırlamasını isteyin
+ve gönderime ilişkin değişiklikleri sohbette onaylayın. Bir yönetici birkaç sağlayıcı bağlayabilir
+ve modeli sohbetten değiştirirsiniz. Bir mesaja görsel yapıştırabilirsiniz; açmadığınız veya
+bahsetmediğiniz bir projedeki değişiklikler de onayınızı bekler.
+
+## Sürüm notundan incelenmiş taslağa
+
+Ajanınıza kaynak malzemeyi, hedefleri ve amaçlanan zamanlamayı verin. Postdot’ta bir taslak
+hazırlamasını isteyin. Kullanılabilir projeleri ve kanalları inceleyebilir, kaynak gönderiyi
+oluşturabilir ve içeriği her yayın için uyarlayabilir.
+
+Bu taslakları zamanlamadan önce Studio’da siz gözden geçirirsiniz. Bir taslak her hedef için ayrı
+metin, medya ve zamanlama içerebilir; böylece ajan bir LinkedIn duyurusu ve daha kısa bir topluluk
+sürümü hazırlayabilir, bunları aynı gönderilere dönüştürmez.
+
+[Otomasyon kılavuzu](/docs/automation#create-a-draft-for-review) gözden geçirme için taslak
+oluşturmanın komutlarını ve API çağrılarını içerir. Ayrıca bir taslağı kaydetmeyi bir yayını
+zamanlamaktan ayırır.
+
+## Zaten kullandığınız araçları bağlayın
+
+Komut çalıştırabilen bir terminalden veya ajandan [CLI](/docs/cli-reference) kullanın. Kendi
+uygulamanızdan veya otomasyon betiklerinizden [HTTP API](/docs/reference) kullanın.
+[MCP kılavuzu](/docs/mcp) uyumlu bir istemciyi kurulumunuza nasıl bağlayacağınızı açıklar.
+
+Postdot’un [ajan becerileri](https://github.com/postdot/postdot/tree/main/skills) keşif, taslak
+hazırlama ve zamanlama için talimatlar sağlar. İçerik hazırlığını ajanınız yapar; gönderileri,
+zamanlamaları ve gönderim durumunu Postdot tutar.
+
+Bir API anahtarı, entegrasyonun kendisine verilen erişim içinde neler yapabileceğini denetler.
+Ajanın veya betiğin yapmasını istediğiniz işe göre erişimi yapılandırmak için
+[kimlik doğrulama kılavuzunu](/docs/reference/authentication) kullanın.
+
+## Elle yayınladığınız işleri de kapsayın
+
+Ajan, aynı kampanyanın parçası olarak elle yönetilen bir kanal için yayın hazırlayabilir. Gönderimi
+hedefin kendi arayüzünde tamamlar ve Postdot’ta tamamlandı olarak işaretlersiniz. Takvim, bu işi
+sağlayıcı bağlantıları üzerinden gönderilen yayınların yanında tutar.
+
+Otomatik gönderileri, son adımı bir kişinin yaptığı hedeflerle birleştiren bir iş akışı için
+[elle yayınlama](/features/manual-publishing) sayfasına bakın.
+
+## Yayıncılığı kendi altyapınızda çalıştırın
+
+Postdot’un web uygulaması, API’si, zamanlayıcısı ve yayın işçisi tek bir konteyneri paylaşır.
+Uygulama verileri için SQLite veya PostgreSQL, medya için yerel veya S3 uyumlu depolama seçin.
+Kurulumu bir kez yapılandırın, sonra Studio’dan ve entegrasyonlarınızdan kullanın.
+
+[Kurulum kılavuzuyla](/docs/installation) başlayın ya da kurulumunuz zaten çalışıyorsa doğrudan
+[otomasyon kılavuzuna](/docs/automation) geçin.

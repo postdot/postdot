@@ -12,7 +12,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
 import satori, { type SatoriOptions } from 'satori'
 
-import { translatedLocales } from '../src/lib/i18n'
+import { translatedLocales, type DocsLanguage } from '../src/lib/i18n'
 import {
     appRoot,
     collectDocsSlugs,
@@ -50,20 +50,25 @@ interface Card {
     description?: string
     section: string
     home?: boolean
-    /** CJK locale whose card needs its Noto face; other locales use Host Grotesk alone. */
-    locale?: 'ja' | 'zh' | 'ko'
+    /** Locale of the card, which picks the face its script needs; Latin uses Host Grotesk. */
+    locale?: DocsLanguage
 }
 
 /**
- * Single-file Noto faces for the CJK cards (dev-only, build time).
+ * Single-file Noto faces for the scripts Host Grotesk does not cover (dev-only,
+ * build time).
  *
- * Host Grotesk has no CJK glyphs, so a Japanese, Chinese or Korean title
- * rendered with it alone is a row of tofu boxes. The `@fontsource` Noto
- * packages ship hundreds of unicode-range subset files, and satori picks one
- * face per weight instead of falling back per glyph, so subsets still tofu.
- * The Expo packages ship one full TTF per weight, which satori renders.
+ * Host Grotesk ships the Latin subset alone, so a Cyrillic, Thai, Devanagari,
+ * Vietnamese or Turkish title rendered with it alone is a row of tofu boxes.
+ * The `@fontsource` Noto packages ship hundreds of unicode-range subset files,
+ * and satori picks one face per weight instead of falling back per glyph, so
+ * subsets still tofu. The Expo packages ship one full TTF per weight, which
+ * satori renders; a comma-separated family lists them after Host Grotesk so
+ * Latin text keeps its own face and only the missing glyphs fall through.
  */
-const cjkFamilies = {
+const scriptFamilies: Partial<
+    Record<DocsLanguage, { family: string; regular: string; semibold: string }>
+> = {
     ja: {
         family: 'Noto Sans JP',
         regular: 'noto-sans-jp/400Regular/NotoSansJP_400Regular.ttf',
@@ -79,24 +84,51 @@ const cjkFamilies = {
         regular: 'noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf',
         semibold: 'noto-sans-kr/600SemiBold/NotoSansKR_600SemiBold.ttf',
     },
-} as const
+    // Cyrillic, Vietnamese and the Turkish dotted letters are all in Noto Sans.
+    ru: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    tr: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    vi: {
+        family: 'Noto Sans',
+        regular: 'noto-sans/400Regular/NotoSans_400Regular.ttf',
+        semibold: 'noto-sans/600SemiBold/NotoSans_600SemiBold.ttf',
+    },
+    th: {
+        family: 'Noto Sans Thai',
+        regular: 'noto-sans-thai/400Regular/NotoSansThai_400Regular.ttf',
+        semibold: 'noto-sans-thai/600SemiBold/NotoSansThai_600SemiBold.ttf',
+    },
+    hi: {
+        family: 'Noto Sans Devanagari',
+        regular: 'noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf',
+        semibold: 'noto-sans-devanagari/600SemiBold/NotoSansDevanagari_600SemiBold.ttf',
+    },
+}
 
 type CardFonts = {
     family: string
     fonts: NonNullable<SatoriOptions['fonts']>
 }
-const cjkCache = new Map<string, Promise<CardFonts>>()
+const fontCache = new Map<string, Promise<CardFonts>>()
 
-/** The font faces of one card: Host Grotesk, plus its Noto face for CJK locales. */
+/** The font faces of one card: Host Grotesk, plus the Noto face of its script. */
 function fontsFor(locale: Card['locale']): Promise<CardFonts> {
     const base: CardFonts['fonts'] = [
         { name: 'Host Grotesk', data: regular, weight: 400 },
         { name: 'Host Grotesk', data: semibold, weight: 600 },
     ]
-    if (!locale) return Promise.resolve({ family: 'Host Grotesk', fonts: base })
-    const cached = cjkCache.get(locale)
+    const spec = locale ? scriptFamilies[locale] : undefined
+    if (!spec) return Promise.resolve({ family: 'Host Grotesk', fonts: base })
+    // ru, tr and vi share the same face, so the cache is keyed by family, not locale.
+    const cached = fontCache.get(spec.family)
     if (cached) return cached
-    const spec = cjkFamilies[locale]
     const promise = Promise.all([
         readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.regular)),
         readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.semibold)),
@@ -108,7 +140,7 @@ function fontsFor(locale: Card['locale']): Promise<CardFonts> {
             { name: spec.family, data: notoSemibold, weight: 600 },
         ],
     }))
-    cjkCache.set(locale, promise)
+    fontCache.set(spec.family, promise)
     return promise
 }
 
@@ -239,16 +271,14 @@ async function write(file: string, card: Card) {
 const contentRoot = join(appRoot, 'content/docs')
 
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
-async function frontmatterOf(
-    slug: string,
-    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'ja' | 'zh' | 'ko' | 'id' = 'en'
-) {
+async function frontmatterOf(slug: string, locale: DocsLanguage = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale =
+            new RegExp(`\\.(${translatedLocales.join('|')})$`).exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/, '')
+            .replace(new RegExp(`\\.(${translatedLocales.join('|')})$`), '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -291,7 +321,7 @@ for (const locale of translatedLocales) {
             title: title ?? 'Documentation',
             description,
             section: `Documentation / ${sectionOf(path)}`,
-            locale: locale === 'ja' || locale === 'zh' || locale === 'ko' ? locale : undefined,
+            locale,
         })
     }
 }

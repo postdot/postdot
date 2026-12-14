@@ -1,0 +1,182 @@
+---
+title: Kanal profilleri
+description: Bir kanalın içerik kurallarını belirleyin ve değişikliklerin bekleyen yayınları nasıl etkilediğini gözden geçirin.
+---
+
+Bir kanalın içerik kuralları, hedefin neyi kabul ettiğini tanımlar. Geçerli kurallar bir hesabı
+bağlamaz ve bir gönderimi kanıtlamaz: otomatik yayınlama için hesap bağlantısını ve her gönderim
+sonucunu ayrı ayrı kontrol edin. Elle yayınladığınız kanalların yayıncıya ihtiyacı yoktur.
+
+Bir hedefi projeler arasında yeniden kullanmak için [Kanal paylaşımı](/tr/docs/shared-channels)
+sayfasını izleyin. O kılavuz yayın sıklığını, yönetimin devrini ve bekleyen işlerin taşınmasını da
+kapsar.
+
+## Bir platformda elle yayınlayın
+
+Bir kanalın nasıl yayınlandığı ve hangi platformu izlediği iki ayrı seçimdir. Bir kanal eklerken
+platformunu seçin, sonra **Yayınlama** ayarını belirleyin: **Otomatik**, hesabınızı bağlar ve
+Postdot sizin adınıza gönderi yayınlar; **Elle**, siz kendiniz yayınlarken platformun sınırlarını,
+gönderi dizisi mesajlarını ve önizlemeyi korur. Postdot, bir gönderinin zamanı geldiğinde sizi
+uyarır. Her mesajı önizlemeden sırasıyla kopyalayın, platformda yayınlayın ve bağlantısıyla birlikte
+yayınlandı olarak işaretleyin.
+
+**Diğer (elle yayınla)** seçeneği, yerleşik hiçbir platformun kapsamadığı yerler için kullanılabilir
+kalır. Böyle bir kanala sonradan platform vermek için **Kanallar** bölümünde menüsünü açın ve
+**Bir platform seç** seçeneğini seçin. Kanal elle yayınlanmaya devam eder. Taslaklar ve zamanlanmış
+gönderiler metinlerini ilk mesaj olarak korur; artık platformun sınırlarına sığmayan gönderi
+kısaltılmak yerine gözden geçirilmek üzere işaretlenir.
+
+API anahtarları, MCP istemcileri ve CLI aynı iki seçeneği kullanır: kanal oluştururken
+`executionMode: "manual"` (`postdot channels create --execution-mode manual`) ve
+`POST …/profile/upgrade` üzerinde `profile` (`postdot channels upgrade-profile --preset x`).
+
+## Temsil edilen gereksinimleri düzenleyin
+
+Bir hedef oluşturmak veya düzenlemek için **Kanallar** bölümünü açın. Her yerleşik sağlayıcı kendi
+sınırlarını belirler. Özel bir kanal için kullanılabilir metin, başlık ve ek denetimlerini kullanın
+ve sonucu yerel düzenleyici önizlemesinde kontrol edin. Önizleme, var olan yayınlara dokunmaz ve
+hiçbir şey göndermez.
+
+Kaydetmeden önce zorunlu ve isteğe bağlı durumları, birimleri ve sınır açıklamalarını okuyun.
+Başlığın hiç olmaması, zorunlu bir başlığın boş olmasından farklıdır. Bilinen bir üst sınır
+olmadan gösterilen bir sayaç, sağlayıcı içeriğinin sınırsız olduğu anlamına gelmez.
+
+Bir form, profilin bir bölümünü temsil eder; rastgele bir şema düzenleyici değildir. Korunan ve
+salt okunur denetimler ile doğrulama, geçerli formun güvenle değiştiremediği gereksinimleri
+açıklar. Başarılı bir kaydetmenin, temsil edilmeyen kuralları dönüştürdüğünü veya kaldırdığını
+varsaymayın. Sunucu tarafındaki doğrulama her zaman belirleyicidir.
+
+## Gözden geçirin, değerlendirin ve etkinleştirin
+
+Var olan bir kanal için kuralların taslağını kaydedin ve etkin kurallarla karşılaştırın.
+Etkinleştirmeden önce değişikliğin hangi yayınları etkilediğini kontrol edin. Taslak kuralları
+düzenlerseniz etkilenen yayınları ve doğrulama sonuçlarını yeniden kontrol edin. Etkinleştirme,
+gönderim için zaten seçilmiş kanal sürümlerini korur. Bir yayın, değişen kuralları yalnızca siz
+seçtiğinizde benimser.
+
+Kuralları etkinleştirdikten sonra sayfa yenilenmezse, değişikliği yeniden göndermeden önce hangi
+kuralların etkin olduğunu kontrol edin.
+
+## Yerleşik gereksinimleri güncelleyin
+
+Postdot’un bir sürümü bir platform için daha yeni kurallar getirdiğinde **Kanallar**, ilgili her
+kanalın altında “Bu kanal için daha yeni kurallar var” ifadesini gösterir.
+**Yeni kuralları gözden geçir** (veya kanal menüsünde **İçerik kuralları**) seçeneğini, ardından
+**En son kurallara güncelle** seçeneğini seçin. Bu işlem, o kanal için değiştirdiğiniz kuralların
+yerine geçer. Kaydedin, bekleyen yayınlar üzerindeki etkiyi gözden geçirin ve uygulayın. Postdot
+bir kanalın kurallarını kendiliğinden hiçbir zaman değiştirmez. Kanalın kuralları yalnızca
+düzenlenmişse ve daha yeni bir sürüm yoksa bunun yerine **Varsayılan kuralları geri yükle**
+seçeneği görünür.
+
+`channel:manage` iznine sahip API anahtarları, MCP istemcileri ve CLI da aynısını yapabilir:
+`GET /api/projects/{projectId}/channels/{channelId}/profile` yanıtı `upgradeAvailable` bilgisini
+verir ve `POST …/profile/upgrade` (MCP `upgrade_channel_profile`, CLI
+`postdot channels upgrade-profile --confirm`) bu güncellemeyi uygular.
+
+Postdot yeni işler için yeni içerik kurallarını kullanır. Var olan taslakları ve gönderim için
+zaten seçilmiş kanal sürümlerini korur. Bir sınırı kısaltırsanız hâlâ sığan bir gönderi ilerleyebilir,
+daha uzun olan ise gözden geçirme gerektirir. Postdot ikisinin de tam metnini saklar.
+
+Postdot, yeni bir dış işlem başlatmadan önce bekleyen işleri etkin kurallara göre denetler;
+kurallar değişmeden hemen önce aldığı işler dahil. Otomatik ve elle yapılan yeniden denemeler de bu
+kurallara uymak zorundadır. Korunan bir kanal sürümü hâlâ sığıyorsa ve Postdot’un onu gönderme
+biçimi değişmemiş ve hâlâ destekleniyorsa devam edebilir. Uyumsuz işler gözden geçirme gerektirir;
+**Geçerli kurallara uyarla** seçeneğini kullanın, içeriği koruyun veya düzenleyin, sonra açıkça
+zamanlayın ya da onaylayın. Yalnızca yeniden denemek, başarısız bir değerlendirmenin üzerine geçmez.
+
+Bir sağlayıcıya çoktan gönderilmiş bir işlem, sabitlendiği yürütme revizyonu altında tamamlanabilir.
+Sonucu ve geçmiş içeriği o revizyona bağlı kalır. Başarısız olursa yeni bir deneme geçerli
+gereksinimleri karşılamalıdır. Etkinleştirme ne geçmişi yeniden yazar ne de uzak sağlayıcının
+isteği kabul edeceğini kanıtlar.
+
+## Kaydedilmiş bir taslağı uyarlayın
+
+Yayından **Geçerli kurallara uyarla** seçeneğini açın. Önceki değerleri, yeniden kullanma
+işlemlerinin yanında gözden geçirin. Eşleşen bir bağ yeni bir yola taşınabilir; taşımak istediğiniz
+her değer için **Öncekini yeniden kullan** seçeneğini seçin. Postdot kaldırılan alanları ve değişen
+alan türlerini işaretler. Bir tür dönüşümüne güvenmek yerine değişen değeri uyarlanmış içeriğe
+kendiniz girin.
+
+Kaydedilmemiş hedef düzenlemeleriniz varsa bunları önceki kopya olarak kullanıp kullanmayacağınızı
+seçin. **Önceki taslağı tamamla**, formun temsil edemediği alanlar için gelişmiş yapılandırılmış
+içeriği de ekler. İptal, kaydedilmiş ve yerel çalışmayı değiştirmeden bırakır.
+
+Uyarlanmış içeriği doğrulayın, sonra **Uyarlanmış taslağı kaydet** seçeneğini seçin. Adayı
+düzenlemek önceki doğrulamayı geçersiz kılar. Başka bir düzenleme veya profil değişikliği bir
+çakışmaya yol açarsa en son taslağı ve profili gözden geçirin, sonra yeniden doğrulayın; aday
+kullanılabilir kalır. Kaydetme, yerine geçen taslağı korur ve uyarlanmış bir çalışma revizyonu
+oluşturur. Zamanlanmış bir hedef seçmez, bir yayını onaylamaz veya göndermez.
+
+## Değişen bir hedefi onaylayın
+
+Aynı hesabı yeniden bağlamak veya kimlik bilgilerini yenilemek yeni bir onay gerektirmez. Bağlı
+hesabı, seçili hedefi veya özel HTTP uç noktasını değiştirmek, siz değişikliği gözden geçirene kadar
+var olan otomatik işleri bekletir.
+
+Yayını açın ve **Geçerli hedef** bilgisini seçili içerikle karşılaştırın. Kabul etmek için
+**Geçerli hedefi onayla** seçeneğini seçin. İçerik ve istenen zamanlama değişmeden kalır;
+zamanlanmış gönderim, gecikmiş işler dahil, kaldığı yerden devam edebilir. Taslaklar taslak olarak
+kalır. Başarısız bir yayın yine kendi yeniden deneme işlemini gerektirir. Onay, bekleyen bir öneriyi
+onaylamaz veya onun seçili içeriğini değiştirmez.
+
+Gözden geçirirken hedef veya seçili hedef değişirse sayfayı yenileyin ve yeni durumu onaylayın. Bir
+taslağı kaydetmek, saatini değiştirmek veya Yeniden dene seçeneğine basmak farklı bir hesabı
+sessizce kabul etmez.
+
+**Yürütme sırasında kaydedilen hedefler**, bir yürütme için yakalanan hesabı veya hedefi korur. Bu
+kaydı olmayan eski yürütmeler **Hedef kaydedilmedi** ifadesini gösterir; Postdot hedeflerini bugünkü
+bağlantıdan çıkarsamaz. Bu geçmişe hiçbir erişim belirteci veya bağlantı sırrı kopyalanmaz.
+
+## Özel HTTP hedefleri
+
+İçerik kuralları, istek eşlemesi ve bağlantı kimlik doğrulaması birbirinden ayrıdır. Yapılandırılmış
+istek denetimleri, desteklenen eşlenmiş sözleşmeler için görünür. Kilitli dinamik ve gizli alanları
+koruyun ve etkin/önerilen karşılaştırmasını inceleyin; bir formun varlığı her ifadenin temsil
+edildiği anlamına gelmez.
+
+Bağlantı kimlik bilgileri bağlantıya aittir, profil JSON’una değil. Bunları bağlantı arayüzü
+üzerinden girin ve günlüklerden ve örneklerden uzak tutun. Yerel önizleme veya şema doğrulaması
+deneme isteği göndermez ve harici bir uç noktanın eşlemeyi kabul ettiğini kanıtlamaz. Gerçek bir
+gönderimin dış etkileri vardır ve diğer otomatik kanallardaki gibi bilinçli zamanlama ve sonuç
+incelemesi gerektirir.
+
+### Yayınlanmış bir sürümü geri çekin [#retract-a-published-version]
+
+Geri çekme isteğe bağlıdır. [Profil komutlarını](/tr/docs/cli-reference) kullanarak
+`execution.retraction` değeri olan özel bir profili kaydedin ve etkinleştirin. Yayınlanmış kanal
+sürümü, kaydedilmiş profilini kullanır. Bu seçeneği etkinleştirmeden önce gönderilmiş bir sürümü
+geri çekmek için alıcınızın kendi denetimlerini kullanın.
+
+- `postdot_webhook` modunda `retraction` değerini `true` yapın. Postdot, bağlı uç noktaya imzalı bir
+  `publication.retraction` POST isteği gönderir. Zarf `publication.id`, `publication.projectId`,
+  null olabilen `publication.externalId` ve `channel.id` alanlarını içerir. Gönderimi işlerken
+  özgün yayın kimliğini koruyun; böylece alıcınız platform kimliği döndürülmemiş olsa bile gönderiyi
+  bulabilir.
+- `mapped_http` modunda `retraction` değerini bir istek eşlemesi yapın. Var olan istek alanlarını ve
+  bağlantı kimlik doğrulamasını kullanın. Geri çekme `DELETE` yöntemini de destekler. Kaydedilen
+  platform gönderisine adres vermek için içerikten `/externalId` eşleyin ve yayın ile kanal
+  kimlikleri için standart bağlamı kullanın. Eşleme hiçbir gönderi içeriği veya medya almaz.
+
+İki mod da `x-postdot-event: publication.retraction` başlığını ve sabit bir `x-postdot-delivery-id`
+değerini (`{publicationId}:retraction`) gönderir. Yeniden denemeleri bu kimliğe göre tekilleştirin.
+Eşlenmiş modda yapılandırılmış bir `idempotencyHeader` aynı değeri taşır. Geri çekme tamamlandıktan
+sonra 2xx yanıtıyla başarıyı doğrulayın. Eşlenmiş mod, durum kodunun kendi başarı listesinde
+olmasını gerektirir. 404 veya 410 yalnızca hedef zaten yoksa döndürün. Postdot zaman aşımlarını,
+yönlendirmeleri ve 5xx yanıtlarını belirsiz olarak kaydeder. Özel hedef kuralları, adres sabitleme
+ve yönlendirme yapılmaması dahil, olağan giden ağ politikası geçerlidir.
+
+Studio’da yayınlanmış kanal sürümünü açın ve **Özel HTTP’den geri çek** seçeneğini seçin. Kanal,
+gönderiyi yayınlayan hedeften farklı bir hedefe işaret ediyorsa Postdot isteği reddeder.
+
+## Kanal görseli ve web sitesi
+
+Özel bir kanal için satır menüsünü açın ve **Yeniden adlandır** seçeneğini seçin. **Görsel**
+bölümü, bir **Web sitesi** ayarlamanıza veya yükleme yapmak, bir görsel URL’si içe aktarmak, web
+sitesinin simgesini kullanmak ya da görseli kaldırmak için **Görseli değiştir** seçeneğini
+seçmenize olanak tanır. Ad ve görsel değişikliklerini uygulamak için iletişim kutusunu kaydedin.
+Yerleşik platform kanalları marka logolarını korur.
+
+Görsel, çalışma alanına ait kanalı bağlı olduğu projelerde izler. Yalnızca kanal yöneticisi onu
+değiştirebilir; başka bir bağlı projede verilen editör izni yeterli değildir.
+[Görsel biçimleri, sınırlar ve depolama](/tr/docs/projects#identity-images), proje ve çalışma alanı
+görsellerindekilerle aynıdır.

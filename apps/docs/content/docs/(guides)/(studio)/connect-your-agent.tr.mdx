@@ -1,0 +1,107 @@
+---
+title: Ajanınızı bağlayın
+description: Yapay zekâ asistanınızı OAuth ile oturum açarak ya da hazır bir anahtarla Postdot’a bağlayın.
+---
+
+Yapay zekâ asistanınız Postdot’a bağlandığında projelerinizi okuyabilir ve sizin için taslaklar
+hazırlayabilir. Studio bu bağlantıda size bir dakikadan kısa sürede yol gösterir. Ajana göre
+tarayıcıda Postdot ile oturum açarsınız ya da bağlantı için oluşturulmuş bir anahtar kullanırsınız.
+İki durumda da bir sırrı elle yönetmeniz gerekmez.
+
+<Steps>
+<Step>
+
+## Ajanınızı seçin
+
+Studio’da **Ajanınızı bağlayın** bölümünü açın. Bu bölümü hesap menünüzde,
+**Ayarlar > API anahtarları** altında veya aramada bulabilirsiniz: Ctrl+K tuşlarına basın (Mac’te
+⌘K) ve **Ajanınızı bağlayın** seçeneğini seçin. Kenar çubuğundaki düğme de bu bölümü açar.
+**Başlangıç** kontrol listesi görünürken onun **Ajan bağla** adımını kullanın, çünkü o sırada kenar
+çubuğu düğmesi görünmez olur. Claude Code, Codex, ChatGPT, Claude, Grok, n8n veya Diğer seçeneğini
+seçin.
+
+</Step>
+<Step>
+
+## Oturum açın veya kurulum istemini kopyalayın
+
+OAuth destekleyen istemciler için önce OAuth gelir. Studio, kurulumunuzun MCP adresini ve ajanınız
+için kurulum adımını gösterir. Claude Code, Codex, ChatGPT ve Claude tarayıcıda oturum açmayı
+kullanır. Diğer MCP istemcileri de OAuth destekliyorlarsa bunu yapabilir. Anahtara gerek yoktur.
+Sunucuyu ekledikten sonra oturum açmayı tamamlamak için Claude Code’da `/mcp`, Codex’te
+`codex mcp login postdot` komutunu çalıştırın. Tarayıcıda, bağlantının kullanabileceği projeleri ve
+işlemleri seçin. Siz izin verene kadar yayınlama kapalı kalır.
+
+API anahtarı kullanan ajanlar için Studio bu ajana özel bir anahtar oluşturur ve anahtarın
+çevresine kısa bir kurulum istemi yazar. Anahtar varsayılan olarak projelerinizi okuyabilir ve
+gözden geçirmeniz için taslaklar hazırlayabilir. Yayınlayamaz, zamanlayamaz, zamanlanmış işleri
+taşıyamaz veya hiçbir şeyi silemez. **Gelişmiş: sizin için yayınlasın** seçeneğini yalnızca ajanın
+isteğinizle yayınlamasını ve zamanlamasını istediğinizde açın.
+
+Anahtar yolunda istemi kopyalayın ve ajanınıza yapıştırın. Ajan anahtarı kendi güvenli
+yapılandırmasında veya ortamında saklar, projelerinizi listeleyen zararsız bir doğrulama çağrısı
+yapar ve sonucu bildirir.
+
+</Step>
+<Step>
+
+## Bağlantıyı görün
+
+Ajanınız ilk çağrısını yaparken son adımı açık tutun. Studio çağrı geldiğinde bağlantıyı onaylar.
+İletişim kutusunu kapatmak bağlantıyı beklemede bırakır, böylece hesap menünüzden geri
+dönebilirsiniz; ancak Studio anahtarı istemden temizler. Tamamlanmamış bir anahtar bağlantısını
+iptal etmek ve anahtarını geçersiz kılmak için sihirbazda **Baştan başla** seçeneğini veya
+**Ayarlar > API anahtarları** altında **Bu bağlantıyı iptal et** seçeneğini seçin.
+
+</Step>
+</Steps>
+
+## Bağlı ajanlar
+
+Tarayıcıdan yapılan oturum açmalar **Ayarlar > API anahtarları** bölümünde **Bağlı ajanlar**
+altında; istemci adıyla, onayladığınız projeler ve işlemlerle ve en son çağrının zamanı ve
+istemcisiyle görünür. Birini buradan geçersiz kıldığınızda ajan bir sonraki çağrısında erişimini
+kaybeder. Ajan, siz yeni bir isteği onayladığınızda daha sonra yeniden oturum açabilir.
+
+## Hızlı başlangıç anahtarı nasıl çalışır
+
+Anahtar **Ayarlar > API anahtarları** bölümünde adıyla (örneğin “Claude Code (quick start)”), bir
+**Hızlı başlangıç anahtarı** etiketiyle ve en son çağrısının zamanı ve istemcisiyle görünür.
+Yalnızca sizin kendi haklarınız içinde işlem yapar. Projelerinizi okuyabilir, taslakları ve
+etiketlerini oluşturup düzenleyebilir. Kullanılmamış bir hızlı başlangıç anahtarının süresi 7 gün
+sonra dolar. Ajanınız bağlandıktan sonra anahtar oluşturulmasından itibaren 180 gün geçerlidir.
+Aynı ajan için yeni bir hızlı başlangıç anahtarı üretmek, önceki anahtarı henüz kullanılmamışken
+geçersiz kılar. Bir anahtarı aynı listeden tek tıklamayla geçersiz kılabilirsiniz; ajan bir sonraki
+çağrısında erişimini kaybeder. API, MCP ve CLI, Studio ile aynı son kullanım zamanını ve istemcisini
+gösterir.
+
+İstem ayrıca anahtarın kendisini de taşır, çünkü amaç anahtarı elle kopyalamak zorunda kalmamanız.
+Studio bu ödünü görünür tutar:
+
+- İstem, anahtar maskelenmiş olarak ve yalnızca ön ekiyle son dört karakteri gösterilerek kapalı
+  başlar. **İstemin tamamını göster** anahtarı açığa çıkarır ve **Kopyala** gerçek metni kopyalar.
+- İstem, ajana anahtarı güvenli yapılandırmasında veya ortamında tutmasını ve asla tekrar
+  etmemesini ya da sohbete yazmamasını söyler.
+- İstemin tamamını okuyan herkes, herhangi bir API anahtarında olduğu gibi siz geçersiz kılana kadar
+  anahtarı kullanabilir. Yapıştırılmış bir istemi kimlik bilgisi olarak değerlendirin: kendi
+  ajanınızda kullanın, paylaşılan sohbetlerde kullanmayın ve bir kopya dışarı sızarsa anahtarı
+  geçersiz kılın.
+
+Anahtarı kendiniz oluşturup ajanı elle yapılandırmayı tercih ederseniz
+[API kimlik doğrulama referansı](/tr/docs/reference/authentication) bir anahtarın taşıyabileceği
+her işlemi kapsar. [MCP kılavuzu](/tr/docs/mcp), [CLI referansı](/tr/docs/cli-reference),
+[n8n kılavuzu](/tr/docs/n8n) ve [Grok Bot kılavuzu](/tr/docs/grok-bot) her bağlantı yöntemini
+ayrıntılı olarak anlatır.
+
+## Bağlanmıyor mu?
+
+Bu kontroller API anahtarı yolu için geçerlidir:
+
+- İstemin tamamını gerçek anahtarla birlikte kopyalayın. Maskelenmiş görünüm yalnızca bir
+  önizlemedir.
+- Anahtarı ajanın güvenli yapılandırmasında saklayın, sonra doğrulama çağrısını yeniden çalıştırın.
+- Ajanın kurulum adresinizi ve onun `/mcp` URL’sini kullandığını kontrol edin.
+
+İstemi gizlemek onu yalnızca Studio’da gizler. İstem hesap menünüzden,
+**Ayarlar > API anahtarları** bölümünden ve aramadan (Ctrl+K veya ⌘K) kullanılabilir kalır ve
+seçim hesabınız için her cihazda hatırlanır.

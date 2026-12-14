@@ -1,0 +1,30 @@
+{
+    "title": "Provider कनेक्शन",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "misskey",
+        "pixelfed",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "tiktok",
+        "discord",
+        "slack",
+        "reddit",
+        "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
+        "matrix",
+        "discourse",
+        "pinterest",
+        "micropub",
+        "threads",
+        "provider-capabilities"
+    ]
+}

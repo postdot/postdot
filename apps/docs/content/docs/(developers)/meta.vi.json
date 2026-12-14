@@ -1,0 +1,8 @@
+{
+    "title": "Phát triển",
+    "description": "Xây dựng ứng dụng, tích hợp và đóng góp.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}
