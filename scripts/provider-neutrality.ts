@@ -22,10 +22,11 @@ export const builtInProviderNames = [
     'discourse',
     'micropub',
     'x',
+    'tiktok',
 ] as const
 
 const providerNamePattern =
-    /youtube|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
+    /youtube|tiktok|bluesky|mastodon|linkedin|facebook|instagram|discord|telegram|devto(?!ol)|\bdev\.to\b|twitter|\bx\.com\b|\bbsky\.(?:app|social)\b/i
 // Match the single-letter provider only in provider-specific contexts. In shared UI,
 // 'x' also denotes a coordinate or a drag axis.
 const providerFieldWords = [

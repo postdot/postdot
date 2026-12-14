@@ -16,6 +16,7 @@ import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
 import { slackProvider } from './slack/definition'
 import { telegramProvider } from './telegram/definition'
+import { tiktokProvider } from './tiktok/definition'
 import { wordpressProvider } from './wordpress/definition'
 import { xProvider } from './x/definition'
 import { youtubeProvider } from './youtube/definition'
@@ -39,6 +40,7 @@ export type BuiltInProviderId =
     | typeof hashnodeProvider.id
     | typeof wordpressProvider.id
     | typeof youtubeProvider.id
+    | typeof tiktokProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
     readonly id: BuiltInProviderId
@@ -61,6 +63,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     hashnodeProvider,
     wordpressProvider,
     youtubeProvider,
+    tiktokProvider,
 ]
 
 export function createProviderRegistry(definitions: readonly ProviderDefinition[]) {

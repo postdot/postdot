@@ -13,6 +13,7 @@ export const nonInteractiveConnectProviders = new Set([
     'micropub',
     'discord',
     'telegram',
+    'tiktok',
 ])
 export const providerAnalyticsIds = new Set([
     'bluesky',
@@ -37,6 +38,19 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         openWorld: true,
         confirm: true,
         guidance: 'Connects a Micropub endpoint using an access token stored encrypted at rest.',
+    },
+    {
+        operationId: 'createTikTokPublisherConnection',
+        rename: {
+            accessToken: 'tiktokAccessToken',
+            refreshToken: 'tiktokRefreshToken',
+            clientKey: 'tiktokClientKey',
+            clientSecret: 'tiktokClientSecret',
+        },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a TikTok creator account using an access token stored encrypted at rest. Optionally stores a refresh token with the TikTok client key and secret so Postdot can renew access.',
     },
     {
         operationId: 'createDiscoursePublisherConnection',

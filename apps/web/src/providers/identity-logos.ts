@@ -9,6 +9,7 @@ import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
 import slackIcon from '@iconify-icons/logos/slack-icon'
 import telegramIcon from '@iconify-icons/logos/telegram'
+import tiktokIcon from '@iconify-icons/logos/tiktok-icon'
 import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
@@ -30,4 +31,5 @@ export const channelIcons = {
     slack: slackIcon,
     x: xIcon,
     youtube: youtubeIcon,
+    tiktok: tiktokIcon,
 } as const

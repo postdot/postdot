@@ -3,7 +3,7 @@ title: Provider capabilities
 description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Postdot publishes to eighteen networks, plus manual and custom HTTP channels. Each network's API
+Postdot publishes to nineteen networks, plus manual and custom HTTP channels. Each network's API
 sets the limits for formats, stats and comments. The
 [connection guides](/docs/providers) list the account each network needs.
 
@@ -19,6 +19,7 @@ sets the limits for formats, stats and comments. The
 | Facebook    | Yes     | Yes                |
 | Instagram   | Yes     | Yes                |
 | YouTube     | Yes     | No                 |
+| TikTok      | Yes     | No                 |
 | Telegram    | Yes     | No                 |
 | Discord     | Yes     | No                 |
 | Slack       | Yes     | No                 |
@@ -33,8 +34,8 @@ sets the limits for formats, stats and comments. The
 | Custom HTTP | Yes     | No                 |
 
 Manual channels have no connection: Postdot reminds you when a post is due and you publish it
-yourself, then record the result. TikTok, Pinterest, Threads and Google Business Profile are
-not supported yet. Need one of them, or a format that is missing here?
+yourself, then record the result. Pinterest, Threads and Google Business Profile are not
+supported yet. Need one of them, or a format that is missing here?
 [Ask for it on GitHub](https://github.com/postdot/postdot/issues/new?template=feature_request.yml):
 requests like yours decide what comes next.
 
@@ -63,6 +64,7 @@ type or a missing permission can narrow what a network accepts.
 | Facebook    | Page text, link or up to ten photos                        | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
 | Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                    | Media and account insights, comment snapshots, replies and first comments                                            |
 | YouTube     | One MP4, including files eligible for Shorts               | No native performance/conversation surface                                                                           |
+| TikTok      | One MP4 or MOV, or 1 to 35 photos in a carousel            | No native performance/conversation surface                                                                           |
 | Manual      | Record your own delivery result                            | No native provider collector                                                                                         |
 | Custom HTTP | Profile-defined request and response interpretation        | No native provider collector                                                                                         |
 

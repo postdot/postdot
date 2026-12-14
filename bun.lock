@@ -76,6 +76,7 @@
         "@postdot/oauth": "workspace:*",
         "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
+        "@postdot/tiktok": "workspace:*",
         "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",
@@ -562,6 +563,18 @@
     },
     "packages/telegram": {
       "name": "@postdot/telegram",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/tiktok": {
+      "name": "@postdot/tiktok",
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
@@ -1926,6 +1939,8 @@
     "@postdot/telegram": ["@postdot/telegram@workspace:packages/telegram"],
 
     "@postdot/telemetry": ["@postdot/telemetry@workspace:services/telemetry"],
+
+    "@postdot/tiktok": ["@postdot/tiktok@workspace:packages/tiktok"],
 
     "@postdot/ui": ["@postdot/ui@workspace:packages/ui"],
 

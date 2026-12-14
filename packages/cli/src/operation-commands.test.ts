@@ -1045,6 +1045,30 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-tiktok',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--access-token-file',
+            '{secret}',
+            '--client-key',
+            'test-clientKey',
+            '--client-secret-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/tiktok/connect',
+        {},
+        {
+            accessToken: 'test-secret',
+            clientKey: 'test-clientKey',
+            clientSecret: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-devto',
             '--project',
             'test-projectId',
