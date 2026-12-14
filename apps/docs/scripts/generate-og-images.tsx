@@ -183,14 +183,14 @@ const contentRoot = join(appRoot, 'content/docs')
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
 async function frontmatterOf(
     slug: string,
-    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' = 'en'
+    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'ja' | 'zh' | 'ko' | 'id' = 'en'
 ) {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de|it|pt|nl|pl)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de|it|pt|nl|pl)$/, '')
+            .replace(/\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue

@@ -1,0 +1,119 @@
+---
+title: 'Postdot vs Postiz: 83 MiB vs 2,303 MiB saat idle'
+description: 'Kami mengukur dua penjadwal media sosial self-hosted pada tiga instalasi baru masing-masing. Berikut ke mana memorinya pergi.'
+date: '2026-11-12'
+author: Hakim Saoudi
+---
+
+Pada 12 November 2026, kami mengukur memori idle Postdot dan Postiz pada tiga
+instalasi baru masing-masing. Postdot menggunakan **83 MiB**. Deployment Docker Compose
+resmi Postiz menggunakan **2,303 MiB** pada mesin yang sama, sebelum keduanya memiliki
+akun atau postingan.
+
+Kami membangun Postdot agar cocok ditempatkan bersama alat yang sudah Anda host. Aplikasi web,
+API, penjadwal, dan worker publikasi-nya berbagi satu container. Untuk
+pengujian ini, kami memilih SQLite untuk database dan file lokal untuk media, sehingga
+instalasi tidak membutuhkan layanan lain.
+
+Jika Anda menjalankan beberapa aplikasi pada server yang sama, Anda sudah tahu bagaimana memori
+mereka bertambah. Penjadwal menghabiskan waktu menunggu publikasi berikutnya, dan
+jejak idle-nya menempati kapasitas selama menunggu itu.
+
+## Satu container versus delapan
+
+Kedua instalasi menyertakan penyimpanan dan layanan pendukungnya. Untuk Postdot, itu berarti
+satu container dengan volume persisten. Untuk Postiz, kami menggunakan layanan yang disediakan
+oleh konfigurasi Compose resminya.
+
+![Memori idle container: Postdot 83 MiB; Postiz 2,303 MiB, terdiri dari aplikasinya, PostgreSQL dan Redis, serta layanan Temporal.](/blog/media/idle-memory-comparison.png)
+
+| Instalasi                                    | Container yang berjalan | Rata-rata memori idle | Rentang rata-rata per run |
+| -------------------------------------------- | ----------------------: | --------------------: | ------------------------: |
+| Postdot 0.1.0-alpha.7, SQLite dan file lokal |                       1 |            **83 MiB** |             82.9-83.9 MiB |
+| Postiz v2.25.3, deployment Compose resmi     |                       8 |         **2,303 MiB** |           2,296-2,308 MiB |
+
+Deployment lengkap Postiz menempati sekitar **28 kali lebih banyak memori saat idle**. Sebelum
+menghubungkan akun publikasi, ia menempati lebih dari 2,200 MiB RAM server lagi.
+
+## Ke mana memorinya pergi
+
+[Setup Compose Postiz](https://github.com/gitroomhq/postiz-docker-compose) yang kami uji
+menjalankan aplikasi bersama PostgreSQL, Redis, dan Temporal. Temporal membawa database
+PostgreSQL-nya sendiri, Elasticsearch, antarmuka web, dan alat administrasi, dengan total
+delapan container yang berjalan.
+
+| Komponen Postiz                                       | Rata-rata memori idle |
+| ----------------------------------------------------- | --------------------: |
+| Container aplikasi                                    |             1,303 MiB |
+| PostgreSQL dan Redis aplikasi                         |                45 MiB |
+| Layanan Temporal, termasuk database dan Elasticsearch |               955 MiB |
+| **Deployment lengkap**                                |         **2,303 MiB** |
+
+Aplikasi menyumbang lebih dari separuh total. Temporal dan layanan pendukungnya
+menyumbang sebagian besar sisanya. Instans PostgreSQL dan Redis aplikasi bersama-sama
+menggunakan 45 MiB.
+
+Container aplikasi saja menggunakan **1,303 MiB berbanding 83 MiB**, selisih sekitar
+16 banding satu. Sebagian besar kesenjangan tetap ada di dalam aplikasi itu sendiri.
+
+Jika Anda sudah menjalankan PostgreSQL, Redis, dan Temporal, Postiz memungkinkan Anda
+[menghubungkan ke layanan tersebut](https://docs.postiz.com/self-host/installation/system-requirements)
+daripada men-deploy instans bawaannya. Rinciannya menunjukkan bagian mana dari instalasi
+yang diukur yang akan Anda bagikan.
+
+## Stack yang lebih kecil mengubah yang harus Anda operasikan
+
+Dengan konfigurasi yang kami ukur, Anda men-deploy Postdot, memasang volume, dan mencadangkan
+database dan media yang disimpan di sana. Anda memiliki satu layanan aplikasi untuk diperbarui dan
+diperiksa ketika ada yang salah. Anda dapat menambahkannya bersama alat lain tanpa
+menyiapkan cache atau platform workflow untuknya.
+
+Pilih **SQLite atau PostgreSQL** untuk data aplikasi, dan **file lokal atau
+penyimpanan kompatibel S3** untuk media. Kedua pilihan itu independen: Anda dapat menggunakan
+SQLite dengan S3 atau PostgreSQL dengan media lokal, melalui image Postdot yang sama.
+[Alat transfer](https://postdot.app/docs/transfer) memungkinkan Anda memindahkan database atau
+media ketika Anda mengubah setup. Untuk pengujian ini, kami menyimpan keduanya di server dengan
+SQLite dan file lokal.
+
+## Yang Anda dapatkan di container Postdot itu
+
+Di Studio, aplikasi web Postdot, Anda menulis publikasi dan menyesuaikan teks, media, dan
+jadwalnya untuk setiap tujuan. Channel otomatis dan manual berbagi kalender, sehingga
+Anda dapat menyimpan postingan yang akan Anda publikasikan sendiri bersama yang dikirim Postdot untuk Anda.
+
+CLI, HTTP API, dan antarmuka MCP memberikan skrip dan agent akses ke workflow
+publikasi yang sama. Anda dapat menyiapkan postingan dengan agent dan meninjaunya di Studio,
+atau bekerja dari aplikasi web sepenuhnya. Penjadwal dan worker publikasi berjalan di
+layanan yang sama dalam kedua kasus.
+
+## Cara kami mengukurnya
+
+Kami menjalankan pengujian pada 12 November 2026, pada workstation AMD Ryzen 7 5800X dengan RAM 32 GB
+dan Docker 29.9.3. Tidak ada container lain yang berjalan selama pengujian berulang.
+Kedua aplikasi menggunakan image rilis yang dipin berdasarkan digest.
+
+Untuk masing-masing dari tiga run per produk, kami memulai dengan volume data baru. Kami menunggu
+kesiapan, lalu memberi waktu 240 detik bagi Postiz untuk tenang dan 60 detik bagi Postdot.
+Kami mengumpulkan 16 sampel `docker stats --no-stream` per container, dengan jeda 15 detik
+antar perintah pengambilan sampel. Kami menghitung rata-rata tiap run, lalu merata-ratakan
+ketiga rata-rata run. Tabel membulatkan rata-rata keseluruhan ke MiB bulat.
+
+Untuk Postiz, kami menggunakan konfigurasi Compose resmi dengan image aplikasinya
+dipin ke v2.25.3 dan JWT secret yang dihasilkan. Untuk Postdot, kami menggunakan
+0.1.0-alpha.7 dengan SQLite, media lokal, dan logging level error. Tidak ada pengguna, channel terhubung, atau
+publikasi yang ada di kedua instalasi.
+
+Angka-angka ini menggambarkan memori working-set container saat idle untuk versi dan
+konfigurasi ini.
+
+Data dan skrip: [laporan pengukuran dan digest image](/research/idle-memory-2026-11-12/report.md),
+[skrip pengambilan sampel](/research/idle-memory-2026-11-12/sample.sh), [skrip run](/research/idle-memory-2026-11-12/repeat.sh),
+dan [data mentah dan catatan deployment](/research/idle-memory-2026-11-12/README.md).
+
+## Coba Postdot di server Anda sendiri
+
+Untuk menjalankan Postdot bersama alat lain Anda, ikuti
+[panduan instalasi Docker Compose](https://postdot.app/docs/installation), hubungkan
+channel Anda, dan siapkan publikasi pertama Anda di Studio.
+
+Untuk perbandingan produk yang lebih luas, baca [Postdot vs Postiz](/alternatives/postiz).

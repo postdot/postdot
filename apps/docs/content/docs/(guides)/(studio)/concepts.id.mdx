@@ -1,0 +1,73 @@
+---
+title: Post dan tujuan
+description: Cara konten bersama, adaptasi tujuan, dan pengiriman saling terkait.
+---
+
+Pengumuman koleksi mungkin memerlukan pesan Bluesky yang singkat dan postingan LinkedIn yang lebih panjang. Di Postdot, tulis satu pengumuman bersama, lalu beri setiap publikasi konten dan tanggalnya sendiri.
+
+## Satu post, beberapa publikasi
+
+**Post** menyimpan sumber bersama: judul, teks, dan medianya. Setiap tujuan mendapat **publikasi** dengan adaptasi, jadwal, dan riwayat eksekusinya sendiri.
+
+| Item               | Contoh pengumuman koleksi                                |
+| ------------------ | -------------------------------------------------------- |
+| Post               | Teks dan gambar bersama dari pengumuman                  |
+| Publikasi Bluesky  | Pesan singkat yang dijadwalkan Jumat pagi                |
+| Publikasi LinkedIn | Pengantar yang lebih panjang yang dijadwalkan Jumat sore |
+
+Di composer terpadu, tab **Semua channel** menyimpan teks bersama. Channel yang masih mengikuti teks bersama akan ikut berubah bersamanya; mengedit tab channel memberi channel tersebut teksnya sendiri tanpa mengubah channel lain atau publikasi lama. Menyimpan sumber tidak mengirim apa pun.
+
+## Draf post baru
+
+Studio menyimpan otomatis satu komposisi yang belum selesai per penulis di setiap proyek dan mencantumkannya di **Antrean -> Draf**. Buka untuk melanjutkan menulis. Pilih **Mulai dari awal** dan konfirmasi untuk menghapus draf yang tersimpan.
+
+Jika tab lain menyimpan saat Anda mengedit, Studio menyimpan kedua versi dan meminta Anda membandingkannya sebelum memilih salah satu. Pilih **Jadwalkan** untuk membuat satu post dari komposisi yang tersimpan, lalu Studio menghapus baris simpan otomatisnya dari **Draf**. **Simpan sebagai draf** membuat post dengan publikasi yang belum dijadwalkan.
+
+Anda juga dapat menambahkan tujuan ke post yang sudah ada. Tujuan baru dimulai sebagai draf dari sumber yang tersimpan; publikasi yang ada tetap tidak berubah. Jika post sudah menggunakan suatu channel, konfirmasi tujuan tambahan tersebut secara eksplisit. Teks lokal yang belum disimpan bukan sumber untuk operasi ini.
+
+## Sematkan atau lepaskan versi channel yang sudah diterbitkan
+
+1. Buka post yang sudah diterbitkan dan pilih channelnya.
+2. Buka **Tindakan channel** dan pilih **Sematkan di platform** atau **Lepaskan dari platform**.
+3. Konfirmasi perubahan. Studio menampilkan **Disematkan di platform** saat penyematan terkonfirmasi.
+
+Membuka **Tindakan channel** juga memeriksa platform saat platform dapat melaporkan penyematan. Telegram hanya melaporkan pesan tersemat terbaru. Saat Telegram menyebutkan pesan yang berbeda, Studio mempertahankan keadaan terakhir yang terkonfirmasi untuk post ini. Jika hasil tidak pasti, periksa post di platform sebelum mencoba lagi.
+
+Lihat [persyaratan penyematan](/id/docs/providers/provider-capabilities#pin-a-published-post) untuk channel yang didukung dan langkah menyambung kembali.
+
+## Edit post yang sudah ada
+
+Edit teks pada draf tersimpan saat Anda mengetik. Untuk publikasi terjadwal, pilih **Terapkan** di bilah bawah untuk memperbarui teksnya, atau **Buang perubahan** untuk membuang edit yang tertunda. Perubahan jadwal atau mode pengiriman diterapkan segera dan menawarkan **Urungkan**.
+
+## Posisi channel dan publisher
+
+**Channel** menjelaskan tujuan dan persyaratan kontennya. **Publisher** yang terhubung menyediakan koneksi untuk pengiriman otomatis. Channel manual tidak memiliki publisher: Anda mengirim konten sendiri dan mencatat hasilnya di Postdot.
+
+Workspace memiliki channel, profil, dan koneksi. Proyek menggunakan channel melalui lampiran eksplisit. Proyek pengelola mengontrol konfigurasi umumnya; setiap proyek menyimpan post, media, dan riwayat publikasinya sendiri. Koneksi tetap tersedia saat orang yang menghubungkannya pergi. Lihat [berbagi channel](/id/docs/shared-channels) untuk akses dan visibilitas kalender.
+
+Gambar sebelum `0.1.0-alpha.3` menggunakan channel dan koneksi milik proyek dan tidak menyertakan alur channel bersama.
+
+## Draf tersimpan bukan hasil pengiriman
+
+Publikasi dapat berupa draf, dijadwalkan untuk dikirim, atau memiliki hasil diterbitkan atau gagal. Periksa keadaan pengirimannya daripada menganggap menyimpan konten atau mencapai waktu terjadwal berarti tujuan sudah menerimanya.
+
+Hasil yang ambigu berarti hasil provider tidak pasti. Periksa apa yang terjadi sebelum mencoba lagi, karena percobaan lain dapat mengirim konten dua kali.
+
+Ikuti [publikasi pertama Anda](/id/docs/first-publication) untuk mencoba alur ini di Studio, atau [hubungkan provider](/id/docs/providers) untuk menyiapkan tujuan.
+
+## Edit versi channel yang sudah diterbitkan
+
+Buka versi channel yang sudah diterbitkan di Studio dan pilih **Edit di** diikuti nama platform dari **Tindakan channel**. Tinjau perubahan, lalu pilih **Terapkan edit**. Perubahan diterapkan ke channel tersebut di platform. Post bersama dan versi channel lainnya mempertahankan kontennya sendiri.
+
+| Platform      | Konten yang dapat diedit                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Teks post. Visibilitas, lampiran, peringatan konten, dan polling tetap seperti diterbitkan. Polling tertutup memblokir edit.             |
+| DEV Community | Judul, isi Markdown, tag, URL gambar sampul, URL kanonis, dan seri.                                                                      |
+| Discord       | Teks pesan yang dikirim oleh bot yang terhubung.                                                                                         |
+| Telegram      | Teks pesan yang dikirim oleh bot yang terhubung, atau keterangan media atau albumnya. Polling yang sudah diterbitkan tidak dapat diedit. |
+| LinkedIn      | Komentar. Media yang sudah diterbitkan tetap tetap.                                                                                      |
+| Facebook Page | Pesan post Page.                                                                                                                         |
+
+Untuk thread, hanya pesan pertama yang berubah; pesan berikutnya tetap seperti diterbitkan. Platform menerapkan batas kontennya saat ini. Bluesky, X, dan Instagram tidak menyediakan edit post terbitan melalui API mereka. Untuk channel manual dan versi yang diterbitkan secara manual, buat perubahan langsung di platform.
+
+Channel harus tetap terhubung ke akun yang menerbitkan versi tersebut. Jika Postdot tidak dapat mengonfirmasi hasil, periksa post yang diterbitkan di platform sebelum mengedit lagi.

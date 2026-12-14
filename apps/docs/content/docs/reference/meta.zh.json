@@ -1,0 +1,7 @@
+{
+    "title": "API 参考",
+    "description": "HTTP 契约与鉴权。",
+    "root": true,
+    "pages": ["index", "authentication", "...(generated)"],
+    "icon": "document"
+}

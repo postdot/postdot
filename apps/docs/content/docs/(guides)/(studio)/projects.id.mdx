@@ -1,0 +1,54 @@
+---
+title: Pengaturan proyek dan workspace
+description: Atur gambar proyek dan workspace serta preferensi penjadwalan, atau arsipkan dan pulihkan pekerjaan.
+---
+
+Untuk mempensiunkan proyek, buka **Pengaturan proyek**. Untuk mempensiunkan seluruh workspace, buka **Pengaturan workspace**. Mempensiunkan workspace juga mempensiunkan proyek-proyeknya, dan Postdot mencantumkannya sebelum Anda mengonfirmasi.
+
+Zona waktu proyek, situs web, dan identitas berbagi satu bilah bawah saat Anda mengeditnya di Pengaturan proyek. Pilih **Simpan** untuk menerapkan perubahan yang tertunda atau **Buang perubahan** untuk mengatur ulang.
+
+## Arsipkan dan pulihkan
+
+Arsipkan sumber daya untuk menghilangkannya dari pilihan biasa sambil mempertahankan konten, draf, media, riwayat publikasi, koneksi, dan pemberian aksesnya. Proyek yang diarsipkan tetap dapat dibaca dan menolak edit baru atau permintaan publikasi. Kunci API yang ada tetap milik pengguna dan mempertahankan akses ke proyek lain yang diizinkan.
+
+Layar dampak menampilkan catatan yang terpengaruh dan pekerjaan yang tertunda. Jika pekerjaan dijadwalkan, konfirmasi pembatalannya di layar ini. Postdot membatalkan percobaan OAuth yang tertunda dan mencegah eksekusi baru. Postdot membatalkan pekerjaan yang diklaim yang belum melewati batas efek eksternal dan menunggu operasi yang sudah dimulai selesai. Hasil publikasi yang belum tuntas tetap terlihat di riwayat yang dipertahankan.
+
+Buka **Sumber daya yang diarsipkan** dari bagian pengaturan yang sama untuk memulihkan sumber daya. Pulihkan workspace sebelum memulihkan proyek-proyeknya. Memulihkan workspace tidak memulihkan proyek-proyeknya secara otomatis, dan memulihkan proyek tidak menjadwal ulang pekerjaan yang dibatalkan. Tinjau proyek sebelum menerbitkan lagi.
+
+## Hapus permanen
+
+Pilih **Hapus permanen**, tinjau dampaknya, dan ketik nama sumber daya. Anda dapat menghapus sumber daya aktif atau yang diarsipkan. Konfirmasi pembatalan pekerjaan yang tertunda dan akui hasil eksternal yang belum tuntas saat layar memintanya. Hasil dapat tidak pasti karena provider menerima permintaan tanpa mengembalikan respons yang konklusif.
+
+Penghapusan menghilangkan konten proyek lokal, draf, riwayat publikasi, dan media. Channel, koneksi, dan kredensial milik workspace yang digunakan proyek yang bertahan tetap tersedia, termasuk sumber daya yang dibutuhkan oleh riwayat mereka yang dipertahankan. Jika proyek yang dihapus mengelola channel yang bertahan, administrator workspace mengambil alih pengelolaannya. Tinjau dampak sumber daya sebelum mengonfirmasi. Penghapusan workspace juga menghilangkan sumber daya channel umumnya.
+
+Penghapusan tidak menghapus akun atau konten yang sudah diterbitkan di platform eksternal. Hapus konten tersebut melalui antarmuka tujuan sendiri bila perlu. Postdot mempertahankan tanda terima penghapusan minimal dengan identifier, nama sumber daya, pelaku, waktu, dan jumlah dampak, tanpa konten publikasi atau rahasia provider.
+
+Postdot mencatat pembersihan media sebelum menghapus baris kepemilikan SQL-nya, lalu mencoba lagi penghapusan objek di latar belakang. Kegagalan penyimpanan atau restart mempertahankan antrean. **Sumber daya yang diarsipkan** menampilkan pemensiunan tertunda yang Anda mulai, termasuk kemajuan pembersihan. Tetap konfigurasikan backend penyimpanan asli dan identifier toko hingga pembersihan selesai. Backend yang berbeda bukan bukti objek telah dihapus. Backup lengkap untuk sementara memblokir pembersihan fisik.
+
+Backup yang dibuat sebelum penghapusan masih berisi data lama. Retensi dan salinan di luar mesin tetap tanggung jawab operator; lihat [backup dan pemulihan](/id/docs/operations).
+
+## Gambar identitas [#identity-images]
+
+Buka **Pengaturan proyek** atau **Pengaturan workspace**, lalu cari **Gambar**. Masukkan **Situs web** dan simpan untuk menggunakan ikonnya secara otomatis. Gambar yang diunggah atau diimpor dari URL didahulukan saat Anda mengubah situs web.
+
+**Ganti gambar** menawarkan **Unggah...**, **Dari URL gambar...**, **Gunakan ikon situs web**, dan **Hapus**. Perubahan berlaku saat Anda menyimpan. Menghapus gambar memulihkan monogram dan mempertahankan situs web; memilih ikonnya lagi bersifat eksplisit. Jika tidak ditemukan ikon yang didukung, situs web disimpan dan Anda dapat mengunggah gambar atau memberikan URL-nya.
+
+Gunakan file PNG, JPEG, WebP, GIF, atau ICO hingga 2 MB. Postdot menyimpan gambar WebP persegi selebar maksimal 256 piksel; animasi dan metadata dibuang. Gambar yang diimpor dari URL dan ikon situs web disalin ke Postdot. Studio tidak pernah perlu memuatnya dari situs asli. Alamat jaringan pribadi ditolak kecuali kebijakan keluar instalasi secara eksplisit mengizinkan tujuan tersebut.
+
+Pemilik dan editor proyek dapat mengubah gambar proyek. Pemilik dan administrator workspace dapat mengubah gambar workspace. Operasi yang sama tersedia melalui [CLI](/id/docs/cli-reference#identity-images) dan [MCP](/id/docs/mcp).
+
+## Zona waktu penjadwalan
+
+Buka **Pengaturan proyek -> Zona waktu penjadwalan** untuk melihat atau mengubah zona waktu IANA proyek. Proyek baru secara default menggunakan zona waktu browser Anda saat dibuat di Studio, dan dapat menggantinya saat pembuatan atau nanti dari pengaturan proyek. Mengubah zona waktu memengaruhi cara waktu terjadwal mendatang dimasukkan dan ditampilkan tanpa memindahkan cap waktu yang ada.
+
+Studio menampilkan waktu terjadwal dalam zona proyek. Saat offset UTC-nya berbeda dari milik Anda pada waktu itu, Studio memberi label waktu dengan zona proyek.
+
+Pemilik dan editor proyek dapat memperbarui zona waktu penjadwalan proyek di Studio atau dengan kunci API terbatas yang menyertakan `project:manage`.
+
+## Workspace dan izin
+
+Pemilik proyek dan pemilik/administrator workspace dapat mempensiunkan proyek. Pemilik/administrator workspace dapat mempensiunkan workspace mereka sendiri dan proyek-proyeknya. Editor dan penampil tidak dapat mempensiunkan sumber daya. Administrasi instalasi tidak memberikan akses rutin ke konten workspace lain.
+
+Sebelum mempensiunkan workspace default, pilih pengganti aktif yang Anda kelola di layar konfirmasi. Postdot memperbarui penunjuk default dalam transaksi yang sama. Penghapusan workspace juga menghilangkan keanggotaan lokal, grup, dan undangannya; akun orang-orang dan workspace lain tetap ada.
+
+Kunci API memerlukan peran aktif pemilik, cakupan proyek yang diizinkan, dan kapabilitas tindakan yang sesuai: `project:manage` untuk pembuatan proyek (dengan cakupan kunci Semua proyek), pembaruan zona waktu penjadwalan, dan arsip/pulihkan; `project:permanently_delete` untuk penghapusan permanen; `project:access_manage` untuk keanggotaan proyek, pemberian pengguna/tim, dan undangan; `project:read` untuk pratinjau dampak; dan `workspace:manage` (dengan cakupan kunci Semua proyek) untuk membuat, mengonfigurasi, mengarsipkan, memulihkan, dan mengelola workspace, tim, dan undangan workspace. Lihat [autentikasi](/id/docs/reference/authentication) untuk matriks kapabilitas lengkap.

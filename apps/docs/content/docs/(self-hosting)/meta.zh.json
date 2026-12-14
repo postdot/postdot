@@ -1,0 +1,8 @@
+{
+    "title": "自托管",
+    "description": "安装并运行你自己的 Postdot。",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

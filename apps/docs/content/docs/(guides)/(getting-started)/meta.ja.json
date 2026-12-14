@@ -1,0 +1,6 @@
+{
+    "title": "はじめに",
+    "defaultOpen": true,
+    "pages": ["[Postdotをインストールする](/ja/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

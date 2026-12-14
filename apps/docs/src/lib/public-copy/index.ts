@@ -19,6 +19,10 @@ const loaders: Record<DocsLanguage, () => Promise<{ default: PublicCopy }>> = {
     pt: () => import('./pt'),
     nl: () => import('./nl'),
     pl: () => import('./pl'),
+    ja: () => import('./ja'),
+    zh: () => import('./zh'),
+    ko: () => import('./ko'),
+    id: () => import('./id'),
 }
 
 const pending = new Map<DocsLanguage, Promise<PublicCopy>>()

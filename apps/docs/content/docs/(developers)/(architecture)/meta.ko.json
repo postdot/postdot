@@ -1,0 +1,6 @@
+{
+    "title": "아키텍처",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

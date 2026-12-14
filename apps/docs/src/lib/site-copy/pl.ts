@@ -161,9 +161,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Dostępne po angielsku, francusku, hiszpańsku, niemiecku, włosku, portugalsku, niderlandzku i polsku',
+                'Dostępne po angielsku, francusku, hiszpańsku, niemiecku, włosku, portugalsku, niderlandzku, polsku, japońsku, chińsku uproszczonym, koreańsku i indonezyjsku',
             caption:
-                'Angielski, francuski, hiszpański, niemiecki, włoski, portugalski, niderlandzki i polski.',
+                'Angielski, francuski, hiszpański, niemiecki, włoski, portugalski, niderlandzki, polski, japoński, chiński uproszczony, koreański i indonezyjski.',
         },
     },
     faq: {

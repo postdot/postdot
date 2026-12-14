@@ -1,0 +1,53 @@
+---
+title: Postdot 与 PostFast 对比
+description: 在 postfa.st 比较 Postdot 与 PostFast 在项目、共享渠道、权限、审批、平台、n8n、智能体和运营成本上的差别。
+date: '2026-11-12'
+---
+
+## 项目与人员
+
+PostFast 为你运行托管服务。使用 Postdot 时，你运行自己的安装，并用工作区存放项目和可复用的目标。这一选择不仅决定谁运营服务器，也决定你如何组织人员和活动。
+
+在 Postdot 中，为产品、活动或客户分别创建项目。每个项目有自己的帖子、媒体和协作者。将工作区所有的渠道附加到需要它的项目，这样它们共享一个连接和协调的时间表。成员可以看到共享目标上占用的时间，而项目权限控制对底层内容的访问。
+
+PostFast 的[工作区设计](https://postfa.st/features/post-approvals)按客户隔离账号、日历、草稿和成员。它还允许邀请客户审阅，或者发送连接链接让客户授权其社交账号。这适用于每个客户的发布都位于独立环境中的、以服务为导向的工作流。
+
+Postdot 通过工作区成员资格、分组、邀请以及项目所有者、编辑者和查看者角色管理成员。PostFast 记录了 Admin、Editor 和 Client 角色，并支持按用户覆盖。被邀请的审阅者会占用其 PostFast 工作区中的用户名额，这在按客户名单选择套餐时是需要考虑的因素。
+
+## 手动发布与审阅
+
+在 Postdot 中，一篇发布可以到期由人来完成。添加手动渠道，准备文案和媒体，并在与自动帖子相同的日历中安排这项工作。通过目标自身的界面发布，并记录结果。这样，社区投稿和其他由人完成的工作会与活动放在一起。
+
+PostFast 的[审批工作流](https://postfa.st/features/post-approvals)是为结构化团队签核而选择它的强有力理由。只有处于 Approved 状态的帖子才会发布。其权限可以把某位编辑者的工作扣住以待审阅，包括通过集成创建的帖子。
+
+Postdot 的草稿与审阅工作流使用 Studio 和明确安排，项目访问控制发布操作。需要强制审批关卡的团队，应结合其计划和访问模型来评估这一要求。
+
+## 自动化与 n8n
+
+两款工具都公开 REST API 和 MCP。Postdot 还提供 CLI 和智能体技能。你可以让智能体准备发布，在 Studio 中检查，并在就绪后安排其各目标版本。[自动化指南](/docs/automation)为你自己的安装提供了具体示例。
+
+Postdot 还提供 [Studio 内的 Assistant](/docs/assistant)，其中的模型由你跨一个或多个提供商配置。它可以查找已安排的工作或创建草稿，并在进行投递变更前征求许可。
+
+Postdot 的 [n8n 节点](/docs/n8n)专注于自托管 n8n 的草稿准备：列出项目和渠道，创建未安排的文本草稿，然后读取其已保存的发布状态。这适用于你其他工具中的事件触发编辑审阅的工作流。
+
+PostFast 的[已验证 n8n 集成](https://postfa.st/api-integrations/n8n)运行在 n8n Cloud 和自托管 n8n 上。其节点覆盖发帖、账号发现、分析和媒体上传 URL。PostFast 还为兼容的 AI 客户端提供托管连接器。当你需要这些托管连接和更广泛的原生节点操作时，可以选择它。
+
+## 平台、格式与语言
+
+Postdot 的服务商连接覆盖 Bluesky、Mastodon、DEV.to、Discord、X、LinkedIn、Telegram、Facebook、Instagram 和 YouTube。手动渠道和自定义 HTTP 发布器扩展了你可以放入计划的目标类型。Studio 支持英语、法语、西班牙语、德语和意大利语。
+
+PostFast 宣称有[十一个已连接网络](https://postfa.st/integration)，包括 YouTube、TikTok、Pinterest、Threads 和 Google Business Profile。Postdot 也通过自托管应用向 YouTube 上传视频。Postdot 的[服务商指南](/docs/providers/provider-capabilities)详细说明其当前格式，其 Instagram 连接支持 JPEG 图片和轮播。
+
+在分析和互动方面，PostFast 提供报告和 Social Inbox。Postdot 为 Bluesky、Mastodon、DEV.to、Facebook Pages、Instagram、X 和 LinkedIn 保存了服务商观察数据，并对这七个平台上受支持的发布保存评论快照。请将这些界面与你管理的账号以及需要回答的问题相匹配。
+
+## 成本与运维
+
+PostFast 将账号、工作区、用户和队列额度打包进[订阅套餐](https://postfa.st/pricing)。在审阅日期，按月计费列出 Starter 为 €15，含四个社交账号、一个工作区和一个用户，Creator 为 €29，含十二个账号、四个工作区和每工作区五名用户。它按套餐定价，而不是按每个席位单独收费。
+
+Postdot 应用没有软件席位或账号层级。你运营该安装，并选择其基础设施、备份和服务商应用。其项目角色、共享目标、Studio 的四种语言和自动化接口都包含在这一 AGPL 许可应用中。
+
+数据可选择 SQLite 或 PostgreSQL，媒体可选择本地或兼容 S3 的存储。PostFast 为你运营其托管服务。有用的成本对比应同时包含你会选择的订阅，以及你愿意维护的基础设施。
+
+## 试用你的发布工作流
+
+[安装 Postdot](/docs/installation)，创建你团队工作的项目并附加共享目标。添加手动渠道，通过你的智能体或 n8n 准备草稿，并在 Studio 中审阅活动。[首次发布指南](/docs/first-publication)会带你完成第一个完整计划。

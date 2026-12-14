@@ -1,0 +1,44 @@
+---
+title: Postdot 업그레이드
+description: 릴리스 노트를 읽고 설치를 백업하고 릴리스를 배포한 뒤 실패하면 복구하세요.
+---
+
+매 업그레이드 전에 [릴리스 노트](/ko/docs/releases)를 읽으세요. 지원 시작 버전, 마이그레이션 노트, 토폴로지별 변경을 확인하세요. 거기에 나열된 정확한 이미지 태그나 다이제스트를 사용하세요. 불변 버전 태그를 덮어쓰지 마세요. 이전 이미지와 배포 구성을 저장하세요.
+
+## 준비하기
+
+이미지를 변경하기 전에 복구 세트를 만들고 검증하세요. 데이터베이스와 미디어, 필요하면 Assistant 기록, 배포 구성, 필수 비밀 정보를 포함하세요. 캡처와 복원 단계는 [백업 및 복구](/ko/docs/operations)를 따르세요.
+
+Postdot은 시작 시 마이그레이션을 적용합니다. 이미지 롤백은 마이그레이션을 되돌리거나 변경된 데이터를 복원하지 않습니다. 릴리스 노트에 새 스키마와 호환되는 이전 이미지가 나와 있습니다. 전체 롤백에서는 이전 이미지를 시작하기 전에 업그레이드 전 백업을 복원하세요.
+
+## 릴리스 배포하기
+
+토폴로지용 배포 가이드를 사용하세요. 새 릴리스를 검증할 때까지 복구 세트를 보관하세요.
+
+| 토폴로지                 | 이미지 적용                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Docker Compose           | `.env`에서 `POSTDOT_IMAGE`를 릴리스 태그나 다이제스트로 설정하세요. `docker compose pull`을 실행한 뒤 `docker compose up -d --no-build --wait`를 실행하세요.             |
+| SQLite와 Docker Swarm    | `stack.yaml`에서 이미지를 변경한 뒤 중단 우선 업데이트 정책으로 스택을 다시 배포하세요. [Docker Swarm](/ko/docs/docker-swarm)을 따르세요.                                |
+| SQLite와 Kubernetes      | `postdot.yaml`에서 이미지를 변경하고 적용하세요. 배포는 `Recreate`를 사용하므로 이전 파드가 먼저 데이터 볼륨을 해제합니다. [Kubernetes](/ko/docs/kubernetes)를 따르세요. |
+| 로컬 미디어와 PostgreSQL | 단일 서버를 중지하고 이미지를 교체한 뒤 다시 시작하세요. [PostgreSQL 운영](/ko/docs/postgresql)을 확인하세요.                                                            |
+| S3 미디어와 PostgreSQL   | Postdot 서버를 한 번에 하나씩 업데이트하세요. 다음 서버를 업데이트하기 전에 각 서버가 준비될 때까지 기다리세요. [PostgreSQL 운영](/ko/docs/postgresql)을 확인하세요.     |
+
+소스 빌드 Compose 설치에서는 `POSTDOT_IMAGE`를 설정하지 않은 채로 다시 빌드하기 전에 현재 이미지와 소스 리비전을 저장하세요.
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## 릴리스 확인하기
+
+`GET /ready`가 `"status":"ready"`와 함께 HTTP `200`을 반환할 때까지 기다리세요. 다중 서버 배포에서는 각 서버를 확인하세요. 그런 다음 로그인하고 프로젝트를 열고 **설정 → 설치 → 진단**의 검사를 실행하세요. 정상 작업으로 돌아가기 전에 최근 문제를 검토하세요. 복원 후에는 복구 보류가 활성 상태인지도 확인하세요.
+
+## 롤백하기
+
+데이터를 복원하기 전에 모든 Postdot 서버를 중지하거나 확장 축소하세요. 업그레이드 전 데이터베이스와 미디어로 [복원 절차](/ko/docs/operations#verify-a-restore)를 따르세요. Assistant 기록 사본도 별도로 백업했다면 복원하세요. 맞는 배포 구성과 비밀 정보를 복원한 뒤 이전 이미지 태그나 다이제스트를 설정하세요. Postdot을 시작하고 작업을 라우팅하기 전에 `/ready`를 기다리세요. 전달을 재개하기 전에 복구 상태를 확인하세요.
+
+소스 빌드 Compose 설치에서는 저장된 이미지를 사용하려면 `POSTDOT_IMAGE=postdot:before-update`로 설정하거나 기록된 소스 리비전을 다시 빌드하세요.

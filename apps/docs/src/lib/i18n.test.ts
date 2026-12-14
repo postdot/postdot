@@ -19,7 +19,19 @@ describe('parseLocale', () => {
     })
 
     it('lists every prefixed locale once, in switcher order', () => {
-        expect(translatedLocales).toEqual(['fr', 'es', 'de', 'it', 'pt', 'nl', 'pl'])
+        expect(translatedLocales).toEqual([
+            'fr',
+            'es',
+            'de',
+            'it',
+            'pt',
+            'nl',
+            'pl',
+            'ja',
+            'zh',
+            'ko',
+            'id',
+        ])
     })
 })
 

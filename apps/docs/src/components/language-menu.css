@@ -62,6 +62,9 @@
 
 .language-menu-popup {
     width: 176px;
+    max-height: min(26rem, calc(100dvh - 5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 4px;
     border: 1px solid var(--color-fd-border);
     border-radius: 6px;

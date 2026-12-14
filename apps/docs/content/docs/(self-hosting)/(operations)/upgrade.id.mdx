@@ -1,0 +1,44 @@
+---
+title: Tingkatkan Postdot
+description: Baca catatan rilis, cadangkan instalasi Anda, terapkan rilis dan pulihkan jika gagal.
+---
+
+Baca [catatan rilis](/id/docs/releases) sebelum setiap peningkatan. Periksa versi awal yang didukung, catatan migrasi dan perubahan khusus topologi. Gunakan tag atau digest image yang persis tercantum di sana. Jangan timpa tag versi yang tidak dapat diubah. Simpan image sebelumnya dan konfigurasi penerapan.
+
+## Siapkan
+
+Buat dan verifikasi set pemulihan sebelum mengubah image. Sertakan database dan media, transkrip Assistant jika Anda membutuhkannya, konfigurasi penerapan dan secret yang diperlukan. Ikuti [Pencadangan dan pemulihan](/id/docs/operations) untuk langkah pengambilan dan pemulihan.
+
+Postdot menerapkan migrasi saat mulai. Rollback image tidak membalik migrasi atau memulihkan data yang berubah. Catatan rilis menyebutkan image lama mana yang tetap kompatibel dengan skema baru. Untuk rollback penuh, pulihkan pencadangan pra-peningkatan sebelum Anda memulai image sebelumnya.
+
+## Terapkan rilis
+
+Gunakan panduan penerapan untuk topologi Anda. Simpan set pemulihan sampai Anda memverifikasi rilis baru.
+
+| Topologi                      | Terapkan image                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Docker Compose                | Tetapkan `POSTDOT_IMAGE` di `.env` ke tag atau digest rilis. Jalankan `docker compose pull`, lalu `docker compose up -d --no-build --wait`.                                    |
+| Docker Swarm dengan SQLite    | Ubah image di `stack.yaml`, lalu terapkan ulang stack dengan kebijakan pembaruan stop-first. Ikuti [Docker Swarm](/id/docs/docker-swarm).                                      |
+| Kubernetes dengan SQLite      | Ubah image di `postdot.yaml` dan terapkan. Penerapan menggunakan `Recreate` sehingga pod lama melepaskan volume data terlebih dahulu. Ikuti [Kubernetes](/id/docs/kubernetes). |
+| PostgreSQL dengan media lokal | Hentikan server tunggal, ganti image-nya dan mulai lagi. Lihat [Operasi PostgreSQL](/id/docs/postgresql).                                                                      |
+| PostgreSQL dengan media S3    | Perbarui satu server Postdot pada satu waktu. Tunggu setiap server siap sebelum memperbarui server berikutnya. Lihat [Operasi PostgreSQL](/id/docs/postgresql).                |
+
+Untuk instalasi Compose yang dibangun dari sumber, biarkan `POSTDOT_IMAGE` tidak disetel dan simpan image saat ini dan revisi sumber sebelum membangun ulang:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Periksa rilis
+
+Tunggu `GET /ready` mengembalikan HTTP `200` dengan `"status":"ready"`. Periksa setiap server dalam penerapan multi-server. Lalu masuk, buka proyek, dan jalankan pemeriksaan di **Settings → Installation → Diagnostics**. Periksa masalah terbaru sebelum Anda melanjutkan pekerjaan normal. Setelah pemulihan, periksa juga apakah penahanan pemulihan aktif.
+
+## Roll back
+
+Hentikan atau turunkan skala setiap server Postdot sebelum memulihkan data. Ikuti [prosedur pemulihan](/id/docs/operations#verify-a-restore) dengan database dan media pra-peningkatan. Pulihkan salinan transkrip Assistant juga jika Anda mencadangkannya secara terpisah. Pulihkan konfigurasi penerapan dan secret yang cocok, lalu tetapkan tag atau digest image sebelumnya. Mulai Postdot dan tunggu `/ready` sebelum mengarahkan pekerjaan ke sana. Periksa status pemulihan sebelum melanjutkan pengiriman.
+
+Untuk instalasi Compose yang dibangun dari sumber, tetapkan `POSTDOT_IMAGE=postdot:before-update` untuk menggunakan image yang disimpan, atau bangun ulang revisi sumber yang tercatat.

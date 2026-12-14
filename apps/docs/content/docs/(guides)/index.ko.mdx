@@ -1,0 +1,64 @@
+---
+title: Postdot 문서
+description: Postdot을 설치하고 네트워크를 연결해 Studio에서 또는 에이전트와 함께 발행하세요.
+---
+
+Postdot은 자체 호스팅 소셜 발행 앱입니다. 게시물 하나를 작성해 각 네트워크에 맞게 조정하고 예약한 뒤 무엇이 배포되었는지 Studio나 에이전트, CLI, API로 확인하세요. 자신의 서버에서 Docker 컨테이너 하나로 실행됩니다.
+
+## 여기서 시작하세요
+
+<Cards>
+    <Card title="Postdot 설치하기" href="/ko/docs/installation">
+        Docker Compose로 몇 개 명령만 실행한 뒤 관리자 계정을 만드세요.
+    </Card>
+    <Card title="첫 게시물 발행하기" href="/ko/docs/first-publication">
+        실행 중인 설치에서 초안을 만들고 검토한 뒤 배포 시점을 선택하세요.
+    </Card>
+    <Card title="네트워크 확인하기" href="/ko/docs/providers/provider-capabilities">
+        Bluesky, Mastodon, X, LinkedIn, Facebook, Instagram, YouTube, Telegram, Discord, DEV.to와
+        직접 발행하는 채널을 지원합니다.
+    </Card>
+    <Card title="에이전트 연결하기" href="/ko/docs/connect-your-agent">
+        OAuth로 로그인하거나 에이전트용 제한 키를 만드세요.
+    </Card>
+</Cards>
+
+<ThemedProductImage
+    name="compose"
+    alt="Postdot Studio: Mastodon, LinkedIn, Bluesky, Telegram용으로 준비한 게시물 하나와 각 채널 미리보기"
+/>
+
+## 발행 작업하기
+
+<Cards>
+    <Card title="네트워크 연결하기" href="/ko/docs/providers">
+        발행 계정을 설정하고 제공자별 요건을 확인하세요.
+    </Card>
+    <Card title="게시물과 게시 대상" href="/ko/docs/concepts">
+        하나의 원본이 게시 대상마다 별도 콘텐츠와 일정을 어떻게 지원하는지 이해하세요.
+    </Card>
+    <Card title="이미지와 동영상 추가하기" href="/ko/docs/media">
+        파일을 가져와 발행에 첨부하고 프로젝트에서의 사용을 관리하세요.
+    </Card>
+</Cards>
+
+## Assistant와 함께 작업하기
+
+[Studio에서 Assistant 사용하기](/ko/docs/assistant)로 작업을 찾고 관리자가 활성화한 모델로 초안을 준비하세요.
+
+## 도구 연결하기
+
+에이전트, 터미널, 워크플로에서 같은 프로젝트와 발행을 사용하세요.
+
+- [API 및 CLI 워크스루](/ko/docs/automation): 검토할 초안을 만드세요.
+- [MCP](/ko/docs/mcp): 설치에 에이전트를 연결하세요.
+- [n8n](/ko/docs/n8n): 워크플로 입력으로 초안을 만들고 Postdot Trigger로 프로젝트 이벤트를 구독하세요.
+- [CLI 참조](/ko/docs/cli-reference): 명령, 옵션, 예시입니다.
+
+## 설치 관리하거나 기여하기
+
+[자체 호스팅](/ko/docs/self-hosting)에서는 배포, 스토리지, 백업, 업데이트를 다룹니다.
+[개발](/ko/docs/development)에서는 연동과 코드 기여를 다룹니다.
+[API 참조](/ko/docs/reference)에서는 HTTP 작업과 인증을 설명합니다.
+
+여러 프로젝트에서 사용하는 게시 대상은 [채널 공유](/ko/docs/shared-channels)를 확인하세요.

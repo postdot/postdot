@@ -1,0 +1,53 @@
+---
+title: Self-hosting
+description: Instal Postdot, pilih penyimpanan Anda dan kelola instalasi Anda.
+---
+
+Mulailah dengan SQLite dan media lokal untuk menjalankan Studio, API, penjadwal dan worker penerbitan dari satu image Docker. Anda juga dapat menghubungkan PostgreSQL dan penyimpanan yang kompatibel dengan S3 atau [memindahkan instalasi yang sudah ada](/id/docs/transfer) di antara opsi penyimpanan tersebut.
+
+## Instal Postdot
+
+Mulailah dengan [panduan Docker Compose](/id/docs/installation). Panduan itu mencakup image yang diterbitkan, secret, penyimpanan persisten dan akun pertama Anda. Build dari sumber juga tersedia. Baca [stabilitas](/id/docs/stability) untuk apa yang dijanjikan setiap versi dan [catatan rilis](/id/docs/releases) untuk perubahan dan langkah peningkatan.
+
+Sebelum menghubungkan akun, periksa [persyaratan penyiapan platform](/id/docs/providers/setup-effort). Beberapa platform memerlukan aplikasi pengembang atau akses API berbayar.
+
+## Pilih penyiapan Anda
+
+<Cards>
+    <Card title="SQLite dan media lokal" href="/id/docs/installation#first-installation">
+        Simpan database dan media di volume persisten, tanpa layanan database atau antrean terpisah.
+    </Card>
+    <Card title="PostgreSQL dan S3" href="/id/docs/postgresql">
+        Gunakan database dan penyimpanan objek Anda yang sudah ada, atau jalankan server Postdot
+        terkoordinasi.
+    </Card>
+    <Card title="HTTPS dan reverse proxy" href="/id/docs/reverse-proxy">
+        Konfigurasikan origin publik, streaming dan batas unggah dengan Caddy, Nginx atau Traefik.
+    </Card>
+</Cards>
+
+Untuk penerapan terorkestrasi, lihat [Kubernetes](/id/docs/kubernetes) dan [Docker Swarm](/id/docs/docker-swarm), termasuk persyaratan penyimpanan dan replika masing-masing.
+
+## Pelihara instalasi Anda
+
+Jaga database, media dan secret penerapan. Simpan pencadangan di luar mesin yang menjalankan Postdot. [Pencadangan dan pemulihan](/id/docs/operations) mencakup SQLite dan PostgreSQL.
+
+- [Operasi](/id/docs/operations): pemeliharaan rutin dan pemulihan.
+- [Transfer penyimpanan](/id/docs/transfer): pindahkan database dan media antar backend.
+- [Catatan rilis](/id/docs/releases): perubahan dan bukti peningkatan.
+
+## Operasikan
+
+<Cards>
+    <Card title="Tingkatkan Postdot" href="/id/docs/upgrade">
+        Cadangkan, luncurkan rilis dan periksa kesiapan untuk topologi Anda.
+    </Card>
+    <Card title="Pemecahan masalah" href="/id/docs/troubleshooting">
+        Periksa masuk, unggahan, streaming proxy, layanan browser dan pengiriman email.
+    </Card>
+    <Card title="Layanan browser" href="/id/docs/browser-service">
+        Terapkan dan amankan layanan browser Assistant opsional.
+    </Card>
+</Cards>
+
+Setelah Studio berjalan, ikuti [publikasi pertama Anda](/id/docs/first-publication).

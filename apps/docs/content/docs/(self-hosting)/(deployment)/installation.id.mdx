@@ -1,0 +1,239 @@
+---
+title: Instalasi
+description: Jalankan Postdot di mesin atau server Anda sendiri dengan Docker Compose dalam beberapa perintah.
+---
+
+Jalankan Postdot dengan Docker Compose. Studio, API, scheduler, dan worker publikasi berbagi satu container, dan post serta media Anda tetap dalam satu volume yang dapat Anda backup. Anda memerlukan Docker Engine dengan Compose v2.36 atau yang lebih baru (sidecar browser opsional menamai jaringan-jaringannya, yang memerlukan Compose 2.36), curl, dan OpenSSL. Anda tidak memerlukan Bun atau salinan kode sumber.
+
+Postdot berada pada 0.x: setiap rilis diuji saat peningkatan, dan versi minor masih dapat mengubah cara kerja sesuatu, dengan catatan migrasi. Backup sebelum setiap peningkatan dan baca [catatan rilis](/id/docs/releases) terlebih dahulu. Lihat [stabilitas](/id/docs/stability) untuk apa yang dijanjikan setiap versi. Rilis saat ini adalah `0.6.0`.
+
+## Instalasi pertama [#first-installation]
+
+### 1. Konfigurasikan instalasi
+
+Buat folder, unduh dua file deployment rilis ini, dan tulis file `.env` dengan tiga rahasia baru:
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+Jalankan perintah berikutnya dari folder ini. Simpan salinan `.env` di tempat yang aman dan di luar Git. Jika Anda kehilangan `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot tidak lagi dapat membaca kredensial channel yang terhubung Anda. Jangan pernah bagikan keluaran `docker compose config`: perintah itu mencetak rahasia-rahasia ini.
+
+Postdot menjawab pada [http://127.0.0.1:3000](http://127.0.0.1:3000). Jika port tersebut terpakai, ubah `POSTDOT_HTTP_PORT` dan port dalam **kedua** variabel origin di `.env`.
+
+### 2. Tarik, mulai, dan periksa kesiapan
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+Saat perintah terakhir berhasil, Postdot berjalan. Jika startup gagal, baca `docker compose logs --tail 100 postdot` sebelum Anda mengubah konfigurasi. Masih macet? [Buka issue](https://github.com/postdot/postdot/issues/new/choose) dengan keluaran tersebut. Kami berusaha membantu dengan cepat, dan [dapatkan bantuan](/id/docs/help) mencantumkan apa lagi yang perlu disertakan.
+
+### 3. Buat akun administrator
+
+Buka [http://127.0.0.1:3000](http://127.0.0.1:3000) dan buat akun pertama. Halaman penyiapan meminta token satu kali yang ditulis Postdot ke volume datanya pada startup pertama:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+Akun ini menjadi administrator, pendaftaran ditutup, dan token berhenti bekerja. Postdot membuat file tersebut dengan izin khusus pemilik (0600) pada startup pertama dan mencetak token sekali dalam log startup dengan label `[postdot-bootstrap]`; token tidak pernah dicetak lagi pada startup berikutnya, dan instalasi menghapus file. Baris startup tunggal itu tetap dalam log container agregat sampai instalasi selesai dan log berotasi pergi, jadi perlakukan log startup pertama sebagai materi rahasia. Untuk memilih token sendiri, tetapkan `POSTDOT_BOOTSTRAP_TOKEN` (atau `POSTDOT_BOOTSTRAP_TOKEN_FILE`) di `.env` sebelum startup pertama.
+
+Lalu buat proyek dan channel. Channel manual memungkinkan Anda merencanakan dan menjadwalkan post sebelum menghubungkan akun sosial mana pun; [publikasi pertama Anda](/id/docs/first-publication) memandunya. Undang orang lain dari Studio.
+
+### Sematkan dan verifikasi rilis ini
+
+Gambar `ghcr.io/postdot/postdot:0.6.0` diterbitkan untuk Linux AMD64 dan ARM64, dan setiap rilis diperiksa pada keduanya dengan meningkatkan data rilis sebelumnya dan memulihkan backup-nya. [Catatan rilis](/id/docs/releases) menaut ke eksekusi-eksekusi tersebut.
+
+Untuk menyematkan konten yang tepat, ganti tag dalam `POSTDOT_IMAGE` dengan `ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa`. File deployment di atas berasal dari [revisi sumber](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd) gambar.
+
+Untuk membangun gambar sendiri, clone repositori di folder terpisah:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+Buat `.env` di sana seperti langkah 1, biarkan `POSTDOT_IMAGE` tidak ditetapkan, jalankan `docker compose build`, lalu `docker compose up -d --wait`. Gambar diberi tag `postdot:local`. Untuk cluster, lihat panduan [Kubernetes](/id/docs/kubernetes) dan [Docker Swarm](/id/docs/docker-swarm).
+
+### Provisi administrator offline
+
+Gambar mendukung provisi administrator pertama non-interaktif; penyiapan browser di atas tetap tersedia.
+
+Hentikan Postdot sebelum provisi. Buat file `bootstrap.json` pribadi di luar version control dengan bidang-bidang berikut persis, mengganti nilai contoh:
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+Gunakan kata sandi 8 sampai 128 karakter. Batasi akses ke file host dan buat dapat dibaca oleh pengguna container yang tidak memiliki hak istimewa melalui mount baca-saja. Jangan teruskan kata sandi sebagai argumen perintah atau variabel lingkungan.
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+Perintah menginisialisasi database baru atau mengklaim instalasi yang ada yang belum diklaim. Perintah membuat administrator instalasi pertama dan menutup pendaftaran publik, tanpa memulai server. Instalasi yang terkonfigurasi atau kunci runtime yang terpakai menyebabkannya menolak. Mengulang perintah tidak mengatur ulang akun atau mengubah kata sandinya. Masuk melalui dasbor, lalu hapus file provisi pribadi saat Anda tidak lagi membutuhkannya. Untuk akun yang ada, gunakan [prosedur pemulihan kata sandi interaktif](/id/docs/operations#recover-an-existing-account-password).
+
+### Deployment HTTPS publik
+
+Untuk deployment publik, pertahankan container terikat ke loopback dan tempatkan reverse proxy HTTPS pada host di depannya. Tetapkan `BETTER_AUTH_URL` dan `POSTDOT_WEB_ORIGIN` ke origin HTTPS publik yang sama sebelum memulai. Untuk konfigurasi siap pakai dengan Caddy, Nginx, atau Traefik (termasuk terminasi TLS Let's Encrypt, streaming Server-Sent Events (SSE), dan batas permintaan unggahan), lihat [panduan deployment reverse proxy](/id/docs/reverse-proxy). Selesaikan penyiapan akun awal sebelum mengekspos instalasi. OAuth provider dan pengiriman media memiliki persyaratan keterjangkauan tambahan: lihat [persyaratan provider](/id/docs/provider-configuration).
+
+## Data persisten dan operasi biasa
+
+Pertahankan volume data yang sama saat Anda memperbarui atau me-restart Postdot. File Compose default menamainya `postdot-data`. Postdot menyimpan keadaan aplikasi dalam `/data/postdot.sqlite` dan asli, pratinjau, dan avatar di `/data/media`. Tetapkan `POSTDOT_DATA_VOLUME` untuk memilih nama volume lain.
+
+Untuk instalasi kedua pada host yang sama, tetapkan `POSTDOT_DATA_VOLUME` yang berbeda dalam `.env`-nya, bersama port HTTP dan origin yang cocok miliknya sendiri. Mengubah nama proyek Compose saja tidak mengubah volume yang dinamai eksplisit ini.
+
+Gambar menerapkan migrasi database secara otomatis saat startup. Peningkatan dari alpha.14 ke alpha.15 menerapkan migrasi 0017 sampai 0031. Alpha.14 tidak menambahkan migrasi. Dari alpha.12, migrasi expand-only 0016 menambahkan catatan alamat leader Asisten. Dari alpha.11, migrasi expand-only 0015 menambahkan koneksi asisten multi-provider dan memigrasikan konfigurasi single-provider tersimpan mana pun ke koneksi `default`. Dari alpha.10, migrasi 0014 menambahkan pengaturan dikte terenkripsi; dari alpha.9, migrasi 0005 sampai 0013 pertama menambahkan webhook, pengaturan masuk dan keamanan, Diagnostics, dan penyimpanan Asisten.
+
+### Asisten opsional
+
+Dari alpha.10, konfigurasikan [model asisten di Studio](/id/docs/assistant-setup#set-it-up) atau seed dengan pengaturan `POSTDOT_ASSISTANT_*` yang dikomentari dalam `compose.env.example`. Layanan dapat menggunakan provider terhosting atau server model kompatibel OpenAI yang dapat dijangkau. Satu layanan Compose dapat menghosting percakapan dengan profil penyimpanan mana pun. Dengan PostgreSQL dan media S3, server terpilih menghosting percakapan dan yang lain merelay kepadanya, tersedia dari `0.1.0-alpha.13`.
+
+Dari alpha.11, [dikte](/id/docs/assistant-setup#set-up-dictation) adalah model transkripsi terpisah dan opsional, nonaktif secara default. Seed dengan pengaturan `POSTDOT_ASSISTANT_TRANSCRIPTION_*` yang dikomentari atau tetapkan di Studio. Postdot tidak menyimpan audio: setiap rekaman ditahan di memori untuk satu permintaan dan dibuang setelah teksnya kembali. Migrasi 0014 menambahkan pengaturan dikte terenkripsi.
+
+[Pencarian web](/id/docs/web-search) untuk Asisten adalah fitur Labs opsional, nonaktif sampai administrator mengaktifkan `assistant-web-search`. Seed layanan dengan pengaturan `POSTDOT_ASSISTANT_WEB_SEARCH_*` yang dikomentari atau tetapkan di Studio. Migrasi 0040 menambahkan pengaturan terenkripsinya. Postdot tidak membundel mesin pencari: gunakan TinyFish dengan kunci API, atau arahkan ke server SearXNG yang sudah Anda jalankan.
+
+Compose menyimpan transkrip di `/data/assistant` secara default. Jika Anda menetapkan `POSTDOT_ASSISTANT_DIRECTORY`, pertahankan di volume persisten yang dapat ditulis. Perintah backup Postdot mencakup database aplikasi dan dapat menyertakan media. Salin direktori transkrip secara terpisah dengan Postdot berhenti jika Anda perlu mempertahankan percakapan.
+
+Untuk beberapa container Compose pada jaringan pribadi, relay menggunakan alamat jaringan dan `PORT` setiap container secara default. Jika rute default antarcontainer tidak terjangkau, tetapkan [`POSTDOT_ASSISTANT_INTERNAL_URL`](/id/docs/provider-configuration#assistant-deployment-settings) ke origin internal terpisah untuk setiap container. Mount direktori transkrip persisten yang sama pada semua server yang layak agar percakapan dipertahankan saat leader berubah.
+
+### Layanan browser Asisten (Labs)
+
+Untuk menambahkan sidecar opsional `postdot-browser`, ikuti [Layanan browser](/id/docs/browser-service). Panduan tersebut mencakup penyiapan Compose dan Kubernetes, token akses, dan persyaratan sandbox browser. [Panduan browser Asisten](/id/docs/browser) menjelaskan akses proyek dan sesi.
+
+### Periksa dan kontrol container
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` memeriksa kelangsungan hidup HTTP; `/ready` memeriksa kesiapan pekerjaan tahan lama. Setelah pemulihan, kesiapan dapat berhasil sementara penahanan pemulihan dengan sengaja menangguhkan pengiriman. Baca keadaan pemulihan administrasi sebelum menganggap pekerjaan telah dilanjutkan.
+
+### Identifikasi rilis yang terinstal [#identify-the-installed-release]
+
+Jalankan:
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+Pengaturan instalasi menampilkan build Studio yang dimuat bersama versi dan commit sumber API. Identitas Studio milik JavaScript yang dimuatnya; tab lama mempertahankan identitas tersebut setelah deployment. **Periksa API** membaca backend lagi tanpa memuat ulang tab Anda. Field API juga berasal dari `GET /api/version` dan gambar terpaket. CLI dapat membacanya tanpa membuka database atau memulai server.
+
+Versi atau commit tercatat yang berbeda menghasilkan peringatan informasional. Buka tab baru; jika perbedaan tetap ada, deploy rilis Studio/API yang cocok. Metadata yang hilang, termasuk build lama atau tanpa versi, membuat perbandingan tidak tersedia kecuali field yang diketahui sudah berbeda. Identitas yang cocok tidak menegosiasikan kompatibilitas API atau menetapkan kepercayaan aplikasi. Lihat [pengaturan build dari sumber](/id/docs/studio-hosting#build-from-source) saat menyiapkan aset terpisah.
+
+`/health` memeriksa ketersediaan, dan versi skema OpenAPI menjelaskan API; keduanya tidak mengidentifikasi rilis yang berjalan. Label gambar `org.opencontainers.image.version` dan `org.opencontainers.image.revision` membawa identitas yang sama.
+
+### Lindungi volume dan kunci runtime
+
+`docker compose down` mempertahankan volume data. **`docker compose down --volumes` menghapusnya.** Jangan gunakan yang terakhir untuk memecahkan masalah atau memperbarui instalasi. Penghentian anggun memiliki 30 detik untuk mengeringkan. Jika terminasi paksa meninggalkan kunci runtime, verifikasi tidak ada proses yang menggunakan database sebelum menghapus hanya penanda `.runtime.lock` persisnya; jangan pernah menghapus kunci proses yang hidup.
+
+## Email, S3, dan PostgreSQL opsional
+
+### Pengiriman email
+
+SMTP bersifat opsional. Tanpanya, email verifikasi/reset kata sandi otomatis dan peringatan publikasi email tidak tersedia. Konfigurasikan grup SMTP yang dikomentari dalam `.env` saat menggunakan relay, lalu buat ulang container:
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+Port 587 biasanya menggunakan `POSTDOT_EMAIL_SMTP_SECURE=false` dengan STARTTLS; TLS implisit pada port 465 menggunakan `true`. Nama pengguna/kata sandi harus diberikan bersama. Gunakan pengaturan aktual relay dan uji pengiriman. Tidak ada server email produksi yang dibundel.
+
+### Penyimpanan media kompatibel S3
+
+Media lokal adalah default. Untuk menggunakan bucket kompatibel S3 yang ada untuk **instalasi baru**, ganti `POSTDOT_MEDIA_STORE` dan `POSTDOT_MEDIA_STORE_ID` dalam `.env` dan tambahkan pengaturan berikut sebelum memulai:
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+Ganti endpoint, region, dan kredensial dengan nilai layanan penyimpanan Anda. Untuk AWS S3, hilangkan `POSTDOT_MEDIA_S3_ENDPOINT` dan tetapkan region bucket. Layanan kustom memerlukan region atau endpoint; ikuti persyaratan region penandatanganannya. Awalan opsional mengisolasi kunci objek Postdot dalam bucket. Gunakan kredensial yang dapat membaca, menulis, dan menghapus objek tersebut. Container harus dapat menjangkau endpoint; `localhost` di dalamnya mengacu pada container itu sendiri.
+
+`POSTDOT_MEDIA_STORE_ID` mengidentifikasi lokasi penyimpanan dalam catatan media tersimpan. Pilih sekali dan pertahankan stabil lintas restart, pembaruan, dan perintah pemeliharaan. Mengubahnya dapat membuat media yang ada tidak dapat diakses. Mengubah bucket, awalan, atau backend penyimpanan **tidak** memigrasikan objek tersimpan atau memperbarui catatan media tersimpan. Untuk memindahkan media instalasi yang ada, gunakan perintah `media transfer` yang dijelaskan dalam [Pindah antara SQLite dan PostgreSQL](/id/docs/transfer).
+
+Compose meneruskan `.env` ke server dan perintah pemeliharaan. SQLite tetap menggunakan volume persisten `/data` saat media menggunakan S3. Setelah konfigurasi, unggah gambar melalui Media, buka ulang, restart container, dan verifikasi tetap tersedia. Validasi konfigurasi saja tidak membuktikan kompatibilitas penyimpanan.
+
+### Tetapkan anggaran untuk unggahan media
+
+Administrator dapat membatasi ruang yang dialokasikan untuk media asli lintas semua proyek di Studio (**Pengaturan -> Umum -> Penyimpanan media**), dengan `postdot settings media set --max-source-bytes <bytes>`, API, atau MCP. Anggaran berlaku untuk toko lokal atau kompatibel S3 yang aktif dan berlaku segera. Anggaran yang lebih rendah menolak unggahan baru dan tidak pernah menghapus file. `POSTDOT_MEDIA_MAX_SOURCE_BYTES` hanya menetapkan nilai awal, misalnya `10000000000` untuk 10 GB.
+
+Anggaran menyertakan file selesai, file di sampah, dan ruang yang dicadangkan untuk impor yang belum selesai. Hapus permanen file yang layak untuk membebaskan ruang saat impor ditolak. Izinkan penyimpanan tambahan untuk pratinjau, file lokal temporer, backup, dan objek di luar Postdot. Gunakan `POSTDOT_MEDIA_MAX_OBJECT_BYTES` untuk menetapkan batas satu unggahan.
+
+### Database PostgreSQL
+
+SQLite dalam volume `/data` adalah default dan tidak memerlukan penyiapan. Gambar yang sama dapat sebagai gantinya menggunakan server PostgreSQL yang ada (PostgreSQL 18 adalah versi yang diuji) untuk **instalasi baru**. Buat database kosong dan pengguna yang memilikinya, lalu tetapkan:
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` didahulukan atas `DB_FILE_NAME`, yang ditetapkan gambar untuk default SQLite-nya; log startup menyebutkan mesin yang digunakan. Saat startup Postdot menerapkan migrasinya ke database PostgreSQL; me-restart-nya aman.
+
+Dengan media lokal, satu server berjalan per database: server kedua yang dimulai terhadap database PostgreSQL yang sama berhenti dengan error daripada membaginya. Dengan PostgreSQL **dan** media kompatibel S3, beberapa server dapat berbagi database, untuk ketersediaan dan pembaruan bergulir. Lihat [operasi PostgreSQL](/id/docs/postgresql) untuk penyiapan, backup, dan peningkatan tersebut.
+
+Untuk backup PostgreSQL, ikuti [Backup dan pemulihan](/id/docs/operations). Untuk memindahkan instalasi yang ada antara SQLite dan PostgreSQL, lihat [Pindah antara SQLite dan PostgreSQL](/id/docs/transfer).
+
+## Penggunaan sumber daya
+
+Dengan SQLite dan penyimpanan media lokal, Postdot tidak memerlukan server database, cache, antrean, atau toko objek. Dimulai dan dibiarkan idle tanpa akun terkonfigurasi, build `0.4.0` menahan sekitar 126 MiB memori (median lima kali jalan, 126 sampai 127 MiB). Kami mengukur ini pada Desember 2026 dengan skrip footprint dalam sumber Postdot (`bun run measure:footprint`), yang memulai API terbuild terhadap database SQLite kosong pada satu host Linux x64 dan membaca memori residennya. Penggunaan di bawah beban, dengan banyak channel, atau dengan media besar tidak diukur.
+
+PostgreSQL dan penyimpanan kompatibel S3 bersifat opsional. Saat Anda menggunakannya, keduanya berjalan di samping Postdot dan menggunakan sumber dayanya sendiri.
+
+## Backup dan pemulihan
+
+Gunakan [Backup dan pemulihan](/id/docs/operations) untuk membuat salinan terenkripsi di luar host dari database, media, dan transkrip Asisten opsional Anda. Panduan mencakup SQLite dan PostgreSQL dan memandu pemulihan ke instalasi terpisah.
+
+## Pembaruan dan rollback
+
+Ikuti [Tingkatkan Postdot](/id/docs/upgrade) untuk membaca catatan rilis, menyiapkan backup, memperbarui topologi Anda, dan memeriksa kesiapan. Panduan juga mencakup rollback.
+
+## Pindah dari nama Postbot
+
+Rilis hingga `0.1.0-alpha.3` disebut Postbot. Pembaruan mempertahankan data, kunci enkripsi, kunci API, dan koneksi provider Anda. Hanya nama yang berubah:
+
+- **Variabel.** Ganti setiap awalan `POSTBOT_` menjadi `POSTDOT_` dalam `.env`. Nama lama tetap bekerja dan mencatat peringatan keusangan saat nama baru yang cocok tidak ditetapkan; nama lama akan berhenti bekerja dalam rilis mendatang. Pertahankan nilai kunci enkripsi dan ID kunci yang sama.
+- **File database.** Defaultnya sekarang `/data/postdot.sqlite`. Saat startup, `postbot.sqlite` yang ada dalam direktori yang sama diganti namanya sekali, bersama file jurnalnya, selagi kunci runtime ditahan. `DB_FILE_NAME` kustom tidak pernah diganti nama.
+- **Compose.** Unduh `compose.yaml` baru. Layanan sekarang adalah `postdot`, dan volume data dinamai `postdot-data`. Untuk mempertahankan volume yang sudah Anda miliki, tetapkan `POSTDOT_DATA_VOLUME` dalam `.env` ke nama yang ada, misalnya `POSTDOT_DATA_VOLUME=postdot_postbot-data` saat proyek Compose Anda adalah `postdot`. Jalankan `docker volume ls` untuk menemukannya. Jangan pernah memulai file baru terhadap volume kosong selagi yang lama memegang data Anda.
+- **Observabilitas dan integrasi.** Nama metrik diawali `postdot_` alih-alih `postbot_`. Webhook HTTP kustom mengirim header `x-postdot-*` dan mode kontrak `postdot_webhook`; perbarui penerima yang memverifikasi header lama.
+- **Kunci API.** Kunci yang diterbitkan sebelumnya mempertahankan awalan `postbot_pat_` dan tetap bekerja. Kunci baru diawali `postdot_pat_`.
+- **Skrip shell.** CLI dan skill agen tetap membaca `POSTBOT_URL` dan `POSTBOT_API_KEY` saat nama `POSTDOT_` tidak ditetapkan.
+
+Backup database dan media sebelum memperbarui, seperti untuk rilis mana pun.

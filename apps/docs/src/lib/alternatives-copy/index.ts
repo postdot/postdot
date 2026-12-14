@@ -28,6 +28,10 @@ const loaders: Record<DocsLanguage, () => Promise<{ default: AlternativesTexts }
     pt: () => import('./pt'),
     nl: () => import('./nl'),
     pl: () => import('./pl'),
+    ja: () => import('./ja'),
+    zh: () => import('./zh'),
+    ko: () => import('./ko'),
+    id: () => import('./id'),
 }
 
 export interface LocalizedAlternatives {

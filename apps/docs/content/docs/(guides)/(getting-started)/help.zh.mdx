@@ -1,0 +1,163 @@
+---
+title: 获取帮助
+description: 报告问题、申请缺失的功能或提出问题，并了解接下来会发生什么。
+---
+
+Postdot 随着使用它的人一起成长。如果某件事没有按你预期的那样工作，或者你
+需要 Postdot 尚未提供的功能，请通过 GitHub 告诉我们。我们会阅读每一条问题，
+并尽力快速回复和修复损坏的内容。你的报告、建议和问题会塑造下一步的
+方向，整个过程公开透明，你可以随时跟进。
+
+## 提交问题
+
+[在 GitHub 上提交问题](https://github.com/postdot/postdot/issues/new/choose)，并选择
+合适的表单：
+
+<Cards>
+    <Card
+        title="某项功能无法正常工作"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        某个步骤失败、帖子无法发出，或者 Studio 显示了错误的内容。
+    </Card>
+    <Card
+        title="某项功能缺失"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        你的工作中需要的网络、格式、操作或设置。
+    </Card>
+    <Card
+        title="一个问题"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        如何完成某件事，或者 Postdot 是否适合你的想法。
+    </Card>
+</Cards>
+
+简短的问题也比没有好。你不需要知道原因：说明你做了什么、
+你期望什么，以及实际发生了什么。
+
+## 应包含什么内容
+
+- Postdot 版本。Studio 会在安装设置中显示该版本，并且
+  `docker compose run --rm --no-deps postdot --version` 会输出该版本
+  （[识别已安装的发行版本](/zh/docs/installation#identify-the-installed-release)）。
+- 你的运行方式：Docker Compose、Kubernetes 或 Docker Swarm，以及使用 SQLite 或 PostgreSQL。
+- 如果是问题，请说明导致问题出现的步骤和你看到的错误。
+- 如有帮助，请附上[诊断](/zh/docs/diagnostics)报告。它不会包含机密信息和帖子
+  内容，但请在分享前先阅读一遍。
+
+粘贴任何内容前，请移除 API 密钥、密码、令牌和私密内容。[下方清单](#before-you-submit)列出了
+应省略的内容。
+
+## 通过智能体报告
+
+发现了令人困惑的步骤或问题？你可以与 Postdot 维护者分享一份简短的报告，
+通过 GitHub 提交。问题和你的 GitHub 用户名都是公开的。提交前请检查文本，
+并移除私密细节。
+
+如果你使用 AI 智能体，它可以帮助你撰写报告。Postdot 智能体技能
+提供了一种方法，但每一步的选择都由你决定：
+
+1. 当你的智能体遇到具体的 Postdot 问题，例如安装步骤失败、
+   版本与文档不匹配、缺少指南、出现错误或缺少功能时，它可以
+   提出一次帮助你报告。如果取消或不回答，它会继续你的
+   任务。
+2. 如果你同意，它会在你的电脑上撰写草稿：Postdot 版本、你的期望、
+   实际发生的情况，以及能证明问题存在的最小证据，并移除私密细节。
+3. 它会展示确切的文本、提交位置和发布者：一个公开问题，提交到
+   [postdot/postdot](https://github.com/postdot/postdot/issues)，使用你登录的 GitHub 账户。
+4. 你编辑草稿，打开对应的表单，粘贴内容，然后自行提交。智能体不会
+   代你提交。
+
+安全问题绝不能发布到公开问题中：请改用
+[安全政策](https://github.com/postdot/postdot/security/policy)。
+
+### 选择表单
+
+- 安装步骤失败、版本不匹配，或者某项功能损坏：
+  [某项功能无法正常工作](https://github.com/postdot/postdot/issues/new?template=bug_report.yml)。
+- 你需要的网络、格式、操作或设置：
+  [某项功能缺失](https://github.com/postdot/postdot/issues/new?template=feature_request.yml)。
+- 你寻找过但没有找到的指南，或者文档没有解释的步骤：
+  [一个问题](https://github.com/postdot/postdot/issues/new?template=question.yml)。
+
+### 草稿模板
+
+每个标题都对应表单的一个字段，因此你可以将每个部分粘贴到对应的文本框中。
+模板保持英文，与 GitHub 表单保持一致。
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+请写“unknown”或“not tested”，不要猜测。
+
+### 提交前检查 [#before-you-submit]
+
+再完整阅读一遍草稿，并移除以下内容：
+
+- API 密钥、密码、令牌、Cookie、加密密钥和邀请链接。
+- 你的 `.env` 文件或完整配置中的任何内容。
+- 私密主机名、内部 URL、已签名的媒体链接，以及包含你用户名的文件路径。
+  只链接公开的文档页面，不要包含 `?` 或 `#` 后面的内容。
+- 电子邮件地址、姓名和其他个人详细信息。
+- 原始日志、智能体记录和附件。如果重要，请保留一行简短的错误信息。
+- 帖子内容、媒体和客户数据。
+
+## 其他联系方式
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions)，用于提出想法和开放式讨论。
+- 安全问题请走私密报告渠道，切勿发布到公开问题：请遵循
+  [安全政策](https://github.com/postdot/postdot/security/policy)。
+- 在 [X](https://x.com/postdotapp) 和
+  [YouTube](https://www.youtube.com/@postdotapp) 上关注版本发布和动态。

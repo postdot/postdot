@@ -161,8 +161,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Beschikbaar in het Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands en Pools',
-            caption: 'Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands en Pools.',
+                'Beschikbaar in het Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands, Pools, Japans, vereenvoudigd Chinees, Koreaans en Indonesisch',
+            caption:
+                'Engels, Frans, Spaans, Duits, Italiaans, Portugees, Nederlands, Pools, Japans, vereenvoudigd Chinees, Koreaans en Indonesisch.',
         },
     },
     faq: {

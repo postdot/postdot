@@ -1,0 +1,53 @@
+---
+title: Postdot vs Mixpost
+description: 공유 채널, 팀, 언어, 플랫폼, 자동화, 각 에디션 포함 기능을 기준으로 Postdot과 Mixpost Lite 및 Pro를 비교합니다.
+date: '2026-11-12'
+---
+
+## 프로젝트와 사람
+
+자체 호스팅 Mixpost를 고려한다면 팀에 맞는 에디션을 고르는 것부터 시작하세요. Lite는 [공개 저장소](https://github.com/inovector/mixpost)의 무료 MIT 라이선스 에디션입니다. Pro는 더 많은 제공자, 워크스페이스, 협업, 자동화를 갖춘 상업 에디션입니다.
+
+Postdot은 워크스페이스, 프로젝트, 그룹, 초대, 프로젝트 역할을 같은 애플리케이션에 포함합니다. 워크스페이스는 자체 게시물, 미디어, 협업자를 갖춘 프로젝트 여러 개를 담을 수 있습니다. 워크스페이스 소유자와 관리자가 조직을 관리하고 프로젝트 소유자, 편집자, 조회자는 부여된 접근 내에서 작업합니다. 로그인 보안은 모든 설치 일부입니다. Studio에서 구성하는 2단계 인증, 패스키, 자체 ID 제공자와 SSO입니다. [로그인과 보안](/docs/sign-in-and-security)을 확인하세요.
+
+게시 대상은 프로젝트 둘 이상을 담당할 수 있습니다. 같은 채널을 제품 출시와 행사 프로젝트에 연결하고 연결을 재사용하며 점유 시간을 조정하세요. [공유 채널 워크플로](/docs/shared-channels)는 채널 관리를 그 통한 발행 권한과 분리합니다. 회사 계정을 공유하면서 캠페인을 별도로 유지할 수 있습니다.
+
+Mixpost Pro의 [워크스페이스 모델](https://mixpost.app/features)은 브랜드와 고객을 분리하며 워크스페이스마다 사용자, 설정, 역할을 둡니다. 각 고객을 격리된 발행 환경에 두고 싶은 팀에 유용합니다.
+
+## 수동 발행과 검토
+
+Postdot은 직접 발행하는 게시 대상에 연결 계정과 같은 계획 자리를 줍니다. 수동 채널은 준비 발행, 미디어, 날짜를 저장하고 게시 대상에서 제출을 완료해 결과를 Postdot에 기록합니다. 또 다른 달력을 유지하지 않고 예약 소셜 게시물 옆에 커뮤니티 안내를 계획할 수 있습니다.
+
+Mixpost Pro는 공식 검토에 강점이 있습니다. [협업 기능](https://mixpost.app/features)에 승인 워크플로, 검토 댓글, 활동 타임라인이 포함됩니다. Pro는 참여 인박스와 더 넓은 보고도 추가합니다. 검토와 참여 관리가 작업을 이끈다면 상업 에디션을 사야 할 유용한 이유입니다.
+
+Postdot은 Studio에서 초안 검토를 제공하고 프로젝트 범위 발행 권한으로 명시적 예약을 제공합니다. Mixpost 승인 체인이나 고객 대상 상업 기능이 필요하면 팀 프로세스와 그 작업을 직접 비교하세요.
+
+## 자동화와 n8n
+
+Postdot은 CLI, HTTP API, MCP, 에이전트 스킬을 포함합니다. 에이전트는 Studio에서 검토할 초안을 준비하고 스크립트는 같은 게시물과 발행으로 작업할 수 있습니다. [n8n 커뮤니티 노드](/docs/n8n)는 자체 호스팅 n8n에서 프로젝트와 채널을 나열하고 예약 없는 텍스트 초안을 만들며 발행 상태를 읽습니다.
+
+Postdot은 하나 이상 제공자에 걸쳐 구성하는 모델이 있는 [Studio 내 Assistant](/docs/assistant)도 제공합니다. 예약 작업을 찾거나 초안을 만들고 전달 변경 전에 허가를 요청할 수 있습니다.
+
+Mixpost의 [에이전트 가이드](https://mixpost.app/agents)는 자체 호스팅 Pro와 Enterprise에 MCP, CLI, REST API를 명시적으로 포함하고 Lite에서는 에이전트 접근을 제외합니다. [API 참조](https://docs.mixpost.app/api/)도 n8n 커뮤니티 노드를 가리킵니다. 차이는 Mixpost가 에이전트와 전혀 작업할 수 있는지 여부가 아니라 에디션 포함 내용입니다.
+
+릴리스 노트를 초안으로 바꾸는 파이프라인에서는 Postdot으로 작성 도구, 워크플로, 편집 검토를 분리할 수 있습니다. 외부 도구가 콘텐츠를 준비하고 Postdot이 게시 대상 버전과 발행 상태를 보관합니다.
+
+## 플랫폼, 형식, 언어
+
+Mixpost의 [에디션 비교](https://mixpost.app/pricing)는 Lite용 Facebook 페이지, X, Mastodon을 나열합니다. 유료 에디션은 Instagram, LinkedIn, YouTube, TikTok, Pinterest, Bluesky 같은 게시 대상으로 카탈로그를 넓힙니다.
+
+Postdot은 Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram, YouTube 연결을 포함합니다. LinkedIn, Bluesky, Discord가 필요한 팀에는 Mixpost Lite가 나열한 네트워크 세 개와 다른 무료 소프트웨어 선택지를 줍니다. 계획 게시물 형식에 맞추려면 [제공자 기능 가이드](/docs/providers/provider-capabilities)를 사용하세요. 특히 Postdot Instagram 연결은 JPEG 이미지나 캐러셀을 허용합니다.
+
+Postdot Studio는 영어, 프랑스어, 스페인어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어를 지원합니다. Mixpost는 Pro에 다국어 지원을 나열하고 사용자별 환경설정을 포함한 [더 넓은 언어 선택](https://mixpost.app/features)을 제시합니다. 다국어 팀은 필요한 언어뿐 아니라 공급 에디션도 비교해야 합니다.
+
+## 비용과 운영
+
+Postdot은 애플리케이션을 AGPL-3.0-only로 배포하며 프로젝트 접근, 제공자 연결, 연동 표면을 함께 제공합니다. Mixpost Lite는 MIT를 사용합니다. Mixpost 유료 소스와 상업 조건은 공개 Lite 코드베이스와 별도 제공입니다.
+
+[자체 호스팅 요금제 페이지](https://mixpost.app/pricing)는 VAT 전 Pro $299, Enterprise $1,199, 업데이트 1년, 구매 버전 계속 사용을 나열합니다. Enterprise는 구독 비즈니스 운영 기능을 추가합니다. Mixpost는 별도 [Cloud 서비스](https://mixpost.app/cloud)도 제공합니다.
+
+Postdot으로 SQLite나 PostgreSQL과 로컬이나 S3 호환 미디어를 독립적으로 선택할 수 있습니다. Mixpost는 Docker, 독립 PHP, Laravel 설치 경로를 제공합니다. 이미 Laravel 애플리케이션을 운영한다면 그 연동이 인프라에 잘 맞을 수 있습니다.
+
+## 발행 워크플로 사용해 보기
+
+[Postdot 설치 가이드](/docs/installation)로 시작하세요. 작업 프로젝트를 만들고 협업자를 초대하고 채널을 연결하세요. 연결 발행 하나와 [수동 게시 대상](/features/manual-publishing) 하나를 사용해 본 뒤 다른 도구에서 초안을 준비하고 싶을 때 에이전트나 n8n 워크플로를 연결하세요.

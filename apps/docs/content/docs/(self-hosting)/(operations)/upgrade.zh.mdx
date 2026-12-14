@@ -1,0 +1,44 @@
+---
+title: 升级 Postdot
+description: 阅读发行说明，备份安装，部署发行版，并在失败时恢复。
+---
+
+每次升级前，先阅读[发行说明](/zh/docs/releases)。确认支持的起始版本、迁移说明以及与拓扑相关的变更。使用其中列出的确切镜像标签或摘要。不要覆盖不可变的版本标签。保存之前的镜像和部署配置。
+
+## 做准备
+
+更改镜像前，先创建恢复集并验证。恢复集应包括数据库和媒体文件、你需要的 Assistant 对话记录、部署配置以及必要的密钥。了解捕获和恢复步骤，请参阅[备份与恢复](/zh/docs/operations)。
+
+Postdot 启动时会应用迁移。回滚镜像不会撤销迁移，也不会恢复已更改的数据。发行说明会告知哪些旧版镜像仍与新架构兼容。如需完整回滚，请先恢复升级前的备份，再启动之前的镜像。
+
+## 部署发行版
+
+使用与你的拓扑对应的部署指南。在验证新发行版之前，不要删除恢复集。
+
+| 拓扑                        | 应用镜像                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose              | 将 `.env` 中的 `POSTDOT_IMAGE` 设为发行标签或摘要。运行 `docker compose pull`，然后运行 `docker compose up -d --no-build --wait`。 |
+| Docker Swarm with SQLite    | 在 `stack.yaml` 中更改镜像，然后使用其先停止再更新的策略重新部署堆栈。参阅 [Docker Swarm](/zh/docs/docker-swarm)。                 |
+| Kubernetes with SQLite      | 在 `postdot.yaml` 中更改镜像并应用。部署使用 `Recreate`，因此旧 Pod 会先释放数据卷。参阅 [Kubernetes](/zh/docs/kubernetes)。       |
+| PostgreSQL with local media | 停止唯一的服务器，替换其镜像，然后再次启动。参阅 [PostgreSQL 运维](/zh/docs/postgresql)。                                          |
+| PostgreSQL with S3 media    | 一次只更新一台 Postdot 服务器。等待每台服务器就绪后，再更新下一台。参阅 [PostgreSQL 运维](/zh/docs/postgresql)。                   |
+
+如果你是使用源码构建 Compose 安装，请不要设置 `POSTDOT_IMAGE`，并在重新构建前保存当前镜像和源码修订版本：
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## 检查发行版
+
+等待 `GET /ready` 返回 HTTP `200` 且内容为 `"status":"ready"`。在多服务器部署中，逐台检查。然后登录，打开一个项目，并运行 **Settings → Installation → Diagnostics** 下的检查。在恢复正常工作前，先查看最近的问题。恢复后，还要检查恢复保持状态是否处于启用状态。
+
+## 回滚
+
+恢复数据前，先停止或缩减所有 Postdot 服务器。使用升级前的数据库和媒体文件，按照[恢复流程](/zh/docs/operations#verify-a-restore)操作。如果你另外备份了 Assistant 对话记录副本，也一并恢复。恢复对应的部署配置和密钥，然后设置之前的镜像标签或摘要。启动 Postdot，等待 `/ready` 就绪后再分发工作。恢复交付前，先检查恢复状态。
+
+如果你是使用源码构建 Compose 安装，请设置 `POSTDOT_IMAGE=postdot:before-update` 来使用已保存的镜像，或者重新构建已记录的源码修订版本。

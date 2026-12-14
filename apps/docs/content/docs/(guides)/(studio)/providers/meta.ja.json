@@ -1,0 +1,27 @@
+{
+    "title": "プロバイダ接続",
+    "defaultOpen": false,
+    "pages": [
+        "index",
+        "setup-effort",
+        "bluesky",
+        "mastodon",
+        "misskey",
+        "linkedin",
+        "x",
+        "instagram",
+        "youtube",
+        "tiktok",
+        "discord",
+        "slack",
+        "devto",
+        "ghost",
+        "hashnode",
+        "wordpress",
+        "matrix",
+        "discourse",
+        "micropub",
+        "threads",
+        "provider-capabilities"
+    ]
+}

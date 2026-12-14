@@ -1,0 +1,52 @@
+---
+title: セルフホスティング
+description: Postdotをインストールし、ストレージを選んでインストール環境を管理します。
+---
+
+SQLiteとローカルメディアで始めて、Dockerイメージ1つからStudio、API、スケジューラ、公開ワーカーを動かします。PostgreSQLとS3互換ストレージを接続するか、[既存のインストールを移行](/ja/docs/transfer) してストレージオプション間を移動することもできます。
+
+## Postdotをインストールする
+
+[Docker Composeガイド](/ja/docs/installation) から始めます。公開イメージ、シークレット、永続ストレージ、最初のアカウントを扱います。ソースビルドも利用できます。各バージョンの約束は[安定性](/ja/docs/stability) を、変更とアップグレード手順は[リリースノート](/ja/docs/releases) を読んでください。
+
+アカウントを接続する前に、[プラットフォームのセットアップ要件](/ja/docs/providers/setup-effort) を確認します。一部のプラットフォームでは開発者申請や課金APIアクセスが必要です。
+
+## セットアップを選ぶ
+
+<Cards>
+    <Card title="SQLiteとローカルメディア" href="/ja/docs/installation#first-installation">
+        別のデータベースやキューサービスなしに、データベースとメディアを永続ボリュームに保持します。
+    </Card>
+    <Card title="PostgreSQLとS3" href="/ja/docs/postgresql">
+        既存のデータベースとオブジェクトストレージを使うか、連携したPostdotサーバーを動かします。
+    </Card>
+    <Card title="HTTPSとリバースプロキシ" href="/ja/docs/reverse-proxy">
+        Caddy、Nginx、Traefikで公開オリジン、ストリーミング、アップロード上限を設定します。
+    </Card>
+</Cards>
+
+オーケストレーション済みデプロイメントについては、ストレージとレプリカ要件を含めて[Kubernetes](/ja/docs/kubernetes) と[Docker Swarm](/ja/docs/docker-swarm) を参照してください。
+
+## インストール環境を維持する
+
+データベース、メディア、デプロイメントシークレットを保持します。バックアップはPostdotを動かすマシンの外に置きます。[バックアップとリカバリ](/ja/docs/operations) ではSQLiteとPostgreSQLを扱います。
+
+- [運用](/ja/docs/operations): 日常保守とリカバリです。
+- [ストレージ移行](/ja/docs/transfer): バックエンド間でデータベースとメディアを移動します。
+- [リリースノート](/ja/docs/releases): 変更とアップグレードの証拠です。
+
+## 運用する
+
+<Cards>
+    <Card title="Postdotをアップグレードする" href="/ja/docs/upgrade">
+        バックアップし、リリースを展開してトポロジの準備を確認します。
+    </Card>
+    <Card title="トラブルシューティング" href="/ja/docs/troubleshooting">
+        サインイン、アップロード、プロキシストリーム、ブラウザサービス、メール配信を確認します。
+    </Card>
+    <Card title="ブラウザサービス" href="/ja/docs/browser-service">
+        オプションのAssistantブラウザサービスをデプロイして保護します。
+    </Card>
+</Cards>
+
+Studioが稼働したら、[最初の公開](/ja/docs/first-publication) に従います。

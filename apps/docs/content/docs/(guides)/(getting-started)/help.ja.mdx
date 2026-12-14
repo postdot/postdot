@@ -1,0 +1,135 @@
+---
+title: ヘルプ
+description: 問題を報告し、不足している機能を求め、質問し、何が期待できるかを把握します。
+---
+
+Postdotは使う人と共に成長します。期待通りに動作しない場合や、Postdotにまだない機能が必要な場合は、GitHubで教えてください。すべてのissueを読み、迅速に対応して壊れたものを直すよう努めます。報告、提案、質問は、誰もが追跡できる公開の場で、次の展開を形作ります。
+
+## Issueを作成します
+
+[GitHubでissueを作成する](https://github.com/postdot/postdot/issues/new/choose) を開き、合うフォームを選びます。
+
+<Cards>
+    <Card
+        title="動作しないものがある"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        手順が失敗する、投稿が配信されない、Studioに間違った表示が出る場合です。
+    </Card>
+    <Card
+        title="不足しているものがある"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        作業に必要なネットワーク、形式、操作、設定です。
+    </Card>
+    <Card title="質問" href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        やり方、またはPostdotがイメージに合うかどうかです。
+    </Card>
+</Cards>
+
+短いissueでも、ないよりはいいです。原因を知る必要はありません。行ったこと、期待したこと、実際に起きたことを説明してください。
+
+## 含める内容
+
+- Postdotのバージョン。Studioではインストール設定に表示され、`docker compose run --rm --no-deps postdot --version` で出力されます([インストール済みリリースを特定する](/ja/docs/installation#identify-the-installed-release))。
+- 実行方法です。Docker Compose、Kubernetes、Docker Swarm のいずれかと、SQLiteまたはPostgreSQLです。
+- 問題の場合は、それにつながる手順と表示されたエラーです。
+- 役立つ場合は、[診断](/ja/docs/diagnostics)レポートです。シークレットと投稿コンテンツは含まれませんが、共有する前に読んでください。
+
+貼り付けるものからは、APIキー、パスワード、トークン、非公開コンテンツを取り除いてください。[以下のチェックリスト](#before-you-submit) に除外すべきものを挙げます。
+
+## エージェントで報告します
+
+分かりにくい手順や問題を見つけましたか。GitHubでPostdotメンテナに短いレポートを共有できます。issueとGitHubユーザー名は公開されます。送信前にテキストを確認し、非公開の詳細を取り除いてください。
+
+AIエージェントと作業している場合、そのエージェントがレポート作成を支援できます。Postdotエージェントスキルでは1つの方法を提案しますが、すべての段階で決めるのはあなたです。
+
+1. エージェントが、インストール手順の失敗、ドキュメントと一致しないバージョン、不足しているガイド、バグ、不足している機能など、具体的なPostdotの問題に遭遇した場合、報告支援を一度だけ申し出ることがあります。断る場合や答えない場合、エージェントは作業を続けます。
+2. 同意した場合、エージェントはコンピューター上に下書きを作成します。Postdotのバージョン、期待したこと、実際に起きたこと、それを示す最小限の証拠です。非公開の詳細は取り除きます。
+3. エージェントは正確なテキスト、送信先、投稿者を表示します。サインインに使うGitHubアカウントでの、[postdot/postdot](https://github.com/postdot/postdot/issues) への公開issueです。
+4. 下書きを編集し、対応するフォームを開き、貼り付けてご自身で送信します。エージェントが代わりに送信することはありません。
+
+セキュリティ上の問題は公開issueに書かないでください。代わりに[セキュリティポリシー](https://github.com/postdot/postdot/security/policy) に従ってください。
+
+### フォームを選ぶ
+
+- インストール手順が失敗する、バージョンが一致しない、何かが壊れている場合です: [動作しないものがある](https://github.com/postdot/postdot/issues/new?template=bug_report.yml)。
+- 必要なネットワーク、形式、操作、設定の場合です: [不足しているものがある](https://github.com/postdot/postdot/issues/new?template=feature_request.yml)。
+- 探したが見つからなかったガイド、またはドキュメントで説明されていない手順の場合です: [質問](https://github.com/postdot/postdot/issues/new?template=question.yml)。
+
+### 下書きテンプレート
+
+各見出しはフォームのフィールドに対応します。各部分をそれぞれの入力欄に貼り付けられます。
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+推測の代わりに「unknown」または「not tested」と書いてください。
+
+### 送信する前に [#before-you-submit]
+
+下書きをもう一度全部読み、次のものを取り除いてください。
+
+- APIキー、パスワード、トークン、Cookie、暗号化キー、招待リンクです。
+- `.env` ファイルや完全な設定ファイルの内容です。
+- 非公開のホスト名、内部URL、署名付きメディアリンク、ユーザー名を含むファイルパスです。公開ドキュメントページのみをリンクし、`?` や `#` の後の部分は含めないでください。
+- メールアドレス、名前、その他の個人情報です。
+- 生ログ、エージェントトランスクリプト、添付ファイルです。重要な場合は短いエラーの1行だけを残します。
+- 投稿コンテンツ、メディア、顧客データです。
+
+## 連絡するその他の方法
+
+- アイデアや自由な会話には[GitHub Discussions](https://github.com/postdot/postdot/discussions) を使います。
+- セキュリティ上の問題は公開issueではなく非公開レポートで扱います。[セキュリティポリシー](https://github.com/postdot/postdot/security/policy) に従ってください。
+- リリースとニュースは[X](https://x.com/postdotapp) と[YouTube](https://www.youtube.com/@postdotapp) で追跡します。

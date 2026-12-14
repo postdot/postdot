@@ -161,8 +161,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Available in English, French, Spanish, German, Italian, Portuguese, Dutch and Polish',
-            caption: 'English, French, Spanish, German, Italian, Portuguese, Dutch and Polish.',
+                'Available in English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean and Indonesian',
+            caption:
+                'English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Japanese, Simplified Chinese, Korean and Indonesian.',
         },
     },
     faq: {

@@ -161,9 +161,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Disponível em inglês, francês, espanhol, alemão, italiano, português, neerlandês e polonês',
+                'Disponível em inglês, francês, espanhol, alemão, italiano, português, neerlandês, polonês, japonês, chinês simplificado, coreano e indonésio',
             caption:
-                'Inglês, francês, espanhol, alemão, italiano, português, neerlandês e polonês.',
+                'Inglês, francês, espanhol, alemão, italiano, português, neerlandês, polonês, japonês, chinês simplificado, coreano e indonésio.',
         },
     },
     faq: {

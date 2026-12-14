@@ -1,0 +1,217 @@
+---
+title: MCPでエージェントを接続する
+description: MCP互換アシスタントがOAuthまたは範囲限定APIキーでサインインしてPostdotの作業を読んで準備できるようにします。
+---
+
+Postdotインストール環境の `/mcp` にエージェントを接続します。PostdotはModel Context Protocolエンドポイントを直接提供します。クライアントがOAuthに対応する場合はブラウザサインインを使います。Bearer資格情報が必要な場合は範囲限定APIキーを使います。[エージェントを接続するガイド](/ja/docs/connect-your-agent) では両経路を進めます。
+
+エージェントは、[API](/ja/docs/automation) の承認済み接続またはキーに適用される同じプロジェクトと操作の制限内で、あなたのアカウントとして動作します。
+
+## 接続する
+
+### Postdotでサインインする(OAuth)
+
+OAuthに対応するクライアントは、MCPアドレスだけでサインインします。Postdotはインストールオリジンで検出ドキュメントを公開します。そのためクライアントはサインインフローを自ら見つけられます。
+
+1. アドレス `https://postdot.example.com/mcp` でカスタムMCPサーバーを追加します。
+2. クライアントが認証方法を尋ねてきたらOAuthでのサインインを選びます。
+3. 開くブラウザウィンドウでPostdotにサインインし、表示されるプロジェクトと操作を承認します。デフォルトでは接続はプロジェクトを読んで下書きを準備できます。承認画面で許可しない限り公開はオフのままです。
+4. エージェントに戻ります。期限前に接続を更新します。
+
+これらの接続はStudioの**設定 > APIキー > 接続済みエージェント**で管理します。1つを取り消すと、次の呼び出しでアクセスが終わります。
+
+### APIキーを使う
+
+Studioの**設定**、次に**APIキー**でキーを作成します。エージェントに必要なプロジェクトに制限し、持つべき操作だけを付与します。`project:read` と `publication:manage` に制限されたキーは下書きを読んで準備できますが、予約や公開はできません。すべての操作については[認証](/ja/docs/reference/authentication) を参照してください。
+
+サーバーをHTTPで追加し、Bearerヘッダーでキーを渡します。`https://postdot.example.com` をあなたのアドレスに置き換えます。キーは共有設定ファイルではなくクライアントのシークレット設定に保持してください。エージェントが不要になったらStudioで取り消します。
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        OAuthの場合はPostdotを追加し、次にClaude Codeで `/mcp` を実行してサインインします。
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        APIキーの場合は、サーバーのBearerヘッダーで渡します。
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Claude Codeにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        OAuthの場合は `codex mcp add postdot --url https://postdot.example.com/mcp` でサーバーを追加し、次に `codex mcp login postdot` を実行してサインインします。
+
+        APIキーの場合は、サーバーを `~/.codex/config.toml` に追加し、安全な設定を通して環境変数を設定します。
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codexは名指しされた環境変数を `Authorization` ヘッダーとして送信します。そのためキーはシェルに残ります。`codex mcp list` で設定済みサーバーが一覧表示されます。
+
+        Codexにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ウェブ版ChatGPTでは、[プラグイン](https://chatgpt.com/plugins) からカスタムMCPサーバーを追加します。プラスボタンを選び、**カスタムMCPサーバーを追加**を選び、Postdotと名前を付け、**接続**に `https://postdot.example.com/mcp` を入力し、OAuth認証を選びます。次に**プラグインとして作成**を選び、開くブラウザウィンドウで接続を承認します。コピーするキーはありません。
+
+        ChatGPTにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        ClaudeはAnthropicのネットワークからリモートMCPサーバーに到達します。そのためエンドポイントにはポート443の公開HTTPSアドレスが必要です。非公開ネットワークにはAnthropicアドレスの許可リストが必要です。Claudeアプリでは次のようにします。
+
+        1. **カスタマイズ**を開き、次に**コネクタ**を開いて**カスタムコネクタを追加**を選びます。オーナーは**組織設定**、次に**コネクタ**に追加します。
+        2. `https://postdot.example.com/mcp` を入力します。
+        3. **サインイン方法**では**OAuth**を選びます。Claudeがブラウザウィンドウを開きます。Postdotにサインインし、表示されるプロジェクトと操作を承認します。古いセットアップでは引き続き**APIキー**を選んでキーを貼り付け、**送信方法**を **Authorization: Bearer** に設定できます。
+        4. **追加**を選び、次に会話の **+** から**コネクタ**でコネクタを接続します。
+
+        Claudeにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grokはその `mcp.json` 設定からサーバーエントリを読みます。リモートサーバーには `url` を取り、認証ヘッダーは `headers` の下に入ります。
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        Grokにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8nはMCP Client ToolノードでMCPサーバーに到達します。PostdotキーでBearer資格情報を追加し、次にエンドポイントを `https://postdot.example.com/mcp` に設定します。
+
+        下書きだけを準備するワークフローについては、[Postdotノード](/ja/docs/n8n) がMCPクライアントなしで同じ操作をカバーします。
+
+        ノードを使うAI Agentのシステムメッセージにこれを貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Other">
+        OAuthの場合は、このアドレスでリモートMCPサーバーを追加しPostdotでサインインします。
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        クライアントがAPIキーを必要とする場合はBearerヘッダーを使います。
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        OAuthに対応するクライアントの場合は、これをエージェントに貼り付けます。
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## エージェントにできること
+
+Postdotは接続の機能と現在のロールで許可されたツールだけを公開します。プロジェクト範囲のキーはワークスペースやインストール設定を管理できません。
+
+| 領域                     | 例                                                                        |
+| ------------------------ | ------------------------------------------------------------------------- |
+| ワークスペースとアクセス | ワークスペース、プロジェクト、メンバー、チーム、招待の管理                |
+| チャンネルと接続         | チャンネルと接続の読み取り、非OAuth資格情報とチャンネルプロファイルの管理 |
+| 投稿と公開               | 下書きの作成、作業の編集と予約、公開、リトライ、不確かな結果の解決        |
+| タグ、メディア、分析     | タグとメディアの管理、保存済み指標の読み取り、対応する更新のリクエスト    |
+| インストール環境         | 必要な権限でAPIキー、メンバー、メール、リカバリ、プロバイダ申請の管理     |
+
+各操作の正確な引数、権限、外部影響、確認要件についてはツールスキーマを使います。
+
+### 確認とシークレットの取り扱い
+
+公開済み作業、スケジュール、アクセス、APIキー、ワークスペースメンバーシップ、プロバイダ接続、承認、インストール設定への変更には `confirm: true` が必要です。予約なし下書きの作成には不要です。資格情報と招待ツールは新しいシークレットを会話に1回だけ返します。`api_key:manage` または `instance:admin` は信頼できる運用者にのみ与え、誰かがそのトランスクリプトを共有した場合は資格情報を取り消してください。
+
+## プロジェクト、ワークスペース、チャンネルの画像
+
+プロジェクト、ワークスペース、プロジェクトチャンネルには `set_*_website`、`upload_*_image`、`import_*_image_url`、`use_*_website_icon`、`remove_*_image` を使います。アップロードはdata URLプレフィックスなしのbase64を受け付け、2 MBに制限されます。PNG、JPEG、WebP、GIF、ICOファイルは幅256ピクセル以下の正方形WebP画像になります。サーバーはリモート画像をインポートするとき、すべてのリダイレクトで外向きネットワークポリシーを確認します。プロジェクト、ワークスペース、チャンネルのロールは引き続き適用され、ワークスペース画像の変更には確認が必要です。
+
+## 共有会話を扱う [#work-with-shared-conversations]
+
+**設定 → インストール → 一般 → ラボ**で**共有Assistant会話**を有効にします。必要な `conversation:read`、`conversation:write`、`conversation:manage`、`conversation:approve` 操作と、関連プロジェクトへのアクセスをエージェントに与えます。各呼び出しでは現在のアクセスを確認します。ターンの作成者だけがその操作を承認でき、writeやmanageでは承認は付与されません。
+
+| 作業                 | MCPツール                                                                                                                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 読み取りとポーリング | `list_shared_assistant_conversations`、`get_shared_assistant_conversation`、`get_shared_assistant_conversation_history`、`get_shared_assistant_conversation_status`                                                                                                             |
+| 検索                 | `search_shared_assistant_conversations`。プロジェクト制限付きキーは `list_project_shared_assistant_conversations` と `search_project_shared_assistant_conversations` も使います                                                                                                 |
+| 人をメンションする   | `list_shared_assistant_mention_candidates`、`list_shared_assistant_mentions`、`read_shared_assistant_mentions`                                                                                                                                                                  |
+| 書き込みと管理       | `create_shared_assistant_conversation`、`send_shared_assistant_message`、`join_shared_assistant_conversation`、`leave_shared_assistant_conversation`、`update_shared_assistant_conversation`、`set_shared_assistant_conversation_state`、`delete_shared_assistant_conversation` |
+| 判断または停止       | `decide_shared_assistant_effect`、`stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+会話スコープは作成時に設定され、縮小しかできません。検索ではランキング、ページング、スニペット、件数の前にスコープでフィルターします。会話の削除にはアーカイブされていることが必要です。[Studioガイド](/ja/docs/assistant#share-an-assistant-conversation) では共有履歴を読める人を説明します。
+
+## 提供されていないもの
+
+- StudioやCLIを通して公開メディアをアップロードすることです。MCPは公開URLからメディアをインポートし、アイデンティティ画像をアップロードできます。
+- LinkedIn、Bluesky、X、Facebook、Instagram、Mastodonなどのサードパーティパブリッシャーアカウントを接続することです。Studioで接続してください。MCPはプロバイダ申請資格情報と非OAuthチャンネルを管理できます。
+- 監査ログを読むことや、パスワード変更、招待受諾、イベントストリーム向けのセッション専用ブラウザルートを使うことです。
+- ブラウザセッションCookieで呼び出しを認証することです。ホスト型クライアントはOAuthまたはAPIキーを使います。
+
+## 運用する
+
+`/mcp` エンドポイントはデフォルトでオンです。オフにするには `POSTDOT_MCP_ENABLED=false` を設定します。セッション状態を保持せず、どのPostdotサーバーでもプロキシの背後で動作できます。リクエストとレスポンスには上限があり、レスポンスは100,000文字を超えることはできません。
+
+## StudioのAssistantモデルを設定する
+
+セットアップ手順と環境変数については[Assistantを設定する](/ja/docs/assistant-setup) を使います。インストール管理者には `instance:admin` が必要であり、書き込みと削除には `confirm: true` が必要です。
+
+| タスク                   | MCPツール                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| プロバイダ接続           | `list_assistant_connections`、`create_assistant_connection`、`update_assistant_connection`、`delete_assistant_connection`、`test_assistant_connection` |
+| モデルとインストール設定 | `list_assistant_models`、`get_assistant_settings`、`save_assistant_settings`                                                                           |
+| 口述                     | `get_transcription_settings`、`save_transcription_settings`、`test_transcription_settings`                                                             |
+
+会話の確認にはStudioを使います。セットアップツールはプロバイダ接続とインストール設定を変更します。会話履歴は読みません。
+
+## ユーザーの保存済み設定を適用する
+
+下書きを作成する前に、プロジェクトIDで `list_assistant_memories` を呼びます。その人の全プロジェクト設定とプロジェクト設定をスタイルに使い、現在のリクエストが異なる場合はそれに従います。設定は操作を認可しません。
+
+その人の同意を得て、`save_assistant_memory`、`update_assistant_memory`、`delete_assistant_memory`、`clear_assistant_memories` を使って設定を変更します。その人自身のメモリスイッチには `get_assistant_memory_settings` と `save_assistant_memory_settings` を使います。APIキーには、すべての操作を許可しない限り `memory:read` または `memory:write` が必要です。[設定を覚える](/ja/docs/assistant#remember-your-preferences) と[Assistantセットアップ](/ja/docs/assistant-setup#turn-on-memory) を参照してください。

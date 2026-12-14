@@ -1,0 +1,16 @@
+{
+    "title": "Deployment",
+    "defaultOpen": true,
+    "pages": [
+        "installation",
+        "reverse-proxy",
+        "studio-hosting",
+        "cloudflare-studio",
+        "kubernetes",
+        "docker-swarm",
+        "provider-configuration",
+        "stability",
+        "releases"
+    ],
+    "icon": "server"
+}

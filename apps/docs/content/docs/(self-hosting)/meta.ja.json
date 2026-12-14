@@ -1,0 +1,8 @@
+{
+    "title": "セルフホスティング",
+    "description": "独自のPostdotをインストールして運用します。",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

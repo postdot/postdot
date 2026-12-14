@@ -1,0 +1,8 @@
+{
+    "title": "Pengembangan",
+    "description": "Buat klien, integrasi, dan kontribusi.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

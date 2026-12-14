@@ -1,0 +1,8 @@
+{
+    "title": "자체 호스팅",
+    "description": "자신의 Postdot을 설치하고 운영하세요.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

@@ -1,0 +1,52 @@
+---
+title: 自托管
+description: 安装 Postdot，选择存储方式，并管理您的部署。
+---
+
+从 SQLite 和本地媒体开始，即可使用单个 Docker 镜像运行 Studio、API、调度器和发布工作进程。您也可以连接 PostgreSQL 和兼容 S3 的存储，或在这些存储选项之间[迁移现有部署](/zh/docs/transfer)。
+
+## 安装 Postdot
+
+从 [Docker Compose 指南](/zh/docs/installation) 开始。它涵盖已发布的镜像、密钥、持久化存储和您的第一个账户。也可以从源码构建。请阅读[稳定性](/zh/docs/stability)，了解每个版本的承诺，并阅读[发行说明](/zh/docs/releases)，了解变更与升级步骤。
+
+在连接账户之前，请查看[平台设置要求](/zh/docs/providers/setup-effort)。有些平台要求创建开发者应用或购买付费 API 访问权限。
+
+## 选择您的部署方式
+
+<Cards>
+    <Card title="SQLite 和本地媒体" href="/zh/docs/installation#first-installation">
+        将数据库和媒体保存在持久化卷中，无需单独的数据库或队列服务。
+    </Card>
+    <Card title="PostgreSQL 和 S3" href="/zh/docs/postgresql">
+        使用您现有的数据库和对象存储，或运行相互协调的 Postdot 服务器。
+    </Card>
+    <Card title="HTTPS 和反向代理" href="/zh/docs/reverse-proxy">
+        使用 Caddy、Nginx 或 Traefik 配置公开源站、流式传输和上传限制。
+    </Card>
+</Cards>
+
+对于编排式部署，请参见 [Kubernetes](/zh/docs/kubernetes) 和 [Docker Swarm](/zh/docs/docker-swarm)，包括它们对存储和副本的要求。
+
+## 维护您的部署
+
+妥善保存数据库、媒体和部署密钥。备份应存放在运行 Postdot 的机器之外。[备份与恢复](/zh/docs/operations)涵盖 SQLite 和 PostgreSQL。
+
+- [运维](/zh/docs/operations)：日常维护与恢复。
+- [存储迁移](/zh/docs/transfer)：在不同后端之间迁移数据库和媒体。
+- [发行说明](/zh/docs/releases)：变更与升级依据。
+
+## 运维操作
+
+<Cards>
+    <Card title="升级 Postdot" href="/zh/docs/upgrade">
+        先备份，再推出新版本，并根据您的拓扑检查就绪状态。
+    </Card>
+    <Card title="故障排查" href="/zh/docs/troubleshooting">
+        检查登录、上传、代理流、浏览器服务和邮件投递。
+    </Card>
+    <Card title="浏览器服务" href="/zh/docs/browser-service">
+        部署可选的 Assistant 浏览器服务并保障其安全。
+    </Card>
+</Cards>
+
+Studio 运行起来后，请按照[您的第一次发布](/zh/docs/first-publication)操作。

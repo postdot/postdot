@@ -17,7 +17,7 @@ import { useSiteCopy } from '@/lib/site-copy'
 import './language-menu.css'
 
 /** The flag each language is drawn with, at the switcher's 4:3 proportion. */
-type FlagCode = 'gb' | 'fr' | 'es' | 'de' | 'it' | 'br' | 'nl' | 'pl'
+type FlagCode = 'gb' | 'fr' | 'es' | 'de' | 'it' | 'br' | 'nl' | 'pl' | 'jp' | 'cn' | 'kr' | 'id'
 
 const flagOf: Record<DocsLanguage, FlagCode> = {
     en: 'gb',
@@ -28,6 +28,10 @@ const flagOf: Record<DocsLanguage, FlagCode> = {
     pt: 'br',
     nl: 'nl',
     pl: 'pl',
+    ja: 'jp',
+    zh: 'cn',
+    ko: 'kr',
+    id: 'id',
 }
 
 /**
@@ -134,6 +138,67 @@ function FlagArt({
                 <>
                     <rect width="20" height="15" fill="#FFFFFF" />
                     <rect y="7.5" width="20" height="7.5" fill="#DC143C" />
+                </>
+            )
+        case 'jp':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <circle cx="10" cy="7.5" r="3.6" fill="#BC002D" />
+                </>
+            )
+        case 'cn':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#DE2910" />
+                    <polygon
+                        points="4.00,1.40 4.48,2.54 5.71,2.64 4.77,3.45 5.06,4.66 4.00,4.01 2.94,4.66 3.23,3.45 2.29,2.64 3.52,2.54"
+                        fill="#FFDE00"
+                    />
+                    <polygon
+                        points="6.80,1.15 6.97,1.56 7.42,1.60 7.08,1.89 7.18,2.33 6.80,2.09 6.42,2.33 6.52,1.89 6.18,1.60 6.63,1.56"
+                        fill="#FFDE00"
+                    />
+                    <polygon
+                        points="6.80,2.55 6.97,2.96 7.42,3.00 7.08,3.29 7.18,3.73 6.80,3.49 6.42,3.73 6.52,3.29 6.18,3.00 6.63,2.96"
+                        fill="#FFDE00"
+                    />
+                    <polygon
+                        points="6.80,3.95 6.97,4.36 7.42,4.40 7.08,4.69 7.18,5.13 6.80,4.89 6.42,5.13 6.52,4.69 6.18,4.40 6.63,4.36"
+                        fill="#FFDE00"
+                    />
+                    <polygon
+                        points="6.80,5.35 6.97,5.76 7.42,5.80 7.08,6.09 7.18,6.53 6.80,6.29 6.42,6.53 6.52,6.09 6.18,5.80 6.63,5.76"
+                        fill="#FFDE00"
+                    />
+                </>
+            )
+        case 'kr':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <circle cx="10" cy="7.5" r="4" fill="#0047A0" />
+                    <path d="M6 7.5a4 4 0 0 1 8 0 2 2 0 0 1-4 0 2 2 0 0 0-4 0z" fill="#CD2E3A" />
+                    <g fill="#000000">
+                        <rect x="1.2" y="1.8" width="2.4" height="0.7" />
+                        <rect x="1.2" y="2.8" width="2.4" height="0.7" />
+                        <rect x="1.2" y="3.8" width="2.4" height="0.7" />
+                        <rect x="16.4" y="10.5" width="2.4" height="0.7" />
+                        <rect x="16.4" y="11.5" width="2.4" height="0.7" />
+                        <rect x="16.4" y="12.5" width="2.4" height="0.7" />
+                        <rect x="1.2" y="10.5" width="2.4" height="0.7" />
+                        <rect x="1.2" y="11.5" width="2.4" height="0.7" />
+                        <rect x="16.4" y="1.8" width="2.4" height="0.7" />
+                        <rect x="16.4" y="2.8" width="2.4" height="0.7" />
+                        <rect x="16.4" y="3.8" width="2.4" height="0.7" />
+                    </g>
+                </>
+            )
+        case 'id':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <rect width="20" height="7.5" fill="#E70011" />
                 </>
             )
     }

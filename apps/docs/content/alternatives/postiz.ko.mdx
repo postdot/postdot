@@ -1,0 +1,55 @@
+---
+title: Postdot vs Postiz
+description: 두 오픈 소스 발행 도구 간 프로젝트, 공유 채널, 수동 발행, 팀 접근, 언어, n8n, 에이전트 워크플로를 비교합니다.
+date: '2026-11-12'
+---
+
+## 프로젝트와 사람
+
+제품 출시와 커뮤니티 행사는 같은 회사 계정에 발행하면서 별도 게시물, 미디어, 협업자가 필요할 수 있습니다. Postdot에서는 그 캠페인을 별도 프로젝트에 넣고 같은 워크스페이스 소유 채널을 양쪽에 연결하세요. 프로젝트는 그 연결과 콘텐츠 규칙을 재사용합니다. 관리 프로젝트가 공유 채널 설정을 제어합니다. 각 프로젝트는 자체 콘텐츠와 접근을 유지합니다.
+
+공유 케이던스와 점유 시간 슬롯은 프로젝트가 서로를 중심으로 계획하도록 돕습니다. 다른 프로젝트 콘텐츠를 읽을 수 없는 사람은 게시물 텍스트나 프로젝트 이름 없이 점유 시간만 봅니다. 사용하는 모든 사람에 모든 캠페인을 열지 않고 게시 대상으로 협업할 수 있습니다. [공유 채널 가이드](/docs/shared-channels)가 워크플로를 보여 줍니다.
+
+Postiz는 채널을 [고객 그룹](https://docs.postiz.com/general/channels/customers)으로 조직하며 이는 달력을 필터하고 고객 계정을 함께 선택합니다. 채널은 최대 하나의 고객 그룹에 속합니다. 고객 계정 명단을 조직하는 대행사에 맞습니다. Postdot 채널 연결은 하나의 게시 대상을 사용하는 여러 별도 관리 프로젝트에 맞습니다.
+
+Postdot은 워크스페이스 멤버십과 프로젝트 역할도 구분합니다. 워크스페이스 그룹과 초대로 사람을 조직한 뒤 프로젝트에 소유자, 편집자, 조회자 접근을 할당하세요. Postiz의 [조직 역할](https://docs.postiz.com/general/settings/team)은 User, Admin, Super Admin입니다. 양쪽 모두 팀 관리를 갖지만 접근 모델은 다른 수준에서 작동합니다.
+
+사람들은 초대로 Postdot 설치에 참여합니다. 인증 앱이나 패스키 로 로그인 보호할 수 있으며 관리자는 2단계 인증을 요구하거나 배포를 변경하지 않고 Studio에서 팀 ID 제공자(OpenID Connect)를 연결할 수 있습니다. [로그인과 보안](/docs/sign-in-and-security)을 확인하세요.
+
+## 수동 발행과 검토
+
+발행 계획에는 사람이 제출할 작업이 자주 포함됩니다. 커뮤니티 게시물, 뉴스레터 언급, 플랫폼 편집기에서 마무리하고 싶은 게시 대상용 수동 채널을 추가하세요. Postdot에서 전송, 미디어, 시점을 준비하세요. 직접 발행하면 자동 발행과 같은 큐에 결과를 기록하세요.
+
+하나의 안내에 자동 LinkedIn 게시물과 수동 제출 커뮤니티 버전이 필요할 때 유용합니다. 커뮤니티 제출은 별도 알림이 되지 않고 캠페인 일부로 남습니다. [수동 발행](/features/manual-publishing)을 읽어 보세요.
+
+Postiz는 외부 검토용 유용한 대안이 있습니다. [공개 미리보기 링크](https://docs.postiz.com/general/approvals)로 고객이 Postiz 계정 없이 게시물을 읽고 댓글을 남길 수 있습니다. 가이드는 이를 피드백 워크플로라고 설명하며 사람이 그 뒤 초안을 예약으로 옮깁니다. 가벼운 고객 결재가 중요할 때 선택하세요. Postdot 워크플로는 Studio에서 초안 검토와 예약을 유지하며 프로젝트 접근이 발행 작업을 제어합니다.
+
+## 자동화와 n8n
+
+Postdot은 CLI, HTTP API, MCP, 설치 가능한 스킬을 제공합니다. 에이전트는 프로젝트와 채널을 살펴 원본 게시물을 준비하고 게시 대상 발행을 조정할 수 있습니다. 예약 전에 Studio에서 저장 초안을 검토할 수 있습니다. 에이전트는 웹 앱에서 편집하는 같은 콘텐츠로 작업합니다.
+
+Postdot은 하나 이상 제공자에 걸쳐 구성하는 모델이 있는 [Studio 내 Assistant](/docs/assistant)도 제공합니다. 예약 작업을 찾거나 초안을 만들고 전달 변경 전에 허가를 요청할 수 있습니다.
+
+다른 시스템 릴리스 이벤트를 Studio에서 검토할 초안으로 바꾸세요. 자체 호스팅 n8n의 [Postdot n8n 노드](/docs/n8n)로 프로젝트와 채널을 찾고 예약 없는 텍스트 초안을 만들고 저장 발행을 읽으세요. 더 넓은 맞춤 워크플로에서는 HTTP API를 사용하세요.
+
+Postiz도 [CLI와 MCP 접근](https://docs.postiz.com/mcp/introduction)이 있으며 [n8n 커뮤니티 노드](https://postiz.com/blog/use-postiz-with-n-8-n)는 예약을 지원합니다. 에이전트 접근은 공통점입니다. 자동화할 작업, 부여 방식, 결과를 검토할 사람이 작업할 곳을 비교하세요.
+
+## 플랫폼, 형식, 언어
+
+Postdot 문서화된 제공자 연결은 Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram, YouTube를 다룹니다. 수동 채널과 맞춤 HTTP 발행자도 지원합니다. 연결의 [콘텐츠 프로필](/docs/providers/provider-capabilities)이 형식을 정의합니다. Instagram은 JPEG 이미지나 캐러셀을 허용하고 Facebook은 페이지 텍스트, 링크, 사진을 지원합니다. Telegram은 여러 메시지 및 미디어 형식을 지원합니다.
+
+Postiz의 [플랫폼 참조](https://docs.postiz.com/general/platforms/overview)는 TikTok, Pinterest, Threads를 포함한 더 넓은 카탈로그를 다룹니다. 캠페인에 그 게시 대상이나 더 풍부한 동영상 형식이 달려 있다면 Postiz를 선택할 실질적 이유입니다.
+
+Studio에서 Postdot 사용자는 영어, 프랑스어, 스페인어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어를 선택할 수 있습니다. Postiz의 [활성 언어 구성](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts)도 영어, 프랑스어, 스페인어, 독일어 등을 포함합니다. 양쪽 모두 다국어 팀을 담당할 수 있습니다.
+
+보고에서는 Postiz가 여러 네트워크에 대한 [계정 수준 및 게시물별 분석](https://docs.postiz.com/general/analytics)을 문서화합니다. Postdot은 Bluesky, Mastodon, DEV.to, Facebook 페이지, Instagram, X, LinkedIn용 저장 관측을 보관하며 일곱 개 모두 댓글 스냅샷을 제공합니다. X와 LinkedIn 읽기는 제공자 애플리케이션 접근에 달려 있습니다. 따라야 할 구체 계정과 결과에 따라 선택하세요.
+
+## 비용과 운영
+
+두 애플리케이션 모두 오픈 소스 자체 호스팅을 제공합니다. Postiz는 Cloud 구독도 판매합니다. [요금제 가이드](https://docs.postiz.com/cloud/plans)는 계정 할당량과 팀 기능을 설명합니다. Postdot 애플리케이션은 프로젝트 모델, 역할, 언어, 연동을 유료 기능 에디션 없이 함께 포함합니다.
+
+Postdot은 데이터베이스와 미디어 선택이 독립적인 애플리케이션 서비스 하나를 실행합니다. SQLite나 PostgreSQL, 로컬 파일이나 S3 호환 스토리지입니다. Postiz 자체 호스팅 스택은 PostgreSQL, Redis, Temporal을 사용합니다. [유휴 메모리 실험](/blog/postdot-postiz-idle-memory)이 그 배포 차이를 자세히 살펴봅니다.
+
+## 발행 워크플로 사용해 보기
+
+[Postdot 설치](/docs/installation)하고 워크스페이스와 프로젝트를 만든 뒤 필요한 곳에 채널을 연결하세요. 수동 게시 대상을 추가하고 다음 안내를 두 형식으로 준비하세요. [첫 발행 가이드](/docs/first-publication)는 빈 프로젝트에서 검토하고 예약한 콘텐츠까지 안내합니다.
