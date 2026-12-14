@@ -919,6 +919,36 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'publishers connect-lemmy', 'Create a Lemmy publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--instance-url <value>', 'Lemmy installation url')
+        command.requiredOption('--community <value>', 'Lemmy community name')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            instanceUrl: string
+            community: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.lemmy.connect.post({
+                    instanceUrl: options.instanceUrl,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                    communityName: options.community,
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'publishers connect-tiktok', 'Create a TikTok publisher connection.')
         )
         requireConfirmation(command)

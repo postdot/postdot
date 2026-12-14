@@ -18,6 +18,7 @@ export const nonInteractiveConnectProviders = new Set([
     'telegram',
     'threads',
     'tiktok',
+    'lemmy',
 ])
 export const providerAnalyticsIds = new Set([
     'bluesky',
@@ -149,6 +150,18 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         openWorld: true,
         confirm: true,
         guidance: 'Connects a Telegram bot token and chat ID stored encrypted at rest.',
+    },
+    {
+        operationId: 'createLemmyPublisherConnection',
+        rename: {
+            instanceUrl: 'lemmyInstanceUrl',
+            accessToken: 'lemmyAccessToken',
+            communityName: 'lemmyCommunityName',
+        },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Lemmy installation and community using an access token stored encrypted at rest.',
     },
     {
         operationId: 'createThreadsPublisherConnection',

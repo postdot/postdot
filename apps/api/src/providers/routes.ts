@@ -4,6 +4,7 @@ import type { DiscordFetcher } from '@postdot/discord'
 import type { DiscourseFetcher } from '@postdot/discourse'
 import type { GhostFetcher } from '@postdot/ghost'
 import type { HashnodeFetcher } from '@postdot/hashnode'
+import type { LemmyFetcher } from '@postdot/lemmy'
 import type { MastodonFetcher } from '@postdot/mastodon'
 import type { MatrixFetcher } from '@postdot/matrix'
 import type { MicropubFetcher } from '@postdot/micropub'
@@ -28,6 +29,7 @@ import { registerFacebookPublisherRoutes } from './facebook/routes'
 import { registerGhostPublisherRoutes } from './ghost/routes'
 import { registerHashnodePublisherRoutes } from './hashnode/routes'
 import { registerInstagramPublisherRoutes } from './instagram/routes'
+import { registerLemmyPublisherRoutes } from './lemmy/routes'
 import { registerLinkedInPublisherRoutes } from './linkedin/routes'
 import { registerMastodonPublisherRoutes } from './mastodon/routes'
 import { registerMatrixPublisherRoutes } from './matrix/routes'
@@ -51,6 +53,7 @@ export interface ProviderConnectionFetchers {
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
+    readonly lemmyFetcher?: LemmyFetcher
     readonly pinterestFetcher?: PinterestFetcher
     readonly micropubFetcher?: MicropubFetcher
     readonly discordFetcher?: DiscordFetcher
@@ -168,5 +171,9 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
         publisher,
         options
     )
-    return registerPixelfedPublisherRoutes(registered, publisher, options)
+    return registerLemmyPublisherRoutes(
+        registerPixelfedPublisherRoutes(registered, publisher, options),
+        publisher,
+        options
+    )
 }

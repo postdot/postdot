@@ -291,6 +291,7 @@ export type WebApiRequests = {
     connectTelegramPublisher: RequestBody<ChannelRoute['publisher']['telegram']['connect']['post']>
     connectPixelfedPublisher: RequestBody<ChannelRoute['publisher']['pixelfed']['connect']['post']>
     connectThreadsPublisher: RequestBody<ChannelRoute['publisher']['threads']['connect']['post']>
+    connectLemmyPublisher: RequestBody<ChannelRoute['publisher']['lemmy']['connect']['post']>
     connectCustomHttpPublisher: RequestBody<
         ChannelRoute['publisher']['custom-http']['connect']['post']
     >

@@ -9,6 +9,7 @@ import { facebookProvider } from './facebook/definition'
 import { ghostProvider } from './ghost/definition'
 import { hashnodeProvider } from './hashnode/definition'
 import { instagramProvider } from './instagram/definition'
+import { lemmyProvider } from './lemmy/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { matrixProvider } from './matrix/definition'
@@ -49,6 +50,7 @@ export type BuiltInProviderId =
     | typeof threadsProvider.id
     | typeof youtubeProvider.id
     | typeof tiktokProvider.id
+    | typeof lemmyProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
     readonly id: BuiltInProviderId
@@ -76,6 +78,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     threadsProvider,
     youtubeProvider,
     tiktokProvider,
+    lemmyProvider,
 ]
 
 export function createProviderRegistry(definitions: readonly ProviderDefinition[]) {

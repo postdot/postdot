@@ -113,6 +113,10 @@
       "path": "packages/discourse",
     },
     {
+      "name": "lemmy",
+      "path": "packages/lemmy",
+    },
+    {
       "name": "pinterest",
       "path": "packages/pinterest",
     },

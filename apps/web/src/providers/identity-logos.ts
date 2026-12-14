@@ -15,6 +15,7 @@ import tiktokIcon from '@iconify-icons/logos/tiktok-icon'
 import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
+import lemmyIcon from '@iconify-icons/simple-icons/lemmy'
 import misskeyIcon from '@iconify-icons/simple-icons/misskey'
 import pixelfedIcon from '@iconify-icons/simple-icons/pixelfed'
 
@@ -46,4 +47,5 @@ export const channelIcons = {
     x: xIcon,
     youtube: youtubeIcon,
     tiktok: tiktokIcon,
+    lemmy: lemmyIcon,
 } as const

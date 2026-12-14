@@ -1221,6 +1221,7 @@ describe('Postdot API', () => {
                 'x',
                 'youtube',
                 'tiktok',
+                'lemmy',
             ])
             for (const preset of body.presets) {
                 expect(preset.profile).toMatchObject({
@@ -1680,6 +1681,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/channels/{channelId}/publisher/threads/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/reddit/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher/pixelfed/connect',
+                '/api/projects/{projectId}/channels/{channelId}/publisher/lemmy/connect',
                 '/api/projects/{projectId}/channels/{channelId}/publisher',
                 '/api/projects/{projectId}/posts/{postId}',
                 '/api/projects/{projectId}/posts/{postId}/composition',

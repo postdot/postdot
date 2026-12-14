@@ -67,6 +67,7 @@
         "@postdot/ghost": "workspace:*",
         "@postdot/hashnode": "workspace:*",
         "@postdot/instagram": "workspace:*",
+        "@postdot/lemmy": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
         "@postdot/matrix": "workspace:*",
@@ -465,6 +466,18 @@
       "dependencies": {
         "@postdot/core": "workspace:*",
         "@postdot/oauth": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/lemmy": {
+      "name": "@postdot/lemmy",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
@@ -1970,6 +1983,8 @@
     "@postdot/hashnode": ["@postdot/hashnode@workspace:packages/hashnode"],
 
     "@postdot/instagram": ["@postdot/instagram@workspace:packages/instagram"],
+
+    "@postdot/lemmy": ["@postdot/lemmy@workspace:packages/lemmy"],
 
     "@postdot/linkedin": ["@postdot/linkedin@workspace:packages/linkedin"],
 
