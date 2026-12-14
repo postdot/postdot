@@ -17,6 +17,7 @@ export function TextField({
     error,
     placeholder,
     secureTextEntry = false,
+    editable = true,
     keyboardType,
     autoCapitalize = 'none',
     autoComplete,
@@ -30,6 +31,7 @@ export function TextField({
     readonly error?: string
     readonly placeholder?: string
     readonly secureTextEntry?: boolean
+    readonly editable?: boolean
     readonly keyboardType?: 'default' | 'email-address' | 'url'
     readonly autoCapitalize?: 'none' | 'sentences'
     readonly autoComplete?: 'email' | 'password' | 'off' | 'url'
@@ -59,6 +61,7 @@ export function TextField({
                 placeholder={placeholder}
                 placeholderTextColor={theme.mutedForeground}
                 secureTextEntry={secureTextEntry}
+                editable={editable}
                 keyboardType={keyboardType}
                 autoCapitalize={autoCapitalize}
                 autoComplete={autoComplete}
