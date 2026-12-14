@@ -23,6 +23,7 @@ describes available formats and engagement support.
 | Discord   | Bot token and destination channel ID                                                       | [Connect Discord](/docs/providers/discord)                                                                                |
 | Slack     | Bot token (`xoxb-...`) and destination channel ID                                          | [Connect Slack](/docs/providers/slack)                                                                                    |
 | Reddit    | OAuth access token with `identity` and `submit` scopes and a destination subreddit name    | [Connect Reddit](/docs/providers/reddit)                                                                                  |
+| Medium    | Integration token and an optional publication ID                                           | [Connect Medium](/docs/providers/medium)                                                                                  |
 | Telegram  | Bot token and channel administrator posting rights                                         | [Setup requirements](/docs/providers/setup-effort#compare-the-supported-destinations)                                     |
 | Facebook  | Configured Meta app and access to the target Page                                          | [Own-business and external access](/docs/providers/setup-effort#facebook-and-instagram-your-accounts-or-other-businesses) |
 | DEV.to    | Account API key                                                                            | [Connect DEV.to](/docs/providers/devto)                                                                                   |
@@ -45,7 +46,7 @@ the channel in Studio.
 Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
 and YouTube) connect from **Channels** in Studio with a human browser session.
 Non-OAuth providers (`custom-http`, `devto`, `discord`, `discourse`, `ghost`, `hashnode`, `lemmy`,
-`matrix`, `micropub`, `misskey`, `pixelfed`, `pinterest`, `reddit`, `slack`, `telegram`,
+`matrix`, `medium`, `micropub`, `misskey`, `pixelfed`, `pinterest`, `reddit`, `slack`, `telegram`,
 `threads` and `wordpress`) can be connected in Studio or through the HTTP API and MCP
 using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
 or serves as a social network token. Social account login is separate from

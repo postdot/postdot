@@ -1237,6 +1237,27 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-medium',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--access-token-file',
+            '{secret}',
+            '--publication-id',
+            'test-publicationId',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/medium/connect',
+        {},
+        {
+            accessToken: 'test-secret',
+            publicationId: 'test-publicationId',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-slack',
             '--project',
             'test-projectId',

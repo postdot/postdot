@@ -13,6 +13,7 @@ import { lemmyProvider } from './lemmy/definition'
 import { linkedinProvider } from './linkedin/definition'
 import { mastodonProvider } from './mastodon/definition'
 import { matrixProvider } from './matrix/definition'
+import { mediumProvider } from './medium/definition'
 import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
 import { pinterestProvider } from './pinterest/definition'
@@ -33,6 +34,7 @@ export type BuiltInProviderId =
     | typeof misskeyProvider.id
     | typeof pixelfedProvider.id
     | typeof redditProvider.id
+    | typeof mediumProvider.id
     | typeof slackProvider.id
     | typeof matrixProvider.id
     | typeof discourseProvider.id
@@ -61,6 +63,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     misskeyProvider,
     pixelfedProvider,
     redditProvider,
+    mediumProvider,
     slackProvider,
     matrixProvider,
     discourseProvider,

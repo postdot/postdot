@@ -43,6 +43,12 @@ import {
     type MastodonPublisher,
 } from '@postdot/mastodon'
 import {
+    MEDIUM_PROVIDER,
+    mediumChannelProfile,
+    type MediumPublishOutcome,
+    type MediumPublisher,
+} from '@postdot/medium'
+import {
     PINTEREST_PROVIDER,
     pinterestChannelProfile,
     type PinterestPublisher,
@@ -75,6 +81,7 @@ import { createDevtoProviderAdapter } from '../../../providers/devto/worker'
 import { createDiscordProviderAdapter } from '../../../providers/discord/worker'
 import { createLinkedInProviderAdapter } from '../../../providers/linkedin/worker'
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
+import { createMediumProviderAdapter } from '../../../providers/medium/worker'
 import { createPinterestProviderAdapter } from '../../../providers/pinterest/worker'
 import { createPixelfedProviderAdapter } from '../../../providers/pixelfed/worker'
 import { createRedditProviderAdapter } from '../../../providers/reddit/worker'
@@ -381,6 +388,43 @@ const adapterCases: readonly AdapterConformanceCase[] = [
                 },
             }
             return createDevtoProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
+    {
+        name: 'Medium',
+        providerId: MEDIUM_PROVIDER,
+        profile: mediumChannelProfile,
+        content: {
+            title: 'A conformance post',
+            content_markdown: 'A conformance publication',
+            media: [],
+        },
+        destination: { type: 'account', id: 'user-conformance', name: 'conformance' },
+        externalAccountId: 'user-conformance',
+        providerSession: null,
+        endpointUrl: null,
+        createAdapter(outcome, onDispatch) {
+            const publisher: MediumPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 'user-conformance',
+                            username: 'conformance',
+                            name: 'Conformance',
+                            url: null,
+                            publicationId: null,
+                            publicationName: null,
+                            publicationUrl: null,
+                        },
+                    }
+                },
+                async publishPost() {
+                    onDispatch()
+                    return outcome as MediumPublishOutcome
+                },
+            }
+            return createMediumProviderAdapter({ createPublisher: () => publisher })
         },
     },
     {

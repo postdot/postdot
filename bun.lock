@@ -72,6 +72,7 @@
         "@postdot/mastodon": "workspace:*",
         "@postdot/matrix": "workspace:*",
         "@postdot/media": "workspace:*",
+        "@postdot/medium": "workspace:*",
         "@postdot/micropub": "workspace:*",
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
@@ -202,6 +203,7 @@
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/mastodon": "workspace:*",
+        "@postdot/medium": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/ui": "workspace:*",
@@ -532,6 +534,18 @@
     "packages/media": {
       "name": "@postdot/media",
       "version": "0.0.0",
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/medium": {
+      "name": "@postdot/medium",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
         "@types/bun": "1.4.5",
@@ -2014,6 +2028,8 @@
     "@postdot/matrix": ["@postdot/matrix@workspace:packages/matrix"],
 
     "@postdot/media": ["@postdot/media@workspace:packages/media"],
+
+    "@postdot/medium": ["@postdot/medium@workspace:packages/medium"],
 
     "@postdot/micropub": ["@postdot/micropub@workspace:packages/micropub"],
 

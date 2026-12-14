@@ -57,6 +57,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
@@ -164,6 +165,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
@@ -251,9 +253,11 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
+            'medium_field_tags_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
@@ -377,6 +381,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
@@ -477,9 +482,11 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
+            'medium_field_tags_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
@@ -580,9 +587,11 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',
+            'medium_field_tags_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
@@ -701,6 +710,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
+            'channel_medium_profile',
             'provider_reddit_subreddit_label',
             'reddit_field_nsfw_label',
             'reddit_field_spoiler_label',

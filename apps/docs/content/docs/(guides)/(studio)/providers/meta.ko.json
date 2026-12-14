@@ -26,6 +26,7 @@
         "micropub",
         "threads",
         "lemmy",
+        "medium",
         "provider-capabilities"
     ]
 }

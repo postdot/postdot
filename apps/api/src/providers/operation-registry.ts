@@ -9,6 +9,7 @@ export const nonInteractiveConnectProviders = new Set([
     'misskey',
     'pixelfed',
     'reddit',
+    'medium',
     'slack',
     'matrix',
     'discourse',
@@ -88,6 +89,14 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Connects a Reddit account using a direct OAuth access token and a target subreddit name stored encrypted at rest.',
+    },
+    {
+        operationId: 'createMediumPublisherConnection',
+        rename: { publicationId: 'mediumPublicationId' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Medium account using a direct integration token stored encrypted at rest, optionally targeting a Medium publication by ID.',
     },
     {
         operationId: 'createSlackPublisherConnection',
