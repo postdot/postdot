@@ -1,0 +1,431 @@
+import type {
+    Channel,
+    Project,
+    PublicationApprovalRequest,
+    PublicationEditorState,
+    PublicationSummary,
+} from '@postdot/client'
+
+/**
+ * Deterministic showcase mode, enabled only when the build sets
+ * `EXPO_PUBLIC_SHOWCASE=1`. It boots an authenticated session against a
+ * local fetcher (\`createShowcaseFetcher\`) so every screen can be checked
+ * on an emulator with no server. Production builds never set the flag and
+ * never reach this code path.
+ */
+export const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === '1'
+
+export const showcaseServerUrl = 'https://showcase.postdot.local'
+export const showcaseUserLabel = 'Showcase'
+
+export interface ShowcaseData {
+    readonly project: Project
+    readonly channels: readonly Channel[]
+    readonly publications: readonly PublicationSummary[]
+    readonly approvalRequests: readonly PublicationApprovalRequest[]
+}
+
+/** Milliseconds at `hour`:00 `dayOffset` days after the anchor day. */
+function atHour(anchor: number, dayOffset: number, hour: number, minute = 0): number {
+    const date = new Date(anchor)
+    date.setHours(hour, minute, 0, 0)
+    date.setDate(date.getDate() + dayOffset)
+    return date.getTime()
+}
+
+function publication(
+    overrides: Partial<PublicationSummary> & Pick<PublicationSummary, 'id' | 'channelId'>
+): PublicationSummary {
+    const base: PublicationSummary = {
+        id: overrides.id,
+        postId: `post-${overrides.id}`,
+        channelId: overrides.channelId,
+        channelName: '',
+        channelProfileId: 'manual-message',
+        state: 'scheduled',
+        scheduledAt: null,
+        publishedAt: null,
+        deliveryMode: 'automatic',
+        reviewState: 'compatible',
+        postTitle: null,
+        sourceExcerpt: null,
+        draftReviewState: 'compatible',
+        errorMessage: null,
+        mediaCount: 0,
+        mediaAssetIds: [],
+        externalUrl: null,
+    }
+    return { ...base, ...overrides }
+}
+
+/**
+ * Rich, realistic fixtures anchored to `now` so today, tomorrow and later
+ * always land where the queue and calendar expect them. The same builder
+ * backs the tests, which pass a fixed anchor.
+ */
+export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
+    const project: Project = {
+        id: 'showcase-project',
+        name: 'Northwind Studio',
+        timeZone: 'Europe/Lisbon',
+    }
+
+    const channels: readonly Channel[] = [
+        { id: 'ch-bluesky', name: '@northwind.builds', state: 'active', profileId: 'bluesky' },
+        { id: 'ch-mastodon', name: 'Northwind Studio', state: 'active', profileId: 'mastodon' },
+        { id: 'ch-linkedin', name: 'Northwind Studio', state: 'active', profileId: 'linkedin' },
+        { id: 'ch-instagram', name: '@northwind.studio', state: 'active', profileId: 'instagram' },
+        { id: 'ch-tiktok', name: '@northwindstudio', state: 'active', profileId: 'tiktok' },
+        { id: 'ch-medium', name: 'Northwind Studio', state: 'active', profileId: 'medium' },
+    ]
+    const channelById = new Map(channels.map(channel => [channel.id, channel]))
+    const named = (
+        overrides: Partial<PublicationSummary> & Pick<PublicationSummary, 'id' | 'channelId'>
+    ): PublicationSummary => {
+        const channel = channelById.get(overrides.channelId)!
+        return publication({
+            channelName: channel.name,
+            channelProfileId: channel.profileId,
+            ...overrides,
+        })
+    }
+
+    const publications: readonly PublicationSummary[] = [
+        // Today
+        named({
+            id: 'pub-today-1',
+            channelId: 'ch-bluesky',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 0, 9, 30),
+            postTitle: 'Shipping the autumn release',
+            sourceExcerpt:
+                'The autumn release is live: faster drafts, a calmer queue, and calendar import.',
+        }),
+        named({
+            id: 'pub-today-2',
+            channelId: 'ch-linkedin',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 0, 14),
+            postTitle: 'What we learned from 40 studio launches',
+            sourceExcerpt:
+                'Forty launches in, the pattern is boring in the best way: ship small, write early.',
+        }),
+        // Tomorrow
+        named({
+            id: 'pub-tomorrow-1',
+            channelId: 'ch-mastodon',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 1, 10),
+            postTitle: 'Design systems are maintenance budgets',
+            sourceExcerpt:
+                'A design system is not a component library. It is the budget you keep for taste.',
+        }),
+        named({
+            id: 'pub-tomorrow-2',
+            channelId: 'ch-instagram',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 1, 17, 30),
+            deliveryMode: 'manual',
+            postTitle: 'Inside the Lisbon studio',
+            sourceExcerpt: 'Morning light, paper sketches, and the wall of failed drafts.',
+            mediaCount: 3,
+            mediaAssetIds: ['media-studio-1', 'media-studio-2', 'media-studio-3'],
+        }),
+        // Later this week
+        named({
+            id: 'pub-later-1',
+            channelId: 'ch-tiktok',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 3, 12),
+            postTitle: 'Sixty seconds on release notes',
+            sourceExcerpt: 'Release notes nobody reads, rewritten as a sixty second story.',
+            mediaCount: 1,
+            mediaAssetIds: ['media-notes-1'],
+        }),
+        named({
+            id: 'pub-later-2',
+            channelId: 'ch-medium',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 5, 9),
+            postTitle: 'The quiet craft of a publishing queue',
+            sourceExcerpt:
+                'A queue is a promise you make to your future self. Here is how we keep it.',
+        }),
+        named({
+            id: 'pub-later-3',
+            channelId: 'ch-bluesky',
+            state: 'scheduled',
+            scheduledAt: atHour(now, 6, 9),
+            postTitle: 'Community hour: your questions on drafting',
+            sourceExcerpt: 'Ask us anything about drafts, threads, and scheduled work.',
+        }),
+        // Drafts
+        named({
+            id: 'pub-draft-1',
+            channelId: 'ch-mastodon',
+            state: 'draft',
+            postTitle: 'Draft: federation notes',
+            sourceExcerpt: 'Notes on following people across instances without losing the thread.',
+        }),
+        named({
+            id: 'pub-draft-2',
+            channelId: 'ch-linkedin',
+            state: 'draft',
+            draftReviewState: 'review_required',
+            postTitle: 'Draft: hiring post, needs review',
+            sourceExcerpt: 'We are hiring a support engineer who writes clearly.',
+        }),
+        // Published and failed, so every queue group has content
+        named({
+            id: 'pub-published-1',
+            channelId: 'ch-bluesky',
+            state: 'published',
+            scheduledAt: atHour(now, -1, 9, 30),
+            publishedAt: atHour(now, -1, 9, 31),
+            externalUrl: 'https://bsky.app/profile/northwind.builds/post/showcase1',
+            postTitle: 'Yesterday: the winter roadmap',
+            sourceExcerpt: 'Roadmaps are hypotheses with dates on them.',
+        }),
+        named({
+            id: 'pub-failed-1',
+            channelId: 'ch-instagram',
+            state: 'failed',
+            scheduledAt: atHour(now, 0, 8),
+            errorMessage: 'The provider rejected the media file.',
+            postTitle: 'Studio wall, second attempt',
+            sourceExcerpt: 'Morning light, paper sketches, and the wall of failed drafts.',
+            mediaCount: 1,
+            mediaAssetIds: ['media-studio-1'],
+        }),
+    ]
+
+    const approvalRequests: readonly PublicationApprovalRequest[] = [
+        {
+            id: 'req-1',
+            publicationId: 'pub-tomorrow-1',
+            proposedScheduledAt: atHour(now, 1, 10),
+        },
+        {
+            id: 'req-2',
+            publicationId: 'pub-later-2',
+            proposedScheduledAt: atHour(now, 5, 9),
+        },
+    ]
+
+    return { project, channels, publications, approvalRequests }
+}
+
+export const showcaseData: ShowcaseData = buildShowcaseData()
+
+const showcaseProfileDefinition = {
+    fieldBindings: [
+        { id: 'body', path: '/body/text', semantic: 'primary_text' },
+        { id: 'headline', path: '/headline', semantic: 'headline' },
+    ],
+} as const
+
+/** Editor state for the publication sheet, built from one fixture row. */
+export function showcaseEditorFor(item: PublicationSummary): PublicationEditorState {
+    const text = item.sourceExcerpt ?? item.postTitle ?? ''
+    return {
+        publication: {
+            id: item.id,
+            state: item.state,
+            deliveryMode: item.deliveryMode,
+            scheduledAt: item.scheduledAt,
+            publishedAt: item.publishedAt,
+            externalUrl: item.externalUrl,
+            errorMessage: item.errorMessage,
+        },
+        post: {
+            title: item.postTitle,
+            sourceContent: {
+                body: { text, format: 'plain_text' },
+                headline: item.postTitle ?? undefined,
+                media: item.mediaAssetIds.map(assetId => ({ assetId })),
+            },
+        },
+        channel: {
+            id: item.channelId,
+            name: item.channelName,
+            profileId: item.channelProfileId,
+        },
+        profile: showcaseProfileDefinition,
+        draft: { content: { body: { text }, headline: item.postTitle ?? '' } },
+        selectedTarget:
+            item.state === 'published'
+                ? { content: { body: { text }, headline: item.postTitle ?? '' } }
+                : null,
+    }
+}
+
+type ShowcaseFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+
+function jsonResponse(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+    })
+}
+
+function requestUrl(input: string | URL | Request): URL {
+    if (typeof input === 'string') return new URL(input)
+    if (input instanceof URL) return input
+    return new URL(input.url)
+}
+
+/**
+ * A fetch stand-in for the typed client: answers the reads the current
+ * screens make from the fixtures, and applies the mutations the sheet and
+ * approvals screen offer (approve, reject, reschedule, cancel, publish,
+ * retry) to a working copy so the queue reacts like it would live.
+ */
+export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): ShowcaseFetcher {
+    const project = initial.project
+    const channels = [...initial.channels]
+    let publications = [...initial.publications]
+    let approvalRequests = [...initial.approvalRequests]
+
+    const patchPublication = (id: string, patch: Partial<PublicationSummary>) => {
+        publications = publications.map(item => (item.id === id ? { ...item, ...patch } : item))
+    }
+
+    return async (input, init) => {
+        const url = requestUrl(input)
+        const path = url.pathname
+        const method = (init?.method ?? 'GET').toUpperCase()
+        const projectMatch = /^\/api\/projects\/([^/]+)(?:\/(.*))?$/.exec(path)
+
+        if (path === '/api/projects' && method === 'GET') {
+            return jsonResponse(200, { projects: [project] })
+        }
+        if (projectMatch === null || projectMatch[1] !== project.id) {
+            return jsonResponse(404, { error: { code: 'not_found' } })
+        }
+        const rest = projectMatch[2] ?? ''
+
+        if (rest === 'channels' && method === 'GET') {
+            return jsonResponse(200, { channels })
+        }
+        const channelProfileMatch = /^channels\/([^/]+)\/profile$/.exec(rest)
+        if (channelProfileMatch !== null && method === 'GET') {
+            return jsonResponse(200, { active: { profile: showcaseProfileDefinition } })
+        }
+        if (rest === 'publications' && method === 'GET') {
+            const from = url.searchParams.get('from')
+            const to = url.searchParams.get('to')
+            const limitRaw = Number(url.searchParams.get('limit') ?? '100')
+            const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : 100
+            let rows = publications
+            if (from !== null) {
+                const fromMs = Number(from)
+                rows = rows.filter(item => item.scheduledAt !== null && item.scheduledAt >= fromMs)
+            }
+            if (to !== null) {
+                const toMs = Number(to)
+                rows = rows.filter(item => item.scheduledAt !== null && item.scheduledAt <= toMs)
+            }
+            return jsonResponse(200, {
+                publications: rows.slice(0, limit),
+                nextCursor: null,
+            })
+        }
+        if (rest === 'publications/approval-requests' && method === 'GET') {
+            return jsonResponse(200, { requests: approvalRequests })
+        }
+        if (rest === 'publications/schedule' && method === 'PATCH') {
+            const body = (await readJsonBody(init)) as {
+                publicationIds?: string[]
+                scheduledAt?: number
+            }
+            for (const id of body.publicationIds ?? []) {
+                patchPublication(id, {
+                    scheduledAt: body.scheduledAt ?? null,
+                    state: 'scheduled',
+                })
+            }
+            return jsonResponse(200, {})
+        }
+        if (rest === 'publications/cancel' && method === 'PATCH') {
+            const body = (await readJsonBody(init)) as { publicationIds?: string[] }
+            for (const id of body.publicationIds ?? []) {
+                patchPublication(id, { state: 'cancelled' })
+            }
+            return jsonResponse(200, {})
+        }
+        const publicationMatch = /^publications\/([^/]+)(?:\/(.*))?$/.exec(rest)
+        if (publicationMatch !== null) {
+            const publicationId = publicationMatch[1]!
+            const action = publicationMatch[2] ?? ''
+            const item = publications.find(row => row.id === publicationId)
+            if (item === undefined) {
+                return jsonResponse(404, { error: { code: 'not_found' } })
+            }
+            if (action === 'editor' && method === 'GET') {
+                return jsonResponse(200, { editor: showcaseEditorFor(item) })
+            }
+            if (action === 'approval-request/approve' && method === 'POST') {
+                const body = (await readJsonBody(init)) as {
+                    scheduledAt?: number
+                    publishNow?: boolean
+                }
+                approvalRequests = approvalRequests.filter(
+                    request => request.publicationId !== publicationId
+                )
+                if (body.publishNow) {
+                    patchPublication(publicationId, {
+                        state: 'published',
+                        publishedAt: Date.now(),
+                    })
+                } else {
+                    patchPublication(publicationId, {
+                        state: 'scheduled',
+                        scheduledAt: body.scheduledAt ?? item.scheduledAt,
+                        reviewState: 'compatible',
+                    })
+                }
+                return jsonResponse(200, {})
+            }
+            if (action === 'approval-request/reject' && method === 'POST') {
+                approvalRequests = approvalRequests.filter(
+                    request => request.publicationId !== publicationId
+                )
+                return jsonResponse(200, {})
+            }
+            if (action === 'publish' && method === 'POST') {
+                const body = (await readJsonBody(init)) as { externalUrl?: string }
+                patchPublication(publicationId, {
+                    state: 'published',
+                    publishedAt: Date.now(),
+                    ...(body.externalUrl !== undefined ? { externalUrl: body.externalUrl } : {}),
+                })
+                return jsonResponse(200, {})
+            }
+            if (action === 'publish/undo' && method === 'POST') {
+                patchPublication(publicationId, { state: 'scheduled', publishedAt: null })
+                return jsonResponse(200, {})
+            }
+            if (action === 'retry' && method === 'POST') {
+                patchPublication(publicationId, {
+                    state: 'scheduled',
+                    errorMessage: null,
+                    scheduledAt: Date.now() + 60_000,
+                })
+                return jsonResponse(200, {})
+            }
+        }
+        return jsonResponse(404, { error: { code: 'not_found' } })
+    }
+}
+
+async function readJsonBody(init: RequestInit | undefined): Promise<unknown> {
+    if (init?.body === undefined || init.body === null) return {}
+    if (typeof init.body === 'string') {
+        try {
+            return JSON.parse(init.body)
+        } catch {
+            return {}
+        }
+    }
+    return {}
+}

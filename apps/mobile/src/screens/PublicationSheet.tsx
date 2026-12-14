@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import {
     AppButton,
@@ -465,7 +466,14 @@ export function PublicationSheet({
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 14 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-                            <SolarIcon name="layers" color={theme.foreground} size={22} />
+                            <ChannelAvatar
+                                name={channelName}
+                                profileId={editor?.channel.profileId ?? item.channelProfileId}
+                                size={36}
+                                showBadge
+                                backgroundColor={theme.recessed}
+                                foregroundColor={theme.foreground}
+                            />
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text
                                     accessibilityRole="header"
