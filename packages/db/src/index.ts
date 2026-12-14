@@ -340,6 +340,7 @@ export type {
     RestoreChannelInput,
     RetryFailedPublicationInput,
     RetryFailedPublicationResult,
+    SetPublicationRecurrenceInput,
 } from './manual-store'
 export type {
     FinalizeMediaUploadInput,

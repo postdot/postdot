@@ -57,6 +57,9 @@ def comparable(editor, shared=False):
     publication = editor_copy.get("publication", {})
     if "remoteRemoval" in publication and publication["remoteRemoval"] is None:
         publication.pop("remoteRemoval")
+    # Evergreen recycling (0.7.0) reports null for publications without a recurrence schedule.
+    if "recurrence" in publication and publication["recurrence"] is None:
+        publication.pop("recurrence")
     # Channel identity and thread messages are only ignored at their neutral value.
     added = [(editor_copy, "threadMessages")]
     if isinstance(editor_copy.get("channel"), dict):
@@ -444,6 +447,8 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
                     state = response["editor"]
                     if state["publication"]["remoteRemoval"] is not None:
                         raise RuntimeError("Migrated pending work has platform removal history")
+                    if state["publication"].get("recurrence") is not None:
+                        raise RuntimeError("Migrated pending work has recurrence metadata")
                     # The fixtures are unpublished and use no native quote provider.
                     if "remoteEditContent" in state or "quoteUnavailable" in state:
                         raise RuntimeError("Migrated pending work has remote edit or quote metadata")

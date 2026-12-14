@@ -119,6 +119,21 @@ export interface Post extends ProjectEntity {
     readonly createdByActorId: string
 }
 
+/**
+ * Evergreen recycling: this publication republishes itself every
+ * `intervalDays` days after it publishes, until the chain reaches `maxRuns`
+ * total occurrences (null means unlimited). `runCount` counts the successors
+ * already spawned by this occurrence's chain and `active` is cleared on an
+ * occurrence once it has spawned its successor, so a completion retry can
+ * never spawn a duplicate.
+ */
+export interface PublicationRecurrence {
+    readonly intervalDays: number
+    readonly maxRuns: number | null
+    readonly runCount: number
+    readonly active: boolean
+}
+
 export interface Publication extends ProjectEntity {
     readonly postId: string
     readonly channelId: string
@@ -138,6 +153,7 @@ export interface Publication extends ProjectEntity {
     readonly lastAssessedProfileVersionId: string | null
     readonly profileAssessmentIssues: readonly Record<string, unknown>[]
     readonly remoteRemoval?: PublicationRemoteRemoval | null
+    readonly recurrence?: PublicationRecurrence | null
 }
 
 export interface PublicationApprovalRequest extends ProjectEntity {

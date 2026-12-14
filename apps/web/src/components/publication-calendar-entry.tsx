@@ -14,7 +14,11 @@ import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import type { ReactNode } from 'react'
 
-import { PublicationStatus, publicationStateLabel } from '@/components/dashboard-publication-parts'
+import {
+    PublicationRecurrenceMark,
+    PublicationStatus,
+    publicationStateLabel,
+} from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, PublicationSummary } from '@/lib/api'
 import { formatProjectTime } from '@/lib/date-time'
@@ -63,21 +67,27 @@ export function CalendarStatusGlyph({
     readonly publications: readonly PublicationSummary[]
     readonly status: EntryStatus | null
 }) {
-    if (status === null) return null
+    const recurring = publications.find(item => item.recurrence?.active) ?? null
+    if (status === null && recurring === null) return null
     const Icon =
         status === 'failed' ? DangerTriangleIcon : status === 'due' ? ClipboardCheckIcon : CheckIcon
     return (
         <span
-            className={cn(
-                'inline-flex shrink-0 items-center',
-                status === 'failed' && 'text-state-failed',
-                status === 'due' && 'text-state-attention',
-                status === 'published' && 'text-state-published',
-                className
+            className={cn('inline-flex shrink-0 items-center gap-1', className)}
+            data-calendar-entry-status={status ?? undefined}>
+            {status === null ? null : (
+                <span
+                    className={cn(
+                        'inline-flex shrink-0 items-center',
+                        status === 'failed' && 'text-state-failed',
+                        status === 'due' && 'text-state-attention',
+                        status === 'published' && 'text-state-published'
+                    )}>
+                    <Icon aria-hidden="true" className="size-3.5" />
+                    <span className="sr-only">{entryStatusLabel(status, publications)}</span>
+                </span>
             )}
-            data-calendar-entry-status={status}>
-            <Icon aria-hidden="true" className="size-3.5" />
-            <span className="sr-only">{entryStatusLabel(status, publications)}</span>
+            {recurring === null ? null : <PublicationRecurrenceMark publication={recurring} />}
         </span>
     )
 }
@@ -126,6 +136,7 @@ export function PublicationHoverCard({
                             due={duePublicationIds.has(item.id)}
                             state={item.state}
                         />
+                        <PublicationRecurrenceMark publication={item} />
                     </li>
                 ))}
             </ul>

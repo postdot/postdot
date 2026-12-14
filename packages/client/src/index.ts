@@ -308,6 +308,7 @@ export type WebApiRequests = {
     savePublicationDraft: RequestBody<PublicationRoute['draft']['patch']>
     resolvePlatformAction: RequestBody<PublicationRoute['platform-review']['post']>
     reconcileAmbiguousPublication: RequestBody<PublicationRoute['reconcile']['post']>
+    setPublicationRecurrence: RequestBody<PublicationRoute['recurrence']['put']>
     listCategories: Pick<RequestQuery<PostdotClient['api']['categories']['get']>, 'includeArchived'>
     listProjectTags: Pick<RequestQuery<ProjectRoute['tags']['get']>, 'includeArchived'>
     listPublicationTags: Pick<RequestQuery<PublicationRoute['tags']['get']>, 'includeArchived'>

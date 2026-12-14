@@ -646,6 +646,79 @@ export function registerPublicationCommands(program: Command) {
             output(body, JSON.stringify(body, null, 2), options)
         })
     }
+    const recurrence = publications
+        .command('recurrence')
+        .description('Control automatic evergreen repetition of a publication.')
+    recurrence
+        .command('set')
+        .description(
+            'Repeat a publication every N days after it publishes, up to an optional maximum number of total runs.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--publication <id>', 'Publication identifier')
+        .option('--every-days <n>', 'Repeat every N days (7 to 365)', positiveInteger)
+        .option('--max-runs <n>', 'Maximum total occurrences. Omit for unlimited.', positiveInteger)
+        .option('--disable', 'Disable automatic repetition for this publication')
+        .option('--confirm', 'Apply the change. Required.')
+        .addHelpText(
+            'after',
+            '\nExamples:\n  postdot publications recurrence set --publication <id> --every-days 30 --confirm\n  postdot publications recurrence set --publication <id> --every-days 14 --max-runs 5 --confirm\n  postdot publications recurrence set --publication <id> --disable --confirm\nEach published occurrence schedules the next one intervalDays later. Disabling stops future occurrences; the current one still publishes.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                PublicationOptions & {
+                    everyDays?: number
+                    maxRuns?: number
+                    disable?: boolean
+                    confirm?: boolean
+                }
+            >()
+            if (options.confirm !== true)
+                throw new CliError(
+                    'Changing recurrence requires confirmation. Pass --confirm.',
+                    'confirmation_required',
+                    2
+                )
+            const disable = options.disable === true
+            if (!disable && options.everyDays === undefined)
+                throw new CliError(
+                    'Pass --every-days <n> to enable repetition, or --disable to turn it off.',
+                    'invalid_input',
+                    2
+                )
+            if (disable && (options.everyDays !== undefined || options.maxRuns !== undefined))
+                throw new CliError(
+                    'Pass --disable without --every-days or --max-runs.',
+                    'invalid_input',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api
+                    .projects({ projectId })
+                    .publications({ publicationId: options.publication })
+                    .recurrence.put(
+                        disable
+                            ? { enabled: false }
+                            : {
+                                  enabled: true,
+                                  intervalDays: options.everyDays,
+                                  maxRuns: options.maxRuns ?? null,
+                              }
+                    )
+            )
+            const recurrenceSummary = body.publication.recurrence
+            output(
+                body,
+                disable || recurrenceSummary == null
+                    ? `Automatic repetition disabled for publication ${options.publication}.`
+                    : `Publication ${options.publication} repeats every ${recurrenceSummary.intervalDays} days` +
+                          (recurrenceSummary.maxRuns === null
+                              ? ' without a maximum.'
+                              : `, up to ${recurrenceSummary.maxRuns} total runs.`),
+                options
+            )
+        })
     single('reconcile', 'Record an explicitly verified outcome after uncertain delivery.')
         .addOption(
             new Option('--resolution <outcome>', 'Verified delivery outcome')

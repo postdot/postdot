@@ -75,6 +75,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0058_onboarding_checklist_milestones',
                     '0059_tiktok_publish_checkpoints',
                     '0060_project_inbox_comments',
+                    '0061_evergreen_recycling',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

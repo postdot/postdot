@@ -786,6 +786,8 @@ export function requiredApiKeyCapability(
             return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence' && normalizedMethod === 'GET')
             return 'project:read'
+        if (detail.length === 2 && detail[1] === 'recurrence' && normalizedMethod === 'PUT')
+            return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'cadence-override' && normalizedMethod === 'POST')
             return 'publication:dispatch'
         if (detail.length === 2 && detail[1] === 'comments') {

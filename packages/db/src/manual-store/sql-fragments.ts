@@ -28,5 +28,9 @@ export const publicationColumns = `
     publications.remote_removal_requested_at as remoteRemovalRequestedAt,
     publications.remote_removal_lease_expires_at as remoteRemovalLeaseExpiresAt,
     publications.created_at as createdAt,
-    publications.updated_at as updatedAt
+    publications.updated_at as updatedAt,
+    publications.recurrence_interval_days as recurrenceIntervalDays,
+    publications.recurrence_max_runs as recurrenceMaxRuns,
+    publications.recurrence_run_count as recurrenceRunCount,
+    publications.recurrence_active as recurrenceActive
 `

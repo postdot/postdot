@@ -2412,6 +2412,19 @@ export const api = {
         )
     },
 
+    async setPublicationRecurrence(
+        projectId: string,
+        publicationId: string,
+        input: WebApiRequests['setPublicationRecurrence']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                .recurrence.put(input)
+        )
+    },
+
     async listAuditEvents(projectId: string) {
         return unwrap(await client.api.projects({ projectId })['audit-events'].get())
     },

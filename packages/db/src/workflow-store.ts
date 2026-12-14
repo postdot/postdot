@@ -27,6 +27,7 @@ import {
     toSafeProblemMessage,
     type InstallationProblemsStore,
 } from './installation-problems-store'
+import { spawnNextRecurrence } from './publication-recurrence-store'
 import {
     createResumableUploadCheckpointReader,
     resumableUploadCheckpointExistsSql,
@@ -1071,6 +1072,15 @@ export function createWorkflowStore(
                 ).changes
                 jobChanges = (await succeedJobStatement.run(completedAt, job.id, job.claimToken))
                     .changes
+                const nextRecurrencePublicationId =
+                    publicationChanges === 1 && jobChanges === 1
+                        ? await spawnNextRecurrence(database, {
+                              projectId: job.projectId,
+                              publicationId: job.publicationId,
+                              publishedAt: completedAt,
+                              createId,
+                          })
+                        : null
                 persisted = 'published'
                 auditAction = automaticExecutionAuditActions.succeeded
                 auditDetails = {
@@ -1082,6 +1092,9 @@ export function createWorkflowStore(
                     runAt: job.runAt,
                     externalId,
                     externalUrl,
+                    ...(nextRecurrencePublicationId === null
+                        ? {}
+                        : { nextRecurrencePublicationId }),
                 }
             } else {
                 const errorMessage = requireNonBlank(outcome.errorMessage, 'errorMessage')
