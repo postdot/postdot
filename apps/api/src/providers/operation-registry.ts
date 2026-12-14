@@ -10,6 +10,7 @@ export const nonInteractiveConnectProviders = new Set([
     'slack',
     'matrix',
     'discourse',
+    'pinterest',
     'micropub',
     'discord',
     'telegram',
@@ -60,6 +61,14 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Connects a Discourse forum using an API username and API key stored encrypted at rest.',
+    },
+    {
+        operationId: 'createPinterestPublisherConnection',
+        rename: { boardId: 'pinterestBoardId' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Pinterest account using an access token and board ID stored encrypted at rest.',
     },
     {
         operationId: 'createMatrixPublisherConnection',

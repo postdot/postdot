@@ -60,6 +60,7 @@ import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
+import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
 import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
 
 import { createApp } from './app'
@@ -826,6 +827,10 @@ async function startServerWithRuntimeLock(
         privateDestinations: config.network.privateDestinations,
         maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
     })
+    const pinterestFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: PINTEREST_MAX_RESPONSE_BYTES,
+    })
     const micropubFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         // A Micropub configuration response can list many syndication targets
@@ -886,6 +891,8 @@ async function startServerWithRuntimeLock(
                 fetcher: mastodonFetcher,
                 discourseFetcher,
                 threadsFetcher,
+                pinterestFetcher,
+
                 micropubFetcher,
             })
         )
@@ -958,6 +965,8 @@ async function startServerWithRuntimeLock(
         matrixFetcher,
         discourseFetcher,
         threadsFetcher,
+        pinterestFetcher,
+
         micropubFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),

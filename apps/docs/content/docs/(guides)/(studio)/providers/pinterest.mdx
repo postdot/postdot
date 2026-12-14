@@ -1,0 +1,94 @@
+---
+title: Pinterest
+description: Connect a Pinterest board with an access token and board ID.
+---
+
+To publish pins to Pinterest, add a Pinterest channel to your Postdot project
+and connect it with an access token and the ID of the board that should
+receive the pins. Postdot sends the token in the `Authorization: Bearer`
+header. There is no OAuth redirect to configure for a direct token connection.
+You can also connect several channels to one Pinterest account and pin to
+different boards.
+
+## Create the access token
+
+In the Pinterest developer console, create an app for Postdot and generate an
+access token for the account that should publish. Grant the token the scopes
+it needs to read boards and create pins: `boards:read` and `pins:write`. A
+read-only token will not work. Copy the token and store it privately. This
+Pinterest token is different from a Postdot API key: one authorizes the
+Pinterest account, while the other authorizes clients of your Postdot
+installation.
+
+The board ID is the numeric identifier in the board address on Pinterest.
+Open the board you want to publish to, copy the ID from its address, and keep
+it ready for the connection dialog.
+
+## Connect in Studio
+
+1. Open your Pinterest channel in **Channels** and start its connection with
+   **Connect Pinterest**.
+2. Enter the **Pinterest access token** for the account that owns the board.
+3. Enter the **Pinterest board ID** and save.
+4. Check the board name that Postdot shows after verification.
+
+The token must be a single value without spaces. Credentials remain on the
+server after submission.
+
+Postdot checks the connection before it stores it. It reads
+`GET /user_account` with your token and confirms the account, then reads
+`GET /boards/{board_id}` and shows the board name. A successful check proves
+that the token belongs to the account and that the account can read the
+board. It does not prove that every future pin will be accepted.
+
+The board ID is stored on the channel connection, not in the shared account
+credentials. Two channels can therefore use the same Pinterest account and
+token while pinning to different boards.
+
+Postdot does not follow redirects from Pinterest, so use the final address
+of any link you put on a pin.
+
+## Publish a pin
+
+Use the Pinterest post profile and review its fields in Studio. Title and at
+least one image are required. The title is plain text of at most 100
+characters. The description is optional text of at most 800 characters. The
+destination link and the alt text are optional: the link is an HTTPS
+address a reader opens from the pin, and the alt text describes the image.
+When you leave the alt text empty, Postdot uses the accessibility text of the
+first image. Postdot creates a new pin with `POST /pins`, sending the title,
+description, link and alt text with an image media source. One image becomes
+an `image_url` pin; two to five images become a `multiple_image_urls`
+carousel. Postdot records the pin address it returns, in the canonical form
+`https://www.pinterest.com/pin/{pinId}/`.
+
+Images must be JPEG, PNG, WebP or GIF files that Postdot can deliver at a
+public signed URL, because Pinterest fetches the image itself.
+
+## If the connection or delivery fails
+
+An HTTP 401 error means Pinterest rejected the access token. Check that the
+token was copied completely and still belongs to the account, then generate a
+new token in the Pinterest developer console if it no longer works.
+
+An HTTP 403 error at connection time usually means the token cannot read the
+board. Regenerate the token with the `boards:read` scope, and make sure the
+account behind the token owns the board or can access it.
+
+An `invalid_board` error at connection time (or HTTP 404 from Pinterest)
+means the requested board was not found or is not visible to the account
+behind the token. Copy the numeric board ID from the board address and check
+the account's access to that board, then reconnect.
+
+An HTTP 400 or 422 error means Pinterest rejected the title, description,
+link, alt text or image. Postdot includes the first error summary Pinterest
+returns. Shorten or fix the pin content and retry.
+
+An HTTP 429 error means Pinterest rate-limited the request. Wait for the
+interval Pinterest specifies and retry later. Do not create the same pin by
+hand while a rate-limited delivery is pending.
+
+If a publish attempt fails after Pinterest may have accepted the pin, for
+example on a timeout or a server error, Postdot marks the outcome uncertain.
+Check the board for the pin before you retry, so you do not create a
+duplicate. Saving a connection does not itself create or publish a pin.

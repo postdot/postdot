@@ -60,6 +60,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
         label: 'X',
         hosts: [{ host: 'api.x.com', port: 443 }],
     },
+    pinterest: {
+        label: 'Pinterest',
+        hosts: [{ host: 'api.pinterest.com', port: 443 }],
+    },
 }
 
 export const instancePlatformHosts = new Map<string, string>([

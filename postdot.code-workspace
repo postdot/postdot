@@ -109,6 +109,10 @@
       "path": "packages/discourse",
     },
     {
+      "name": "pinterest",
+      "path": "packages/pinterest",
+    },
+    {
       "name": "micropub",
       "path": "packages/micropub",
     },

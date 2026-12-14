@@ -1267,6 +1267,27 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-pinterest',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--board-id',
+            '549755885166',
+            '--access-token-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/pinterest/connect',
+        {},
+        {
+            boardId: '549755885166',
+            accessToken: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-micropub',
             '--project',
             'test-projectId',

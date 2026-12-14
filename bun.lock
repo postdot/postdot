@@ -74,6 +74,7 @@
         "@postdot/micropub": "workspace:*",
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
+        "@postdot/pinterest": "workspace:*",
         "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",
@@ -543,6 +544,18 @@
       "version": "0.0.0",
       "dependencies": {
         "oauth4webapi": "3.8.9",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/pinterest": {
+      "name": "@postdot/pinterest",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",
@@ -1946,6 +1959,8 @@
     "@postdot/mobile": ["@postdot/mobile@workspace:apps/mobile"],
 
     "@postdot/oauth": ["@postdot/oauth@workspace:packages/oauth"],
+
+    "@postdot/pinterest": ["@postdot/pinterest@workspace:packages/pinterest"],
 
     "@postdot/slack": ["@postdot/slack@workspace:packages/slack"],
 

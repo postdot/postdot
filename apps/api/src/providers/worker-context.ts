@@ -3,6 +3,7 @@ export interface ProviderWorkerContext {
     readonly publisher: PublisherRuntime
     readonly fetcher: ProviderFetcher
     readonly discourseFetcher?: ProviderFetcher
+    readonly pinterestFetcher?: ProviderFetcher
     readonly micropubFetcher?: ProviderFetcher
     readonly threadsFetcher?: ProviderFetcher
 }

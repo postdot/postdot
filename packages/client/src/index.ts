@@ -283,6 +283,9 @@ export type WebApiRequests = {
     connectDiscoursePublisher: RequestBody<
         ChannelRoute['publisher']['discourse']['connect']['post']
     >
+    connectPinterestPublisher: RequestBody<
+        ChannelRoute['publisher']['pinterest']['connect']['post']
+    >
     connectMicropubPublisher: RequestBody<ChannelRoute['publisher']['micropub']['connect']['post']>
     connectTelegramPublisher: RequestBody<ChannelRoute['publisher']['telegram']['connect']['post']>
     connectThreadsPublisher: RequestBody<ChannelRoute['publisher']['threads']['connect']['post']>

@@ -19,6 +19,7 @@ import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/r
 import { matrixModule, createMatrixAdapters } from './matrix/module'
 import { micropubModule, createMicropubAdapters } from './micropub/module'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
+import { pinterestModule, createPinterestAdapters } from './pinterest/module'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
@@ -46,6 +47,7 @@ export const serverProviders = [
     slackModule,
     matrixModule,
     discourseModule,
+    pinterestModule,
     micropubModule,
     discordModule,
     telegramModule,
@@ -120,6 +122,7 @@ export const providerWorkerFactories = [
     createSlackAdapters,
     createMatrixAdapters,
     createDiscourseAdapters,
+    createPinterestAdapters,
     createMicropubAdapters,
     createXAdapters,
     createDiscordAdapters,

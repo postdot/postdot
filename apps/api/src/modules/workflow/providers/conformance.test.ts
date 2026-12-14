@@ -43,6 +43,11 @@ import {
     type MastodonPublisher,
 } from '@postdot/mastodon'
 import {
+    PINTEREST_PROVIDER,
+    pinterestChannelProfile,
+    type PinterestPublisher,
+} from '@postdot/pinterest'
+import {
     X_PROVIDER,
     X_QUOTE_POSTS_OFF_MESSAGE,
     xChannelProfile,
@@ -58,6 +63,7 @@ import { createDevtoProviderAdapter } from '../../../providers/devto/worker'
 import { createDiscordProviderAdapter } from '../../../providers/discord/worker'
 import { createLinkedInProviderAdapter } from '../../../providers/linkedin/worker'
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
+import { createPinterestProviderAdapter } from '../../../providers/pinterest/worker'
 import { createXProviderAdapter } from '../../../providers/x/worker'
 import {
     createBuiltInProviderRegistry,
@@ -120,7 +126,32 @@ interface AdapterConformanceCase {
     readonly externalAccountId: string
     readonly providerSession: string | null
     readonly endpointUrl: string | null
+    readonly media?: readonly PublisherExecutionMedia[]
+    readonly resolveMediaUrl?: BuiltInProviderExecutionInput['resolveMediaUrl']
     createAdapter(outcome: ExternalEffectOutcome, onDispatch: () => void): BuiltInProviderAdapter
+}
+
+const conformanceMedia: PublisherExecutionMedia = {
+    id: 'execution-media-1',
+    projectId: 'project-conformance',
+    executionRevisionId: 'execution-revision-1',
+    targetRevisionMediaId: 'target-media-1',
+    assetId: 'asset-1',
+    representationId: 'representation-1',
+    position: 0,
+    contentPath: '/media/0',
+    role: null,
+    accessibilityText: 'A conformance image',
+    originalFilename: 'conformance.png',
+    contentType: 'image/png',
+    family: 'image',
+    byteSize: 4,
+    sha256: 'sha256:conformance',
+    width: 1,
+    height: 1,
+    durationMs: null,
+    storeId: 'local',
+    objectKey: 'projects/project-conformance/media/representation-1',
 }
 
 const adapterCases: readonly AdapterConformanceCase[] = [
@@ -375,30 +406,43 @@ const adapterCases: readonly AdapterConformanceCase[] = [
             return createXProviderAdapter({ publisher })
         },
     },
+    {
+        name: 'Pinterest',
+        providerId: PINTEREST_PROVIDER,
+        profile: pinterestChannelProfile,
+        content: {
+            title: 'A conformance pin',
+            content: 'A conformance description',
+            media: [{ assetId: 'asset-1' }],
+        },
+        destination: { type: 'channel', id: '549755885166', name: 'Conformance board' },
+        externalAccountId: 'postdot',
+        providerSession: null,
+        endpointUrl: null,
+        media: [conformanceMedia],
+        resolveMediaUrl: async () => 'https://media.example.test/conformance.png',
+        createAdapter(outcome, onDispatch) {
+            const publisher: PinterestPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 'postdot',
+                            username: 'postdot',
+                            boardId: '549755885166',
+                            boardName: 'Conformance board',
+                        },
+                    }
+                },
+                async publishPin() {
+                    onDispatch()
+                    return outcome as never
+                },
+            }
+            return createPinterestProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
 ]
-
-const conformanceMedia: PublisherExecutionMedia = {
-    id: 'execution-media-1',
-    projectId: 'project-conformance',
-    executionRevisionId: 'execution-revision-1',
-    targetRevisionMediaId: 'target-media-1',
-    assetId: 'asset-1',
-    representationId: 'representation-1',
-    position: 0,
-    contentPath: '/media/0',
-    role: null,
-    accessibilityText: 'A conformance image',
-    originalFilename: 'conformance.png',
-    contentType: 'image/png',
-    family: 'image',
-    byteSize: 4,
-    sha256: 'sha256:conformance',
-    width: 1,
-    height: 1,
-    durationMs: null,
-    storeId: 'local',
-    objectKey: 'projects/project-conformance/media/representation-1',
-}
 
 function createTarget(
     provider: AdapterConformanceCase,
@@ -409,7 +453,7 @@ function createTarget(
         >
     > = {}
 ): PublisherExecutionTarget {
-    const media = overrides.media ?? []
+    const media = overrides.media ?? provider.media ?? []
     return {
         jobId: 'job-conformance',
         projectId: 'project-conformance',
@@ -543,6 +587,7 @@ function createExecutionFixture(
     provider: AdapterConformanceCase,
     options: {
         readonly credentialsAvailable?: boolean
+        readonly resolveMediaUrl?: BuiltInProviderExecutionInput['resolveMediaUrl'] | null
         readonly target?: Partial<
             Pick<
                 PublisherExecutionTarget,
@@ -560,11 +605,14 @@ function createExecutionFixture(
         providerSession: provider.providerSession,
         providerApplicationId: options.target?.providerApplicationId,
     })
+    const resolveMediaUrl =
+        options.resolveMediaUrl === undefined ? provider.resolveMediaUrl : options.resolveMediaUrl
     const input: BuiltInProviderExecutionInput = {
         target: createTarget(provider, options.target),
         now,
         credentials: credentials.port,
         providerMediaDeliveryStore: createUncalledMediaDeliveryPort(),
+        ...(resolveMediaUrl === undefined || resolveMediaUrl === null ? {} : { resolveMediaUrl }),
     }
     return { credentials, input }
 }
@@ -676,6 +724,7 @@ describe('built-in provider adapter conformance', () => {
                     dispatched = true
                 })
                 const fixture = createExecutionFixture(provider, {
+                    resolveMediaUrl: null,
                     target: {
                         content: {
                             ...provider.content,

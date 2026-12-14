@@ -916,6 +916,37 @@ export function registerChannelOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'publishers connect-pinterest',
+                'Create a Pinterest publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--board-id <value>', 'Pinterest board id')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            boardId: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.pinterest.connect.post({
+                    boardId: options.boardId,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'publishers connect-micropub',
                 'Create a Micropub publisher connection.'
             )

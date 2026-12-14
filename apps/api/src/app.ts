@@ -109,6 +109,7 @@ import { matrixChannelProfileValidationAdapter, type MatrixFetcher } from '@post
 import type { MediaStore } from '@postdot/media'
 import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
+import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
@@ -329,6 +330,8 @@ export interface PostdotAppOptions {
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
     readonly threadsFetcher?: ThreadsFetcher
+    readonly pinterestFetcher?: PinterestFetcher
+
     readonly micropubFetcher?: MicropubFetcher
     readonly wordpressFetcher?: WordPressFetcher
     readonly runtime?: HealthRoutesOptions['runtime']
@@ -546,6 +549,8 @@ function createDomainApp({
     matrixFetcher,
     discourseFetcher,
     threadsFetcher,
+    pinterestFetcher,
+
     micropubFetcher,
     wordpressFetcher,
     assistantMemory,
@@ -662,6 +667,8 @@ function createDomainApp({
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
                     threadsChannelProfileValidationAdapter,
+                    pinterestChannelProfileValidationAdapter,
+
                     micropubChannelProfileValidationAdapter,
                     xChannelProfileValidationAdapter,
                     telegramChannelProfileValidationAdapter,
@@ -888,6 +895,8 @@ function createDomainApp({
                 matrixFetcher,
                 discourseFetcher,
                 threadsFetcher,
+                pinterestFetcher,
+
                 micropubFetcher,
                 wordpressFetcher,
                 access: accessStore,
@@ -1112,6 +1121,8 @@ export function createApp({
     matrixFetcher,
     discourseFetcher,
     threadsFetcher,
+    pinterestFetcher,
+
     micropubFetcher,
     wordpressFetcher,
 }: PostdotAppOptions) {
@@ -1441,6 +1452,8 @@ export function createApp({
         matrixFetcher,
         discourseFetcher,
         threadsFetcher,
+        pinterestFetcher,
+
         micropubFetcher,
         wordpressFetcher,
     }).use(createAuthRoutes(auth))

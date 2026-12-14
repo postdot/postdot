@@ -229,6 +229,7 @@ export const FUNCTIONAL_DOMAINS: readonly FunctionalDomain[] = [
             'packages/slack/**',
             'packages/matrix/**',
             'packages/discourse/**',
+            'packages/pinterest/**',
             'packages/micropub/**',
             'packages/discord/**',
             'packages/linkedin/**',

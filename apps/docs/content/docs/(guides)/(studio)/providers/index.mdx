@@ -30,6 +30,7 @@ describes available formats and engagement support.
 | Matrix    | Homeserver URL, room ID and access token; the room must not be encrypted                   | [Connect Matrix](/docs/providers/matrix)                                                                                  |
 | Discourse | Site URL, API username and API key; optional category ID                                   | [Connect Discourse](/docs/providers/discourse)                                                                            |
 | Micropub  | Endpoint URL and access token                                                              | [Connect Micropub](/docs/providers/micropub)                                                                              |
+| Pinterest | Access token and board ID                                                                  | [Connect Pinterest](/docs/providers/pinterest)                                                                            |
 
 ## Who configures what?
 
@@ -41,7 +42,8 @@ the channel in Studio.
 Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
 and YouTube) connect from **Channels** in Studio with a human browser session.
 Non-OAuth providers (`custom-http`, `devto`, `discord`, `discourse`, `ghost`, `hashnode`,
-`matrix`, `micropub`, `misskey`, `slack`, `telegram`, `threads` and `wordpress`) can be connected in Studio or through the HTTP API
+`matrix`, `micropub`, `misskey`, `pinterest`, `slack`, `telegram`, `threads` and `wordpress`) can be connected in Studio or through the HTTP API
+
 and MCP using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
 or serves as a social network token. Social account login is separate from
 signing into Postdot.
