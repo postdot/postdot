@@ -1,0 +1,54 @@
+---
+title: Cài đặt dự án và không gian làm việc
+description: Đặt hình ảnh và tùy chọn lên lịch cho dự án, không gian làm việc, hoặc lưu trữ và khôi phục công việc.
+---
+
+Để ngừng dùng một dự án, hãy mở **Cài đặt dự án**. Để ngừng dùng cả một không gian làm việc, hãy mở **Cài đặt không gian làm việc**. Việc ngừng một không gian làm việc cũng ngừng các dự án của nó, và Postdot liệt kê chúng trước khi xác nhận.
+
+Múi giờ, website và hình ảnh của dự án dùng chung một thanh dưới khi sửa chúng trong Cài đặt dự án. Chọn **Lưu** để áp dụng các thay đổi đang chờ hoặc **Bỏ thay đổi** để đặt lại.
+
+## Lưu trữ và khôi phục
+
+Lưu trữ một tài nguyên để gỡ nó khỏi danh sách chọn thông thường mà vẫn giữ nội dung, bản nháp, media, lịch sử đăng, kết nối và các quyền truy cập đã cấp. Dự án đã lưu trữ vẫn đọc được và từ chối các sửa đổi hay yêu cầu đăng mới. Khóa API hiện có vẫn thuộc về người dùng và giữ quyền truy cập tới những dự án khác được phép.
+
+Màn hình ảnh hưởng hiển thị các bản ghi và công việc đang chờ bị tác động. Nếu có công việc đã lên lịch, hãy xác nhận việc hủy nó ngay trong màn hình này. Postdot làm mất hiệu lực các lần thử OAuth đang chờ và ngăn các lần thực thi mới. Nó hủy công việc đã nhận mà chưa vượt qua ranh giới tác động ra bên ngoài, và chờ những thao tác đã bắt đầu hoàn tất. Một kết quả đăng chưa rõ vẫn hiển thị trong lịch sử được giữ lại.
+
+Mở **Tài nguyên đã lưu trữ** từ cùng mục cài đặt đó để khôi phục một tài nguyên. Khôi phục không gian làm việc trước khi khôi phục các dự án của nó. Khôi phục một không gian làm việc không tự khôi phục các dự án của nó, và khôi phục một dự án không đặt lại lịch cho công việc đã hủy. Hãy duyệt dự án trước khi đăng bài lại.
+
+## Xóa vĩnh viễn
+
+Chọn **Xóa vĩnh viễn**, duyệt phần ảnh hưởng và nhập tên của tài nguyên. Có thể xóa một tài nguyên đang hoạt động hoặc đã lưu trữ. Hãy xác nhận việc hủy công việc đang chờ và ghi nhận các kết quả bên ngoài chưa rõ khi màn hình yêu cầu. Một kết quả có thể chưa chắc chắn vì nhà cung cấp đã nhận yêu cầu mà không trả về phản hồi kết luận.
+
+Việc xóa gỡ nội dung dự án cục bộ, bản nháp, lịch sử đăng và media. Kênh, kết nối và thông tin xác thực thuộc sở hữu không gian làm việc mà các dự án còn lại đang dùng vẫn khả dụng, kể cả những tài nguyên mà lịch sử được giữ lại của chúng cần tới. Nếu dự án bị xóa quản lý một kênh còn lại, quản trị viên không gian làm việc sẽ nhận lại quyền quản lý kênh đó. Hãy duyệt phần ảnh hưởng của tài nguyên trước khi xác nhận. Việc xóa không gian làm việc cũng gỡ các tài nguyên kênh chung của nó.
+
+Việc xóa không xóa tài khoản hay nội dung đã đăng trên các nền tảng bên ngoài. Khi cần, hãy gỡ nội dung đó qua giao diện của chính nơi đăng. Postdot giữ một biên nhận gỡ bỏ tối thiểu với mã định danh, tên tài nguyên, người thực hiện, thời điểm và số lượng bị ảnh hưởng, không có nội dung bản đăng hay bí mật của nhà cung cấp.
+
+Postdot ghi nhận việc dọn media trước khi gỡ các dòng sở hữu trong SQL, rồi thử lại việc xóa đối tượng ở chế độ nền. Nếu lưu trữ gặp lỗi hoặc dịch vụ khởi động lại, hàng đợi được giữ nguyên. **Tài nguyên đã lưu trữ** hiển thị những lần ngừng dùng đang chờ mà bạn đã khởi tạo, kèm tiến độ dọn dẹp. Hãy giữ nguyên phần phụ trợ lưu trữ và mã định danh kho đã cấu hình cho đến khi việc dọn dẹp xong. Một phần phụ trợ khác không phải bằng chứng cho thấy đối tượng đã bị xóa. Một bản sao lưu đầy đủ tạm thời chặn việc dọn dẹp vật lý.
+
+Những bản sao lưu tạo trước khi xóa vẫn chứa dữ liệu cũ. Thời gian lưu giữ và các bản sao ngoài máy của chúng vẫn thuộc trách nhiệm của đơn vị vận hành; xem [sao lưu và phục hồi](/vi/docs/operations).
+
+## Hình ảnh nhận diện [#identity-images]
+
+Mở **Cài đặt dự án** hoặc **Cài đặt không gian làm việc**, rồi tìm **Hình ảnh**. Nhập một **Website** và lưu để tự động dùng biểu tượng của website đó. Hình ảnh đã tải lên hoặc hình ảnh nhập từ URL sẽ được ưu tiên khi đổi website.
+
+**Đổi hình ảnh** cung cấp **Tải lên…**, **Từ URL hình ảnh…**, **Dùng biểu tượng của website** và **Gỡ bỏ**. Thay đổi có hiệu lực khi lưu. Gỡ hình ảnh sẽ khôi phục chữ lồng và giữ website; việc chọn lại biểu tượng của website là một thao tác rõ ràng. Nếu không tìm thấy biểu tượng được hỗ trợ, website vẫn được lưu và có thể tải lên một hình ảnh hoặc nhập URL của nó.
+
+Hãy dùng tệp PNG, JPEG, WebP, GIF hoặc ICO tối đa 2 MB. Postdot lưu một hình WebP vuông rộng tối đa 256 pixel; hoạt ảnh và siêu dữ liệu bị bỏ. Hình ảnh nhập từ URL và biểu tượng website được sao chép vào Postdot. Studio không bao giờ cần tải chúng từ website gốc. Địa chỉ mạng riêng bị từ chối trừ khi chính sách ra ngoài của bản cài đặt cho phép rõ ràng nơi đăng đó.
+
+Chủ sở hữu và biên tập viên dự án đổi được hình ảnh dự án. Chủ sở hữu và quản trị viên không gian làm việc đổi được hình ảnh không gian làm việc. Các thao tác tương tự có sẵn qua [CLI](/vi/docs/cli-reference#identity-images) và [MCP](/vi/docs/mcp).
+
+## Múi giờ lên lịch
+
+Mở **Cài đặt dự án → Múi giờ lên lịch** để xem hoặc đổi múi giờ IANA của dự án. Dự án mới mặc định dùng múi giờ của trình duyệt khi tạo trong Studio, và có thể ghi đè lúc tạo hoặc sau đó từ cài đặt dự án. Đổi múi giờ ảnh hưởng tới cách nhập và hiển thị các thời điểm lên lịch sắp tới mà không dịch chuyển các mốc thời gian sẵn có.
+
+Studio hiển thị thời điểm đã lên lịch theo múi giờ của dự án. Khi độ lệch UTC của dự án khác với độ lệch giờ của bạn tại thời điểm đó, Studio ghi kèm múi giờ của dự án.
+
+Chủ sở hữu và biên tập viên dự án cập nhật được múi giờ lên lịch của dự án trong Studio hoặc bằng khóa API có phạm vi `project:manage`.
+
+## Không gian làm việc và quyền
+
+Chủ sở hữu dự án cùng chủ sở hữu và quản trị viên không gian làm việc ngừng được dự án. Chủ sở hữu và quản trị viên không gian làm việc ngừng được không gian làm việc của mình cùng các dự án trong đó. Biên tập viên và người xem không ngừng được tài nguyên. Quyền quản trị bản cài đặt không tự động cấp quyền truy cập thường xuyên vào nội dung của một không gian làm việc khác.
+
+Trước khi ngừng không gian làm việc mặc định, hãy chọn một không gian làm việc thay thế đang hoạt động mà bạn quản lý trong màn hình xác nhận. Postdot cập nhật con trỏ mặc định trong cùng một giao dịch. Việc xóa không gian làm việc cũng gỡ tư cách thành viên, nhóm và lời mời cục bộ của nó; tài khoản của mọi người và các không gian làm việc khác vẫn còn.
+
+Khóa API cần vai trò hiện hành của chủ sở hữu, phạm vi dự án được phép và năng lực thao tác phù hợp: `project:manage` cho việc tạo dự án (với phạm vi khóa All-projects), cập nhật múi giờ lên lịch, lưu trữ và khôi phục; `project:permanently_delete` cho việc xóa vĩnh viễn; `project:access_manage` cho tư cách thành viên dự án, quyền cho người dùng và nhóm, cùng lời mời; `project:read` cho phần xem trước ảnh hưởng; và `workspace:manage` (với phạm vi khóa All-projects) cho việc tạo, cấu hình, lưu trữ, khôi phục và quản trị không gian làm việc, nhóm và lời mời vào không gian làm việc. Xem [xác thực](/vi/docs/reference/authentication) để biết ma trận năng lực đầy đủ.

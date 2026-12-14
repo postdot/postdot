@@ -1,0 +1,55 @@
+---
+title: Postdot vs Postiz
+description: So sánh dự án, kênh dùng chung, đăng bài thủ công, quyền của đội, ngôn ngữ, n8n và quy trình cho agent giữa hai công cụ đăng bài mã nguồn mở.
+date: '2026-11-12'
+---
+
+## Dự án và con người
+
+Một lần ra mắt sản phẩm và một sự kiện cộng đồng có thể cần bài đăng, media và cộng sự riêng trong khi vẫn đăng lên cùng một tài khoản công ty. Trong Postdot, hãy đặt những chiến dịch đó vào các dự án riêng và gắn cùng một kênh thuộc sở hữu không gian làm việc cho cả hai. Các dự án dùng lại kết nối và quy tắc nội dung của kênh. Dự án quản lý kiểm soát các thiết lập của kênh dùng chung. Mỗi dự án giữ nội dung và quyền truy cập riêng.
+
+Nhịp đăng chung và các khung giờ đã chiếm giúp các dự án lên kế hoạch quanh nhau. Những người không đọc được nội dung của dự án khác vẫn thấy khung giờ đã chiếm mà không thấy văn bản bài đăng hay tên dự án. Có thể cộng tác trên một nơi đăng mà không mở mọi chiến dịch cho tất cả những ai dùng nơi đăng đó. [Hướng dẫn kênh dùng chung](/docs/shared-channels) cho thấy quy trình này.
+
+Postiz xếp kênh vào [nhóm khách hàng](https://docs.postiz.com/general/channels/customers), các nhóm này lọc lịch và chọn tài khoản của một khách hàng cùng lúc. Một kênh chỉ thuộc tối đa một nhóm khách hàng. Cách đó hợp với một agency đang tổ chức danh sách tài khoản khách hàng. Việc gắn kênh của Postdot hợp với nhiều dự án được quản lý riêng cùng dùng một nơi đăng.
+
+Postdot cũng phân biệt tư cách thành viên không gian làm việc với vai trò trong dự án. Hãy dùng nhóm và lời mời của không gian làm việc để tổ chức mọi người, rồi gán quyền chủ sở hữu, biên tập viên hoặc người xem cho từng dự án. [Vai trò trong tổ chức](https://docs.postiz.com/general/settings/team) của Postiz là User, Admin và Super Admin. Cả hai đều có quản lý đội; mô hình phân quyền của họ hoạt động ở những cấp khác nhau.
+
+Mọi người tham gia một bản cài đặt Postdot qua lời mời. Họ bảo vệ được việc đăng nhập bằng ứng dụng xác thực hoặc passkey, và quản trị viên có thể bắt buộc xác thực hai yếu tố hoặc kết nối nhà cung cấp danh tính của đội (OpenID Connect) từ Studio mà không cần thay đổi bản triển khai. Xem [đăng nhập và bảo mật](/docs/sign-in-and-security).
+
+## Đăng thủ công và duyệt bài
+
+Một kế hoạch đăng bài thường gồm cả phần việc do con người gửi. Hãy thêm một kênh thủ công cho một bài cộng đồng, một đoạn nhắc trong bản tin hoặc một nơi đăng mà bạn muốn hoàn tất trong trình soạn thảo của nền tảng. Chuẩn bị văn bản, media và thời điểm trong Postdot. Khi tự đăng, hãy ghi lại kết quả vào cùng hàng đợi với các bản đăng tự động.
+
+Điều đó hữu ích khi một thông báo cần một bài LinkedIn tự động và một bản cộng đồng gửi thủ công. Bài gửi cộng đồng vẫn là phần của chiến dịch thay vì trở thành một lời nhắc riêng. Hãy đọc về [đăng bài thủ công](/features/manual-publishing).
+
+Postiz có một lựa chọn hữu ích cho việc duyệt từ bên ngoài: [liên kết xem trước công khai](https://docs.postiz.com/general/approvals) cho phép khách hàng đọc bài đăng và để lại bình luận mà không cần tài khoản Postiz. Hướng dẫn của họ giải thích rằng đây là quy trình phản hồi; sau đó một người chuyển bản nháp sang trạng thái đã lên lịch. Hãy chọn cách đó khi việc khách hàng duyệt nhanh là quan trọng. Quy trình của Postdot giữ việc duyệt bản nháp và lên lịch trong Studio, với các thao tác đăng do quyền truy cập dự án kiểm soát.
+
+## Tự động hóa và n8n
+
+Postdot mang lại CLI, HTTP API, MCP và các kỹ năng cài đặt được. Agent xem được dự án và kênh, chuẩn bị một bài đăng nguồn và điều chỉnh các bản đăng cho từng nơi đăng. Bạn duyệt những bản nháp đã lưu trong Studio trước khi lên lịch. Agent làm việc trên chính nội dung bạn sửa trong ứng dụng web.
+
+Postdot còn có [Assistant ngay trong Studio](/docs/assistant) với những model bạn cấu hình trên một hoặc nhiều nhà cung cấp. Assistant tra được công việc đã lên lịch hoặc tạo bản nháp, và hỏi xin phép trước khi thay đổi việc gửi bài.
+
+Hãy biến một sự kiện phát hành từ hệ thống khác thành bản nháp bạn duyệt trong Studio. Dùng [node n8n của Postdot](/docs/n8n) trong n8n tự lưu trữ để tìm một dự án và kênh, tạo một bản nháp văn bản chưa lên lịch và đọc bản đăng đã lưu. Với những quy trình tùy chỉnh rộng hơn, hãy dùng HTTP API.
+
+Postiz cũng có [quyền truy cập qua CLI và MCP](https://docs.postiz.com/mcp/introduction), và [node cộng đồng cho n8n](https://postiz.com/blog/use-postiz-with-n-8-n) của nó hỗ trợ lên lịch. Quyền truy cập cho agent là điểm chung. Hãy so sánh những thao tác bạn muốn tự động hóa, cách bạn cấp quyền và nơi người duyệt kết quả sẽ làm việc.
+
+## Nền tảng, định dạng và ngôn ngữ
+
+Các kết nối nhà cung cấp đã được ghi nhận của Postdot bao phủ Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram và YouTube. Công cụ cũng hỗ trợ kênh thủ công và publisher HTTP tùy chỉnh. [Hồ sơ nội dung](/docs/providers/provider-capabilities) của một kết nối xác định các định dạng: Instagram nhận một ảnh JPEG hoặc băng chuyền, và Facebook hỗ trợ văn bản trên Trang, một liên kết hoặc một ảnh. Telegram hỗ trợ nhiều dạng tin nhắn và media.
+
+[Tham chiếu nền tảng](https://docs.postiz.com/general/platforms/overview) của Postiz bao phủ một danh mục rộng hơn, gồm TikTok, Pinterest và Threads. Nếu chiến dịch phụ thuộc vào những nơi đăng đó hoặc vào các định dạng video phong phú hơn, đó là lý do đáng kể để chọn Postiz.
+
+Trong Studio, người dùng Postdot chọn được tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Hà Lan hoặc tiếng Ba Lan. [Cấu hình ngôn ngữ đang dùng](https://github.com/gitroomhq/postiz-app/blob/main/libraries/react-shared-libraries/src/translation/i18n.config.ts) của Postiz cũng gồm tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và các ngôn ngữ khác. Cả hai đều phục vụ được đội đa ngôn ngữ.
+
+Về báo cáo, Postiz ghi nhận [phân tích cấp tài khoản và theo từng bài đăng](https://docs.postiz.com/general/analytics) trên nhiều mạng. Postdot giữ dữ liệu quan sát đã lưu cho Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X và LinkedIn, kèm ảnh chụp bình luận từ cả bảy. Việc đọc dữ liệu từ X và LinkedIn phụ thuộc quyền truy cập mà ứng dụng nhà cung cấp có. Hãy chọn dựa trên những tài khoản và kết quả cụ thể bạn cần theo dõi.
+
+## Chi phí và vận hành
+
+Cả hai ứng dụng đều cho tự lưu trữ mã nguồn mở. Postiz cũng bán các gói đăng ký Cloud; [hướng dẫn về gói](https://docs.postiz.com/cloud/plans) của họ mô tả hạn mức tài khoản và các tính năng cho đội. Ứng dụng của Postdot gồm mô hình dự án, vai trò, ngôn ngữ và tích hợp đi cùng nhau, không có phiên bản tính năng trả phí.
+
+Postdot chạy một dịch vụ ứng dụng với các lựa chọn cơ sở dữ liệu và media độc lập: SQLite hoặc PostgreSQL, và tệp cục bộ hoặc lưu trữ tương thích S3. Ngăn xếp tự lưu trữ của Postiz dùng PostgreSQL, Redis và Temporal. [Thử nghiệm bộ nhớ khi không tải](/blog/postdot-postiz-idle-memory) xem xét kỹ khác biệt triển khai đó.
+
+## Thử quy trình đăng bài
+
+[Cài Postdot](/docs/installation), tạo một không gian làm việc và các dự án, rồi gắn kênh ở nơi bạn cần. Thêm một nơi đăng thủ công và chuẩn bị thông báo tiếp theo ở cả hai dạng. [Hướng dẫn đăng bài đầu tiên](/docs/first-publication) đưa bạn từ một dự án trống tới nội dung đã duyệt và đã lên lịch.

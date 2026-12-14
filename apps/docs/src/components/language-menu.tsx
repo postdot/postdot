@@ -17,7 +17,24 @@ import { useSiteCopy } from '@/lib/site-copy'
 import './language-menu.css'
 
 /** The flag each language is drawn with, at the switcher's 4:3 proportion. */
-type FlagCode = 'gb' | 'fr' | 'es' | 'de' | 'it' | 'br' | 'nl' | 'pl' | 'jp' | 'cn' | 'kr' | 'id'
+type FlagCode =
+    | 'gb'
+    | 'fr'
+    | 'es'
+    | 'de'
+    | 'it'
+    | 'br'
+    | 'nl'
+    | 'pl'
+    | 'jp'
+    | 'cn'
+    | 'kr'
+    | 'id'
+    | 'ru'
+    | 'tr'
+    | 'vn'
+    | 'th'
+    | 'in'
 
 const flagOf: Record<DocsLanguage, FlagCode> = {
     en: 'gb',
@@ -32,6 +49,11 @@ const flagOf: Record<DocsLanguage, FlagCode> = {
     zh: 'cn',
     ko: 'kr',
     id: 'id',
+    ru: 'ru',
+    tr: 'tr',
+    vi: 'vn',
+    th: 'th',
+    hi: 'in',
 }
 
 /**
@@ -40,6 +62,13 @@ const flagOf: Record<DocsLanguage, FlagCode> = {
  * does, instead of running down the diagonals.
  */
 const unionJackOffset = 'M10 7.5h10v7.5zv7.5h-10zh-10v-7.5zv-7.5h10z'
+
+/**
+ * The twenty-four spokes of the Ashoka Chakra, one line every fifteen
+ * degrees from the hub to the rim, in the shared 20 × 15 box.
+ */
+const ashokaSpokes =
+    'M10.35 7.50L12.05 7.50 M10.34 7.59L11.98 8.03 M10.30 7.67L11.78 8.53 M10.25 7.75L11.45 8.95 M10.18 7.80L11.03 9.28 M10.09 7.84L10.53 9.48 M10.00 7.85L10.00 9.55 M9.91 7.84L9.47 9.48 M9.82 7.80L8.98 9.28 M9.75 7.75L8.55 8.95 M9.70 7.67L8.22 8.53 M9.66 7.59L8.02 8.03 M9.65 7.50L7.95 7.50 M9.66 7.41L8.02 6.97 M9.70 7.33L8.22 6.47 M9.75 7.25L8.55 6.05 M9.82 7.20L8.97 5.72 M9.91 7.16L9.47 5.52 M10.00 7.15L10.00 5.45 M10.09 7.16L10.53 5.52 M10.18 7.20L11.03 5.72 M10.25 7.25L11.45 6.05 M10.30 7.33L11.78 6.47 M10.34 7.41L11.98 6.97'
 
 /**
  * Flag artwork in the shared 20 × 15 box, drawn inline so no request is made
@@ -200,6 +229,64 @@ function FlagArt({
                 <>
                     <rect width="20" height="15" fill="#FFFFFF" />
                     <rect width="20" height="7.5" fill="#E70011" />
+                </>
+            )
+        case 'ru':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FFFFFF" />
+                    <rect y="5" width="20" height="5" fill="#0039A6" />
+                    <rect y="10" width="20" height="5" fill="#D52B1E" />
+                </>
+            )
+        case 'tr':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#E30A17" />
+                    {/* A white disc with the field colour set into it leaves the horns right. */}
+                    <circle cx="7.4" cy="7.5" r="4.25" fill="#FFFFFF" />
+                    <circle cx="8.75" cy="7.5" r="3.4" fill="#E30A17" />
+                    <polygon
+                        points="12.50,5.15 13.03,6.77 14.73,6.77 13.35,7.78 13.88,9.40 12.50,8.40 11.12,9.40 11.65,7.78 10.27,6.77 11.97,6.77"
+                        fill="#FFFFFF"
+                    />
+                </>
+            )
+        case 'vn':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#DA251D" />
+                    <polygon
+                        points="10.00,2.50 11.12,5.95 14.76,5.95 11.82,8.09 12.94,11.55 10.00,9.41 7.06,11.55 8.18,8.09 5.24,5.95 8.88,5.95"
+                        fill="#FFFF00"
+                    />
+                </>
+            )
+        case 'th':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#A51931" />
+                    <rect y="2.5" width="20" height="10" fill="#F4F5F8" />
+                    <rect y="5" width="20" height="5" fill="#2D2A4A" />
+                </>
+            )
+        case 'in':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#FF9933" />
+                    <rect y="5" width="20" height="5" fill="#FFFFFF" />
+                    <rect y="10" width="20" height="5" fill="#138808" />
+                    {/* The Ashoka Chakra: twenty-four spokes from the hub to the rim. */}
+                    <circle
+                        cx="10"
+                        cy="7.5"
+                        r="2.05"
+                        fill="none"
+                        stroke="#000080"
+                        strokeWidth="0.28"
+                    />
+                    <path d={ashokaSpokes} fill="none" stroke="#000080" strokeWidth="0.16" />
+                    <circle cx="10" cy="7.5" r="0.38" fill="#000080" />
                 </>
             )
     }

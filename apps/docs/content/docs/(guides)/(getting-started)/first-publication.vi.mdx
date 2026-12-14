@@ -1,0 +1,76 @@
+---
+title: Bản đăng đầu tiên
+description: Tạo bản nháp trong Studio, duyệt nội dung và chọn thời điểm đăng.
+---
+
+Tạo một bản đăng văn bản ngắn cho một kênh. Cần có quyền truy cập vào một bản cài đặt Postdot đang chạy và quyền sửa một dự án. Để tự thiết lập bản cài đặt, hãy [cài Postdot bằng Docker Compose](/vi/docs/installation) trước.
+
+Hướng dẫn này dùng Studio. Nếu muốn chuẩn bị bản nháp bằng agent, hãy dùng [hướng dẫn CLI](/vi/docs/automation#create-a-draft-for-review) hoặc [hướng dẫn MCP](/vi/docs/mcp), rồi quay lại [duyệt bản nháp](#4-review-in-studio).
+
+<Steps>
+<Step>
+
+## Chọn một dự án [#1-create-your-project]
+
+Mở Studio và chọn một dự án, hoặc tạo dự án cho tài khoản hay thương hiệu mà bạn đăng bài. Giữ dự án đó được chọn trong suốt hướng dẫn này.
+
+</Step>
+<Step>
+
+## Thêm một kênh [#2-connect-a-destination]
+
+Mở **Kênh**, thêm một kênh có sẵn và chọn mạng. Làm theo [hướng dẫn kết nối](/vi/docs/providers) của mạng đó và kiểm tra tài khoản đã kết nối.
+
+Để thử Postdot mà không kết nối tài khoản mạng xã hội, hãy thêm một kênh thủ công. Có thể chuẩn bị và lên lịch bản đăng trong Postdot, rồi tự đăng bài. Với một kết nối tự động cục bộ, không cần ứng dụng nhà phát triển hay đường hầm, xem [Bluesky](/vi/docs/providers/bluesky).
+
+</Step>
+<Step>
+
+## Lưu một bản nháp [#3-prepare-a-draft]
+
+Mở **Bài đăng mới**, chọn kênh và viết một tin nhắn ngắn. Ví dụ:
+
+<Callout title="Bài đăng ví dụ" icon={false}>
+    Bộ sưu tập mới của chúng tôi ra mắt vào thứ Sáu. Hãy xem những gì chúng tôi đang thực hiện.
+</Callout>
+
+Với lần thử đầu tiên này, hãy dùng một kênh chấp nhận văn bản không kèm media. Kiểm tra nội dung cho nơi đăng và chọn **Lưu thành bản nháp** để lưu mà không lên lịch.
+
+</Step>
+<Step>
+
+## Duyệt bản nháp [#4-review-in-studio]
+
+Mở **Hàng đợi** trong cùng dự án và chọn bản nháp. Kiểm tra văn bản, kênh, tài khoản đã kết nối và việc chưa có thời gian lên lịch. Sửa những gì cần thay đổi.
+
+Nếu agent đã tạo bản nháp, hãy duyệt nó ở đây. Nếu yêu cầu của agent bị hết thời gian chờ, hãy kiểm tra Hàng đợi trước khi yêu cầu tạo lại: rất có thể Postdot đã lưu bản nháp.
+
+</Step>
+<Step>
+
+## Lên lịch [#5-choose-when-it-goes-live]
+
+Có thể để bản nháp chưa lên lịch cho đến khi sẵn sàng. Để lên lịch, hãy chọn một thời điểm trong tương lai, duyệt nơi đăng và xác nhận việc lên lịch trong Studio. Với kênh tự động, thao tác này cho phép Postdot gửi nội dung vào thời điểm đó.
+
+Kiểm tra bản đăng trong **Hàng đợi** hoặc tìm nó trên lịch **Tổng quan**. Sau thời điểm đã hẹn, hãy xem kết quả gửi. Nếu việc gửi thất bại hoặc kết quả chưa chắc chắn, hãy xem kết quả đã ghi nhận trước khi thử lại.
+
+Với kênh thủ công, hãy tự đăng trên nơi đăng, rồi ghi lại kết quả trong Postdot.
+
+Để dừng một bài đăng trên mọi kênh cùng lúc, hãy mở bài đăng và chọn **Hủy tất cả**. Hộp xác nhận nêu tên các kênh đã lên lịch; bản nháp và kênh đã đăng không bị ảnh hưởng. Bài đăng đã hủy chuyển vào bộ lọc **Đã hủy** của Hàng đợi và không sửa được nữa. Để dùng lại, chọn **Nhân bản thành bản nháp**.
+
+Để xóa một bài đăng, chọn **Xóa bài đăng**. Các kênh đã lên lịch của bài bị hủy và bài đăng chuyển vào bộ lọc **Đã xóa** của Hàng đợi, nơi có thể khôi phục trong 30 ngày theo mặc định. Bài đăng đã đăng vẫn ở trên nền tảng: Postdot chỉ xóa bản sao của chính nó. Chủ sở hữu dự án xóa được bài đăng đã đăng, và có thể cho biên tập viên làm việc đó trong phần cài đặt quyền truy cập của dự án.
+
+Để xóa bản sao trên nền tảng, hãy mở bài đăng, chọn kênh đã đăng và chọn **Xóa trên [nền tảng]**. Bài đăng vẫn ở trong Postdot và kênh hiển thị ai đã xóa bản sao trên nền tảng và vào lúc nào. Postdot xóa mọi tin nhắn đã ghi nhận cho một chuỗi hoặc một album Telegram.
+
+Có thể làm việc này với Discord, Telegram, LinkedIn, Facebook Pages, Bluesky, Mastodon và X. Telegram chỉ cho bot xóa tin nhắn trong vòng 48 giờ sau khi gửi. Sau đó, hãy xóa bài đăng ngay trong Telegram. Facebook giới hạn việc xóa bài đăng trên Trang cho những ứng dụng đủ điều kiện. Nếu ứng dụng thiếu quyền truy cập, hãy dùng công cụ dành cho Trang của Facebook. Mastodon yêu cầu các máy chủ khác xóa bản sao của họ nhưng không bảo đảm được điều đó. Instagram hỗ trợ xóa qua Facebook Login với quyền quản lý nội dung. Chọn **Bỏ đăng trên DEV** để đưa một bài viết về trạng thái nháp trên DEV. Kênh HTTP tùy chỉnh cung cấp **Thu hồi khỏi Custom HTTP** khi [việc thu hồi đã được cấu hình](/vi/docs/channels#retract-a-published-version).
+
+Những kênh Bluesky được kết nối trước khi có tùy chọn này phải kết nối lại một lần để cho phép xóa. Nếu Postdot không xác nhận được kết quả, chẳng hạn sau khi hết thời gian chờ, kênh sẽ báo như vậy: hãy kiểm tra nền tảng rồi thử lại. Nếu kênh hiện được kết nối với tài khoản khác với tài khoản đã đăng bài, Postdot sẽ từ chối: hãy xóa bài đăng đó ngay trên nền tảng. Những người có thể gỡ bài đăng đã đăng khỏi Postdot cũng có thể xóa chúng trên nền tảng.
+
+</Step>
+</Steps>
+
+## Hướng dẫn Bắt đầu
+
+Hướng dẫn **Bắt đầu** trong Studio dẫn qua năm bước: tạo dự án, kết nối kênh, viết bản nháp, lên lịch và kết nối agent. Hướng dẫn đánh dấu các bước đã xong và làm nổi bước tiếp theo. Chọn **Ẩn danh sách kiểm tra này** để ẩn một hướng dẫn chưa hoàn tất. Mở lại từ menu tài khoản hoặc bằng cách tìm **Bắt đầu** trong bảng lệnh. Người xem không thấy hướng dẫn này khi đang ở trong một dự án.
+
+Để điều chỉnh một bài đăng cho nhiều nơi đăng hơn, hãy đọc [bài đăng và nơi đăng](/vi/docs/concepts). Để thêm tệp, hãy tiếp tục với [hình ảnh và video](/vi/docs/media).

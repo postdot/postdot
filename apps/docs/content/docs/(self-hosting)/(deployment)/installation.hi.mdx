@@ -1,0 +1,387 @@
+---
+title: इंस्टॉलेशन
+description: कुछ ही कमांड में Docker Compose से Postdot अपनी मशीन या सर्वर पर चलाएँ।
+---
+
+Postdot को Docker Compose से चलाएँ। Studio, API, scheduler और publication worker एक ही कंटेनर साझा
+करते हैं, और आपकी पोस्ट तथा मीडिया एक ही वॉल्यूम में रहते हैं जिसका आप बैकअप ले सकते हैं। आपको Compose
+v2.36 या नए के साथ Docker Engine चाहिए (वैकल्पिक browser sidecar अपने नेटवर्क के नाम लेता है, जिसके लिए
+Compose 2.36 चाहिए), curl और OpenSSL। आपको Bun या सोर्स कोड की कॉपी की ज़रूरत नहीं।
+
+Postdot 0.x पर है: हर रिलीज़ अपग्रेड पर जाँची जाती है, और कोई minor वर्ज़न अब भी काम करने का तरीका बदल
+सकता है, migration नोट्स के साथ। हर अपग्रेड से पहले बैकअप लें और पहले [रिलीज़ नोट्स](/hi/docs/releases)
+पढ़ें। हर वर्ज़न क्या वादा करता है इसके लिए [स्थिरता](/hi/docs/stability) देखें। मौजूदा रिलीज़ `0.6.0`
+है।
+
+## पहली इंस्टॉलेशन [#first-installation]
+
+### 1. इंस्टॉलेशन कॉन्फ़िगर करें
+
+एक फ़ोल्डर बनाएँ, इस रिलीज़ की दो डिप्लॉयमेंट फ़ाइलें डाउनलोड करें और तीन नए सीक्रेट के साथ `.env` फ़ाइल
+लिखें:
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+अगली कमांड इसी फ़ोल्डर से चलाएँ। `.env` की एक कॉपी किसी सुरक्षित जगह पर और Git से बाहर रखें। अगर आप
+`POSTDOT_PUBLISHER_ENCRYPTION_KEY` खो देते हैं, तो Postdot अपने जुड़े चैनलों के क्रेडेंशियल फिर नहीं पढ़
+सकता। `docker compose config` का आउटपुट कभी साझा न करें: यह ये सीक्रेट प्रिंट करता है।
+
+Postdot [http://127.0.0.1:3000](http://127.0.0.1:3000) पर जवाब देता है। अगर वह पोर्ट लिया हुआ है, तो
+`POSTDOT_HTTP_PORT` और `.env` के **दोनों** origin वेरिएबल में पोर्ट बदलें।
+
+### 2. Pull करें, शुरू करें और readiness जाँचें
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+जब आखिरी कमांड सफल होती है, तो Postdot चल रहा है। अगर शुरुआत विफल हो, तो कॉन्फ़िगरेशन बदलने से पहले
+`docker compose logs --tail 100 postdot` पढ़ें। फिर भी अटके हैं? उस आउटपुट के साथ
+[issue खोलें](https://github.com/postdot/postdot/issues/new/choose)। हम जल्दी मदद करने की पूरी कोशिश
+करते हैं, और [सहायता पाएँ](/hi/docs/help) बताता है कि और क्या शामिल करें।
+
+### 3. एडमिनिस्ट्रेटर अकाउंट बनाएँ
+
+[http://127.0.0.1:3000](http://127.0.0.1:3000) खोलें और पहला अकाउंट बनाएँ। सेटअप पेज एक बार इस्तेमाल
+होने वाला टोकन माँगता है जो Postdot ने पहली शुरुआत में अपने data वॉल्यूम में लिखा था:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+यह अकाउंट एडमिनिस्ट्रेटर बन जाता है, sign-up बंद हो जाता है और टोकन काम करना बंद कर देता है। Postdot
+पहली शुरुआत में वह फ़ाइल सिर्फ़ owner की अनुमतियों (0600) के साथ बनाता है और startup लॉग में
+`[postdot-bootstrap]` लेबल के साथ टोकन एक बार प्रिंट करता है; आगे की शुरुआतों में यह कभी दोबारा प्रिंट
+नहीं होता, और इंस्टॉलेशन उस फ़ाइल को हटा देती है। Startup की वह एक पंक्ति aggregated container logs में
+तब तक रहती है जब तक इंस्टॉलेशन पूरा न हो और लॉग rotate न हो जाएँ, इसलिए पहली शुरुआत के लॉग को सीक्रेट
+सामग्री मानें। टोकन खुद चुनना है तो पहली शुरुआत से पहले `.env` में `POSTDOT_BOOTSTRAP_TOKEN` (या
+`POSTDOT_BOOTSTRAP_TOKEN_FILE`) सेट करें।
+
+फिर एक प्रोजेक्ट और एक चैनल बनाएँ। मैन्युअल चैनल आपको कोई भी सोशल अकाउंट जोड़ने से पहले पोस्ट की योजना
+बनाने और शेड्यूल करने देता है; [आपकी पहली पोस्ट](/hi/docs/first-publication) इसका पूरा रास्ता दिखाती
+है। दूसरे लोगों को Studio से निमंत्रण भेजें।
+
+### इस रिलीज़ को पिन करें और जाँचें
+
+इमेज `ghcr.io/postdot/postdot:0.6.0` Linux AMD64 और ARM64 के लिए प्रकाशित है, और हर रिलीज़ इन दोनों पर
+पिछली रिलीज़ का डेटा अपग्रेड करके और उसका बैकअप बहाल करके जाँची जाती है।
+[रिलीज़ नोट्स](/hi/docs/releases) उन रनों के लिंक देते हैं।
+
+सटीक कंटेंट पिन करने के लिए, `POSTDOT_IMAGE` में टैग की जगह
+`ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa` रखें।
+ऊपर दी गई डिप्लॉयमेंट फ़ाइलें इमेज के
+[source revision](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd) से
+आती हैं।
+
+इमेज खुद बनाने के लिए, रिपॉज़िटरी को किसी अलग फ़ोल्डर में clone करें:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+वहाँ चरण 1 की तरह `.env` बनाएँ, `POSTDOT_IMAGE` बिना सेट छोड़ें, `docker compose build` चलाएँ, फिर
+`docker compose up -d --wait`। इमेज पर `postdot:local` टैग रहता है। क्लस्टर के लिए,
+[Kubernetes](/hi/docs/kubernetes) और [Docker Swarm](/hi/docs/docker-swarm) गाइड देखें।
+
+### ऑफ़लाइन एडमिनिस्ट्रेटर provisioning
+
+इमेज बिना बातचीत वाली पहली-एडमिनिस्ट्रेटर provisioning सपोर्ट करती है; ऊपर वाला ब्राउज़र सेटअप भी
+उपलब्ध रहता है।
+
+Provisioning से पहले Postdot बंद करें। version control से बाहर एक निजी `bootstrap.json` फ़ाइल बनाएँ,
+ठीक इन्हीं fields के साथ, उदाहरण के मान बदलकर:
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+8 से 128 अक्षरों का पासवर्ड इस्तेमाल करें। host फ़ाइल तक पहुँच सीमित करें और उसे read-only mount से
+कंटेनर के unprivileged user के लिए पढ़ने योग्य बनाएँ। पासवर्ड को command argument या environment
+variable के रूप में न भेजें।
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+यह कमांड नया डेटाबेस शुरू करता है या किसी मौजूदा unclaimed इंस्टॉलेशन को claim करता है। यह सर्वर शुरू
+किए बिना पहला installation administrator बनाता है और सार्वजनिक signup बंद कर देता है। कॉन्फ़िगर किया
+हुआ इंस्टॉलेशन या भरा हुआ runtime lock होने पर यह मना कर देता है। कमांड दोहराने से अकाउंट रीसेट नहीं
+होता और उसका पासवर्ड नहीं बदलता। डैशबोर्ड से साइन इन करें, फिर ज़रूरत न रहने पर निजी provisioning
+फ़ाइल हटा दें। मौजूदा अकाउंट के लिए, बातचीत वाली
+[पासवर्ड रिकवरी प्रक्रिया](/hi/docs/operations#recover-an-existing-account-password) इस्तेमाल करें।
+
+### सार्वजनिक HTTPS डिप्लॉयमेंट
+
+सार्वजनिक डिप्लॉयमेंट के लिए, कंटेनर को loopback पर बँधा रखें और host पर उसके आगे एक HTTPS reverse
+proxy रखें। शुरू करने से पहले `BETTER_AUTH_URL` और `POSTDOT_WEB_ORIGIN` को एक ही सार्वजनिक HTTPS origin
+पर सेट करें। Caddy, Nginx या Traefik के साथ तैयार कॉन्फ़िगरेशन (Let's Encrypt TLS termination,
+Server-Sent Events (SSE) streaming और upload request सीमाओं सहित) के लिए
+[reverse proxy डिप्लॉयमेंट गाइड](/hi/docs/reverse-proxy) देखें। इंस्टॉलेशन को सार्वजनिक करने से पहले
+शुरुआती अकाउंट सेटअप पूरा करें। Provider OAuth और मीडिया डिलीवरी की कुछ और पहुँच-शर्तें हैं:
+[provider शर्तें](/hi/docs/provider-configuration) देखें।
+
+## स्थायी डेटा और सामान्य संचालन
+
+Postdot अपडेट या restart करते समय वही data वॉल्यूम रखें। डिफ़ॉल्ट Compose फ़ाइल उसे `postdot-data` नाम
+देती है। Postdot application state `/data/postdot.sqlite` में रखता है, और originals, previews तथा
+avatars `/data/media` के नीचे। दूसरा वॉल्यूम नाम चुनने के लिए `POSTDOT_DATA_VOLUME` सेट करें।
+
+उसी host पर दूसरी इंस्टॉलेशन के लिए, उसकी `.env` में अलग `POSTDOT_DATA_VOLUME` सेट करें, साथ में उसका
+अपना HTTP पोर्ट और मेल खाते origins। सिर्फ़ Compose project का नाम बदलने से यह साफ़ नाम वाला वॉल्यूम नहीं
+बदलता।
+
+इमेज startup पर डेटाबेस migrations अपने आप लागू करती है। alpha.14 से alpha.15 में अपग्रेड करने पर
+migrations 0017 से 0031 लागू होते हैं। Alpha.14 ने कोई migration नहीं जोड़ा। alpha.12 से, expand-only
+migration 0016 Assistant leader address record जोड़ता है। alpha.11 से, expand-only migration 0015
+multi-provider assistant कनेक्शन जोड़ता है और सहेजी गई single-provider कॉन्फ़िगरेशन को `default`
+कनेक्शन में बदल देता है। alpha.10 से, migration 0014 एन्क्रिप्टेड dictation सेटिंग्स जोड़ता है; alpha.9
+से, migrations 0005 से 0013 पहले webhooks, sign-in और security सेटिंग्स, Diagnostics और Assistant
+storage जोड़ते हैं।
+
+### वैकल्पिक Assistant
+
+alpha.10 से, [Studio में assistant मॉडल सेट करें](/hi/docs/assistant-setup#set-it-up) या
+`compose.env.example` की कमेंट की गई `POSTDOT_ASSISTANT_*` सेटिंग्स से उसे seed करें। सेवा कोई hosted
+provider या कोई पहुँच में आने वाला OpenAI-संगत मॉडल सर्वर इस्तेमाल कर सकती है। एक Compose सेवा किसी भी
+storage profile के साथ बातचीत host कर सकती है। PostgreSQL और S3 मीडिया के साथ, चुना गया सर्वर बातचीत
+host करता है और बाकी उसे relay करते हैं, जो `0.1.0-alpha.13` से उपलब्ध है।
+
+alpha.11 से, [dictation](/hi/docs/assistant-setup#set-up-dictation) एक अलग, वैकल्पिक transcription
+मॉडल है, जो डिफ़ॉल्ट रूप से बंद है। इसे कमेंट की गई `POSTDOT_ASSISTANT_TRANSCRIPTION_*` सेटिंग्स से
+seed करें या Studio में सेट करें। Postdot कोई ऑडियो नहीं रखता: हर रिकॉर्डिंग एक अनुरोध के लिए मेमोरी
+में रहती है और उसका टेक्स्ट आते ही छोड़ दी जाती है। Migration 0014 एन्क्रिप्टेड dictation सेटिंग्स जोड़ता
+है।
+
+Assistant के लिए [वेब खोज](/hi/docs/web-search) एक वैकल्पिक Labs फ़ीचर है, जो तब तक बंद रहता है जब तक
+एडमिनिस्ट्रेटर `assistant-web-search` चालू न करे। सेवा को कमेंट की गई
+`POSTDOT_ASSISTANT_WEB_SEARCH_*` सेटिंग्स से seed करें या Studio में सेट करें। Migration 0040 उसकी
+एन्क्रिप्टेड सेटिंग्स जोड़ता है। Postdot कोई search engine साथ नहीं देता: API key वाले TinyFish का
+इस्तेमाल करें, या उसे किसी ऐसे SearXNG सर्वर पर लगाएँ जो आप पहले से चलाते हों।
+
+Compose डिफ़ॉल्ट रूप से transcripts `/data/assistant` में रखता है। अगर आप
+`POSTDOT_ASSISTANT_DIRECTORY` सेट करते हैं, तो उसे लिखे जा सकने वाले स्थायी वॉल्यूम पर रखें। Postdot की
+backup कमांड application database को कवर करती है और मीडिया भी शामिल कर सकती है। बातचीत बनाए रखनी हों
+तो Postdot बंद करके transcript डायरेक्टरी अलग से कॉपी करें।
+
+किसी private नेटवर्क पर कई Compose कंटेनर के लिए, relay डिफ़ॉल्ट रूप से हर कंटेनर का network address
+और `PORT` इस्तेमाल करता है। अगर कंटेनरों के बीच डिफ़ॉल्ट मार्ग तक नहीं पहुँचा जा सकता, तो हर कंटेनर के
+लिए [`POSTDOT_ASSISTANT_INTERNAL_URL`](/hi/docs/provider-configuration#assistant-deployment-settings) को
+अलग internal origin पर सेट करें। leader बदलने पर बातचीत बनाए रखने के लिए सभी योग्य सर्वर पर वही स्थायी
+transcript डायरेक्टरी mount करें।
+
+### Assistant browser सेवा (Labs)
+
+वैकल्पिक `postdot-browser` sidecar जोड़ने के लिए [Browser सेवा](/hi/docs/browser-service) फ़ॉलो करें।
+यह Compose और Kubernetes सेटअप, access tokens और browser sandbox की शर्तें कवर करती है।
+[Assistant browser गाइड](/hi/docs/browser) प्रोजेक्ट एक्सेस और sessions समझाती है।
+
+### कंटेनर जाँचें और नियंत्रित करें
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` HTTP liveness जाँचता है; `/ready` durable-work readiness जाँचता है। किसी restore के बाद,
+readiness सफल हो सकती है जबकि recovery hold जानबूझकर डिलीवरी रोके रहता है। यह मानने से पहले कि काम फिर
+शुरू हो गया है, administration recovery state पढ़ें।
+
+### इंस्टॉल किया गया रिलीज़ पहचानें [#identify-the-installed-release]
+
+चलाएँ:
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+Installation settings लोड हुए Studio की build को API के version और source commit के साथ दिखाते हैं।
+Studio की identity उसके लोड हुए JavaScript की होती है; पुराना टैब deployment के बाद भी वही identity रखता
+है। **Check API** आपका टैब reload किए बिना backend दोबारा पढ़ता है। API के fields भी
+`GET /api/version` और packaged image से आते हैं। CLI उन्हें डेटाबेस खोले या सर्वर शुरू किए बिना पढ़ सकता
+है।
+
+अलग दर्ज version या commit एक जानकारी देने वाली चेतावनी पैदा करता है। नया टैब खोलें; अगर अंतर बना रहे,
+तो मेल खाती Studio/API रिलीज़ deploy करें। Metadata का न होना, जिसमें legacy या बिना version वाली builds
+शामिल हैं, तुलना असंभव बना देता है, जब तक कोई जाना-पहचाना field पहले से अलग न हो। मेल खाती identities न
+API compatibility तय करती हैं, न application trust साबित करती हैं। अलग assets तैयार करते समय
+[source-build सेटिंग्स](/hi/docs/studio-hosting#build-from-source) देखें।
+
+`/health` उपलब्धता जाँचता है, और OpenAPI schema version API का वर्णन करता है; इनमें से कोई चल रही
+रिलीज़ की पहचान नहीं करता। Image labels `org.opencontainers.image.version` और
+`org.opencontainers.image.revision` वही identity ले जाते हैं।
+
+### वॉल्यूम और runtime lock बचाएँ
+
+`docker compose down` data वॉल्यूम रखता है। **`docker compose down --volumes` उसे हटा देता है।** किसी
+इंस्टॉलेशन की समस्या सुलझाने या उसे अपडेट करने के लिए बाद वाला इस्तेमाल न करें। Graceful stop को drain
+करने के लिए 30 सेकंड मिलते हैं। अगर forced termination से कोई runtime lock बच जाए, तो सिर्फ़ उसका ठीक
+`.runtime.lock` marker हटाने से पहले जाँचें कि कोई प्रोसेस डेटाबेस इस्तेमाल नहीं कर रही; चल रही प्रोसेस
+का lock कभी न हटाएँ।
+
+## वैकल्पिक ईमेल, S3 और PostgreSQL
+
+### ईमेल डिलीवरी
+
+SMTP वैकल्पिक है। इसके बिना, अपने आप जाने वाले verification/password-reset ईमेल और ईमेल publication
+alerts उपलब्ध नहीं हैं। relay इस्तेमाल करते समय `.env` में कमेंट किया गया SMTP समूह सेट करें, फिर
+कंटेनर दोबारा बनाएँ:
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+पोर्ट 587 आम तौर पर STARTTLS के साथ `POSTDOT_EMAIL_SMTP_SECURE=false` इस्तेमाल करता है; पोर्ट 465 पर
+implicit TLS `true` इस्तेमाल करता है। Username/password साथ में दिए जाने चाहिए। relay की असली सेटिंग्स
+इस्तेमाल करें और डिलीवरी जाँचें। कोई bundled production mail server नहीं है।
+
+### S3-संगत मीडिया स्टोरेज
+
+लोकल मीडिया डिफ़ॉल्ट है। किसी **नई इंस्टॉलेशन** के लिए मौजूदा S3-संगत बकेट इस्तेमाल करने को, `.env` में
+`POSTDOT_MEDIA_STORE` और `POSTDOT_MEDIA_STORE_ID` बदलें और शुरू करने से पहले ये सेटिंग्स जोड़ें:
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+endpoint, region और credentials की जगह अपनी storage सेवा के मान रखें। AWS S3 के लिए
+`POSTDOT_MEDIA_S3_ENDPOINT` छोड़ दें और बकेट का region सेट करें। किसी custom सेवा के लिए region या
+endpoint ज़रूरी है; उसकी signing-region शर्तें मानें। वैकल्पिक prefix बकेट में Postdot के object keys को
+अलग रखता है। वे credentials इस्तेमाल करें जो उन objects को पढ़, लिख और मिटा सकें। कंटेनर को endpoint
+तक पहुँच चाहिए; उसके अंदर `localhost` कंटेनर को ही दर्शाता है।
+
+`POSTDOT_MEDIA_STORE_ID` सहेजे गए media records में storage की जगह की पहचान करता है। इसे एक बार चुनें और
+restarts, updates तथा maintenance commands के बीच स्थिर रखें। इसे बदलने से मौजूदा मीडिया अनुपलब्ध हो
+सकता है। बकेट, prefix या storage backend बदलने से **न** सहेजे गए objects स्थानांतरित होते हैं, न सहेजे
+गए media records अपडेट होते हैं। मौजूदा इंस्टॉलेशन का मीडिया हिलाने के लिए
+[SQLite और PostgreSQL के बीच ले जाएँ](/hi/docs/transfer) में बताया गया `media transfer` कमांड इस्तेमाल
+करें।
+
+Compose `.env` सर्वर और maintenance commands दोनों को देता है। जब मीडिया S3 इस्तेमाल करता है तब भी SQLite
+स्थायी `/data` वॉल्यूम इस्तेमाल करता है। कॉन्फ़िगरेशन के बाद, Media से कोई छवि अपलोड करें, उसे दोबारा
+खोलें, कंटेनर restart करें और जाँचें कि वह उपलब्ध है। सिर्फ़ configuration validation storage की
+संगतता साबित नहीं करता।
+
+### मीडिया uploads के लिए budget सेट करें
+
+एडमिनिस्ट्रेटर Studio में (**Settings > General > Media storage**),
+`postdot settings media set --max-source-bytes <bytes>` से, API से या MCP से सभी प्रोजेक्ट के original
+मीडिया के लिए तय जगह सीमित कर सकता है। Budget चालू local या S3-संगत store पर लागू होता है और तुरंत असर
+करता है। कम budget नए uploads ठुकरा देता है और फ़ाइलें कभी नहीं हटाता।
+`POSTDOT_MEDIA_MAX_SOURCE_BYTES` सिर्फ़ शुरुआती मान सेट करता है, उदाहरण के लिए 10 GB के लिए
+`10000000000`।
+
+Budget में पूरी हो चुकी फ़ाइलें, trash में पड़ी फ़ाइलें और अधूरे imports के लिए रखी जगह शामिल है। जब कोई
+import ठुकराया जाए तो जगह खाली करने के लिए योग्य फ़ाइलें हमेशा के लिए हटाएँ। previews, अस्थायी local
+फ़ाइलों, backups और Postdot के बाहर के objects के लिए अतिरिक्त storage की जगह रखें। एक upload की सीमा
+के लिए `POSTDOT_MEDIA_MAX_OBJECT_BYTES` इस्तेमाल करें।
+
+### PostgreSQL डेटाबेस
+
+`/data` वॉल्यूम में SQLite डिफ़ॉल्ट है और उसे सेटअप की ज़रूरत नहीं। वही इमेज **नई इंस्टॉलेशन** के लिए
+इसके बजाय मौजूदा PostgreSQL सर्वर (जाँचा गया वर्ज़न PostgreSQL 18 है) इस्तेमाल कर सकती है। खाली डेटाबेस
+और उसका मालिक कोई user बनाएँ, फिर सेट करें:
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` `DB_FILE_NAME` से ऊपर है, जिसे इमेज अपने SQLite डिफ़ॉल्ट के लिए सेट करती है;
+startup लॉग बताता है कि कौन सा engine इस्तेमाल हो रहा है। Startup पर Postdot अपने migrations PostgreSQL
+डेटाबेस पर लागू करता है; उसे restart करना सुरक्षित है।
+
+लोकल मीडिया के साथ, हर डेटाबेस पर एक ही सर्वर चलता है: उसी PostgreSQL डेटाबेस के सामने शुरू किया गया
+दूसरा सर्वर उसे साझा करने के बजाय error के साथ रुक जाता है। PostgreSQL **और** S3-संगत मीडिया के साथ,
+कई सर्वर डेटाबेस साझा कर सकते हैं, उपलब्धता और rolling updates के लिए। उस सेटअप, backups और upgrades
+के लिए [PostgreSQL संचालन](/hi/docs/postgresql) देखें।
+
+PostgreSQL backups के लिए [बैकअप और रिकवरी](/hi/docs/operations) फ़ॉलो करें। मौजूदा इंस्टॉलेशन को SQLite
+और PostgreSQL के बीच ले जाने के लिए
+[SQLite और PostgreSQL के बीच ले जाएँ](/hi/docs/transfer) देखें।
+
+## संसाधन का उपयोग
+
+SQLite और लोकल मीडिया स्टोरेज के साथ, Postdot को किसी डेटाबेस सर्वर, cache, queue या object store की
+ज़रूरत नहीं। बिना कोई अकाउंट सेट किए शुरू करके आइडल छोड़ी गई `0.4.0` build लगभग 126 MiB मेमोरी रोकती
+रही (पाँच रनों का median, 126 से 127 MiB)। हमने यह दिसंबर 2026 में Postdot सोर्स के footprint स्क्रिप्ट
+(`bun run measure:footprint`) से मापा, जो एक Linux x64 host पर खाली SQLite डेटाबेस के सामने बनी API
+शुरू करता है और उसकी resident memory पढ़ता है। लोड के नीचे, कई चैनलों के साथ या बड़े मीडिया के साथ उपयोग
+नहीं मापा गया।
+
+PostgreSQL और S3-संगत स्टोरेज वैकल्पिक हैं। जब आप उन्हें इस्तेमाल करते हैं, वे Postdot के साथ चलते हैं
+और अपने संसाधन इस्तेमाल करते हैं।
+
+## बैकअप और बहाली
+
+अपने डेटाबेस, मीडिया और वैकल्पिक Assistant transcripts की एन्क्रिप्टेड off-host कॉपी बनाने के लिए
+[बैकअप और रिकवरी](/hi/docs/operations) इस्तेमाल करें। यह गाइड SQLite और PostgreSQL दोनों को कवर करती
+है और अलग इंस्टॉलेशन में बहाल करने का रास्ता दिखाती है।
+
+## अपडेट और rollback
+
+रिलीज़ नोट्स पढ़ने, बैकअप तैयार करने, अपना topology अपडेट करने और readiness जाँचने के लिए
+[Postdot अपग्रेड करें](/hi/docs/upgrade) फ़ॉलो करें। यह गाइड rollback भी कवर करती है।
+
+## Postbot नामों से आगे बढ़ें
+
+`0.1.0-alpha.3` तक की रिलीज़ें Postbot कहलाती थीं। अपडेट करने पर आपका डेटा, encryption key, API keys और
+provider कनेक्शन बने रहते हैं। सिर्फ़ नाम बदलते हैं:
+
+- **वेरिएबल।** `.env` में हर `POSTBOT_` prefix का नाम `POSTDOT_` कर दें। पुराने नाम अब भी काम करते हैं और
+  तब deprecation चेतावनी लॉग करते हैं जब मेल खाता नया नाम सेट न हो; वे किसी भविष्य की रिलीज़ में काम
+  करना बंद कर देंगे। वही encryption key और key ID मान बनाए रखें।
+- **डेटाबेस फ़ाइल।** डिफ़ॉल्ट अब `/data/postdot.sqlite` है। Startup पर, उसी डायरेक्टरी में मौजूद
+  `postbot.sqlite` का नाम एक बार बदल दिया जाता है, उसकी journal फ़ाइलों के साथ, runtime lock थामे हुए।
+  कस्टम `DB_FILE_NAME` का नाम कभी नहीं बदला जाता।
+- **Compose।** नई `compose.yaml` डाउनलोड करें। सेवा अब `postdot` है, और data वॉल्यूम का नाम
+  `postdot-data` है। जो वॉल्यूम पहले से आपके पास है उसे बनाए रखने के लिए, `.env` में
+  `POSTDOT_DATA_VOLUME` को उसका मौजूदा नाम दें, उदाहरण के लिए जब आपका Compose project `postdot` हो तो
+  `POSTDOT_DATA_VOLUME=postdot_postbot-data`। उसे खोजने के लिए `docker volume ls` चलाएँ। पुराने वॉल्यूम
+  में आपका डेटा होने पर नई फ़ाइल को खाली वॉल्यूम के सामने कभी न चलाएँ।
+- **Observability और इंटीग्रेशन।** Metric नाम `postbot_` के बजाय `postdot_` से शुरू होते हैं। Custom
+  HTTP webhooks `x-postdot-*` headers और `postdot_webhook` contract mode भेजते हैं; जो receivers
+  पुराने headers जाँचते हैं, उन्हें अपडेट करें।
+- **API keys।** पहले जारी की गई keys अपना `postbot_pat_` prefix रखती हैं और काम करती रहती हैं। नई keys
+  `postdot_pat_` से शुरू होती हैं।
+- **Shell स्क्रिप्ट।** `POSTDOT_` नाम सेट न होने पर CLI और agent skill अब भी `POSTBOT_URL` और
+  `POSTBOT_API_KEY` पढ़ते हैं।
+
+किसी भी रिलीज़ की तरह, अपडेट से पहले डेटाबेस और मीडिया का बैकअप लें।

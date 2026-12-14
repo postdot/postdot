@@ -1,0 +1,251 @@
+---
+title: Cài đặt
+description: Chạy Postdot trên máy hoặc máy chủ bằng Docker Compose với vài lệnh.
+---
+
+Hãy chạy Postdot bằng Docker Compose. Studio, API, bộ lên lịch và trình xử lý bản đăng dùng chung một container, và bài đăng cùng media nằm trong một volume có thể sao lưu. Cần Docker Engine với Compose v2.36 trở lên (sidecar trình duyệt tùy chọn nêu tên các mạng của nó, điều này cần Compose 2.36), curl và OpenSSL. Không cần Bun hay một bản sao mã nguồn.
+
+Postdot đang ở nhánh 0.x: mỗi bản phát hành đều được kiểm tra khi nâng cấp, và một phiên bản phụ vẫn có thể thay đổi cách hoạt động, kèm ghi chú di trú. Hãy sao lưu trước mỗi lần nâng cấp và đọc [ghi chú phát hành](/vi/docs/releases) trước. Xem [độ ổn định](/vi/docs/stability) để biết mỗi phiên bản cam kết điều gì. Bản phát hành hiện tại là `0.6.0`.
+
+## Lần cài đặt đầu tiên [#first-installation]
+
+### 1. Cấu hình bản cài đặt
+
+Tạo một thư mục, tải hai tệp triển khai của bản phát hành này và viết tệp `.env` với ba bí mật mới:
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+Chạy các lệnh tiếp theo từ thư mục này. Hãy giữ một bản sao `.env` ở nơi an toàn và ngoài Git. Nếu mất `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, Postdot không đọc được thông tin xác thực của các kênh đã kết nối nữa. Không bao giờ chia sẻ kết quả của `docker compose config`: lệnh này in ra các bí mật đó.
+
+Postdot trả lời tại [http://127.0.0.1:3000](http://127.0.0.1:3000). Nếu cổng đó đã bị dùng, hãy đổi `POSTDOT_HTTP_PORT` và cổng trong **cả hai** biến origin trong `.env`.
+
+### 2. Tải image, khởi động và kiểm tra độ sẵn sàng
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+Khi lệnh cuối cùng thành công, Postdot đang chạy. Nếu việc khởi động thất bại, hãy đọc `docker compose logs --tail 100 postdot` trước khi đổi cấu hình. Vẫn chưa giải quyết được? [Mở một issue](https://github.com/postdot/postdot/issues/new/choose) kèm kết quả đó. Chúng tôi cố hết sức hỗ trợ nhanh, và [nhận trợ giúp](/vi/docs/help) liệt kê những gì nên kèm theo.
+
+### 3. Tạo tài khoản quản trị viên
+
+Mở [http://127.0.0.1:3000](http://127.0.0.1:3000) và tạo tài khoản đầu tiên. Trang thiết lập yêu cầu một token dùng một lần mà Postdot đã ghi vào volume dữ liệu khi khởi động lần đầu:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+Tài khoản này trở thành quản trị viên, việc đăng ký đóng lại và token hết hiệu lực. Postdot tạo tệp đó với quyền chỉ chủ sở hữu (0600) khi khởi động lần đầu và in token một lần trong log khởi động với nhãn `[postdot-bootstrap]`; token không bao giờ được in lại ở những lần khởi động sau, và bản cài đặt sẽ xóa tệp này. Dòng log khởi động đó vẫn nằm trong log container được tổng hợp cho đến khi việc cài đặt xong và log bị xoay vòng, nên hãy coi log của lần khởi động đầu tiên là tài liệu mật. Để tự chọn token, hãy đặt `POSTDOT_BOOTSTRAP_TOKEN` (hoặc `POSTDOT_BOOTSTRAP_TOKEN_FILE`) trong `.env` trước lần khởi động đầu tiên.
+
+Sau đó tạo một dự án và một kênh. Kênh thủ công cho phép lên kế hoạch và lên lịch bài đăng trước khi kết nối bất kỳ tài khoản mạng xã hội nào; [bản đăng đầu tiên](/vi/docs/first-publication) hướng dẫn từng bước. Mời người khác tham gia từ Studio.
+
+### Ghim và kiểm tra bản phát hành này
+
+Image `ghcr.io/postdot/postdot:0.6.0` được phát hành cho Linux AMD64 và ARM64, và mỗi bản phát hành đều được kiểm tra trên cả hai kiến trúc bằng cách nâng cấp dữ liệu của bản trước và phục hồi bản sao lưu của nó. [Ghi chú phát hành](/vi/docs/releases) có liên kết tới những lần chạy đó.
+
+Để ghim chính xác nội dung, hãy thay tag trong `POSTDOT_IMAGE` bằng `ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa`. Các tệp triển khai ở trên đến từ [revision mã nguồn](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd) của image.
+
+Để tự build image, hãy clone kho mã vào một thư mục riêng:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+Tạo `.env` tại đó như ở bước 1, để trống `POSTDOT_IMAGE`, chạy `docker compose build`, rồi `docker compose up -d --wait`. Image được gắn tag `postdot:local`. Với một cụm, xem hướng dẫn [Kubernetes](/vi/docs/kubernetes) và [Docker Swarm](/vi/docs/docker-swarm).
+
+### Cấp tài khoản quản trị không tương tác
+
+Image hỗ trợ việc cấp tài khoản quản trị viên đầu tiên theo cách không tương tác; phần thiết lập trên trình duyệt ở trên vẫn dùng được.
+
+Hãy dừng Postdot trước khi cấp tài khoản. Tạo một tệp `bootstrap.json` riêng tư, ngoài hệ thống quản lý phiên bản, với đúng các trường sau, thay các giá trị ví dụ:
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+Dùng mật khẩu từ 8 đến 128 ký tự. Hãy hạn chế quyền truy cập tệp trên máy chủ và cho người dùng không đặc quyền của container đọc được qua một mount chỉ đọc. Không truyền mật khẩu qua tham số dòng lệnh hay biến môi trường.
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+Lệnh này khởi tạo một cơ sở dữ liệu mới hoặc nhận một bản cài đặt sẵn có chưa được cấp tài khoản. Lệnh tạo quản trị viên đầu tiên của bản cài đặt và đóng việc đăng ký công khai, mà không khởi động máy chủ. Một bản cài đặt đã được cấu hình hoặc một khóa runtime đang bị chiếm sẽ khiến lệnh từ chối. Chạy lại lệnh không đặt lại tài khoản hay đổi mật khẩu của tài khoản đó. Hãy đăng nhập qua bảng điều khiển, rồi gỡ tệp cấp tài khoản riêng tư khi không còn cần. Với tài khoản sẵn có, hãy dùng [quy trình khôi phục mật khẩu](/vi/docs/operations#recover-an-existing-account-password) tương tác.
+
+### Triển khai HTTPS công khai
+
+Với một lần triển khai công khai, hãy giữ container gắn với loopback và đặt một reverse proxy HTTPS trên máy chủ phía trước nó. Đặt `BETTER_AUTH_URL` và `POSTDOT_WEB_ORIGIN` thành cùng một origin HTTPS công khai trước khi khởi động. Với những cấu hình dùng được ngay cùng Caddy, Nginx hoặc Traefik (gồm kết thúc TLS bằng Let's Encrypt, phát trực tiếp Server-Sent Events (SSE) và giới hạn yêu cầu tải lên), xem [hướng dẫn triển khai reverse proxy](/vi/docs/reverse-proxy). Hãy hoàn tất việc thiết lập tài khoản ban đầu trước khi mở bản cài đặt ra ngoài. OAuth của nhà cung cấp và việc gửi media có thêm yêu cầu về khả năng truy cập: xem [yêu cầu của nhà cung cấp](/vi/docs/provider-configuration).
+
+## Dữ liệu lâu dài và vận hành thường ngày
+
+Hãy giữ nguyên volume dữ liệu khi cập nhật hoặc khởi động lại Postdot. Tệp Compose mặc định đặt tên volume là `postdot-data`. Postdot lưu trạng thái ứng dụng trong `/data/postdot.sqlite`, còn bản gốc, bản xem trước và ảnh đại diện nằm dưới `/data/media`. Đặt `POSTDOT_DATA_VOLUME` để chọn tên volume khác.
+
+Với một bản cài đặt thứ hai trên cùng máy chủ, hãy đặt `POSTDOT_DATA_VOLUME` khác trong `.env` của nó, cùng cổng HTTP riêng và các origin tương ứng. Chỉ đổi tên dự án Compose không làm thay đổi volume được đặt tên rõ ràng này.
+
+Image áp dụng di trú cơ sở dữ liệu tự động khi khởi động. Nâng cấp từ alpha.14 lên alpha.15 áp dụng các di trú 0017 đến 0031. Alpha.14 không thêm di trú nào. Từ alpha.12, di trú chỉ mở rộng 0016 thêm bản ghi địa chỉ leader của Assistant. Từ alpha.11, di trú chỉ mở rộng 0015 thêm các kết nối Assistant đa nhà cung cấp và chuyển cấu hình một nhà cung cấp đã lưu vào kết nối `default`. Từ alpha.10, di trú 0014 thêm thiết lập đọc chính tả được mã hóa; từ alpha.9, các di trú 0005 đến 0013 lần đầu thêm webhook, thiết lập đăng nhập và bảo mật, Chẩn đoán và vùng lưu trữ của Assistant.
+
+### Assistant tùy chọn
+
+Từ alpha.10, hãy cấu hình một [model assistant trong Studio](/vi/docs/assistant-setup#set-it-up) hoặc nạp sẵn bằng các thiết lập `POSTDOT_ASSISTANT_*` đã chú thích trong `compose.env.example`. Dịch vụ có thể dùng nhà cung cấp trên máy chủ hoặc một máy chủ model tương thích OpenAI truy cập được. Một dịch vụ Compose có thể chứa các cuộc trò chuyện với cả hai cấu hình lưu trữ. Với PostgreSQL và media trên S3, máy chủ được bầu chứa các cuộc trò chuyện và các máy chủ khác chuyển tiếp tới nó, có từ `0.1.0-alpha.13`.
+
+Từ alpha.11, [đọc chính tả](/vi/docs/assistant-setup#set-up-dictation) là một model chuyển văn bản riêng, tùy chọn và tắt theo mặc định. Hãy nạp sẵn bằng các thiết lập `POSTDOT_ASSISTANT_TRANSCRIPTION_*` đã chú thích hoặc đặt trong Studio. Postdot không giữ âm thanh: mỗi bản ghi chỉ nằm trong bộ nhớ cho một yêu cầu và bị bỏ ngay khi có văn bản trả về. Di trú 0014 thêm thiết lập đọc chính tả được mã hóa.
+
+[Tìm kiếm web](/vi/docs/web-search) cho Assistant là một tính năng Labs tùy chọn, tắt cho đến khi quản trị viên bật `assistant-web-search`. Hãy nạp sẵn dịch vụ bằng các thiết lập `POSTDOT_ASSISTANT_WEB_SEARCH_*` đã chú thích hoặc đặt trong Studio. Di trú 0040 thêm các thiết lập được mã hóa của nó. Postdot không đóng gói sẵn một công cụ tìm kiếm: hãy dùng TinyFish với một khóa API, hoặc trỏ tới một máy chủ SearXNG chạy.
+
+Compose lưu bản ghi mặc định trong `/data/assistant`. Nếu đặt `POSTDOT_ASSISTANT_DIRECTORY`, hãy giữ thư mục đó trên một volume lâu dài và ghi được. Lệnh sao lưu của Postdot bao gồm cơ sở dữ liệu ứng dụng và có thể kèm media. Hãy sao chép thư mục bản ghi riêng khi Postdot đã dừng nếu cần giữ các cuộc trò chuyện.
+
+Với nhiều container Compose trên một mạng riêng, việc chuyển tiếp dùng địa chỉ mạng của từng container và `PORT` theo mặc định. Nếu tuyến mặc định giữa các container không tới được, hãy đặt [`POSTDOT_ASSISTANT_INTERNAL_URL`](/vi/docs/provider-configuration#assistant-deployment-settings) thành một origin nội bộ riêng cho từng container. Hãy mount cùng một thư mục bản ghi lâu dài trên mọi máy chủ đủ điều kiện để giữ các cuộc trò chuyện khi leader thay đổi.
+
+### Dịch vụ trình duyệt của Assistant (Labs)
+
+Để thêm sidecar `postdot-browser` tùy chọn, hãy làm theo [Dịch vụ trình duyệt](/vi/docs/browser-service). Hướng dẫn đó trình bày thiết lập Compose và Kubernetes, token truy cập và yêu cầu về sandbox trình duyệt. [Hướng dẫn Trình duyệt của Assistant](/vi/docs/browser) giải thích quyền truy cập dự án và các phiên.
+
+### Kiểm tra và điều khiển container
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` kiểm tra khả năng sống của HTTP; `/ready` kiểm tra độ sẵn sàng cho công việc bền vững. Sau khi phục hồi, độ sẵn sàng có thể đạt trong khi chế độ tạm giữ phục hồi vẫn cố ý tạm dừng việc gửi bài. Hãy đọc trạng thái phục hồi trong phần quản trị trước khi cho rằng công việc đã tiếp tục.
+
+### Xác định bản phát hành đã cài [#identify-the-installed-release]
+
+Chạy:
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+Phần cài đặt của bản cài đặt hiển thị bản build của Studio đang tải cùng phiên bản và commit mã nguồn của API. Danh tính của Studio thuộc về JavaScript đã tải của nó; một thẻ cũ vẫn giữ danh tính đó sau khi triển khai. **Kiểm tra API** đọc lại phần phụ trợ mà không tải lại thẻ. Các trường của API cũng đến từ `GET /api/version` và từ image đã đóng gói. CLI đọc được chúng mà không cần mở cơ sở dữ liệu hay khởi động máy chủ.
+
+Một phiên bản hoặc commit được ghi khác sẽ tạo cảnh báo thông tin. Hãy mở một thẻ mới; nếu khác biệt vẫn còn, hãy triển khai các bản phát hành Studio và API khớp nhau. Thiếu siêu dữ liệu, kể cả bản build cũ hoặc không gắn phiên bản, khiến việc so sánh không thực hiện được trừ khi một trường đã biết đã khác. Danh tính khớp nhau không thương lượng được khả năng tương thích API và cũng không thiết lập được niềm tin với ứng dụng. Xem [cài đặt cho bản build từ mã nguồn](/vi/docs/studio-hosting#build-from-source) khi chuẩn bị các tài nguyên riêng.
+
+`/health` kiểm tra tính khả dụng, và phiên bản lược đồ OpenAPI mô tả API; cả hai đều không xác định bản phát hành đang chạy. Các nhãn image `org.opencontainers.image.version` và `org.opencontainers.image.revision` mang cùng danh tính đó.
+
+### Bảo vệ volume và khóa runtime
+
+`docker compose down` giữ volume dữ liệu. **`docker compose down --volumes` xóa nó.** Không dùng lệnh sau để khắc phục sự cố hay cập nhật một bản cài đặt. Việc dừng êm ái có 30 giây để xả hết công việc. Nếu một lần kết thúc cưỡng bức để lại khóa runtime, hãy kiểm tra chắc chắn không tiến trình nào dùng cơ sở dữ liệu trước khi chỉ gỡ đúng dấu `.runtime.lock` của nó; không bao giờ gỡ khóa của một tiến trình đang chạy.
+
+## Email, S3 và PostgreSQL tùy chọn
+
+### Gửi email
+
+SMTP là tùy chọn. Không có nó, email xác minh và đặt lại mật khẩu tự động cùng các cảnh báo bản đăng qua email đều không khả dụng. Hãy cấu hình nhóm SMTP đã chú thích trong `.env` khi dùng một relay, rồi tạo lại container:
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+Cổng 587 thường dùng `POSTDOT_EMAIL_SMTP_SECURE=false` với STARTTLS; TLS ngầm trên cổng 465 dùng `true`. Tên người dùng và mật khẩu phải được cung cấp cùng nhau. Hãy dùng đúng thiết lập của relay và thử việc gửi. Không có máy chủ thư sản xuất nào đi kèm.
+
+### Lưu trữ media tương thích S3
+
+Media cục bộ là mặc định. Để dùng một bucket tương thích S3 sẵn có cho một **bản cài đặt mới**, hãy thay `POSTDOT_MEDIA_STORE` và `POSTDOT_MEDIA_STORE_ID` trong `.env` và thêm các thiết lập sau trước khi khởi động:
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+Hãy thay endpoint, region và thông tin xác thực bằng giá trị của dịch vụ lưu trữ bạn dùng. Với AWS S3, hãy bỏ `POSTDOT_MEDIA_S3_ENDPOINT` và đặt region của bucket. Một dịch vụ tùy chỉnh cần region hoặc endpoint; hãy làm theo yêu cầu về region ký của nó. Tiền tố tùy chọn tách riêng các khóa đối tượng của Postdot trong bucket. Hãy dùng thông tin xác thực đọc, ghi và xóa được các đối tượng đó. Container phải tới được endpoint; `localhost` bên trong container trỏ tới chính container.
+
+`POSTDOT_MEDIA_STORE_ID` xác định vị trí lưu trữ trong các bản ghi media đã lưu. Hãy chọn nó một lần và giữ nguyên qua các lần khởi động lại, cập nhật và lệnh bảo trì. Đổi nó có thể khiến media sẵn có không truy cập được. Đổi bucket, tiền tố hoặc phần phụ trợ lưu trữ **không** di chuyển các đối tượng đã lưu và không cập nhật các bản ghi media. Để chuyển media của một bản cài đặt sẵn có, hãy dùng lệnh `media transfer` được mô tả trong [Chuyển giữa SQLite và PostgreSQL](/vi/docs/transfer).
+
+Compose truyền `.env` cho cả máy chủ và các lệnh bảo trì. SQLite vẫn dùng volume `/data` lâu dài khi media dùng S3. Sau khi cấu hình, hãy tải một hình ảnh lên qua Media, mở lại, khởi động lại container và kiểm tra xem hình ảnh còn truy cập được không. Chỉ kiểm tra hợp lệ cấu hình không chứng minh được khả năng tương thích lưu trữ.
+
+### Đặt hạn mức cho việc tải media lên
+
+Quản trị viên có thể giới hạn dung lượng cấp cho media gốc trên toàn bộ dự án trong Studio (**Cài đặt > Chung > Lưu trữ media**), bằng `postdot settings media set --max-source-bytes <bytes>`, API hoặc MCP. Hạn mức áp dụng cho kho lưu trữ cục bộ hoặc tương thích S3 đang dùng và có hiệu lực ngay. Hạn mức thấp hơn sẽ từ chối các lần tải lên mới và không bao giờ gỡ tệp. `POSTDOT_MEDIA_MAX_SOURCE_BYTES` chỉ đặt giá trị ban đầu, ví dụ `10000000000` cho 10 GB.
+
+Hạn mức bao gồm các tệp đã hoàn tất, tệp trong thùng rác và dung lượng đã giữ cho những lần nhập chưa xong. Hãy xóa vĩnh viễn các tệp đủ điều kiện để giải phóng dung lượng khi một lần nhập bị từ chối. Hãy dành thêm dung lượng cho bản xem trước, tệp cục bộ tạm, bản sao lưu và các đối tượng ngoài Postdot. Dùng `POSTDOT_MEDIA_MAX_OBJECT_BYTES` để đặt giới hạn cho một lần tải lên.
+
+### Cơ sở dữ liệu PostgreSQL
+
+SQLite trong volume `/data` là mặc định và không cần thiết lập. Cùng image đó có thể dùng một máy chủ PostgreSQL sẵn có (PostgreSQL 18 là phiên bản đã được kiểm tra) cho một **bản cài đặt mới**. Hãy tạo một cơ sở dữ liệu trống và một người dùng sở hữu nó, rồi đặt:
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` được ưu tiên hơn `DB_FILE_NAME`, biến mà image đặt cho mặc định SQLite của nó; log khởi động nêu tên công cụ đang dùng. Khi khởi động, Postdot áp dụng di trú của nó cho cơ sở dữ liệu PostgreSQL; khởi động lại là an toàn.
+
+Với media cục bộ, mỗi cơ sở dữ liệu chỉ có một máy chủ: máy chủ thứ hai khởi động với cùng cơ sở dữ liệu PostgreSQL sẽ dừng lại kèm lỗi thay vì dùng chung. Với PostgreSQL **và** media tương thích S3, nhiều máy chủ có thể dùng chung cơ sở dữ liệu, để tăng khả năng sẵn sàng và cập nhật luân phiên. Xem [Vận hành PostgreSQL](/vi/docs/postgresql) để biết cách thiết lập đó, việc sao lưu và nâng cấp.
+
+Với bản sao lưu PostgreSQL, hãy làm theo [Sao lưu và phục hồi](/vi/docs/operations). Để chuyển một bản cài đặt sẵn có giữa SQLite và PostgreSQL, xem [Chuyển giữa SQLite và PostgreSQL](/vi/docs/transfer).
+
+## Mức dùng tài nguyên
+
+Với SQLite và lưu trữ media cục bộ, Postdot không cần máy chủ cơ sở dữ liệu, bộ nhớ đệm, hàng đợi hay kho đối tượng. Khởi động và để không tải với không tài khoản nào được cấu hình, bản build `0.4.0` giữ khoảng 126 MiB bộ nhớ (trung vị của năm lần chạy, 126 đến 127 MiB). Chúng tôi đo vào tháng 12 năm 2026 bằng script đo dấu chân bộ nhớ trong mã nguồn Postdot (`bun run measure:footprint`), script này khởi động API đã build với một cơ sở dữ liệu SQLite trống trên một máy chủ Linux x64 và đọc bộ nhớ thường trú. Mức dùng khi có tải, khi có nhiều kênh hoặc khi có media lớn chưa được đo.
+
+PostgreSQL và lưu trữ tương thích S3 là tùy chọn. Khi dùng, chúng chạy bên cạnh Postdot và dùng tài nguyên riêng.
+
+## Sao lưu và phục hồi
+
+Dùng [Sao lưu và phục hồi](/vi/docs/operations) để tạo một bản sao được mã hóa, ngoài máy chủ, của cơ sở dữ liệu, media và bản ghi Assistant tùy chọn. Hướng dẫn đó trình bày cả SQLite và PostgreSQL, và đi qua từng bước phục hồi vào một bản cài đặt riêng.
+
+## Cập nhật và quay lại bản trước
+
+Hãy làm theo [Nâng cấp Postdot](/vi/docs/upgrade) để đọc ghi chú phát hành, chuẩn bị bản sao lưu, cập nhật cấu trúc triển khai và kiểm tra độ sẵn sàng. Hướng dẫn đó cũng trình bày việc quay lại bản trước.
+
+## Chuyển từ các tên Postbot
+
+Các bản phát hành đến `0.1.0-alpha.3` mang tên Postbot. Việc cập nhật giữ nguyên dữ liệu, khóa mã hóa, khóa API và các kết nối nhà cung cấp. Chỉ tên thay đổi:
+
+- **Biến.** Đổi tiền tố `POSTBOT_` thành `POSTDOT_` trong `.env`. Các tên cũ vẫn dùng được và
+  ghi một cảnh báo về việc ngừng hỗ trợ khi tên mới tương ứng chưa được đặt; chúng sẽ ngừng
+  hoạt động trong một bản phát hành sau. Giữ nguyên giá trị khóa mã hóa và ID khóa.
+- **Tệp cơ sở dữ liệu.** Mặc định nay là `/data/postdot.sqlite`. Khi khởi động, một tệp
+  `postbot.sqlite` sẵn có trong cùng thư mục được đổi tên một lần, cùng các tệp journal
+  của nó, trong khi khóa runtime đang được giữ. Một `DB_FILE_NAME` tùy chỉnh không bao giờ bị đổi tên.
+- **Compose.** Hãy tải `compose.yaml` mới. Dịch vụ nay là `postdot`, và volume dữ liệu có
+  tên `postdot-data`. Để giữ volume có, hãy đặt `POSTDOT_DATA_VOLUME` trong `.env` thành tên
+  hiện có của nó, ví dụ `POSTDOT_DATA_VOLUME=postdot_postbot-data` khi dự án Compose là
+  `postdot`. Chạy `docker volume ls` để tìm nó. Không bao giờ khởi động tệp mới với một
+  volume trống trong khi volume cũ còn dữ liệu.
+- **Khả năng quan sát và tích hợp.** Tên chỉ số bắt đầu bằng `postdot_` thay vì
+  `postbot_`. Webhook HTTP tùy chỉnh gửi các header `x-postdot-*` và dùng
+  chế độ hợp đồng `postdot_webhook`; hãy cập nhật những bên nhận kiểm tra các header cũ.
+- **Khóa API.** Các khóa cấp trước đó giữ tiền tố `postbot_pat_` và tiếp tục
+  hoạt động. Khóa mới bắt đầu bằng `postdot_pat_`.
+- **Script shell.** CLI và kỹ năng agent vẫn đọc `POSTBOT_URL` và
+  `POSTBOT_API_KEY` khi tên `POSTDOT_` chưa được đặt.
+
+Hãy sao lưu cơ sở dữ liệu và media trước khi cập nhật, như với mọi bản phát hành.

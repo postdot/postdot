@@ -1,0 +1,242 @@
+---
+title: Kết nối agent bằng MCP
+description: Cho phép trợ lý tương thích MCP đọc và chuẩn bị công việc Postdot bằng cách đăng nhập qua OAuth hoặc bằng một khóa API có phạm vi.
+---
+
+Hãy kết nối agent với `/mcp` trên bản cài đặt Postdot. Postdot phục vụ trực tiếp điểm cuối Model Context Protocol. Dùng đăng nhập trên trình duyệt khi ứng dụng hỗ trợ OAuth. Dùng khóa API có phạm vi khi ứng dụng cần thông tin xác thực Bearer. [Hướng dẫn kết nối agent](/vi/docs/connect-your-agent) đi qua cả hai cách.
+
+Agent hành động với quyền của tài khoản đang đăng nhập, trong cùng giới hạn dự án và thao tác áp dụng cho một kết nối đã phê duyệt hoặc một khóa trong [API](/vi/docs/automation).
+
+## Kết nối
+
+### Đăng nhập bằng Postdot (OAuth)
+
+Những ứng dụng hỗ trợ OAuth chỉ cần đăng nhập từ địa chỉ MCP. Postdot công bố các tài liệu khám phá tại origin của bản cài đặt, nên ứng dụng tự tìm ra quy trình đăng nhập:
+
+1. Thêm một máy chủ MCP tùy chỉnh với địa chỉ `https://postdot.example.com/mcp`.
+2. Chọn đăng nhập bằng OAuth khi ứng dụng hỏi cách xác thực.
+3. Trong cửa sổ trình duyệt mở ra, hãy đăng nhập vào Postdot và phê duyệt các dự án
+   cùng thao tác được hiển thị. Theo mặc định, kết nối đọc được dự án và chuẩn bị
+   bản nháp. Việc đăng bài vẫn tắt trừ khi cho phép ở màn hình phê duyệt.
+4. Quay lại agent. Agent làm mới kết nối trước khi nó hết hạn.
+
+Bạn quản lý những kết nối này trong Studio dưới **Cài đặt > Khóa API > Agent đã kết nối**. Thu hồi một kết nối sẽ chấm dứt quyền truy cập của nó ở lần gọi tiếp theo.
+
+### Dùng một khóa API
+
+Tạo một khóa trong Studio dưới **Cài đặt**, rồi **Khóa API**. Hãy giới hạn khóa trong những dự án agent cần và chỉ cấp những thao tác cần thiết. Một khóa giới hạn ở `project:read` và `publication:manage` đọc và chuẩn bị được bản nháp nhưng không lên lịch hay đăng được. Xem [xác thực](/vi/docs/reference/authentication) để biết mọi thao tác.
+
+Thêm máy chủ qua HTTP và truyền khóa trong header Bearer. Thay `https://postdot.example.com` bằng địa chỉ bản cài đặt. Hãy giữ khóa trong phần cài đặt bí mật của ứng dụng, không đặt trong tệp cấu hình dùng chung. Thu hồi khóa trong Studio khi agent không còn cần.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Khác']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        Với OAuth, hãy thêm Postdot rồi chạy `/mcp` trong Claude Code để đăng nhập:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        Với khóa API, hãy truyền khóa trong header Bearer của máy chủ:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        Dán đoạn sau vào Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        Với OAuth, hãy thêm máy chủ bằng
+        `codex mcp add postdot --url https://postdot.example.com/mcp`, rồi chạy
+        `codex mcp login postdot` để đăng nhập.
+
+        Với khóa API, hãy thêm máy chủ vào `~/.codex/config.toml` và đặt
+        biến môi trường qua cấu hình bảo mật:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex gửi biến môi trường được nêu dưới dạng header `Authorization`, nên
+        khóa vẫn nằm trong shell. `codex mcp list` liệt kê các máy chủ đã cấu hình.
+
+        Dán đoạn sau vào Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT trên web thêm máy chủ MCP tùy chỉnh từ
+        [Plugins](https://chatgpt.com/plugins): chọn nút dấu cộng, chọn
+        **Add custom MCP server**, đặt tên là Postdot, nhập
+        `https://postdot.example.com/mcp` dưới **Connection**, và chọn
+        xác thực OAuth. Sau đó chọn **Create as a plugin** và phê duyệt
+        kết nối trong cửa sổ trình duyệt mở ra. Không cần sao chép khóa.
+
+        Dán đoạn sau vào ChatGPT:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude truy cập các máy chủ MCP từ xa qua mạng của Anthropic, nên điểm cuối cần một
+        địa chỉ HTTPS công khai trên cổng 443. Một mạng riêng cần danh sách cho phép
+        địa chỉ của Anthropic. Trong ứng dụng Claude:
+
+        1. Mở **Customize**, rồi **Connectors**, và chọn **Add custom connector**.
+           Chủ sở hữu thêm nó dưới **Organization settings**, rồi **Connectors**.
+        2. Nhập `https://postdot.example.com/mcp`.
+        3. Với **Sign-in method**, chọn **OAuth**. Claude mở một cửa sổ trình duyệt:
+           đăng nhập vào Postdot và phê duyệt các dự án cùng thao tác được hiển thị. Những
+           thiết lập cũ vẫn chọn được **API key**, dán khóa và đặt **Send as**
+           thành **Authorization: Bearer**.
+        4. Chọn **Add**, rồi kết nối trình kết nối trong một cuộc trò chuyện từ **+**, tiếp theo
+           **Connectors**.
+
+        Dán đoạn sau vào Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok đọc các mục máy chủ từ cấu hình `mcp.json` của nó. Một máy chủ
+        từ xa nhận `url`, và các header xác thực nằm dưới `headers`:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        Dán đoạn sau vào Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n truy cập máy chủ MCP bằng node MCP Client Tool. Hãy thêm thông tin xác thực Bearer
+        với khóa Postdot, rồi đặt điểm cuối thành `https://postdot.example.com/mcp`.
+
+        Với quy trình chỉ chuẩn bị bản nháp, [node Postdot](/vi/docs/n8n) bao phủ
+        cùng các thao tác mà không cần ứng dụng MCP.
+
+        Dán đoạn sau vào tin nhắn hệ thống của AI Agent dùng node này:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Khác">
+        Với OAuth, hãy thêm một máy chủ MCP từ xa với địa chỉ này và đăng nhập bằng Postdot:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        Nếu ứng dụng cần khóa API, hãy dùng header Bearer:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Với ứng dụng hỗ trợ OAuth, hãy dán đoạn sau vào agent:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## Agent làm được gì
+
+Postdot chỉ mở những công cụ mà năng lực của kết nối và vai trò hiện tại của tài khoản bạn cho phép. Khóa có phạm vi dự án không quản lý được không gian làm việc hay cài đặt của bản cài đặt.
+
+| Khu vực                      | Ví dụ                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| Không gian làm việc và quyền | Quản lý không gian làm việc, dự án, thành viên, nhóm và lời mời                                 |
+| Kênh và kết nối              | Đọc kênh và kết nối, quản lý thông tin xác thực không dùng OAuth và hồ sơ kênh                  |
+| Bài đăng và bản đăng         | Tạo bản nháp, sửa và lên lịch công việc, đăng, thử lại, hoặc xử lý một kết quả chưa chắc chắn   |
+| Thẻ, media và phân tích      | Quản lý thẻ và media, đọc chỉ số đã lưu, hoặc yêu cầu làm mới những dữ liệu được hỗ trợ         |
+| Bản cài đặt                  | Quản lý khóa API, thành viên, email, phục hồi và ứng dụng nhà cung cấp với thẩm quyền cần thiết |
+
+Hãy dùng lược đồ công cụ để biết chính xác tham số, quyền, tác động ra bên ngoài và yêu cầu xác nhận của từng thao tác.
+
+### Xác nhận và xử lý bí mật
+
+Những thay đổi với công việc đã đăng, lịch, quyền truy cập, khóa API, tư cách thành viên không gian làm việc, kết nối nhà cung cấp, phê duyệt và cài đặt của bản cài đặt đều cần `confirm: true`. Việc tạo một bản nháp chưa lên lịch thì không. Các công cụ quản lý thông tin xác thực và lời mời trả về bí mật mới một lần trong cuộc trò chuyện. Chỉ cấp `api_key:manage` hoặc `instance:admin` cho người vận hành tin cậy, và thu hồi thông tin xác thực nếu ai đó chia sẻ bản ghi cuộc trò chuyện có chứa nó.
+
+## Hình ảnh dự án, không gian làm việc và kênh
+
+Dùng `set_*_website`, `upload_*_image`, `import_*_image_url`, `use_*_website_icon` và `remove_*_image` cho dự án, không gian làm việc và kênh của dự án. Tệp tải lên nhận base64 không kèm tiền tố data URL và bị giới hạn ở 2 MB. Tệp PNG, JPEG, WebP, GIF và ICO được chuyển thành hình WebP vuông rộng không quá 256 pixel. Máy chủ kiểm tra chính sách mạng ra ngoài ở mỗi lần chuyển hướng khi nhập một hình ảnh từ xa. Vai trò trong dự án, không gian làm việc và kênh vẫn áp dụng; thay đổi hình ảnh không gian làm việc cần xác nhận.
+
+## Làm việc với cuộc trò chuyện dùng chung [#work-with-shared-conversations]
+
+Hãy bật **Cuộc trò chuyện Assistant dùng chung** trong **Cài đặt → Bản cài đặt → Chung → Labs**. Cấp cho agent thao tác `conversation:read`, `conversation:write`, `conversation:manage` hoặc `conversation:approve` cần thiết, cùng quyền truy cập các dự án liên quan. Mỗi lần gọi đều kiểm tra quyền truy cập hiện tại. Chỉ tác giả của một lượt mới phê duyệt được các thao tác của lượt đó, và quyền ghi hoặc quản lý không cấp quyền phê duyệt.
+
+| Công việc        | Công cụ MCP                                                                                                                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Đọc và theo dõi  | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Tìm kiếm         | `search_shared_assistant_conversations`; khóa giới hạn trong một dự án cũng dùng `list_project_shared_assistant_conversations` và `search_project_shared_assistant_conversations`                                                                                               |
+| Nhắc tới người   | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Ghi và quản lý   | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Quyết định, dừng | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+Phạm vi của cuộc trò chuyện được đặt khi tạo và chỉ có thể thu hẹp. Tìm kiếm lọc theo phạm vi trước khi xếp hạng, phân trang, tạo đoạn trích và đếm. Muốn xóa một cuộc trò chuyện thì cuộc trò chuyện đó phải đã được lưu trữ. [Hướng dẫn Studio](/vi/docs/assistant#share-an-assistant-conversation) giải thích ai đọc được lịch sử dùng chung.
+
+## Những gì không được cung cấp
+
+- Tải media của bản đăng lên qua Studio hoặc CLI. MCP nhập được media từ một URL công khai
+  và tải lên hình ảnh nhận diện.
+- Kết nối tài khoản của nhà cung cấp bên thứ ba như LinkedIn, Bluesky, X, Facebook, Instagram
+  hoặc Mastodon. Hãy kết nối chúng trong Studio; MCP quản lý được thông tin xác thực của
+  ứng dụng nhà cung cấp và các kênh không dùng OAuth.
+- Đọc nhật ký kiểm toán hoặc dùng những tuyến chỉ dành cho phiên trình duyệt như đổi mật khẩu,
+  chấp nhận lời mời hay luồng sự kiện.
+- Xác thực một lần gọi bằng cookie phiên trình duyệt. Ứng dụng trên máy chủ dùng OAuth hoặc khóa API.
+
+## Vận hành
+
+Điểm cuối `/mcp` được bật theo mặc định. Đặt `POSTDOT_MCP_ENABLED=false` để tắt. Điểm cuối không giữ trạng thái phiên và chạy được sau một proxy trên bất kỳ máy chủ Postdot nào. Yêu cầu và phản hồi đều bị giới hạn kích thước; phản hồi không vượt quá 100.000 ký tự.
+
+## Cấu hình model assistant của Studio
+
+Hãy dùng [Thiết lập Assistant](/vi/docs/assistant-setup) để biết các bước thiết lập và biến môi trường. Quản trị viên của bản cài đặt cần `instance:admin`; việc ghi và gỡ cần `confirm: true`.
+
+| Công việc                    | Công cụ MCP                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kết nối nhà cung cấp         | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Model và cài đặt bản cài đặt | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Đọc chính tả                 | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+Hãy dùng Studio để duyệt các cuộc trò chuyện. Các công cụ thiết lập thay đổi kết nối nhà cung cấp và cài đặt của bản cài đặt; chúng không đọc lịch sử cuộc trò chuyện.
+
+## Áp dụng tùy chọn đã lưu của người dùng
+
+Trước khi soạn nháp, hãy gọi `list_assistant_memories` với ID dự án. Dùng tùy chọn chung và tùy chọn theo dự án của người đó cho phong cách, và làm theo yêu cầu hiện tại của họ nếu khác. Tùy chọn không cấp quyền cho thao tác.
+
+Khi người đó đồng ý, hãy dùng `save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory` hoặc `clear_assistant_memories` để thay đổi tùy chọn. Dùng `get_assistant_memory_settings` và `save_assistant_memory_settings` cho công tắc bộ nhớ của chính người đó. Khóa API cần `memory:read` hoặc `memory:write` trừ khi khóa cho phép mọi thao tác. Xem [Ghi nhớ tùy chọn](/vi/docs/assistant#remember-your-preferences) và [Thiết lập Assistant](/vi/docs/assistant-setup#turn-on-memory).

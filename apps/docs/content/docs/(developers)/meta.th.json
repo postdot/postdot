@@ -1,0 +1,8 @@
+{
+    "title": "การพัฒนา",
+    "description": "สร้างไคลเอนต์ การเชื่อมต่อ และการมีส่วนร่วม",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

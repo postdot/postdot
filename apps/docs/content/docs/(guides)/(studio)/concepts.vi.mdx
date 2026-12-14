@@ -1,0 +1,73 @@
+---
+title: Bài đăng và nơi đăng
+description: Cách nội dung dùng chung, phần điều chỉnh cho từng nơi đăng và việc gửi bài ăn khớp với nhau.
+---
+
+Một thông báo về bộ sưu tập có thể cần một tin nhắn Bluesky ngắn và một bài LinkedIn dài hơn. Trong Postdot, hãy viết một thông báo dùng chung, rồi cấp cho mỗi bản đăng nội dung và ngày riêng.
+
+## Một bài đăng, nhiều bản đăng
+
+**Bài đăng** giữ nguồn dùng chung: tiêu đề, văn bản và media. Mỗi nơi đăng nhận một **bản đăng** với phần điều chỉnh, lịch và lịch sử thực thi riêng.
+
+| Hạng mục          | Ví dụ với thông báo bộ sưu tập                       |
+| ----------------- | ---------------------------------------------------- |
+| Bài đăng          | Văn bản và hình ảnh dùng chung của thông báo         |
+| Bản đăng Bluesky  | Một tin nhắn ngắn hẹn giờ vào sáng thứ Sáu           |
+| Bản đăng LinkedIn | Một lời giới thiệu dài hơn hẹn giờ vào chiều thứ Sáu |
+
+Trong trình soạn thảo hợp nhất, thẻ **Tất cả kênh** giữ văn bản dùng chung. Kênh nào vẫn theo văn bản dùng chung sẽ cập nhật theo; sửa một thẻ kênh thì kênh đó có văn bản riêng mà không đổi các kênh khác hay những bản đăng trước đó. Lưu nguồn không gửi đi bất cứ thứ gì.
+
+## Bản nháp của bài đăng mới
+
+Studio tự động lưu một bản soạn dở cho mỗi tác giả trong từng dự án và liệt kê nó dưới **Hàng đợi → Bản nháp**. Mở bản đó để viết tiếp. Chọn **Bắt đầu lại** và xác nhận để xóa bản nháp đã lưu.
+
+Nếu một thẻ khác lưu trong lúc đang sửa, Studio giữ cả hai phiên bản và yêu cầu so sánh trước khi chọn bản sẽ giữ. Chọn **Lên lịch** để tạo một bài đăng từ bản soạn đã lưu, sau đó Studio xóa dòng tự động lưu của nó khỏi **Bản nháp**. **Lưu thành bản nháp** tạo một bài đăng với các bản đăng chưa lên lịch.
+
+Cũng có thể thêm một nơi đăng vào bài đăng sẵn có. Nơi đăng mới bắt đầu như một bản nháp từ nguồn đã lưu; các bản đăng hiện có không thay đổi. Nếu bài đăng đã dùng một kênh, hãy xác nhận rõ ràng nơi đăng bổ sung. Văn bản cục bộ chưa lưu không phải nguồn cho thao tác này.
+
+## Ghim hoặc bỏ ghim một bản kênh đã đăng
+
+1. Mở một bài đăng đã đăng và chọn kênh của nó.
+2. Mở **Thao tác kênh** và chọn **Ghim trên nền tảng** hoặc **Bỏ ghim trên nền tảng**.
+3. Xác nhận thay đổi. Studio hiển thị **Đã ghim trên nền tảng** khi thao tác ghim được xác nhận.
+
+Mở **Thao tác kênh** cũng kiểm tra nền tảng khi nền tảng báo được trạng thái ghim. Telegram chỉ báo tin nhắn được ghim gần nhất. Khi Telegram nêu một tin nhắn khác, Studio giữ trạng thái đã xác nhận gần nhất cho bài đăng này. Nếu kết quả chưa chắc chắn, hãy kiểm tra bài đăng trên nền tảng trước khi thử lại.
+
+Xem [yêu cầu về ghim](/vi/docs/providers/provider-capabilities#pin-a-published-post) để biết những kênh được hỗ trợ và các bước kết nối lại.
+
+## Sửa một bài đăng sẵn có
+
+Với bản nháp, phần sửa văn bản được lưu ngay khi nhập. Với một bản đăng đã lên lịch, chọn **Áp dụng** ở thanh dưới để cập nhật văn bản, hoặc **Bỏ thay đổi** để hủy các sửa đổi đang chờ. Thay đổi về lịch hoặc chế độ gửi có hiệu lực ngay và có **Hoàn tác**.
+
+## Vị trí của kênh và publisher
+
+Một **kênh** mô tả nơi đăng và yêu cầu nội dung của nó. Một **publisher** đã kết nối cung cấp kết nối để gửi tự động. Kênh thủ công không có publisher: bạn tự gửi nội dung và ghi lại kết quả trong Postdot.
+
+Không gian làm việc sở hữu kênh, hồ sơ và kết nối. Một dự án dùng kênh thông qua việc gắn kết rõ ràng. Dự án quản lý kiểm soát cấu hình chung của kênh; mỗi dự án vẫn giữ bài đăng, media và lịch sử đăng riêng. Kết nối vẫn khả dụng khi người đã kết nối rời đi. Xem [chia sẻ một kênh](/vi/docs/shared-channels) để biết quyền truy cập và khả năng hiển thị trên lịch.
+
+Các image trước `0.1.0-alpha.3` dùng kênh và kết nối thuộc sở hữu dự án và không có quy trình kênh dùng chung.
+
+## Bản nháp đã lưu không phải kết quả gửi
+
+Một bản đăng có thể là bản nháp, đã được lên lịch gửi, hoặc có kết quả đã đăng hay thất bại. Hãy kiểm tra trạng thái gửi thay vì cho rằng lưu nội dung hoặc đến giờ đã hẹn nghĩa là nơi đăng đã nhận được bài.
+
+Một kết quả không rõ ràng nghĩa là phía nhà cung cấp chưa chắc chắn. Hãy kiểm tra điều gì đã xảy ra trước khi thử lại, vì một lần thử nữa có thể gửi nội dung hai lần.
+
+Làm theo [bản đăng đầu tiên](/vi/docs/first-publication) để thử quy trình này trong Studio, hoặc [kết nối một nhà cung cấp](/vi/docs/providers) để thiết lập một nơi đăng.
+
+## Sửa một bản kênh đã đăng
+
+Mở bản kênh đã đăng trong Studio và chọn **Sửa trên** cùng tên nền tảng trong **Thao tác kênh**. Duyệt các thay đổi, rồi chọn **Áp dụng chỉnh sửa**. Thay đổi áp dụng cho kênh đó trên nền tảng. Bài đăng dùng chung và các bản kênh khác giữ nội dung riêng của chúng.
+
+| Nền tảng      | Nội dung có thể sửa                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mastodon      | Văn bản bài đăng. Chế độ hiển thị, tệp đính kèm, cảnh báo nội dung và bình chọn giữ nguyên như khi đăng. Bình chọn đã đóng sẽ chặn việc sửa. |
+| DEV Community | Tiêu đề, nội dung Markdown, thẻ, URL ảnh bìa, URL chính tắc và series.                                                                       |
+| Discord       | Văn bản của một tin nhắn do bot đã kết nối gửi.                                                                                              |
+| Telegram      | Văn bản của một tin nhắn do bot đã kết nối gửi, hoặc chú thích của media hay album. Không sửa được bình chọn đã đăng.                        |
+| LinkedIn      | Phần bình luận. Media đã đăng giữ nguyên.                                                                                                    |
+| Facebook Page | Tin nhắn của bài đăng trên Trang.                                                                                                            |
+
+Với một chuỗi, chỉ tin nhắn đầu tiên thay đổi; các tin nhắn sau giữ nguyên như khi đăng. Nền tảng áp dụng giới hạn nội dung hiện hành của họ. Bluesky, X và Instagram không cho sửa bài đăng đã đăng qua API của họ. Với kênh thủ công và những bản đã đăng bằng tay, hãy sửa trực tiếp trên nền tảng.
+
+Kênh vẫn phải được kết nối với tài khoản đã đăng bản đó. Nếu Postdot không xác nhận được kết quả, hãy kiểm tra bài đăng trên nền tảng trước khi sửa lại.

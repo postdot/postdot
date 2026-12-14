@@ -1,0 +1,7 @@
+{
+    "title": "Hướng dẫn",
+    "description": "Dùng Postdot và quản lý bản đăng của bạn.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

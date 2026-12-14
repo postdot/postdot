@@ -1,0 +1,6 @@
+{
+    "title": "Mã nguồn",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

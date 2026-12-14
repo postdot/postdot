@@ -1,0 +1,36 @@
+---
+title: Lên kế hoạch cho bài đăng thủ công và tự động cùng nhau
+description: Giữ bài đăng cộng đồng, bản tin và những nơi đăng thủ công khác trong cùng lịch Postdot với các bản đăng mạng xã hội tự động.
+---
+
+Một số nơi bạn đăng cần có người hoàn tất công việc. Một cộng đồng có thể yêu cầu bạn tự gửi bài, một bản tin có thể có trình soạn thảo riêng, hoặc bạn muốn xem trình soạn thảo cuối cùng của nền tảng trước khi đăng bất cứ thứ gì.
+
+Hãy tạo một kênh thủ công cho những nơi đăng đó. Các bản đăng của nó có nội dung, media, lịch và trạng thái hoàn tất trong Postdot, bên cạnh những bài đăng mà Postdot gửi qua API.
+
+## Một thông báo, nhiều nơi đăng
+
+Giả sử đang công bố một bản phát hành. Bạn muốn một bài LinkedIn, một bài gửi cộng đồng và một đoạn nhắc trong bản tin. Hãy viết bài đăng một lần, rồi điều chỉnh từng bản kênh. Cấp cho bản cộng đồng lời giải thích và liên kết riêng. Dùng văn bản khác và ngày muộn hơn cho bản tin.
+
+Hãy lên lịch cho nơi đăng tự động và những nơi đăng thủ công trong cùng một lịch. Có thể thấy điều gì đã được lên kế hoạch và bản đăng nào còn cần xử lý mà không phải giữ thêm một bảng tính cho những nơi đăng ngoài các tích hợp API.
+
+## Tự hoàn tất bản đăng
+
+Khi đến hạn một bản đăng thủ công, hãy mở nó trong Postdot và dùng văn bản cùng media đã chuẩn bị trong trình soạn thảo của chính nơi đăng. Sau khi đăng, hãy đánh dấu hoàn tất trong Postdot, kể cả khi đã đăng trước thời điểm dự kiến. Hàng đợi sau đó phản ánh đúng công việc đã hoàn thành.
+
+Một kênh thủ công cũng có thể theo hồ sơ của một nền tảng. Kênh bạn tự đăng lên X có bản xem trước của X, giới hạn của X, các tin nhắn trong chuỗi và nút sao chép cho từng tin nhắn, nên văn bản dán vào vừa khít trước khi mở nền tảng.
+
+Kênh thủ công không tự gửi gì tới nơi đăng. Thời điểm đã lên lịch của nó sắp xếp công việc bạn sẽ thực hiện. Nhờ vậy kênh thủ công hữu ích cho cả những nơi đăng không có tích hợp lẫn những nơi bạn muốn giữ bước cuối cho tay người.
+
+## Dùng chung công cụ lập kế hoạch
+
+Kênh thủ công thuộc cùng quy trình dự án như kênh tự động. Có thể chuẩn bị bản đăng trong Studio hoặc để agent tạo bản nháp qua CLI, API hay MCP. Hãy duyệt nội dung, điều chỉnh từng nơi đăng và chọn thời điểm nó xuất hiện trong hàng đợi.
+
+Bạn quyết định một nơi đăng có cần kết nối tự động hay không. Việc đưa nó vào kế hoạch không đòi hỏi phải có kết nối đó.
+
+Một công cụ cũng có thể đảm nhận bước cuối. Hãy đăng ký nó với [webhook](/docs/webhooks) `publication.due`: khi một bản đăng thủ công đến thời điểm, công cụ đọc nội dung đã chuẩn bị qua API, đăng nội dung đó và ghi lại địa chỉ đã đăng trong Postdot.
+
+## Thử một kênh thủ công
+
+[Cài Postdot](/docs/installation), tạo một dự án và thêm một kênh thủ công. [Hướng dẫn đăng bài đầu tiên](/docs/first-publication) đi qua các bước chuẩn bị, duyệt và lên lịch nội dung. Để thiết lập kênh và gắn kênh vào dự án, xem [hướng dẫn về kênh](/docs/channels).
+
+Nếu cũng chuẩn bị bài đăng bằng agent, hãy đọc về [quy trình đăng bài cho agent](/features/agent-workflows).

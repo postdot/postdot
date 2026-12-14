@@ -1,0 +1,55 @@
+---
+title: Tự lưu trữ
+description: Cài Postdot, chọn nơi lưu trữ và quản lý bản cài đặt.
+---
+
+Hãy bắt đầu với SQLite và media cục bộ để chạy Studio, API, bộ lên lịch và trình xử lý bản đăng từ một image Docker. Cũng có thể kết nối PostgreSQL và lưu trữ tương thích S3, hoặc [chuyển một bản cài đặt sẵn có](/vi/docs/transfer) giữa những cách lưu trữ đó.
+
+## Cài Postdot
+
+Hãy bắt đầu với [hướng dẫn Docker Compose](/vi/docs/installation). Hướng dẫn đó trình bày image đã phát hành, bí mật, lưu trữ lâu dài và tài khoản đầu tiên. Cũng có thể build từ mã nguồn. Đọc [độ ổn định](/vi/docs/stability) để biết mỗi phiên bản cam kết điều gì và [ghi chú phát hành](/vi/docs/releases) để biết thay đổi cùng các bước nâng cấp.
+
+Trước khi kết nối tài khoản, hãy kiểm tra [yêu cầu thiết lập nền tảng](/vi/docs/providers/setup-effort). Một số nền tảng yêu cầu ứng dụng nhà phát triển hoặc quyền truy cập API trả phí.
+
+## Chọn cách thiết lập
+
+<Cards>
+    <Card title="SQLite và media cục bộ" href="/vi/docs/installation#first-installation">
+        Giữ cơ sở dữ liệu và media trong một volume lâu dài, không cần dịch vụ cơ sở dữ liệu hay
+        hàng đợi riêng.
+    </Card>
+    <Card title="PostgreSQL và S3" href="/vi/docs/postgresql">
+        Dùng cơ sở dữ liệu và lưu trữ đối tượng sẵn có, hoặc chạy nhiều máy chủ Postdot phối hợp với
+        nhau.
+    </Card>
+    <Card title="HTTPS và reverse proxy" href="/vi/docs/reverse-proxy">
+        Cấu hình origin công khai, phát trực tiếp và giới hạn tải lên với Caddy, Nginx hoặc Traefik.
+    </Card>
+</Cards>
+
+Với những lần triển khai có điều phối, xem [Kubernetes](/vi/docs/kubernetes) và
+[Docker Swarm](/vi/docs/docker-swarm), gồm yêu cầu về lưu trữ và bản sao của từng cách.
+
+## Duy trì bản cài đặt
+
+Hãy giữ gìn cơ sở dữ liệu, media và bí mật triển khai. Đặt bản sao lưu ngoài máy đang chạy Postdot. [Sao lưu và phục hồi](/vi/docs/operations) trình bày cả SQLite và PostgreSQL.
+
+- [Vận hành](/vi/docs/operations): bảo trì thường kỳ và phục hồi.
+- [Chuyển lưu trữ](/vi/docs/transfer): chuyển cơ sở dữ liệu và media giữa các phần phụ trợ.
+- [Ghi chú phát hành](/vi/docs/releases): thay đổi và bằng chứng nâng cấp.
+
+## Vận hành
+
+<Cards>
+    <Card title="Nâng cấp Postdot" href="/vi/docs/upgrade">
+        Sao lưu, triển khai một bản phát hành và kiểm tra độ sẵn sàng theo cấu trúc triển khai.
+    </Card>
+    <Card title="Khắc phục sự cố" href="/vi/docs/troubleshooting">
+        Kiểm tra đăng nhập, tải lên, luồng qua proxy, dịch vụ trình duyệt và việc gửi email.
+    </Card>
+    <Card title="Dịch vụ trình duyệt" href="/vi/docs/browser-service">
+        Triển khai và bảo vệ dịch vụ trình duyệt tùy chọn của Assistant.
+    </Card>
+</Cards>
+
+Khi Studio đã chạy, hãy làm theo [bản đăng đầu tiên](/vi/docs/first-publication).

@@ -1,0 +1,63 @@
+---
+title: Postdot’u güncelleyin
+description: Sürüm notlarını okuyun, kurulumunuzu yedekleyin, bir sürümü dağıtın ve başarısız olursa kurtarın.
+---
+
+Her yükseltmeden önce [sürüm notlarını](/tr/docs/releases) okuyun. Desteklenen başlangıç sürümünü,
+geçiş notlarını ve topolojiye özgü değişiklikleri kontrol edin. Orada listelenen imaj etiketini veya
+özetini aynen kullanın. Değiştirilemez bir sürüm etiketinin üzerine yazmayın. Önceki imajı ve
+dağıtım yapılandırmasını saklayın.
+
+## Hazırlanın
+
+İmajı değiştirmeden önce bir kurtarma kümesi oluşturun ve doğrulayın. Veritabanını ve medyayı,
+ihtiyaç duyuyorsanız Assistant dökümlerini, dağıtım yapılandırmasını ve gerekli sırları ekleyin.
+Toplama ve geri yükleme adımları için [Yedekleme ve kurtarma](/tr/docs/operations) sayfasını izleyin.
+
+Postdot geçişleri başladığında uygular. Bir imajı geri almak bir geçişi tersine çevirmez veya
+değişen verileri geri getirmez. Sürüm notları hangi eski imajların yeni şemayla uyumlu kaldığını
+söyler. Tam bir geri alma için önceki imajı başlatmadan önce yükseltme öncesi yedeği geri yükleyin.
+
+## Sürümü dağıtın
+
+Topolojiniz için dağıtım kılavuzunu kullanın. Yeni sürümü doğrulayana kadar kurtarma kümesini
+koruyun.
+
+| Topoloji                  | İmajı uygulama                                                                                                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose            | `.env` içindeki `POSTDOT_IMAGE` değerini sürüm etiketine veya özetine ayarlayın. `docker compose pull`, ardından `docker compose up -d --no-build --wait` çalıştırın.               |
+| SQLite ile Docker Swarm   | `stack.yaml` içindeki imajı değiştirin, sonra yığını önce durduran güncelleme politikasıyla yeniden dağıtın. [Docker Swarm](/tr/docs/docker-swarm) sayfasını izleyin.               |
+| SQLite ile Kubernetes     | `postdot.yaml` içindeki imajı değiştirin ve uygulayın. Dağıtım `Recreate` kullandığı için eski pod veri birimini önce bırakır. [Kubernetes](/tr/docs/kubernetes) sayfasını izleyin. |
+| Yerel medyayla PostgreSQL | Tek sunucuyu durdurun, imajını değiştirin ve yeniden başlatın. [PostgreSQL işletimi](/tr/docs/postgresql) sayfasına bakın.                                                          |
+| S3 medyasıyla PostgreSQL  | Postdot sunucularını birer birer güncelleyin. Sıradakini güncellemeden önce her sunucunun hazır olmasını bekleyin. [PostgreSQL işletimi](/tr/docs/postgresql) sayfasına bakın.      |
+
+Kaynaktan derlenmiş bir Compose kurulumu için `POSTDOT_IMAGE` değerini boş bırakın ve yeniden
+derlemeden önce geçerli imajı ve kaynak revizyonunu kaydedin:
+
+```sh
+git rev-parse HEAD
+docker image tag postdot:local postdot:before-update
+# Update the source checkout to the intended commit, then:
+docker compose build
+docker compose up -d --wait
+```
+
+## Sürümü kontrol edin
+
+`GET /ready` isteğinin `"status":"ready"` ile HTTP `200` döndürmesini bekleyin. Çok sunuculu bir
+dağıtımda her sunucuyu kontrol edin. Sonra oturum açın, bir proje açın ve
+**Ayarlar → Kurulum → Tanılama** altındaki kontrolleri çalıştırın. Olağan çalışmaya dönmeden önce
+son sorunları gözden geçirin. Bir geri yüklemeden sonra kurtarma beklemesinin etkin olup olmadığını
+da kontrol edin.
+
+## Geri alın
+
+Verileri geri yüklemeden önce her Postdot sunucusunu durdurun veya ölçeğini küçültün. Yükseltme
+öncesi veritabanı ve medyayla [geri yükleme yordamını](/tr/docs/operations#verify-a-restore)
+izleyin. Assistant döküm kopyasını ayrıca yedeklediyseniz onu da geri yükleyin. Eşleşen dağıtım
+yapılandırmasını ve sırları geri yükleyin, sonra önceki imaj etiketini veya özetini ayarlayın.
+Postdot’u başlatın ve işi ona yönlendirmeden önce `/ready` yanıtını bekleyin. Gönderimi sürdürmeden
+önce kurtarma durumunu kontrol edin.
+
+Kaynaktan derlenmiş bir Compose kurulumu için kaydedilmiş imajı kullanmak üzere
+`POSTDOT_IMAGE=postdot:before-update` ayarlayın veya kaydedilmiş kaynak revizyonunu yeniden derleyin.

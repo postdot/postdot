@@ -31,6 +31,11 @@ describe('parseLocale', () => {
             'zh',
             'ko',
             'id',
+            'ru',
+            'tr',
+            'vi',
+            'th',
+            'hi',
         ])
     })
 })

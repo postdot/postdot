@@ -1,0 +1,102 @@
+---
+title: Postdot’a karşı PostFast
+description: Postdot’u postfa.st adresindeki PostFast ile projeler, paylaşılan kanallar, izinler, onaylar, platformlar, n8n, ajanlar ve işletim maliyetleri açısından karşılaştırın.
+date: '2026-11-12'
+---
+
+## Projeler ve kişiler
+
+PostFast sizin için barındırılan bir hizmet işletir. Postdot ile kendi kurulumunuzu çalıştırır,
+projeleri ve yeniden kullanılabilir hedefleri tutmak için çalışma alanlarını kullanırsınız. Bu seçim,
+sunucuyu kimin işlettiği kadar kişileri ve kampanyaları nasıl düzenlediğinizi de belirler.
+
+Postdot’ta bir ürün, bir etkinlik veya bir müşteri için ayrı projeler oluşturun. Her biri kendi
+gönderilerini, medyasını ve ekip arkadaşlarını korur. Çalışma alanına ait bir kanalı, onu kullanması
+gereken projelere ekleyin; böylece tek bir bağlantıyı ve eşgüdümlü bir takvimi paylaşırlar. Üyeler
+paylaşılan bir hedefte dolu saatleri görürken proje izinleri temel içeriğe erişimi denetler.
+
+PostFast’in [çalışma alanı tasarımı](https://postfa.st/features/post-approvals) hesapları, takvimleri,
+taslakları ve üyeleri müşteriye göre yalıtır. Ayrıca müşterileri incelemeye davet etmenize veya sosyal
+hesaplarını yetkilendirmeleri için bağlantı göndermenize izin verir. Bu, her müşterinin yayıncılığının
+ayrı bir ortamda yaşadığı hizmet odaklı bir iş akışına uygundur.
+
+Postdot kişileri çalışma alanı üyeliği, gruplar, davetler ve proje sahibi, editör ve görüntüleyici
+rolleriyle yönetir. PostFast, kullanıcı başına geçersiz kılmalarla Admin, Editor ve Client rollerini
+belgeler. Davet edilen inceleyiciler PostFast çalışma alanlarında kullanıcı kotalarını doldurur; bu,
+bir müşteri listesi için plan seçerken önemlidir.
+
+## Elle yayınlama ve gözden geçirme
+
+Postdot’ta bir yayının zamanı, bir kişinin onu tamamlaması için gelebilir. Elle yönetilen bir kanal
+ekleyin, metnini ve medyasını hazırlayın ve işi otomatik gönderilerle aynı takvimde zamanlayın.
+Hedefin kendi arayüzü üzerinden yayınlayın ve sonucu kaydedin. Bu, topluluk gönderilerini ve son adımı
+bir insanın yaptığı diğer işleri kampanyayla birlikte tutar.
+
+PostFast’in [onay iş akışı](https://postfa.st/features/post-approvals) yapılandırılmış ekip onayı için
+onu seçmek adına güçlü bir nedendir. Yalnızca Approved durumundaki gönderiler yayınlanır. İzinleri,
+belirli bir editörün işini incelemeye alabilir; entegrasyonlar üzerinden oluşturulan gönderiler dahil.
+
+Postdot’un taslak ve inceleme iş akışı Studio’yu ve açık zamanlamayı kullanır; yayınlama işlemlerini
+proje erişimi denetler. Zorunlu bir onay kapısı gerektiren bir ekip, bu gereksinimi planlama ve erişim
+modeliyle birlikte değerlendirmelidir.
+
+## Otomasyon ve n8n
+
+İki araç da bir REST API ve MCP sunar. Postdot ayrıca bir CLI ve ajan becerileri sağlar. Bir ajandan
+bir yayın hazırlamasını isteyebilir, onu Studio’da inceleyebilir ve hazır olduğunda hedef sürümlerini
+zamanlayabilirsiniz. [Otomasyon kılavuzu](/docs/automation) kendi kurulumunuz için somut örnekler
+verir.
+
+Postdot ayrıca [Studio içinde bir Assistant](/docs/assistant) sunar; modelleri bir veya daha fazla
+sağlayıcıda siz yapılandırırsınız. Zamanlanmış işleri arayabilir veya taslak oluşturabilir ve
+gönderim değişikliklerini yapmadan önce izin ister.
+
+Postdot’un [n8n düğümü](/docs/n8n) kendi sunucunuzdaki n8n için taslak hazırlamaya odaklanır:
+projeleri ve kanalları listeler, zamanlanmamış bir metin taslağı oluşturur, sonra kaydedilmiş yayın
+durumunu okur. Bu, diğer araçlarınızdaki bir olayın editoryal incelemeyi başlattığı bir iş akışına
+uygundur.
+
+PostFast’in [doğrulanmış n8n entegrasyonu](https://postfa.st/api-integrations/n8n) n8n Cloud ve kendi
+sunucunuzdaki n8n üzerinde çalışır. Düğümü gönderiyi, hesap keşfini, analitikleri ve medya yükleme
+URL’lerini kapsar. PostFast ayrıca uyumlu yapay zekâ istemcileri için barındırılan bağlayıcılar
+sunar. İhtiyacınız bu yönetilen bağlantılar ve daha geniş yerel düğüm işlemleri ise onu seçin.
+
+## Platformlar, biçimler ve diller
+
+Postdot’un sağlayıcı bağlantıları Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook,
+Instagram ve YouTube’u kapsar. Elle yönetilen kanallar ve özel HTTP yayıncıları planda tutabileceğiniz
+hedef türlerini genişletir. Studio İngilizce, Fransızca, İspanyolca, Almanca ve İtalyanca destekler.
+
+PostFast, YouTube, TikTok, Pinterest, Threads ve Google Business Profile dahil
+[on bir bağlı ağ](https://postfa.st/integration) duyurur. Postdot da videoları kendi sunucunuzda
+çalışan bir uygulama üzerinden YouTube’a yükler. Postdot’un
+[sağlayıcı kılavuzu](/docs/providers/provider-capabilities) geçerli biçimlerini ayrıntılı olarak
+anlatır; Instagram bağlantısı JPEG görselleri ve karuselleri destekler.
+
+Analitik ve etkileşim için PostFast raporlama ve bir Social Inbox sunar. Postdot Bluesky, Mastodon,
+DEV.to, Facebook Sayfaları, Instagram, X ve LinkedIn için saklanan sağlayıcı gözlemlerini, yedisindeki
+desteklenen yayınlarda yorum anlık görüntüleriyle birlikte tutar. Bu yüzeyleri yönettiğiniz hesaplarla
+ve yanıtlamanız gereken sorularla eşleştirin.
+
+## Maliyet ve işletim
+
+PostFast hesap, çalışma alanı, kullanıcı ve kuyruk kotalarını
+[abonelik planlarında](https://postfa.st/pricing) bir araya getirir. İnceleme tarihinde aylık
+faturalandırma Starter’ı dört sosyal hesapla, bir çalışma alanıyla ve bir kullanıcıyla €15; Creator’ı
+on iki hesapla, dört çalışma alanıyla ve çalışma alanı başına beş kullanıcıyla €29 olarak listeliyor.
+Her koltuk için ayrı ücret almak yerine planları fiyatlandırıyor.
+
+Postdot’un uygulamasında yazılım koltuğu veya hesap kademesi yoktur. Kurulumu siz işletir,
+altyapısını, yedeklerini ve sağlayıcı uygulamalarını seçersiniz. Proje rolleri, paylaşılan hedefler,
+dört Studio dili ve otomasyon arayüzleri aynı AGPL lisanslı uygulamaya dahildir.
+
+Veriler için SQLite veya PostgreSQL, medya için yerel ya da S3 uyumlu depolama seçin. PostFast
+barındırılan hizmetini sizin için işletir. Yararlı maliyet karşılaştırması, seçeceğiniz aboneliği de
+sürdürmek istediğiniz altyapıyı da kapsar.
+
+## Yayın iş akışınızı deneyin
+
+[Postdot’u kurun](/docs/installation), ekibinizin üzerinde çalıştığı projeleri oluşturun ve
+paylaşılan bir hedef ekleyin. Elle yönetilen bir kanal ekleyin, ajanınız veya n8n üzerinden bir taslak
+hazırlayın ve kampanyayı Studio’da gözden geçirin.
+[İlk yayın kılavuzu](/docs/first-publication) bu ilk eksiksiz planı adım adım anlatır.

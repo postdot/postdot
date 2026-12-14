@@ -1,0 +1,8 @@
+{
+    "title": "Geliştirme",
+    "description": "İstemciler, entegrasyonlar ve katkılar geliştirin.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

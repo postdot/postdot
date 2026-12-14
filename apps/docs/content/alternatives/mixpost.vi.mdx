@@ -1,0 +1,53 @@
+---
+title: Postdot vs Mixpost
+description: So sánh Postdot với Mixpost Lite và Pro về kênh dùng chung, đội ngũ, ngôn ngữ, nền tảng, tự động hóa và những tính năng có trong mỗi phiên bản.
+date: '2026-11-12'
+---
+
+## Dự án và con người
+
+Nếu đang cân nhắc Mixpost tự lưu trữ, hãy bắt đầu bằng việc chọn phiên bản phù hợp với đội ngũ. Lite là phiên bản miễn phí theo giấy phép MIT trong [kho công khai](https://github.com/inovector/mixpost). Pro là phiên bản thương mại, có thêm nhà cung cấp, không gian làm việc, cộng tác và tự động hóa.
+
+Postdot có không gian làm việc, dự án, nhóm, lời mời và vai trò dự án trong cùng một ứng dụng. Một không gian làm việc chứa được nhiều dự án, mỗi dự án có bài đăng, media và cộng sự riêng. Chủ sở hữu và quản trị viên không gian làm việc quản lý tổ chức; chủ sở hữu, biên tập viên và người xem dự án làm việc trong phạm vi quyền đã cấp cho dự án của họ. Bảo mật đăng nhập là phần của mọi bản cài đặt: xác thực hai yếu tố, passkey và đăng nhập một lần với nhà cung cấp danh tính, cấu hình trong Studio. Xem [đăng nhập và bảo mật](/docs/sign-in-and-security).
+
+Một nơi đăng phục vụ được nhiều dự án. Hãy gắn cùng một kênh cho một dự án ra mắt sản phẩm và một dự án sự kiện, dùng lại kết nối của kênh và phối hợp các khung giờ đã chiếm. [Quy trình kênh dùng chung](/docs/shared-channels) tách việc quản lý kênh khỏi quyền đăng qua kênh đó. Có thể giữ các chiến dịch riêng biệt trong khi dùng chung một tài khoản công ty.
+
+[Mô hình không gian làm việc](https://mixpost.app/features) của Mixpost Pro tách thương hiệu và khách hàng, với người dùng, thiết lập và vai trò theo từng không gian làm việc. Điều đó hữu ích cho những đội muốn mỗi khách hàng nằm trong một môi trường đăng bài riêng.
+
+## Đăng thủ công và duyệt bài
+
+Postdot cho những nơi đăng bạn tự thực hiện một vị trí trong kế hoạch ngang với các tài khoản đã kết nối. Kênh thủ công lưu bản đăng đã chuẩn bị, media và ngày; bạn hoàn tất việc gửi ở nơi đăng rồi ghi lại kết quả trong Postdot. Có thể lên kế hoạch cho một thông báo cộng đồng song song với một bài đăng mạng xã hội đã lên lịch mà không phải duy trì thêm một lịch khác.
+
+Mixpost Pro mạnh ở việc duyệt bài có quy trình: [các tính năng cộng tác](https://mixpost.app/features) của nó gồm quy trình phê duyệt, bình luận duyệt và dòng thời gian hoạt động. Pro còn có hộp thư tương tác và báo cáo rộng hơn. Đó là những lý do chính đáng để mua phiên bản thương mại khi việc duyệt bài và quản lý tương tác là trọng tâm công việc.
+
+Postdot cung cấp việc duyệt bản nháp trong Studio và lên lịch rõ ràng với quyền đăng theo phạm vi dự án. Nếu bạn cần chuỗi phê duyệt của Mixpost hay những tính năng thương mại dành cho khách hàng, hãy so sánh trực tiếp những công việc đó với quy trình của đội bạn.
+
+## Tự động hóa và n8n
+
+Postdot có CLI, HTTP API, MCP và kỹ năng agent. Agent chuẩn bị được bản nháp để duyệt trong Studio, và script làm việc được trên cùng những bài đăng và bản đăng. [Node cộng đồng cho n8n](/docs/n8n) liệt kê dự án và kênh, tạo bản nháp văn bản chưa lên lịch và đọc trạng thái bản đăng trên n8n tự lưu trữ.
+
+Postdot còn có [Assistant ngay trong Studio](/docs/assistant) với những model bạn cấu hình trên một hoặc nhiều nhà cung cấp. Assistant tra được công việc đã lên lịch hoặc tạo bản nháp, và hỏi xin phép trước khi thay đổi việc gửi bài.
+
+[Hướng dẫn agent](https://mixpost.app/agents) của Mixpost nêu rõ MCP, CLI và REST API có trong bản Pro và Enterprise tự lưu trữ, đồng thời loại quyền truy cập cho agent khỏi bản Lite. [Tài liệu API](https://docs.mixpost.app/api/) của họ cũng chỉ tới một node cộng đồng cho n8n. Khác biệt nằm ở những gì mỗi phiên bản có, chứ không phải ở việc Mixpost có làm việc được với agent hay không.
+
+Với một quy trình biến ghi chú phát hành thành bản nháp, Postdot để công cụ viết, quy trình và việc duyệt biên tập tách rời nhau. Một công cụ bên ngoài chuẩn bị nội dung; Postdot giữ các bản cho từng nơi đăng và trạng thái đăng của chúng.
+
+## Nền tảng, định dạng và ngôn ngữ
+
+[So sánh phiên bản](https://mixpost.app/pricing) của Mixpost liệt kê Facebook Pages, X và Mastodon cho bản Lite. Các phiên bản trả phí mở rộng danh mục tới những nơi đăng như Instagram, LinkedIn, YouTube, TikTok, Pinterest và Bluesky.
+
+Postdot có kết nối cho Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram và YouTube. Điều đó mang lại cho một đội cần LinkedIn, Bluesky và Discord một lựa chọn phần mềm miễn phí khác với ba mạng mà Mixpost Lite liệt kê. Hãy dùng [hướng dẫn về khả năng của nhà cung cấp](/docs/providers/provider-capabilities) để đối chiếu định dạng với những bài đăng bạn dự định. Đáng chú ý, kết nối Instagram của Postdot nhận một ảnh JPEG hoặc băng chuyền.
+
+Studio của Postdot hỗ trợ tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha, tiếng Hà Lan và tiếng Ba Lan. Mixpost nêu hỗ trợ đa ngôn ngữ trong Pro và giới thiệu [lựa chọn ngôn ngữ rộng hơn](https://mixpost.app/features), gồm tùy chọn theo từng người dùng. Một đội đa ngôn ngữ nên so sánh cả những ngôn ngữ cần thiết lẫn phiên bản cung cấp chúng.
+
+## Chi phí và vận hành
+
+Postdot phát hành ứng dụng theo AGPL-3.0-only, với quyền truy cập dự án, kết nối nhà cung cấp và các bề mặt tích hợp đi cùng nhau. Mixpost Lite dùng MIT. Mã nguồn trả phí và điều khoản thương mại của Mixpost là một sản phẩm riêng so với kho Lite công khai đó.
+
+[Trang giá bản tự lưu trữ](https://mixpost.app/pricing) niêm yết Pro ở mức $299 và Enterprise ở mức $1,199, chưa gồm VAT, với một năm cập nhật và tiếp tục dùng phiên bản đã mua. Enterprise bổ sung các tính năng để vận hành một doanh nghiệp thuê bao. Mixpost cũng có một [dịch vụ Cloud](https://mixpost.app/cloud) riêng.
+
+Postdot cho chọn SQLite hoặc PostgreSQL và media cục bộ hoặc tương thích S3 một cách độc lập. Mixpost cung cấp các cách cài bằng Docker, PHP độc lập và Laravel. Nếu vận hành ứng dụng Laravel, cách tích hợp đó có thể rất hợp với hạ tầng.
+
+## Thử quy trình đăng bài
+
+Hãy bắt đầu với [hướng dẫn cài Postdot](/docs/installation). Tạo những dự án bạn làm việc, mời cộng sự và gắn kênh của họ. Hãy thử một bản đăng đã kết nối và một [nơi đăng thủ công](/features/manual-publishing), rồi kết nối agent hoặc quy trình n8n khi muốn chuẩn bị bản nháp từ một công cụ khác.

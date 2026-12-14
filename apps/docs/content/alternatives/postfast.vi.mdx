@@ -1,0 +1,53 @@
+---
+title: Postdot vs PostFast
+description: So sánh Postdot với PostFast tại postfa.st về dự án, kênh dùng chung, quyền, phê duyệt, nền tảng, n8n, agent và chi phí vận hành.
+date: '2026-11-12'
+---
+
+## Dự án và con người
+
+PostFast vận hành một dịch vụ được lưu trữ sẵn cho bạn. Với Postdot, bạn tự vận hành bản cài đặt của mình và dùng không gian làm việc để chứa dự án cùng những nơi đăng dùng lại được. Lựa chọn đó định hình cách bạn tổ chức người và chiến dịch nhiều như việc ai vận hành máy chủ.
+
+Trong Postdot, hãy tạo các dự án riêng cho một sản phẩm, một sự kiện hoặc một khách hàng. Mỗi dự án giữ bài đăng, media và cộng sự riêng. Hãy gắn một kênh thuộc sở hữu không gian làm việc vào những dự án cần dùng kênh đó, để chúng chia sẻ một kết nối và một lịch phối hợp. Thành viên thấy được các khung giờ đã chiếm trên một nơi đăng dùng chung, trong khi quyền của dự án kiểm soát quyền truy cập nội dung bên dưới.
+
+[Thiết kế không gian làm việc](https://postfa.st/features/post-approvals) của PostFast tách tài khoản, lịch, bản nháp và thành viên theo từng khách hàng. Nó cũng cho phép mời khách hàng duyệt bài hoặc gửi liên kết kết nối để họ tự cấp quyền cho tài khoản mạng xã hội của mình. Cách đó hợp với một quy trình hướng dịch vụ, trong đó việc đăng bài của mỗi khách hàng nằm trong một môi trường riêng.
+
+Postdot quản lý con người qua tư cách thành viên không gian làm việc, nhóm, lời mời và vai trò chủ sở hữu, biên tập viên hay người xem của dự án. PostFast ghi nhận các vai trò Admin, Editor và Client với quyền ghi đè theo từng người dùng. Người duyệt được mời vẫn chiếm chỗ người dùng trong không gian làm việc PostFast của họ, điều này quan trọng khi chọn gói cho danh sách khách hàng.
+
+## Đăng thủ công và duyệt bài
+
+Trong Postdot, một bản đăng có thể đến hạn để một người hoàn tất. Hãy thêm một kênh thủ công, chuẩn bị nội dung và media cho kênh, rồi lên lịch công việc đó trong cùng lịch với các bài đăng tự động. Hãy đăng qua giao diện của chính nơi đăng và ghi lại kết quả. Cách này giữ những bài gửi cộng đồng và các công việc cần tay người khác trong cùng chiến dịch.
+
+[Quy trình phê duyệt](https://postfa.st/features/post-approvals) của PostFast là một lý do mạnh để chọn nó khi cần sự phê duyệt có cấu trúc trong đội. Chỉ bài đăng ở trạng thái Approved mới được đăng. Quyền của nó có thể giữ bài của một biên tập viên cụ thể lại để duyệt, kể cả bài do tích hợp tạo ra.
+
+Quy trình soạn nháp và duyệt bài của Postdot dùng Studio cùng việc lên lịch rõ ràng, với quyền truy cập dự án kiểm soát các thao tác đăng. Một đội cần cổng phê duyệt bắt buộc nên đánh giá yêu cầu đó cùng với mô hình lập kế hoạch và phân quyền của công cụ.
+
+## Tự động hóa và n8n
+
+Cả hai công cụ đều cung cấp REST API và MCP. Postdot còn có CLI và kỹ năng agent. Có thể đề nghị agent chuẩn bị một bản đăng, xem lại trong Studio và lên lịch các bản cho từng nơi đăng khi đã sẵn sàng. [Hướng dẫn tự động hóa](/docs/automation) có những ví dụ cụ thể cho bản cài đặt.
+
+Postdot còn có [Assistant ngay trong Studio](/docs/assistant) với những model bạn cấu hình trên một hoặc nhiều nhà cung cấp. Assistant tra được công việc đã lên lịch hoặc tạo bản nháp, và hỏi xin phép trước khi thay đổi việc gửi bài.
+
+[Node n8n](/docs/n8n) của Postdot tập trung vào việc chuẩn bị bản nháp cho n8n tự lưu trữ: liệt kê dự án và kênh, tạo một bản nháp văn bản chưa lên lịch, rồi đọc trạng thái bản đăng đã lưu. Cách đó hợp với một quy trình trong đó một sự kiện từ các công cụ khác khởi động việc duyệt biên tập.
+
+[Tích hợp n8n đã xác minh](https://postfa.st/api-integrations/n8n) của PostFast chạy trên n8n Cloud và n8n tự lưu trữ. Node của nó bao phủ việc đăng bài, khám phá tài khoản, phân tích và URL tải media lên. PostFast cũng có các trình kết nối được lưu trữ cho những ứng dụng AI tương thích. Hãy chọn nó khi những kết nối được quản lý đó và các thao tác rộng hơn của node gốc là điều bạn cần.
+
+## Nền tảng, định dạng và ngôn ngữ
+
+Các kết nối nhà cung cấp của Postdot bao phủ Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn, Telegram, Facebook, Instagram và YouTube. Kênh thủ công và publisher HTTP tùy chỉnh mở rộng thêm các loại nơi đăng có thể giữ trong kế hoạch. Studio hỗ trợ tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức và tiếng Ý.
+
+PostFast quảng bá [mười một mạng đã kết nối](https://postfa.st/integration), gồm YouTube, TikTok, Pinterest, Threads và Google Business Profile. Postdot cũng tải video lên YouTube qua một ứng dụng tự lưu trữ. [Hướng dẫn về nhà cung cấp](/docs/providers/provider-capabilities) của Postdot nêu chi tiết các định dạng hiện có; kết nối Instagram của nó hỗ trợ ảnh JPEG và băng chuyền.
+
+Về phân tích và tương tác, PostFast cung cấp báo cáo và một Social Inbox. Postdot giữ dữ liệu quan sát đã lưu từ nhà cung cấp cho Bluesky, Mastodon, DEV.to, Facebook Pages, Instagram, X và LinkedIn, kèm ảnh chụp bình luận trên những bản đăng được hỗ trợ từ cả bảy. Hãy đối chiếu những bề mặt đó với các tài khoản bạn quản lý và những câu hỏi bạn cần trả lời.
+
+## Chi phí và vận hành
+
+PostFast gộp hạn mức tài khoản, không gian làm việc, người dùng và hàng đợi vào [các gói đăng ký](https://postfa.st/pricing). Ở thời điểm duyệt bài, hình thức thanh toán theo tháng niêm yết Starter ở mức €15 với bốn tài khoản mạng xã hội, một không gian làm việc và một người dùng, cùng Creator ở mức €29 với mười hai tài khoản, bốn không gian làm việc và năm người dùng mỗi không gian làm việc. Họ đặt giá theo gói thay vì thu phí riêng cho từng ghế.
+
+Ứng dụng của Postdot không có ghế phần mềm hay bậc tài khoản. Bạn vận hành bản cài đặt và chọn hạ tầng, bản sao lưu cùng các ứng dụng nhà cung cấp cho nó. Các vai trò dự án, nơi đăng dùng chung, bốn ngôn ngữ của Studio và các giao diện tự động hóa đều có trong cùng ứng dụng theo giấy phép AGPL.
+
+Hãy chọn SQLite hoặc PostgreSQL cho dữ liệu và lưu trữ cục bộ hoặc tương thích S3 cho media. PostFast vận hành dịch vụ được quản lý thay cho bạn. Một so sánh chi phí hữu ích cần tính cả gói đăng ký bạn sẽ chọn lẫn hạ tầng bạn muốn tự duy trì.
+
+## Thử quy trình đăng bài
+
+[Cài Postdot](/docs/installation), tạo những dự án đội bạn làm việc và gắn một nơi đăng dùng chung. Thêm một kênh thủ công, chuẩn bị bản nháp bằng agent hoặc n8n, và duyệt chiến dịch trong Studio. [Hướng dẫn đăng bài đầu tiên](/docs/first-publication) đi qua kế hoạch hoàn chỉnh đầu tiên đó.

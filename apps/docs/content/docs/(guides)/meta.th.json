@@ -1,0 +1,7 @@
+{
+    "title": "คู่มือ",
+    "description": "ใช้ Postdot และจัดการการเผยแพร่ของคุณ",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

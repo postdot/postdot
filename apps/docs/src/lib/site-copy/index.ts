@@ -27,6 +27,11 @@ const loaders: Record<DocsLanguage, () => Promise<{ default: SiteCopy }>> = {
     zh: () => import('./zh'),
     ko: () => import('./ko'),
     id: () => import('./id'),
+    ru: () => import('./ru'),
+    tr: () => import('./tr'),
+    vi: () => import('./vi'),
+    th: () => import('./th'),
+    hi: () => import('./hi'),
 }
 
 const pending = new Map<DocsLanguage, Promise<SiteCopy>>()

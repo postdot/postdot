@@ -1,0 +1,233 @@
+---
+title: เชื่อมต่อ agent ด้วย MCP
+description: ให้ผู้ช่วยที่รองรับ MCP อ่านและเตรียมงานใน Postdot ของคุณโดยลงชื่อเข้าใช้ด้วย OAuth หรือด้วยคีย์ API ที่จำกัดขอบเขต
+---
+
+เชื่อมต่อ agent ของคุณกับ `/mcp` บนระบบ Postdot ของคุณ Postdot ให้บริการเอนด์พอยต์ Model Context Protocol โดยตรง ใช้การลงชื่อเข้าใช้ในเบราว์เซอร์เมื่อไคลเอนต์ของคุณรองรับ OAuth ใช้คีย์ API ที่จำกัดขอบเขตเมื่อไคลเอนต์ต้องใช้ข้อมูลรับรองแบบ Bearer [คู่มือเชื่อมต่อ agent ของคุณ](/th/docs/connect-your-agent)พาคุณทำทั้งสองวิธี
+
+agent ทำหน้าที่เป็นบัญชีของคุณภายใต้ขีดจำกัดของโปรเจกต์และการกระทำเดียวกับที่ใช้กับการเชื่อมต่อที่อนุมัติแล้วหรือคีย์ใน [API](/th/docs/automation)
+
+## เชื่อมต่อ
+
+### ลงชื่อเข้าใช้ด้วย Postdot (OAuth)
+
+ไคลเอนต์ที่รองรับ OAuth ลงชื่อเข้าใช้ได้จากที่อยู่ MCP เพียงอย่างเดียว Postdot เผยแพร่เอกสารสำหรับการค้นหาที่ออริจินของระบบคุณ ไคลเอนต์จึงหาขั้นตอนการลงชื่อเข้าใช้ได้เอง:
+
+1. เพิ่มเซิร์ฟเวอร์ MCP ที่กำหนดเองด้วยที่อยู่ `https://postdot.example.com/mcp`
+2. เลือกลงชื่อเข้าใช้ด้วย OAuth เมื่อไคลเอนต์ถามว่าต้องยืนยันตัวตนอย่างไร
+3. ในหน้าต่างเบราว์เซอร์ที่เปิดขึ้น ให้ลงชื่อเข้าใช้ Postdot และอนุมัติโปรเจกต์และการกระทำที่แสดง โดยค่าเริ่มต้นการเชื่อมต่ออ่านโปรเจกต์และเตรียมฉบับร่างได้ การเผยแพร่ยังปิดอยู่จนคุณอนุญาตในหน้าจออนุมัติ
+4. กลับไปที่ agent การเชื่อมต่อจะถูกต่ออายุให้ก่อนหมดอายุ
+
+คุณจัดการการเชื่อมต่อเหล่านี้ใน Studio ใต้ **การตั้งค่า > คีย์ API > agent ที่เชื่อมต่อแล้ว** การเพิกถอนรายการหนึ่งจะจบการเข้าถึงในการเรียกครั้งถัดไป
+
+### ใช้คีย์ API
+
+สร้างคีย์ใน Studio ใต้ **การตั้งค่า** แล้วไปที่ **คีย์ API** จำกัดคีย์ให้เข้าถึงเฉพาะโปรเจกต์ที่ agent ต้องการ และให้เฉพาะการกระทำที่ควรมี คีย์ที่จำกัดไว้ที่ `project:read` และ `publication:manage` อ่านและเตรียมฉบับร่างได้ แต่จัดตารางหรือเผยแพร่ไม่ได้ ดู[การยืนยันตัวตน](/th/docs/reference/authentication)สำหรับทุกการกระทำ
+
+เพิ่มเซิร์ฟเวอร์ผ่าน HTTP และส่งคีย์ในหัวข้อ Bearer แทนที่ `https://postdot.example.com` ด้วยที่อยู่ของคุณ เก็บคีย์ไว้ในการตั้งค่าลับของไคลเอนต์ ไม่ใช่ไฟล์กำหนดค่าที่แชร์กัน เพิกถอนคีย์ใน Studio เมื่อ agent ไม่ต้องการมันอีก
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'อื่น ๆ']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        สำหรับ OAuth ให้เพิ่ม Postdot แล้วรัน `/mcp` ใน Claude Code เพื่อลงชื่อเข้าใช้:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        สำหรับคีย์ API ให้ส่งคีย์ในหัวข้อ Bearer ของเซิร์ฟเวอร์:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        วางข้อความนี้ให้ Claude Code:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        สำหรับ OAuth ให้เพิ่มเซิร์ฟเวอร์ด้วย
+        `codex mcp add postdot --url https://postdot.example.com/mcp` แล้วรัน
+        `codex mcp login postdot` เพื่อลงชื่อเข้าใช้
+
+        สำหรับคีย์ API ให้เพิ่มเซิร์ฟเวอร์ใน `~/.codex/config.toml` และตั้งค่า
+        ตัวแปรสภาพแวดล้อมผ่านคอนฟิกูเรชันที่ปลอดภัยของคุณ:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex ส่งตัวแปรสภาพแวดล้อมที่ระบุชื่อเป็นหัวข้อ `Authorization` คีย์จึงอยู่ในเชลล์ของคุณ `codex mcp list` แสดงเซิร์ฟเวอร์ที่ตั้งค่าไว้
+
+        วางข้อความนี้ให้ Codex:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT บนเว็บเพิ่มเซิร์ฟเวอร์ MCP ที่กำหนดเองได้จาก
+        [Plugins](https://chatgpt.com/plugins) ให้เลือกปุ่มบวก เลือก
+        **เพิ่มเซิร์ฟเวอร์ MCP ที่กำหนดเอง** ตั้งชื่อว่า Postdot กรอก
+        `https://postdot.example.com/mcp` ใต้ **การเชื่อมต่อ** และเลือก
+        การยืนยันตัวตนแบบ OAuth จากนั้นเลือก **สร้างเป็นปลั๊กอิน** และอนุมัติ
+        การเชื่อมต่อในหน้าต่างเบราว์เซอร์ที่เปิดขึ้น ไม่มีคีย์ให้คัดลอก
+
+        วางข้อความนี้ให้ ChatGPT:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude เข้าถึงเซิร์ฟเวอร์ MCP ระยะไกลจากเครือข่ายของ Anthropic เอนด์พอยต์จึงต้องมีที่อยู่ HTTPS สาธารณะบนพอร์ต 443 เครือข่ายส่วนตัวต้องมีรายการที่อนุญาตสำหรับที่อยู่ของ Anthropic ในแอป Claude:
+
+        1. เปิด **ปรับแต่ง** แล้วไปที่ **ตัวเชื่อมต่อ** และเลือก **เพิ่มตัวเชื่อมต่อที่กำหนดเอง**
+           เจ้าของเพิ่มได้ใต้ **การตั้งค่าองค์กร** แล้วไปที่ **ตัวเชื่อมต่อ**
+        2. กรอก `https://postdot.example.com/mcp`
+        3. ในช่อง **วิธีลงชื่อเข้าใช้** ให้เลือก **OAuth** Claude จะเปิดหน้าต่างเบราว์เซอร์
+           ให้ลงชื่อเข้าใช้ Postdot และอนุมัติโปรเจกต์และการกระทำที่แสดง การตั้งค่าแบบเก่า
+           ยังเลือก **คีย์ API** วางคีย์ และตั้ง **ส่งเป็น** เป็น
+           **Authorization: Bearer** ได้
+        4. เลือก **เพิ่ม** แล้วเชื่อมต่อตัวเชื่อมต่อในการสนทนาจาก **+** แล้วเลือก
+           **ตัวเชื่อมต่อ**
+
+        วางข้อความนี้ให้ Claude:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok อ่านรายการเซิร์ฟเวอร์จากคอนฟิกูเรชัน `mcp.json` ของมัน เซิร์ฟเวอร์ระยะไกล
+        ใช้ `url` และหัวข้อการยืนยันตัวตนอยู่ใต้ `headers`:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        วางข้อความนี้ให้ Grok:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n เข้าถึงเซิร์ฟเวอร์ MCP ด้วยโหนด MCP Client Tool ให้เพิ่มข้อมูลรับรองแบบ Bearer
+        ด้วยคีย์ Postdot ของคุณ แล้วตั้งเอนด์พอยต์เป็น `https://postdot.example.com/mcp`
+
+        สำหรับเวิร์กโฟลว์ที่เตรียมเฉพาะฉบับร่าง [โหนด Postdot](/th/docs/n8n) ครอบคลุม
+        การกระทำเดียวกันโดยไม่ต้องใช้ไคลเอนต์ MCP
+
+        วางข้อความนี้ในข้อความระบบของ AI Agent ที่ใช้โหนดนั้น:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="อื่น ๆ">
+        สำหรับ OAuth ให้เพิ่มเซิร์ฟเวอร์ MCP ระยะไกลด้วยที่อยู่นี้และลงชื่อเข้าใช้ด้วย Postdot:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        หากไคลเอนต์ต้องใช้คีย์ API ให้ใช้หัวข้อ Bearer:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        สำหรับไคลเอนต์ที่รองรับ OAuth ให้วางข้อความนี้ให้ agent:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## สิ่งที่ agent ทำได้
+
+Postdot เปิดเฉพาะเครื่องมือที่ได้รับอนุญาตตามความสามารถของการเชื่อมต่อและบทบาทปัจจุบันของบัญชีคุณ คีย์ที่จำกัดขอบเขตตามโปรเจกต์จัดการเวิร์กสเปซหรือการตั้งค่าของระบบไม่ได้
+
+| ด้าน                  | ตัวอย่าง                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| เวิร์กสเปซและการเข้าถึง  | จัดการเวิร์กสเปซ โปรเจกต์ สมาชิก ทีม และคำเชิญ                             |
+| ช่องทางและการเชื่อมต่อ   | อ่านช่องทางและการเชื่อมต่อ จัดการข้อมูลรับรองที่ไม่ใช่ OAuth และโปรไฟล์ของช่องทาง  |
+| โพสต์และการเผยแพร่     | สร้างฉบับร่าง แก้ไขและจัดตารางงาน เผยแพร่ ลองใหม่ หรือจัดการผลลัพธ์ที่ไม่ชัดเจน    |
+| แท็ก สื่อ และการวิเคราะห์ | จัดการแท็กและสื่อ อ่านเมตริกที่บันทึกไว้ หรือขอรีเฟรชที่รองรับ                      |
+| การติดตั้ง              | จัดการคีย์ API สมาชิก อีเมล การกู้คืน และแอปพลิเคชันของผู้ให้บริการด้วยอำนาจที่จำเป็น |
+
+ใช้สคีมาของเครื่องมือเพื่อดูอาร์กิวเมนต์ สิทธิ์ ผลภายนอก และข้อกำหนดการยืนยันที่แน่นอนของแต่ละการดำเนินการ
+
+### การยืนยันและการจัดการซีเคร็ต
+
+การเปลี่ยนแปลงต่องานที่เผยแพร่แล้ว ตารางเวลา การเข้าถึง คีย์ API สมาชิกภาพของเวิร์กสเปซ การเชื่อมต่อผู้ให้บริการ การอนุมัติ และการตั้งค่าของระบบ ต้องใช้ `confirm: true` ส่วนการสร้างฉบับร่างที่ยังไม่จัดตารางไม่ต้องใช้ เครื่องมือด้านข้อมูลรับรองและคำเชิญจะส่งซีเคร็ตใหม่กลับมาหนึ่งครั้งในบทสนทนา ให้ `api_key:manage` หรือ `instance:admin` เฉพาะผู้ดูแลที่ไว้ใจได้ และเพิกถอนข้อมูลรับรองหากมีใครแชร์บทสนทนาที่มีข้อมูลนั้น
+
+## ภาพของโปรเจกต์ เวิร์กสเปซ และช่องทาง
+
+ใช้ `set_*_website`, `upload_*_image`, `import_*_image_url`, `use_*_website_icon` และ `remove_*_image` สำหรับโปรเจกต์ เวิร์กสเปซ และช่องทางของโปรเจกต์ การอัปโหลดรับ base64 โดยไม่มีคำนำหน้า data URL และจำกัดที่ 2 MB ไฟล์ PNG, JPEG, WebP, GIF และ ICO จะกลายเป็นภาพ WebP สี่เหลี่ยมจัตุรัสกว้างไม่เกิน 256 พิกเซล เซิร์ฟเวอร์ตรวจสอบนโยบายเครือข่ายขาออกทุกครั้งที่มีการเปลี่ยนเส้นทางเมื่อนำเข้าภาพระยะไกล บทบาทของโปรเจกต์ เวิร์กสเปซ และช่องทางยังมีผลอยู่ และการเปลี่ยนภาพของเวิร์กสเปซต้องยืนยัน
+
+## ทำงานกับบทสนทนาที่แชร์ได้ [#work-with-shared-conversations]
+
+เปิด **บทสนทนา Assistant ที่แชร์ได้** ใน **การตั้งค่า → การติดตั้ง → ทั่วไป → Labs** ให้การกระทำที่ agent ต้องการ ทั้ง `conversation:read`, `conversation:write`, `conversation:manage` หรือ `conversation:approve` และการเข้าถึงโปรเจกต์ที่เกี่ยวข้อง ทุกการเรียกตรวจสอบการเข้าถึงปัจจุบัน มีเพียงผู้เขียนรอบสนทนาเท่านั้นที่อนุมัติการกระทำของรอบนั้นได้ และสิทธิ์เขียนหรือจัดการไม่ได้ให้สิทธิ์อนุมัติ
+
+| งาน           | เครื่องมือ MCP                                                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| อ่านและดึงสถานะ | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| ค้นหา          | `search_shared_assistant_conversations`; คีย์ที่จำกัดตามโปรเจกต์ใช้ `list_project_shared_assistant_conversations` และ `search_project_shared_assistant_conversations` ด้วย                                                                                                              |
+| กล่าวถึงบุคคล    | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| เขียนและจัดการ  | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| ตัดสินใจหรือหยุด  | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+ขอบเขตของบทสนทนาถูกกำหนดตอนสร้างและลดได้เท่านั้น การค้นหากรองขอบเขตก่อนจัดอันดับ การแบ่งหน้า ข้อความตัดตอน และจำนวนนับ การลบบทสนทนาต้องเก็บมันเข้าคลังก่อน [คู่มือ Studio](/th/docs/assistant#share-an-assistant-conversation) อธิบายว่าใครอ่านประวัติที่แชร์ได้บ้าง
+
+## สิ่งที่ไม่มีให้ใช้
+
+- อัปโหลดสื่อของการเผยแพร่ผ่าน Studio หรือ CLI MCP นำเข้าสื่อจาก URL สาธารณะและอัปโหลดภาพลักษณ์ได้
+- เชื่อมต่อบัญชีผู้เผยแพร่ของบุคคลที่สาม เช่น LinkedIn, Bluesky, X, Facebook, Instagram หรือ Mastodon ให้เชื่อมต่อใน Studio MCP จัดการข้อมูลรับรองของแอปพลิเคชันผู้ให้บริการและช่องทางที่ไม่ใช่ OAuth ได้
+- อ่านบันทึกการตรวจสอบ หรือใช้เส้นทางของเบราว์เซอร์ที่ใช้ได้เฉพาะในเซสชันสำหรับการเปลี่ยนรหัสผ่าน การรับคำเชิญ หรือสตรีมเหตุการณ์
+- ยืนยันตัวตนของการเรียกด้วยคุกกี้เซสชันของเบราว์เซอร์ ไคลเอนต์ที่โฮสต์ให้ใช้ OAuth หรือคีย์ API
+
+## ดูแลการทำงาน
+
+เอนด์พอยต์ `/mcp` เปิดอยู่ตามค่าเริ่มต้น ตั้ง `POSTDOT_MCP_ENABLED=false` เพื่อปิด ไม่เก็บสถานะเซสชันใด ๆ และทำงานหลังพร็อกซีบนเซิร์ฟเวอร์ Postdot ตัวใดก็ได้ คำขอและการตอบกลับมีขอบเขตจำกัด และการตอบกลับยาวเกิน 100,000 ตัวอักษรไม่ได้
+
+## ตั้งค่าโมเดลของ assistant ใน Studio
+
+ใช้[ตั้งค่า Assistant](/th/docs/assistant-setup)สำหรับขั้นตอนการตั้งค่าและตัวแปรสภาพแวดล้อม ผู้ดูแลระบบต้องมี `instance:admin` ส่วนการเขียนและการลบต้องใช้ `confirm: true`
+
+| งาน                    | เครื่องมือ MCP                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| การเชื่อมต่อผู้ให้บริการ      | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| โมเดลและการตั้งค่าของระบบ | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| การพูดข้อความ            | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+ใช้ Studio เพื่อตรวจบทสนทนา เครื่องมือสำหรับตั้งค่าเปลี่ยนการเชื่อมต่อผู้ให้บริการและการตั้งค่าของระบบ แต่ไม่อ่านประวัติบทสนทนา
+
+## ใช้ค่ากำหนดที่ผู้ใช้บันทึกไว้
+
+ก่อนร่าง ให้เรียก `list_assistant_memories` พร้อม ID ของโปรเจกต์ ใช้ค่ากำหนดของบุคคลนั้นทั้งแบบทุกโปรเจกต์และแบบเฉพาะโปรเจกต์เพื่อกำหนดสไตล์ และทำตามคำขอปัจจุบันของพวกเขาหากต่างกัน ค่าพวกนี้ไม่ได้ให้สิทธิ์ในการกระทำ
+
+เมื่อเจ้าตัวตกลง ให้ใช้ `save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory` หรือ `clear_assistant_memories` เพื่อเปลี่ยนค่ากำหนด ใช้ `get_assistant_memory_settings` และ `save_assistant_memory_settings` สำหรับสวิตช์ความจำของบุคคลนั้นเอง คีย์ API ต้องมี `memory:read` หรือ `memory:write` เว้นแต่คีย์อนุญาตทุกการกระทำ ดู[จดจำค่ากำหนดของคุณ](/th/docs/assistant#remember-your-preferences)และ[การตั้งค่า Assistant](/th/docs/assistant-setup#turn-on-memory)

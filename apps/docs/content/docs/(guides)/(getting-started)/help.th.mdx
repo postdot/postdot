@@ -1,0 +1,135 @@
+---
+title: ขอความช่วยเหลือ
+description: รายงานปัญหา ขอฟีเจอร์ที่ยังขาด หรือถามคำถาม และรู้ว่าจะได้รับอะไรกลับมา
+---
+
+Postdot เติบโตไปพร้อมกับผู้คนที่ใช้มัน หากมีอะไรไม่ทำงานอย่างที่คุณคาดหวัง หรือคุณต้องการสิ่งที่ Postdot ยังทำไม่ได้ บอกเราบน GitHub เราอ่านทุก issue และพยายามอย่างดีที่สุดที่จะตอบเร็วและแก้สิ่งที่เสีย รายงาน ข้อเสนอ และคำถามของคุณมีส่วนกำหนดสิ่งที่จะเกิดขึ้นต่อไป อย่างเปิดเผยให้คุณติดตามได้
+
+## เปิด issue
+
+[เปิด issue บน GitHub](https://github.com/postdot/postdot/issues/new/choose) แล้วเลือกแบบฟอร์มที่ตรงกับเรื่อง:
+
+<Cards>
+    <Card
+        title="มีบางอย่างไม่ทำงาน"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        ขั้นตอนใดขั้นตอนหนึ่งล้มเหลว โพสต์ไม่ออก หรือ Studio แสดงอะไรผิดพลาด
+    </Card>
+    <Card
+        title="มีบางอย่างขาดหาย"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        เครือข่าย รูปแบบ การกระทำ หรือการตั้งค่าที่คุณต้องใช้ในงานของคุณ
+    </Card>
+    <Card title="คำถาม" href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        วิธีทำอะไรสักอย่าง หรือ Postdot เหมาะกับสิ่งที่คุณคิดไว้หรือไม่
+    </Card>
+</Cards>
+
+issue สั้นยังดีกว่าไม่มีเลย คุณไม่จำเป็นต้องรู้สาเหตุ แค่อธิบายว่าคุณทำอะไร คาดหวังอะไร และเกิดอะไรขึ้นแทน
+
+## สิ่งที่ควรใส่ไว้
+
+- เวอร์ชันของ Postdot Studio แสดงในหน้าการตั้งค่าของระบบ และ `docker compose run --rm --no-deps postdot --version` จะพิมพ์ออกมา ([ระบุรีลีสที่ติดตั้งไว้](/th/docs/installation#identify-the-installed-release))
+- วิธีที่คุณรันมัน: Docker Compose, Kubernetes หรือ Docker Swarm พร้อม SQLite หรือ PostgreSQL
+- สำหรับปัญหา ระบุขั้นตอนที่นำไปสู่ปัญหาและข้อผิดพลาดที่คุณเห็น
+- เมื่อเป็นประโยชน์ ให้แนบรายงาน [Diagnostics](/th/docs/diagnostics) รายงานนี้ไม่รวมซีเคร็ตและเนื้อหาของโพสต์ แต่ควรอ่านก่อนแชร์
+
+ลบคีย์ API รหัสผ่าน โทเคน และเนื้อหาที่เป็นส่วนตัวออกจากทุกอย่างที่คุณวาง [รายการตรวจสอบด้านล่าง](#before-you-submit) ระบุสิ่งที่ควรตัดออก
+
+## รายงานด้วย agent ของคุณ
+
+พบขั้นตอนที่ชวนสับสนหรือปัญหาหรือไม่ คุณแชร์รายงานสั้น ๆ ให้ผู้ดูแล Postdot บน GitHub ได้ issue และชื่อผู้ใช้ GitHub เป็นข้อมูลสาธารณะ ตรวจทานข้อความและลบรายละเอียดที่เป็นส่วนตัวก่อนส่ง
+
+หากคุณทำงานกับ AI agent agent ช่วยเขียนรายงานนั้นได้ สกิลของ agent สำหรับ Postdot เสนอวิธีหนึ่งไว้ และทุกขั้นตอนยังเป็นการตัดสินใจของคุณ:
+
+1. เมื่อ agent ของคุณเจอปัญหา Postdot ที่ชัดเจน เช่น ขั้นตอนติดตั้งที่ล้มเหลว เวอร์ชันที่ไม่ตรงกับเอกสาร คู่มือที่ขาดหาย บั๊ก หรือฟีเจอร์ที่ยังไม่มี agent เสนอช่วยรายงานได้หนึ่งครั้ง หากคุณปฏิเสธหรือไม่ตอบ agent จะทำงานของคุณต่อ
+2. หากคุณตกลง agent จะเขียนฉบับร่างไว้บนคอมพิวเตอร์ของคุณ ระบุเวอร์ชันของ Postdot สิ่งที่คุณคาดหวัง สิ่งที่เกิดขึ้นแทน และหลักฐานสั้นที่สุดที่แสดงสิ่งนั้น โดยตัดรายละเอียดที่เป็นส่วนตัวออก
+3. agent แสดงข้อความที่แน่นอน ตำแหน่งที่จะไป และใครจะเป็นคนโพสต์ คือ issue สาธารณะบน [postdot/postdot](https://github.com/postdot/postdot/issues) ภายใต้บัญชี GitHub ที่คุณใช้ลงชื่อเข้าใช้
+4. คุณแก้ไขฉบับร่าง เปิดแบบฟอร์มที่ตรงกัน วางข้อความ และส่งด้วยตัวเอง agent จะไม่ส่งให้คุณ
+
+ปัญหาเรื่องความปลอดภัยไม่ควรอยู่ใน issue สาธารณะเด็ดขาด ให้ทำตาม[นโยบายความปลอดภัย](https://github.com/postdot/postdot/security/policy) แทน
+
+### เลือกแบบฟอร์ม
+
+- ขั้นตอนติดตั้งล้มเหลว เวอร์ชันไม่ตรง หรือมีบางอย่างเสีย: [มีบางอย่างไม่ทำงาน](https://github.com/postdot/postdot/issues/new?template=bug_report.yml)
+- เครือข่าย รูปแบบ การกระทำ หรือการตั้งค่าที่คุณต้องการ: [มีบางอย่างขาดหาย](https://github.com/postdot/postdot/issues/new?template=feature_request.yml)
+- คู่มือที่คุณหาแล้วไม่เจอ หรือขั้นตอนที่เอกสารไม่ได้อธิบาย: [คำถาม](https://github.com/postdot/postdot/issues/new?template=question.yml)
+
+### เทมเพลตฉบับร่าง
+
+หัวข้อแต่ละอันตรงกับช่องในแบบฟอร์ม คุณจึงวางแต่ละส่วนลงในช่องของมันได้
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+เขียนคำว่า “ไม่ทราบ” หรือ “ยังไม่ได้ทดสอบ” แทนการเดา
+
+### ก่อนส่ง [#before-you-submit]
+
+อ่านฉบับร่างทั้งหมดอีกครั้งแล้วตัดสิ่งเหล่านี้ออก
+
+- คีย์ API รหัสผ่าน โทเคน คุกกี้ คีย์เข้ารหัส และลิงก์คำเชิญ
+- ทุกอย่างจากไฟล์ `.env` หรือการกำหนดค่าทั้งหมด
+- ชื่อโฮสต์ที่เป็นส่วนตัว URL ภายใน ลิงก์สื่อที่ลงนามแล้ว และพาธไฟล์ที่มีชื่อผู้ใช้ของคุณ ให้ลิงก์เฉพาะหน้าเอกสารสาธารณะ โดยไม่รวมส่วนที่อยู่หลัง `?` หรือ `#`
+- ที่อยู่อีเมล ชื่อ และรายละเอียดส่วนบุคคลอื่น ๆ
+- ล็อกดิบ บันทึกบทสนทนาของ agent และไฟล์แนบ เก็บข้อผิดพลาดสั้น ๆ ไว้หนึ่งบรรทัดหากจำเป็น
+- เนื้อหาของโพสต์ สื่อ และข้อมูลลูกค้า
+
+## ช่องทางอื่นในการติดต่อเรา
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) สำหรับไอเดียและการสนทนาแบบเปิดกว้าง
+- ปัญหาเรื่องความปลอดภัยใช้ช่องทางรายงานส่วนตัว ไม่ใช่ issue สาธารณะ ให้ทำตาม[นโยบายความปลอดภัย](https://github.com/postdot/postdot/security/policy)
+- ติดตามรีลีสและข่าวสารได้ที่ [X](https://x.com/postdotapp) และ [YouTube](https://www.youtube.com/@postdotapp)

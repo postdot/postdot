@@ -1,0 +1,152 @@
+---
+title: Nhận trợ giúp
+description: Báo lỗi, đề nghị một tính năng còn thiếu hoặc đặt câu hỏi, và biết trước điều gì sẽ xảy ra.
+---
+
+Postdot lớn lên cùng những người sử dụng nó. Nếu có gì đó không chạy như mong đợi, hoặc cần một thứ Postdot chưa làm được, hãy cho chúng tôi biết trên GitHub. Chúng tôi đọc mọi issue và cố gắng phản hồi nhanh, sửa những gì hỏng. Báo cáo, góp ý và câu hỏi định hình bước tiếp theo, công khai để theo dõi.
+
+## Mở một issue
+
+[Mở issue trên GitHub](https://github.com/postdot/postdot/issues/new/choose) và chọn biểu mẫu phù hợp:
+
+<Cards>
+    <Card
+        title="Có gì đó không hoạt động"
+        href="https://github.com/postdot/postdot/issues/new?template=bug_report.yml">
+        Một bước bị lỗi, bài đăng không được gửi đi, hoặc Studio hiển thị sai.
+    </Card>
+    <Card
+        title="Còn thiếu một thứ"
+        href="https://github.com/postdot/postdot/issues/new?template=feature_request.yml">
+        Một mạng, một định dạng, một thao tác hoặc một thiết lập bạn cần cho công việc.
+    </Card>
+    <Card
+        title="Một câu hỏi"
+        href="https://github.com/postdot/postdot/issues/new?template=question.yml">
+        Cách làm một việc, hoặc liệu Postdot có phù hợp với điều đang mong muốn.
+    </Card>
+</Cards>
+
+Một issue ngắn vẫn tốt hơn không có gì. Không cần biết nguyên nhân: hãy mô tả đã làm gì, mong đợi điều gì và thay vào đó đã xảy ra điều gì.
+
+## Nên đưa vào những gì
+
+- Phiên bản Postdot. Studio hiển thị phiên bản trong phần cài đặt của bản cài đặt, và
+  `docker compose run --rm --no-deps postdot --version` in ra phiên bản
+  ([xác định bản phát hành đã cài](/vi/docs/installation#identify-the-installed-release)).
+- Cách chạy: Docker Compose, Kubernetes hoặc Docker Swarm, với SQLite hoặc PostgreSQL.
+- Với một lỗi, các bước dẫn tới lỗi và thông báo lỗi nhìn thấy.
+- Khi hữu ích, một báo cáo [Chẩn đoán](/vi/docs/diagnostics). Báo cáo không chứa bí mật và nội dung
+  bài đăng, nhưng hãy đọc trước khi chia sẻ.
+
+Hãy gỡ khóa API, mật khẩu, token và nội dung riêng khỏi mọi thứ bạn dán vào. [Danh sách kiểm tra bên dưới](#before-you-submit) nêu những gì cần bỏ ra.
+
+## Báo cáo bằng agent
+
+Gặp một bước khó hiểu hoặc một lỗi? Có thể chia sẻ một báo cáo ngắn với những người duy trì Postdot trên GitHub. Issue và tên người dùng GitHub là công khai. Hãy đọc lại văn bản và gỡ chi tiết riêng trước khi gửi.
+
+Nếu làm việc với agent AI, agent có thể giúp viết báo cáo đó. Các kỹ năng agent của Postdot gợi ý một cách làm, và bạn vẫn quyết định ở từng bước:
+
+1. Khi agent gặp một lỗi Postdot cụ thể, chẳng hạn một bước cài đặt thất bại, một phiên bản
+   không khớp với tài liệu, một hướng dẫn còn thiếu, một bug hoặc một tính năng còn thiếu, agent có thể
+   đề nghị một lần giúp bạn báo cáo. Nếu bạn từ chối hoặc không trả lời, agent tiếp tục công việc.
+2. Nếu đồng ý, agent viết một bản nháp trên máy cục bộ: phiên bản Postdot, điều bạn mong đợi,
+   điều đã xảy ra thay vào đó và bằng chứng nhỏ nhất cho thấy điều đó, đã gỡ các chi tiết riêng.
+3. Agent cho xem chính xác văn bản, nơi văn bản sẽ được đăng và ai sẽ đăng: một issue công khai trên
+   [postdot/postdot](https://github.com/postdot/postdot/issues), dưới tài khoản GitHub bạn dùng để đăng nhập.
+4. Bạn sửa bản nháp, mở biểu mẫu tương ứng, dán và tự gửi. Agent không gửi thay bạn.
+
+Một vấn đề bảo mật không bao giờ được đưa vào issue công khai: hãy làm theo
+[chính sách bảo mật](https://github.com/postdot/postdot/security/policy) thay thế.
+
+### Chọn biểu mẫu
+
+- Một bước cài đặt thất bại, phiên bản không khớp hoặc có gì đó bị hỏng:
+  [Có gì đó không hoạt động](https://github.com/postdot/postdot/issues/new?template=bug_report.yml).
+- Một mạng, định dạng, thao tác hoặc thiết lập bạn cần:
+  [Còn thiếu một thứ](https://github.com/postdot/postdot/issues/new?template=feature_request.yml).
+- Một hướng dẫn bạn tìm mà không thấy, hoặc một bước tài liệu chưa giải thích:
+  [Một câu hỏi](https://github.com/postdot/postdot/issues/new?template=question.yml).
+
+### Mẫu bản nháp
+
+Mỗi tiêu đề mục khớp với một trường của biểu mẫu, nên có thể dán từng phần vào ô tương ứng.
+
+```markdown title="Something doesn't work"
+Title: <short symptom, for example "Bluesky publication fails after rescheduling">
+
+## What happened?
+
+I did: <the action>
+I expected: <the result you wanted>
+I saw instead: <what happened, with the exact error message if there is one>
+
+## Steps to reproduce
+
+1. <first step>
+2. <next step>
+
+## Postdot version
+
+<for example 0.1.0-alpha.16>
+
+## How do you run Postdot?
+
+<Docker Compose with SQLite, Docker Compose with PostgreSQL, Kubernetes, Docker Swarm,
+built from source, or something else>
+
+## Anything else
+
+<a workaround you found, what you are unsure about, one short sanitized error line>
+```
+
+```markdown title="Something is missing"
+Title: <the work you are trying to do>
+
+## What do you need?
+
+<what you are trying to do, and where Postdot stops you today>
+
+## What would good look like?
+
+<how you would know it works for you>
+
+## Anything else
+
+<Postdot version, a link to the platform's public API docs, examples from other tools>
+```
+
+```markdown title="A question"
+Title: <the question in one line>
+
+## Your question
+
+<what you want to do, or the guide you looked for>
+
+## Context
+
+<Postdot version, how you run it, what you tried, the docs page you were reading>
+```
+
+Hãy viết "unknown" hoặc "not tested" thay vì đoán.
+
+### Trước khi gửi [#before-you-submit]
+
+Đọc lại toàn bộ bản nháp một lần nữa và gỡ:
+
+- Khóa API, mật khẩu, token, cookie, khóa mã hóa và liên kết lời mời.
+- Mọi thứ từ tệp `.env` hoặc toàn bộ phần cấu hình.
+- Tên máy chủ riêng, URL nội bộ, liên kết media có chữ ký và đường dẫn tệp chứa tên người dùng.
+  Chỉ liên kết tới các trang tài liệu công khai, không kèm phần sau `?` hoặc `#`.
+- Địa chỉ email, tên và các chi tiết cá nhân khác.
+- Log thô, bản ghi của agent và tệp đính kèm. Giữ một dòng lỗi ngắn nếu điều đó quan trọng.
+- Nội dung bài đăng, media và dữ liệu khách hàng.
+
+## Cách khác để liên hệ
+
+- [GitHub Discussions](https://github.com/postdot/postdot/discussions) cho ý tưởng và những cuộc
+  trò chuyện mở.
+- Vấn đề bảo mật đi qua báo cáo riêng, không bao giờ qua issue công khai: hãy làm theo
+  [chính sách bảo mật](https://github.com/postdot/postdot/security/policy).
+- Theo dõi các bản phát hành và tin tức trên [X](https://x.com/postdotapp) và
+  [YouTube](https://www.youtube.com/@postdotapp).

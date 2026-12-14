@@ -1,0 +1,60 @@
+---
+title: Elle yapılan ve otomatik sosyal gönderileri birlikte planlayın
+description: Topluluk gönderilerini, bültenleri ve diğer elle yönetilen hedefleri otomatik sosyal yayınlarınızla aynı Postdot takviminde tutun.
+---
+
+Yayın yaptığınız bazı yerlerde işi bir kişinin bitirmesi gerekir. Bir topluluk gönderiyi kendiniz
+göndermenizi isteyebilir, bir bültenin kendi editörü olabilir ya da bir platformun son düzenleyicisini
+hiçbir şey çıkmadan önce gözden geçirmek isteyebilirsiniz.
+
+Bu hedefler için elle yönetilen bir kanal oluşturun. Bu kanalın yayınları Postdot’ta içerik, medya,
+zamanlama ve tamamlanma durumu alır; Postdot’un API üzerinden gönderdiği gönderilerin yanında durur.
+
+## Tek duyuru, birkaç hedef
+
+Bir sürüm duyurduğunuzu varsayalım. Bir LinkedIn gönderisi, bir topluluk gönderimi ve bültende bir
+anma istiyorsunuz. Gönderiyi bir kez yazın, sonra her kanal sürümünü uyarlayın. Topluluk sürümüne
+kendi açıklamasını ve bağlantısını verin. Bülten için farklı bir metin ve daha ileri bir tarih
+kullanın.
+
+Otomatik hedefi ve elle yönetilen hedefleri aynı takvimde zamanlayın. API entegrasyonlarınızın
+dışındaki hedefler için ikinci bir tablo tutmadan nelerin planlandığını ve hangi yayınların hâlâ
+ilginizi beklediğini görebilirsiniz.
+
+## Yayını kendiniz tamamlayın
+
+Elle yönetilen bir yayının zamanı geldiğinde onu Postdot’ta açın ve hazırlanmış metni ve medyayı
+hedefin kendi düzenleyicisinde kullanın. Yayınladıktan sonra, planlanan saatten önce yayınlamış
+olsanız bile Postdot’ta tamamlandı olarak işaretleyin. Kuyruk böylece yaptığınız işi yansıtır.
+
+Elle yönetilen bir kanal bir platform profilini de izleyebilir. X’e elle yayınladığınız bir kanal,
+X önizlemesini, sınırlarını, gönderi dizisi mesajlarını ve her mesaj için bir kopyalama düğmesini
+alır; böylece yapıştırdığınız metin platformu açmadan önce sığar.
+
+Elle yönetilen bir kanal hedefe kendiliğinden hiçbir şey göndermez. Zamanlanmış saati, yerine
+getireceğiniz işi düzenler. Bu onu hem entegrasyonu olmayan hedefler hem de son adımı elle tutmak
+istediğiniz yerler için kullanışlı kılar.
+
+## Aynı planlama araçlarını kullanın
+
+Elle yönetilen kanallar otomatik kanallarla aynı proje iş akışına aittir. Yayınlarını Studio’da
+hazırlayabilir ya da bir ajanın CLI, API veya MCP üzerinden taslaklar oluşturmasını
+sağlayabilirsiniz. İçeriği gözden geçirin, her hedefi uyarlayın ve kuyruğunuzda ne zaman görünmesi
+gerektiğini seçin.
+
+Bir hedefin otomatik bağlantı gerektirip gerektirmediğine siz karar verirsiniz. Onu planınıza
+eklemek bir bağlantı gerektirmez.
+
+Bir araç son adımı da devralabilir. Onu `publication.due`
+[web kancasına](/docs/webhooks) abone edin: elle yönetilen bir yayının zamanı geldiğinde araç
+hazırlanan içeriği API üzerinden okur, onu gönderir ve yayınlanan adresi Postdot’a kaydeder.
+
+## Elle yönetilen bir kanalı deneyin
+
+[Postdot’u kurun](/docs/installation), bir proje oluşturun ve elle yönetilen bir kanal ekleyin.
+[İlk yayın kılavuzu](/docs/first-publication) içeriği hazırlamayı, gözden geçirmeyi ve
+zamanlamayı adım adım anlatır. Kanal kurulumu ve proje eklemeleri için
+[kanal kılavuzuna](/docs/channels) bakın.
+
+Gönderileri bir ajanla da hazırlıyorsanız
+[ajan yayın iş akışları](/features/agent-workflows) sayfasını okuyun.

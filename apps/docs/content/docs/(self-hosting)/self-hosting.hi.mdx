@@ -1,0 +1,60 @@
+---
+title: सेल्फ-होस्टिंग
+description: Postdot इंस्टॉल करें, अपना स्टोरेज चुनें और अपना इंस्टॉलेशन संभालें।
+---
+
+SQLite और लोकल मीडिया से शुरू करें और एक ही Docker इमेज से Studio, API, scheduler और
+publication worker चलाएँ। आप PostgreSQL और S3-संगत स्टोरेज भी जोड़ सकते हैं, या
+[मौजूदा इंस्टॉलेशन को स्थानांतरित](/hi/docs/transfer) करके इन स्टोरेज विकल्पों के बीच ले जा सकते हैं।
+
+## Postdot इंस्टॉल करें
+
+[Docker Compose गाइड](/hi/docs/installation) से शुरू करें। यह प्रकाशित इमेज, सीक्रेट, स्थायी स्टोरेज और
+आपके पहले अकाउंट को कवर करती है। सोर्स से बिल्ड भी उपलब्ध है। हर वर्ज़न क्या वादा करता है इसके लिए
+[स्थिरता](/hi/docs/stability) पढ़ें और बदलावों तथा अपग्रेड के चरणों के लिए
+[रिलीज़ नोट्स](/hi/docs/releases)।
+
+अकाउंट जोड़ने से पहले [प्लेटफ़ॉर्म सेटअप की शर्तें](/hi/docs/providers/setup-effort) देखें। कुछ
+प्लेटफ़ॉर्म डेवलपर ऐप या पेड API एक्सेस माँगते हैं।
+
+## अपना सेटअप चुनें
+
+<Cards>
+    <Card title="SQLite और लोकल मीडिया" href="/hi/docs/installation#first-installation">
+        डेटाबेस और मीडिया एक स्थायी वॉल्यूम में रखें, बिना किसी अलग डेटाबेस या क्यू सेवा के।
+    </Card>
+    <Card title="PostgreSQL और S3" href="/hi/docs/postgresql">
+        अपना मौजूदा डेटाबेस और object storage इस्तेमाल करें, या आपस में जुड़े Postdot सर्वर चलाएँ।
+    </Card>
+    <Card title="HTTPS और reverse proxy" href="/hi/docs/reverse-proxy">
+        Caddy, Nginx या Traefik के साथ सार्वजनिक origin, स्ट्रीमिंग और अपलोड सीमाएँ सेट करें।
+    </Card>
+</Cards>
+
+ऑर्केस्ट्रेट किए गए डिप्लॉयमेंट के लिए, उनके स्टोरेज और replica की शर्तों सहित
+[Kubernetes](/hi/docs/kubernetes) और [Docker Swarm](/hi/docs/docker-swarm) देखें।
+
+## अपना इंस्टॉलेशन बनाए रखें
+
+डेटाबेस, मीडिया और डिप्लॉयमेंट सीक्रेट सुरक्षित रखें। बैकअप उस मशीन से बाहर रखें जिस पर Postdot चलता
+है। [बैकअप और रिकवरी](/hi/docs/operations) SQLite और PostgreSQL दोनों को कवर करता है।
+
+- [ऑपरेशन](/hi/docs/operations): नियमित रखरखाव और रिकवरी।
+- [स्टोरेज स्थानांतरण](/hi/docs/transfer): डेटाबेस और मीडिया को बैकएंड के बीच ले जाएँ।
+- [रिलीज़ नोट्स](/hi/docs/releases): बदलाव और अपग्रेड के सबूत।
+
+## संचालन करें
+
+<Cards>
+    <Card title="Postdot अपग्रेड करें" href="/hi/docs/upgrade">
+        बैकअप लें, रिलीज़ रोल आउट करें और अपनी topology के लिए तैयारी जाँचें।
+    </Card>
+    <Card title="ट्रबलशूटिंग" href="/hi/docs/troubleshooting">
+        साइन-इन, अपलोड, proxy streams, browser सेवा और ईमेल डिलीवरी जाँचें।
+    </Card>
+    <Card title="Browser सेवा" href="/hi/docs/browser-service">
+        वैकल्पिक Assistant browser सेवा डिप्लॉय करें और उसे सुरक्षित करें।
+    </Card>
+</Cards>
+
+Studio चलने के बाद [अपनी पहली पोस्ट](/hi/docs/first-publication) फ़ॉलो करें।
