@@ -14,6 +14,14 @@ describe('CSV import template', () => {
         )
     })
 
+    it('neutralizes spreadsheet formula prefixes in field values', () => {
+        const template = buildCsvTemplate('=SUM(A1:A2)', Date.UTC(2026, 0, 1))
+        expect(template).toContain("'=SUM(A1:A2)")
+        expect(buildCsvTemplate('  @channel', Date.UTC(2026, 0, 1))).toContain("'  @channel")
+        expect(buildCsvTemplate('+channel', Date.UTC(2026, 0, 1))).toContain("'+channel")
+        expect(buildCsvTemplate('-channel', Date.UTC(2026, 0, 1))).toContain("'-channel")
+    })
+
     it('works without a channel name', () => {
         expect(buildCsvTemplate(undefined, Date.UTC(2026, 0, 1))).toContain(
             'Our new collection arrives on Friday.,,,Friday collection'

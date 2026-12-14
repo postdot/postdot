@@ -227,11 +227,21 @@ test('rejects a missing text column, too many rows and an oversized payload', as
             '100 rows'
         )
 
+        // Over the schema character cap: validation rejects it (422)
+        // before the handler runs.
         const oversized = await f.importCsv({
             csv: `text\n${'x'.repeat(512 * 1024 + 1)}`,
             dryRun: true,
         })
-        expect(oversized.status).toBe(413)
+        expect(oversized.status).toBe(422)
+
+        // Under the character cap but over 512 KiB in UTF-8 bytes: the
+        // handler byte limit answers 413.
+        const byteOversized = await f.importCsv({
+            csv: `text\n${'é'.repeat(300_000)}`,
+            dryRun: true,
+        })
+        expect(byteOversized.status).toBe(413)
     })
 })
 

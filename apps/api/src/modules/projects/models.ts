@@ -1057,6 +1057,7 @@ export const importPostsCsvBody = Type.Object(
     {
         csv: Type.String({
             minLength: 1,
+            maxLength: 524288,
             description:
                 'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. At most 100 data rows and 512 KiB.',
         }),

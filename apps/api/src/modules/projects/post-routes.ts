@@ -1,4 +1,4 @@
-import { DomainInvariantError, sourceContentSchema } from '@postdot/core'
+import { sourceContentSchema } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -7,6 +7,7 @@ import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import {
     csvImportTextPreview,
+    importRowErrorMessage,
     MAX_CSV_BYTES,
     validateCsvImport,
     type ValidatedCsvImportRow,
@@ -657,10 +658,7 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                         rows.push({
                             ...base,
                             status: 'error',
-                            error:
-                                error instanceof DomainInvariantError
-                                    ? error.message
-                                    : 'This row could not be created. Check the text, channels and scheduled time, then import it again.',
+                            error: importRowErrorMessage(error),
                         })
                     }
                 }

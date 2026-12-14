@@ -17,8 +17,26 @@ export interface CsvImportResult {
 
 export const MAX_CSV_IMPORT_BYTES = 512 * 1024
 
+/**
+ * Keep a field from being read as a spreadsheet formula. A spreadsheet
+ * starts a formula on `=`, `+`, `-` or `@`, also after leading whitespace
+ * or control characters. Prefixing an apostrophe forces plain text.
+ */
+function neutralizeFormulaPrefix(value: string): string {
+    if (value.length === 0) return value
+    if (value.charCodeAt(0) < 32) return `'${value}`
+    const trimmed = value.replace(/^\s+/, '')
+    if (trimmed.length === 0) return value
+    const candidate = trimmed[0]!
+    if (candidate === '=' || candidate === '+' || candidate === '-' || candidate === '@') {
+        return `'${value}`
+    }
+    return value
+}
+
 function escapeCsvField(value: string): string {
-    return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
+    const text = neutralizeFormulaPrefix(value)
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 /**

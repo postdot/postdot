@@ -92,15 +92,19 @@ export function PostCsvImportDialog({
     }
 
     function downloadTemplate() {
-        const blob = new Blob([buildCsvTemplate(channels[0]?.name)], {
-            type: 'text/csv;charset=utf-8',
-        })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = 'postdot-posts-template.csv'
-        link.click()
-        URL.revokeObjectURL(url)
+        const url = URL.createObjectURL(
+            new Blob([buildCsvTemplate(channels[0]?.name)], { type: 'text/csv;charset=utf-8' })
+        )
+        try {
+            const link = document.createElement('a')
+            link.href = url
+            link.download = 'postdot-posts-template.csv'
+            document.body.append(link)
+            link.click()
+            link.remove()
+        } finally {
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+        }
     }
 
     const validCount =
@@ -121,7 +125,13 @@ export function PostCsvImportDialog({
                 description: `${m.csv_import_result_created({ count: result.createdCount })}. ${m.csv_import_result_failed({ count: result.failedCount })}.`,
                 type: result.failedCount > 0 ? 'warning' : 'success',
             })
-            onOpenChange(false)
+            if (result.failedCount > 0) {
+                // Keep the per-row results visible so the person sees which
+                // rows failed and why. The created rows stay imported.
+                setPreview(result)
+            } else {
+                onOpenChange(false)
+            }
         } catch (error) {
             toast.add({ title: formatApiError(error), type: 'error' })
         } finally {

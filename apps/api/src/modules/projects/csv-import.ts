@@ -1,3 +1,6 @@
+import { DomainInvariantError } from '@postdot/core'
+import { CadenceConflictError, PostCompositionConflictError } from '@postdot/db'
+
 import { normalizeCsvHeader, parseCsvRecords, CsvParseError } from './csv-parser'
 
 export const MAX_IMPORT_ROWS = 100
@@ -250,4 +253,16 @@ export function validateCsvImport(input: {
 
 export function csvImportTextPreview(text: string): string {
     return textPreview(text)
+}
+
+/**
+ * Message shown for a row the creation service refused. Domain refusals are
+ * safe and specific, so people can fix the row. Anything else collapses to
+ * one generic sentence instead of leaking storage or runtime internals.
+ */
+export function importRowErrorMessage(error: unknown): string {
+    if (error instanceof CadenceConflictError) return error.message
+    if (error instanceof PostCompositionConflictError) return error.message
+    if (error instanceof DomainInvariantError) return error.message
+    return 'This row could not be created. Check the text, channels and scheduled time, then import it again.'
 }

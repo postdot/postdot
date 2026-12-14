@@ -675,9 +675,9 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getSourcePost' },
     {
         operationId: 'importProjectPostsCsv',
-        confirm: true,
+        confirm: input => input.dryRun !== true,
         guidance:
-            'Bulk import: pass csv content with a text header and optional channels, scheduled_at and title headers. Run with dryRun:true first and show the person the per-row preview. Pass confirm:true only after they agree to create the valid rows. Rows without a channel use defaultChannelIds. At most 100 rows. A failed row does not stop the other rows.',
+            'Bulk import: pass csv content with a text header and optional channels, scheduled_at and title headers. Run with dryRun:true first (no confirmation needed) and show the person the per-row preview. Pass confirm:true only after they agree to create the valid rows. Rows without a channel use defaultChannelIds. At most 100 rows. A failed row does not stop the other rows.',
     },
     {
         operationId: 'createPost',
