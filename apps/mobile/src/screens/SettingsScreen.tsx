@@ -1,16 +1,22 @@
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
-import { AppButton, MutedText, Segmented } from '../components/ui'
-import type { MobileLocale } from '../lib/i18n'
-import { useApp, type ThemePreference } from '../lib/state'
+import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
+import { BottomSheet } from '../components/primitives/BottomSheet'
+import { GroupedSection } from '../components/primitives/GroupedSection'
+import { SettingsRow } from '../components/primitives/SettingsRow'
+import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
+import { appearanceLabelKey, languageNameFor } from '../lib/pickers'
+import { useApp } from '../lib/state'
 import { fontFor } from '../lib/theme'
 
 /**
- * Installation, account, language, appearance and project settings.
- * Rendered as a stack route so the Android back button and deep links
- * reach it the same way as every other screen.
+ * Installation, account, language, appearance and project settings
+ * as native grouped sections. Rendered as a stack route so the
+ * Android back button and deep links reach it the same way as every
+ * other screen.
  */
 export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const {
@@ -22,150 +28,139 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
         disconnect,
         setProjectId,
         locale,
-        setLocale,
         themePreference,
-        setThemePreference,
     } = useApp()
-    const serverHost = connection === null ? '' : connection.serverUrl.replace(/^https?:\/\//, '')
+    const [languageOpen, setLanguageOpen] = useState(false)
+    const [appearanceOpen, setAppearanceOpen] = useState(false)
+    const [projectOpen, setProjectOpen] = useState(false)
+    const current = currentProject(projects, projectId)
+
+    function confirmSignOut() {
+        function doSignOut() {
+            onClose()
+            void disconnect()
+        }
+        // Alert.alert is a silent no-op on react-native-web.
+        if (Platform.OS === 'web') {
+            if (typeof window !== 'undefined' && window.confirm(t('sign_out_confirm'))) {
+                doSignOut()
+            }
+            return
+        }
+        Alert.alert(t('sign_out'), t('sign_out_confirm'), [
+            { text: t('common_cancel'), style: 'cancel' },
+            {
+                text: t('sign_out'),
+                style: 'destructive',
+                onPress: doSignOut,
+            },
+        ])
+    }
 
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
             edges={['top', 'bottom', 'left', 'right']}>
-            <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text
-                        style={{
-                            flex: 1,
-                            color: theme.foreground,
-                            fontFamily: fontFor(600),
-                            fontSize: 20,
-                        }}>
-                        {t('settings_title')}
-                    </Text>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('common_close')}
-                        onPress={onClose}
-                        hitSlop={8}>
-                        <SolarIcon name="close" color={theme.foreground} size={24} />
-                    </Pressable>
-                </View>
-                <View style={{ gap: 8 }}>
-                    <Text
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(500),
-                            fontSize: 14,
-                        }}>
-                        {t('language_label')}
-                    </Text>
-                    <Segmented<MobileLocale>
-                        label={t('language_label')}
-                        value={locale}
-                        onChange={setLocale}
-                        options={[
-                            { value: 'en', label: 'English' },
-                            { value: 'fr', label: 'Français' },
-                            { value: 'de', label: 'Deutsch' },
-                            { value: 'es', label: 'Español' },
-                        ]}
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                }}>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common_close')}
+                    onPress={onClose}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                        width: 48,
+                        height: 48,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 999,
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name="chevronLeft" color={theme.foreground} size={24} />
+                </Pressable>
+                <Text
+                    accessibilityRole="header"
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 20,
+                    }}>
+                    {t('settings_title')}
+                </Text>
+            </View>
+
+            <ScrollView
+                contentInsetAdjustmentBehavior="automatic"
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}>
+                <GroupedSection title={t('settings_section_connection')}>
+                    <SettingsRow
+                        label={t('server_url_label')}
+                        value={connection === null ? '' : serverHostLabel(connection.serverUrl)}
+                        icon={<SolarIcon name="link" color={theme.mutedForeground} size={20} />}
                     />
-                    <Segmented<MobileLocale>
-                        label={t('language_label')}
-                        value={locale}
-                        onChange={setLocale}
-                        options={[
-                            { value: 'it', label: 'Italiano' },
-                            { value: 'pt', label: 'Português' },
-                            { value: 'nl', label: 'Nederlands' },
-                            { value: 'pl', label: 'Polski' },
-                        ]}
+                    <SettingsRow
+                        label={t('project_label')}
+                        value={current?.name ?? ''}
+                        icon={<SolarIcon name="layers" color={theme.mutedForeground} size={20} />}
+                        onPress={() => setProjectOpen(true)}
                     />
-                </View>
-                <View style={{ gap: 8 }}>
-                    <Text
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(500),
-                            fontSize: 14,
-                        }}>
-                        {t('theme_label')}
-                    </Text>
-                    <Segmented<ThemePreference>
+                    <SettingsRow
+                        label={t('account_label')}
+                        value={connection?.userLabel ?? ''}
+                        icon={<SolarIcon name="user" color={theme.mutedForeground} size={20} />}
+                    />
+                </GroupedSection>
+
+                <GroupedSection title={t('settings_section_preferences')}>
+                    <SettingsRow
+                        label={t('language_label')}
+                        value={languageNameFor(locale)}
+                        onPress={() => setLanguageOpen(true)}
+                    />
+                    <SettingsRow
                         label={t('theme_label')}
-                        value={themePreference}
-                        onChange={setThemePreference}
-                        options={[
-                            { value: 'system', label: t('theme_system') },
-                            { value: 'light', label: t('theme_light') },
-                            { value: 'dark', label: t('theme_dark') },
-                        ]}
+                        value={t(appearanceLabelKey(themePreference))}
+                        onPress={() => setAppearanceOpen(true)}
                     />
-                </View>
-                <View style={{ gap: 8 }}>
-                    <Text
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(500),
-                            fontSize: 14,
-                        }}>
-                        {t('project_label')}
-                    </Text>
-                    {projects.map(project => {
-                        const selected = project.id === projectId
-                        return (
-                            <Pressable
-                                key={project.id}
-                                accessibilityRole="button"
-                                accessibilityLabel={project.name}
-                                accessibilityState={{ selected }}
-                                onPress={() => void setProjectId(project.id)}
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 10,
-                                    minHeight: 44,
-                                    paddingHorizontal: 12,
-                                    borderRadius: 3,
-                                    borderWidth: 1,
-                                    borderColor: theme.border,
-                                    backgroundColor: selected ? theme.selected : theme.raised,
-                                }}>
-                                <Text
-                                    style={{
-                                        flex: 1,
-                                        color: theme.foreground,
-                                        fontFamily: fontFor(),
-                                        fontSize: 15,
-                                    }}>
-                                    {project.name}
-                                </Text>
-                                {selected ? (
-                                    <SolarIcon name="check" color={theme.foreground} size={18} />
-                                ) : null}
-                            </Pressable>
-                        )
-                    })}
-                </View>
-                <MutedText>{`${connection?.userLabel ?? ''} · ${serverHost}`}</MutedText>
-                <AppButton
-                    label={t('sign_out')}
-                    variant="secondary"
-                    onPress={() => {
-                        onClose()
-                        void disconnect()
-                    }}
-                />
-                <AppButton
-                    label={t('switch_server')}
-                    variant="quiet"
-                    onPress={() => {
-                        onClose()
-                        void disconnect()
-                    }}
-                />
+                </GroupedSection>
+
+                <GroupedSection title={t('settings_section_session')}>
+                    <SettingsRow label={t('sign_out')} destructive onPress={confirmSignOut} />
+                </GroupedSection>
             </ScrollView>
+
+            <BottomSheet
+                visible={languageOpen}
+                onClose={() => setLanguageOpen(false)}
+                title={t('language_label')}>
+                <LanguageOptions />
+            </BottomSheet>
+            <BottomSheet
+                visible={appearanceOpen}
+                onClose={() => setAppearanceOpen(false)}
+                title={t('theme_label')}>
+                <AppearanceOptions />
+            </BottomSheet>
+            <BottomSheet
+                visible={projectOpen}
+                onClose={() => setProjectOpen(false)}
+                title={t('project_label')}>
+                <ProjectOptions
+                    projects={projects}
+                    projectId={projectId}
+                    onSelect={nextProjectId => {
+                        setProjectOpen(false)
+                        void setProjectId(nextProjectId)
+                    }}
+                />
+            </BottomSheet>
         </SafeAreaView>
     )
 }

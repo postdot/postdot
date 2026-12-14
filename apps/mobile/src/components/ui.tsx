@@ -30,10 +30,12 @@ import { SolarIcon, type IconName } from './Icon'
 
 export function Screen({ children }: { readonly children: ReactNode }) {
     const { theme } = useApp()
+    // Tab screens sit below the shell top bar, which owns the top
+    // inset; padding it here too would leave a blank band.
     return (
         <SafeAreaView
             style={{ flex: 1, backgroundColor: theme.background }}
-            edges={['top', 'left', 'right']}>
+            edges={['left', 'right']}>
             {children}
         </SafeAreaView>
     )

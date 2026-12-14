@@ -14,6 +14,8 @@ export type IconName =
     | 'alert'
     | 'chevronLeft'
     | 'chevronRight'
+    | 'chevronDown'
+    | 'user'
     | 'close'
     | 'check'
     | 'settings'
@@ -91,6 +93,11 @@ const glyphs: Record<IconName, IconGlyph> = {
     },
     chevronLeft: { paths: ['M15 5L9 12L15 19'] },
     chevronRight: { paths: ['M9 5L15 12L9 19'] },
+    chevronDown: { paths: ['M5 9L12 15L19 9'] },
+    user: {
+        paths: ['M4.5 19.5C6 16.5 8.5 15 12 15C15.5 15 18 16.5 19.5 19.5'],
+        circles: [{ cx: 12, cy: 8, r: 3.5 }],
+    },
     close: {
         paths: ['M19.0068 5L5.00684 19', 'M19 19L5 5'],
     },
