@@ -160,13 +160,13 @@ function makeInput(options: {
 }
 
 function makeFetcher(options: { statusSequence?: string[] } = {}) {
-    const calls: { url: URL; method: string; body: string }[] = []
+    const calls: { url: URL; method: string; body: string; headers: Headers }[] = []
     let statusIndex = 0
     const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
         const url = new URL(input instanceof Request ? input.url : String(input))
         const method = init?.method ?? 'GET'
         const body = typeof init?.body === 'string' ? init.body : ''
-        calls.push({ url, method, body })
+        calls.push({ url, method, body, headers: new Headers(init?.headers) })
         if (url.pathname.endsWith('/creator_info/query/')) {
             return Response.json({
                 data: {
@@ -239,6 +239,25 @@ describe('TikTok worker', () => {
         const initCall = calls.find(call => call.url.pathname.endsWith('/video/init/'))!
         expect(JSON.parse(initCall.body).source_info.source).toBe('FILE_UPLOAD')
         expect(calls.some(call => call.method === 'PUT')).toBe(true)
+        const put = calls.find(call => call.method === 'PUT')!
+        expect(put.headers.get('content-type')).toBe('video/mp4')
+    })
+
+    test('uploads QuickTime chunks with the MOV content type', async () => {
+        const bytes = new Uint8Array(16).fill(3)
+        const pinned = pinnedMedia(bytes, 'video/quicktime', 'video')
+        const checkpoints = new FakeCheckpoints()
+        const { fetcher, calls } = makeFetcher()
+        const adapter = makeAdapter(fetcher, checkpoints)
+        const outcome = await adapter.execute(
+            makeInput({
+                media: [pinned],
+                bytesByAsset: new Map([['asset-1', bytes]]),
+            })
+        )
+        expect(outcome.type).toBe('published')
+        const put = calls.find(call => call.method === 'PUT')!
+        expect(put.headers.get('content-type')).toBe('video/quicktime')
     })
 
     test('pulls the video from a signed URL when one is available', async () => {

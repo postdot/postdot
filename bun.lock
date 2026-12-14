@@ -575,7 +575,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
-        "@postdot/oauth": "workspace:*",
       },
       "devDependencies": {
         "@tala-tools/tsconfig": "0.2.0",

@@ -13,7 +13,8 @@ export const tiktokChannelProfile: ChannelProfileDefinition = {
     contentSchema: {
         type: 'object',
         properties: {
-            title: { type: 'string', maxLength: 90 },
+            // Video captions (post_info.title) allow 2,200 characters; photo titles stay at 90, enforced at publish time.
+            title: { type: 'string', maxLength: 2200 },
             description: { type: 'string', maxLength: 2200 },
             privacyLevel: { enum: [...tiktokPrivacyLevels], default: 'SELF_ONLY' },
             disableComment: { type: 'boolean' },
@@ -50,7 +51,7 @@ export const tiktokChannelProfile: ChannelProfileDefinition = {
     capabilities: {
         revision: 'tiktok-video-photo-v1',
         textFields: [
-            { bindingId: 'title', acceptedSourceFormats: ['plain_text'], maxLength: 90 },
+            { bindingId: 'title', acceptedSourceFormats: ['plain_text'], maxLength: 2200 },
             { bindingId: 'description', acceptedSourceFormats: ['plain_text'], maxLength: 2200 },
         ],
         mediaFields: [
@@ -65,6 +66,7 @@ export const tiktokChannelProfile: ChannelProfileDefinition = {
                     'image/webp',
                 ],
                 maxItems: 35,
+                // Video ceiling; photos are additionally bounded to 100 MiB each (1 GiB per carousel) at publish time.
                 maxBytesPerItem: 4_294_967_296,
                 publicUrlRequired: false,
             },

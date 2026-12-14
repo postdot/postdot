@@ -39,20 +39,19 @@ export async function resolveTikTokAccessToken(input: {
                 return { kind: 'reconnect' } as const
             }
             const now = current.now()
-            if (
-                current.credential.expiresAt !== null &&
-                current.credential.expiresAt > now + 120_000
-            ) {
+            // Connections made without expiresInSeconds keep their stored expiry
+            // unknown. Use the token as-is instead of refreshing on first use;
+            // TikTok rejecting it surfaces as unauthorized in the worker.
+            if (current.credential.expiresAt === null) {
+                return { kind: 'ready', accessToken: current.secrets.accessToken } as const
+            }
+            if (current.credential.expiresAt > now + 120_000) {
                 return { kind: 'ready', accessToken: current.secrets.accessToken } as const
             }
             const clientCredentials = parseTikTokClientCredentials(current.secrets.providerSession)
             const refreshToken = current.secrets.refreshToken
             if (!refreshToken || !clientCredentials) {
-                // A directly connected token without a stored expiry stays usable
-                // until TikTok rejects it; the worker then asks for a reconnect.
-                return current.credential.expiresAt === null
-                    ? ({ kind: 'ready', accessToken: current.secrets.accessToken } as const)
-                    : ({ kind: 'reconnect' } as const)
+                return { kind: 'reconnect' } as const
             }
             const refreshed = await refreshTikTokToken({
                 ...clientCredentials,

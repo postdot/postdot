@@ -24,7 +24,7 @@ describe('tiktokChannelProfile', () => {
             'FOLLOWER_OF_CREATOR',
             'SELF_ONLY',
         ])
-        expect(schema.properties.title?.maxLength).toBe(90)
+        expect(schema.properties.title?.maxLength).toBe(2200)
         expect(schema.properties.description?.maxLength).toBe(2200)
     })
 

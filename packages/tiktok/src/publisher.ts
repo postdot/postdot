@@ -23,6 +23,10 @@ export const TIKTOK_MAX_PHOTOS = 35
 export const TIKTOK_VIDEO_CHUNK_BYTES = 10 * 1024 * 1024
 export const TIKTOK_MAX_VIDEO_BYTES = 4_294_967_296
 export const TIKTOK_MAX_PHOTO_BYTES = 104_857_600
+export const TIKTOK_MAX_PHOTO_UPLOAD_BYTES = 1_073_741_824
+export const TIKTOK_MIN_CHUNK_BYTES = 5 * 1024 * 1024
+export const TIKTOK_MAX_FINAL_CHUNK_BYTES = 128 * 1024 * 1024
+export const TIKTOK_MAX_VIDEO_TITLE_LENGTH = 2200
 
 export const tiktokPrivacyLevels = [
     'PUBLIC_TO_EVERYONE',
@@ -34,6 +38,61 @@ export type TikTokPrivacyLevel = (typeof tiktokPrivacyLevels)[number]
 
 export function isTikTokPrivacyLevel(value: unknown): value is TikTokPrivacyLevel {
     return typeof value === 'string' && (tiktokPrivacyLevels as readonly string[]).includes(value)
+}
+
+export interface TikTokVideoChunkPlan {
+    readonly chunkSize: number
+    readonly totalChunkCount: number
+    readonly chunks: readonly { readonly start: number; readonly size: number }[]
+}
+
+/**
+ * TikTok chunking rule: for videos larger than one chunk, the chunk count is
+ * floor(videoSize / chunkSize) and the final chunk absorbs the remainder.
+ * Every non-final chunk is chunkSize (at least 5 MiB); the final chunk may
+ * reach 128 MiB. Videos at or below chunkSize upload as a single chunk.
+ */
+export function planTikTokVideoChunks(
+    videoSize: number,
+    chunkSize: number = TIKTOK_VIDEO_CHUNK_BYTES
+): TikTokVideoChunkPlan {
+    if (
+        !Number.isSafeInteger(videoSize) ||
+        videoSize <= 0 ||
+        videoSize > TIKTOK_MAX_VIDEO_BYTES ||
+        !Number.isSafeInteger(chunkSize) ||
+        chunkSize <= 0
+    ) {
+        throw new RangeError('Invalid TikTok video chunk plan input')
+    }
+    if (videoSize <= chunkSize) {
+        return {
+            chunkSize: videoSize,
+            totalChunkCount: 1,
+            chunks: [{ start: 0, size: videoSize }],
+        }
+    }
+    if (chunkSize < TIKTOK_MIN_CHUNK_BYTES) {
+        throw new RangeError('TikTok chunks must be at least 5 MiB')
+    }
+    const totalChunkCount = Math.floor(videoSize / chunkSize)
+    const finalSize = videoSize - (totalChunkCount - 1) * chunkSize
+    if (finalSize > TIKTOK_MAX_FINAL_CHUNK_BYTES) {
+        throw new RangeError('TikTok final chunk exceeds 128 MiB')
+    }
+    const chunks: { start: number; size: number }[] = []
+    for (let index = 0; index < totalChunkCount - 1; index++) {
+        chunks.push({ start: index * chunkSize, size: chunkSize })
+    }
+    chunks.push({ start: (totalChunkCount - 1) * chunkSize, size: finalSize })
+    return { chunkSize, totalChunkCount, chunks }
+}
+
+/** The video caption sent as post_info.title (up to 2,200 characters). */
+export function tiktokVideoCaption(post: TikTokPostOptions): string {
+    return [post.title, post.description]
+        .filter(value => value !== undefined && value !== '')
+        .join('\n')
 }
 
 export interface TikTokCreatorInfo {
@@ -257,9 +316,12 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
         if (
             post.title !== undefined &&
             (typeof post.title !== 'string' ||
-                codePointLength(post.title) > TIKTOK_MAX_TITLE_LENGTH)
+                codePointLength(post.title) >
+                    (photo ? TIKTOK_MAX_TITLE_LENGTH : TIKTOK_MAX_VIDEO_TITLE_LENGTH))
         )
             return invalidInput('TikTok post title is invalid')
+        if (!photo && codePointLength(tiktokVideoCaption(post)) > TIKTOK_MAX_VIDEO_TITLE_LENGTH)
+            return invalidInput('TikTok video caption is too long')
         if (
             post.description !== undefined &&
             (typeof post.description !== 'string' ||
@@ -285,7 +347,7 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
 
     function videoPostInfo(post: TikTokPostOptions): Record<string, unknown> {
         return {
-            title: post.title ?? '',
+            title: tiktokVideoCaption(post),
             privacy_level: post.privacyLevel,
             disable_comment: post.disableComment ?? false,
             disable_duet: post.disableDuet ?? false,
@@ -363,16 +425,16 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
                 if (!isTikTokMediaUrl(source.videoUrl))
                     return invalidInput('TikTok video URL is invalid')
             } else {
+                let plan: TikTokVideoChunkPlan | null = null
+                try {
+                    plan = planTikTokVideoChunks(source.videoSize, source.chunkSize)
+                } catch {
+                    plan = null
+                }
                 if (
-                    !Number.isSafeInteger(source.videoSize) ||
-                    source.videoSize <= 0 ||
-                    source.videoSize > TIKTOK_MAX_VIDEO_BYTES ||
-                    !Number.isSafeInteger(source.chunkSize) ||
-                    source.chunkSize <= 0 ||
-                    source.chunkSize > source.videoSize ||
-                    !Number.isSafeInteger(source.totalChunkCount) ||
-                    source.totalChunkCount < 1 ||
-                    source.totalChunkCount > Math.ceil(source.videoSize / source.chunkSize)
+                    plan === null ||
+                    source.totalChunkCount !== plan.totalChunkCount ||
+                    (source.videoSize > source.chunkSize && source.chunkSize !== plan.chunkSize)
                 )
                     return invalidInput('TikTok video upload input is invalid')
             }
@@ -425,11 +487,14 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
             readonly chunk: Uint8Array<ArrayBuffer>
             readonly start: number
             readonly totalSize: number
+            readonly contentType?: string
             readonly signal?: AbortSignal
         }): Promise<TikTokResult<{ readonly nextOffset: number }>> {
             const end = input.start + input.chunk.byteLength
+            const contentType = input.contentType ?? 'video/mp4'
             if (
                 !isTikTokMediaUrl(input.uploadUrl) ||
+                (contentType !== 'video/mp4' && contentType !== 'video/quicktime') ||
                 input.chunk.byteLength === 0 ||
                 !Number.isSafeInteger(input.start) ||
                 input.start < 0 ||
@@ -461,7 +526,7 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
                         credentials: 'omit',
                         signal: controller.signal,
                         headers: {
-                            'content-type': 'video/mp4',
+                            'content-type': contentType,
                             'content-length': String(input.chunk.byteLength),
                             'content-range': `bytes ${input.start}-${end - 1}/${input.totalSize}`,
                         },
@@ -580,7 +645,9 @@ export function createTikTokPublisher(options: TikTokPublisherOptions = {}) {
                         photo.bytes.byteLength === 0 ||
                         photo.bytes.byteLength > TIKTOK_MAX_PHOTO_BYTES ||
                         !readNonBlank(photo.fileName)
-                )
+                ) ||
+                input.photos.reduce((total, photo) => total + photo.bytes.byteLength, 0) >
+                    TIKTOK_MAX_PHOTO_UPLOAD_BYTES
             )
                 return invalidInput('TikTok photo upload input is invalid')
             const form = new FormData()
@@ -720,9 +787,9 @@ export function normalizeTikTokPostOptions(
         ok: true,
         value: {
             ...requested,
-            disableComment: requested.disableComment ?? creatorInfo.commentDisabled,
-            disableDuet: requested.disableDuet ?? creatorInfo.duetDisabled,
-            disableStitch: requested.disableStitch ?? creatorInfo.stitchDisabled,
+            disableComment: Boolean(creatorInfo.commentDisabled || requested.disableComment),
+            disableDuet: Boolean(creatorInfo.duetDisabled || requested.disableDuet),
+            disableStitch: Boolean(creatorInfo.stitchDisabled || requested.disableStitch),
         },
     }
 }

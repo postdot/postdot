@@ -1,8 +1,10 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 import {
+    TIKTOK_MAX_PHOTO_BYTES,
+    TIKTOK_MAX_PHOTO_UPLOAD_BYTES,
     TIKTOK_PROVIDER,
-    TIKTOK_VIDEO_CHUNK_BYTES,
     createTikTokPublisher,
+    planTikTokVideoChunks,
     isTikTokMediaUrl,
     isTikTokPrivacyLevel,
     normalizeTikTokPostOptions,
@@ -60,7 +62,7 @@ function readPostOptions(
     }
     if (content.title !== undefined && typeof content.title !== 'string') return null
     if (content.description !== undefined && typeof content.description !== 'string') return null
-    if (typeof content.title === 'string' && Array.from(content.title).length > 90) return null
+    if (typeof content.title === 'string' && Array.from(content.title).length > 2200) return null
     if (typeof content.description === 'string' && Array.from(content.description).length > 2200)
         return null
     if (content.brandContentToggle === true && content.brandOrganicToggle === true) return null
@@ -172,6 +174,16 @@ export function createTikTokProviderAdapter(runtime: TikTokWorkerRuntime): Built
                 (!isVideo && !isPhoto) ||
                 channel?.type !== 'account' ||
                 channel.id !== target.externalAccountId
+            ) {
+                return permanentFailure(
+                    'Review the TikTok channel, media and post choices before publishing'
+                )
+            }
+            const photoBytes = target.media.reduce((total, item) => total + item.byteSize, 0)
+            if (
+                isPhoto &&
+                (target.media.some(item => item.byteSize > TIKTOK_MAX_PHOTO_BYTES) ||
+                    photoBytes > TIKTOK_MAX_PHOTO_UPLOAD_BYTES)
             ) {
                 return permanentFailure(
                     'Review the TikTok channel, media and post choices before publishing'
@@ -333,15 +345,15 @@ export function createTikTokProviderAdapter(runtime: TikTokWorkerRuntime): Built
             if (!(await verifyPinnedMediaContent(media, target.projectId, video))) {
                 return permanentFailure('Replace the unavailable TikTok video before publishing')
             }
-            const chunkSize = Math.min(TIKTOK_VIDEO_CHUNK_BYTES, video.byteSize)
+            const plan = planTikTokVideoChunks(video.byteSize)
             const init = await publisher.initVideoPublish({
                 accessToken: args.accessToken,
                 post: args.post,
                 source: {
                     kind: 'file_upload',
                     videoSize: video.byteSize,
-                    chunkSize,
-                    totalChunkCount: Math.ceil(video.byteSize / chunkSize),
+                    chunkSize: plan.chunkSize,
+                    totalChunkCount: plan.totalChunkCount,
                 },
             })
             if (!init.ok) return args.mapFailure(init.outcome)
@@ -355,15 +367,23 @@ export function createTikTokProviderAdapter(runtime: TikTokWorkerRuntime): Built
         if (publishId === undefined || uploadUrl === undefined) {
             return ambiguousFailure('The TikTok upload session could not be saved.')
         }
+        const plan = planTikTokVideoChunks(video.byteSize)
         let chunks = 0
         while (uploadedBytes < video.byteSize && chunks < chunkBatchSize) {
-            const end = Math.min(uploadedBytes + TIKTOK_VIDEO_CHUNK_BYTES, video.byteSize)
+            const current = plan.chunks.find(
+                part => uploadedBytes >= part.start && uploadedBytes < part.start + part.size
+            )
+            if (!current || current.start !== uploadedBytes) {
+                return ambiguousFailure(
+                    'The TikTok upload progress does not match the video. Check the existing TikTok post before replacing it.'
+                )
+            }
             const chunk = await readMediaRange(
                 media,
                 target.projectId,
                 video,
-                uploadedBytes,
-                end,
+                current.start,
+                current.start + current.size,
                 signal
             )
             if (chunk === null) {
@@ -376,6 +396,7 @@ export function createTikTokProviderAdapter(runtime: TikTokWorkerRuntime): Built
                 chunk,
                 start: uploadedBytes,
                 totalSize: video.byteSize,
+                contentType: video.contentType,
             })
             if (!uploaded.ok) {
                 if (

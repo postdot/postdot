@@ -5,6 +5,7 @@ import {
     createTikTokPublisher,
     isTikTokMediaUrl,
     normalizeTikTokPostOptions,
+    planTikTokVideoChunks,
     type TikTokCreatorInfo,
 } from './publisher'
 
@@ -75,6 +76,18 @@ describe('normalizeTikTokPostOptions', () => {
         if (!result.ok) expect(result.outcome.code).toBe('invalid_content')
     })
 
+    test('does not let an explicit false override a creator-level disable', () => {
+        const result = normalizeTikTokPostOptions(
+            { privacyLevel: 'SELF_ONLY', disableDuet: false, disableComment: false },
+            creator
+        )
+        expect(result.ok).toBe(true)
+        if (result.ok) {
+            expect(result.value.disableDuet).toBe(true)
+            expect(result.value.disableComment).toBe(false)
+        }
+    })
+
     test('forces creator-disabled interactions on', () => {
         const result = normalizeTikTokPostOptions({ privacyLevel: 'SELF_ONLY' }, creator)
         expect(result.ok).toBe(true)
@@ -135,7 +148,7 @@ describe('initVideoPublish', () => {
                 kind: 'file_upload',
                 videoSize: 25_000_000,
                 chunkSize: 10_000_000,
-                totalChunkCount: 3,
+                totalChunkCount: 2,
             },
         })
         expect(result.ok).toBe(true)
@@ -147,7 +160,7 @@ describe('initVideoPublish', () => {
             source: 'FILE_UPLOAD',
             video_size: 25_000_000,
             chunk_size: 10_000_000,
-            total_chunk_count: 3,
+            total_chunk_count: 2,
         })
     })
 
@@ -329,5 +342,98 @@ describe('isTikTokMediaUrl', () => {
         expect(isTikTokMediaUrl('https://[::1]/a.mp4')).toBe(false)
         expect(isTikTokMediaUrl('https://cdn.example.test/a.mp4#frag')).toBe(false)
         expect(isTikTokMediaUrl('not a url')).toBe(false)
+    })
+})
+
+describe('planTikTokVideoChunks', () => {
+    test('uses floor division so the final chunk absorbs the remainder', () => {
+        const mib = 1024 * 1024
+        const plan = planTikTokVideoChunks(21 * mib, 10 * mib)
+        expect(plan.totalChunkCount).toBe(2)
+        expect(plan.chunks).toEqual([
+            { start: 0, size: 10 * mib },
+            { start: 10 * mib, size: 11 * mib },
+        ])
+    })
+
+    test('uploads at or below one chunk as a single chunk', () => {
+        const plan = planTikTokVideoChunks(5 * 1024 * 1024, 10 * 1024 * 1024)
+        expect(plan.totalChunkCount).toBe(1)
+        expect(plan.chunks).toEqual([{ start: 0, size: 5 * 1024 * 1024 }])
+    })
+
+    test('rejects multi-chunk plans below the 5 MiB minimum', () => {
+        expect(() => planTikTokVideoChunks(20 * 1024 * 1024, 1024 * 1024)).toThrow(RangeError)
+    })
+})
+
+describe('video captions', () => {
+    test('sends the description as the video title up to 2200 characters', async () => {
+        const { publisher, calls } = makePublisher(() =>
+            Response.json({
+                data: { publish_id: 'publish-caption-1' },
+                error: { code: 'ok', message: '' },
+            })
+        )
+        const caption = 'x'.repeat(2200)
+        const result = await publisher.initVideoPublish({
+            accessToken: 'token-1',
+            post: { description: caption, privacyLevel: 'SELF_ONLY' },
+            source: { kind: 'pull_from_url', videoUrl: 'https://cdn.example.test/video.mp4' },
+        })
+        expect(result.ok).toBe(true)
+        const body = JSON.parse(String(calls[0]!.init.body)) as {
+            post_info: Record<string, unknown>
+        }
+        expect(body.post_info.title).toBe(caption)
+    })
+
+    test('combines title and description into the video caption', async () => {
+        const { publisher, calls } = makePublisher(() =>
+            Response.json({
+                data: { publish_id: 'publish-caption-2' },
+                error: { code: 'ok', message: '' },
+            })
+        )
+        const result = await publisher.initVideoPublish({
+            accessToken: 'token-1',
+            post: { title: 'Launch', description: 'Details', privacyLevel: 'SELF_ONLY' },
+            source: { kind: 'pull_from_url', videoUrl: 'https://cdn.example.test/video.mp4' },
+        })
+        expect(result.ok).toBe(true)
+        const body = JSON.parse(String(calls[0]!.init.body)) as {
+            post_info: Record<string, unknown>
+        }
+        expect(body.post_info.title).toBe('Launch\nDetails')
+    })
+
+    test('rejects a video caption over 2200 characters without calling TikTok', async () => {
+        let called = false
+        const { publisher } = makePublisher(() => {
+            called = true
+            return Response.json({})
+        })
+        const result = await publisher.initVideoPublish({
+            accessToken: 'token-1',
+            post: { description: 'x'.repeat(2201), privacyLevel: 'SELF_ONLY' },
+            source: { kind: 'pull_from_url', videoUrl: 'https://cdn.example.test/video.mp4' },
+        })
+        expect(result.ok).toBe(false)
+        expect(called).toBe(false)
+    })
+})
+
+describe('uploadVideoChunk content type', () => {
+    test('sends the Mov content type for QuickTime chunks', async () => {
+        const { publisher, calls } = makePublisher(() => new Response(null, { status: 200 }))
+        const result = await publisher.uploadVideoChunk({
+            uploadUrl: 'https://upload.example.test/session/abc',
+            chunk: new Uint8Array(4),
+            start: 0,
+            totalSize: 4,
+            contentType: 'video/quicktime',
+        })
+        expect(result.ok).toBe(true)
+        expect(new Headers(calls[0]!.init.headers).get('content-type')).toBe('video/quicktime')
     })
 })

@@ -112,7 +112,7 @@ import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@po
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
-import { tiktokChannelProfileValidationAdapter } from '@postdot/tiktok'
+import { tiktokChannelProfileValidationAdapter, type TikTokFetcher } from '@postdot/tiktok'
 import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
@@ -320,6 +320,7 @@ export interface PostdotAppOptions {
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
     readonly devtoFetcher?: DevtoFetcher
+    readonly tiktokFetcher?: TikTokFetcher
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
@@ -535,6 +536,7 @@ function createDomainApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    tiktokFetcher,
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
@@ -874,6 +876,7 @@ function createDomainApp({
                 discordFetcher,
                 telegramFetcher,
                 devtoFetcher,
+                tiktokFetcher,
                 ghostFetcher,
                 hashnodeFetcher,
                 misskeyFetcher,
@@ -1096,6 +1099,7 @@ export function createApp({
     discordFetcher,
     telegramFetcher,
     devtoFetcher,
+    tiktokFetcher,
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
@@ -1423,6 +1427,7 @@ export function createApp({
         discordFetcher,
         telegramFetcher,
         devtoFetcher,
+        tiktokFetcher,
         ghostFetcher,
         hashnodeFetcher,
         misskeyFetcher,

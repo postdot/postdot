@@ -99,9 +99,9 @@ export function createTikTokPublishCheckpointStore(
     >(`
         update tiktok_publish_checkpoints
         set state = ?6,
-            upload_key_id = case when ?6 = 'processing' then null else upload_key_id end,
-            upload_nonce = case when ?6 = 'processing' then null else upload_nonce end,
-            upload_ciphertext = case when ?6 = 'processing' then null else upload_ciphertext end
+            upload_key_id = null,
+            upload_nonce = null,
+            upload_ciphertext = null
         where project_id = ?1 and job_id = ?2 and execution_revision_id = ?3
           and state in ('uploading', 'processing') and exists (${currentClaim})
     `)
