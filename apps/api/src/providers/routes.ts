@@ -8,6 +8,7 @@ import type { MastodonFetcher } from '@postdot/mastodon'
 import type { MatrixFetcher } from '@postdot/matrix'
 import type { MicropubFetcher } from '@postdot/micropub'
 import type { MisskeyFetcher } from '@postdot/misskey'
+import type { PinterestFetcher } from '@postdot/pinterest'
 import type { SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import type { ThreadsFetcher } from '@postdot/threads'
@@ -30,6 +31,7 @@ import { registerMastodonPublisherRoutes } from './mastodon/routes'
 import { registerMatrixPublisherRoutes } from './matrix/routes'
 import { registerMicropubPublisherRoutes } from './micropub/routes'
 import { registerMisskeyPublisherRoutes } from './misskey/routes'
+import { registerPinterestPublisherRoutes } from './pinterest/routes'
 import { registerSlackPublisherRoutes } from './slack/routes'
 import { registerTelegramPublisherRoutes } from './telegram/routes'
 import { registerThreadsPublisherRoutes } from './threads/routes'
@@ -43,6 +45,7 @@ export interface ProviderConnectionFetchers {
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
+    readonly pinterestFetcher?: PinterestFetcher
     readonly micropubFetcher?: MicropubFetcher
     readonly discordFetcher?: DiscordFetcher
     readonly telegramFetcher?: TelegramFetcher
@@ -73,24 +76,28 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
     return registerThreadsPublisherRoutes(
         registerTikTokPublisherRoutes(
             registerXPublisherRoutes(
-                registerMicropubPublisherRoutes(
-                    registerDiscoursePublisherRoutes(
-                        registerMatrixPublisherRoutes(
-                            registerSlackPublisherRoutes(
-                                registerMisskeyPublisherRoutes(
-                                    registerWordPressPublisherRoutes(
-                                        registerHashnodePublisherRoutes(
-                                            registerGhostPublisherRoutes(
-                                                registerMastodonPublisherRoutes(
-                                                    registerDiscordPublisherRoutes(
-                                                        registerDevtoPublisherRoutes(
-                                                            registerBlueskyPublisherRoutes(
-                                                                registerTelegramPublisherRoutes(
-                                                                    registerLinkedInPublisherRoutes(
-                                                                        registerInstagramPublisherRoutes(
-                                                                            registerFacebookPublisherRoutes(
-                                                                                registerYouTubePublisherRoutes(
-                                                                                    app,
+                registerPinterestPublisherRoutes(
+                    registerMicropubPublisherRoutes(
+                        registerDiscoursePublisherRoutes(
+                            registerMatrixPublisherRoutes(
+                                registerSlackPublisherRoutes(
+                                    registerMisskeyPublisherRoutes(
+                                        registerWordPressPublisherRoutes(
+                                            registerHashnodePublisherRoutes(
+                                                registerGhostPublisherRoutes(
+                                                    registerMastodonPublisherRoutes(
+                                                        registerDiscordPublisherRoutes(
+                                                            registerDevtoPublisherRoutes(
+                                                                registerBlueskyPublisherRoutes(
+                                                                    registerTelegramPublisherRoutes(
+                                                                        registerLinkedInPublisherRoutes(
+                                                                            registerInstagramPublisherRoutes(
+                                                                                registerFacebookPublisherRoutes(
+                                                                                    registerYouTubePublisherRoutes(
+                                                                                        app,
+                                                                                        publisher,
+                                                                                        options
+                                                                                    ),
                                                                                     publisher,
                                                                                     options
                                                                                 ),

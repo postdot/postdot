@@ -58,6 +58,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'misskey_visibility_public', // Public is spelled the same in French.
             'channel_discord_profile',
@@ -157,6 +159,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'channel_discord_profile',
             'channel_instagram_profile',
@@ -236,6 +240,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'ghost_field_tags',
             'hashnode_field_tags',
@@ -354,6 +360,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'misskey_visibility_home', // Home is the Italian feed name as well.
             'channel_x_profile',
@@ -446,6 +454,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'channel_instagram_profile',
             'channel_linkedin_profile',
@@ -541,6 +551,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'channel_instagram_profile',
             'channel_linkedin_profile',
@@ -654,6 +666,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_threads_profile',
+            'channel_pinterest_profile',
+
             'channel_micropub_profile',
             'channel_x_profile',
             'delivery_range',
