@@ -27,25 +27,25 @@ Buat kunci di Studio di **Pengaturan**, lalu **Kunci API**. Batasi ke proyek yan
 Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `https://postdot.example.com` dengan alamat Anda. Simpan kunci di pengaturan rahasia klien, bukan file konfigurasi bersama. Cabut di Studio saat agen tidak lagi membutuhkannya.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Lainnya']}
     className="agent-tabs">
     <Tab value="Claude Code">
         Untuk OAuth, tambahkan Postdot lalu jalankan `/mcp` di Claude Code untuk masuk:
 
-````bash
+        ```bash
         claude mcp add --transport http postdot https://postdot.example.com/mcp
         ```
 
         Untuk kunci API, teruskan dalam header Bearer server:
 
-```bash
+        ```bash
         claude mcp add --transport http postdot https://postdot.example.com/mcp \
           --header "Authorization: Bearer $POSTDOT_API_KEY"
         ```
 
         Tempelkan ini ke Claude Code:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
@@ -54,7 +54,7 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Untuk kunci API, tambahkan server ke `~/.codex/config.toml` dan tetapkan variabel lingkungan melalui konfigurasi aman Anda:
 
-```toml
+        ```toml
         [mcp_servers.postdot]
         url = "https://postdot.example.com/mcp"
         bearer_token_env_var = "POSTDOT_API_KEY"
@@ -64,7 +64,7 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Tempelkan ini ke Codex:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
@@ -73,7 +73,7 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Tempelkan ini ke ChatGPT:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
@@ -87,14 +87,14 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Tempelkan ini ke Claude:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
     <Tab value="Grok">
         Grok membaca entri server dari konfigurasi `mcp.json`-nya. Server jarak jauh memakai `url`, dan header autentikasi masuk di `headers`:
 
-```json
+        ```json
         {
             "mcpServers": {
                 "postdot": {
@@ -107,7 +107,7 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Tempelkan ini ke Grok:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
@@ -118,20 +118,20 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Tempelkan ini ke pesan sistem AI Agent yang menggunakan node:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
         ```
     </Tab>
-    <Tab value="Other">
+    <Tab value="Lainnya">
         Untuk OAuth, tambahkan server MCP jarak jauh dengan alamat ini dan masuk dengan Postdot:
 
-```text
+        ```text
         https://postdot.example.com/mcp
         ```
 
         Jika klien memerlukan kunci API, gunakan kredensial Bearer:
 
-```json
+        ```json
         {
             "mcpServers": {
                 "postdot": {
@@ -144,7 +144,7 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
         Untuk klien yang mendukung OAuth, tempelkan ini ke agen:
 
-```text
+        ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
         ```
     </Tab>
@@ -155,13 +155,13 @@ Tambahkan server melalui HTTP dan teruskan kunci dalam header Bearer. Ganti `htt
 
 Postdot hanya mengekspos alat yang diizinkan oleh kapabilitas koneksi dan peran akun Anda saat ini. Kunci terbatas proyek tidak dapat mengelola workspace atau pengaturan instalasi.
 
-| Area | Contoh |
-| ---- | ------ |
-| Workspace dan akses | Kelola workspace, proyek, anggota, tim, dan undangan |
-| Channel dan koneksi | Baca channel dan koneksi, kelola kredensial non-OAuth dan profil channel |
-| Post dan publikasi | Buat draf, edit dan jadwalkan pekerjaan, terbitkan, coba ulang, atau selesaikan hasil yang tidak pasti |
-| Tag, media, dan analitik | Kelola tag dan media, baca metrik tersimpan, atau minta penyegaran yang didukung |
-| Instalasi | Kelola kunci API, anggota, email, pemulihan, dan aplikasi provider dengan otoritas yang diperlukan |
+| Area                     | Contoh                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Workspace dan akses      | Kelola workspace, proyek, anggota, tim, dan undangan                                                   |
+| Channel dan koneksi      | Baca channel dan koneksi, kelola kredensial non-OAuth dan profil channel                               |
+| Post dan publikasi       | Buat draf, edit dan jadwalkan pekerjaan, terbitkan, coba ulang, atau selesaikan hasil yang tidak pasti |
+| Tag, media, dan analitik | Kelola tag dan media, baca metrik tersimpan, atau minta penyegaran yang didukung                       |
+| Instalasi                | Kelola kunci API, anggota, email, pemulihan, dan aplikasi provider dengan otoritas yang diperlukan     |
 
 Gunakan skema alat untuk argumen, izin, efek eksternal, dan persyaratan konfirmasi setiap operasi yang tepat.
 
@@ -177,13 +177,13 @@ Gunakan `set_*_website`, `upload_*_image`, `import_*_image_url`, `use_*_website_
 
 Aktifkan **Percakapan Asisten bersama** di **Pengaturan -> Instalasi -> Umum -> Labs**. Beri agen tindakan `conversation:read`, `conversation:write`, `conversation:manage`, atau `conversation:approve` yang diperlukan dan akses ke proyek yang relevan. Setiap panggilan memeriksa akses saat ini. Hanya penulis giliran yang dapat menyetujui tindakannya, dan tulis atau kelola tidak memberikan persetujuan.
 
-| Pekerjaan | Alat MCP |
-| --------- | -------- |
-| Baca dan poll | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status` |
-| Cari | `search_shared_assistant_conversations`; kunci terbatas proyek juga menggunakan `list_project_shared_assistant_conversations` dan `search_project_shared_assistant_conversations` |
-| Sebut orang | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions` |
-| Tulis dan kelola | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
-| Putuskan atau berhenti | `decide_shared_assistant_effect`, `stop_shared_assistant_turn` |
+| Pekerjaan              | Alat MCP                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baca dan poll          | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| Cari                   | `search_shared_assistant_conversations`; kunci terbatas proyek juga menggunakan `list_project_shared_assistant_conversations` dan `search_project_shared_assistant_conversations`                                                                                               |
+| Sebut orang            | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| Tulis dan kelola       | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| Putuskan atau berhenti | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
 
 Cakupan percakapan ditetapkan saat pembuatan dan hanya dapat menyusut. Filter pencarian menetapkan cakupan sebelum pemeringkatan, paging, kutipan, dan hitungan. Menghapus percakapan mengharuskan percakapan diarsipkan. [Panduan Studio](/id/docs/assistant#share-an-assistant-conversation) menjelaskan siapa yang dapat membaca riwayat bersama.
 
@@ -202,11 +202,11 @@ Endpoint `/mcp` aktif secara default. Tetapkan `POSTDOT_MCP_ENABLED=false` untuk
 
 Gunakan [Siapkan Asisten](/id/docs/assistant-setup) untuk langkah penyiapan dan variabel lingkungan. Administrator instalasi memerlukan `instance:admin`; penulisan dan penghapusan memerlukan `confirm: true`.
 
-| Tugas | Alat MCP |
-| ----- | -------- |
-| Koneksi provider | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
-| Model dan pengaturan instalasi | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings` |
-| Dikte | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings` |
+| Tugas                          | Alat MCP                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Koneksi provider               | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| Model dan pengaturan instalasi | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| Dikte                          | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
 
 Gunakan Studio untuk meninjau percakapan. Alat penyiapan mengubah koneksi provider dan pengaturan instalasi; alat tidak membaca riwayat percakapan.
 
@@ -215,4 +215,3 @@ Gunakan Studio untuk meninjau percakapan. Alat penyiapan mengubah koneksi provid
 Sebelum membuat draf, panggil `list_assistant_memories` dengan ID proyek. Gunakan preferensi semua proyek dan proyek orang tersebut untuk gaya, dan ikuti permintaan mereka saat ini jika berbeda. Preferensi tidak mengotorisasi tindakan.
 
 Dengan persetujuan orang tersebut, gunakan `save_assistant_memory`, `update_assistant_memory`, `delete_assistant_memory`, atau `clear_assistant_memories` untuk mengubah preferensi. Gunakan `get_assistant_memory_settings` dan `save_assistant_memory_settings` untuk sakelar memori orang itu sendiri. Kunci API memerlukan `memory:read` atau `memory:write` kecuali mengizinkan setiap tindakan. Lihat [Ingat preferensi Anda](/id/docs/assistant#remember-your-preferences) dan [Penyiapan Asisten](/id/docs/assistant-setup#turn-on-memory).
-````

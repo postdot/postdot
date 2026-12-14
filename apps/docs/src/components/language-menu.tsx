@@ -144,7 +144,7 @@ function FlagArt({
             return (
                 <>
                     <rect width="20" height="15" fill="#FFFFFF" />
-                    <circle cx="10" cy="7.5" r="3.6" fill="#BC002D" />
+                    <circle cx="10" cy="7.5" r="4.5" fill="#BC002D" />
                 </>
             )
         case 'cn':
@@ -188,6 +188,7 @@ function FlagArt({
                         <rect x="16.4" y="12.5" width="2.4" height="0.7" />
                         <rect x="1.2" y="10.5" width="2.4" height="0.7" />
                         <rect x="1.2" y="11.5" width="2.4" height="0.7" />
+                        <rect x="1.2" y="12.5" width="2.4" height="0.7" />
                         <rect x="16.4" y="1.8" width="2.4" height="0.7" />
                         <rect x="16.4" y="2.8" width="2.4" height="0.7" />
                         <rect x="16.4" y="3.8" width="2.4" height="0.7" />
