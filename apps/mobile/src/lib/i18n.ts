@@ -132,6 +132,13 @@ const en = {
     theme_system: 'System',
     theme_light: 'Light',
     theme_dark: 'Dark',
+    connect_preferences: 'Language and appearance',
+    change_action: 'Change',
+    account_label: 'Account',
+    settings_section_connection: 'Connection',
+    settings_section_preferences: 'Preferences',
+    settings_section_session: 'Session',
+    sign_out_confirm: 'Sign out of this installation on this device?',
     server_insecure_note:
         'This server uses plain HTTP on a local network. Only use it on a network you trust.',
     server_tls_error:
@@ -317,6 +324,13 @@ const fr: Catalog = {
     theme_system: 'Système',
     theme_light: 'Clair',
     theme_dark: 'Sombre',
+    connect_preferences: 'Langue et apparence',
+    change_action: 'Modifier',
+    account_label: 'Compte',
+    settings_section_connection: 'Connexion',
+    settings_section_preferences: 'Préférences',
+    settings_section_session: 'Session',
+    sign_out_confirm: 'Se déconnecter de cette installation sur cet appareil ?',
     server_insecure_note:
         'Ce serveur utilise HTTP en clair sur un réseau local. Utilisez-le uniquement sur un réseau de confiance.',
     server_tls_error:
@@ -504,6 +518,13 @@ const de: Catalog = {
     theme_system: 'System',
     theme_light: 'Hell',
     theme_dark: 'Dunkel',
+    connect_preferences: 'Sprache und Erscheinungsbild',
+    change_action: 'Ändern',
+    account_label: 'Konto',
+    settings_section_connection: 'Verbindung',
+    settings_section_preferences: 'Präferenzen',
+    settings_section_session: 'Sitzung',
+    sign_out_confirm: 'Von dieser Installation auf diesem Gerät abmelden?',
     server_insecure_note:
         'Dieser Server nutzt unverschlüsseltes HTTP in einem lokalen Netzwerk. Verwenden Sie ihn nur in einem vertrauenswürdigen Netzwerk.',
     server_tls_error:
@@ -693,6 +714,13 @@ const es: Catalog = {
     theme_system: 'Sistema',
     theme_light: 'Clara',
     theme_dark: 'Oscura',
+    connect_preferences: 'Idioma y apariencia',
+    change_action: 'Cambiar',
+    account_label: 'Cuenta',
+    settings_section_connection: 'Conexión',
+    settings_section_preferences: 'Preferencias',
+    settings_section_session: 'Sesión',
+    sign_out_confirm: 'Cerrar sesión en esta instalación en este dispositivo',
     server_insecure_note:
         'Este servidor usa HTTP sin cifrar en una red local. Úsalo solo en una red de confianza.',
     server_tls_error:
@@ -877,6 +905,13 @@ const it: Catalog = {
     theme_system: 'Sistema',
     theme_light: 'Chiaro',
     theme_dark: 'Scuro',
+    connect_preferences: 'Lingua e aspetto',
+    change_action: 'Modifica',
+    account_label: 'Account',
+    settings_section_connection: 'Connessione',
+    settings_section_preferences: 'Preferenze',
+    settings_section_session: 'Sessione',
+    sign_out_confirm: 'Uscire da questa installazione su questo dispositivo?',
     server_insecure_note:
         'Questo server usa HTTP in chiaro su una rete locale. Usalo solo su una rete di cui ti fidi.',
     server_tls_error:
@@ -1061,6 +1096,13 @@ const pt: Catalog = {
     theme_system: 'Sistema',
     theme_light: 'Claro',
     theme_dark: 'Escuro',
+    connect_preferences: 'Idioma e aparência',
+    change_action: 'Alterar',
+    account_label: 'Conta',
+    settings_section_connection: 'Conexão',
+    settings_section_preferences: 'Preferências',
+    settings_section_session: 'Sessão',
+    sign_out_confirm: 'Sair desta instalação neste dispositivo?',
     server_insecure_note:
         'Este servidor usa HTTP sem criptografia em uma rede local. Use somente em uma rede confiável.',
     server_tls_error:
@@ -1245,6 +1287,13 @@ const nl: Catalog = {
     theme_system: 'Systeem',
     theme_light: 'Licht',
     theme_dark: 'Donker',
+    connect_preferences: 'Taal en weergave',
+    change_action: 'Wijzigen',
+    account_label: 'Account',
+    settings_section_connection: 'Verbinding',
+    settings_section_preferences: 'Voorkeuren',
+    settings_section_session: 'Sessie',
+    sign_out_confirm: 'Op dit apparaat afmelden bij deze installatie?',
     server_insecure_note:
         'Deze server gebruikt platte HTTP op een lokaal netwerk. Gebruik die alleen op een vertrouwd netwerk.',
     server_tls_error:
@@ -1429,6 +1478,13 @@ const pl: Catalog = {
     theme_system: 'System',
     theme_light: 'Jasny',
     theme_dark: 'Ciemny',
+    connect_preferences: 'Język i wygląd',
+    change_action: 'Zmień',
+    account_label: 'Konto',
+    settings_section_connection: 'Połączenie',
+    settings_section_preferences: 'Preferencje',
+    settings_section_session: 'Sesja',
+    sign_out_confirm: 'Wylogować się z tej instalacji na tym urządzeniu?',
     server_insecure_note:
         'Ten serwer używa nieszyfrowanego HTTP w sieci lokalnej. Używaj go tylko w zaufanej sieci.',
     server_tls_error:
