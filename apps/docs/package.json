@@ -43,6 +43,7 @@
     },
     "devDependencies": {
         "@expo-google-fonts/noto-sans": "^0.4.2",
+        "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
         "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",
         "@expo-google-fonts/noto-sans-jp": "^0.4.4",
         "@expo-google-fonts/noto-sans-kr": "^0.4.4",

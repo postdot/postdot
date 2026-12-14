@@ -1,0 +1,103 @@
+---
+title: Ligar o seu agente
+description: Ligue o seu assistente de IA ao Postdot iniciando sessão com OAuth, ou com uma chave pronta.
+---
+
+O seu assistente de IA pode ler os seus projetos e preparar rascunhos assim que se ligar ao
+Postdot. O Studio guia-o nessa ligação em menos de um minuto. Consoante o agente, inicia sessão com
+o Postdot no navegador ou usa uma chave feita para a ligação. Em qualquer dos casos, não precisa de
+tratar de um segredo à mão.
+
+<Steps>
+<Step>
+
+## Escolher o seu agente
+
+Abra **Ligar o seu agente** no Studio. Encontra-o no menu da conta, em
+**Definições > Chaves de API**, ou na pesquisa: carregue em Ctrl+K (⌘K no Mac) e escolha
+**Ligar o seu agente**. O botão da barra lateral também o abre. Enquanto a lista **Começar**
+estiver visível, use o passo de ligação do agente dessa lista, porque o botão fica retirado.
+Escolha Claude Code, Codex, ChatGPT, Claude, Grok, n8n ou Outro.
+
+</Step>
+<Step>
+
+## Iniciar sessão ou copiar o pedido de configuração
+
+O OAuth vem primeiro nos clientes que o suportam. O Studio mostra o endereço MCP da sua instalação
+e o passo de configuração do seu agente. O Claude Code, o Codex, o ChatGPT e o Claude usam o
+início de sessão no navegador. Os outros clientes MCP podem fazê-lo se suportarem OAuth. Não é
+precisa nenhuma chave. Execute `/mcp` no Claude Code ou `codex mcp login postdot` no Codex para
+concluir o início de sessão depois de acrescentar o servidor. No navegador, escolha os projetos e
+as ações que a ligação pode usar. A publicação fica desligada até a permitir.
+
+Nos agentes que usam uma chave de API, o Studio cria uma chave feita para esse agente e escreve à
+volta dela um curto pedido de configuração. Por predefinição, a chave pode ler os seus projetos e
+preparar rascunhos para revisão. Não pode publicar, agendar, mexer em trabalho agendado nem
+eliminar nada. Ative **Avançado: deixá-lo publicar por mim** apenas quando quiser que o agente
+publique e agende a seu pedido.
+
+No caso da chave, copie o pedido e cole-o no seu agente. O agente guarda a chave na sua própria
+configuração segura ou no seu ambiente, faz uma chamada de prova inofensiva que lista os seus
+projetos e responde.
+
+</Step>
+<Step>
+
+## Ver a ligação
+
+Mantenha o último passo aberto enquanto o seu agente faz a primeira chamada. O Studio confirma a
+ligação quando a chamada chega. Fechar a caixa de diálogo deixa a ligação pendente, para poder
+voltar pelo menu da conta, mas o Studio limpa a chave do pedido. Escolha **Começar de novo** no
+assistente ou **Cancelar esta ligação** em **Definições > Chaves de API** para cancelar uma ligação
+por terminar e revogar a sua chave.
+
+</Step>
+</Steps>
+
+## Agentes ligados
+
+Os inícios de sessão no navegador aparecem em **Definições > Chaves de API**, em **Agentes
+ligados**, com o nome do cliente, os projetos e as ações que aprovou, e a hora e o cliente da
+chamada mais recente. Revogue um deles aí e o agente perde o acesso na chamada seguinte. O agente
+pode voltar a iniciar sessão mais tarde, quando aprovar um novo pedido.
+
+## Como funciona a chave de início rápido
+
+A chave aparece em **Definições > Chaves de API** com o seu nome (por exemplo,
+"Claude Code (início rápido)"), a etiqueta **Chave de início rápido**, e a hora e o cliente da
+chamada mais recente. Age apenas dentro dos seus próprios direitos. Pode ler os seus projetos e
+criar e editar rascunhos e as suas etiquetas. Uma chave de início rápido não usada expira ao fim de
+7 dias. Quando o seu agente se liga, a chave dura 180 dias a contar da criação. Criar uma nova
+chave de início rápido para o mesmo agente revoga a anterior enquanto ainda não foi usada. Revogue
+uma chave com um clique na mesma lista, e o agente perde o acesso na chamada seguinte. A API, o MCP
+e a CLI mostram a mesma hora de último uso e o mesmo cliente que o Studio.
+
+O pedido transporta também a própria chave, porque o objetivo é nunca ter de a copiar à mão. O
+Studio mantém esse compromisso visível:
+
+- O pedido começa recolhido, com a chave mascarada, mostrando apenas o prefixo e os últimos quatro
+  caracteres. **Mostrar o pedido completo** revela-o, e **Copiar** envia o texto real.
+- O pedido diz ao agente para guardar a chave na sua configuração segura ou no seu ambiente e para
+  nunca a repetir nem a imprimir na conversa.
+- Quem ler o pedido completo pode usar a chave até a revogar, como qualquer chave de API. Trate um
+  pedido colado como uma credencial: use-o no seu próprio agente, não em conversas partilhadas, e
+  revogue a chave se uma cópia escapar.
+
+Se preferir criar uma chave você mesmo e configurar o agente à mão, a
+[referência de autenticação da API](/pt-pt/docs/reference/authentication) cobre todas as ações que
+uma chave pode ter. O [guia do MCP](/pt-pt/docs/mcp), a [referência da CLI](/pt-pt/docs/cli-reference),
+o [guia do n8n](/pt-pt/docs/n8n) e o [guia do Grok Bot](/pt-pt/docs/grok-bot) descrevem cada método
+de ligação em detalhe.
+
+## Não liga?
+
+Estas verificações aplicam-se ao percurso da chave de API:
+
+- Copie o pedido completo com a chave real. A vista mascarada é apenas uma pré-visualização.
+- Guarde a chave na configuração segura do agente e volte a executar a chamada de prova.
+- Verifique se o agente usou o endereço da sua instalação e o seu URL `/mcp`.
+
+Ocultar o pedido só o oculta no Studio. Continua disponível no menu da conta, em
+**Definições > Chaves de API** e na pesquisa (Ctrl+K ou ⌘K), e a escolha fica memorizada para a sua
+conta em todos os dispositivos.

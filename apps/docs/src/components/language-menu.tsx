@@ -35,6 +35,10 @@ type FlagCode =
     | 'vn'
     | 'th'
     | 'in'
+    | 'pt'
+    | 'sa'
+    | 'ir'
+    | 'pk'
 
 const flagOf: Record<DocsLanguage, FlagCode> = {
     en: 'gb',
@@ -54,6 +58,11 @@ const flagOf: Record<DocsLanguage, FlagCode> = {
     vi: 'vn',
     th: 'th',
     hi: 'in',
+    // European Portuguese flies Portugal; `pt` above flies Brazil.
+    'pt-pt': 'pt',
+    ar: 'sa',
+    fa: 'ir',
+    ur: 'pk',
 }
 
 /**
@@ -287,6 +296,130 @@ function FlagArt({
                     />
                     <path d={ashokaSpokes} fill="none" stroke="#000080" strokeWidth="0.16" />
                     <circle cx="10" cy="7.5" r="0.38" fill="#000080" />
+                </>
+            )
+        case 'pt':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#DA291C" />
+                    {/* The hoist is green for two fifths of the length, the rest
+                        red: the proportion the Portuguese flag is sewn at. */}
+                    <rect width="8" height="15" fill="#046A38" />
+                    {/* The armillary sphere, on the seam between the two. */}
+                    <circle
+                        cx="8"
+                        cy="7.5"
+                        r="4.3"
+                        fill="none"
+                        stroke="#FFE900"
+                        strokeWidth="0.38"
+                    />
+                    <ellipse
+                        cx="8"
+                        cy="7.5"
+                        rx="4.3"
+                        ry="1.55"
+                        fill="none"
+                        stroke="#FFE900"
+                        strokeWidth="0.26"
+                    />
+                    <ellipse
+                        cx="8"
+                        cy="7.5"
+                        rx="1.55"
+                        ry="4.3"
+                        fill="none"
+                        stroke="#FFE900"
+                        strokeWidth="0.26"
+                    />
+                    {/* The shield: castles in yellow, a white field in a red rim. */}
+                    <path
+                        d="M6.55 5.15h2.9v2.75q0 1.95-1.45 2.6-1.45-.65-1.45-2.6z"
+                        fill="#FFE900"
+                    />
+                    <path
+                        d="M6.95 5.55h2.1v2.35q0 1.5-1.05 2.05-1.05-.55-1.05-2.05z"
+                        fill="#FFFFFF"
+                        stroke="#DA291C"
+                        strokeWidth="0.32"
+                    />
+                </>
+            )
+        case 'sa':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#005430" />
+                    {/* The shahada, as the calligraphic line the flag reads as
+                        at this size, over the sword below it. */}
+                    <path
+                        d="M4.6 5.5q2.4-1.3 5.4-.2t5.4-.2"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="0.52"
+                        strokeLinecap="round"
+                    />
+                    <path
+                        d="M6.2 6.7h7.6"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="0.26"
+                        strokeLinecap="round"
+                    />
+                    {/* The sword: blade and point to the hoist, hilt to the fly. */}
+                    <path
+                        d="M4.2 10.1h10"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="0.42"
+                        strokeLinecap="round"
+                    />
+                    <path d="M4.2 9.92 2.9 10.1l1.3.18z" fill="#FFFFFF" />
+                    <path
+                        d="M14.2 9.15v1.9"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="0.36"
+                        strokeLinecap="round"
+                    />
+                    <path
+                        d="M14.55 10.1h1.25"
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth="0.34"
+                        strokeLinecap="round"
+                    />
+                </>
+            )
+        case 'ir':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#239F40" />
+                    <rect y="5" width="20" height="5" fill="#FFFFFF" />
+                    <rect y="10" width="20" height="5" fill="#DA0000" />
+                    {/* The emblem of Iran: the symmetric red mark of the white band. */}
+                    <g fill="none" stroke="#DA0000" strokeLinecap="round">
+                        <path d="M9.05 6.2q-.62 1.35 0 2.85" strokeWidth="0.42" />
+                        <path d="M10.95 6.2q.62 1.35 0 2.85" strokeWidth="0.42" />
+                        <path d="M10 5.4v4.05" strokeWidth="0.4" />
+                        <path d="M9.75 5.1h.5" strokeWidth="0.26" />
+                        <path d="M9.25 9.45h1.5" strokeWidth="0.34" />
+                    </g>
+                </>
+            )
+        case 'pk':
+            return (
+                <>
+                    <rect width="20" height="15" fill="#01411C" />
+                    {/* A white stripe along the hoist, a quarter of the field. */}
+                    <rect width="5" height="15" fill="#FFFFFF" />
+                    {/* The crescent: a white disc with the field set into it,
+                        which leaves the horns open to the upper right. */}
+                    <circle cx="12.5" cy="7.5" r="4" fill="#FFFFFF" />
+                    <circle cx="13.55" cy="6.45" r="3.7" fill="#01411C" />
+                    <polygon
+                        points="13.96,4.13 15.64,6.27 13.17,5.65 15.49,4.51 14.21,6.97"
+                        fill="#FFFFFF"
+                    />
                 </>
             )
     }

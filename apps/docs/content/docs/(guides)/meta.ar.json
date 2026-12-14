@@ -1,0 +1,7 @@
+{
+    "title": "الأدلة",
+    "description": "استخدم Postdot وأدر منشوراتك.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

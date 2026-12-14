@@ -106,6 +106,23 @@ html {
 }
 
 /*
+ * Right to left (Arabic, Persian, Urdu). The base direction lives on <html>
+ * so text, lists and scroll containers follow it, but code must not: a
+ * command, a path or an API sample is read left to right in every language,
+ * and a code span inside a right-to-left sentence keeps its own direction
+ * instead of dragging the sentence around it.
+ */
+pre {
+    direction: ltr;
+}
+code,
+kbd,
+samp {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+/*
  * Contrast (WCAG AA). The OpenAPI method labels and the dark-theme code comments
  * come from packages whose default colors fall just under 4.5:1.
  */

@@ -1,0 +1,59 @@
+---
+title: الاستضافة الذاتية
+description: ثبّت Postdot، واختر تخزينك، وأدر تثبيتك.
+---
+
+ابدأ بـ SQLite والوسائط المحلية لتشغيل Studio والواجهة البرمجية والمجدول وعامل النشر من صورة Docker
+واحدة. ويمكنك أيضًا ربط PostgreSQL وتخزين متوافق مع S3 أو
+[نقل تثبيت قائم](/ar/docs/transfer) بين خيارات التخزين هذه.
+
+## ثبّت Postdot
+
+ابدأ بـ[دليل Docker Compose](/ar/docs/installation). يغطي الصورة المنشورة والأسرار والتخزين الدائم
+وحسابك الأول. والبناء من المصدر متاح أيضًا. اقرأ [الاستقرار](/ar/docs/stability) لما يضمنه كل
+إصدار و[ملاحظات الإصدار](/ar/docs/releases) للتغييرات وخطوات الترقية.
+
+قبل ربط الحسابات، راجع [متطلبات إعداد المنصات](/ar/docs/providers/setup-effort). بعض المنصات
+تتطلب تطبيق مطوّر أو وصولًا مدفوعًا إلى الواجهة البرمجية.
+
+## اختر إعدادك
+
+<Cards>
+    <Card title="SQLite والوسائط المحلية" href="/ar/docs/installation#first-installation">
+        احفظ قاعدة البيانات والوسائط في وحدة تخزين دائمة، دون خدمة قاعدة بيانات أو طابور منفصلة.
+    </Card>
+    <Card title="PostgreSQL و S3" href="/ar/docs/postgresql">
+        استخدم قاعدة بياناتك وتخزين الكائنات لديك، أو شغّل خوادم Postdot منسّقة.
+    </Card>
+    <Card title="HTTPS والوكيل العكسي" href="/ar/docs/reverse-proxy">
+        هيّئ أصلًا عامًا وحدود البث والرفع مع Caddy أو Nginx أو Traefik.
+    </Card>
+</Cards>
+
+للنشر المنسّق، راجع [Kubernetes](/ar/docs/kubernetes) و[Docker Swarm](/ar/docs/docker-swarm)، بما
+في ذلك متطلبات التخزين والنسخ المتماثلة.
+
+## صُن تثبيتك
+
+احفظ قاعدة البيانات والوسائط وأسرار النشر. وأبقِ النسخ الاحتياطية خارج الجهاز الذي يعمل عليه
+Postdot. و[النسخ الاحتياطي والاستعادة](/ar/docs/operations) يغطي SQLite وPostgreSQL.
+
+- [العمليات](/ar/docs/operations): الصيانة الروتينية والاستعادة.
+- [نقل التخزين](/ar/docs/transfer): انقل قاعدة البيانات والوسائط بين الواجهات الخلفية.
+- [ملاحظات الإصدار](/ar/docs/releases): التغييرات ودليل الترقية.
+
+## التشغيل
+
+<Cards>
+    <Card title="ترقية Postdot" href="/ar/docs/upgrade">
+        انسخ احتياطيًا، ووزّع إصدارًا، وتحقق من الجاهزية لطوبولوجيتك.
+    </Card>
+    <Card title="استكشاف الأخطاء" href="/ar/docs/troubleshooting">
+        تحقق من تسجيل الدخول والرفع وتدفقات الوكيل وخدمة المتصفح وتسليم البريد.
+    </Card>
+    <Card title="خدمة المتصفح" href="/ar/docs/browser-service">
+        انشر خدمة متصفح المساعد الاختيارية وأمّنها.
+    </Card>
+</Cards>
+
+بمجرد تشغيل Studio، اتبع [نشرك الأول](/ar/docs/first-publication).

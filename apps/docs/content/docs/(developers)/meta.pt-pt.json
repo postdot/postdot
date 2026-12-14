@@ -1,0 +1,8 @@
+{
+    "title": "Desenvolvimento",
+    "description": "Crie clientes, integrações e contribuições.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

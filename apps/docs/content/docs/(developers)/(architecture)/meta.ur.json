@@ -1,0 +1,6 @@
+{
+    "title": "کوڈ بیس",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

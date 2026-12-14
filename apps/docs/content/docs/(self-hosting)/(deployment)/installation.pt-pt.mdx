@@ -1,0 +1,405 @@
+---
+title: Instalação
+description: Execute o Postdot na sua máquina ou servidor com o Docker Compose em poucos comandos.
+---
+
+Execute o Postdot com o Docker Compose. O Studio, a API, o agendador e o trabalhador de publicação
+partilham um único contentor, e as suas publicações e ficheiros ficam num volume que pode guardar.
+Precisa do Docker Engine com o Compose v2.36 ou mais recente (o contentor de apoio opcional do
+navegador nomeia as suas redes, o que exige o Compose 2.36), de curl e de OpenSSL. Não precisa de
+Bun nem de uma cópia do código.
+
+O Postdot está na 0.x: cada lançamento é testado na atualização, e uma versão menor pode ainda mudar
+a forma como as coisas funcionam, com notas de migração. Faça cópia de segurança antes de cada
+atualização e leia primeiro as [notas de lançamento](/pt-pt/docs/releases). Consulte
+[estabilidade](/pt-pt/docs/stability) para saber o que cada versão promete. O lançamento atual é o
+`0.6.0`.
+
+## Primeira instalação [#first-installation]
+
+### 1. Configurar a instalação
+
+Crie uma pasta, descarregue os dois ficheiros de implementação deste lançamento e escreva um ficheiro
+`.env` com três segredos novos:
+
+```sh
+mkdir postdot && cd postdot
+POSTDOT_SOURCE=a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+curl --fail --location --output compose.yaml "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.yaml"
+curl --fail --location --output compose.env.example "https://raw.githubusercontent.com/postdot/postdot/$POSTDOT_SOURCE/compose.env.example"
+cp compose.env.example .env
+for key in BETTER_AUTH_SECRET POSTDOT_MEDIA_PUBLIC_URL_SECRET POSTDOT_PUBLISHER_ENCRYPTION_KEY; do
+  sed "s/^$key=\$/$key=$(openssl rand -hex 32)/" .env > .env.new && mv .env.new .env
+done
+chmod 600 .env
+```
+
+Execute os comandos seguintes a partir desta pasta. Guarde uma cópia do `.env` num local seguro e
+fora do Git. Se perder `POSTDOT_PUBLISHER_ENCRYPTION_KEY`, o Postdot deixa de conseguir ler as
+credenciais dos seus canais ligados. Nunca partilhe a saída de `docker compose config`: imprime estes
+segredos.
+
+O Postdot responde em [http://127.0.0.1:3000](http://127.0.0.1:3000). Se essa porta estiver ocupada,
+altere `POSTDOT_HTTP_PORT` e a porta em **ambas** as variáveis de origem no `.env`.
+
+### 2. Descarregar, arrancar e verificar a prontidão
+
+```sh
+printf '\nPOSTDOT_IMAGE=ghcr.io/postdot/postdot:0.6.0\n' >> .env
+docker compose config --quiet
+docker compose pull
+docker compose up -d --no-build --wait
+curl --fail http://127.0.0.1:3000/ready
+```
+
+Quando o último comando for bem-sucedido, o Postdot está a funcionar. Se o arranque falhar, leia
+`docker compose logs --tail 100 postdot` antes de alterar a configuração. Continua preso?
+[Abra uma questão](https://github.com/postdot/postdot/issues/new/choose) com essa saída. Fazemos o
+possível por ajudar depressa, e [obter ajuda](/pt-pt/docs/help) lista o resto que deve incluir.
+
+### 3. Criar a conta de administrador
+
+Abra [http://127.0.0.1:3000](http://127.0.0.1:3000) e crie a primeira conta. A página de configuração
+pede um token de uso único que o Postdot escreveu no seu volume de dados no primeiro arranque:
+
+```sh
+docker compose exec postdot cat /data/bootstrap-token
+```
+
+Esta conta passa a ser o administrador, o registo fecha e o token deixa de funcionar. O Postdot
+cria esse ficheiro com permissões só do proprietário (0600) no primeiro arranque e imprime o token
+uma vez no registo de arranque com a etiqueta `[postdot-bootstrap]`; nunca é impresso outra vez em
+arranques posteriores, e a instalação elimina o ficheiro. Essa linha de arranque fica nos registos
+agregados do contentor até a instalação terminar e os registos rodarem, por isso trate os registos do
+primeiro arranque como material secreto. Para escolher o token você mesmo, defina
+`POSTDOT_BOOTSTRAP_TOKEN` (ou `POSTDOT_BOOTSTRAP_TOKEN_FILE`) no `.env` antes do primeiro arranque.
+
+Depois crie um projeto e um canal. Um canal manual deixa-o planear e agendar publicações antes de
+ligar qualquer conta de rede social; [a sua primeira publicação](/pt-pt/docs/first-publication)
+percorre-o. Convide outras pessoas a partir do Studio.
+
+### Fixar e verificar este lançamento
+
+A imagem `ghcr.io/postdot/postdot:0.6.0` é publicada para Linux AMD64 e ARM64, e cada lançamento é
+verificado em ambas atualizando os dados do lançamento anterior e restaurando a sua cópia de
+segurança. As [notas de lançamento](/pt-pt/docs/releases) ligam a essas execuções.
+
+Para fixar o conteúdo exato, substitua a etiqueta em `POSTDOT_IMAGE` por
+`ghcr.io/postdot/postdot@sha256:b4e3bd310af3dc3db4cab99291715c5defa61d07c57d0c8ac118744856b382fa`.
+Os ficheiros de implementação acima vêm da
+[revisão de código](https://github.com/postdot/postdot/tree/a40a15d32c078e4025392b16b2f85fd16b3b7cbd)
+da imagem.
+
+Para compilar a imagem você mesmo, clone o repositório numa pasta separada:
+
+```sh
+git clone https://github.com/postdot/postdot.git postdot-source
+cd postdot-source
+git checkout a40a15d32c078e4025392b16b2f85fd16b3b7cbd
+```
+
+Crie aí o `.env` como no passo 1, deixe `POSTDOT_IMAGE` por definir, execute `docker compose build`
+e depois `docker compose up -d --wait`. A imagem é etiquetada `postdot:local`. Para um cluster,
+consulte os guias de [Kubernetes](/pt-pt/docs/kubernetes) e [Docker Swarm](/pt-pt/docs/docker-swarm).
+
+### Aprovisionamento offline do administrador
+
+A imagem suporta o aprovisionamento não interativo do primeiro administrador; a configuração no
+navegador acima continua disponível.
+
+Pare o Postdot antes de aprovisionar. Crie um ficheiro `bootstrap.json` privado, fora do controlo de
+versões, com exatamente estes campos, substituindo os valores de exemplo:
+
+```json
+{
+    "name": "Administrator",
+    "email": "admin@example.com",
+    "password": "replace-with-a-unique-long-password"
+}
+```
+
+Use uma palavra-passe de 8 a 128 caracteres. Restrinja o acesso ao ficheiro no anfitrião e torne-o
+legível pelo utilizador sem privilégios do contentor através de uma montagem só de leitura. Não passe
+a palavra-passe como argumento de comando nem como variável de ambiente.
+
+```sh
+docker compose stop postdot
+docker compose run --rm --no-deps \
+  --volume "$PWD/bootstrap.json:/run/secrets/bootstrap.json:ro" \
+  postdot account bootstrap --database /data/postdot.sqlite \
+  --input /run/secrets/bootstrap.json
+docker compose up -d --wait
+```
+
+O comando inicializa uma base de dados nova ou reclama uma instalação existente por reclamar. Cria
+o primeiro administrador da instalação e fecha o registo público, sem arrancar um servidor. Uma
+instalação já configurada ou um bloqueio de execução ocupado fazem-no recusar. Repetir o comando não
+repõe a conta nem altera a sua palavra-passe. Inicie sessão no painel e depois remova o ficheiro de
+aprovisionamento privado quando já não precisar dele. Para uma conta existente, use o
+[procedimento interativo de recuperação de palavra-passe](/pt-pt/docs/operations#recover-an-existing-account-password).
+
+### Implementação pública com HTTPS
+
+Numa implementação pública, mantenha o contentor ligado ao loopback e coloque à sua frente, no
+anfitrião, um proxy inverso HTTPS. Defina `BETTER_AUTH_URL` e `POSTDOT_WEB_ORIGIN` para a mesma origem
+HTTPS pública antes de arrancar. Para configurações prontas a usar com Caddy, Nginx ou Traefik
+(incluindo terminação TLS com Let's Encrypt, transmissão de Server-Sent Events (SSE) e limites de
+pedidos de carregamento), consulte o
+[guia de implementação com proxy inverso](/pt-pt/docs/reverse-proxy). Conclua a configuração inicial da
+conta antes de expor a instalação. O OAuth dos fornecedores e a entrega de ficheiros têm requisitos de
+alcance adicionais: consulte os [requisitos dos fornecedores](/pt-pt/docs/provider-configuration).
+
+## Dados persistentes e operação corrente
+
+Mantenha o mesmo volume de dados quando atualiza ou reinicia o Postdot. O ficheiro Compose
+predefinido chama-lhe `postdot-data`. O Postdot guarda o estado da aplicação em
+`/data/postdot.sqlite` e os originais, as pré-visualizações e os avatares em `/data/media`. Defina
+`POSTDOT_DATA_VOLUME` para escolher outro nome de volume.
+
+Numa segunda instalação no mesmo anfitrião, defina um `POSTDOT_DATA_VOLUME` diferente no seu `.env`,
+com a sua própria porta HTTP e as origens correspondentes. Mudar apenas o nome do projeto Compose não
+muda este volume com nome explícito.
+
+A imagem aplica as migrações da base de dados automaticamente no arranque. Atualizar de alpha.14 para
+alpha.15 aplica as migrações 0017 a 0031. A alpha.14 não acrescentou nenhuma migração. A partir da
+alpha.12, a migração só de expansão 0016 acrescenta o registo do endereço de líder do Assistant. A
+partir da alpha.11, a migração só de expansão 0015 acrescenta ligações do assistant com vários
+fornecedores e migra qualquer configuração guardada de fornecedor único para a ligação `default`. A
+partir da alpha.10, a migração 0014 acrescenta as definições de ditado cifradas; a partir da alpha.9,
+as migrações 0005 a 0013 acrescentam primeiro webhooks, definições de início de sessão e segurança,
+Diagnósticos e armazenamento do Assistant.
+
+### Assistant opcional
+
+A partir da alpha.10, configure um
+[modelo do assistant no Studio](/pt-pt/docs/assistant-setup#set-it-up) ou semeie-o com as definições
+`POSTDOT_ASSISTANT_*` comentadas em `compose.env.example`. O serviço pode usar um fornecedor alojado ou
+um servidor de modelos compatível com OpenAI que seja alcançável. Um serviço Compose pode alojar
+conversas com qualquer dos perfis de armazenamento. Com PostgreSQL e ficheiros em S3, o servidor eleito
+aloja as conversas e os outros reencaminham para ele, disponível a partir de `0.1.0-alpha.13`.
+
+A partir da alpha.11, o [ditado](/pt-pt/docs/assistant-setup#set-up-dictation) é um modelo de
+transcrição separado e opcional, desligado por predefinição. Semeie-o com as definições
+`POSTDOT_ASSISTANT_TRANSCRIPTION_*` comentadas ou defina-o no Studio. O Postdot não guarda áudio: cada
+gravação fica em memória para um pedido e é descartada quando o seu texto regressa. A migração 0014
+acrescenta as definições de ditado cifradas.
+
+A [pesquisa na web](/pt-pt/docs/web-search) para o Assistant é uma funcionalidade opcional de Labs,
+desligada até um administrador ativar `assistant-web-search`. Semeie o serviço com as definições
+`POSTDOT_ASSISTANT_WEB_SEARCH_*` comentadas ou defina-o no Studio. A migração 0040 acrescenta as suas
+definições cifradas. O Postdot não inclui um motor de pesquisa: use o TinyFish com uma chave de API, ou
+aponte-o para um servidor SearXNG que já execute.
+
+O Compose guarda as transcrições em `/data/assistant` por predefinição. Se definir
+`POSTDOT_ASSISTANT_DIRECTORY`, mantenha-o num volume persistente com permissão de escrita. O comando de
+cópia de segurança do Postdot cobre a base de dados da aplicação e pode incluir ficheiros. Copie a pasta
+de transcrições em separado, com o Postdot parado, se precisar de reter conversas.
+
+Para vários contentores Compose numa rede privada, o reencaminhamento usa por predefinição o endereço de
+rede de cada contentor e a `PORT`. Se a rota predefinida entre contentores for inalcançável, defina
+[`POSTDOT_ASSISTANT_INTERNAL_URL`](/pt-pt/docs/provider-configuration#assistant-deployment-settings)
+para uma origem interna separada em cada contentor. Monte a mesma pasta persistente de transcrições em
+todos os servidores elegíveis para reter conversas quando o líder muda.
+
+### Serviço de navegador do Assistant (Labs)
+
+Para acrescentar o contentor de apoio opcional `postdot-browser`, siga
+[Serviço de navegador](/pt-pt/docs/browser-service). Cobre a configuração em Compose e Kubernetes, os
+tokens de acesso e os requisitos de sandbox do navegador. O
+[guia do navegador do Assistant](/pt-pt/docs/browser) explica o acesso a projetos e as sessões.
+
+### Verificar e controlar o contentor
+
+```sh
+docker compose ps
+docker compose logs --tail 100 postdot
+docker compose restart postdot
+docker compose stop postdot
+docker compose up -d --wait
+```
+
+`/health` verifica a vivacidade HTTP; `/ready` verifica a prontidão do trabalho durável. Após um
+restauro, a prontidão pode ser bem-sucedida enquanto a suspensão de recuperação suspende
+deliberadamente a entrega. Leia o estado de recuperação da administração antes de assumir que o trabalho
+retomou.
+
+### Identificar o lançamento instalado [#identify-the-installed-release]
+
+Execute:
+
+```sh
+docker compose run --rm --no-deps postdot --version --json
+```
+
+As definições da instalação mostram a compilação do Studio carregado ao lado da versão e do commit de
+código da API. A identidade do Studio pertence ao JavaScript que carregou; um separador antigo mantém
+essa identidade depois de uma implementação. **Verificar API** lê o servidor de novo sem recarregar o
+separador. Os campos da API vêm também de `GET /api/version` e da imagem empacotada. A CLI pode lê-los
+sem abrir a base de dados nem arrancar um servidor.
+
+Uma versão ou commit registados diferentes produzem um aviso informativo. Abra um separador novo; se a
+diferença permanecer, implemente lançamentos de Studio e API correspondentes. Metadados em falta,
+incluindo compilações antigas ou sem versão, tornam a comparação indisponível, a menos que um campo
+conhecido já difira. Identidades coincidentes não negociam compatibilidade de API nem estabelecem
+confiança na aplicação. Consulte as
+[definições de compilação a partir do código](/pt-pt/docs/studio-hosting#build-from-source) ao preparar
+ativos separados.
+
+`/health` verifica a disponibilidade, e a versão do esquema OpenAPI descreve a API; nenhum deles
+identifica o lançamento em execução. As etiquetas de imagem `org.opencontainers.image.version` e
+`org.opencontainers.image.revision` transportam a mesma identidade.
+
+### Proteger o volume e o bloqueio de execução
+
+`docker compose down` mantém o volume de dados. **`docker compose down --volumes` elimina-o.** Não use
+o segundo para diagnosticar ou atualizar uma instalação. A paragem graciosa tem 30 segundos para
+esvaziar. Se uma terminação forçada deixar um bloqueio de execução, verifique que nenhum processo usa a
+base de dados antes de remover apenas o seu marcador `.runtime.lock` exato; nunca remova o bloqueio de um
+processo vivo.
+
+## Email, S3 e PostgreSQL opcionais
+
+### Entrega de correio eletrónico
+
+O SMTP é opcional. Sem ele, o email automático de verificação e de reposição de palavra-passe e os
+alertas de publicação por email ficam indisponíveis. Configure o grupo SMTP comentado no `.env` quando
+usar um servidor de reencaminhamento e recrie depois o contentor:
+
+```sh
+docker compose up -d --force-recreate --wait
+```
+
+A porta 587 usa normalmente `POSTDOT_EMAIL_SMTP_SECURE=false` com STARTTLS; o TLS implícito na porta
+465 usa `true`. O nome de utilizador e a palavra-passe têm de ser fornecidos em conjunto. Use as
+definições reais do servidor de reencaminhamento e teste a entrega. Não há nenhum servidor de correio de
+produção incluído.
+
+### Armazenamento de ficheiros compatível com S3
+
+Os ficheiros locais são a predefinição. Para usar um contentor existente compatível com S3 numa **nova
+instalação**, substitua `POSTDOT_MEDIA_STORE` e `POSTDOT_MEDIA_STORE_ID` no `.env` e acrescente as
+seguintes definições antes de arrancar:
+
+```dotenv
+POSTDOT_MEDIA_STORE=s3
+POSTDOT_MEDIA_STORE_ID=primary-media
+POSTDOT_MEDIA_S3_BUCKET=your-bucket
+POSTDOT_MEDIA_S3_REGION=us-east-1
+POSTDOT_MEDIA_S3_ENDPOINT=https://s3.example.com
+POSTDOT_MEDIA_S3_ACCESS_KEY_ID=replace-with-access-key
+POSTDOT_MEDIA_S3_SECRET_ACCESS_KEY=replace-with-secret-key
+POSTDOT_MEDIA_S3_PREFIX=postdot
+# Optional, only for temporary credentials:
+# POSTDOT_MEDIA_S3_SESSION_TOKEN=replace-with-session-token
+```
+
+Substitua o ponto final, a região e as credenciais pelos valores do seu serviço de armazenamento. No
+AWS S3, omita `POSTDOT_MEDIA_S3_ENDPOINT` e defina a região do contentor. Um serviço personalizado exige
+uma região ou um ponto final; siga os seus requisitos de região de assinatura. O prefixo opcional isola
+as chaves de objeto do Postdot dentro do contentor. Use credenciais que possam ler, escrever e eliminar
+esses objetos. O contentor tem de conseguir alcançar o ponto final; `localhost` dentro dele refere-se ao
+próprio contentor.
+
+`POSTDOT_MEDIA_STORE_ID` identifica a localização de armazenamento nos registos de ficheiros guardados.
+Escolha-o uma vez e mantenha-o estável entre reinícios, atualizações e comandos de manutenção. Alterá-lo
+pode tornar inacessíveis os ficheiros existentes. Alterar o contentor, o prefixo ou o armazenamento
+**não** migra os objetos guardados nem atualiza os registos de ficheiros. Para mover os ficheiros de uma
+instalação existente, use o comando `media transfer` descrito em
+[Mover entre SQLite e PostgreSQL](/pt-pt/docs/transfer).
+
+O Compose passa o `.env` tanto ao servidor como aos comandos de manutenção. O SQLite continua a usar o
+volume persistente `/data` quando os ficheiros usam S3. Depois da configuração, carregue uma imagem em
+Media, volte a abri-la, reinicie o contentor e verifique que continua disponível. A validação da
+configuração, só por si, não prova a compatibilidade do armazenamento.
+
+### Definir um orçamento para carregamentos de ficheiros
+
+Um administrador pode limitar o espaço atribuído aos ficheiros originais em todos os projetos no Studio
+(**Definições > Geral > Armazenamento de ficheiros**), com
+`postdot settings media set --max-source-bytes <bytes>`, a API ou o MCP. O orçamento aplica-se ao
+armazenamento ativo, local ou compatível com S3, e tem efeito imediato. Um orçamento mais baixo recusa
+novos carregamentos e nunca remove ficheiros. `POSTDOT_MEDIA_MAX_SOURCE_BYTES` define apenas o valor
+inicial, por exemplo `10000000000` para 10 GB.
+
+O orçamento inclui ficheiros concluídos, ficheiros no lixo e espaço reservado para importações por
+terminar. Elimine permanentemente os ficheiros elegíveis para libertar espaço quando uma importação é
+recusada. Deixe armazenamento adicional para pré-visualizações, ficheiros temporários locais, cópias de
+segurança e objetos fora do Postdot. Use `POSTDOT_MEDIA_MAX_OBJECT_BYTES` para definir o limite de um
+único carregamento.
+
+### Base de dados PostgreSQL
+
+O SQLite no volume `/data` é a predefinição e não precisa de configuração. A mesma imagem pode usar, em
+vez disso, um servidor PostgreSQL existente (o PostgreSQL 18 é a versão testada) numa **nova
+instalação**. Crie uma base de dados vazia e um utilizador que seja seu proprietário e defina depois:
+
+```dotenv
+POSTDOT_DATABASE_URL=postgres://postdot:replace-with-password@db.example.com:5432/postdot
+# Optional: connections kept open by the server (default 10).
+# POSTDOT_DATABASE_POOL_SIZE=10
+```
+
+`POSTDOT_DATABASE_URL` tem precedência sobre `DB_FILE_NAME`, que a imagem define para o seu SQLite
+predefinido; o registo de arranque indica o motor em uso. No arranque, o Postdot aplica as suas migrações
+à base de dados PostgreSQL; reiniciá-lo é seguro.
+
+Com ficheiros locais, corre um servidor por base de dados: um segundo servidor arrancado contra a mesma
+base de dados PostgreSQL pára com um erro em vez de a partilhar. Com PostgreSQL **e** ficheiros
+compatíveis com S3, vários servidores podem partilhar a base de dados, para disponibilidade e
+atualizações progressivas. Consulte [Operações PostgreSQL](/pt-pt/docs/postgresql) para essa configuração,
+as cópias de segurança e as atualizações.
+
+Para cópias de segurança PostgreSQL, siga [Cópias de segurança e recuperação](/pt-pt/docs/operations).
+Para mover uma instalação existente entre SQLite e PostgreSQL, consulte
+[Mover entre SQLite e PostgreSQL](/pt-pt/docs/transfer).
+
+## Utilização de recursos
+
+Com SQLite e armazenamento local de ficheiros, o Postdot não precisa de servidor de base de dados,
+cache, fila nem armazenamento de objetos. Arrancada e deixada em repouso sem conta configurada, a
+compilação `0.4.0` ocupou cerca de 126 MiB de memória (mediana de cinco execuções, 126 a 127 MiB).
+Medimos isto em dezembro de 2026 com o script de consumo do código do Postdot
+(`bun run measure:footprint`), que arranca a API compilada contra uma base de dados SQLite vazia num
+anfitrião Linux x64 e lê a sua memória residente. O uso sob carga, com muitos canais ou com ficheiros
+grandes, não foi medido.
+
+O PostgreSQL e o armazenamento compatível com S3 são opcionais. Quando os usa, correm ao lado do Postdot
+e usam os seus próprios recursos.
+
+## Cópia de segurança e restauro
+
+Use [Cópias de segurança e recuperação](/pt-pt/docs/operations) para fazer uma cópia cifrada fora do
+anfitrião da sua base de dados, dos ficheiros e das transcrições opcionais do Assistant. O guia cobre
+SQLite e PostgreSQL e percorre o restauro numa instalação separada.
+
+## Atualização e reversão
+
+Siga [Atualizar o Postdot](/pt-pt/docs/upgrade) para ler as notas de lançamento, preparar uma cópia de
+segurança, atualizar a sua topologia e verificar a prontidão. O guia cobre também a reversão.
+
+## Passar dos nomes Postbot
+
+Os lançamentos até `0.1.0-alpha.3` chamavam-se Postbot. A atualização mantém os seus dados, a chave de
+cifra, as chaves de API e as ligações aos fornecedores. Só os nomes mudam:
+
+- **Variáveis.** Renomeie cada prefixo `POSTBOT_` para `POSTDOT_` no `.env`. Os nomes antigos continuam
+  a funcionar e registam um aviso de depreciação quando o novo nome correspondente não está definido;
+  deixarão de funcionar num lançamento futuro. Mantenha os mesmos valores da chave de cifra e do ID da
+  chave.
+- **Ficheiro da base de dados.** A predefinição é agora `/data/postdot.sqlite`. No arranque, um
+  `postbot.sqlite` existente na mesma pasta é renomeado uma vez, com os seus ficheiros de diário,
+  enquanto o bloqueio de execução está tomado. Um `DB_FILE_NAME` personalizado nunca é renomeado.
+- **Compose.** Descarregue o novo `compose.yaml`. O serviço é agora `postdot`, e o volume de dados
+  chama-se `postdot-data`. Para manter o volume que já tem, defina `POSTDOT_DATA_VOLUME` no `.env` com o
+  seu nome existente, por exemplo `POSTDOT_DATA_VOLUME=postdot_postbot-data` quando o seu projeto Compose
+  é `postdot`. Execute `docker volume ls` para o encontrar. Nunca arranque o ficheiro novo contra um
+  volume vazio enquanto o antigo tem os seus dados.
+- **Observabilidade e integrações.** Os nomes das métricas começam por `postdot_` em vez de `postbot_`. Os
+  webhooks HTTP personalizados enviam cabeçalhos `x-postdot-*` e o modo de contrato `postdot_webhook`;
+  atualize os recetores que verificam os cabeçalhos antigos.
+- **Chaves de API.** As chaves emitidas antes mantêm o prefixo `postbot_pat_` e continuam a funcionar. As
+  chaves novas começam por `postdot_pat_`.
+- **Scripts de shell.** A CLI e a competência de agente continuam a ler `POSTBOT_URL` e
+  `POSTBOT_API_KEY` quando os nomes `POSTDOT_` não estão definidos.
+
+Faça cópia de segurança da base de dados e dos ficheiros antes de atualizar, como em qualquer lançamento.

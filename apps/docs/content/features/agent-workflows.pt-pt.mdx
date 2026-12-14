@@ -1,0 +1,68 @@
+---
+title: Publicação em redes sociais para os seus agentes e scripts
+description: Prepare publicações em redes sociais pela CLI, API HTTP ou MCP do Postdot, reveja os rascunhos no Studio e agende publicações por destino.
+---
+
+O seu agente pode ajudar a preparar o anúncio de um lançamento, adaptá-lo a vários destinos e
+guardar os rascunhos no Postdot. Abra o Studio para rever o resultado, mudar uma legenda ou agendar
+as publicações. O agente e a aplicação web trabalham sobre as mesmas publicações guardadas.
+
+Use OAuth com um cliente MCP ou a CLI quando suporta início de sessão no navegador. Use uma chave de
+API limitada nos scripts e clientes que precisem de uma. Siga o
+[guia de ligação do agente](/pt-pt/docs/connect-your-agent), ou escolha a
+[CLI](/pt-pt/docs/cli-reference), a [API HTTP](/pt-pt/docs/reference) ou o [guia do MCP](/pt-pt/docs/mcp).
+O seu plano de publicação fica no seu próprio servidor.
+
+Também pode trabalhar no [Assistant dentro do Studio](/pt-pt/docs/assistant). Peça a um dos modelos
+que o seu administrador ative para encontrar trabalho agendado ou preparar rascunhos, e aprove as
+alterações à entrega na própria conversa. Um administrador pode ligar vários fornecedores, e pode
+mudar de modelo na conversa. Pode colar imagens numa mensagem, e as alterações num projeto que não
+abriu nem mencionou também esperam pela sua aprovação.
+
+## De uma nota de lançamento a um rascunho revisto
+
+Dê ao seu agente o material de origem, os destinos e o momento pretendido. Peça-lhe que prepare um
+rascunho no Postdot. Ele pode inspecionar os projetos e canais disponíveis, criar a publicação de
+origem e adaptar o conteúdo a cada publicação.
+
+Reveja esses rascunhos no Studio antes de os agendar. Um rascunho pode conter texto, ficheiros e
+momento separados por destino, para o agente poder preparar um anúncio para o LinkedIn e uma versão
+mais curta para a comunidade sem os achatar em publicações idênticas.
+
+O [guia de automação](/pt-pt/docs/automation#create-a-draft-for-review) inclui os comandos e as
+chamadas de API para criar um rascunho para revisão. Também distingue guardar um rascunho de agendar
+uma publicação.
+
+## Ligar as ferramentas que já usa
+
+Use a [CLI](/pt-pt/docs/cli-reference) a partir de um terminal ou de um agente que consiga executar
+comandos. Use a [API HTTP](/pt-pt/docs/reference) a partir da sua própria aplicação ou dos seus
+scripts de automação. O [guia do MCP](/pt-pt/docs/mcp) explica como ligar um cliente compatível à
+sua instalação.
+
+As [competências de agente](https://github.com/postdot/postdot/tree/main/skills) do Postdot dão
+instruções para descoberta, redação e agendamento. O seu agente fornece a preparação do conteúdo; o
+Postdot guarda as publicações, os agendamentos e o estado de entrega.
+
+Uma chave de API controla o que a integração pode fazer dentro do acesso que lhe é concedido. Use o
+[guia de autenticação](/pt-pt/docs/reference/authentication) para configurar o acesso ao trabalho
+que quer que o agente ou o script faça.
+
+## Incluir o trabalho que publica à mão
+
+Um agente pode preparar uma publicação para um canal manual no âmbito da mesma campanha. Termina a
+submissão na interface do próprio destino e marca-a como concluída no Postdot. O calendário mantém
+esse trabalho ao lado das publicações enviadas pelas ligações aos fornecedores.
+
+Consulte [publicação manual](/pt-pt/features/manual-publishing) para um fluxo que combina
+publicações automáticas e destinos onde uma pessoa faz o passo final.
+
+## Executar a publicação na sua própria infraestrutura
+
+A aplicação web, a API, o agendador e o trabalhador de publicação do Postdot partilham um único
+contentor. Escolha SQLite ou PostgreSQL para os dados da aplicação, e armazenamento local ou
+compatível com S3 para os ficheiros. Configure a instalação uma vez e use-a depois no Studio e nas
+suas integrações.
+
+Comece pelo [guia de instalação](/pt-pt/docs/installation) ou vá diretamente ao
+[guia de automação](/pt-pt/docs/automation) se a sua instalação já estiver a funcionar.

@@ -37,6 +37,10 @@ const loaders: Record<DocsLanguage, () => Promise<{ default: AlternativesTexts }
     vi: () => import('./vi'),
     th: () => import('./th'),
     hi: () => import('./hi'),
+    'pt-pt': () => import('./pt-pt'),
+    ar: () => import('./ar'),
+    fa: () => import('./fa'),
+    ur: () => import('./ur'),
 }
 
 export interface LocalizedAlternatives {

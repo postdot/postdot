@@ -41,6 +41,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const viPage = lang === 'vi' ? page : source.getPage(slugs, { language: 'vi' })
     const thPage = lang === 'th' ? page : source.getPage(slugs, { language: 'th' })
     const hiPage = lang === 'hi' ? page : source.getPage(slugs, { language: 'hi' })
+    const ptPtPage = lang === 'pt-pt' ? page : source.getPage(slugs, { language: 'pt-pt' })
+    const arPage = lang === 'ar' ? page : source.getPage(slugs, { language: 'ar' })
+    const faPage = lang === 'fa' ? page : source.getPage(slugs, { language: 'fa' })
+    const urPage = lang === 'ur' ? page : source.getPage(slugs, { language: 'ur' })
     const hasFr = Boolean(frPage && isTranslation(frPage, 'fr') && enPage !== undefined)
     const hasEs = Boolean(esPage && isTranslation(esPage, 'es') && enPage !== undefined)
     const hasDe = Boolean(dePage && isTranslation(dePage, 'de') && enPage !== undefined)
@@ -57,6 +61,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const hasVi = Boolean(viPage && isTranslation(viPage, 'vi') && enPage !== undefined)
     const hasTh = Boolean(thPage && isTranslation(thPage, 'th') && enPage !== undefined)
     const hasHi = Boolean(hiPage && isTranslation(hiPage, 'hi') && enPage !== undefined)
+    const hasPtPt = Boolean(ptPtPage && isTranslation(ptPtPage, 'pt-pt') && enPage !== undefined)
+    const hasAr = Boolean(arPage && isTranslation(arPage, 'ar') && enPage !== undefined)
+    const hasFa = Boolean(faPage && isTranslation(faPage, 'fa') && enPage !== undefined)
+    const hasUr = Boolean(urPage && isTranslation(urPage, 'ur') && enPage !== undefined)
     // An untranslated fallback page serves English text at a localized URL: it
     // must not claim a localized canonical or compete with the English original.
     const fallback = lang !== 'en' && !translatedLocale
@@ -79,7 +87,11 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
             hasTr ||
             hasVi ||
             hasTh ||
-            hasHi)
+            hasHi ||
+            hasPtPt ||
+            hasAr ||
+            hasFa ||
+            hasUr)
             ? [
                   { hrefLang: 'en', href: enPage.url },
                   ...(hasFr && frPage ? [{ hrefLang: 'fr', href: frPage.url }] : []),
@@ -98,6 +110,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
                   ...(hasVi && viPage ? [{ hrefLang: 'vi', href: viPage.url }] : []),
                   ...(hasTh && thPage ? [{ hrefLang: 'th', href: thPage.url }] : []),
                   ...(hasHi && hiPage ? [{ hrefLang: 'hi', href: hiPage.url }] : []),
+                  ...(hasPtPt && ptPtPage ? [{ hrefLang: 'pt-pt', href: ptPtPage.url }] : []),
+                  ...(hasAr && arPage ? [{ hrefLang: 'ar', href: arPage.url }] : []),
+                  ...(hasFa && faPage ? [{ hrefLang: 'fa', href: faPage.url }] : []),
+                  ...(hasUr && urPage ? [{ hrefLang: 'ur', href: urPage.url }] : []),
                   { hrefLang: 'x-default', href: enPage.url },
               ]
             : undefined
@@ -133,6 +149,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
                 | 'vi'
                 | 'th'
                 | 'hi'
+                | 'pt-pt'
+                | 'ar'
+                | 'fa'
+                | 'ur'
                 | undefined) ?? 'en',
         alternates,
     })

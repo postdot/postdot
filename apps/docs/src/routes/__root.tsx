@@ -6,7 +6,7 @@ import { Analytics } from '@/components/analytics'
 import { CookieConsent } from '@/components/cookie-consent'
 import { Providers, PublicThemeScript } from '@/components/providers'
 import { PublicError } from '@/components/public-error'
-import { inLanguageForPathname, localeFromPathname } from '@/lib/i18n'
+import { inLanguageForPathname, localeDir, localeFromPathname } from '@/lib/i18n'
 import { preloadLocale } from '@/lib/locale-data'
 import { officialProfiles, projectLinks } from '@/lib/project-links'
 import { preloadPublicCopy } from '@/lib/public-copy'
@@ -56,6 +56,10 @@ export const Route = createRootRoute({
 function RootDocument({ children }: { children: ReactNode }) {
     const pathname = useRouterState({ select: state => state.location.pathname })
     const lang = localeFromPathname(pathname)
+    // Arabic, Persian and Urdu read right to left: the base direction lives on
+    // the document, so every block, list and scroll container follows it. Code
+    // and paths opt back into `ltr` in the stylesheet.
+    const dir = localeDir(lang)
     const jsonLd = {
         '@context': 'https://schema.org',
         '@graph': [
@@ -87,7 +91,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     }
 
     return (
-        <html lang={lang} suppressHydrationWarning>
+        <html lang={lang} dir={dir} suppressHydrationWarning>
             <head>
                 <HeadContent />
                 <PublicThemeScript />

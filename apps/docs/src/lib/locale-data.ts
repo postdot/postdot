@@ -120,6 +120,22 @@ const catalogLoaders: Record<Exclude<DocsLanguage, 'en'>, () => Promise<{ defaul
         const m = await import('./hi-catalog')
         return { default: { ui: m.hiUI, chrome: m.hiDocsChrome } }
     },
+    'pt-pt': async () => {
+        const m = await import('./pt-pt-catalog')
+        return { default: { ui: m.ptPtUI, chrome: m.ptPtDocsChrome } }
+    },
+    ar: async () => {
+        const m = await import('./ar-catalog')
+        return { default: { ui: m.arUI, chrome: m.arDocsChrome } }
+    },
+    fa: async () => {
+        const m = await import('./fa-catalog')
+        return { default: { ui: m.faUI, chrome: m.faDocsChrome } }
+    },
+    ur: async () => {
+        const m = await import('./ur-catalog')
+        return { default: { ui: m.urUI, chrome: m.urDocsChrome } }
+    },
 }
 
 export interface LocaleBundle {
