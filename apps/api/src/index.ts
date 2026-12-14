@@ -1310,6 +1310,8 @@ export type { SearchResponse } from './modules/projects/search-routes'
 
 export type { PublicationCommentsResponse } from './modules/projects/publication-comments-models'
 
+export type { ProjectInboxResponse } from './modules/projects/inbox-routes'
+
 export type { PublicationRepliesResponse } from './modules/projects/publication-replies-routes'
 
 export type { MastodonAnalyticsCollectionResponse } from './providers/mastodon/analytics'

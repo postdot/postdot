@@ -544,6 +544,22 @@ export type { SearchResult } from './manual-store/search-store'
 export { createPublicationCommentStore } from './publication-comment-store'
 export type { PublicationCommentStore, PublicationCommentRecord } from './publication-comment-store'
 export {
+    createProjectInboxStore,
+    projectInboxDefaultLimit,
+    projectInboxMaximumLimit,
+    parseSnapshotComments,
+    replaceProjectInboxComments,
+} from './project-inbox-store'
+export type {
+    ProjectInboxComment,
+    ProjectInboxCommentInput,
+    ProjectInboxCommentPage,
+    ProjectInboxCommentPageRequest,
+    ProjectInboxSnapshotInput,
+    ProjectInboxStatus,
+    ProjectInboxStore,
+} from './project-inbox-store'
+export {
     createPublicationFirstCommentStore,
     firstCommentMaximumDelaySeconds,
 } from './publication-first-comment-store'

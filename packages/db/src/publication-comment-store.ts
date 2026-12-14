@@ -2,6 +2,7 @@ import { requireNonBlank, requireTimestamp } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
 import type { DatabaseHandle } from './client'
+import { parseSnapshotComments, replaceProjectInboxComments } from './project-inbox-store'
 
 export interface PublicationCommentRecord {
     readonly snapshotJson: string | null
@@ -65,7 +66,7 @@ export function createPublicationCommentStore(database: DatabaseHandle) {
             return database.sql.transaction(async () => {
                 requireTimestamp(input.lastAttemptAt, 'comment refresh timestamp')
                 if (!(await eligible(input, 'editor'))) return false
-                await save.run(
+                const saved = await save.run(
                     input.projectId,
                     input.publicationId,
                     input.rootUri,
@@ -73,6 +74,14 @@ export function createPublicationCommentStore(database: DatabaseHandle) {
                     input.lastAttemptAt,
                     input.lastError
                 )
+                // A refused attempt keeps the stored snapshot, and its inbox rows with it.
+                if (saved.changes === 0 || input.snapshotJson === null) return true
+                await replaceProjectInboxComments(database, {
+                    projectId: input.projectId,
+                    publicationId: input.publicationId,
+                    fetchedAt: input.lastAttemptAt,
+                    comments: parseSnapshotComments(input.snapshotJson),
+                })
                 return true
             }, 'immediate')
         },

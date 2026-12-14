@@ -12,6 +12,7 @@ import { positiveInteger } from './context'
 import { registerDiagnosticsCommands } from './diagnostics-commands'
 import { registerDiscoveryCommands } from './discovery-commands'
 import { registerDoctorCommands } from './doctor-commands'
+import { registerInboxCommands } from './inbox-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
@@ -71,6 +72,7 @@ export function createProgram({
 
     registerDiscoveryCommands(program)
     registerPublicationCommands(program)
+    registerInboxCommands(program)
     registerMediaCommands(program)
     registerWebhookCommands(program)
     registerConfigurationCommands(program)

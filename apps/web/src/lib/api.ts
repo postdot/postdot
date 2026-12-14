@@ -806,6 +806,7 @@ export const api = {
             await client.api.projects({ projectId }).publications({ publicationId }).comments.get()
         )
     },
+
     async refreshPublicationComments(projectId: string, publicationId: string) {
         return unwrap(
             await client.api
@@ -813,6 +814,14 @@ export const api = {
                 .publications({ publicationId })
                 .comments.refresh.post({})
         )
+    },
+
+    /** Every comment of a project, newest first, with reply state and counts. */
+    async listProjectInbox(
+        projectId: string,
+        query: WebApiRequests['listProjectInboxComments'] = {}
+    ) {
+        return unwrap(await client.api.projects({ projectId }).inbox.get({ query }))
     },
 
     /**
