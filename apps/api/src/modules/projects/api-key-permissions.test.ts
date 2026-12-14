@@ -70,6 +70,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/channels', 'project:read'],
         ['PUT', '/api/projects/project-1/publication-composer-draft', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
+        ['POST', '/api/projects/project-1/posts/import-csv', 'publication:manage'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],

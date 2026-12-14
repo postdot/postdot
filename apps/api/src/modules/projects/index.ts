@@ -642,6 +642,7 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const postRoutes = registerPostTrashRoutes(
         registerPostPendingQuoteRoutes(
             registerPostRoutes(publisherRoutes, options.manualStore, options.access, {
+                now: options.now,
                 quotes: createQuoteValidation(options.manualStore, options.publisher),
                 onWorkScheduled: options.onWorkScheduled,
                 projectChanges: options.projectChanges,

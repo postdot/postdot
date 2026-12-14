@@ -1,13 +1,21 @@
-import { sourceContentSchema } from '@postdot/core'
+import { DomainInvariantError, sourceContentSchema } from '@postdot/core'
 import { PostCompositionConflictError, type AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import {
+    csvImportTextPreview,
+    MAX_CSV_BYTES,
+    validateCsvImport,
+    type ValidatedCsvImportRow,
+} from './csv-import'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     createPostBody,
+    importPostsCsvBody,
+    importPostsCsvResponseSchema,
     contentErrorResponse,
     errorResponse,
     postSchema,
@@ -29,6 +37,7 @@ import type { AuthenticatedElysia, ManualStore } from './types'
 export interface PostRouteOptions {
     readonly projectChanges?: ProjectRealtimeHub
     readonly onWorkScheduled?: () => void
+    readonly now?: () => number
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
 }
@@ -503,6 +512,160 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                           publications: [...result.publications],
                           ...(structureWarnings.length > 0 ? { structureWarnings } : {}),
                       })
+            }
+        )
+        .post(
+            '/api/projects/:projectId/posts/import-csv',
+            {
+                auth: true,
+                body: importPostsCsvBody,
+                params: projectParams,
+                response: {
+                    200: importPostsCsvResponseSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    413: errorResponse,
+                },
+                detail: {
+                    operationId: 'importProjectPostsCsv',
+                    summary: 'Import posts from CSV content as drafts or scheduled posts',
+                    tags: ['Posts'],
+                    description:
+                        'Creates one post per valid row through the normal creation rules. The CSV needs a text header. The optional channels header names channels by name or ID, separated by commas or semicolons. Rows without a channels value use defaultChannelIds. The optional scheduled_at header holds an ISO 8601 date and time, read as UTC when it has no offset. A row with scheduled_at is scheduled; without it the post is a draft. Channels that publish automatically deliver at the scheduled time; channels published by hand stay manual. Every row needs at least one channel. At most 100 rows and 512 KiB per import. API keys need publication:manage; creating scheduled rows also requires publication:dispatch. With dryRun true, every row is validated and nothing is created. A failed row never stops the other rows, and the response reports each row.',
+                },
+            },
+            async ({ apiKeyPermissions, authMethod, body, params, status, user }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id) {
+                    return status(409, accountChanged())
+                }
+                if (new TextEncoder().encode(body.csv).length > MAX_CSV_BYTES) {
+                    return status(413, {
+                        error: {
+                            code: 'payload_too_large',
+                            message: 'The CSV exceeds the 512 KiB limit for one import.',
+                        },
+                    })
+                }
+                const channels = await manualStore.listChannels(params.projectId, user.id)
+                if (channels === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                const validated = validateCsvImport({
+                    csv: body.csv,
+                    channels,
+                    defaultChannelIds: body.defaultChannelIds,
+                    now: (options.now ?? Date.now)(),
+                })
+                if (!validated.ok) {
+                    return status(400, {
+                        error: { code: 'invalid_input', message: validated.error },
+                    })
+                }
+                const dryRun = body.dryRun ?? false
+                const scheduledRows = validated.rows.filter(
+                    row => 'prepared' in row && row.prepared.scheduledAt !== null
+                )
+                if (
+                    !dryRun &&
+                    authMethod === 'user_api_key' &&
+                    scheduledRows.length > 0 &&
+                    !apiKeyHasCapability(
+                        apiKeyPermissions === undefined ? {} : apiKeyPermissions,
+                        'publication:dispatch'
+                    )
+                ) {
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Scheduling a publication requires publication:dispatch',
+                        },
+                    })
+                }
+
+                const rows: {
+                    rowNumber: number
+                    status: 'valid' | 'created' | 'error'
+                    error?: string
+                    resolvedChannels: { id: string; name: string }[]
+                    scheduledAt: number | null
+                    textPreview: string
+                    postId?: string
+                }[] = []
+                let createdCount = 0
+                let failedCount = 0
+
+                for (const row of validated.rows as readonly ValidatedCsvImportRow[]) {
+                    if (!('prepared' in row)) {
+                        failedCount++
+                        rows.push({
+                            ...row,
+                            resolvedChannels: row.resolvedChannels.map(channel => ({
+                                ...channel,
+                            })),
+                            status: 'error',
+                        })
+                        continue
+                    }
+                    const { prepared } = row
+                    const base = {
+                        rowNumber: prepared.rowNumber,
+                        resolvedChannels: prepared.channels.map(({ id, name }) => ({ id, name })),
+                        scheduledAt: prepared.scheduledAt,
+                        textPreview: csvImportTextPreview(prepared.text),
+                    }
+                    if (dryRun) {
+                        rows.push({ ...base, status: 'valid' })
+                        continue
+                    }
+                    try {
+                        const created = await manualStore.createPost({
+                            projectId: params.projectId,
+                            subjectId: user.id,
+                            title: prepared.title,
+                            sourceContent: {
+                                body: { text: prepared.text, format: 'plain_text' },
+                                media: [],
+                            },
+                            publications: prepared.channels.map(channel => ({
+                                channelId: channel.id,
+                                deliveryMode:
+                                    channel.executionMode === 'manual' ? 'manual' : 'automatic',
+                                scheduledAt: prepared.scheduledAt,
+                            })),
+                        })
+                        if (created === null) throw new Error('Project not found')
+                        createdCount++
+                        rows.push({ ...base, status: 'created', postId: created.post.id })
+                    } catch (error) {
+                        failedCount++
+                        rows.push({
+                            ...base,
+                            status: 'error',
+                            error:
+                                error instanceof DomainInvariantError
+                                    ? error.message
+                                    : 'This row could not be created. Check the text, channels and scheduled time, then import it again.',
+                        })
+                    }
+                }
+                if (createdCount > 0) options.onWorkScheduled?.()
+                return { dryRun, createdCount, failedCount, rows }
             }
         )
         .post(

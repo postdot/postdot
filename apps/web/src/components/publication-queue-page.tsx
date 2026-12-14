@@ -4,6 +4,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
+import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,6 +14,7 @@ import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
+import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
 import { ProjectPage } from '@/components/project-page'
@@ -107,6 +109,7 @@ export function PublicationQueuePage({
         () => new Set()
     )
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
+    const [csvImportOpen, setCsvImportOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
     const [composerDiscardOpen, setComposerDiscardOpen] = useState(false)
@@ -511,34 +514,42 @@ export function PublicationQueuePage({
             width="full"
             action={
                 canEditProject ? (
-                    needsFirstChannel ? (
-                        <Button
-                            nativeButton={false}
-                            render={
-                                <Link
-                                    params={{ projectId: project.id }}
-                                    search={{ add: true }}
-                                    to="/dashboard/projects/$projectId/channels"
-                                />
-                            }>
-                            <AddIcon aria-hidden="true" />
-                            {m.channel_add()}
-                        </Button>
-                    ) : (
-                        <Button
-                            className={channels.length > 0 ? 'md:hidden' : undefined}
-                            nativeButton={false}
-                            render={
-                                <Link
-                                    params={{ projectId: project.id }}
-                                    search={{ date: undefined }}
-                                    to="/dashboard/projects/$projectId/publications/new"
-                                />
-                            }>
-                            <AddIcon aria-hidden="true" />
-                            {m.overview_new_publication()}
-                        </Button>
-                    )
+                    <>
+                        {channels.length > 0 ? (
+                            <Button variant="outline" onClick={() => setCsvImportOpen(true)}>
+                                <UploadIcon aria-hidden="true" />
+                                {m.csv_import_open()}
+                            </Button>
+                        ) : null}
+                        {needsFirstChannel ? (
+                            <Button
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ add: true }}
+                                        to="/dashboard/projects/$projectId/channels"
+                                    />
+                                }>
+                                <AddIcon aria-hidden="true" />
+                                {m.channel_add()}
+                            </Button>
+                        ) : (
+                            <Button
+                                className={channels.length > 0 ? 'md:hidden' : undefined}
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ date: undefined }}
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                    />
+                                }>
+                                <AddIcon aria-hidden="true" />
+                                {m.overview_new_publication()}
+                            </Button>
+                        )}
+                    </>
                 ) : undefined
             }
             title={m.queue_title()}>
@@ -1044,6 +1055,13 @@ export function PublicationQueuePage({
                     if (succeeded) clearPublicationSelection()
                     return succeeded
                 }}
+            />
+            <PostCsvImportDialog
+                channels={channels.filter(channel => channel.state === 'active')}
+                onOpenChange={setCsvImportOpen}
+                open={csvImportOpen}
+                projectId={project.id}
+                timeZone={project.timeZone}
             />
             <PublicationDraftDeletionDialog
                 open={draftToDelete !== null}

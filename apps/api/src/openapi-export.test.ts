@@ -21,6 +21,9 @@ describe('isolated OpenAPI export', () => {
             expect(first.paths['/api/projects/{projectId}/posts']?.post?.operationId).toBe(
                 'createPost'
             )
+            expect(
+                first.paths['/api/projects/{projectId}/posts/import-csv']?.post?.operationId
+            ).toBe('importProjectPostsCsv')
             const composition =
                 first.paths['/api/projects/{projectId}/posts/{postId}/composition']?.put
             expect(composition?.operationId).toBe('savePostComposition')

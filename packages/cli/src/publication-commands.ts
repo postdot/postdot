@@ -8,7 +8,7 @@ import {
     result,
     type Options,
 } from './context'
-import { commaSeparatedIds, nonnegativeInteger, readJsonObject } from './input'
+import { commaSeparatedIds, nonnegativeInteger, readCsvInput, readJsonObject } from './input'
 
 type PublicationOptions = Options & { publication: string }
 
@@ -46,6 +46,58 @@ export function registerPublicationCommands(program: Command) {
                 `Post ${body.post.id} created with ${body.publications.length} publications.${structureNotice(body.structureWarnings)}`,
                 options
             )
+        })
+
+    posts
+        .command('import-csv')
+        .description(
+            'Import many posts from a CSV file as drafts or scheduled posts. Use --dry-run to preview first.'
+        )
+        .option('--project <id>', 'Project identifier (or profile default)')
+        .requiredOption('--file <path>', 'CSV file or stdin (-), at most 512 KiB')
+        .option('--dry-run', 'Validate every row and create nothing')
+        .option('--confirm', 'Create the valid rows. Required without --dry-run')
+        .option(
+            '--default-channel <ids>',
+            'Comma-separated channel identifiers for rows without a channels value',
+            commaSeparatedIds
+        )
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot posts import-csv --file posts.csv --dry-run\n  postdot posts import-csv --file posts.csv --confirm\nThe CSV needs a text header. Optional headers: channels, scheduled_at and title. At most 100 rows. A failed row does not stop the other rows.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    file: string
+                    dryRun?: boolean
+                    confirm?: boolean
+                    defaultChannel?: string[]
+                }
+            >()
+            const dryRun = options.dryRun ?? false
+            if (!dryRun && options.confirm !== true)
+                throw new CliError(
+                    'Importing creates posts. Preview with --dry-run, then pass --confirm.',
+                    'confirmation_required',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const csv = await readCsvInput(options.file)
+            const body = await result(
+                client.api.projects({ projectId }).posts['import-csv'].post({
+                    csv,
+                    dryRun,
+                    defaultChannelIds: options.defaultChannel,
+                })
+            )
+            const failed = body.rows
+                .filter(row => row.status === 'error')
+                .map(row => `Row ${row.rowNumber}: ${row.error ?? 'invalid'}`)
+            const summary = dryRun
+                ? `${body.rows.length - body.failedCount} valid rows, ${body.failedCount} with errors. Nothing was created.`
+                : `${body.createdCount} posts imported, ${body.failedCount} rows failed.`
+            output(body, failed.length > 0 ? `${summary}\n${failed.join('\n')}` : summary, options)
         })
 
     posts

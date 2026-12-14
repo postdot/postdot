@@ -58,6 +58,34 @@ async function readJson(path: string): Promise<unknown> {
     return value
 }
 
+const maximumCsvBytes = 512 * 1024
+
+/** Reads one CSV import file (or stdin with `-`), bounded like the server limit. */
+export async function readCsvInput(path: string): Promise<string> {
+    try {
+        if (path !== '-') {
+            const info = await stat(path)
+            if (!info.isFile() || info.size > maximumCsvBytes) throw new Error('Invalid CSV file')
+        }
+        const input = path === '-' ? process.stdin : createReadStream(path)
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const chunk of input) {
+            const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+            size += bytes.length
+            if (size > maximumCsvBytes) throw new Error('CSV input too large')
+            chunks.push(bytes)
+        }
+        return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
+    } catch {
+        throw new CliError(
+            'Cannot read --file. Use a readable UTF-8 CSV file or stdin (-), at most 512 KiB.',
+            'invalid_input',
+            2
+        )
+    }
+}
+
 export async function readJsonArray<T>(path: string): Promise<T> {
     const value = await readJson(path)
     if (!Array.isArray(value))
