@@ -35,6 +35,12 @@ import {
     timestampFromCivil,
     type CivilDateTime,
 } from '../lib/dates'
+import {
+    appendPickedMedia,
+    isVideoPickedMedia,
+    mediaPermissionDeniedKey,
+    removePickedMediaAt,
+} from '../lib/media-attachments'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import {
@@ -135,22 +141,18 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
 
     async function pickMedia() {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-        if (!permission.granted) return
+        if (!permission.granted) {
+            setError(t(mediaPermissionDeniedKey(permission.canAskAgain)))
+            return
+        }
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
+            mediaTypes: ['images', 'videos'],
+            allowsMultipleSelection: true,
             quality: 0.85,
         })
         if (result.canceled || result.assets.length === 0) return
-        const asset = result.assets[0]!
-        setMedia(current => [
-            ...current,
-            {
-                uri: asset.uri,
-                fileName: asset.fileName ?? `photo-${Date.now()}.jpg`,
-                mimeType: asset.mimeType ?? null,
-                ...(asset.fileSize === undefined ? {} : { size: asset.fileSize }),
-            },
-        ])
+        setError(null)
+        setMedia(current => appendPickedMedia(current, result.assets))
     }
 
     function toggleChannel(channelId: string) {
@@ -251,6 +253,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             intent = { kind: 'now' }
         }
         setBusy(true)
+        let uploading = true
         try {
             const assetIds: string[] = []
             for (const file of media) {
@@ -264,13 +267,18 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     )
                 )
             }
+            uploading = false
             await attemptCreate(intent, assetIds)
         } catch (caught) {
             if (isAuthenticationError(caught)) {
                 void expireSession()
                 return
             }
-            setError(errorMessageFor(caught))
+            setError(
+                uploading && !(caught instanceof MobileApiError)
+                    ? t('media_upload_failed')
+                    : errorMessageFor(caught)
+            )
         } finally {
             setBusy(false)
         }
@@ -412,22 +420,41 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                         {media.map((file, index) => (
                             <View key={`${file.uri}-${index}`}>
-                                <Image
-                                    source={{ uri: file.uri }}
-                                    accessibilityLabel={file.fileName}
-                                    style={{
-                                        width: 84,
-                                        height: 84,
-                                        borderRadius: 3,
-                                        backgroundColor: theme.recessed,
-                                    }}
-                                />
+                                {isVideoPickedMedia(file) ? (
+                                    <View
+                                        accessibilityLabel={file.fileName}
+                                        style={{
+                                            width: 84,
+                                            height: 84,
+                                            borderRadius: 3,
+                                            backgroundColor: theme.recessed,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}>
+                                        <SolarIcon
+                                            name="gallery"
+                                            color={theme.mutedForeground}
+                                            size={28}
+                                        />
+                                    </View>
+                                ) : (
+                                    <Image
+                                        source={{ uri: file.uri }}
+                                        accessibilityLabel={file.fileName}
+                                        style={{
+                                            width: 84,
+                                            height: 84,
+                                            borderRadius: 3,
+                                            backgroundColor: theme.recessed,
+                                        }}
+                                    />
+                                )}
                                 <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={t('media_remove')}
                                     hitSlop={8}
                                     onPress={() =>
-                                        setMedia(current => current.filter((_, i) => i !== index))
+                                        setMedia(current => removePickedMediaAt(current, index))
                                     }
                                     style={{
                                         position: 'absolute',

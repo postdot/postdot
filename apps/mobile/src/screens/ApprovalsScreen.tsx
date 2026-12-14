@@ -1,4 +1,5 @@
 import type { PublicationApprovalRequest } from '@postdot/client'
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
     KeyboardAvoidingView,
@@ -97,6 +98,18 @@ export function ApprovalsScreen() {
         void refreshApprovals()
         void refreshPublications()
     }, [refreshApprovals, refreshPublications])
+
+    // Opening the Approvals tab revalidates against the freshness window,
+    // so the list and the tab badge stay current without a manual pull.
+    // A fresh cache entry still paints without a request.
+    const revalidateApprovals = approvals.revalidate
+    const revalidatePublications = publicationList.revalidate
+    useFocusEffect(
+        useCallback(() => {
+            void revalidateApprovals()
+            void revalidatePublications()
+        }, [revalidateApprovals, revalidatePublications])
+    )
 
     useEffect(() => {
         if (

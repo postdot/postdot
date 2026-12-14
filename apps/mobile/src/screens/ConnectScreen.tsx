@@ -180,7 +180,17 @@ export function ConnectScreen() {
                         { value: 'fr', label: 'Français' },
                         { value: 'de', label: 'Deutsch' },
                         { value: 'es', label: 'Español' },
+                    ]}
+                />
+                <Segmented<MobileLocale>
+                    label={t('language_label')}
+                    value={locale}
+                    onChange={setLocale}
+                    options={[
                         { value: 'it', label: 'Italiano' },
+                        { value: 'pt', label: 'Português' },
+                        { value: 'nl', label: 'Nederlands' },
+                        { value: 'pl', label: 'Polski' },
                     ]}
                 />
                 <Text

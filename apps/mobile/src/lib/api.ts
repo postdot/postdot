@@ -902,6 +902,7 @@ export interface PickedMediaFile {
     readonly uri: string
     readonly fileName: string
     readonly mimeType?: string | null
+    readonly mediaType?: 'image' | 'video'
     readonly size?: number
 }
 
