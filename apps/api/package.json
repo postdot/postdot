@@ -57,6 +57,7 @@
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/pinterest": "workspace:*",
+        "@postdot/reddit": "workspace:*",
         "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",

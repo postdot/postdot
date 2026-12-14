@@ -47,6 +47,7 @@ charges and limits before committing to a deployment.
 | [Misskey account](/docs/providers/misskey)                  | Server URL and access token                                                   | Create a token in the server's API settings with `read:account` and `write:notes`; the server must be reachable over HTTPS                                                                        |
 | [Bluesky account](/docs/providers/bluesky)                  | Administrator-configured OAuth profile, then account authorization            | Client registration uses metadata rather than a developer portal; a remote deployment needs public HTTPS metadata and callback configuration                                                      |
 | [Slack channel](/docs/providers/slack)                      | Bot token and channel ID                                                      | Create a Slack app with a bot user, add the `chat:write` and channel read scopes, install it in the workspace and invite the bot to the channel                                                   |
+| [Reddit subreddit](/docs/providers/reddit)                  | OAuth access token and subreddit name                                         | Create a Reddit app, authorize it for `identity` and `submit`, exchange the code for a token; tokens expire after about an hour, so reconnect regularly                                           |
 | [Discord server channel](/docs/providers/discord)           | Bot token and channel ID                                                      | Manually create a Discord developer app/bot, install it in the server and grant channel permissions                                                                                               |
 | [LinkedIn member profile](/docs/providers/linkedin)         | Configured OAuth app, then member authorization                               | Create an app and enable Share on LinkedIn plus the identity product; confirm that the app has the requested permissions                                                                          |
 | [LinkedIn organization page](/docs/providers/linkedin)      | Configured OAuth app, account authorization and organization ID               | Community Management access is reviewed; page administration alone does not grant the API product                                                                                                 |
@@ -121,6 +122,7 @@ support separately from these connection requirements.
 - [Mastodon OAuth and application registration](https://docs.joinmastodon.org/spec/oauth/)
 - [AT Protocol automated OAuth client registration](https://atproto.com/specs/oauth)
 - [Discord app creation and installation](https://docs.discord.com/developers/quick-start/getting-started)
+- [Reddit OAuth and app preferences](https://www.reddit.com/prefs/apps)
 - [X OAuth configuration](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)
 - [Google OAuth app states](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
 

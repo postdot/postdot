@@ -8,6 +8,7 @@ import instagramIcon from '@iconify-icons/logos/instagram-icon'
 import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
 import pinterestIcon from '@iconify-icons/logos/pinterest'
+import redditIcon from '@iconify-icons/logos/reddit-icon'
 import slackIcon from '@iconify-icons/logos/slack-icon'
 import telegramIcon from '@iconify-icons/logos/telegram'
 import tiktokIcon from '@iconify-icons/logos/tiktok-icon'
@@ -37,6 +38,7 @@ export const channelIcons = {
     mastodon: mastodonIcon,
     misskey: misskeyIcon,
     pinterest: pinterestIcon,
+    reddit: redditIcon,
     slack: slackIcon,
     threads: threadsIcon,
     x: xIcon,

@@ -279,6 +279,7 @@ export type WebApiRequests = {
     selectFacebookPage: RequestBody<ChannelRoute['publisher']['facebook']['select']['post']>
     connectDiscordPublisher: RequestBody<ChannelRoute['publisher']['discord']['connect']['post']>
     connectSlackPublisher: RequestBody<ChannelRoute['publisher']['slack']['connect']['post']>
+    connectRedditPublisher: RequestBody<ChannelRoute['publisher']['reddit']['connect']['post']>
     connectMatrixPublisher: RequestBody<ChannelRoute['publisher']['matrix']['connect']['post']>
     connectDiscoursePublisher: RequestBody<
         ChannelRoute['publisher']['discourse']['connect']['post']

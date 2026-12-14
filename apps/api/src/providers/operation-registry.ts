@@ -7,6 +7,7 @@ export const nonInteractiveConnectProviders = new Set([
     'hashnode',
     'wordpress',
     'misskey',
+    'reddit',
     'slack',
     'matrix',
     'discourse',
@@ -77,6 +78,14 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Connects a Matrix homeserver, room ID and access token stored encrypted at rest.',
+    },
+    {
+        operationId: 'createRedditPublisherConnection',
+        rename: { subreddit: 'redditSubreddit' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Reddit account using a direct OAuth access token and a target subreddit name stored encrypted at rest.',
     },
     {
         operationId: 'createSlackPublisherConnection',

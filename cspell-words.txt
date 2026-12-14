@@ -83,6 +83,7 @@ nama
 namor
 nemotron
 networkidle
+NOEXIST
 Northline
 Ntfy
 ollama
@@ -159,6 +160,7 @@ shiki
 SQLite
 subclaims
 subdestination
+subreddits
 Supabase
 TanStack
 tinyfish
