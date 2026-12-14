@@ -6,6 +6,7 @@ export interface ProviderWorkerContext {
     readonly pinterestFetcher?: ProviderFetcher
     readonly micropubFetcher?: ProviderFetcher
     readonly threadsFetcher?: ProviderFetcher
+    readonly pixelfedFetcher?: ProviderFetcher
 }
 
 type ProviderFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>

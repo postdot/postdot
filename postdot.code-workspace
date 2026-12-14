@@ -97,6 +97,10 @@
       "path": "packages/misskey",
     },
     {
+      "name": "pixelfed",
+      "path": "packages/pixelfed",
+    },
+    {
       "name": "slack",
       "path": "packages/slack",
     },

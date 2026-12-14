@@ -61,6 +61,7 @@ import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@post
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
 import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
+import { PIXELFED_MAX_RESPONSE_BYTES } from '@postdot/pixelfed'
 import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
 
 import { createApp } from './app'
@@ -812,6 +813,11 @@ async function startServerWithRuntimeLock(
         // `/api/i` returns pinned notes too and exceeds the 64 KiB default.
         maxResponseBytes: MISSKEY_MAX_RESPONSE_BYTES,
     })
+    const pixelfedFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // The verified account includes its fields and exceeds the 64 KiB default.
+        maxResponseBytes: PIXELFED_MAX_RESPONSE_BYTES,
+    })
     const slackFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
@@ -897,6 +903,7 @@ async function startServerWithRuntimeLock(
                 pinterestFetcher,
 
                 micropubFetcher,
+                pixelfedFetcher,
             })
         )
     )
@@ -964,6 +971,7 @@ async function startServerWithRuntimeLock(
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
         misskeyFetcher,
+        pixelfedFetcher,
         redditFetcher,
         slackFetcher,
         matrixFetcher,

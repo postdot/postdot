@@ -54,6 +54,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -159,6 +160,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -244,6 +246,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -368,6 +371,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -466,6 +470,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -567,6 +572,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',
@@ -686,6 +692,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_telegram_profile',
             'channel_wordpress_profile',
             'channel_misskey_profile',
+            'channel_pixelfed_profile', // Pixelfed is the platform name in every locale.
             'channel_slack_profile',
             'channel_reddit_profile',
             'provider_reddit_subreddit_label',

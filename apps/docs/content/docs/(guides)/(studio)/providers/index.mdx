@@ -13,6 +13,7 @@ describes available formats and engagement support.
 | Bluesky   | Account handle and OAuth; local or public client configuration                             | [Connect Bluesky](/docs/providers/bluesky)                                                                                |
 | Mastodon  | Account and instance origin; OAuth application registration is automatic                   | [Connect Mastodon](/docs/providers/mastodon)                                                                              |
 | Misskey   | Self-hosted server URL and access token with `read:account` and `write:notes` scopes       | [Connect Misskey](/docs/providers/misskey)                                                                                |
+| Pixelfed  | Self-hosted installation URL and personal access token with read and write scopes          | [Connect Pixelfed](/docs/providers/pixelfed)                                                                              |
 | LinkedIn  | Configured OAuth application and member or organization access                             | [Connect LinkedIn](/docs/providers/linkedin)                                                                              |
 | X         | Configured OAuth 2.0 application with publishing access                                    | [Connect X](/docs/providers/x)                                                                                            |
 | Instagram | Configured OAuth application with Unified Login and professional account                   | [Connect Instagram](/docs/providers/instagram)                                                                            |
@@ -43,9 +44,9 @@ the channel in Studio.
 Interactive OAuth providers (Bluesky, Mastodon, LinkedIn, X, Facebook, Instagram
 and YouTube) connect from **Channels** in Studio with a human browser session.
 Non-OAuth providers (`custom-http`, `devto`, `discord`, `discourse`, `ghost`, `hashnode`,
-`matrix`, `micropub`, `misskey`, `pinterest`, `reddit`, `pinterest`, `slack`, `telegram`, `threads` and `wordpress`) can be connected in Studio or through the HTTP API
-
-and MCP using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
+`matrix`, `micropub`, `misskey`, `pixelfed`, `pinterest`, `reddit`, `slack`, `telegram`,
+`threads` and `wordpress`) can be connected in Studio or through the HTTP API and MCP
+using an API key with `channel:manage`. A Postdot API key never replaces an interactive OAuth session
 or serves as a social network token. Social account login is separate from
 signing into Postdot.
 

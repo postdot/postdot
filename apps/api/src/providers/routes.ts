@@ -9,6 +9,7 @@ import type { MatrixFetcher } from '@postdot/matrix'
 import type { MicropubFetcher } from '@postdot/micropub'
 import type { MisskeyFetcher } from '@postdot/misskey'
 import type { PinterestFetcher } from '@postdot/pinterest'
+import type { PixelfedFetcher } from '@postdot/pixelfed'
 import type { RedditFetcher } from '@postdot/reddit'
 import type { SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
@@ -33,6 +34,7 @@ import { registerMatrixPublisherRoutes } from './matrix/routes'
 import { registerMicropubPublisherRoutes } from './micropub/routes'
 import { registerMisskeyPublisherRoutes } from './misskey/routes'
 import { registerPinterestPublisherRoutes } from './pinterest/routes'
+import { registerPixelfedPublisherRoutes } from './pixelfed/routes'
 import { registerRedditPublisherRoutes } from './reddit/routes'
 import { registerSlackPublisherRoutes } from './slack/routes'
 import { registerTelegramPublisherRoutes } from './telegram/routes'
@@ -44,6 +46,7 @@ import { registerYouTubePublisherRoutes } from './youtube/routes'
 export interface ProviderConnectionFetchers {
     readonly mastodonFetcher?: MastodonFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    readonly pixelfedFetcher?: PixelfedFetcher
     readonly redditFetcher?: RedditFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
@@ -76,7 +79,7 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
     publisher: PublisherRuntime,
     options: ProviderConnectionRouteOptions
 ) {
-    return registerRedditPublisherRoutes(
+    const registered = registerRedditPublisherRoutes(
         registerThreadsPublisherRoutes(
             registerTikTokPublisherRoutes(
                 registerXPublisherRoutes(
@@ -165,4 +168,5 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
         publisher,
         options
     )
+    return registerPixelfedPublisherRoutes(registered, publisher, options)
 }

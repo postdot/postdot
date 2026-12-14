@@ -794,6 +794,37 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(
+                program,
+                'publishers connect-pixelfed',
+                'Create a Pixelfed publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--instance-url <value>', 'Pixelfed installation url')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            instanceUrl: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.pixelfed.connect.post({
+                    instanceUrl: options.instanceUrl,
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'publishers connect-slack', 'Create a Slack publisher connection.')
         )
         requireConfirmation(command)

@@ -3,7 +3,7 @@ title: Provider capabilities
 description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Postdot publishes to twenty-two networks, plus manual and custom HTTP channels. Each network's API
+Postdot publishes to twenty-three networks, plus manual and custom HTTP channels. Each network's API
 sets the limits for formats, stats and comments. The
 [connection guides](/docs/providers) list the account each network needs.
 
@@ -14,6 +14,7 @@ sets the limits for formats, stats and comments. The
 | Bluesky     | Yes     | Yes                |
 | Mastodon    | Yes     | Yes                |
 | Misskey     | Yes     | No                 |
+| Pixelfed    | Yes     | No                 |
 | X           | Yes     | Yes, opt-in        |
 | LinkedIn    | Yes     | With approved app  |
 | Facebook    | Yes     | Yes                |
@@ -53,6 +54,7 @@ type or a missing permission can narrow what a network accepts.
 | Bluesky     | Text, images, MP4, link card, thread or quote                                                     | Post and account observations, public conversation snapshots/replies                                                 |
 | Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)                                          | Status and account observations, public conversation snapshots/replies                                               |
 | Misskey     | Text note only                                                                                    | No native performance/conversation surface                                                                           |
+| Pixelfed    | Caption up to 2,000 characters, one to ten images or one video                                    | No native performance/conversation surface                                                                           |
 | DEV.to      | Markdown article with optional cover                                                              | Article observations and read-only comment snapshots                                                                 |
 | Ghost       | Markdown article converted to HTML, optional feature image                                        | No native performance/conversation surface                                                                           |
 | Hashnode    | Markdown article with optional cover image                                                        | No native performance/conversation surface                                                                           |
@@ -102,9 +104,9 @@ For threads and albums, the action applies to the first message.
 | Discord     | Give the bot permission to pin messages in the destination channel.                                                  |
 | Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
 
-X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode, Misskey, Slack, Matrix,
-Discourse, Micropub, Reddit and WordPress do not expose pinning through their publishing APIs. Manual channels
-have no platform connection.
+X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode, Misskey, Pixelfed, Slack,
+Matrix, Discourse, Micropub, Reddit and WordPress do not expose pinning through their publishing APIs.
+Manual channels have no platform connection.
 
 ## React to or repost a published post
 

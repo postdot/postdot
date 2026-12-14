@@ -110,6 +110,7 @@ import type { MediaStore } from '@postdot/media'
 import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
 import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
+import { pixelfedChannelProfileValidationAdapter, type PixelfedFetcher } from '@postdot/pixelfed'
 import { redditChannelProfileValidationAdapter, type RedditFetcher } from '@postdot/reddit'
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
@@ -331,6 +332,7 @@ export interface PostdotAppOptions {
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
+    readonly pixelfedFetcher?: PixelfedFetcher
     readonly threadsFetcher?: ThreadsFetcher
     readonly pinterestFetcher?: PinterestFetcher
 
@@ -550,6 +552,7 @@ function createDomainApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    pixelfedFetcher,
     threadsFetcher,
     pinterestFetcher,
 
@@ -666,6 +669,7 @@ function createDomainApp({
                     hashnodeChannelProfileValidationAdapter,
                     wordpressChannelProfileValidationAdapter,
                     misskeyChannelProfileValidationAdapter,
+                    pixelfedChannelProfileValidationAdapter,
                     redditChannelProfileValidationAdapter,
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
@@ -899,6 +903,7 @@ function createDomainApp({
                 slackFetcher,
                 matrixFetcher,
                 discourseFetcher,
+                pixelfedFetcher,
                 threadsFetcher,
                 pinterestFetcher,
 
@@ -1125,6 +1130,7 @@ export function createApp({
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
+    pixelfedFetcher,
     threadsFetcher,
     pinterestFetcher,
 
@@ -1458,6 +1464,7 @@ export function createApp({
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        pixelfedFetcher,
         threadsFetcher,
         pinterestFetcher,
 
