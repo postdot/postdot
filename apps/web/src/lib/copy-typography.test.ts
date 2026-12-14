@@ -35,6 +35,14 @@ function wholeWord(alternation: string): RegExp {
     return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alternation})(?![\\p{L}\\p{N}_])`, 'iu')
 }
 
+/**
+ * A CJK term can sit inside a longer letter run (プロフィール設定, 个人资料设置, 프로필 설정),
+ * so each term carries the run around it and the shared boundaries still anchor the match.
+ */
+function compoundTerms(terms: readonly string[]): RegExp {
+    return wholeWord(terms.map(term => `[\\p{L}\\p{N}]*${term}[\\p{L}\\p{N}]*`).join('|'))
+}
+
 /* cspell:disable */
 // Universal punctuation and formatting rules applied across all Studio locales.
 const universalRules: readonly Rule[] = [
@@ -169,6 +177,70 @@ const localeRules: Record<string, readonly Rule[]> = {
         {
             name: 'formal Pan/Pani address',
             pattern: wholeWord('Pan|Pani|Państwo|Państwa|Państwu|Państwem'),
+        },
+    ],
+    'ja.json': [
+        // Inflated wording avoided in Japanese Studio copy. CJK has no word spaces, so the
+        // letter run around each term keeps the shared boundary guard useful.
+        {
+            name: 'inflated wording or filler',
+            pattern: compoundTerms([
+                'シームレス',
+                '簡単',
+                '強力',
+                '革新的',
+                '完璧',
+                '手軽',
+                'スムーズ',
+                '自在',
+                'ぜひ',
+                'まさに',
+            ]),
+        },
+    ],
+    'zh.json': [
+        // Inflated wording avoided in Simplified Chinese Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: compoundTerms([
+                '无缝',
+                '轻松',
+                '强大',
+                '一键',
+                '极致',
+                '赋能',
+                '流畅',
+                '焕新',
+                '完美',
+                '超强',
+            ]),
+        },
+        // Studio Chinese addresses the user as 你; guard against formal 您.
+        { name: 'formal 您 address', pattern: /您/u },
+    ],
+    'ko.json': [
+        // Inflated wording avoided in Korean Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: compoundTerms([
+                '완벽',
+                '간편',
+                '강력',
+                '손쉽',
+                '매끄럽',
+                '혁신',
+                '무제한',
+                '그냥',
+            ]),
+        },
+    ],
+    'id.json': [
+        // Inflated wording and chatty filler avoided in Indonesian Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'mulus|canggih|seamless|powerful|dengan mudah|tanpa hambatan|jangan khawatir|tentu saja'
+            ),
         },
     ],
 }

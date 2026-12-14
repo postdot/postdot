@@ -116,6 +116,50 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        const jaViolations = findVocabularyViolations(
+            'ja',
+            {
+                ja_profile: 'チャンネルのプロフィール設定',
+                ja_target: 'ターゲットを選択',
+                ja_instance: 'このPostdotのインスタンス',
+                ja_review: '確認が必要です',
+                ja_source: 'ソースURL',
+            },
+            emptyAllowlist
+        )
+        const zhViolations = findVocabularyViolations(
+            'zh',
+            {
+                zh_profile: '渠道的个人资料设置',
+                zh_target: '选择目标',
+                zh_instance: '此 Postdot 实例',
+                zh_review: '需要确认',
+                zh_source: '来源网址',
+            },
+            emptyAllowlist
+        )
+        const koViolations = findVocabularyViolations(
+            'ko',
+            {
+                ko_profile: '채널 프로필 설정',
+                ko_target: '대상을 선택하세요',
+                ko_instance: '이 Postdot 인스턴스',
+                ko_review: '확인이 필요합니다',
+                ko_source: '소스 URL',
+            },
+            emptyAllowlist
+        )
+        const idViolations = findVocabularyViolations(
+            'id',
+            {
+                id_profile: 'Pengaturan profil kanal',
+                id_target: 'Pilih target',
+                id_instance: 'Instance Postdot ini',
+                id_review: 'Perlu ditinjau',
+                id_source: 'URL sumber',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
         expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
@@ -125,6 +169,32 @@ describe('i18n-vocabulary guard', () => {
         expect(nlViolations.map(v => v.key)).toEqual(['nl_profile', 'nl_instance', 'nl_json'])
         // The Polish word for review stays allowed; the word for instance never names Postdot.
         expect(plViolations.map(v => v.key)).toEqual(['pl_profile', 'pl_instance', 'pl_json'])
+        // CJK terms are matched inside a longer letter run, so a compound still counts.
+        expect(jaViolations.map(v => v.key)).toEqual([
+            'ja_profile',
+            'ja_target',
+            'ja_instance',
+            'ja_source',
+        ])
+        expect(zhViolations.map(v => v.key)).toEqual([
+            'zh_profile',
+            'zh_target',
+            'zh_instance',
+            'zh_source',
+        ])
+        expect(koViolations.map(v => v.key)).toEqual([
+            'ko_profile',
+            'ko_target',
+            'ko_instance',
+            'ko_source',
+        ])
+        // The Indonesian word for review is not a banned term.
+        expect(idViolations.map(v => v.key)).toEqual([
+            'id_profile',
+            'id_target',
+            'id_instance',
+            'id_source',
+        ])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {
