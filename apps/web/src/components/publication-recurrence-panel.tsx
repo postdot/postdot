@@ -169,7 +169,7 @@ export function PublicationRecurrencePanel({
                         </Button>
                     ) : null}
                 </div>
-            ) : recurrence !== null ? (
+            ) : recurrence?.active ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     {recurrence.maxRuns === null
                         ? m.publication_recurrence_summary({ days: recurrence.intervalDays })

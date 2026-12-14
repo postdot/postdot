@@ -253,7 +253,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 detail: {
                     operationId: 'setPublicationRecurrence',
                     summary:
-                        'Enable or disable evergreen recycling: republish this publication every N days after it publishes, up to an optional maximum number of runs. Requires publication:manage for API keys.',
+                        'Enable or disable evergreen recycling: republish this publication every N days after it publishes, up to an optional maximum number of runs. Requires publication:manage, plus publication:dispatch when enabling recurrence, for API keys.',
                     tags: ['Publications'],
                 },
             },
@@ -276,6 +276,17 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         error: {
                             code: 'insufficient_api_key_permissions',
                             message: 'Changing recurrence requires publication manage permission',
+                        },
+                    })
+                if (
+                    body.enabled &&
+                    authMethod === 'user_api_key' &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:dispatch')
+                )
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Enabling recurrence requires publication dispatch permission',
                         },
                     })
                 const publication = await manualStore.setPublicationRecurrence({

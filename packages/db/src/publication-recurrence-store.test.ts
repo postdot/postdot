@@ -208,6 +208,32 @@ describe('publication recurrence', () => {
             expect(rows).toHaveLength(2)
             const next = rows.find(row => row.id !== publication.id)!
 
+            // Editing a spawned occurrence preserves runCount and rejects lowering maxRuns below completed runs.
+            await expect(
+                store.setPublicationRecurrence({
+                    projectId,
+                    publicationId: next.id,
+                    subjectId: 'user-1',
+                    enabled: true,
+                    intervalDays: 14,
+                    maxRuns: 1,
+                })
+            ).rejects.toThrow(/already completed/)
+            const updatedNext = await store.setPublicationRecurrence({
+                projectId,
+                publicationId: next.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                maxRuns: 2,
+            })
+            expect(updatedNext?.recurrence).toEqual({
+                intervalDays: 14,
+                maxRuns: 2,
+                runCount: 1,
+                active: true,
+            })
+
             await store.publishManualPublication({
                 projectId,
                 publicationId: next.id,

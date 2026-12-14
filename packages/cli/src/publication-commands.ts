@@ -686,9 +686,9 @@ export function registerPublicationCommands(program: Command) {
                     'invalid_input',
                     2
                 )
-            if (disable && options.everyDays !== undefined)
+            if (disable && (options.everyDays !== undefined || options.maxRuns !== undefined))
                 throw new CliError(
-                    'Pass either --every-days <n> or --disable, not both.',
+                    'Pass --disable without --every-days or --max-runs.',
                     'invalid_input',
                     2
                 )

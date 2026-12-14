@@ -182,6 +182,61 @@ describe('publication recurrence routes', () => {
             )
             expect(missing.status).toBe(404)
 
+            // A draft-only API key (publication:manage without publication:dispatch) cannot enable
+            // recurrence, but can still disable an existing rule; adding publication:dispatch allows enabling.
+            const makeKey = async (name: string, actionAccess: string[]) => {
+                const res = await call(app, '/api/api-keys', ownerCookie, {
+                    method: 'POST',
+                    body: { name, projectIds: [project.id], actionAccess },
+                })
+                expect(res.status).toBe(201)
+                return ((await res.json()) as { token: string }).token
+            }
+            const callWithToken = (token: string, body: unknown) =>
+                app.handle(
+                    new Request(`${baseURL}${recurrencePath}`, {
+                        method: 'PUT',
+                        headers: {
+                            authorization: `Bearer ${token}`,
+                            'content-type': 'application/json',
+                        },
+                        body: JSON.stringify(body),
+                    })
+                )
+            const manageOnlyToken = await makeKey('Draft only', ['publication:manage'])
+            const dispatchToken = await makeKey('Scheduler', [
+                'publication:manage',
+                'publication:dispatch',
+            ])
+
+            const manageEnable = await callWithToken(manageOnlyToken, {
+                enabled: true,
+                intervalDays: 14,
+            })
+            expect(manageEnable.status).toBe(403)
+            expect(await manageEnable.json()).toMatchObject({
+                error: { code: 'insufficient_api_key_permissions' },
+            })
+
+            const manageDisable = await callWithToken(manageOnlyToken, { enabled: false })
+            expect(manageDisable.status).toBe(200)
+            expect(await manageDisable.json()).toMatchObject({
+                publication: { id: publicationId, recurrence: null },
+            })
+
+            const dispatchEnable = await callWithToken(dispatchToken, {
+                enabled: true,
+                intervalDays: 21,
+                maxRuns: 4,
+            })
+            expect(dispatchEnable.status).toBe(200)
+            expect(await dispatchEnable.json()).toMatchObject({
+                publication: {
+                    id: publicationId,
+                    recurrence: { intervalDays: 21, maxRuns: 4, runCount: 0, active: true },
+                },
+            })
+
             const disabled = await call(app, recurrencePath, ownerCookie, {
                 method: 'PUT',
                 body: { enabled: false },

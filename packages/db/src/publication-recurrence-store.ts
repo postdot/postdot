@@ -377,7 +377,6 @@ export function createPublicationRecurrenceStore(
             maxRuns: number | null,
             runCount: number,
             active: number,
-            actorId: string,
             updatedAt: number,
             projectId: string,
             publicationId: string,
@@ -389,11 +388,10 @@ export function createPublicationRecurrenceStore(
              recurrence_max_runs = ?2,
              recurrence_run_count = ?3,
              recurrence_active = ?4,
-             state_changed_by_actor_id = ?5,
-             updated_at = ?6
-         where project_id = ?7
-           and id = ?8
-           and updated_at = ?9`
+             updated_at = ?5
+         where project_id = ?6
+           and id = ?7
+           and updated_at = ?8`
     )
     const loadPublicationStatement = sql.statement<PublicationRow, [string, string]>(
         `select ${publicationColumns} from publications where project_id = ?1 and id = ?2`
@@ -409,6 +407,7 @@ export function createPublicationRecurrenceStore(
 
             let intervalDays: number | null = null
             let maxRuns: number | null = null
+            const preservedRunCount = row.recurrenceRunCount ?? 0
             if (input.enabled) {
                 if (
                     input.intervalDays === undefined ||
@@ -429,6 +428,15 @@ export function createPublicationRecurrenceStore(
                         'invalid_input',
                         'maxRuns must be a positive integer or null'
                     )
+                if (
+                    input.maxRuns !== undefined &&
+                    input.maxRuns !== null &&
+                    input.maxRuns <= preservedRunCount
+                )
+                    throw new DomainInvariantError(
+                        'invalid_input',
+                        'maxRuns must exceed the runs already completed in this chain'
+                    )
                 if (['published', 'publishing', 'cancelled'].includes(row.state))
                     throw new DomainInvariantError(
                         'invalid_transition',
@@ -443,9 +451,8 @@ export function createPublicationRecurrenceStore(
             const result = await setRecurrenceStatement.run(
                 intervalDays,
                 maxRuns,
-                0,
+                preservedRunCount,
                 input.enabled ? 1 : 0,
-                actor.id,
                 timestamp,
                 input.projectId,
                 input.publicationId,
