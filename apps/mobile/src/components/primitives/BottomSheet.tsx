@@ -1,5 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import {
+    AccessibilityInfo,
+    findNodeHandle,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+} from 'react-native'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
     useAnimatedStyle,
@@ -47,6 +57,7 @@ export function BottomSheet({
     const translateY = useSharedValue(HIDDEN_OFFSET)
     const backdropOpacity = useSharedValue(0)
     const sheetHeight = useRef(0)
+    const sheetNodeRef = useRef<number | null>(null)
     const entered = useRef(false)
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -61,6 +72,7 @@ export function BottomSheet({
             translateY.set(0)
             backdropOpacity.set(0.45)
             entered.current = true
+            focusSheet()
         } else {
             translateY.set(HIDDEN_OFFSET)
             backdropOpacity.set(0)
@@ -78,6 +90,22 @@ export function BottomSheet({
     const sheetStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: translateY.get() }],
     }))
+
+    /**
+     * Move screen-reader focus into the sheet as it lands, so a VoiceOver
+     * or TalkBack user starts inside the sheet instead of behind it. Best
+     * effort only: native focus APIs vary, and web has no equivalent call.
+     */
+    function focusSheet() {
+        if (Platform.OS === 'web') return
+        const handle = sheetNodeRef.current
+        if (handle === null) return
+        try {
+            AccessibilityInfo.setAccessibilityFocus(handle)
+        } catch {
+            // Focus is a courtesy move; a failure must never break the sheet.
+        }
+    }
 
     function settleBack() {
         translateY.set(withSpring(0, sheetSpring))
@@ -131,7 +159,9 @@ export function BottomSheet({
                 the root GestureHandlerRootView, so the drag gesture
                 below needs its own root to receive touches. */}
             <GestureHandlerRootView style={{ flex: 1 }}>
-                <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={{ flex: 1, justifyContent: 'flex-end' }}>
                     <Animated.View
                         style={[
                             {
@@ -152,6 +182,9 @@ export function BottomSheet({
                         />
                     </Animated.View>
                     <Animated.View
+                        ref={node => {
+                            sheetNodeRef.current = node === null ? null : findNodeHandle(node)
+                        }}
                         accessibilityViewIsModal
                         onLayout={event => {
                             sheetHeight.current = event.nativeEvent.layout.height
@@ -160,8 +193,11 @@ export function BottomSheet({
                                 translateY.set(sheetHeight.current + 48)
                                 backdropOpacity.set(withTiming(0.45, { duration: 200 }))
                                 translateY.set(withSpring(0, sheetSpring))
-                            } else if (visible && reducedMotion) {
+                                focusSheet()
+                            } else if (visible && reducedMotion && !entered.current) {
+                                entered.current = true
                                 backdropOpacity.set(0.45)
+                                focusSheet()
                             }
                         }}
                         style={[
@@ -212,7 +248,7 @@ export function BottomSheet({
                             {children}
                         </ScrollView>
                     </Animated.View>
-                </View>
+                </KeyboardAvoidingView>
             </GestureHandlerRootView>
         </Modal>
     )

@@ -70,7 +70,7 @@ const en = {
     queue_filter_empty_title: 'Nothing here yet',
     queue_filter_empty_description: 'Publications in this view will appear here.',
     queue_empty_cta: 'Create publication',
-    queue_manual_due: 'Manual due',
+    queue_manual_due: 'Manual publish due',
     queue_empty_title: 'Queue is empty',
     queue_empty_description: 'Create a publication to add work here.',
     queue_load_failed: 'The queue could not be loaded.',

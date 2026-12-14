@@ -61,7 +61,7 @@ function FilterChip({
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={label}
+            accessibilityLabel={count > 0 ? `${label} ${count}` : label}
             accessibilityState={{ selected }}
             onPress={() => {
                 if (process.env.EXPO_OS !== 'web') {

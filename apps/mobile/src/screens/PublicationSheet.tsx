@@ -890,6 +890,7 @@ function MediaThumbnail({
     if (failed) {
         return (
             <View
+                accessible
                 accessibilityLabel={label}
                 style={{
                     width: 96,

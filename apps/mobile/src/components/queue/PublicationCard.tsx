@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
@@ -68,6 +68,13 @@ export const PublicationCard = memo(function PublicationCard({
             ? cardThumbnailSource(item, connection.serverUrl, connection.credentials, projectId)
             : null
     const showImage = thumbnailSource !== null && !imageFailed
+    const thumbnailUri = thumbnailSource?.uri ?? null
+
+    // LegendList recycles cards: a thumbnail failure from the previous
+    // publication must never poison the next card in this slot.
+    useEffect(() => {
+        setImageFailed(false)
+    }, [item.id, thumbnailUri])
     const when = deliveredAt(item)
     const timeText = when === null ? null : formatDateTime(locale, when, projectTimeZone)
     const mediaCount = item.mediaCount > 0 ? item.mediaCount : item.mediaAssetIds.length
@@ -205,6 +212,7 @@ export const PublicationCard = memo(function PublicationCard({
 
                 {thumbnail !== null ? (
                     <View
+                        accessible
                         accessibilityLabel={`${t('media_label')} ${mediaCount}`}
                         style={{
                             width: 84,
