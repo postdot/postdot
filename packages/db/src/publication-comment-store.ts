@@ -2,7 +2,11 @@ import { requireNonBlank, requireTimestamp } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
 import type { DatabaseHandle } from './client'
-import { parseSnapshotComments, replaceProjectInboxComments } from './project-inbox-store'
+import {
+    markSnapshotIndexed,
+    parseSnapshotComments,
+    replaceProjectInboxComments,
+} from './project-inbox-store'
 
 export interface PublicationCommentRecord {
     readonly snapshotJson: string | null
@@ -75,13 +79,23 @@ export function createPublicationCommentStore(database: DatabaseHandle) {
                     input.lastError
                 )
                 // A refused attempt keeps the stored snapshot, and its inbox rows with it.
-                if (saved.changes === 0 || input.snapshotJson === null) return true
-                await replaceProjectInboxComments(database, {
-                    projectId: input.projectId,
-                    publicationId: input.publicationId,
-                    fetchedAt: input.lastAttemptAt,
-                    comments: parseSnapshotComments(input.snapshotJson),
-                })
+                if (saved.changes === 0) return true
+                if (input.snapshotJson !== null) {
+                    await replaceProjectInboxComments(database, {
+                        projectId: input.projectId,
+                        publicationId: input.publicationId,
+                        fetchedAt: input.lastAttemptAt,
+                        comments: parseSnapshotComments(input.snapshotJson),
+                    })
+                }
+                // The rows are current for the snapshot this attempt left in place, so
+                // the inbox never re-indexes them.
+                await markSnapshotIndexed(
+                    database,
+                    input.projectId,
+                    input.publicationId,
+                    input.lastAttemptAt
+                )
                 return true
             }, 'immediate')
         },

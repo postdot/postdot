@@ -39,3 +39,9 @@ CREATE INDEX "project_inbox_comments_recent" ON "project_inbox_comments" ("proje
 CREATE INDEX "project_inbox_comments_publication" ON "project_inbox_comments" ("project_id","publication_id");
 
 CREATE INDEX "publication_comment_replies_parent" ON "publication_comment_replies" ("project_id","publication_id","parent_uri");
+
+-- The attempt that last filled a snapshot's inbox rows. A null value marks a
+-- snapshot written before the inbox existed, so its rows are indexed once on the
+-- next read; the same value as last_attempt_at means the rows are current, even
+-- when the snapshot held no readable comment.
+ALTER TABLE "publication_comment_snapshots" ADD COLUMN "inbox_indexed_at" bigint;

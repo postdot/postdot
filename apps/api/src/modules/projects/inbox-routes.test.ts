@@ -274,47 +274,100 @@ test('the project inbox reads every publication comment with filters and live ac
         expect(secondPage.nextOffset).toBe(2)
         expect((await request(`${inboxPath}?limit=500`, owner.cookie)).status).toBe(422)
 
-        // A delivered reply marks its comment answered, and the header count follows.
+        // Replies answer their own comment only, whatever state they carry: a
+        // delivered or uncertain reply answers it, a failed attempt does not.
         const actor = await database.sql
             .statement<{ id: string }, [string, string]>(
                 'select id from actors where project_id = ?1 and subject_id = ?2'
             )
             .get(project.id, owner.id)
         expect(actor).not.toBeNull()
-        await database.sql
-            .statement(
-                `insert into publication_comment_replies
-                     (id, project_id, publication_id, actor_id, root_uri, parent_uri, text, connection_id,
-                      credential_id, account_id, provider_id, record_key, state, attempts, created_at, updated_at)
-                 values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'sent', 1, ?13, ?13)`
-            )
-            .run(
-                crypto.randomUUID(),
-                project.id,
-                blueskyPublication,
-                actor!.id,
-                blueskyRoot,
-                'at://did:plc:bob/app.bsky.feed.post/two',
-                'Thanks for asking',
-                'connection-1',
-                'credential-1',
-                'account-1',
-                'bluesky',
-                'record-key-1',
-                start
-            )
-        const replied = await readInbox('?status=replied')
-        expect(replied.comments).toHaveLength(1)
-        expect(replied.comments[0]).toMatchObject({
-            body: 'Any plans for podcasts?',
-            replied: true,
-            replyCount: 1,
+        const commentIds = {
+            podcasts: all.comments.find(comment => comment.body === 'Any plans for podcasts?')!.id,
+            release: all.comments.find(comment => comment.body === 'Loving this release')!.id,
+            mastodon: all.comments.find(comment => comment.body === 'Très utile')!.id,
+        }
+        let replyNumber = 0
+        async function insertReply(input: {
+            publicationId: string
+            parentUri: string
+            state: 'pending' | 'running' | 'sent' | 'failed' | 'ambiguous'
+        }) {
+            replyNumber += 1
+            const running = input.state === 'running'
+            await database.sql
+                .statement(
+                    `insert into publication_comment_replies
+                         (id, project_id, publication_id, actor_id, root_uri, parent_uri, text, connection_id,
+                          credential_id, account_id, provider_id, record_key, state, attempts, claim_token,
+                          lease_expires_at, created_at, updated_at)
+                     values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 1, ?14, ?15, ?16, ?16)`
+                )
+                .run(
+                    crypto.randomUUID(),
+                    project.id,
+                    input.publicationId,
+                    actor!.id,
+                    blueskyRoot,
+                    input.parentUri,
+                    `Reply ${replyNumber}`,
+                    'connection-1',
+                    'credential-1',
+                    'account-1',
+                    'bluesky',
+                    `record-key-${replyNumber}`,
+                    input.state,
+                    running ? `claim-${replyNumber}` : null,
+                    running ? start + 60_000 : null,
+                    start + replyNumber
+                )
+        }
+        await insertReply({
+            publicationId: blueskyPublication,
+            parentUri: commentIds.podcasts,
+            state: 'sent',
         })
+        await insertReply({
+            publicationId: blueskyPublication,
+            parentUri: commentIds.podcasts,
+            state: 'sent',
+        })
+        await insertReply({
+            publicationId: blueskyPublication,
+            parentUri: commentIds.release,
+            state: 'ambiguous',
+        })
+        await insertReply({
+            publicationId: mastodonPublication,
+            parentUri: commentIds.mastodon,
+            state: 'failed',
+        })
+
+        const replied = await readInbox('?status=replied')
+        expect(replied.comments).toHaveLength(2)
+        expect(replied.comments.map(comment => comment.body)).toEqual([
+            'Any plans for podcasts?',
+            'Loving this release',
+        ])
+        expect(replied.comments[0]).toMatchObject({ replied: true, replyCount: 2 })
+        // An uncertain reply still answers its comment: sending again could double post.
+        expect(replied.comments[1]).toMatchObject({ replied: true, replyCount: 1 })
         expect(replied.total).toBe(3)
-        expect(replied.unrepliedCount).toBe(2)
+        expect(replied.unrepliedCount).toBe(1)
         const unreplied = await readInbox('?status=unreplied')
-        expect(unreplied.comments).toHaveLength(2)
-        expect(unreplied.comments.every(comment => !comment.replied)).toBe(true)
+        expect(unreplied.comments).toHaveLength(1)
+        expect(unreplied.comments[0]).toMatchObject({
+            body: 'Très utile',
+            replied: false,
+            replyCount: 0,
+        })
+
+        // Reading the same comments again changes no row: replies never duplicate one.
+        const reread = await readInbox()
+        expect(reread.total).toBe(3)
+        expect(
+            new Set(reread.comments.map(comment => `${comment.publicationId}:${comment.id}`)).size
+        ).toBe(3)
 
         // Reading needs project access only; a stranger sees the same hidden 404 as elsewhere.
         const stranger = await signup('inbox-stranger@postdot.local')
@@ -340,9 +393,12 @@ test('the project inbox reads every publication comment with filters and live ac
             404
         )
 
-        // A snapshot written before the inbox existed still answers it: the rows are
-        // rebuilt from the stored snapshot on the next read.
+        // A snapshot written before the marker existed is indexed once, then skipped:
+        // no inbox read scans it again, and an empty snapshot is not retried forever.
         await database.sql.statement('delete from project_inbox_comments').run()
+        await database.sql
+            .statement('update publication_comment_snapshots set inbox_indexed_at = null')
+            .run()
         const rebuilt = await readInbox('', viewer.cookie)
         expect(rebuilt.total).toBe(3)
         expect(rebuilt.comments.map(comment => comment.provider)).toEqual([
@@ -350,6 +406,12 @@ test('the project inbox reads every publication comment with filters and live ac
             'bluesky',
             'bluesky',
         ])
+        const pendingSnapshots = await database.sql
+            .statement<{ count: number }, []>(
+                'select count(*) as count from publication_comment_snapshots where inbox_indexed_at is null or inbox_indexed_at <> last_attempt_at'
+            )
+            .get()
+        expect(pendingSnapshots?.count).toBe(0)
 
         // A removed publication leaves the inbox with its snapshot.
         await database.sql

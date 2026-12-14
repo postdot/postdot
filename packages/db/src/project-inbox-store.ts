@@ -21,8 +21,10 @@ export interface ProjectInboxCommentPageRequest {
 }
 
 /**
- * A comment is answered when a reply to it is queued, in flight or delivered. A
- * failed attempt answers nothing, so it never leaves the unreplied view.
+ * A comment is answered when a reply to it is queued, in flight, delivered or
+ * uncertain. An ambiguous reply counts: the platform may have accepted it, so
+ * inviting another send would risk a double post. A failed attempt answers
+ * nothing, so it never leaves the unreplied view.
  */
 export interface ProjectInboxComment {
     readonly id: string
@@ -71,21 +73,66 @@ export interface ProjectInboxSnapshotInput {
     readonly comments: readonly ProjectInboxCommentInput[]
 }
 
+const commentAvailabilities = ['available', 'blocked', 'not_found', 'invalid_response'] as const
+
+function optionalText(value: unknown): string | null {
+    return typeof value === 'string' ? value : null
+}
+
+function timestamp(value: unknown): number | null {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+}
+
+function commentInput(value: unknown): ProjectInboxCommentInput | null {
+    if (typeof value !== 'object' || value === null) return null
+    const record = value as Record<string, unknown>
+    const id = optionalText(record.id)?.trim() ?? ''
+    const availability = commentAvailabilities.find(candidate => candidate === record.availability)
+    const text = optionalText(record.text)?.trim() ?? ''
+    if (id.length === 0 || availability === undefined) return null
+    // The inbox holds what an operator can read and answer; a blocked or deleted
+    // reply has nothing to show, so it is not a malformed snapshot, just no row.
+    if (availability !== 'available' || text.length === 0) return null
+    const depth = timestamp(record.depth) ?? 0
+    return {
+        id,
+        parentUri: optionalText(record.parentUri),
+        depth,
+        ...(typeof record.canReply === 'boolean' ? { canReply: record.canReply } : {}),
+        availability,
+        authorHandle: optionalText(record.authorHandle),
+        text,
+        createdAt: timestamp(record.createdAt),
+        externalUrl: optionalText(record.externalUrl),
+    }
+}
+
 /**
- * The comments of a stored snapshot, as the inbox indexes them. A snapshot that
- * is not a snapshot of comments cannot be indexed and is refused rather than
- * written half-read.
+ * The readable comments of a stored snapshot, as the inbox indexes them.
+ *
+ * Stored data is external input: a snapshot can be old, hand-edited or written by
+ * a reader that later changed shape. One malformed comment is skipped rather than
+ * failing the whole snapshot, so a single bad row can never poison an inbox read
+ * or roll back a snapshot save. Comments without readable text are not part of
+ * the result: a blocked or deleted reply has nothing an operator can answer. A
+ * snapshot that is not a snapshot of comments yields no comments.
  */
 export function parseSnapshotComments(snapshotJson: string): readonly ProjectInboxCommentInput[] {
     let decoded: unknown
     try {
         decoded = JSON.parse(snapshotJson)
     } catch {
-        throw new Error('Stored comment snapshot is not valid JSON')
+        return []
     }
-    const comments = (decoded as { comments?: unknown })?.comments
-    if (!Array.isArray(comments)) throw new Error('Stored comment snapshot has no comments')
-    return comments as readonly ProjectInboxCommentInput[]
+    if (typeof decoded !== 'object' || decoded === null) return []
+    const comments = (decoded as { comments?: unknown }).comments
+    if (!Array.isArray(comments)) return []
+    const parsed: ProjectInboxCommentInput[] = []
+    for (const comment of comments) {
+        const input = commentInput(comment)
+        if (input !== null) parsed.push(input)
+    }
+    return parsed
 }
 
 /** The escape character keeps a literal `%` or `_` out of the LIKE pattern. */
@@ -196,11 +243,39 @@ interface ProjectInboxPendingSnapshotRow {
     readonly lastAttemptAt: number
 }
 
+interface ProjectInboxSnapshotStateRow {
+    readonly lastAttemptAt: number
+    readonly indexedAt: number | null
+}
+
 /**
- * Fills the inbox rows of published publications whose snapshot predates the
- * inbox, or whose readable comments were all empty at the last refresh. It is
- * idempotent: a publication that already has rows is skipped, and each snapshot
- * is replaced in its own transaction.
+ * Records that a snapshot's inbox rows are current. `last_attempt_at` is the
+ * attempt the rows were built from, so a marker that equals it means there is
+ * nothing left to index, even when the snapshot held no readable comment.
+ */
+export function markSnapshotIndexed(
+    database: DatabaseHandle,
+    projectId: string,
+    publicationId: string,
+    lastAttemptAt: number
+) {
+    return database.sql
+        .statement<never, [number, string, string, number]>(
+            'update publication_comment_snapshots set inbox_indexed_at = ?1 where project_id = ?2 and publication_id = ?3 and last_attempt_at = ?4'
+        )
+        .run(lastAttemptAt, projectId, publicationId, lastAttemptAt)
+}
+
+/**
+ * Indexes snapshots that predate the inbox, or that were written while the inbox
+ * rows were empty. A snapshot is indexed once: the marker above skips it
+ * afterwards, so an inbox read never re-scans an empty snapshot.
+ *
+ * Two guards keep a concurrent refresh safe. The pending read filters on the
+ * marker, and each snapshot is re-read inside its own immediate transaction, so a
+ * refresh that landed in between wins and the stale snapshot is never written
+ * over it. A snapshot that cannot be parsed is indexed as empty rather than
+ * retried on every read, and a failure for one publication never breaks the list.
  */
 async function backfillProjectInbox(database: DatabaseHandle, projectId: string): Promise<void> {
     const pending = await database.sql
@@ -215,29 +290,39 @@ async function backfillProjectInbox(database: DatabaseHandle, projectId: string)
             where snapshots.project_id = ?1
               and snapshots.snapshot_json is not null
               and publications.state = 'published'
-              and not exists (
-                  select 1
-                  from project_inbox_comments as comments
-                  where comments.project_id = snapshots.project_id
-                    and comments.publication_id = snapshots.publication_id
+              and (
+                  snapshots.inbox_indexed_at is null
+                  or snapshots.inbox_indexed_at <> snapshots.last_attempt_at
               )
         `)
         .all(projectId)
+    if (pending.length === 0) return
+    const current = database.sql.statement<ProjectInboxSnapshotStateRow, [string, string]>(
+        'select last_attempt_at as "lastAttemptAt", inbox_indexed_at as "indexedAt" from publication_comment_snapshots where project_id = ?1 and publication_id = ?2'
+    )
     for (const row of pending) {
-        let comments: readonly ProjectInboxCommentInput[]
+        const comments = parseSnapshotComments(row.snapshotJson)
         try {
-            comments = parseSnapshotComments(row.snapshotJson)
+            await database.sql.transaction(async () => {
+                const snapshot = await current.get(projectId, row.publicationId)
+                if (
+                    snapshot === null ||
+                    snapshot.lastAttemptAt !== row.lastAttemptAt ||
+                    snapshot.indexedAt === snapshot.lastAttemptAt
+                ) {
+                    return
+                }
+                await replaceProjectInboxComments(database, {
+                    projectId,
+                    publicationId: row.publicationId,
+                    fetchedAt: row.lastAttemptAt,
+                    comments,
+                })
+                await markSnapshotIndexed(database, projectId, row.publicationId, row.lastAttemptAt)
+            }, 'immediate')
         } catch {
-            continue
+            // One unreadable snapshot must not fail the inbox; the others still index.
         }
-        await database.sql.transaction(async () => {
-            await replaceProjectInboxComments(database, {
-                projectId,
-                publicationId: row.publicationId,
-                fetchedAt: row.lastAttemptAt,
-                comments,
-            })
-        }, 'immediate')
     }
 }
 
@@ -265,7 +350,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                    where replies.project_id = comments.project_id
                      and replies.publication_id = comments.publication_id
                      and replies.parent_uri = comments.comment_uri
-                     and replies.state in ('pending', 'running', 'sent')
+                     and replies.state in ('pending', 'running', 'sent', 'ambiguous')
                ) as "replyCount"
         from project_inbox_comments as comments
         inner join publications
@@ -299,7 +384,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                       where sent.project_id = comments.project_id
                         and sent.publication_id = comments.publication_id
                         and sent.parent_uri = comments.comment_uri
-                        and sent.state in ('pending', 'running', 'sent')
+                        and sent.state in ('pending', 'running', 'sent', 'ambiguous')
                   )
               )
               or (
@@ -310,7 +395,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                       where sent.project_id = comments.project_id
                         and sent.publication_id = comments.publication_id
                         and sent.parent_uri = comments.comment_uri
-                        and sent.state in ('pending', 'running', 'sent')
+                        and sent.state in ('pending', 'running', 'sent', 'ambiguous')
                   )
               )
           )
@@ -331,7 +416,7 @@ export function createProjectInboxStore(database: DatabaseHandle) {
                                where sent.project_id = comments.project_id
                                  and sent.publication_id = comments.publication_id
                                  and sent.parent_uri = comments.comment_uri
-                                 and sent.state in ('pending', 'running', 'sent')
+                                 and sent.state in ('pending', 'running', 'sent', 'ambiguous')
                            ) then 0
                            else 1
                        end

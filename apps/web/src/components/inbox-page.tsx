@@ -15,7 +15,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
@@ -33,26 +33,45 @@ type InboxStatus = 'all' | 'unreplied'
 type InboxComment = Awaited<ReturnType<typeof api.listProjectInbox>>['comments'][number]
 
 /**
+ * A comment URI is unique on its platform, not across channels: two channels can
+ * carry the same id, so every per-comment interaction keys on both.
+ */
+function inboxCommentKey(comment: InboxComment) {
+    return `${comment.publicationId}:${comment.id}`
+}
+
+/**
  * Every comment of a project in one list (ADR-103): the operator reads what
  * arrived on each channel and answers inline, without opening publications one
  * by one. Filters live in the route search so a link keeps its view.
  */
 export function InboxPage({
-    initialChannelId,
-    initialStatus,
+    channelId,
+    status = 'all',
 }: {
-    readonly initialChannelId?: string
-    readonly initialStatus?: 'unreplied'
+    readonly channelId?: string
+    readonly status?: InboxStatus
 }) {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
+    const navigate = useNavigate({ from: '/dashboard/projects/$projectId/inbox' })
     const { channels, project, projectRole } = useProjectDashboard()
-    const [status, setStatus] = useState<InboxStatus>(initialStatus ?? 'all')
-    const [channelId, setChannelId] = useState<string | null>(
-        initialChannelId === undefined ? null : initialChannelId
-    )
     const [search, setSearch] = useState('')
     const [searchTerm, setSearchTerm] = useState('')
+    // Status and channel live in the address bar, so refresh, sharing and the
+    // browser's back button all land on the same view.
+    const changeFilters = (next: { status?: InboxStatus; channelId?: string }) => {
+        void navigate({
+            search: previous => ({
+                ...previous,
+                ...(next.status === undefined
+                    ? {}
+                    : { status: next.status === 'all' ? undefined : next.status }),
+                ...(next.channelId === undefined ? {} : { channelId: next.channelId || undefined }),
+            }),
+            replace: true,
+        })
+    }
     const canReply = projectRole === 'owner' || projectRole === 'editor'
     // Typing must not refetch on every keystroke; the list settles once.
     useEffect(() => {
@@ -61,11 +80,11 @@ export function InboxPage({
     }, [search])
     const key = ['project', project.id, 'inbox'] as const
     const inbox = useInfiniteQuery({
-        queryKey: [...key, status, channelId, searchTerm] as const,
+        queryKey: [...key, status, channelId ?? null, searchTerm] as const,
         queryFn: ({ pageParam }) =>
             api.listProjectInbox(project.id, {
-                ...(channelId === null ? {} : { channelId }),
-                ...(status === 'unreplied' ? { status } : {}),
+                ...(channelId === undefined ? {} : { channelId }),
+                ...(status === 'all' ? {} : { status }),
                 ...(searchTerm.length === 0 ? {} : { q: searchTerm }),
                 offset: pageParam,
             }),
@@ -74,7 +93,7 @@ export function InboxPage({
         staleTime: 15_000,
     })
     const comments = inbox.data?.pages.flatMap(page => page.comments) ?? []
-    const filtered = channelId !== null || status !== 'all' || searchTerm.length > 0
+    const filtered = channelId !== undefined || status !== 'all' || searchTerm.length > 0
     const replies = useReplyComposer(
         project.id,
         () => void queryClient.invalidateQueries({ queryKey: key })
@@ -112,7 +131,7 @@ export function InboxPage({
                     value={status}
                     onValueChange={value => {
                         if (value !== 'all' && value !== 'unreplied') return
-                        setStatus(value)
+                        changeFilters({ status: value })
                     }}>
                     <TabsList variant="line">
                         <TabsTrigger value="all">
@@ -133,7 +152,11 @@ export function InboxPage({
                     <Select
                         items={channelItems}
                         value={channelId ?? 'all'}
-                        onValueChange={value => setChannelId(value === 'all' ? null : value)}>
+                        onValueChange={value =>
+                            changeFilters({
+                                channelId: value === null || value === 'all' ? '' : value,
+                            })
+                        }>
                         <SelectTrigger aria-label={m.inbox_channel_filter()} size="sm">
                             <SelectValue />
                         </SelectTrigger>
@@ -174,8 +197,8 @@ export function InboxPage({
                                 <Button
                                     onClick={() => {
                                         setSearch('')
-                                        setChannelId(null)
-                                        setStatus('all')
+                                        setSearchTerm('')
+                                        void navigate({ search: {}, replace: true })
                                     }}
                                     size="sm"
                                     type="button"
@@ -198,17 +221,17 @@ export function InboxPage({
                 ) : (
                     <ul className="min-w-0 space-y-3">
                         {comments.map(comment => (
-                            <li key={`${comment.publicationId}:${comment.id}`}>
+                            <li key={inboxCommentKey(comment)}>
                                 <InboxCommentCard
                                     canReply={canReply}
                                     comment={comment}
                                     projectId={project.id}
-                                    composing={replies.composingId === comment.id}
+                                    composing={replies.composingKey === inboxCommentKey(comment)}
                                     locale={locale}
                                     onCancel={() => replies.cancel()}
-                                    onCompose={() => replies.compose(comment.id)}
+                                    onCompose={() => replies.compose(comment)}
                                     onSend={text => replies.send(comment, text)}
-                                    sending={replies.sendingId === comment.id}
+                                    sending={replies.sendingKey === inboxCommentKey(comment)}
                                     state={replies.state}
                                     timeZone={project.timeZone}
                                     channel={channels.find(
@@ -371,15 +394,19 @@ interface ReplyComposerState {
     readonly error: string | null
 }
 
+interface ReplyRequest {
+    /** The composite publication and comment key, never the bare comment id. */
+    readonly key: string
+    readonly comment: InboxComment
+    readonly text: string
+    readonly requestId: string
+}
+
 /** One open composer at a time, with its own pending and failure state. */
 function useReplyComposer(projectId: string, onAnswered: () => void) {
-    const [composingId, setComposingId] = useState<string | null>(null)
+    const [composingKey, setComposingKey] = useState<string | null>(null)
     const [state, setState] = useState<ReplyComposerState>({ error: null })
-    const [request, setRequest] = useState<{
-        comment: InboxComment
-        text: string
-        requestId: string
-    } | null>(null)
+    const [request, setRequest] = useState<ReplyRequest | null>(null)
     const send = useMutation({
         mutationFn: (input: { comment: InboxComment; text: string; requestId: string }) =>
             api.sendPublicationReply(projectId, input.comment.publicationId, {
@@ -388,7 +415,7 @@ function useReplyComposer(projectId: string, onAnswered: () => void) {
                 text: input.text,
             }),
         onSuccess: () => {
-            setComposingId(null)
+            setComposingKey(null)
             setRequest(null)
             setState({ error: null })
             toast.add({ title: m.inbox_reply_sent(), type: 'success' })
@@ -402,25 +429,30 @@ function useReplyComposer(projectId: string, onAnswered: () => void) {
         },
     })
     return {
-        composingId,
-        sendingId: send.isPending ? (request?.comment.id ?? null) : null,
+        composingKey,
+        // Pending is per comment, so only that card shows its sending state.
+        sendingKey: send.isPending ? (request?.key ?? null) : null,
         state,
-        compose: (id: string) => {
-            setComposingId(id)
+        compose: (comment: InboxComment) => {
+            setComposingKey(inboxCommentKey(comment))
             setState({ error: null })
             send.reset()
         },
         cancel: () => {
-            setComposingId(null)
+            setComposingKey(null)
             setState({ error: null })
+            // A discarded draft must not inherit the previous request id.
+            setRequest(null)
+            send.reset()
         },
         send: (comment: InboxComment, text: string) => {
+            const key = inboxCommentKey(comment)
             // A retry after an uncertain outcome reuses the original request id.
             const requestId =
-                request?.comment.id === comment.id && request.text === text
+                request?.key === key && request.text === text
                     ? request.requestId
                     : crypto.randomUUID()
-            setRequest({ comment, text, requestId })
+            setRequest({ key, comment, text, requestId })
             send.mutate({ comment, text, requestId })
         },
     }

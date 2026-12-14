@@ -25,5 +25,5 @@ export interface InboxSearch {
 
 function InboxRoute() {
     const { channelId, status } = Route.useSearch()
-    return <InboxPage initialChannelId={channelId} initialStatus={status} />
+    return <InboxPage channelId={channelId} status={status ?? 'all'} />
 }
