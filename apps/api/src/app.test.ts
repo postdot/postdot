@@ -1785,6 +1785,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/comments',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/refresh',
                 '/api/projects/{projectId}/publications/{publicationId}/comments/replies',
+                '/api/projects/{projectId}/inbox',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment',
                 '/api/projects/{projectId}/publications/{publicationId}/first-comment/cancel',
                 '/api/projects/{projectId}/audit-events',

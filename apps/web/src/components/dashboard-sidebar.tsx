@@ -17,6 +17,7 @@ import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
+import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HeartPulseIcon } from '@solar-icons/react/linear/heart-pulse'
@@ -62,6 +63,7 @@ import * as m from '@/paraglide/messages.js'
 
 export type DashboardSection =
     | 'overview'
+    | 'inbox'
     | 'performance'
     | 'new-publication'
     | 'queue'
@@ -456,6 +458,14 @@ export function DashboardSidebar({
                                             workspaceId={selectedWorkspaceId}
                                         />
                                         <WorkspaceMenuItem
+                                            active={activeSection === 'inbox'}
+                                            destination="inbox"
+                                            icon={<ChatDotsIcon aria-hidden="true" />}
+                                            label={m.inbox_title()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
                                             active={activeSection === 'performance'}
                                             destination="performance"
                                             icon={<ChartIcon aria-hidden="true" />}
@@ -604,6 +614,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (fromCalendar && (pathname.includes('/publications/') || pathname.includes('/posts/')))
         return 'overview'
     if (pathname.includes('/publications/') || pathname.includes('/posts/')) return 'queue'
+    if (pathname.includes('/inbox')) return 'inbox'
     if (pathname.includes('/performance')) return 'performance'
     if (pathname.includes('/queue')) return 'queue'
     if (pathname.includes('/channels')) return 'channels'
@@ -616,6 +627,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
 
 export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'new-publication') return m.nav_new_publication()
+    if (section === 'inbox') return m.inbox_title()
     if (section === 'performance') return m.nav_performance()
     if (section === 'queue') return m.nav_queue()
     if (section === 'channels') return m.nav_channels()
@@ -657,6 +669,7 @@ function WorkspaceMenuItem({
     const requiresProject =
         projectId === null &&
         (destination === 'new-publication' ||
+            destination === 'inbox' ||
             destination === 'performance' ||
             destination === 'queue' ||
             (destination === 'channels' && workspaceId === null) ||

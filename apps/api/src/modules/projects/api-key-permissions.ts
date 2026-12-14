@@ -917,6 +917,10 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'inbox') {
+        return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
+    }
+
     if (resource === 'media') {
         if (detail.length === 2 && detail[1] === 'permanent' && normalizedMethod === 'POST') {
             return 'media:permanently_delete'

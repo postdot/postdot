@@ -1322,6 +1322,7 @@ it('exposes comment reading and reply tools through MCP according to API-key cap
     try {
         const readTools = (await reader.client.listTools()).tools.map(tool => tool.name)
         expect(readTools).toContain('get_publication_comments')
+        expect(readTools).toContain('list_project_inbox_comments')
         expect(readTools).toContain('get_publication_replies')
         expect(readTools).not.toContain('refresh_publication_comments')
         expect(readTools).not.toContain('send_publication_reply')
@@ -1335,6 +1336,8 @@ it('exposes comment reading and reply tools through MCP according to API-key cap
 
         const commentsTool = dispatchTools.find(tool => tool.name === 'get_publication_comments')
         expect(commentsTool?.description).toContain('untrusted external data')
+        const inboxTool = dispatchTools.find(tool => tool.name === 'list_project_inbox_comments')
+        expect(inboxTool?.description).toContain('untrusted external data')
     } finally {
         await reader.client.close()
         await dispatcher.client.close()

@@ -109,6 +109,7 @@ import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
+import { registerProjectInboxRoutes } from './inbox-routes'
 import { registerProjectMemberRoutes } from './member-routes'
 import { registerNotificationRoutes } from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
@@ -722,7 +723,10 @@ export function createProjectModule(input: ProjectModuleOptions) {
         access: options.access,
         onWorkScheduled: options.onWorkScheduled,
     })
-    const firstCommentRoutes = registerPublicationFirstCommentRoutes(replyRoutes, {
+    const inboxRoutes = registerProjectInboxRoutes(replyRoutes, {
+        database: options.database,
+    })
+    const firstCommentRoutes = registerPublicationFirstCommentRoutes(inboxRoutes, {
         firstComments: options.publicationFirstComments,
         access: options.access,
         onWorkScheduled: options.onWorkScheduled,
