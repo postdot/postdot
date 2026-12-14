@@ -1195,6 +1195,27 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-reddit',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--subreddit',
+            'test-subreddit',
+            '--access-token-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/reddit/connect',
+        {},
+        {
+            accessToken: 'test-secret',
+            subreddit: 'test-subreddit',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-slack',
             '--project',
             'test-projectId',

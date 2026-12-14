@@ -110,6 +110,7 @@ import type { MediaStore } from '@postdot/media'
 import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
 import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
+import { redditChannelProfileValidationAdapter, type RedditFetcher } from '@postdot/reddit'
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
@@ -326,6 +327,7 @@ export interface PostdotAppOptions {
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    readonly redditFetcher?: RedditFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
@@ -553,6 +555,7 @@ function createDomainApp({
 
     micropubFetcher,
     wordpressFetcher,
+    redditFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
@@ -663,6 +666,7 @@ function createDomainApp({
                     hashnodeChannelProfileValidationAdapter,
                     wordpressChannelProfileValidationAdapter,
                     misskeyChannelProfileValidationAdapter,
+                    redditChannelProfileValidationAdapter,
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
@@ -891,6 +895,7 @@ function createDomainApp({
                 ghostFetcher,
                 hashnodeFetcher,
                 misskeyFetcher,
+                redditFetcher,
                 slackFetcher,
                 matrixFetcher,
                 discourseFetcher,
@@ -1125,6 +1130,7 @@ export function createApp({
 
     micropubFetcher,
     wordpressFetcher,
+    redditFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
@@ -1448,6 +1454,7 @@ export function createApp({
         ghostFetcher,
         hashnodeFetcher,
         misskeyFetcher,
+        redditFetcher,
         slackFetcher,
         matrixFetcher,
         discourseFetcher,

@@ -815,6 +815,9 @@ async function startServerWithRuntimeLock(
     const slackFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    const redditFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+    })
     const matrixFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
@@ -961,6 +964,7 @@ async function startServerWithRuntimeLock(
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
         misskeyFetcher,
+        redditFetcher,
         slackFetcher,
         matrixFetcher,
         discourseFetcher,

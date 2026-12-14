@@ -767,6 +767,33 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'publishers connect-reddit', 'Create a Reddit publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.requiredOption('--subreddit <name>', 'Reddit subreddit name')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            subreddit: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.reddit.connect.post({
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                    subreddit: options.subreddit,
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'publishers connect-slack', 'Create a Slack publisher connection.')
         )
         requireConfirmation(command)

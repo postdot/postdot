@@ -15,6 +15,7 @@ import { matrixProvider } from './matrix/definition'
 import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
 import { pinterestProvider } from './pinterest/definition'
+import { redditProvider } from './reddit/definition'
 import { slackProvider } from './slack/definition'
 import { telegramProvider } from './telegram/definition'
 import { threadsProvider } from './threads/definition'
@@ -28,6 +29,7 @@ export type BuiltInProviderId =
     | typeof blueskyProvider.id
     | typeof mastodonProvider.id
     | typeof misskeyProvider.id
+    | typeof redditProvider.id
     | typeof slackProvider.id
     | typeof matrixProvider.id
     | typeof discourseProvider.id
@@ -53,6 +55,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     blueskyProvider,
     mastodonProvider,
     misskeyProvider,
+    redditProvider,
     slackProvider,
     matrixProvider,
     discourseProvider,

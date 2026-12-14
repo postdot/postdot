@@ -48,6 +48,12 @@ import {
     type PinterestPublisher,
 } from '@postdot/pinterest'
 import {
+    REDDIT_PROVIDER,
+    redditChannelProfile,
+    type RedditPublishOutcome,
+    type RedditPublisher,
+} from '@postdot/reddit'
+import {
     X_PROVIDER,
     X_QUOTE_POSTS_OFF_MESSAGE,
     xChannelProfile,
@@ -64,6 +70,7 @@ import { createDiscordProviderAdapter } from '../../../providers/discord/worker'
 import { createLinkedInProviderAdapter } from '../../../providers/linkedin/worker'
 import { createMastodonProviderAdapter } from '../../../providers/mastodon/worker'
 import { createPinterestProviderAdapter } from '../../../providers/pinterest/worker'
+import { createRedditProviderAdapter } from '../../../providers/reddit/worker'
 import { createXProviderAdapter } from '../../../providers/x/worker'
 import {
     createBuiltInProviderRegistry,
@@ -367,6 +374,37 @@ const adapterCases: readonly AdapterConformanceCase[] = [
                 },
             }
             return createDevtoProviderAdapter({ createPublisher: () => publisher })
+        },
+    },
+    {
+        name: 'Reddit',
+        providerId: REDDIT_PROVIDER,
+        profile: redditChannelProfile,
+        content: { title: 'A conformance post', text: 'A conformance publication', media: [] },
+        destination: { type: 'channel', id: 'postdot', name: 'r/postdot' },
+        externalAccountId: 't2_conformance',
+        providerSession: null,
+        endpointUrl: null,
+        createAdapter(outcome, onDispatch) {
+            const publisher: RedditPublisher = {
+                async verifyConnection() {
+                    return {
+                        kind: 'success',
+                        value: {
+                            accountId: 't2_conformance',
+                            username: 'postdot_bot',
+                            subreddit: 'postdot',
+                            subredditName: 'r/postdot',
+                            subredditType: 'public',
+                        },
+                    }
+                },
+                async publishPost() {
+                    onDispatch()
+                    return outcome as RedditPublishOutcome
+                },
+            }
+            return createRedditProviderAdapter({ createPublisher: () => publisher })
         },
     },
     {
