@@ -25,6 +25,7 @@
         "pinterest",
         "micropub",
         "threads",
+        "lemmy",
         "provider-capabilities"
     ]
 }

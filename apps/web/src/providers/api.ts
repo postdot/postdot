@@ -6,6 +6,7 @@ import { facebookApi } from './facebook/api'
 import { ghostApi } from './ghost/api'
 import { hashnodeApi } from './hashnode/api'
 import { instagramApi } from './instagram/api'
+import { lemmyApi } from './lemmy/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
 import { matrixApi } from './matrix/api'
@@ -45,4 +46,5 @@ export const providerApi = {
     ...instagramApi,
     ...youtubeApi,
     ...tiktokApi,
+    ...lemmyApi,
 }

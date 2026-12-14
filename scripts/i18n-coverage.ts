@@ -62,6 +62,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -168,6 +169,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -254,6 +256,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -379,6 +382,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -478,6 +482,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -580,6 +585,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -700,6 +706,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'reddit_field_spoiler_label',
             'channel_matrix_profile',
             'channel_discourse_profile',
+            'channel_lemmy_profile',
             'channel_threads_profile',
             'channel_pinterest_profile',
 

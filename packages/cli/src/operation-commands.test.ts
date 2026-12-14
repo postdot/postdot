@@ -1309,6 +1309,30 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-lemmy',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--instance-url',
+            'test-instanceUrl',
+            '--community',
+            'test-community',
+            '--access-token-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/lemmy/connect',
+        {},
+        {
+            instanceUrl: 'test-instanceUrl',
+            accessToken: 'test-secret',
+            communityName: 'test-community',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-pinterest',
             '--project',
             'test-projectId',

@@ -57,6 +57,7 @@ import {
     type DatabaseHandle,
 } from '@postdot/db'
 import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
+import { LEMMY_MAX_RESPONSE_BYTES } from '@postdot/lemmy'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
@@ -832,6 +833,12 @@ async function startServerWithRuntimeLock(
         // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
         maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
     })
+    const lemmyFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        // `GET /api/v3/site` returns the authenticated user's full view past
+        // the 64 KiB default.
+        maxResponseBytes: LEMMY_MAX_RESPONSE_BYTES,
+    })
     const threadsFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
@@ -899,6 +906,7 @@ async function startServerWithRuntimeLock(
                 publisher,
                 fetcher: mastodonFetcher,
                 discourseFetcher,
+                lemmyFetcher,
                 threadsFetcher,
                 pinterestFetcher,
 
@@ -976,6 +984,7 @@ async function startServerWithRuntimeLock(
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        lemmyFetcher,
         threadsFetcher,
         pinterestFetcher,
 

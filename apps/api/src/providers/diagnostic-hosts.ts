@@ -78,5 +78,6 @@ export const instancePlatformHosts = new Map<string, string>([
     ['pixelfed', 'Pixelfed'],
     ['matrix', 'Matrix'],
     ['discourse', 'Discourse'],
+    ['lemmy', 'Lemmy'],
     ['micropub', 'Micropub'],
 ])

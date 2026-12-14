@@ -12,6 +12,7 @@ import { ghostModule, createGhostAdapters } from './ghost/module'
 import { hashnodeModule, createHashnodeAdapters } from './hashnode/module'
 import { instagramModule, createInstagramAdapters } from './instagram/module'
 import { createInstagramRuntime, type InstagramRuntimeOptions } from './instagram/runtime'
+import { lemmyModule, createLemmyAdapters } from './lemmy/module'
 import { linkedinModule, createLinkedinAdapters } from './linkedin/module'
 import { createLinkedInRuntime, type LinkedInRuntimeOptions } from './linkedin/runtime'
 import { mastodonModule, createMastodonAdapters } from './mastodon/module'
@@ -65,6 +66,7 @@ export const serverProviders = [
     xModule,
     youtubeModule,
     tiktokModule,
+    lemmyModule,
 ] as const
 // Provider-owned tables with envelopes that stored secret key rotation must re-encrypt.
 export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [
@@ -142,6 +144,7 @@ export const providerWorkerFactories = [
     createThreadsAdapters,
     createYouTubeAdapters,
     createTikTokAdapters,
+    createLemmyAdapters,
 ] as const
 
 export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =

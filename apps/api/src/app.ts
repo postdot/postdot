@@ -99,6 +99,7 @@ import {
     type InstagramCommentsReader,
     type InstagramFetcher,
 } from '@postdot/instagram'
+import { lemmyChannelProfileValidationAdapter, type LemmyFetcher } from '@postdot/lemmy'
 import { linkedinChannelProfileValidationAdapter } from '@postdot/linkedin'
 import {
     mastodonChannelProfileValidationAdapter,
@@ -333,6 +334,7 @@ export interface PostdotAppOptions {
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
     readonly pixelfedFetcher?: PixelfedFetcher
+    readonly lemmyFetcher?: LemmyFetcher
     readonly threadsFetcher?: ThreadsFetcher
     readonly pinterestFetcher?: PinterestFetcher
 
@@ -553,6 +555,7 @@ function createDomainApp({
     matrixFetcher,
     discourseFetcher,
     pixelfedFetcher,
+    lemmyFetcher,
     threadsFetcher,
     pinterestFetcher,
 
@@ -674,6 +677,7 @@ function createDomainApp({
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
+                    lemmyChannelProfileValidationAdapter,
                     threadsChannelProfileValidationAdapter,
                     pinterestChannelProfileValidationAdapter,
 
@@ -904,6 +908,7 @@ function createDomainApp({
                 matrixFetcher,
                 discourseFetcher,
                 pixelfedFetcher,
+                lemmyFetcher,
                 threadsFetcher,
                 pinterestFetcher,
 
@@ -1131,6 +1136,7 @@ export function createApp({
     matrixFetcher,
     discourseFetcher,
     pixelfedFetcher,
+    lemmyFetcher,
     threadsFetcher,
     pinterestFetcher,
 
@@ -1465,6 +1471,7 @@ export function createApp({
         matrixFetcher,
         discourseFetcher,
         pixelfedFetcher,
+        lemmyFetcher,
         threadsFetcher,
         pinterestFetcher,
 
