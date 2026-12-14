@@ -62,6 +62,7 @@ describe('database migrations', () => {
                     'assistant_memories',
                     'assistant_memory_settings',
                     'youtube_upload_checkpoints',
+                    'tiktok_publish_checkpoints',
                     'temporary_video_retention',
                     'installation_media_settings',
                     'installation_upgrade_steps',

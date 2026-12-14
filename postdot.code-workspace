@@ -53,6 +53,10 @@
       "path": "packages/youtube",
     },
     {
+      "name": "tiktok",
+      "path": "packages/tiktok",
+    },
+    {
       "name": "telegram",
       "path": "packages/telegram",
     },

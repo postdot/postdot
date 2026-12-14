@@ -112,6 +112,7 @@ import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@po
 import { slackChannelProfileValidationAdapter, type SlackFetcher } from '@postdot/slack'
 import type { TelegramFetcher } from '@postdot/telegram'
 import { telegramChannelProfileValidationAdapter } from '@postdot/telegram'
+import { tiktokChannelProfileValidationAdapter } from '@postdot/tiktok'
 import { wordpressChannelProfileValidationAdapter, type WordPressFetcher } from '@postdot/wordpress'
 import { xChannelProfileValidationAdapter } from '@postdot/x'
 import { youtubeChannelProfileValidationAdapter } from '@postdot/youtube'
@@ -661,6 +662,7 @@ function createDomainApp({
                     facebookChannelProfileValidationAdapter,
                     instagramChannelProfileValidationAdapter,
                     youtubeChannelProfileValidationAdapter,
+                    tiktokChannelProfileValidationAdapter,
                     mastodonChannelProfileValidationAdapter,
                     linkedinChannelProfileValidationAdapter,
                 ],

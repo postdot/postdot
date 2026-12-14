@@ -10,6 +10,7 @@ import {
     requiredSecret,
     secretOptions,
 } from './operation-commands'
+import { resolveOptionalSecret } from './secret-input'
 
 export function registerChannelOperations(program: Command) {
     {
@@ -156,6 +157,7 @@ export function registerChannelOperations(program: Command) {
                 'devto',
                 'x',
                 'youtube',
+                'tiktok',
             ])
         )
         command.addOption(
@@ -179,6 +181,7 @@ export function registerChannelOperations(program: Command) {
                 | 'devto'
                 | 'x'
                 | 'youtube'
+                | 'tiktok'
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api.projects({ projectId }).channels.post({
                 name: options.name,
@@ -413,6 +416,7 @@ export function registerChannelOperations(program: Command) {
                 'devto',
                 'x',
                 'youtube',
+                'tiktok',
             ])
         )
         runOperation<{
@@ -428,6 +432,7 @@ export function registerChannelOperations(program: Command) {
                 | 'devto'
                 | 'x'
                 | 'youtube'
+                | 'tiktok'
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api
                 .projects({ projectId })
@@ -853,6 +858,59 @@ export function registerChannelOperations(program: Command) {
                     categoryId: options.categoryId,
                 })
         )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publishers connect-tiktok', 'Create a TikTok publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'access-token', 'accessToken')
+        secretOptions(command, 'refresh-token', 'refreshToken')
+        command.option('--client-key <value>', 'TikTok client key')
+        secretOptions(command, 'client-secret', 'clientSecret')
+        runOperation<{
+            channel: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+            refreshTokenFile?: string
+            refreshTokenStdin?: boolean
+            clientKey?: string
+            clientSecretFile?: string
+            clientSecretStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) => {
+            const refresh = await resolveOptionalSecret(
+                'refresh token',
+                undefined,
+                options.refreshTokenStdin,
+                options.refreshTokenFile,
+                undefined,
+                undefined
+            )
+            const clientSecret = await resolveOptionalSecret(
+                'client secret',
+                undefined,
+                options.clientSecretStdin,
+                options.clientSecretFile,
+                undefined,
+                undefined
+            )
+            return client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.tiktok.connect.post({
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                    ...(refresh.value === undefined ? {} : { refreshToken: refresh.value }),
+                    ...(options.clientKey === undefined ? {} : { clientKey: options.clientKey }),
+                    ...(clientSecret.value === undefined
+                        ? {}
+                        : { clientSecret: clientSecret.value }),
+                })
+        })
     }
     {
         const command = useProject(

@@ -54,6 +54,8 @@ charges and limits before committing to a deployment.
 | [Instagram professional account](/docs/providers/instagram) | Meta app, Unified Login configuration, portfolio and account authorization | Business or Creator account and eligible portfolio/application setup; Standard Access and Advanced Access serve different audiences                                |
 | [YouTube channel](/docs/providers/youtube)                  | Google OAuth application, then YouTube channel authorization               | Enable YouTube Data API v3 and register the exact redirect URI. External Testing grants expire. Verification depends on the application's audience and scopes.     |
 
+| [TikTok creator account](/docs/providers/tiktok) | TikTok developer app, Content Posting API access, then a creator access token | App review gates public posting. Until review passes, TikTok routes posts to the creator inbox. Access tokens last 24 hours, so add the refresh token with the client key and secret for renewal. |
+
 A manual channel needs no provider credential. You prepare the destination's
 content in Postdot and record the result after publishing it yourself. A custom
 HTTP destination has the access requirements of the service you configure; it is

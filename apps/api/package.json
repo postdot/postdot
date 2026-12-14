@@ -58,6 +58,7 @@
         "@postdot/oauth": "workspace:*",
         "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
+        "@postdot/tiktok": "workspace:*",
         "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",

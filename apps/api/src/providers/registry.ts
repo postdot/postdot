@@ -22,6 +22,9 @@ import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
+import { createTikTokAdapters, tiktokModule } from './tiktok/module'
+import { tiktokPublishSecretGroup } from './tiktok/publish-checkpoints'
+import { createTikTokRuntime, type TikTokRuntimeOptions } from './tiktok/runtime'
 import { wordpressModule, createWordPressAdapters } from './wordpress/module'
 import type { ProviderWorkerContext } from './worker-context'
 import { xModule, createXAdapters } from './x/module'
@@ -53,9 +56,13 @@ export const serverProviders = [
     wordpressModule,
     xModule,
     youtubeModule,
+    tiktokModule,
 ] as const
 // Provider-owned tables with envelopes that stored secret key rotation must re-encrypt.
-export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [youtubeUploadSecretGroup]
+export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [
+    youtubeUploadSecretGroup,
+    tiktokPublishSecretGroup,
+]
 export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
 )
@@ -87,7 +94,8 @@ export type ProviderRuntimeOptions = LinkedInRuntimeOptions &
     XRuntimeOptions &
     FacebookRuntimeOptions &
     InstagramRuntimeOptions &
-    YouTubeRuntimeOptions
+    YouTubeRuntimeOptions &
+    TikTokRuntimeOptions
 export function createProviderRuntime(context: ProviderRuntimeContext) {
     return {
         ...createLinkedInRuntime(context),
@@ -97,6 +105,7 @@ export function createProviderRuntime(context: ProviderRuntimeContext) {
         ...createFacebookRuntime(context),
         ...createInstagramRuntime(context),
         ...createYouTubeRuntime(context),
+        ...createTikTokRuntime(context),
     }
 }
 export type ProviderApplicationId = (typeof providerApplicationPolicies)[number]['id']
@@ -120,6 +129,7 @@ export const providerWorkerFactories = [
     createHashnodeAdapters,
     createWordPressAdapters,
     createYouTubeAdapters,
+    createTikTokAdapters,
 ] as const
 
 export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =

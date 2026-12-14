@@ -13,6 +13,7 @@ import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
 import { slackApi } from './slack/api'
 import { telegramApi } from './telegram/api'
+import { tiktokApi } from './tiktok/api'
 import { wordpressApi } from './wordpress/api'
 import { xApi } from './x/api'
 import { youtubeApi } from './youtube/api'
@@ -35,4 +36,5 @@ export const providerApi = {
     ...facebookApi,
     ...instagramApi,
     ...youtubeApi,
+    ...tiktokApi,
 }
