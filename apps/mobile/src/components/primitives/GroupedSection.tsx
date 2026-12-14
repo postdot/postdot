@@ -1,5 +1,5 @@
 import { Children, Fragment, type ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
 import { fontFor, radius } from '../../lib/theme'
@@ -47,7 +47,7 @@ export function GroupedSection({
                         {index > 0 ? (
                             <View
                                 style={{
-                                    height: 1,
+                                    height: StyleSheet.hairlineWidth,
                                     backgroundColor: theme.border,
                                     marginLeft: 16,
                                 }}

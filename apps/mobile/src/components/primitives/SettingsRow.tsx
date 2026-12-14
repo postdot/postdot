@@ -77,6 +77,7 @@ export function SettingsRow({
                 <Text
                     numberOfLines={1}
                     style={{
+                        flexShrink: 1,
                         color: theme.mutedForeground,
                         fontFamily: fontFor(),
                         fontSize: 15,

@@ -22,6 +22,9 @@ export function TopBar() {
     const insets = useSafeAreaInsets()
     const [switcherOpen, setSwitcherOpen] = useState(false)
     const current = currentProject(projects, projectId)
+    // With one project there is nothing to switch to: the pill is a
+    // static label, no chevron and no dead-end sheet.
+    const canSwitch = projects.length > 1
 
     return (
         <>
@@ -40,34 +43,61 @@ export function TopBar() {
                         minHeight: 60,
                         paddingHorizontal: 16,
                     }}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('project_label')}: ${current?.name ?? ''}`}
-                        accessibilityState={{ expanded: switcherOpen }}
-                        onPress={() => setSwitcherOpen(true)}
-                        style={({ pressed }) => ({
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 8,
-                            minHeight: 48,
-                            maxWidth: '70%',
-                            paddingHorizontal: 16,
-                            borderRadius: 999,
-                            borderCurve: 'continuous',
-                            backgroundColor: pressed ? theme.selected : theme.recessed,
-                        })}>
-                        <SolarIcon name="layers" color={theme.foreground} size={18} />
-                        <Text
-                            numberOfLines={1}
+                    {canSwitch ? (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`${t('project_label')}: ${current?.name ?? ''}`}
+                            accessibilityState={{ expanded: switcherOpen }}
+                            onPress={() => setSwitcherOpen(true)}
+                            style={({ pressed }) => ({
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 8,
+                                minHeight: 48,
+                                maxWidth: '70%',
+                                paddingHorizontal: 16,
+                                borderRadius: 999,
+                                borderCurve: 'continuous',
+                                backgroundColor: pressed ? theme.selected : theme.recessed,
+                            })}>
+                            <SolarIcon name="layers" color={theme.foreground} size={18} />
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    color: theme.foreground,
+                                    fontFamily: fontFor(600),
+                                    fontSize: 16,
+                                }}>
+                                {current?.name ?? t('project_label')}
+                            </Text>
+                            <SolarIcon name="chevronDown" color={theme.mutedForeground} size={16} />
+                        </Pressable>
+                    ) : (
+                        <View
+                            accessibilityLabel={`${t('project_label')}: ${current?.name ?? ''}`}
                             style={{
-                                color: theme.foreground,
-                                fontFamily: fontFor(600),
-                                fontSize: 16,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 8,
+                                minHeight: 48,
+                                maxWidth: '70%',
+                                paddingHorizontal: 16,
+                                borderRadius: 999,
+                                borderCurve: 'continuous',
+                                backgroundColor: theme.recessed,
                             }}>
-                            {current?.name ?? t('project_label')}
-                        </Text>
-                        <SolarIcon name="chevronDown" color={theme.mutedForeground} size={16} />
-                    </Pressable>
+                            <SolarIcon name="layers" color={theme.foreground} size={18} />
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    color: theme.foreground,
+                                    fontFamily: fontFor(600),
+                                    fontSize: 16,
+                                }}>
+                                {current?.name ?? t('project_label')}
+                            </Text>
+                        </View>
+                    )}
                     <View style={{ flex: 1 }} />
                     <Pressable
                         accessibilityRole="button"

@@ -31,6 +31,7 @@ export function SegmentedControl<T extends string>({
 
     return (
         <View
+            accessibilityRole="radiogroup"
             accessibilityLabel={label}
             style={{
                 flexDirection: 'row',
@@ -46,13 +47,13 @@ export function SegmentedControl<T extends string>({
                 return (
                     <Pressable
                         key={option.value}
-                        accessibilityRole="button"
+                        accessibilityRole="radio"
                         accessibilityLabel={option.label}
                         accessibilityState={{ selected }}
                         onPress={() => select(option.value)}
                         style={({ pressed }) => ({
                             flex: 1,
-                            minHeight: 42,
+                            minHeight: 44,
                             alignItems: 'center',
                             justifyContent: 'center',
                             paddingHorizontal: 8,

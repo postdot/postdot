@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
@@ -36,15 +36,23 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const current = currentProject(projects, projectId)
 
     function confirmSignOut() {
+        function doSignOut() {
+            onClose()
+            void disconnect()
+        }
+        // Alert.alert is a silent no-op on react-native-web.
+        if (Platform.OS === 'web') {
+            if (typeof window !== 'undefined' && window.confirm(t('sign_out_confirm'))) {
+                doSignOut()
+            }
+            return
+        }
         Alert.alert(t('sign_out'), t('sign_out_confirm'), [
             { text: t('common_cancel'), style: 'cancel' },
             {
                 text: t('sign_out'),
                 style: 'destructive',
-                onPress: () => {
-                    onClose()
-                    void disconnect()
-                },
+                onPress: doSignOut,
             },
         ])
     }

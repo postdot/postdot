@@ -14,6 +14,7 @@ export function LanguageOptions() {
                     key={option.value}
                     label={option.label}
                     selected={option.value === locale}
+                    showChevron={false}
                     onPress={() => setLocale(option.value)}
                 />
             ))}
@@ -30,6 +31,7 @@ export function AppearanceOptions() {
                     key={value}
                     label={t(appearanceLabelKey(value))}
                     selected={value === themePreference}
+                    showChevron={false}
                     onPress={() => setThemePreference(value)}
                 />
             ))}
@@ -53,6 +55,7 @@ export function ProjectOptions({
                     key={project.id}
                     label={project.name}
                     selected={project.id === projectId}
+                    showChevron={false}
                     onPress={() => onSelect(project.id)}
                 />
             ))}

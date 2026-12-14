@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
     useAnimatedStyle,
     useReducedMotion,
@@ -52,7 +52,7 @@ export function BottomSheet({
         }
         if (reducedMotion) {
             translateY.set(0)
-            backdropOpacity.set(withTiming(0.45, { duration: 150 }))
+            backdropOpacity.set(0.45)
             entered.current = true
         } else {
             translateY.set(HIDDEN_OFFSET)
@@ -107,88 +107,93 @@ export function BottomSheet({
             animationType="none"
             statusBarTranslucent
             onRequestClose={dismiss}>
-            <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                <Animated.View
-                    style={[
-                        {
-                            position: 'absolute',
-                            top: 0,
-                            right: 0,
-                            bottom: 0,
-                            left: 0,
-                            backgroundColor: '#000000',
-                        },
-                        backdropStyle,
-                    ]}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('common_close')}
-                        style={{ flex: 1 }}
-                        onPress={dismiss}
-                    />
-                </Animated.View>
-                <Animated.View
-                    accessibilityViewIsModal
-                    onLayout={event => {
-                        sheetHeight.current = event.nativeEvent.layout.height
-                        if (visible && !entered.current && !reducedMotion) {
-                            entered.current = true
-                            translateY.set(sheetHeight.current + 48)
-                            backdropOpacity.set(withTiming(0.45, { duration: 200 }))
-                            translateY.set(withSpring(0, sheetSpring))
-                        } else if (visible && reducedMotion) {
-                            backdropOpacity.set(withTiming(0.45, { duration: 150 }))
-                        }
-                    }}
-                    style={[
-                        {
-                            backgroundColor: theme.raised,
-                            borderTopWidth: 1,
-                            borderTopColor: theme.border,
-                            borderTopLeftRadius: 16,
-                            borderTopRightRadius: 16,
-                            borderCurve: 'continuous',
-                            maxHeight: '88%',
-                        },
-                        sheetStyle,
-                    ]}>
-                    <GestureDetector gesture={pan}>
-                        <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
-                            <View
-                                style={{
-                                    width: 36,
-                                    height: 5,
-                                    borderRadius: 999,
-                                    backgroundColor: theme.border,
-                                }}
-                            />
-                            {title !== undefined ? (
-                                <Text
-                                    accessibilityRole="header"
+            {/* Android Modal mounts in a separate native window outside
+                the root GestureHandlerRootView, so the drag gesture
+                below needs its own root to receive touches. */}
+            <GestureHandlerRootView style={{ flex: 1 }}>
+                <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+                    <Animated.View
+                        style={[
+                            {
+                                position: 'absolute',
+                                top: 0,
+                                right: 0,
+                                bottom: 0,
+                                left: 0,
+                                backgroundColor: '#000000',
+                            },
+                            backdropStyle,
+                        ]}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('common_close')}
+                            style={{ flex: 1 }}
+                            onPress={dismiss}
+                        />
+                    </Animated.View>
+                    <Animated.View
+                        accessibilityViewIsModal
+                        onLayout={event => {
+                            sheetHeight.current = event.nativeEvent.layout.height
+                            if (visible && !entered.current && !reducedMotion) {
+                                entered.current = true
+                                translateY.set(sheetHeight.current + 48)
+                                backdropOpacity.set(withTiming(0.45, { duration: 200 }))
+                                translateY.set(withSpring(0, sheetSpring))
+                            } else if (visible && reducedMotion) {
+                                backdropOpacity.set(0.45)
+                            }
+                        }}
+                        style={[
+                            {
+                                backgroundColor: theme.raised,
+                                borderTopWidth: 1,
+                                borderTopColor: theme.border,
+                                borderTopLeftRadius: 16,
+                                borderTopRightRadius: 16,
+                                borderCurve: 'continuous',
+                                maxHeight: '88%',
+                            },
+                            sheetStyle,
+                        ]}>
+                        <GestureDetector gesture={pan}>
+                            <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
+                                <View
                                     style={{
-                                        color: theme.foreground,
-                                        fontFamily: fontFor(600),
-                                        fontSize: 17,
-                                        marginTop: 10,
-                                    }}>
-                                    {title}
-                                </Text>
-                            ) : null}
-                        </View>
-                    </GestureDetector>
-                    <ScrollView
-                        showsVerticalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled"
-                        contentContainerStyle={{
-                            paddingHorizontal: 20,
-                            paddingTop: 8,
-                            paddingBottom: insets.bottom + 16,
-                            gap: 16,
-                        }}>
-                        {children}
-                    </ScrollView>
-                </Animated.View>
-            </View>
+                                        width: 36,
+                                        height: 5,
+                                        borderRadius: 999,
+                                        backgroundColor: theme.border,
+                                    }}
+                                />
+                                {title !== undefined ? (
+                                    <Text
+                                        accessibilityRole="header"
+                                        style={{
+                                            color: theme.foreground,
+                                            fontFamily: fontFor(600),
+                                            fontSize: 17,
+                                            marginTop: 10,
+                                        }}>
+                                        {title}
+                                    </Text>
+                                ) : null}
+                            </View>
+                        </GestureDetector>
+                        <ScrollView
+                            showsVerticalScrollIndicator={false}
+                            keyboardShouldPersistTaps="handled"
+                            contentContainerStyle={{
+                                paddingHorizontal: 20,
+                                paddingTop: 8,
+                                paddingBottom: insets.bottom + 16,
+                                gap: 16,
+                            }}>
+                            {children}
+                        </ScrollView>
+                    </Animated.View>
+                </View>
+            </GestureHandlerRootView>
         </Modal>
     )
 }

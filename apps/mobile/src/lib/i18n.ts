@@ -720,7 +720,7 @@ const es: Catalog = {
     settings_section_connection: 'Conexión',
     settings_section_preferences: 'Preferencias',
     settings_section_session: 'Sesión',
-    sign_out_confirm: 'Cerrar sesión en esta instalación en este dispositivo',
+    sign_out_confirm: '¿Cerrar sesión en esta instalación en este dispositivo?',
     server_insecure_note:
         'Este servidor usa HTTP sin cifrar en una red local. Úsalo solo en una red de confianza.',
     server_tls_error:
