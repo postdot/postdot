@@ -108,6 +108,7 @@ import {
 } from '@postdot/mastodon'
 import { matrixChannelProfileValidationAdapter, type MatrixFetcher } from '@postdot/matrix'
 import type { MediaStore } from '@postdot/media'
+import { mediumChannelProfileValidationAdapter, type MediumFetcher } from '@postdot/medium'
 import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
 import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
@@ -330,6 +331,7 @@ export interface PostdotAppOptions {
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
     readonly redditFetcher?: RedditFetcher
+    readonly mediumFetcher?: MediumFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
@@ -562,6 +564,7 @@ function createDomainApp({
     micropubFetcher,
     wordpressFetcher,
     redditFetcher,
+    mediumFetcher,
     assistantMemory,
     assistantSearch,
     guidelines,
@@ -674,6 +677,7 @@ function createDomainApp({
                     misskeyChannelProfileValidationAdapter,
                     pixelfedChannelProfileValidationAdapter,
                     redditChannelProfileValidationAdapter,
+                    mediumChannelProfileValidationAdapter,
                     slackChannelProfileValidationAdapter,
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
@@ -904,6 +908,7 @@ function createDomainApp({
                 hashnodeFetcher,
                 misskeyFetcher,
                 redditFetcher,
+                mediumFetcher,
                 slackFetcher,
                 matrixFetcher,
                 discourseFetcher,
@@ -1143,6 +1148,7 @@ export function createApp({
     micropubFetcher,
     wordpressFetcher,
     redditFetcher,
+    mediumFetcher,
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
@@ -1467,6 +1473,7 @@ export function createApp({
         hashnodeFetcher,
         misskeyFetcher,
         redditFetcher,
+        mediumFetcher,
         slackFetcher,
         matrixFetcher,
         discourseFetcher,

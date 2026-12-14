@@ -7,6 +7,7 @@ import hashnodeIcon from '@iconify-icons/logos/hashnode-icon'
 import instagramIcon from '@iconify-icons/logos/instagram-icon'
 import linkedinIcon from '@iconify-icons/logos/linkedin-icon'
 import mastodonIcon from '@iconify-icons/logos/mastodon-icon'
+import mediumIcon from '@iconify-icons/logos/medium-icon'
 import pinterestIcon from '@iconify-icons/logos/pinterest'
 import redditIcon from '@iconify-icons/logos/reddit-icon'
 import slackIcon from '@iconify-icons/logos/slack-icon'
@@ -42,6 +43,7 @@ export const channelIcons = {
     pinterest: pinterestIcon,
     pixelfed: pixelfedIcon,
     reddit: redditIcon,
+    medium: mediumIcon,
     slack: slackIcon,
     threads: threadsIcon,
     x: xIcon,

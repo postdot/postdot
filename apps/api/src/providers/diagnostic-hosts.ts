@@ -48,6 +48,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
         label: 'Reddit',
         hosts: [{ host: 'oauth.reddit.com', port: 443 }],
     },
+    medium: {
+        label: 'Medium',
+        hosts: [{ host: 'api.medium.com', port: 443 }],
+    },
     telegram: {
         label: 'Telegram',
         hosts: [{ host: 'api.telegram.org', port: 443 }],

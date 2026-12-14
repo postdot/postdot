@@ -35,6 +35,7 @@
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
         "@postdot/mastodon": "workspace:*",
+        "@postdot/medium": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/ui": "workspace:*",

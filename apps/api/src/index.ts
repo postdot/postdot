@@ -59,6 +59,7 @@ import {
 import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { LEMMY_MAX_RESPONSE_BYTES } from '@postdot/lemmy'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
+import { MEDIUM_MAX_RESPONSE_BYTES } from '@postdot/medium'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
 import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
@@ -825,6 +826,10 @@ async function startServerWithRuntimeLock(
     const redditFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    const mediumFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: MEDIUM_MAX_RESPONSE_BYTES,
+    })
     const matrixFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
@@ -912,6 +917,7 @@ async function startServerWithRuntimeLock(
 
                 micropubFetcher,
                 pixelfedFetcher,
+                mediumFetcher,
             })
         )
     )
@@ -981,6 +987,7 @@ async function startServerWithRuntimeLock(
         misskeyFetcher,
         pixelfedFetcher,
         redditFetcher,
+        mediumFetcher,
         slackFetcher,
         matrixFetcher,
         discourseFetcher,

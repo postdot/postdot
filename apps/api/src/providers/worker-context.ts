@@ -6,6 +6,7 @@ export interface ProviderWorkerContext {
     readonly lemmyFetcher?: ProviderFetcher
     readonly pinterestFetcher?: ProviderFetcher
     readonly micropubFetcher?: ProviderFetcher
+    readonly mediumFetcher?: ProviderFetcher
     readonly threadsFetcher?: ProviderFetcher
     readonly pixelfedFetcher?: ProviderFetcher
 }

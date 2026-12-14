@@ -825,6 +825,35 @@ export function registerChannelOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'publishers connect-medium', 'Create a Medium publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'access-token', 'accessToken')
+        command.option('--publication-id <id>', 'Medium publication id')
+        runOperation<{
+            channel: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+            publicationId?: string
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.medium.connect.post({
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                    ...(options.publicationId === undefined
+                        ? {}
+                        : { publicationId: options.publicationId }),
+                })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'publishers connect-slack', 'Create a Slack publisher connection.')
         )
         requireConfirmation(command)

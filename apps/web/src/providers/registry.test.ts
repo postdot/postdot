@@ -47,7 +47,7 @@ test('registration rejects duplicate or blank identities before rendering', () =
 })
 
 test('all twenty-four installed modules retain their native presentation and configuration', () => {
-    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(24)
+    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(25)
     expect(
         installedProviders
             .filter(provider => 'application' in provider)

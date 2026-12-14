@@ -35,6 +35,7 @@ sets the limits for formats, stats and comments. The
 | Micropub    | Yes     | No                 |
 | Lemmy       | Yes     | No                 |
 | Reddit      | Yes     | No                 |
+| Medium      | Yes     | No                 |
 | Manual      | You     | You                |
 | Custom HTTP | Yes     | No                 |
 
@@ -50,34 +51,35 @@ requests like yours decide what comes next.
 Before you prepare a post, check the channel's rules and connection in Studio: an account
 type or a missing permission can narrow what a network accepts.
 
-| Destination | Publishing                                                                                        | Saved performance / conversations                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card, thread or quote                                                     | Post and account observations, public conversation snapshots/replies                                                 |
-| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)                                          | Status and account observations, public conversation snapshots/replies                                               |
-| Misskey     | Text note only                                                                                    | No native performance/conversation surface                                                                           |
-| Pixelfed    | Caption up to 2,000 characters, one to ten images or one video                                    | No native performance/conversation surface                                                                           |
-| DEV.to      | Markdown article with optional cover                                                              | Article observations and read-only comment snapshots                                                                 |
-| Ghost       | Markdown article converted to HTML, optional feature image                                        | No native performance/conversation surface                                                                           |
-| Hashnode    | Markdown article with optional cover image                                                        | No native performance/conversation surface                                                                           |
-| WordPress   | Markdown article converted to HTML                                                                | No native performance/conversation surface                                                                           |
-| Discourse   | New topic with Markdown body, up to 32,000 characters                                             | No native performance/conversation surface                                                                           |
-| Micropub    | Blog entry with optional title, up to 32,000 characters                                           | No native performance/conversation surface                                                                           |
-| Lemmy       | New post with Markdown body, up to 10,000 characters                                              | No native performance/conversation surface                                                                           |
-| Reddit      | Text or link post with a title up to 300 characters                                               | No native performance/conversation surface                                                                           |
-| Pinterest   | Image pin with title and optional description, link and alt text; up to five images as a carousel | No native performance/conversation surface                                                                           |
-| Discord     | Message with images or MP4                                                                        | No native performance/conversation surface                                                                           |
-| Slack       | Text only, up to 4,000 characters                                                                 | No native performance/conversation surface                                                                           |
-| Matrix      | Text only, up to 4,000 characters                                                                 | No native performance/conversation surface                                                                           |
-| X           | Weighted text, images, thread or quote                                                            | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
-| LinkedIn    | Member/organization text, images, MP4 or repost                                                   | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll                                         | No native performance/conversation surface                                                                           |
-| Facebook    | Page text, link or up to ten photos                                                               | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
-| Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                                                           | Media and account insights, comment snapshots, replies and first comments                                            |
-| Threads     | Text up to 500 characters, one image or video, or a carousel of 2 to 20 images or videos          | No native performance/conversation surface                                                                           |
-| YouTube     | One MP4, including files eligible for Shorts                                                      | No native performance/conversation surface                                                                           |
-| TikTok      | One MP4 or MOV, or 1 to 35 photos in a carousel                                                   | No native performance/conversation surface                                                                           |
-| Manual      | Record your own delivery result                                                                   | No native provider collector                                                                                         |
-| Custom HTTP | Profile-defined request and response interpretation                                               | No native provider collector                                                                                         |
+| Destination | Publishing                                                                                              | Saved performance / conversations                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Text, images, MP4, link card, thread or quote                                                           | Post and account observations, public conversation snapshots/replies                                                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)                                                | Status and account observations, public conversation snapshots/replies                                               |
+| Misskey     | Text note only                                                                                          | No native performance/conversation surface                                                                           |
+| Pixelfed    | Caption up to 2,000 characters, one to ten images or one video                                          | No native performance/conversation surface                                                                           |
+| DEV.to      | Markdown article with optional cover                                                                    | Article observations and read-only comment snapshots                                                                 |
+| Ghost       | Markdown article converted to HTML, optional feature image                                              | No native performance/conversation surface                                                                           |
+| Hashnode    | Markdown article with optional cover image                                                              | No native performance/conversation surface                                                                           |
+| WordPress   | Markdown article converted to HTML                                                                      | No native performance/conversation surface                                                                           |
+| Discourse   | New topic with Markdown body, up to 32,000 characters                                                   | No native performance/conversation surface                                                                           |
+| Micropub    | Blog entry with optional title, up to 32,000 characters                                                 | No native performance/conversation surface                                                                           |
+| Lemmy       | New post with Markdown body, up to 10,000 characters                                                    | No native performance/conversation surface                                                                           |
+| Reddit      | Text or link post with a title up to 300 characters                                                     | No native performance/conversation surface                                                                           |
+| Medium      | Markdown article with a title up to 100 characters, up to 5 tags, and public, draft, or unlisted status | No native performance/conversation surface                                                                           |
+| Pinterest   | Image pin with title and optional description, link and alt text; up to five images as a carousel       | No native performance/conversation surface                                                                           |
+| Discord     | Message with images or MP4                                                                              | No native performance/conversation surface                                                                           |
+| Slack       | Text only, up to 4,000 characters                                                                       | No native performance/conversation surface                                                                           |
+| Matrix      | Text only, up to 4,000 characters                                                                       | No native performance/conversation surface                                                                           |
+| X           | Weighted text, images, thread or quote                                                                  | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
+| LinkedIn    | Member/organization text, images, MP4 or repost                                                         | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll                                               | No native performance/conversation surface                                                                           |
+| Facebook    | Page text, link or up to ten photos                                                                     | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
+| Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                                                                 | Media and account insights, comment snapshots, replies and first comments                                            |
+| Threads     | Text up to 500 characters, one image or video, or a carousel of 2 to 20 images or videos                | No native performance/conversation surface                                                                           |
+| YouTube     | One MP4, including files eligible for Shorts                                                            | No native performance/conversation surface                                                                           |
+| TikTok      | One MP4 or MOV, or 1 to 35 photos in a carousel                                                         | No native performance/conversation surface                                                                           |
+| Manual      | Record your own delivery result                                                                         | No native provider collector                                                                                         |
+| Custom HTTP | Profile-defined request and response interpretation                                                     | No native provider collector                                                                                         |
 
 [First comments](/docs/first-comments) are a separate automatic-delivery feature
 for native Bluesky, Mastodon, Facebook Page, Instagram and X publications. They do
@@ -107,7 +109,7 @@ For threads and albums, the action applies to the first message.
 | Telegram    | Give the bot `can_pin_messages` in a group or `can_edit_messages` in a broadcast channel.                            |
 
 X, LinkedIn, Facebook Page, Instagram, DEV Community, Ghost, Hashnode, Misskey, Pixelfed, Slack,
-Matrix, Discourse, Micropub, Reddit and WordPress do not expose pinning through their publishing APIs.
+Matrix, Discourse, Micropub, Reddit, Medium and WordPress do not expose pinning through their publishing APIs.
 Manual channels have no platform connection.
 
 ## React to or repost a published post

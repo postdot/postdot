@@ -10,6 +10,7 @@ import { lemmyApi } from './lemmy/api'
 import { linkedinApi } from './linkedin/api'
 import { mastodonApi } from './mastodon/api'
 import { matrixApi } from './matrix/api'
+import { mediumApi } from './medium/api'
 import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
 import { pinterestApi } from './pinterest/api'
@@ -34,6 +35,7 @@ export const providerApi = {
     ...misskeyApi,
     ...pixelfedApi,
     ...redditApi,
+    ...mediumApi,
     ...slackApi,
     ...matrixApi,
     ...discourseApi,

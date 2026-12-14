@@ -18,6 +18,7 @@ import { createLinkedInRuntime, type LinkedInRuntimeOptions } from './linkedin/r
 import { mastodonModule, createMastodonAdapters } from './mastodon/module'
 import { createMastodonRuntime, type MastodonRuntimeOptions } from './mastodon/runtime'
 import { matrixModule, createMatrixAdapters } from './matrix/module'
+import { mediumModule, createMediumAdapters } from './medium/module'
 import { micropubModule, createMicropubAdapters } from './micropub/module'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import { pinterestModule, createPinterestAdapters } from './pinterest/module'
@@ -49,6 +50,7 @@ export const serverProviders = [
     misskeyModule,
     pixelfedModule,
     redditModule,
+    mediumModule,
     slackModule,
     matrixModule,
     discourseModule,
@@ -127,6 +129,7 @@ export const providerWorkerFactories = [
     createMisskeyAdapters,
     createPixelfedAdapters,
     createRedditAdapters,
+    createMediumAdapters,
     createSlackAdapters,
     createMatrixAdapters,
     createDiscourseAdapters,

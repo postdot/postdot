@@ -7,6 +7,7 @@ import type { HashnodeFetcher } from '@postdot/hashnode'
 import type { LemmyFetcher } from '@postdot/lemmy'
 import type { MastodonFetcher } from '@postdot/mastodon'
 import type { MatrixFetcher } from '@postdot/matrix'
+import type { MediumFetcher } from '@postdot/medium'
 import type { MicropubFetcher } from '@postdot/micropub'
 import type { MisskeyFetcher } from '@postdot/misskey'
 import type { PinterestFetcher } from '@postdot/pinterest'
@@ -33,6 +34,7 @@ import { registerLemmyPublisherRoutes } from './lemmy/routes'
 import { registerLinkedInPublisherRoutes } from './linkedin/routes'
 import { registerMastodonPublisherRoutes } from './mastodon/routes'
 import { registerMatrixPublisherRoutes } from './matrix/routes'
+import { registerMediumPublisherRoutes } from './medium/routes'
 import { registerMicropubPublisherRoutes } from './micropub/routes'
 import { registerMisskeyPublisherRoutes } from './misskey/routes'
 import { registerPinterestPublisherRoutes } from './pinterest/routes'
@@ -50,6 +52,7 @@ export interface ProviderConnectionFetchers {
     readonly misskeyFetcher?: MisskeyFetcher
     readonly pixelfedFetcher?: PixelfedFetcher
     readonly redditFetcher?: RedditFetcher
+    readonly mediumFetcher?: MediumFetcher
     readonly slackFetcher?: SlackFetcher
     readonly matrixFetcher?: MatrixFetcher
     readonly discourseFetcher?: DiscourseFetcher
@@ -82,29 +85,33 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
     publisher: PublisherRuntime,
     options: ProviderConnectionRouteOptions
 ) {
-    const registered = registerRedditPublisherRoutes(
-        registerThreadsPublisherRoutes(
-            registerTikTokPublisherRoutes(
-                registerXPublisherRoutes(
-                    registerPinterestPublisherRoutes(
-                        registerMicropubPublisherRoutes(
-                            registerDiscoursePublisherRoutes(
-                                registerMatrixPublisherRoutes(
-                                    registerSlackPublisherRoutes(
-                                        registerMisskeyPublisherRoutes(
-                                            registerWordPressPublisherRoutes(
-                                                registerHashnodePublisherRoutes(
-                                                    registerGhostPublisherRoutes(
-                                                        registerMastodonPublisherRoutes(
-                                                            registerDiscordPublisherRoutes(
-                                                                registerDevtoPublisherRoutes(
-                                                                    registerBlueskyPublisherRoutes(
-                                                                        registerTelegramPublisherRoutes(
-                                                                            registerLinkedInPublisherRoutes(
-                                                                                registerInstagramPublisherRoutes(
-                                                                                    registerFacebookPublisherRoutes(
-                                                                                        registerYouTubePublisherRoutes(
-                                                                                            app,
+    const registered = registerMediumPublisherRoutes(
+        registerRedditPublisherRoutes(
+            registerThreadsPublisherRoutes(
+                registerTikTokPublisherRoutes(
+                    registerXPublisherRoutes(
+                        registerPinterestPublisherRoutes(
+                            registerMicropubPublisherRoutes(
+                                registerDiscoursePublisherRoutes(
+                                    registerMatrixPublisherRoutes(
+                                        registerSlackPublisherRoutes(
+                                            registerMisskeyPublisherRoutes(
+                                                registerWordPressPublisherRoutes(
+                                                    registerHashnodePublisherRoutes(
+                                                        registerGhostPublisherRoutes(
+                                                            registerMastodonPublisherRoutes(
+                                                                registerDiscordPublisherRoutes(
+                                                                    registerDevtoPublisherRoutes(
+                                                                        registerBlueskyPublisherRoutes(
+                                                                            registerTelegramPublisherRoutes(
+                                                                                registerLinkedInPublisherRoutes(
+                                                                                    registerInstagramPublisherRoutes(
+                                                                                        registerFacebookPublisherRoutes(
+                                                                                            registerYouTubePublisherRoutes(
+                                                                                                app,
+                                                                                                publisher,
+                                                                                                options
+                                                                                            ),
                                                                                             publisher,
                                                                                             options
                                                                                         ),
