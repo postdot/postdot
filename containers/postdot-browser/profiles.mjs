@@ -123,6 +123,11 @@ const browserLocaleRegions = {
     zh: 'CN',
     ko: 'KR',
     id: 'ID',
+    ru: 'RU',
+    tr: 'TR',
+    vi: 'VN',
+    th: 'TH',
+    hi: 'IN',
 }
 
 /**

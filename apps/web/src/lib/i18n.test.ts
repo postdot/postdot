@@ -18,6 +18,11 @@ describe('web localization foundation', () => {
         await loadLocale('zh')
         await loadLocale('ko')
         await loadLocale('id')
+        await loadLocale('ru')
+        await loadLocale('tr')
+        await loadLocale('vi')
+        await loadLocale('th')
+        await loadLocale('hi')
     })
     test('compiles every shipped catalog with typed interpolation', () => {
         const englishMenuLabel = String(m.language_menu_label({}, { locale: 'en' }))
@@ -32,6 +37,11 @@ describe('web localization foundation', () => {
         const chineseMenuLabel = String(m.language_menu_label({}, { locale: 'zh' }))
         const koreanMenuLabel = String(m.language_menu_label({}, { locale: 'ko' }))
         const indonesianMenuLabel = String(m.language_menu_label({}, { locale: 'id' }))
+        const russianMenuLabel = String(m.language_menu_label({}, { locale: 'ru' }))
+        const turkishMenuLabel = String(m.language_menu_label({}, { locale: 'tr' }))
+        const vietnameseMenuLabel = String(m.language_menu_label({}, { locale: 'vi' }))
+        const thaiMenuLabel = String(m.language_menu_label({}, { locale: 'th' }))
+        const hindiMenuLabel = String(m.language_menu_label({}, { locale: 'hi' }))
 
         const frenchLanguage = 'Français'
         const spanishLanguage = 'Español'
@@ -44,6 +54,11 @@ describe('web localization foundation', () => {
         const chineseLanguage = '简体中文'
         const koreanLanguage = '한국어'
         const indonesianLanguage = 'Bahasa Indonesia'
+        const russianLanguage = 'Русский'
+        const turkishLanguage = 'Türkçe'
+        const vietnameseLanguage = 'Tiếng Việt'
+        const thaiLanguage = 'ไทย'
+        const hindiLanguage = 'हिन्दी'
 
         const frenchSwitchLabel = String(
             m.language_switch_to({ language: frenchLanguage }, { locale: 'fr' })
@@ -78,6 +93,21 @@ describe('web localization foundation', () => {
         const indonesianSwitchLabel = String(
             m.language_switch_to({ language: indonesianLanguage }, { locale: 'id' })
         )
+        const russianSwitchLabel = String(
+            m.language_switch_to({ language: russianLanguage }, { locale: 'ru' })
+        )
+        const turkishSwitchLabel = String(
+            m.language_switch_to({ language: turkishLanguage }, { locale: 'tr' })
+        )
+        const vietnameseSwitchLabel = String(
+            m.language_switch_to({ language: vietnameseLanguage }, { locale: 'vi' })
+        )
+        const thaiSwitchLabel = String(
+            m.language_switch_to({ language: thaiLanguage }, { locale: 'th' })
+        )
+        const hindiSwitchLabel = String(
+            m.language_switch_to({ language: hindiLanguage }, { locale: 'hi' })
+        )
 
         expect(englishMenuLabel).toBe('Language')
         expect(frenchMenuLabel).toBe('Langue')
@@ -91,6 +121,11 @@ describe('web localization foundation', () => {
         expect(chineseMenuLabel).toBe('语言')
         expect(koreanMenuLabel).toBe('언어')
         expect(indonesianMenuLabel).toBe('Bahasa')
+        expect(russianMenuLabel).toBe('Язык')
+        expect(turkishMenuLabel).toBe('Dil')
+        expect(vietnameseMenuLabel).toBe('Ngôn ngữ')
+        expect(thaiMenuLabel).toBe('ภาษา')
+        expect(hindiMenuLabel).toBe('भाषा')
 
         expect(frenchSwitchLabel).toContain(frenchLanguage)
         expect(spanishSwitchLabel).toContain(spanishLanguage)
@@ -103,9 +138,14 @@ describe('web localization foundation', () => {
         expect(chineseSwitchLabel).toContain(chineseLanguage)
         expect(koreanSwitchLabel).toContain(koreanLanguage)
         expect(indonesianSwitchLabel).toContain(indonesianLanguage)
+        expect(russianSwitchLabel).toContain(russianLanguage)
+        expect(turkishSwitchLabel).toContain(turkishLanguage)
+        expect(vietnameseSwitchLabel).toContain(vietnameseLanguage)
+        expect(thaiSwitchLabel).toContain(thaiLanguage)
+        expect(hindiSwitchLabel).toContain(hindiLanguage)
     })
 
-    test('keeps the reviewed media copy translated across all 12 locales', () => {
+    test('keeps the reviewed media copy translated across all 17 locales', () => {
         const englishUpload = String(m.media_upload({}, { locale: 'en' }))
         const frenchUpload = String(m.media_upload({}, { locale: 'fr' }))
         const spanishUpload = String(m.media_upload({}, { locale: 'es' }))
@@ -118,6 +158,11 @@ describe('web localization foundation', () => {
         const chineseUpload = String(m.media_upload({}, { locale: 'zh' }))
         const koreanUpload = String(m.media_upload({}, { locale: 'ko' }))
         const indonesianUpload = String(m.media_upload({}, { locale: 'id' }))
+        const russianUpload = String(m.media_upload({}, { locale: 'ru' }))
+        const turkishUpload = String(m.media_upload({}, { locale: 'tr' }))
+        const vietnameseUpload = String(m.media_upload({}, { locale: 'vi' }))
+        const thaiUpload = String(m.media_upload({}, { locale: 'th' }))
+        const hindiUpload = String(m.media_upload({}, { locale: 'hi' }))
 
         expect(englishUpload).toBe('Add media')
         expect(frenchUpload).toBe('Ajouter un média')
@@ -131,6 +176,11 @@ describe('web localization foundation', () => {
         expect(chineseUpload).toBe('添加媒体')
         expect(koreanUpload).toBe('미디어 추가')
         expect(indonesianUpload).toBe('Tambah media')
+        expect(russianUpload).toBe('Добавить медиа')
+        expect(turkishUpload).toBe('Medya ekle')
+        expect(vietnameseUpload).toBe('Thêm phương tiện')
+        expect(thaiUpload).toBe('เพิ่มสื่อ')
+        expect(hindiUpload).toBe('मीडिया जोड़ें')
 
         const spanishUploading = String(
             m.media_uploading({ filename: 'hero.png' }, { locale: 'es' })
@@ -160,6 +210,17 @@ describe('web localization foundation', () => {
         const indonesianUploading = String(
             m.media_uploading({ filename: 'hero.png' }, { locale: 'id' })
         )
+        const russianUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'ru' })
+        )
+        const turkishUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'tr' })
+        )
+        const vietnameseUploading = String(
+            m.media_uploading({ filename: 'hero.png' }, { locale: 'vi' })
+        )
+        const thaiUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'th' }))
+        const hindiUploading = String(m.media_uploading({ filename: 'hero.png' }, { locale: 'hi' }))
 
         expect(spanishUploading).toContain('hero.png')
         expect(germanUploading).toContain('hero.png')
@@ -171,6 +232,11 @@ describe('web localization foundation', () => {
         expect(chineseUploading).toContain('hero.png')
         expect(koreanUploading).toContain('hero.png')
         expect(indonesianUploading).toContain('hero.png')
+        expect(russianUploading).toContain('hero.png')
+        expect(turkishUploading).toContain('hero.png')
+        expect(vietnameseUploading).toContain('hero.png')
+        expect(thaiUploading).toContain('hero.png')
+        expect(hindiUploading).toContain('hero.png')
     })
 
     test('deduplicates locale catalog loading and formats dates and numbers by interface locale', async () => {
@@ -190,6 +256,14 @@ describe('web localization foundation', () => {
         expect(formatDate(timestamp, 'UTC', 'zh')).toContain('2027年')
         expect(formatDate(timestamp, 'UTC', 'ko')).toContain('2027')
         expect(formatDate(timestamp, 'UTC', 'id')).toContain('Des')
+        expect(formatDate(timestamp, 'UTC', 'ru')).toContain('дек')
+        expect(formatDate(timestamp, 'UTC', 'tr')).toContain('Ara')
+        expect(formatDate(timestamp, 'UTC', 'vi')).toContain('thg 12')
+        expect(formatDate(timestamp, 'UTC', 'th')).toContain('ธ.ค.')
+        expect(formatDate(timestamp, 'UTC', 'hi')).toContain('दिस')
+        // Thai renders the Buddhist year, so 2027 becomes 2570.
+        expect(formatDateTime(timestamp, 'UTC', 'th')).toContain('2570')
+        expect(formatDateTime(timestamp, 'UTC', 'ru')).toContain('14:30')
         expect(formatDateTime(timestamp, 'UTC', 'de')).toContain('15.12.2027')
         expect(formatNumber(1234.5, 'de')).toBe('1.234,5')
         expect(formatNumber(1234.5, 'en')).toBe('1,234.5')
@@ -200,5 +274,11 @@ describe('web localization foundation', () => {
         expect(formatNumber(1234.5, 'zh')).toBe('1,234.5')
         expect(formatNumber(1234.5, 'ko')).toBe('1,234.5')
         expect(formatNumber(1234.5, 'id')).toBe('1.234,5')
+        expect(formatNumber(1234.5, 'tr')).toBe('1.234,5')
+        expect(formatNumber(1234.5, 'vi')).toBe('1.234,5')
+        expect(formatNumber(1234.5, 'th')).toBe('1,234.5')
+        expect(formatNumber(1234.5, 'hi')).toBe('1,234.5')
+        // Russian groups thousands with a non-breaking space.
+        expect(formatNumber(1234.5, 'ru')).toBe('1\u00a0234,5')
     })
 })

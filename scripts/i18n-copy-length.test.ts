@@ -243,6 +243,11 @@ describe('i18n copy length guard', () => {
             'zh',
             'ko',
             'id',
+            'ru',
+            'tr',
+            'vi',
+            'th',
+            'hi',
         ]) {
             const catalog = JSON.parse(
                 readFileSync(join(root, `apps/web/messages/${locale}.json`), 'utf8')

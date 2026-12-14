@@ -243,6 +243,72 @@ const localeRules: Record<string, readonly Rule[]> = {
             ),
         },
     ],
+    'ru.json': [
+        // Inflated wording and filler avoided in Russian Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'бесшовн\\w*|без усилий|мощн\\w*|оптимизир\\w*|в режиме реального времени|просто нажмите'
+            ),
+        },
+        // Studio Russian addresses the user with вы; guard against informal ты forms.
+        {
+            name: 'informal ты register',
+            pattern: wholeWord(
+                'ты|тебя|тебе|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твоим|твоих|твоими'
+            ),
+        },
+    ],
+    'tr.json': [
+        // Inflated wording avoided in Turkish Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'sorunsuz|kusursuz|güçlü|seamless|powerful|zahmetsiz|tek tıkla|gerçek zamanlı'
+            ),
+        },
+    ],
+    'vi.json': [
+        // Inflated wording avoided in Vietnamese Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord('mượt mà|mạnh mẽ|liền mạch|dễ dàng|chỉ một cú nhấp|hoàn hảo'),
+        },
+        // Studio Vietnamese addresses the reader as bạn; guard against the formal address.
+        { name: 'formal quý khách address', pattern: wholeWord('quý khách|quý vị') },
+    ],
+    'th.json': [
+        // Inflated wording avoided in Thai Studio copy. Thai has no word spaces, so the
+        // letter run around each term keeps the shared boundary guard useful.
+        {
+            name: 'inflated wording or filler',
+            pattern: compoundTerms([
+                'ไร้รอยต่อ',
+                'ทรงพลัง',
+                'ง่ายดาย',
+                'เหนือชั้น',
+                'เพียงคลิกเดียว',
+                'อย่างไร้ที่ติ',
+            ]),
+        },
+        // Thai also has no word spaces, so ท่าน needs the vowel guard: เท่านั้น means "only".
+        { name: 'formal ท่าน address', pattern: /(?<!เ)ท่าน/u },
+    ],
+    'hi.json': [
+        // Inflated wording avoided in Hindi Studio copy. Combining marks sit outside \p{L},
+        // so the guard names \p{M} as well and keeps matras inside the word.
+        {
+            name: 'inflated wording or filler',
+            pattern:
+                /(?<![\p{L}\p{M}\p{N}_])(?:सहज|शक्तिशाली|अभूतपूर्व|बेजोड़|एक क्लिक में|आसानी से)(?![\p{L}\p{M}\p{N}_])/iu,
+        },
+        // Studio Hindi addresses the reader with आप; guard against informal तुम forms.
+        {
+            name: 'informal तुम register',
+            pattern:
+                /(?<![\p{L}\p{M}\p{N}_])(?:तुम|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|तू)(?![\p{L}\p{M}\p{N}_])/iu,
+        },
+    ],
 }
 /* cspell:enable */
 
