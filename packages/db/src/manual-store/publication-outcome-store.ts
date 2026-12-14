@@ -15,6 +15,7 @@ import type {
     ReconcileAmbiguousPublicationInput,
     ReconcileAmbiguousPublicationResult,
 } from '../manual-store'
+import { spawnNextRecurrence } from '../publication-recurrence-store'
 import {
     createPublicationThreadStore,
     type ThreadReceiptValidationInput,
@@ -287,6 +288,14 @@ export function createPublicationOutcomeStore(
                 createdAt: timestamp,
             })
 
+            await spawnNextRecurrence(database, {
+                projectId: published.projectId,
+                publicationId: published.id,
+                publishedAt: published.publishedAt as number,
+                createId: options.createId,
+                insertAuditEvent: options.insertAuditEvent,
+            })
+
             return published
         }
     )
@@ -509,6 +518,16 @@ export function createPublicationOutcomeStore(
                 }),
                 createdAt: timestamp,
             })
+
+            if (reconciled.state === 'published') {
+                await spawnNextRecurrence(database, {
+                    projectId: reconciled.projectId,
+                    publicationId: reconciled.id,
+                    publishedAt: reconciled.publishedAt as number,
+                    createId: options.createId,
+                    insertAuditEvent: options.insertAuditEvent,
+                })
+            }
 
             return { kind: 'reconciled', publication: reconciled }
         }

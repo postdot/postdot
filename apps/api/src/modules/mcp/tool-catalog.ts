@@ -831,6 +831,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'promotePublicationDraft', guidance: 'Turns a draft into scheduled work.' },
     { operationId: 'reschedulePublications' },
+    {
+        operationId: 'setPublicationRecurrence',
+        confirm: true,
+        guidance:
+            'Enables evergreen recycling on one publication: after it publishes, Postdot schedules the next occurrence intervalDays later. maxRuns caps the total occurrences in the chain (omit or null for unlimited). Set enabled false to stop future occurrences; the current occurrence still publishes.',
+    },
     { operationId: 'cancelPublications', destructive: true },
     {
         operationId: 'overridePublicationCadence',

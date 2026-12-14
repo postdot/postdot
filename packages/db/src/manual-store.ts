@@ -53,6 +53,9 @@ import { createSearchStore } from './manual-store/search-store'
 import { publicationColumns } from './manual-store/sql-fragments'
 import type { MediaAssetStore } from './media-asset-store'
 import { createPublicationDestinationStore } from './publication-destination-store'
+import { createPublicationRecurrenceStore } from './publication-recurrence-store'
+
+export type { SetPublicationRecurrenceInput } from './publication-recurrence-store'
 import type { PublicationMovement } from './publication-move-state'
 import type {
     PublicationThreadMessage,
@@ -1102,6 +1105,28 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const publicationRecurrenceStore = createPublicationRecurrenceStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        loadPublication: async (projectId, publicationId) =>
+            await loadPublicationByIdStatement.get(projectId, publicationId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const publicationOutcomeStore = createPublicationOutcomeStore(database, {
         validateThreadReceipt: options.validateThreadReceipt,
         now,
@@ -1303,6 +1328,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         ...publicationSchedulingStore,
         ...publicationCancellationStore,
         ...publicationOutcomeStore,
+        ...publicationRecurrenceStore,
         ...publicationRetryStore,
         ...publicationComposerDraftStore,
         ...publicationDraftLifecycleStore,

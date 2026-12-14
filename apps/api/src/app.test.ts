@@ -1700,6 +1700,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/move',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence',
                 '/api/projects/{projectId}/publications/{publicationId}/cadence-override',
+                '/api/projects/{projectId}/publications/{publicationId}/recurrence',
                 '/api/projects/{projectId}/publications/{publicationId}/destination',
                 '/api/projects/{projectId}/publications/{publicationId}/confirm-destination',
                 '/api/projects/{projectId}/publication-composer-draft',

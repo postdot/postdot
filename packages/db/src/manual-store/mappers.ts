@@ -141,6 +141,21 @@ export function toPublication(row: PublicationRow): Publication {
                   requestedAt: row.remoteRemovalRequestedAt ?? null,
               }
             : null,
+        // Rows read without the recurrence columns keep no key at all, so their
+        // shape stays exactly what those readers have always returned.
+        ...(row.recurrenceIntervalDays === undefined
+            ? {}
+            : {
+                  recurrence:
+                      row.recurrenceIntervalDays == null
+                          ? null
+                          : {
+                                intervalDays: row.recurrenceIntervalDays,
+                                maxRuns: row.recurrenceMaxRuns ?? null,
+                                runCount: row.recurrenceRunCount ?? 0,
+                                active: Boolean(row.recurrenceActive),
+                            },
+              }),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }

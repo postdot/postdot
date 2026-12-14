@@ -227,6 +227,69 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 return result
             }
         )
+        .put(
+            '/api/projects/:projectId/publications/:publicationId/recurrence',
+            {
+                auth: true,
+                params: publicationParams,
+                body: Type.Object(
+                    {
+                        enabled: Type.Boolean(),
+                        intervalDays: Type.Optional(Type.Integer({ minimum: 7, maximum: 365 })),
+                        maxRuns: Type.Optional(
+                            Type.Union([Type.Integer({ minimum: 1 }), Type.Null()])
+                        ),
+                    },
+                    { additionalProperties: false }
+                ),
+                response: {
+                    200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                },
+                detail: {
+                    operationId: 'setPublicationRecurrence',
+                    summary:
+                        'Enable or disable evergreen recycling: republish this publication every N days after it publishes, up to an optional maximum number of runs. Requires publication:manage for API keys.',
+                    tags: ['Publications'],
+                },
+            },
+            async ({ params, body, user, status, authMethod, apiKeyPermissions }) => {
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                )
+                    return status(403, forbiddenProjectMutation())
+                if (
+                    authMethod === 'user_api_key' &&
+                    !apiKeyHasCapability(apiKeyPermissions ?? null, 'publication:manage')
+                )
+                    return status(403, {
+                        error: {
+                            code: 'insufficient_api_key_permissions',
+                            message: 'Changing recurrence requires publication manage permission',
+                        },
+                    })
+                const publication = await manualStore.setPublicationRecurrence({
+                    ...params,
+                    ...body,
+                    subjectId: user.id,
+                })
+                if (!publication)
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Publication not found' },
+                    })
+                return { publication }
+            }
+        )
         .get(
             '/api/projects/:projectId/publications/:publicationId/destination',
             {

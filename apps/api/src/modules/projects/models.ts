@@ -133,6 +133,13 @@ export const publicationRemoteRemovalSchema = Type.Object({
     requestedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
 })
 
+export const publicationRecurrenceSchema = Type.Object({
+    intervalDays: Type.Integer({ minimum: 7, maximum: 365 }),
+    maxRuns: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+    runCount: Type.Integer({ minimum: 0 }),
+    active: Type.Boolean(),
+})
+
 export const publicationSchema = Type.Unsafe<Publication>(
     Type.Intersect([
         Type.Omit(publicationPersistenceSchema, [
@@ -144,6 +151,7 @@ export const publicationSchema = Type.Unsafe<Publication>(
                 Type.Array(Type.Record(Type.String(), Type.Unknown()))
             ),
             remoteRemoval: Type.Optional(Type.Union([publicationRemoteRemovalSchema, Type.Null()])),
+            recurrence: Type.Optional(Type.Union([publicationRecurrenceSchema, Type.Null()])),
         }),
     ])
 )

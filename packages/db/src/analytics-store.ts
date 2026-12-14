@@ -59,6 +59,8 @@ export const nonMetricPublicationActions = new Set<string>([
     'publication.draft.rebased',
     'publication.profile_adopted',
     'publication.rescheduled',
+    'publication.recurrence_set',
+    'publication.recurrence_spawned',
 ])
 
 export const historicalActions = new Set<string>([

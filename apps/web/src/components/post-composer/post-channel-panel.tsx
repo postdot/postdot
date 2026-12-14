@@ -17,6 +17,7 @@ import {
     type PublicationOutcomeResolutionInput,
 } from '@/components/publication-outcome-panel'
 import { PublicationProfileAdoption } from '@/components/publication-profile-adoption'
+import { PublicationRecurrencePanel } from '@/components/publication-recurrence-panel'
 import {
     publicationRemovalTraits,
     publicationRemovalUnavailable,
@@ -339,6 +340,11 @@ export function PostChannelPanel({
                     readOnly={blocked}
                 />
             ) : null}
+            <PublicationRecurrencePanel
+                publication={publication}
+                readOnly={blocked || locked}
+                onRefresh={onRefresh}
+            />
             <PublicationDestination
                 projectId={publication.projectId}
                 publicationId={publication.id}

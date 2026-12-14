@@ -26,6 +26,7 @@ import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
+import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -356,6 +357,7 @@ export function PublicationRow({
                         ) : (
                             <PublicationStatus state={publication.state} />
                         )}
+                        <PublicationRecurrenceMark publication={publication} />
                         {/* D9: published work shows when it went out, not when it was planned. */}
                         {!showCreationDate &&
                         (publication.publishedAt ?? publication.scheduledAt) !== null ? (
@@ -482,6 +484,43 @@ export function PublicationStatus({
         <StatusText tone={publicationStatusTone(state)} variant={variant}>
             {publicationStateLabel(state)}
         </StatusText>
+    )
+}
+
+/** Quiet repeat mark for a publication that republishes itself on a cadence. */
+export function PublicationRecurrenceMark({
+    publication,
+    className,
+}: {
+    readonly publication: Pick<PublicationSummary, 'recurrence'>
+    readonly className?: string
+}) {
+    const recurrence = publication.recurrence ?? null
+    if (recurrence === null || !recurrence.active) return null
+    const label =
+        recurrence.maxRuns === null
+            ? m.publication_recurrence_summary({ days: recurrence.intervalDays })
+            : m.publication_recurrence_summary_max({
+                  days: recurrence.intervalDays,
+                  maxRuns: recurrence.maxRuns,
+              })
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <span
+                        className={cn(
+                            'inline-flex shrink-0 items-center text-muted-foreground',
+                            className
+                        )}
+                        data-publication-recurrence-mark>
+                        <RepeatIcon aria-hidden="true" className="size-3.5" />
+                        <span className="sr-only">{label}</span>
+                    </span>
+                }
+            />
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
     )
 }
 
