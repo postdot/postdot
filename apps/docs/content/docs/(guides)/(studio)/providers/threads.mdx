@@ -1,0 +1,88 @@
+---
+title: Threads
+description: Connect a Threads account with a long-lived access token and publish posts, images, videos and carousels.
+---
+
+To publish to Threads from Postdot, connect a Threads account with a long-lived
+access token. Postdot verifies the token against Meta before saving the
+connection. No Postdot OAuth callback or global OAuth application is required
+for this flow: you create the token in Meta's own tooling and paste it into
+Studio. Postdot renews the token on its own once it is old enough, so a healthy
+connection keeps working for about 60 days between renewals.
+
+## Create the access token
+
+Threads publishing needs a Meta app with the Threads use cases enabled. In the
+[Meta for Developers](https://developers.facebook.com/apps/) console, create an
+app and add the **Threads** use case with these permissions:
+
+- `threads_basic`, to read the account identity.
+- `threads_content_publish`, to create and publish posts.
+
+Generate a user token for your Threads account in the app's Threads settings,
+then exchange it for a long-lived token. The Threads API documents the
+exchange as a `GET` request to `https://graph.threads.net/v1.0/access_token`
+with `grant_type=th_exchange_token`, your app secret and the short-lived token.
+The long-lived token is valid for about 60 days and can be refreshed with
+`grant_type=th_refresh_token` once it is at least a day old and before it
+expires. Postdot performs that refresh for connected channels.
+
+Keep the token private: anyone who has it can act as the account within the
+granted permissions. Regenerate it in Meta if it is exposed, then reconnect the
+channel in Studio with the replacement token.
+
+## Connect in Studio
+
+1. Open your Threads channel in **Channels** and start its connection with
+   **Connect Threads**.
+2. Paste the **Threads access token**.
+3. Save the connection and check the account name Postdot shows after
+   verification.
+
+Postdot reads the account with `GET /me` before it stores the connection. A
+successful check proves that the token belongs to the shown Threads account. It
+does not prove that every future post will be accepted: the token still needs
+the publishing permission at publish time.
+
+## Publish a post
+
+Use the Threads profile and review its fields in Studio. A post carries plain
+text of at most 500 characters, media, or both. Publishing follows the Threads
+two-step flow: Postdot creates a media container, waits until the media is
+ready, then publishes the container.
+
+- One image (JPEG or PNG, up to 8 MB) becomes an image post.
+- One video (MP4 or MOV) becomes a video post.
+- Two to twenty images or videos become a carousel. Mixed image and video
+  carousels are supported.
+- Accessibility text on media becomes the Threads `alt_text`.
+
+Threads fetches the media itself, so media must be reachable at a public
+address. Postdot mints that address from your stored media at publish time. If
+the published media is removed before Threads fetches it, publication fails and
+you can retry after restoring the media.
+
+Saving a connection does not itself create or publish a post.
+
+## If the connection or delivery fails
+
+An expired or revoked token is rejected before anything is stored, and a
+connected channel whose token stops working is marked for reconnection. Check
+that you pasted a long-lived token rather than the one-hour short-lived token,
+and regenerate it in Meta if it no longer works.
+
+A permission error means the token lacks `threads_content_publish`. Regenerate
+the token with the permission granted in your Meta app, then reconnect the
+channel.
+
+Text over 500 characters, more than 20 media items, or a carousel with a single
+item is refused before anything is sent. Shorten the text or fix the media
+selection in Studio.
+
+Threads rate limits pause delivery: Postdot waits for the interval Threads
+returns and retries later. Do not post the same content by hand while a
+rate-limited publication is pending.
+
+If a publish attempt fails after Threads may have accepted the post, Postdot
+marks the outcome uncertain. Check the account on Threads before you retry, so
+you do not create a duplicate.

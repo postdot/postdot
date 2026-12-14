@@ -947,6 +947,34 @@ export function registerChannelOperations(program: Command) {
         const command = useProject(
             commandAt(
                 program,
+                'publishers connect-threads',
+                'Create a Threads publisher connection.'
+            )
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        secretOptions(command, 'access-token', 'accessToken')
+        runOperation<{
+            channel: string
+            accessTokenFile?: string
+            accessTokenStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) =>
+            client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.threads.connect.post({
+                    accessToken: await requiredSecret(
+                        'access token',
+                        options.accessTokenFile,
+                        options.accessTokenStdin
+                    ),
+                })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
                 'publishers disconnect',
                 'Disconnect the publisher from a project channel.'
             )

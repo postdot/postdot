@@ -21,6 +21,7 @@
         "matrix",
         "discourse",
         "micropub",
+        "threads",
         "provider-capabilities"
     ]
 }

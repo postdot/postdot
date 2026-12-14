@@ -13,6 +13,7 @@ import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
 import { slackApi } from './slack/api'
 import { telegramApi } from './telegram/api'
+import { threadsApi } from './threads/api'
 import { tiktokApi } from './tiktok/api'
 import { wordpressApi } from './wordpress/api'
 import { xApi } from './x/api'
@@ -23,6 +24,7 @@ export const providerApi = {
     ...hashnodeApi,
     ...wordpressApi,
     ...telegramApi,
+    ...threadsApi,
     ...discordApi,
     ...mastodonApi,
     ...misskeyApi,

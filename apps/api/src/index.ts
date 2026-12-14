@@ -60,6 +60,7 @@ import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
 import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@postdot/mastodon'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
+import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
 
 import { createApp } from './app'
 import { initializeInstanceBootstrapGuard } from './bootstrap-token'
@@ -821,6 +822,10 @@ async function startServerWithRuntimeLock(
         // `POST /posts.json` echoes raw and cooked post bodies past the 64 KiB default.
         maxResponseBytes: DISCOURSE_MAX_RESPONSE_BYTES,
     })
+    const threadsFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
+    })
     const micropubFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         // A Micropub configuration response can list many syndication targets
@@ -880,6 +885,7 @@ async function startServerWithRuntimeLock(
                 publisher,
                 fetcher: mastodonFetcher,
                 discourseFetcher,
+                threadsFetcher,
                 micropubFetcher,
             })
         )
@@ -951,6 +957,7 @@ async function startServerWithRuntimeLock(
         slackFetcher,
         matrixFetcher,
         discourseFetcher,
+        threadsFetcher,
         micropubFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),
         mastodonAnalyticsReader: createMastodonAnalyticsReader({ fetcher: mastodonFetcher }),

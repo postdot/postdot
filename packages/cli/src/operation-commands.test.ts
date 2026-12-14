@@ -1288,6 +1288,24 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-threads',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--access-token-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/threads/connect',
+        {},
+        {
+            accessToken: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
             'disconnect',
             '--project',
             'test-projectId',

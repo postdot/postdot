@@ -52,6 +52,10 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
         label: 'Slack',
         hosts: [{ host: 'slack.com', port: 443 }],
     },
+    threads: {
+        label: 'Threads',
+        hosts: [{ host: 'graph.threads.net', port: 443 }],
+    },
     x: {
         label: 'X',
         hosts: [{ host: 'api.x.com', port: 443 }],

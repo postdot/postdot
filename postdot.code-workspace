@@ -61,6 +61,10 @@
       "path": "packages/telegram",
     },
     {
+      "name": "threads",
+      "path": "packages/threads",
+    },
+    {
       "name": "core",
       "path": "packages/core",
     },

@@ -21,6 +21,7 @@ export const builtInProviderNames = [
     'matrix',
     'discourse',
     'micropub',
+    'threads',
     'x',
     'tiktok',
 ] as const

@@ -22,6 +22,7 @@ import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
+import { threadsModule, createThreadsAdapters } from './threads/module'
 import { createTikTokAdapters, tiktokModule } from './tiktok/module'
 import { tiktokPublishSecretGroup } from './tiktok/publish-checkpoints'
 import { createTikTokRuntime, type TikTokRuntimeOptions } from './tiktok/runtime'
@@ -54,6 +55,7 @@ export const serverProviders = [
     ghostModule,
     hashnodeModule,
     wordpressModule,
+    threadsModule,
     xModule,
     youtubeModule,
     tiktokModule,
@@ -128,6 +130,7 @@ export const providerWorkerFactories = [
     createGhostAdapters,
     createHashnodeAdapters,
     createWordPressAdapters,
+    createThreadsAdapters,
     createYouTubeAdapters,
     createTikTokAdapters,
 ] as const
