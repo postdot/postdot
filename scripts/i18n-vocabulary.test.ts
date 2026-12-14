@@ -209,6 +209,46 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        const ptPortugalViolations = findVocabularyViolations(
+            'pt-pt',
+            {
+                pt_portugal_profile: 'Perfil do canal',
+                pt_portugal_instance: 'Esta instância do Postdot',
+                pt_portugal_review: 'Precisa de revisão',
+                pt_portugal_json: 'Cole o JSON',
+            },
+            emptyAllowlist
+        )
+        const arViolations = findVocabularyViolations(
+            'ar',
+            {
+                ar_profile: 'الملف الشخصي للقناة',
+                ar_target: 'هدف الحملة',
+                ar_review: 'يحتاج إلى مراجعة',
+                ar_json: 'ملف JSON',
+            },
+            emptyAllowlist
+        )
+        const faViolations = findVocabularyViolations(
+            'fa',
+            {
+                fa_profile: 'پروفایل کانال',
+                fa_schema: 'فایل طرحواره را باز کنید',
+                fa_review: 'نیازمند بازبینی',
+                fa_json: 'JSON را جای‌گذاری کنید',
+            },
+            emptyAllowlist
+        )
+        const urViolations = findVocabularyViolations(
+            'ur',
+            {
+                ur_profile: 'چینل کا پروفائل',
+                ur_payload: 'درخواست میں پے لوڈ ڈالیں',
+                ur_review: 'جائزے کی ضرورت ہے',
+                ur_json: 'JSON فائل',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
         expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
@@ -251,6 +291,16 @@ describe('i18n-vocabulary guard', () => {
         expect(viViolations.map(v => v.key)).toEqual(['vi_payload', 'vi_snapshot', 'vi_json'])
         expect(thViolations.map(v => v.key)).toEqual(['th_payload', 'th_runtime'])
         expect(hiViolations.map(v => v.key)).toEqual(['hi_payload', 'hi_schema', 'hi_json'])
+        // European Portuguese shares the Portuguese bans and the same review-word exception.
+        expect(ptPortugalViolations.map(v => v.key)).toEqual([
+            'pt_portugal_profile',
+            'pt_portugal_instance',
+            'pt_portugal_json',
+        ])
+        // Arabic keeps its own words for review; only the schema senses are banned.
+        expect(arViolations.map(v => v.key)).toEqual(['ar_profile', 'ar_target', 'ar_json'])
+        expect(faViolations.map(v => v.key)).toEqual(['fa_profile', 'fa_schema', 'fa_json'])
+        expect(urViolations.map(v => v.key)).toEqual(['ur_profile', 'ur_payload', 'ur_json'])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {

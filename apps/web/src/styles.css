@@ -5,6 +5,18 @@
 @source '../../../packages/ui/src';
 
 /*
+ * Arabic, Persian and Urdu read right to left, but machine text does not: a shell
+ * command, an endpoint URL, a hostname or a key keeps its left to right glyph order
+ * and its isolate so neighboring punctuation cannot reorder it. The direction is
+ * pinned only under an RTL document, so the LTR catalogs render exactly as before.
+ */
+[dir='rtl'] :is(pre, code, kbd, samp, [data-ltr-text]) {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+}
+
+/*
  * Page-width variants (UX-760). Studio pages respond to the width they are given, not to the
  * viewport: beside the Assistant a page lays out as it does on a narrow screen. The thresholds
  * mirror Tailwind's viewport breakpoints. The dashboard page column is the nearest `page`

@@ -1,4 +1,4 @@
-// cspell:words Português Nederlands Polski Bahasa Türkçe Tiếng Việt हिन्दी Русский
+// cspell:words Português Nederlands Polski Bahasa Türkçe Tiếng Việt हिन्दी Русский العربية فارسی اردو
 import {
     Select,
     SelectContent,
@@ -30,6 +30,10 @@ const nativeLanguageNames: Record<Locale, string> = {
     vi: 'Tiếng Việt',
     th: 'ไทย',
     hi: 'हिन्दी',
+    'pt-pt': 'Português (Portugal)',
+    ar: 'العربية',
+    fa: 'فارسی',
+    ur: 'اردو',
 }
 
 export const languageLabels: Record<Locale, () => string> = {
@@ -50,6 +54,10 @@ export const languageLabels: Record<Locale, () => string> = {
     vi: () => nativeLanguageNames.vi,
     th: () => nativeLanguageNames.th,
     hi: () => nativeLanguageNames.hi,
+    'pt-pt': () => nativeLanguageNames['pt-pt'],
+    ar: () => nativeLanguageNames.ar,
+    fa: () => nativeLanguageNames.fa,
+    ur: () => nativeLanguageNames.ur,
 }
 
 export function isLocale(value: unknown): value is Locale {

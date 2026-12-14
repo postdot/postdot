@@ -309,6 +309,61 @@ const localeRules: Record<string, readonly Rule[]> = {
                 /(?<![\p{L}\p{M}\p{N}_])(?:तुम|तुम्हारा|तुम्हारी|तुम्हारे|तुम्हें|तू)(?![\p{L}\p{M}\p{N}_])/iu,
         },
     ],
+    'pt-pt.json': [
+        // European Portuguese: the Brazilian lexical choices are register drift, not preferences.
+        // Bare "arquivo" stays allowed because it is the European word for an archive; only the
+        // Brazilian sense, a file, would be wrong, and that is unobservable from the noun alone.
+        {
+            name: 'Brazilian Portuguese wording',
+            pattern: wholeWord(
+                'salvar|excluir|excluíd[oa]s?|telas?|senhas?|celular(?:es)?|aplicativos?|cadastr(?:o|ar|os|ado|ada)|gerenciar|gerenciado|a gente'
+            ),
+        },
+        // European Portuguese expresses progress with a + infinitive, never the gerund.
+        {
+            name: 'Brazilian gerund progressive',
+            pattern: wholeWord(
+                'carregando|salvando|excluindo|publicando|enviando|processando|conectando|adicionando'
+            ),
+        },
+        // Inflated wording and chatty filler avoided in European Portuguese Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord(
+                'sem esforço|robusto|alavancar|otimizar|poderoso|desbloquear|em tempo real|impactante|por favor|simplesmente|facilmente|não hesite'
+            ),
+        },
+    ],
+    'ar.json': [
+        // Inflated wording avoided in Arabic Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord('بسهولة|بسلاسة|بدون عناء|لا مثيل له|ثوري|مبتكر|فائق'),
+        },
+        // Arabic copy carries Arabic punctuation. Latin marks are register drift.
+        { name: 'Latin comma', pattern: /,\s/u },
+        { name: 'Latin question mark', pattern: /\?/u },
+    ],
+    'fa.json': [
+        // Inflated wording avoided in Persian Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord('به‌سادگی|قدرتمند|بی‌نظیر|یک‌کلیک|بدون زحمت'),
+        },
+        // Persian copy carries Persian punctuation. Latin marks are register drift.
+        { name: 'Latin comma', pattern: /,\s/u },
+        { name: 'Latin question mark', pattern: /\?/u },
+    ],
+    'ur.json': [
+        // Inflated wording avoided in Urdu Studio copy.
+        {
+            name: 'inflated wording or filler',
+            pattern: wholeWord('آسانی سے|طاقتور|بے مثال|ایک کلک'),
+        },
+        // Urdu copy carries Urdu punctuation. Latin marks are register drift.
+        { name: 'Latin comma', pattern: /,\s/u },
+        { name: 'Latin question mark', pattern: /\?/u },
+    ],
 }
 /* cspell:enable */
 
@@ -330,6 +385,13 @@ describe('Studio copy typography', () => {
                         if (
                             rule.name === 'exclamation mark' &&
                             key === 'provider_matrix_room_placeholder'
+                        )
+                            continue
+                        // The question mark is literal data here: the shortcut key the reader
+                        // types, and the character a URL segment may not contain.
+                        if (
+                            rule.name === 'Latin question mark' &&
+                            (key === 'search_shortcuts_hint' || key === 'request_invalid')
                         )
                             continue
                         if (rule.pattern.test(sanitized)) {
