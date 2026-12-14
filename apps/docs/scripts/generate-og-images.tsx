@@ -12,7 +12,7 @@ import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
 import satori, { type SatoriOptions } from 'satori'
 
-import { translatedLocales, type DocsLanguage } from '../src/lib/i18n'
+import { isRtlLocale, translatedLocales, type DocsLanguage } from '../src/lib/i18n'
 import {
     appRoot,
     collectDocsSlugs,
@@ -110,6 +110,23 @@ const scriptFamilies: Partial<
         regular: 'noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf',
         semibold: 'noto-sans-devanagari/600SemiBold/NotoSansDevanagari_600SemiBold.ttf',
     },
+    // Arabic, Persian and Urdu share the Arabic script and one face, so they
+    // share the cache key and the font file is read once for all three.
+    ar: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
+    fa: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
+    ur: {
+        family: 'Noto Sans Arabic',
+        regular: 'noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf',
+        semibold: 'noto-sans-arabic/600SemiBold/NotoSansArabic_600SemiBold.ttf',
+    },
 }
 
 type CardFonts = {
@@ -126,7 +143,8 @@ function fontsFor(locale: Card['locale']): Promise<CardFonts> {
     ]
     const spec = locale ? scriptFamilies[locale] : undefined
     if (!spec) return Promise.resolve({ family: 'Host Grotesk', fonts: base })
-    // ru, tr and vi share the same face, so the cache is keyed by family, not locale.
+    // ru, tr, vi and the three Arabic-script locales share a face each, so the
+    // cache is keyed by family, not by locale.
     const cached = fontCache.get(spec.family)
     if (cached) return cached
     const promise = Promise.all([
@@ -160,6 +178,19 @@ async function render(card: Card) {
     const { title, description, section, home = false, locale } = card
     const { family, fonts } = await fontsFor(locale)
     const size = home ? 72 : title.length > 65 ? 50 : title.length > 42 ? 58 : 72
+    // Arabic-script cards are shaped right to left: `direction` is what joins
+    // the cursive letters and orders the words. The block itself stays on the
+    // left, over the light half of the material, so the title keeps its
+    // contrast; shrinking it to 620 keeps a right-aligned line off the pigment.
+    // Negative tracking breaks a cursive join, so it is Latin-only.
+    const rtl = isRtlLocale(locale)
+    const titleStyle = {
+        direction: rtl ? ('rtl' as const) : undefined,
+        alignSelf: rtl ? ('flex-start' as const) : undefined,
+        letterSpacing: rtl ? 0 : '-2.5px',
+        lineHeight: rtl ? 1.3 : 1.05,
+        maxWidth: rtl ? 620 : 870,
+    }
     const svg = await satori(
         <div
             style={{
@@ -197,10 +228,8 @@ async function render(card: Card) {
                         display: 'flex',
                         fontSize: size,
                         fontWeight: 600,
-                        lineHeight: 1.05,
-                        letterSpacing: '-2.5px',
+                        ...titleStyle,
                         whiteSpace: 'pre-wrap',
-                        maxWidth: 870,
                     }}>
                     {title}
                 </div>
@@ -243,7 +272,8 @@ async function render(card: Card) {
                             fontSize: 27,
                             lineHeight: 1.35,
                             color: '#555555',
-                            maxWidth: 740,
+                            maxWidth: rtl ? 620 : 740,
+                            direction: rtl ? 'rtl' : undefined,
                         }}>
                         {description}
                     </div>
@@ -273,12 +303,15 @@ const contentRoot = join(appRoot, 'content/docs')
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
 async function frontmatterOf(slug: string, locale: DocsLanguage = 'en') {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
+    // Longest tag first: `pt-pt` must be matched as itself, never as `pt`.
+    const localeSuffix = new RegExp(
+        `\\.(${[...translatedLocales].sort((a, b) => b.length - a.length).join('|')})$`
+    )
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale =
-            new RegExp(`\\.(${translatedLocales.join('|')})$`).exec(bare)?.[1] ?? 'en'
+        const fileLocale = localeSuffix.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(new RegExp(`\\.(${translatedLocales.join('|')})$`), '')
+            .replace(localeSuffix, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue

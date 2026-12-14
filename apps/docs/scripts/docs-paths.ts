@@ -27,7 +27,9 @@ export function collectDocsSlugs(
         } else if (entry.name.endsWith('.mdx')) {
             const name = entry.name.slice(0, -'.mdx'.length)
             // `page.<locale>.mdx` is a localized file of `page.mdx`, not a slug of its own.
-            if (/\.[a-z]{2}$/.test(name)) continue
+            // A locale tag is two letters, plus an optional two-letter region: `pt-pt` is
+            // the hyphenated one, and it must not become a page of its own.
+            if (/\.[a-z]{2}(-[a-z]{2})?$/.test(name)) continue
             slugs.push([...prefix, ...(name === 'index' ? [] : [name])].join('/'))
         }
     }

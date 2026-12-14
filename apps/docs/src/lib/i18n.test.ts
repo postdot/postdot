@@ -3,7 +3,9 @@ import { describe, expect, it } from 'bun:test'
 import {
     inLanguageForPathname,
     isLocalizablePathname,
+    isRtlLocale,
     localizePath,
+    localeDir,
     localeFromPathname,
     parseLocale,
     translatedLocales,
@@ -36,7 +38,22 @@ describe('parseLocale', () => {
             'vi',
             'th',
             'hi',
+            'pt-pt',
+            'ar',
+            'fa',
+            'ur',
         ])
+    })
+})
+
+describe('localeDir', () => {
+    it('writes right to left only for the Arabic-script languages', () => {
+        expect(localeDir('ar')).toBe('rtl')
+        expect(localeDir('fa')).toBe('rtl')
+        expect(localeDir('ur')).toBe('rtl')
+        expect(localeDir('en')).toBe('ltr')
+        expect(localeDir('pt-pt')).toBe('ltr')
+        expect(isRtlLocale('he')).toBe(false)
     })
 })
 

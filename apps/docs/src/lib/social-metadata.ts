@@ -39,6 +39,10 @@ const OG_LOCALES: Record<string, string> = {
     vi: 'vi_VN',
     th: 'th_TH',
     hi: 'hi_IN',
+    'pt-pt': 'pt_PT',
+    ar: 'ar_AR',
+    fa: 'fa_IR',
+    ur: 'ur_PK',
 }
 
 /** Head tags shared by every page: title, description, canonical and social cards. */

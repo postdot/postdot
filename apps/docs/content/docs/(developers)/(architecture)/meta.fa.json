@@ -1,0 +1,6 @@
+{
+    "title": "کدبیس",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

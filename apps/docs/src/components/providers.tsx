@@ -8,6 +8,7 @@ import {
     i18n as siteI18n,
     languageNames,
     localizePath,
+    localeDir,
     localeFromPathname,
     parseLocale,
     rememberLocale,
@@ -67,6 +68,10 @@ export function Providers({ children }: { children: ReactNode }) {
     return (
         <ClientThemeProvider {...themeOptions}>
             <RootProvider
+                // Base UI components (dialogs, popovers, the search sheet) take
+                // their direction from here, so a right-to-left page opens its
+                // panels right to left instead of mirroring only their text.
+                dir={localeDir(locale)}
                 theme={{ enabled: false }}
                 i18n={i18n}
                 search={{ options: { type: 'static', api: '/api/search' } }}>

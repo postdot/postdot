@@ -1,0 +1,7 @@
+{
+    "title": "رہنما",
+    "description": "Postdot استعمال کریں اور اپنی اشاعتیں سنبھالیں۔",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

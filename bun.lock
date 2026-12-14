@@ -128,6 +128,7 @@
       },
       "devDependencies": {
         "@expo-google-fonts/noto-sans": "^0.4.2",
+        "@expo-google-fonts/noto-sans-arabic": "^0.4.3",
         "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",
         "@expo-google-fonts/noto-sans-jp": "^0.4.4",
         "@expo-google-fonts/noto-sans-kr": "^0.4.4",
@@ -1379,6 +1380,8 @@
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
     "@expo-google-fonts/noto-sans": ["@expo-google-fonts/noto-sans@0.4.2", "", {}, "sha512-zYD8G2ijWLxqmquoQgghNh/x9p0yxWwArD0oxO1oXY1qx5vOd4t0Kbhnu/Cx8RTy08OgA8RtxuULZFaXwVPnPw=="],
+
+    "@expo-google-fonts/noto-sans-arabic": ["@expo-google-fonts/noto-sans-arabic@0.4.3", "", {}, "sha512-YvtxyuegxPegu2g5urXJ+gQxRp8i798nQswTmEjwXOWR/fqy0Gvey6h5IoNRBrc43SxRxPezqCiR9ivpfPAXSg=="],
 
     "@expo-google-fonts/noto-sans-devanagari": ["@expo-google-fonts/noto-sans-devanagari@0.4.2", "", {}, "sha512-tYN501LDwk9bVc4HlHjAG2l2du08rvjexMdf3bO6u4idUk4mI1QxdnCaOfBq+U27RHM33CR5PmYfXcgEHXrovg=="],
 

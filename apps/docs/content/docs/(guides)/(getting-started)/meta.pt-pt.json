@@ -1,0 +1,6 @@
+{
+    "title": "Primeiros passos",
+    "defaultOpen": true,
+    "pages": ["[Instalar o Postdot](/pt-pt/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

@@ -1,0 +1,8 @@
+{
+    "title": "الاستضافة الذاتية",
+    "description": "ثبّت Postdot الخاص بك وشغّله.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

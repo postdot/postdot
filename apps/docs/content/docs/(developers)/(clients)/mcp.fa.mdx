@@ -1,0 +1,280 @@
+---
+title: اتصال یک عامل با MCP
+description: بگذارید یک دستیار سازگار با MCP کار Postdot شما را بخواند و آماده کند، با ورود از طریق OAuth یا یک کلید API محدود به دامنه.
+---
+
+عامل خود را به `/mcp` روی نصب Postdot خود متصل کنید. Postdot نقطهٔ پایانی Model Context Protocol
+را مستقیم سرو می‌کند. وقتی کلاینتتان OAuth را پشتیبانی می‌کند از ورود مرورگری استفاده کنید. وقتی
+به یک اعتبارنامهٔ Bearer نیاز دارد از کلید API محدود به دامنه استفاده کنید.
+[راهنمای اتصال عامل](/fa/docs/connect-your-agent) هر دو مسیر را گام‌به‌گام می‌گوید.
+
+عامل به‌عنوان حساب شما در همان حدهای پروژه و کنشی عمل می‌کند که بر یک اتصال تأییدشده یا یک کلید
+در [API](/fa/docs/automation) اعمال می‌شود.
+
+## اتصال
+
+### با Postdot وارد شوید (OAuth)
+
+کلاینت‌هایی که OAuth را پشتیبانی می‌کنند تنها با نشانی MCP وارد می‌شوند. Postdot اسناد کشف را روی
+مبدأ نصب شما منتشر می‌کند، پس کلاینت خودش جریان ورود را پیدا می‌کند:
+
+1. یک سرور MCP سفارشی با نشانی `https://postdot.example.com/mcp` بیفزایید.
+2. وقتی کلاینت می‌پرسد چگونه احراز هویت کنید، ورود با OAuth را انتخاب کنید.
+3. در پنجرهٔ مرورگری که باز می‌شود، به Postdot وارد شوید و پروژه‌ها و کنش‌های نمایش‌داده‌شده را
+   تأیید کنید. به‌طور پیش‌فرض اتصال می‌تواند پروژه‌ها را بخواند و پیش‌نویس آماده کند. انتشار خاموش
+   می‌ماند مگر در صفحهٔ تأیید اجازه دهید.
+4. به عامل برگردید. اتصال را پیش از انقضا تازه می‌کند.
+
+این اتصال‌ها را در Studio زیر **تنظیمات > کلیدهای API > عامل‌های متصل** مدیریت می‌کنید. باطل‌کردن
+یکی دسترسی‌اش را در فراخوانی بعدی پایان می‌دهد.
+
+### از کلید API استفاده کنید
+
+در Studio زیر **تنظیمات**، سپس **کلیدهای API** کلیدی بسازید. آن را به پروژه‌هایی که عامل لازم دارد
+محدود کنید و تنها کنش‌هایی را بدهید که باید داشته باشد. کلیدی که به `project:read` و
+`publication:manage` محدود باشد می‌تواند بخواند و پیش‌نویس آماده کند ولی نمی‌تواند زمان‌بندی یا
+منتشر کند. برای هر کنش [احراز هویت](/fa/docs/reference/authentication) را ببینید.
+
+سرور را روی HTTP بیفزایید و کلید را در سرآیند Bearer بدهید.
+`https://postdot.example.com` را با نشانی خودتان عوض کنید. کلید را در تنظیمات محرمانهٔ کلاینت نگه
+دارید، نه در یک فایل پیکربندی مشترک. وقتی عامل دیگر به آن نیاز ندارد در Studio باطلش کنید.
+
+<Tabs
+    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'دیگر']}
+    className="agent-tabs">
+    <Tab value="Claude Code">
+        برای OAuth، Postdot را بیفزایید و سپس `/mcp` را در Claude Code اجرا کنید تا وارد شوید:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp
+        ```
+
+        برای کلید API، آن را در سرآیند Bearer سرور بدهید:
+
+        ```bash
+        claude mcp add --transport http postdot https://postdot.example.com/mcp \
+          --header "Authorization: Bearer $POSTDOT_API_KEY"
+        ```
+
+        این را در Claude Code جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot to Claude Code with `claude mcp add --transport http postdot https://postdot.example.com/mcp`, run `/mcp`, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Codex">
+        برای OAuth، سرور را با
+        `codex mcp add postdot --url https://postdot.example.com/mcp` بیفزایید، سپس
+        `codex mcp login postdot` را برای ورود اجرا کنید.
+
+        برای کلید API، سرور را در `~/.codex/config.toml` بیفزایید و متغیر محیطی را از طریق پیکربندی
+        امن خود بگذارید:
+
+        ```toml
+        [mcp_servers.postdot]
+        url = "https://postdot.example.com/mcp"
+        bearer_token_env_var = "POSTDOT_API_KEY"
+        ```
+
+        Codex متغیر محیطی نام‌برده را به‌عنوان سرآیند `Authorization` می‌فرستد، پس کلید در صدف شما
+        می‌ماند. `codex mcp list` سرورهای پیکربندی‌شده را فهرست می‌کند.
+
+        این را در Codex جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add Postdot with `codex mcp add postdot --url https://postdot.example.com/mcp`, then run `codex mcp login postdot` and approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="ChatGPT">
+        ChatGPT روی وب سرورهای MCP سفارشی را از
+        [افزونه‌ها](https://chatgpt.com/plugins) می‌افزاید: دکمهٔ به‌علاوه را انتخاب کنید،
+        **افزودن سرور MCP سفارشی** را بزنید، آن را Postdot بنامید،
+        `https://postdot.example.com/mcp` را زیر **اتصال** وارد کنید و احراز هویت OAuth را انتخاب
+        کنید. سپس **ایجاد به‌عنوان افزونه** را بزنید و اتصال را در پنجرهٔ مرورگری که باز می‌شود
+        تأیید کنید. هیچ کلیدی برای کپی نیست.
+
+        این را در ChatGPT جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with OAuth, then approve access in the browser. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Claude">
+        Claude از شبکهٔ Anthropic به سرورهای MCP دور می‌رسد، پس نقطهٔ پایانی به یک نشانی HTTPS عمومی
+        روی پورت 443 نیاز دارد. شبکهٔ خصوصی به یک فهرست مجاز برای نشانی‌های Anthropic نیاز دارد. در
+        برنامهٔ Claude:
+
+        1. **شخصی‌سازی**، سپس **اتصال‌ها** را باز کنید و **افزودن اتصال سفارشی** را بزنید.
+           مالکان آن را زیر **تنظیمات سازمان**، سپس **اتصال‌ها** می‌افزایند.
+        2. `https://postdot.example.com/mcp` را وارد کنید.
+        3. برای **روش ورود**، **OAuth** را انتخاب کنید. Claude پنجرهٔ مرورگری باز می‌کند:
+           به Postdot وارد شوید و پروژه‌ها و کنش‌های نمایش‌داده‌شده را تأیید کنید. تنظیمات قدیمی‌تر
+           می‌توانند باز هم **کلید API** را انتخاب کنند، کلید را جای‌گذاری کنند و **ارسال به‌عنوان**
+           را روی **Authorization: Bearer** بگذارند.
+        4. **افزودن** را بزنید، سپس اتصال را در گفت‌وگویی از **+**، سپس **اتصال‌ها** وصل کنید.
+
+        این را در Claude جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Grok">
+        Grok مدخل‌های سرور را از پیکربندی `mcp.json` خودش می‌خواند. یک سرور دور `url` می‌گیرد و
+        سرآیندهای احراز هویت زیر `headers` می‌روند:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer [REDACTED]…" }
+                }
+            }
+        }
+        ```
+
+        این را در Grok جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Connect to my Postdot installation at https://postdot.example.com/mcp with an API key in the Authorization Bearer header. Keep the key in this connector. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="n8n">
+        n8n با گرهٔ MCP Client Tool به سرورهای MCP می‌رسد. یک اعتبارنامهٔ Bearer با کلید Postdot خود
+        بیفزایید، سپس نقطهٔ پایانی را روی `https://postdot.example.com/mcp` بگذارید.
+
+        برای گردش‌کارهایی که تنها پیش‌نویس آماده می‌کنند، [گرهٔ Postdot](/fa/docs/n8n) همان کنش‌ها
+        را بدون کلاینت MCP پوشش می‌دهد.
+
+        این را در پیام سیستم عامل هوش مصنوعی که از گره استفاده می‌کند جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Prepare drafts in Postdot and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="دیگر">
+        برای OAuth، یک سرور MCP دور با این نشانی بیفزایید و با Postdot وارد شوید:
+
+        ```text
+        https://postdot.example.com/mcp
+        ```
+
+        اگر کلاینت کلید API می‌خواهد، از سرآیند Bearer استفاده کنید:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        برای کلاینتی که OAuth را پشتیبانی می‌کند، این را در عامل جای‌گذاری کنید:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add a remote MCP server named postdot at https://postdot.example.com/mcp, then sign in with Postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+
+</Tabs>
+
+## آنچه عامل می‌تواند بکند
+
+Postdot تنها ابزارهایی را عرضه می‌کند که قابلیت‌های اتصال و نقش‌های کنونی حساب شما اجازه می‌دهند.
+کلیدهای محدود به پروژه نمی‌توانند فضاهای کاری یا تنظیمات نصب را مدیریت کنند.
+
+| حوزه                       | نمونه‌ها                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| فضاهای کاری و دسترسی       | مدیریت فضاهای کاری، پروژه‌ها، اعضا، تیم‌ها و دعوت‌نامه‌ها                        |
+| کانال‌ها و اتصال‌ها        | خواندن کانال‌ها و اتصال‌ها، مدیریت اعتبارنامه‌های غیر OAuth و نمایه‌های کانال    |
+| پست‌ها و انتشارها          | ساخت پیش‌نویس، ویرایش و زمان‌بندی کار، انتشار، تلاش دوباره یا حسم نتیجهٔ نامعلوم  |
+| برچسب‌ها، رسانه و تحلیل‌ها | مدیریت برچسب‌ها و رسانه، خواندن سنجه‌های ذخیره‌شده، یا درخواست تازه‌سازی معاون   |
+| نصب                        | مدیریت کلیدهای API، اعضا، ایمیل، بازیابی و برنامه‌های ارائه‌دهنده با اختیار لازم |
+
+از طرح‌وارهٔ ابزارها برای آرگومان‌های دقیق، مجوزها، اثرهای بیرونی و شرط تأیید هر عملیات استفاده کنید.
+
+### تأیید و مدیریت راز
+
+تغییر در کار منتشرشده، زمان‌بندی‌ها، دسترسی، کلیدهای API، عضویت فضای کاری، اتصال‌های ارائه‌دهنده،
+تأییدها و تنظیمات نصب به `confirm: true` نیاز دارد. ساختن پیش‌نویس بدون زمان‌بندی نیاز ندارد. ابزارهای
+اعتبارنامه و دعوت، راز تازه‌شان را یک‌بار در گفت‌وگو برمی‌گردانند. `api_key:manage` یا
+`instance:admin` را تنها به اپراتورهای مورد اعتماد بدهید، و اگر کسی رونوشتش را شریک شد
+اعتبارنامه را باطل کنید.
+
+## تصاویر پروژه، فضای کاری و کانال
+
+از `set_*_website`، `upload_*_image`، `import_*_image_url`، `use_*_website_icon` و
+`remove_*_image` برای پروژه‌ها، فضاهای کاری و کانال‌های پروژه استفاده کنید. بارگذاری base64 را
+بدون پیشوند data URL می‌پذیرد و به 2 مگابایت محدود است. فایل‌های PNG، JPEG، WebP، GIF و ICO به
+تصویر WebP مربع با عرض حداکثر 256 پیکسل تبدیل می‌شوند. سرور هنگام درج تصویر دور، سیاست شبکهٔ
+خروجی خود را در هر تغییرمسیر بررسی می‌کند. نقش‌های پروژه، فضای کاری و کانال همچنان اعمال می‌شوند؛
+تغییر تصویر فضای کاری به تأیید نیاز دارد.
+
+## کار با گفتگوهای مشترک [#work-with-shared-conversations]
+
+**گفتگوهای مشترک دستیار** را در **تنظیمات → نصب → عمومی → آزمایشگاه‌ها** روشن کنید. کنش لازم
+`conversation:read`، `conversation:write`، `conversation:manage` یا `conversation:approve` و دسترسی
+به پروژه‌های مربوط را به عامل بدهید. هر فراخوانی دسترسی کنونی را بررسی می‌کند. تنها نویسندهٔ یک
+نوبت می‌تواند کنش‌هایش را تأیید کند، و نوشتن یا مدیریت تأیید نمی‌دهد.
+
+| کار               | ابزارهای MCP                                                                                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| خواندن و نظرسنجی  | `list_shared_assistant_conversations`, `get_shared_assistant_conversation`, `get_shared_assistant_conversation_history`, `get_shared_assistant_conversation_status`                                                                                                             |
+| جست‌وجو           | `search_shared_assistant_conversations`؛ کلیدهای محدود به پروژه هم `list_project_shared_assistant_conversations` و `search_project_shared_assistant_conversations` را به کار می‌برند                                                                                            |
+| نام‌بردن از افراد | `list_shared_assistant_mention_candidates`, `list_shared_assistant_mentions`, `read_shared_assistant_mentions`                                                                                                                                                                  |
+| نوشتن و مدیریت    | `create_shared_assistant_conversation`, `send_shared_assistant_message`, `join_shared_assistant_conversation`, `leave_shared_assistant_conversation`, `update_shared_assistant_conversation`, `set_shared_assistant_conversation_state`, `delete_shared_assistant_conversation` |
+| تصمیم یا توقف     | `decide_shared_assistant_effect`, `stop_shared_assistant_turn`                                                                                                                                                                                                                  |
+
+دامنهٔ گفتگو هنگام ساخت تعیین می‌شود و تنها می‌تواند کوچک شود. جست‌وجو دامنه را پیش از رتبه‌بندی،
+صفحه‌بندی، بریده‌متن‌ها و شمارش‌ها فیلتر می‌کند. حذف یک گفتگو نیازمند بایگانی بودنش است.
+[راهنمای Studio](/fa/docs/assistant#share-an-assistant-conversation) توضیح می‌دهد چه کسی می‌تواند
+تاریخچهٔ مشترک را بخواند.
+
+## آنچه عرضه نمی‌شود
+
+- بارگذاری رسانهٔ انتشار از Studio یا CLI. MCP می‌تواند رسانه را از یک URL عمومی درج کند و تصاویر
+  هویت را بار کند.
+- اتصال حساب‌های ناشر ثالث مثل LinkedIn، Bluesky، X، Facebook، Instagram یا Mastodon. آن‌ها را در
+  Studio وصل کنید؛ MCP می‌تواند اعتبارنامهٔ برنامه‌های ارائه‌دهنده و کانال‌های غیر OAuth را مدیریت
+  کند.
+- خواندن گزارش حسابرسی یا استفاده از مسیرهای مرورگری فقط‌نشستی برای تغییر گذرواژه، پذیرش دعوت یا
+  جریان‌های رویداد.
+- احراز هویت یک فراخوانی با کوکی نشست مرورگر. کلاینت‌های میزبانی‌شده از OAuth یا کلید API استفاده
+  می‌کنند.
+
+## اجرای آن
+
+نقطهٔ پایانی `/mcp` به‌طور پیش‌فرض روشن است. `POSTDOT_MCP_ENABLED=false` را برای خاموش‌کردنش بگذارید.
+هیچ حالت نشستی نگه نمی‌دارد و می‌تواند پشت یک پروکسی روی هر سرور Postdot اجرا شود. درخواست‌ها و
+پاسخ‌ها کران‌دارند؛ پاسخ‌ها نمی‌توانند از 100,000 نویسه بیشتر شوند.
+
+## مدل‌های دستیار Studio را پیکربندی کنید
+
+برای گام‌های راه‌اندازی و متغیرهای محیطی از [راه‌اندازی دستیار](/fa/docs/assistant-setup) استفاده
+کنید. مدیر نصب به `instance:admin` نیاز دارد؛ نوشتن و حذف به `confirm: true` نیاز دارند.
+
+| کار                   | ابزارهای MCP                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| اتصال‌های ارائه‌دهنده | `list_assistant_connections`, `create_assistant_connection`, `update_assistant_connection`, `delete_assistant_connection`, `test_assistant_connection` |
+| مدل‌ها و تنظیمات نصب  | `list_assistant_models`, `get_assistant_settings`, `save_assistant_settings`                                                                           |
+| دیکته                 | `get_transcription_settings`, `save_transcription_settings`, `test_transcription_settings`                                                             |
+
+از Studio برای بررسی گفتگوها استفاده کنید. ابزارهای راه‌اندازی اتصال‌های ارائه‌دهنده و تنظیمات نصب
+را تغییر می‌دهند؛ تاریخچهٔ گفتگو را نمی‌خوانند.
+
+## ترجیحات ذخیره‌شدهٔ کاربر را اعمال کنید
+
+پیش از پیش‌نویس، `list_assistant_memories` را با شناسهٔ پروژه صدا بزنید. ترجیحات همه‌پروژه‌ای و
+پروژه‌ای فرد را برای سبک به کار ببرید، و اگر درخواست کنونی‌اش متفاوت است از آن پیروی کنید.
+ترجیحات کنشی را مجاز نمی‌کنند.
+
+با موافقت فرد، از `save_assistant_memory`، `update_assistant_memory`، `delete_assistant_memory` یا
+`clear_assistant_memories` برای تغییر ترجیحات استفاده کنید. برای کلید حافظهٔ خود فرد از
+`get_assistant_memory_settings` و `save_assistant_memory_settings` استفاده کنید. کلیدهای API به
+`memory:read` یا `memory:write` نیاز دارند مگر همهٔ کنش‌ها را مجاز کنند.
+[ترجیحات خود را به یاد بسپارید](/fa/docs/assistant#remember-your-preferences) و
+[راه‌اندازی دستیار](/fa/docs/assistant-setup#turn-on-memory) را ببینید.

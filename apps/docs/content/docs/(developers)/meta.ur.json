@@ -1,0 +1,8 @@
+{
+    "title": "ڈیولپمنٹ",
+    "description": "کلائنٹس، انٹیگریشنز اور شراکتیں بنائیں۔",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

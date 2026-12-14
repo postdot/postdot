@@ -109,7 +109,9 @@
 }
 .language-menu-check {
     flex-shrink: 0;
-    margin-left: auto;
+    /* The row follows the document direction, so the check sits at the far
+       end in left-to-right menus and at the far end in right-to-left ones. */
+    margin-inline-start: auto;
     color: var(--color-fd-primary);
 }
 

@@ -1,0 +1,8 @@
+{
+    "title": "خودمیزبانی",
+    "description": "Postdot خودتان را نصب و اجرا کنید.",
+    "root": true,
+    "pages": ["self-hosting", "(deployment)", "(operations)"],
+    "pagesIndex": "self-hosting",
+    "icon": "server"
+}

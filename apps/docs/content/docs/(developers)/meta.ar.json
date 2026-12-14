@@ -1,0 +1,8 @@
+{
+    "title": "التطوير",
+    "description": "ابنِ العملاء والتكاملات والمساهمات.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}
