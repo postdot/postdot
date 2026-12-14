@@ -117,8 +117,10 @@ describe('Threads long-lived exchange and refresh', () => {
             expiresInSeconds: 5_184_000,
             expiresAt: 1_000_000 + 5_184_000_000,
         })
-        expect(calls[0]!.url).toContain('grant_type=th_exchange_token')
-        expect(calls[0]!.url).toContain('access_token=short-lived-token')
+        expect(calls[0]!.url).toBe(
+            'https://graph.threads.net/access_token?grant_type=th_exchange_token' +
+                `&client_secret=${CLIENT_SECRET}&access_token=short-lived-token`
+        )
     })
 
     it('refreshes a long-lived token with th_refresh_token', async () => {
@@ -135,8 +137,10 @@ describe('Threads long-lived exchange and refresh', () => {
         )
         expect(result.accessToken).toBe('refreshed-token')
         expect(result.expiresAt).toBe(2_000_000 + 5_184_000_000)
-        expect(calls[0]!.url).toContain('/refresh_access_token?grant_type=th_refresh_token')
-        expect(calls[0]!.url).toContain('access_token=long-lived-token')
+        expect(calls[0]!.url).toBe(
+            'https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token' +
+                '&access_token=long-lived-token'
+        )
         expect(calls[0]!.url).not.toContain(CLIENT_SECRET)
     })
 

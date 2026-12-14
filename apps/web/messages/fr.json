@@ -869,7 +869,7 @@
     "provider_slack_description": "Connectez un bot Slack au salon où Postdot publiera.",
     "provider_slack_connect_label": "Connecter Slack",
     "channel_threads_profile": "Threads",
-    "provider_threads_description": "Connectez un compte Threads où Postdot publiera des publications.",
+    "provider_threads_description": "Connectez un compte Threads que Postdot utilisera pour publier.",
     "provider_threads_connect_label": "Connecter Threads",
     "provider_threads_access_token": "Jeton d’accès Threads",
     "provider_threads_access_token_required": "Saisissez un jeton d’accès Threads.",

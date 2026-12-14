@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
 
 import type {
+    ProviderMediaDelivery,
     PublisherCredentialRefreshContext,
     PublisherExecutionMedia,
     PublisherExecutionTarget,
@@ -9,6 +10,7 @@ import type {
 } from '@postdot/db'
 import {
     threadsChannelProfile,
+    type ThreadsContainerStatus,
     type ThreadsPublishOutcome,
     type ThreadsPublisher,
 } from '@postdot/threads'
@@ -78,7 +80,7 @@ function createCredentials(options: CredentialFixtureOptions = {}) {
                 secrets: {
                     accessToken: options.accessToken ?? TOKEN,
                     refreshToken: null,
-                    providerSession: options.providerSession ?? session,
+                    providerSession: session,
                 },
                 async replaceTokens(input) {
                     replacements.push(input as ReplacePublisherCredentialTokensInput)
@@ -94,7 +96,7 @@ function createCredentials(options: CredentialFixtureOptions = {}) {
             return {
                 accessToken: options.accessToken ?? TOKEN,
                 refreshToken: null,
-                providerSession: options.providerSession ?? session,
+                providerSession: session,
             }
         },
         async replacePublisherCredentialTokens() {
@@ -113,17 +115,125 @@ function createCredentials(options: CredentialFixtureOptions = {}) {
     }
 }
 
-function createUncalledDeliveryPort(): ProviderMediaDeliveryPort {
-    const uncalled = (): never => {
-        throw new Error('Threads does not use provider media delivery checkpoints')
+function createDeliveryPort(seed: readonly ProviderMediaDelivery[] = []) {
+    const records = new Map<string, ProviderMediaDelivery>()
+    for (const delivery of seed) records.set(delivery.id, delivery)
+    const byKey = (projectId: string, executionMediaId: string) =>
+        [...records.values()].find(
+            d => d.projectId === projectId && d.executionMediaId === executionMediaId
+        )
+    const port: ProviderMediaDeliveryPort = {
+        async reserve(input) {
+            const existing = byKey(input.projectId, input.executionMediaId)
+            if (existing) return existing
+            const delivery: ProviderMediaDelivery = {
+                id: `delivery-${input.executionMediaId}`,
+                projectId: input.projectId,
+                executionMediaId: input.executionMediaId,
+                publisherId: input.publisherId,
+                providerId: input.providerId,
+                state: 'pending',
+                attempts: 0,
+                remoteMediaId: null,
+                remoteMediaUrl: null,
+                remoteMediaExpiresAt: null,
+                lastAttemptAt: null,
+                completedAt: null,
+                errorCode: null,
+                errorMessage: null,
+                createdAt: input.at ?? now,
+                updatedAt: input.at ?? now,
+            }
+            records.set(delivery.id, delivery)
+            return delivery
+        },
+        async start(input) {
+            const current = records.get(input.deliveryId)
+            if (!current) return null
+            const next = {
+                ...current,
+                state: 'uploading' as const,
+                attempts: current.attempts + 1,
+                lastAttemptAt: input.at ?? now,
+                updatedAt: input.at ?? now,
+            }
+            records.set(next.id, next)
+            return next
+        },
+        async recordRemoteMediaId(input) {
+            const current = records.get(input.deliveryId)
+            if (!current) return null
+            const next = {
+                ...current,
+                remoteMediaId: input.remoteMediaId,
+                lastAttemptAt: input.at ?? now,
+                updatedAt: input.at ?? now,
+            }
+            records.set(next.id, next)
+            return next
+        },
+        async complete(input) {
+            const current = records.get(input.deliveryId)
+            if (!current) return null
+            const next = {
+                ...current,
+                state: 'uploaded' as const,
+                remoteMediaId: input.remoteMediaId,
+                completedAt: input.at ?? now,
+                updatedAt: input.at ?? now,
+            }
+            records.set(next.id, next)
+            return next
+        },
+        async fail(input) {
+            const current = records.get(input.deliveryId)
+            if (!current) return null
+            const next = {
+                ...current,
+                state: input.ambiguous ? ('ambiguous' as const) : ('failed' as const),
+                errorCode: input.errorCode,
+                errorMessage: input.errorMessage,
+                updatedAt: input.at ?? now,
+            }
+            records.set(next.id, next)
+            return next
+        },
+        async retry(input) {
+            const current = records.get(input.deliveryId)
+            if (!current) return null
+            const next = {
+                ...current,
+                state: 'pending' as const,
+                errorCode: null,
+                errorMessage: null,
+                updatedAt: input.at ?? now,
+            }
+            records.set(next.id, next)
+            return next
+        },
     }
+    return { port, records }
+}
+
+function seededDelivery(overrides: Partial<ProviderMediaDelivery> = {}): ProviderMediaDelivery {
     return {
-        reserve: uncalled,
-        start: uncalled,
-        recordRemoteMediaId: uncalled,
-        complete: uncalled,
-        fail: uncalled,
-        retry: uncalled,
+        id: 'delivery-execution-media-0',
+        projectId: 'project-threads',
+        executionMediaId: 'execution-media-0',
+        publisherId: 'publisher-threads',
+        providerId: 'threads',
+        state: 'uploaded',
+        attempts: 1,
+        remoteMediaId: '18000000000000001',
+        remoteMediaUrl: null,
+        remoteMediaExpiresAt: null,
+        lastAttemptAt: now - 60_000,
+        completedAt: now - 60_000,
+        errorCode: null,
+        errorMessage: null,
+        createdAt: now - 60_000,
+        updatedAt: now - 60_000,
+        ...overrides,
     }
 }
 
@@ -154,7 +264,7 @@ function createMedia(overrides: Partial<PublisherExecutionMedia> = {}): Publishe
     }
 }
 
-function mediaStoreFor(bytes: Uint8Array) {
+function mediaStoreFor(bytes: Uint8Array, contentType = 'image/jpeg') {
     return {
         async openRepresentationContent() {
             return {
@@ -163,7 +273,7 @@ function mediaStoreFor(bytes: Uint8Array) {
                     objectKey: 'projects/project-threads/media/representation-0',
                 },
                 size: bytes.byteLength,
-                contentType: 'image/jpeg',
+                contentType,
                 sha256: createHash('sha256').update(bytes).digest('hex'),
                 lastModified: now,
                 stream: new ReadableStream<Uint8Array>({
@@ -177,8 +287,19 @@ function mediaStoreFor(bytes: Uint8Array) {
     } as unknown as NonNullable<BuiltInProviderExecutionInput['media']>
 }
 
-function stubPublisher(publishPost: ThreadsPublisher['publishPost']): ThreadsPublisher {
-    return {
+interface PublisherHandlers {
+    readonly createContainer?: ThreadsPublisher['createContainer']
+    readonly readContainerStatus?: ThreadsPublisher['readContainerStatus']
+    readonly publishContainer?: ThreadsPublisher['publishContainer']
+}
+
+function stubPublisher(handlers: PublisherHandlers = {}) {
+    const calls = {
+        create: [] as Array<Parameters<ThreadsPublisher['createContainer']>[0]>,
+        read: [] as Array<Parameters<ThreadsPublisher['readContainerStatus']>[0]>,
+        publish: [] as Array<Parameters<ThreadsPublisher['publishContainer']>[0]>,
+    }
+    const publisher: ThreadsPublisher = {
         async verifyConnection() {
             return {
                 kind: 'success',
@@ -190,20 +311,32 @@ function stubPublisher(publishPost: ThreadsPublisher['publishPost']): ThreadsPub
                 },
             }
         },
-        publishPost,
-        async createContainer() {
+        async publishPost() {
+            throw new Error('The worker publishes containers explicitly, never via publishPost')
+        },
+        async createContainer(input) {
+            calls.create.push(input)
+            if (handlers.createContainer) return handlers.createContainer(input)
             return { kind: 'success', value: { containerId: '18000000000000001' } }
         },
-        async readContainerStatus() {
+        async readContainerStatus(input) {
+            calls.read.push(input)
+            if (handlers.readContainerStatus) return handlers.readContainerStatus(input)
             return {
                 kind: 'success',
-                value: { containerId: '18000000000000001', status: 'finished' },
+                value: {
+                    containerId: input.containerId,
+                    status: 'finished' as ThreadsContainerStatus,
+                },
             }
         },
-        async publishContainer(): Promise<ThreadsPublishOutcome> {
-            return { type: 'published', externalId: '18100000000000001' }
+        async publishContainer(input) {
+            calls.publish.push(input)
+            if (handlers.publishContainer) return handlers.publishContainer(input)
+            return { type: 'published', externalId: '18100000000000001' } as ThreadsPublishOutcome
         },
     }
+    return { publisher, calls }
 }
 
 function executeWith(input: {
@@ -212,23 +345,28 @@ function executeWith(input: {
     readonly credentials?: ReturnType<typeof createCredentials>
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
     readonly withMedia?: boolean
+    readonly mediaContentType?: string
+    readonly deliveries?: ReturnType<typeof createDeliveryPort>
 }) {
     const credentials = input.credentials ?? createCredentials()
     const target = input.target ?? createTarget()
+    const deliveries = input.deliveries ?? createDeliveryPort()
     const executionInput: BuiltInProviderExecutionInput = {
         target,
         now,
         credentials: credentials.port,
-        providerMediaDeliveryStore: createUncalledDeliveryPort(),
+        providerMediaDeliveryStore: deliveries.port,
+        providerMediaGroupDeliveryStore: deliveries.port,
         ...(input.withMedia
             ? {
-                  media: mediaStoreFor(new Uint8Array([1, 2, 3, 4])),
+                  media: mediaStoreFor(new Uint8Array([1, 2, 3, 4]), input.mediaContentType),
                   resolveMediaUrl: async () => MEDIA_URL,
               }
             : {}),
     }
     return {
         credentials,
+        deliveries,
         run: () =>
             createThreadsProviderAdapter({
                 createPublisher: () => input.publisher,
@@ -237,49 +375,117 @@ function executeWith(input: {
     }
 }
 
+function imageTarget(): PublisherExecutionTarget {
+    return createTarget({
+        content: { text: 'A photo', media: [{ assetId: 'asset-0' }] },
+        media: [createMedia()],
+        mediaReferenceCount: 1,
+    })
+}
+
 describe('Threads provider adapter', () => {
-    it('publishes text with the stored token and account destination', async () => {
-        let publishedInput: Parameters<ThreadsPublisher['publishPost']>[0] | undefined
-        const publisher = stubPublisher(async input => {
-            publishedInput = input
-            return { type: 'published', externalId: '18100000000000002' }
-        })
+    it('publishes text through a TEXT container', async () => {
+        const { publisher, calls } = stubPublisher()
         const { run } = executeWith({ publisher })
         const outcome = await run()
-        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000002' })
-        expect(publishedInput).toEqual({
+        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000001' })
+        expect(calls.create[0]).toMatchObject({
             userId: USER_ID,
             accessToken: TOKEN,
+            mediaType: 'TEXT',
             text: 'Hello Threads',
+        })
+        expect(calls.publish[0]).toEqual({
+            userId: USER_ID,
+            accessToken: TOKEN,
+            containerId: '18000000000000001',
         })
     })
 
-    it('publishes pinned media through its signed public URL with alt text', async () => {
-        let publishedInput: Parameters<ThreadsPublisher['publishPost']>[0] | undefined
-        const publisher = stubPublisher(async input => {
-            publishedInput = input
-            return { type: 'published', externalId: '18100000000000003' }
+    it('creates an image container from the signed media URL, polls it, then publishes', async () => {
+        const { publisher, calls } = stubPublisher()
+        const { run } = executeWith({ publisher, target: imageTarget(), withMedia: true })
+        const outcome = await run()
+        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000001' })
+        expect(calls.create[0]).toMatchObject({
+            mediaType: 'IMAGE',
+            imageUrl: MEDIA_URL,
+            altText: 'A sunset over the bay',
+            text: 'A photo',
+        })
+        expect(calls.read).toHaveLength(1)
+        expect(calls.publish).toHaveLength(1)
+    })
+
+    it('defers while a video container prepares, then resumes the same checkpointed container', async () => {
+        let status: ThreadsContainerStatus = 'in_progress'
+        const { publisher, calls } = stubPublisher({
+            readContainerStatus: async input => ({
+                kind: 'success',
+                value: { containerId: input.containerId, status },
+            }),
         })
         const target = createTarget({
-            content: { text: 'A photo', media: [{ assetId: 'asset-0' }] },
-            media: [createMedia()],
+            content: { text: 'A clip', media: [{ assetId: 'asset-0' }] },
+            media: [
+                createMedia({
+                    family: 'video',
+                    contentType: 'video/mp4',
+                    originalFilename: 'clip.mp4',
+                    accessibilityText: null,
+                    width: null,
+                    height: null,
+                    durationMs: 12_000,
+                }),
+            ],
             mediaReferenceCount: 1,
         })
-        const { run } = executeWith({ publisher, target, withMedia: true })
+        const { run } = executeWith({
+            publisher,
+            target,
+            withMedia: true,
+            mediaContentType: 'video/mp4',
+        })
+
+        const first = await run()
+        expect(first).toMatchObject({ type: 'deferred', resumeAfterMs: 30_000 })
+        expect(calls.create).toHaveLength(1)
+        expect(calls.create[0]?.mediaType).toBe('VIDEO')
+        expect(calls.publish).toHaveLength(0)
+
+        status = 'finished'
+        const second = await run()
+        expect(second).toEqual({ type: 'published', externalId: '18100000000000001' })
+        // The retry resumed the checkpointed container instead of creating one.
+        expect(calls.create).toHaveLength(1)
+        expect(calls.publish).toHaveLength(1)
+    })
+
+    it('resumes a seeded container identity without re-creating the container', async () => {
+        const { publisher, calls } = stubPublisher()
+        const deliveries = createDeliveryPort([seededDelivery()])
+        const { run } = executeWith({
+            publisher,
+            target: imageTarget(),
+            withMedia: true,
+            deliveries,
+        })
         const outcome = await run()
-        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000003' })
-        expect(publishedInput?.media).toEqual([
-            { kind: 'image', url: MEDIA_URL, altText: 'A sunset over the bay' },
-        ])
+        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000001' })
+        expect(calls.create).toHaveLength(0)
+        expect(calls.read[0]?.containerId).toBe('18000000000000001')
+        expect(calls.publish[0]?.containerId).toBe('18000000000000001')
     })
 
     it('marks the credential for reconnection when Threads rejects the token', async () => {
-        const publisher = stubPublisher(async () => ({
-            type: 'permanent_failure',
-            effectOccurred: false,
-            code: 'unauthorized',
-            errorMessage: 'Threads rejected the access token',
-        }))
+        const { publisher } = stubPublisher({
+            publishContainer: async () => ({
+                type: 'permanent_failure',
+                effectOccurred: false,
+                code: 'unauthorized',
+                errorMessage: 'Threads rejected the access token',
+            }),
+        })
         const { run, credentials } = executeWith({ publisher })
         const outcome = await run()
         expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'unauthorized' })
@@ -287,26 +493,18 @@ describe('Threads provider adapter', () => {
     })
 
     it('fails permanently when the destination is not the connected account', async () => {
-        let called = false
-        const publisher = stubPublisher(async () => {
-            called = true
-            return { type: 'published', externalId: '18100000000000004' }
-        })
+        const { publisher, calls } = stubPublisher()
         const target = createTarget({
             destination: { type: 'account', id: '999', name: 'someone-else' },
         })
         const { run } = executeWith({ publisher, target })
         const outcome = await run()
         expect(outcome.type).toBe('permanent_failure')
-        expect(called).toBe(false)
+        expect(calls.create).toHaveLength(0)
     })
 
     it('refreshes an old long-lived token before publishing', async () => {
-        let publishedInput: Parameters<ThreadsPublisher['publishPost']>[0] | undefined
-        const publisher = stubPublisher(async input => {
-            publishedInput = input
-            return { type: 'published', externalId: '18100000000000005' }
-        })
+        const { publisher, calls } = stubPublisher()
         const fetcher = async () =>
             Response.json({
                 access_token: 'refreshed-token',
@@ -322,24 +520,20 @@ describe('Threads provider adapter', () => {
         })
         const { run } = executeWith({ publisher, fetcher, credentials })
         const outcome = await run()
-        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000005' })
-        expect(publishedInput?.accessToken).toBe('refreshed-token')
+        expect(outcome).toEqual({ type: 'published', externalId: '18100000000000001' })
+        expect(calls.create[0]?.accessToken).toBe('refreshed-token')
         expect(credentials.replacements).toHaveLength(1)
         expect(credentials.replacements[0]?.accessToken).toBe('refreshed-token')
         expect(credentials.replacements[0]?.expiresAt).toBe(now + 5_184_000_000)
     })
 
     it('never publishes with a credential past its known deadline', async () => {
-        let called = false
-        const publisher = stubPublisher(async () => {
-            called = true
-            return { type: 'published', externalId: '18100000000000006' }
-        })
+        const { publisher, calls } = stubPublisher()
         const credentials = createCredentials({ expiresAt: now - 1_000 })
         const { run } = executeWith({ publisher, credentials })
         const outcome = await run()
         expect(outcome.type).toBe('permanent_failure')
-        expect(called).toBe(false)
+        expect(calls.create).toHaveLength(0)
         expect(credentials.reconnectCalls).toBe(1)
     })
 })

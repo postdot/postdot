@@ -7,13 +7,25 @@ import {
 } from './auth'
 import { THREADS_API_BASE_URL, THREADS_DEFAULT_TIMEOUT_MS, type ThreadsFetcher } from './contract'
 
-/** Fixed Threads OAuth hosts. They are never provider supplied. */
+/**
+ * Fixed Threads OAuth hosts. They are never provider supplied. The token
+ * exchange and refresh endpoints are unversioned: unlike the Graph API
+ * calls under `/v1.0`, they live at the graph host root.
+ */
 export const THREADS_AUTHORIZE_URL = 'https://threads.net/oauth/authorize' as const
 export const THREADS_TOKEN_URL = 'https://graph.threads.net/oauth/access_token' as const
+export const THREADS_LONG_LIVED_TOKEN_URL =
+    'https://graph.threads.net/access_token?grant_type=th_exchange_token' as const
+export const THREADS_REFRESH_TOKEN_URL =
+    'https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token' as const
 export const THREADS_OAUTH_SCOPES = ['threads_basic', 'threads_content_publish'] as const
 
-const longLivedTokenPath = 'access_token?grant_type=th_exchange_token'
-const refreshTokenPath = 'refresh_access_token?grant_type=th_refresh_token'
+/** Token endpoints are unversioned, so a `/v1.0` API base loses its suffix. */
+function tokenBaseUrl(options: ThreadsOAuthOptions): string {
+    return (options.apiBaseUrl ?? THREADS_API_BASE_URL)
+        .replace(/\/+$/u, '')
+        .replace(/\/v1\.0$/u, '')
+}
 const maximumExpiresInSeconds = 31_536_000
 const maximumResponseBytes = 65_536
 
@@ -247,8 +259,7 @@ export async function exchangeThreadsLongLivedToken(
     } catch {
         throw new ThreadsOAuthError('invalid_input')
     }
-    const base = (options.apiBaseUrl ?? THREADS_API_BASE_URL).replace(/\/+$/u, '')
-    const url = `${base}/${longLivedTokenPath}&client_secret=${encodeURIComponent(clientSecret)}&access_token=${encodeURIComponent(accessToken)}`
+    const url = `${tokenBaseUrl(options)}/access_token?grant_type=th_exchange_token&client_secret=${encodeURIComponent(clientSecret)}&access_token=${encodeURIComponent(accessToken)}`
     const body = await callThreadsOAuth(options, url, { method: 'GET' }, 'exchange_failed')
     return readLongLivedToken(body, options.now ?? Date.now)
 }
@@ -268,8 +279,7 @@ export async function refreshThreadsAccessToken(
     } catch {
         throw new ThreadsOAuthError('invalid_input')
     }
-    const base = (options.apiBaseUrl ?? THREADS_API_BASE_URL).replace(/\/+$/u, '')
-    const url = `${base}/${refreshTokenPath}&access_token=${encodeURIComponent(accessToken)}`
+    const url = `${tokenBaseUrl(options)}/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(accessToken)}`
     const body = await callThreadsOAuth(options, url, { method: 'GET' }, 'refresh_failed')
     return readLongLivedToken(body, options.now ?? Date.now)
 }

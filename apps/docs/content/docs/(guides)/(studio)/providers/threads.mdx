@@ -21,7 +21,7 @@ app and add the **Threads** use case with these permissions:
 
 Generate a user token for your Threads account in the app's Threads settings,
 then exchange it for a long-lived token. The Threads API documents the
-exchange as a `GET` request to `https://graph.threads.net/v1.0/access_token`
+exchange as a `GET` request to `https://graph.threads.net/access_token`
 with `grant_type=th_exchange_token`, your app secret and the short-lived token.
 The long-lived token is valid for about 60 days and can be refreshed with
 `grant_type=th_refresh_token` once it is at least a day old and before it
@@ -52,7 +52,7 @@ two-step flow: Postdot creates a media container, waits until the media is
 ready, then publishes the container.
 
 - One image (JPEG or PNG, up to 8 MB) becomes an image post.
-- One video (MP4 or MOV) becomes a video post.
+- One video (MP4 or MOV, up to 250 MB) becomes a video post.
 - Two to twenty images or videos become a carousel. Mixed image and video
   carousels are supported.
 - Accessibility text on media becomes the Threads `alt_text`.
@@ -75,13 +75,14 @@ A permission error means the token lacks `threads_content_publish`. Regenerate
 the token with the permission granted in your Meta app, then reconnect the
 channel.
 
-Text over 500 characters, more than 20 media items, or a carousel with a single
-item is refused before anything is sent. Shorten the text or fix the media
-selection in Studio.
+A post can carry text, one image or video, or a carousel of two to twenty
+items. Anything else is refused before anything is sent: text over 500
+characters, more than 20 media items, or a single media item sent as a
+carousel. Shorten the text or fix the media selection in Studio.
 
 Threads rate limits pause delivery: Postdot waits for the interval Threads
-returns and retries later. Do not post the same content by hand while a
-rate-limited publication is pending.
+returns and retries later on its own. Do not post the same content by hand
+while a rate-limited publication is pending, or the retry can double-post.
 
 If a publish attempt fails after Threads may have accepted the post, Postdot
 marks the outcome uncertain. Check the account on Threads before you retry, so

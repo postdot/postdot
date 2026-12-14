@@ -13,6 +13,7 @@ export const threadsProvider = {
     },
     profileLabel: () => m.channel_threads_profile(),
     editor: 'plain',
+    textLimit: () => 500,
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({

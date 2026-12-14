@@ -3,7 +3,7 @@ title: Provider capabilities
 description: Which networks Postdot publishes to, and what each one supports.
 ---
 
-Postdot publishes to nineteen networks, plus manual and custom HTTP channels. Each network's API
+Postdot publishes to twenty networks, plus manual and custom HTTP channels. Each network's API
 sets the limits for formats, stats and comments. The
 [connection guides](/docs/providers) list the account each network needs.
 
@@ -18,6 +18,7 @@ sets the limits for formats, stats and comments. The
 | LinkedIn    | Yes     | With approved app  |
 | Facebook    | Yes     | Yes                |
 | Instagram   | Yes     | Yes                |
+| Threads     | Yes     | No                 |
 | YouTube     | Yes     | No                 |
 | TikTok      | Yes     | No                 |
 | Telegram    | Yes     | No                 |
@@ -34,7 +35,7 @@ sets the limits for formats, stats and comments. The
 | Custom HTTP | Yes     | No                 |
 
 Manual channels have no connection: Postdot reminds you when a post is due and you publish it
-yourself, then record the result. Pinterest, Threads and Google Business Profile are not
+yourself, then record the result. Pinterest and Google Business Profile are not
 supported yet. Need one of them, or a format that is missing here?
 [Ask for it on GitHub](https://github.com/postdot/postdot/issues/new?template=feature_request.yml):
 requests like yours decide what comes next.
@@ -44,29 +45,30 @@ requests like yours decide what comes next.
 Before you prepare a post, check the channel's rules and connection in Studio: an account
 type or a missing permission can narrow what a network accepts.
 
-| Destination | Publishing                                                 | Saved performance / conversations                                                                                    |
-| ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Bluesky     | Text, images, MP4, link card, thread or quote              | Post and account observations, public conversation snapshots/replies                                                 |
-| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)   | Status and account observations, public conversation snapshots/replies                                               |
-| Misskey     | Text note only                                             | No native performance/conversation surface                                                                           |
-| DEV.to      | Markdown article with optional cover                       | Article observations and read-only comment snapshots                                                                 |
-| Ghost       | Markdown article converted to HTML, optional feature image | No native performance/conversation surface                                                                           |
-| Hashnode    | Markdown article with optional cover image                 | No native performance/conversation surface                                                                           |
-| WordPress   | Markdown article converted to HTML                         | No native performance/conversation surface                                                                           |
-| Discourse   | New topic with Markdown body, up to 32,000 characters      | No native performance/conversation surface                                                                           |
-| Micropub    | Blog entry with optional title, up to 32,000 characters    | No native performance/conversation surface                                                                           |
-| Discord     | Message with images or MP4                                 | No native performance/conversation surface                                                                           |
-| Slack       | Text only, up to 4,000 characters                          | No native performance/conversation surface                                                                           |
-| Matrix      | Text only, up to 4,000 characters                          | No native performance/conversation surface                                                                           |
-| X           | Weighted text, images, thread or quote                     | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
-| LinkedIn    | Member/organization text, images, MP4 or repost            | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
-| Telegram    | Message, photo/video, album or anonymous text-answer poll  | No native performance/conversation surface                                                                           |
-| Facebook    | Page text, link or up to ten photos                        | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
-| Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                    | Media and account insights, comment snapshots, replies and first comments                                            |
-| YouTube     | One MP4, including files eligible for Shorts               | No native performance/conversation surface                                                                           |
-| TikTok      | One MP4 or MOV, or 1 to 35 photos in a carousel            | No native performance/conversation surface                                                                           |
-| Manual      | Record your own delivery result                            | No native provider collector                                                                                         |
-| Custom HTTP | Profile-defined request and response interpretation        | No native provider collector                                                                                         |
+| Destination | Publishing                                                                               | Saved performance / conversations                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Bluesky     | Text, images, MP4, link card, thread or quote                                            | Post and account observations, public conversation snapshots/replies                                                 |
+| Mastodon    | Text, images, MP4, poll, thread or quote (4.5 and later)                                 | Status and account observations, public conversation snapshots/replies                                               |
+| Misskey     | Text note only                                                                           | No native performance/conversation surface                                                                           |
+| DEV.to      | Markdown article with optional cover                                                     | Article observations and read-only comment snapshots                                                                 |
+| Ghost       | Markdown article converted to HTML, optional feature image                               | No native performance/conversation surface                                                                           |
+| Hashnode    | Markdown article with optional cover image                                               | No native performance/conversation surface                                                                           |
+| WordPress   | Markdown article converted to HTML                                                       | No native performance/conversation surface                                                                           |
+| Discourse   | New topic with Markdown body, up to 32,000 characters                                    | No native performance/conversation surface                                                                           |
+| Micropub    | Blog entry with optional title, up to 32,000 characters                                  | No native performance/conversation surface                                                                           |
+| Discord     | Message with images or MP4                                                               | No native performance/conversation surface                                                                           |
+| Slack       | Text only, up to 4,000 characters                                                        | No native performance/conversation surface                                                                           |
+| Matrix      | Text only, up to 4,000 characters                                                        | No native performance/conversation surface                                                                           |
+| X           | Weighted text, images, thread or quote                                                   | Opt-in metered post and account metrics and recent comment reads. Replies and first comments follow X’s reply rules. |
+| LinkedIn    | Member/organization text, images, MP4 or repost                                          | Approved Community Management applications can collect post and account metrics, read comments and send replies.     |
+| Telegram    | Message, photo/video, album or anonymous text-answer poll                                | No native performance/conversation surface                                                                           |
+| Facebook    | Page text, link or up to ten photos                                                      | Post and Page insights (`read_insights`), comment snapshots, replies, first comments                                 |
+| Instagram   | One JPEG or 2 to 10 JPEGs in a carousel                                                  | Media and account insights, comment snapshots, replies and first comments                                            |
+| Threads     | Text up to 500 characters, one image or video, or a carousel of 2 to 20 images or videos | No native performance/conversation surface                                                                           |
+| YouTube     | One MP4, including files eligible for Shorts                                             | No native performance/conversation surface                                                                           |
+| TikTok      | One MP4 or MOV, or 1 to 35 photos in a carousel                                          | No native performance/conversation surface                                                                           |
+| Manual      | Record your own delivery result                                                          | No native provider collector                                                                                         |
+| Custom HTTP | Profile-defined request and response interpretation                                      | No native provider collector                                                                                         |
 
 [First comments](/docs/first-comments) are a separate automatic-delivery feature
 for native Bluesky, Mastodon, Facebook Page, Instagram and X publications. They do

@@ -14,8 +14,13 @@ export const THREADS_MIN_CAROUSEL_ITEMS = 2 as const
 export const THREADS_MAX_IMAGE_BYTES = 8_000_000 as const
 export const THREADS_MAX_VIDEO_BYTES = 250_000_000 as const
 export const THREADS_DEFAULT_TIMEOUT_MS = 30_000 as const
-export const THREADS_DEFAULT_POLL_INTERVAL_MS = 2_000 as const
-export const THREADS_DEFAULT_MAX_POLL_ATTEMPTS = 15 as const
+export const THREADS_DEFAULT_POLL_INTERVAL_MS = 5_000 as const
+/**
+ * Poll budget for `publishPost`: 180 attempts at 5 seconds is 15 minutes,
+ * long enough for a video container to finish processing. The worker does
+ * not poll in a loop; it checkpoints the container and defers instead.
+ */
+export const THREADS_DEFAULT_MAX_POLL_ATTEMPTS = 180 as const
 /**
  * Threads Graph responses are small envelopes. Callers route requests
  * through Postdot's outbound fetcher with this response byte limit.

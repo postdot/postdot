@@ -1,6 +1,10 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 import { createNetworkControlledFetcher } from '@postdot/custom-http'
-import type { PublisherCredentialRefreshContext, PublisherExecutionMedia } from '@postdot/db'
+import type {
+    ProviderMediaDelivery,
+    PublisherCredentialRefreshContext,
+    PublisherExecutionMedia,
+} from '@postdot/db'
 import {
     THREADS_EXECUTION_CONTRACT_REVISION,
     THREADS_MAX_ALT_TEXT_LENGTH,
@@ -18,6 +22,7 @@ import {
     refreshThreadsAccessToken,
     type ThreadsFetcher,
     type ThreadsMediaInput,
+    type ThreadsOperationFailure,
     type ThreadsPublisher,
 } from '@postdot/threads'
 
@@ -31,10 +36,22 @@ import { verifyPinnedMediaContent } from '../../modules/workflow/providers/media
 import type {
     BuiltInProviderAdapter,
     BuiltInProviderExecutionInput,
+    ProviderMediaDeliveryPort,
 } from '../../modules/workflow/providers/registry'
 
 /** Threads refreshes a long-lived token only once it is at least a day old. */
 const minimumRefreshAgeMs = 24 * 60 * 60 * 1000
+/**
+ * Container preparation budgets, anchored at the durable delivery record so
+ * a resumed execution cannot restart the window. Video processing takes far
+ * longer than image preparation, so it gets the longer budget. A container
+ * still preparing at the deadline fails instead of deferring forever.
+ */
+const imagePreparationBudgetMs = 5 * 60_000
+const videoPreparationBudgetMs = 30 * 60_000
+const carouselPreparationBudgetMs = 5 * 60_000
+/** A preparing container resumes after this delay instead of polling in a loop. */
+const containerPreparationResumeMs = 30_000
 
 export interface ThreadsProviderAdapterOptions {
     readonly createPublisher?: () => ThreadsPublisher
@@ -173,29 +190,350 @@ async function executeThreadsPublication(input: {
     }
     if (!token.ok) return token.outcome
 
-    const media: ThreadsMediaInput[] = []
-    for (const pinned of target.media) {
-        const resolved = await resolveThreadsMediaUrl(execution, pinned)
-        if ('outcome' in resolved) return resolved.outcome
-        media.push(resolved.value)
+    const publisher = createPublisher()
+    const run = {
+        execution,
+        publisher,
+        accessToken: token.accessToken,
+        markReconnectRequired: token.markReconnectRequired,
+        userId: destination.id,
+        text,
     }
 
-    let outcome: Awaited<ReturnType<ThreadsPublisher['publishPost']>>
+    if (target.media.length === 0) {
+        // A text container publishes immediately, so there is no intermediate
+        // state worth checkpointing: a retry only recreates an unpublished
+        // container, and a lost publish acknowledgement stays ambiguous.
+        const created = await run.publisher.createContainer({
+            userId: run.userId,
+            accessToken: run.accessToken,
+            mediaType: 'TEXT',
+            text: text ?? '',
+        })
+        if (created.kind === 'failure') {
+            if (created.outcome.code === 'unauthorized') await token.markReconnectRequired()
+            return created.outcome
+        }
+        return publishThreadsContainer(run, created.value.containerId)
+    }
+
+    return publishThreadsMedia(run)
+}
+
+interface ThreadsContainerRun {
+    readonly execution: BuiltInProviderExecutionInput
+    readonly publisher: ThreadsPublisher
+    readonly accessToken: string
+    readonly markReconnectRequired: () => Promise<void>
+    readonly userId: string
+    readonly text: string | null
+}
+
+/**
+ * Creates (or resumes) one media container and publishes it. The container
+ * identity is checkpointed on the media delivery record before any status
+ * read, so a retry after deferral or interruption resumes the same
+ * container instead of creating a new one. Carousel children checkpoint
+ * individually; the carousel parent checkpoints on the group delivery of
+ * the first item.
+ */
+async function publishThreadsMedia(run: ThreadsContainerRun): Promise<ExternalEffectOutcome> {
+    const { execution } = run
+    const target = execution.target
+    const carousel = target.media.length > 1
+    const store = execution.providerMediaDeliveryStore
+    if (carousel && !execution.providerMediaGroupDeliveryStore) {
+        return permanentFailure('The Threads carousel checkpoint store is unavailable')
+    }
+
+    const childDeliveries: ProviderMediaDelivery[] = []
+    for (const pinned of target.media) {
+        const prepared = await ensureThreadsContainer({
+            run,
+            pinned,
+            store,
+            create: () => createThreadsItemContainer({ run, pinned, carousel }),
+        })
+        if (!prepared.ok) return prepared.outcome
+        childDeliveries.push(prepared.delivery)
+    }
+
+    for (const [index, delivery] of childDeliveries.entries()) {
+        const readiness = await containerReadiness(
+            run,
+            delivery,
+            preparationBudget(target.media[index]!)
+        )
+        if (readiness !== null) return readiness
+    }
+
+    if (!carousel) {
+        return publishThreadsContainer(run, childDeliveries[0]!.remoteMediaId!)
+    }
+
+    const parent = await ensureThreadsContainer({
+        run,
+        pinned: target.media[0]!,
+        store: execution.providerMediaGroupDeliveryStore!,
+        create: async () => {
+            const created = await run.publisher.createContainer({
+                userId: run.userId,
+                accessToken: run.accessToken,
+                mediaType: 'CAROUSEL',
+                children: childDeliveries.map(delivery => delivery.remoteMediaId!),
+                ...(run.text === null ? {} : { text: run.text }),
+            })
+            return created.kind === 'success'
+                ? { ok: true, containerId: created.value.containerId }
+                : { ok: false, outcome: created.outcome }
+        },
+    })
+    if (!parent.ok) return parent.outcome
+
+    const readiness = await containerReadiness(run, parent.delivery, carouselPreparationBudgetMs)
+    if (readiness !== null) return readiness
+    return publishThreadsContainer(run, parent.delivery.remoteMediaId!)
+}
+
+async function publishThreadsContainer(
+    run: ThreadsContainerRun,
+    containerId: string
+): Promise<ExternalEffectOutcome> {
+    let outcome: Awaited<ReturnType<ThreadsPublisher['publishContainer']>>
     try {
-        outcome = await createPublisher().publishPost({
-            userId: destination.id,
-            accessToken: token.accessToken,
-            ...(text === null ? {} : { text }),
-            ...(media.length === 0 ? {} : { media }),
+        outcome = await run.publisher.publishContainer({
+            userId: run.userId,
+            accessToken: run.accessToken,
+            containerId,
         })
     } catch {
         return ambiguousFailure('The Threads post publication outcome is unknown')
     }
-
     if (outcome.type === 'permanent_failure' && outcome.code === 'unauthorized') {
-        await token.markReconnectRequired()
+        await run.markReconnectRequired()
     }
-    return outcome
+    return outcome.type === 'published'
+        ? { type: 'published', externalId: outcome.externalId }
+        : outcome
+}
+
+type ThreadsContainerCreation =
+    | { readonly ok: true; readonly containerId: string }
+    | {
+          readonly ok: false
+          readonly outcome:
+              | ThreadsOperationFailure
+              | Extract<
+                    ExternalEffectOutcome,
+                    { readonly type: 'permanent_failure' | 'retryable_failure' }
+                >
+      }
+
+/**
+ * Reserves the media delivery and creates its container exactly once. A
+ * checkpointed container identity is reused across retries; only the
+ * creation request itself is never replayed blindly, because an interrupted
+ * creation may already have reached Threads.
+ */
+async function ensureThreadsContainer(input: {
+    readonly run: ThreadsContainerRun
+    readonly pinned: PublisherExecutionMedia
+    readonly store: ProviderMediaDeliveryPort
+    readonly create: () => Promise<ThreadsContainerCreation>
+}): Promise<
+    | { readonly ok: true; readonly delivery: ProviderMediaDelivery }
+    | { readonly ok: false; readonly outcome: ExternalEffectOutcome }
+> {
+    const { run, store } = input
+    const execution = run.execution
+    const target = execution.target
+    let delivery = await store.reserve({
+        projectId: target.projectId,
+        executionMediaId: input.pinned.id,
+        publisherId: target.publisherId,
+        providerId: THREADS_PROVIDER,
+        at: execution.now,
+    })
+    if (delivery.state === 'ambiguous') {
+        return {
+            ok: false,
+            outcome: ambiguousFailure(
+                delivery.errorMessage ?? 'The Threads media delivery requires reconciliation'
+            ),
+        }
+    }
+    if (delivery.state === 'failed') {
+        const retried = await store.retry({
+            projectId: delivery.projectId,
+            deliveryId: delivery.id,
+            at: execution.now,
+        })
+        if (!retried) {
+            return {
+                ok: false,
+                outcome: permanentFailure('The Threads media delivery disappeared'),
+            }
+        }
+        delivery = retried
+    }
+    if (delivery.remoteMediaId === null) {
+        if (delivery.state === 'uploading') {
+            return {
+                ok: false,
+                outcome: ambiguousFailure(
+                    'The interrupted Threads container preparation requires reconciliation'
+                ),
+            }
+        }
+        const started = await store.start({
+            projectId: delivery.projectId,
+            deliveryId: delivery.id,
+            at: execution.now,
+        })
+        if (started?.state !== 'uploading') {
+            return {
+                ok: false,
+                outcome: ambiguousFailure('The Threads media delivery could not be claimed'),
+            }
+        }
+        delivery = started
+        const created = await input.create()
+        if (!created.ok) {
+            const failureCode = 'code' in created.outcome ? created.outcome.code : undefined
+            if (
+                created.outcome.type === 'permanent_failure' &&
+                (failureCode === 'unauthorized' || failureCode === 'forbidden')
+            ) {
+                await run.markReconnectRequired()
+            }
+            const failed = await store.fail({
+                projectId: delivery.projectId,
+                deliveryId: delivery.id,
+                errorCode:
+                    created.outcome.type === 'ambiguous' ? 'unknown_result' : 'container_rejected',
+                errorMessage: created.outcome.errorMessage,
+                ambiguous: created.outcome.type === 'ambiguous',
+                at: execution.now,
+            })
+            return {
+                ok: false,
+                outcome:
+                    failed === null
+                        ? ambiguousFailure(
+                              'The Threads media delivery state could not be persisted'
+                          )
+                        : created.outcome,
+            }
+        }
+        const checkpoint = await store.recordRemoteMediaId({
+            projectId: delivery.projectId,
+            deliveryId: delivery.id,
+            remoteMediaId: created.containerId,
+            at: execution.now,
+        })
+        if (checkpoint?.remoteMediaId !== created.containerId) {
+            return {
+                ok: false,
+                outcome: ambiguousFailure('The Threads container identity could not be persisted'),
+            }
+        }
+        delivery = checkpoint
+    }
+    if (delivery.state === 'uploading') {
+        const completed = await store.complete({
+            projectId: delivery.projectId,
+            deliveryId: delivery.id,
+            remoteMediaId: delivery.remoteMediaId!,
+            at: execution.now,
+        })
+        if (completed?.state !== 'uploaded') {
+            return {
+                ok: false,
+                outcome: ambiguousFailure('The Threads media delivery could not be completed'),
+            }
+        }
+        delivery = completed
+    }
+    return { ok: true, delivery }
+}
+
+/**
+ * Reads one container status. The preparation budget is checked before the
+ * read, never after it, and is anchored at the delivery record so retries
+ * cannot extend the window. A still-preparing container defers the
+ * execution; the checkpointed identity is resumed on the next attempt.
+ */
+async function containerReadiness(
+    run: ThreadsContainerRun,
+    delivery: ProviderMediaDelivery,
+    budgetMs: number
+): Promise<ExternalEffectOutcome | null> {
+    const execution = run.execution
+    const containerId = delivery.remoteMediaId
+    if (containerId === null) {
+        return ambiguousFailure('The Threads media delivery has no container identity')
+    }
+    const preparationStartedAt = delivery.lastAttemptAt ?? delivery.createdAt
+    if (execution.now - preparationStartedAt >= budgetMs) {
+        return permanentFailure(
+            'The Threads container did not finish preparing within the supported window'
+        )
+    }
+    const status = await run.publisher.readContainerStatus({
+        accessToken: run.accessToken,
+        containerId,
+    })
+    if (status.kind === 'failure') {
+        if (status.outcome.code === 'unauthorized') await run.markReconnectRequired()
+        return status.outcome
+    }
+    if (status.value.status === 'in_progress') {
+        return {
+            type: 'deferred',
+            effectOccurred: false,
+            errorMessage: 'The Threads media container is still preparing',
+            resumeAfterMs: containerPreparationResumeMs,
+        }
+    }
+    if (status.value.status === 'error') {
+        return permanentFailure('The Threads container failed to prepare')
+    }
+    if (status.value.status === 'expired') {
+        return permanentFailure('The Threads container expired before publication')
+    }
+    return null
+}
+
+function preparationBudget(pinned: PublisherExecutionMedia): number {
+    return pinned.family === 'video' ? videoPreparationBudgetMs : imagePreparationBudgetMs
+}
+
+/**
+ * Creates one item container from the pinned representation. The media is
+ * verified by bytes and addressed by the signed public URL minted for it;
+ * no user-provided media address is ever sent.
+ */
+async function createThreadsItemContainer(input: {
+    readonly run: ThreadsContainerRun
+    readonly pinned: PublisherExecutionMedia
+    readonly carousel: boolean
+}): Promise<ThreadsContainerCreation> {
+    const { run, pinned } = input
+    const resolved = await resolveThreadsMediaUrl(run.execution, pinned)
+    if ('outcome' in resolved) return { ok: false, outcome: resolved.outcome }
+    const item = resolved.value
+    const created = await run.publisher.createContainer({
+        userId: run.userId,
+        accessToken: run.accessToken,
+        mediaType: item.kind === 'image' ? 'IMAGE' : 'VIDEO',
+        ...(item.kind === 'image' ? { imageUrl: item.url } : { videoUrl: item.url }),
+        ...(item.altText === undefined ? {} : { altText: item.altText }),
+        ...(input.carousel ? {} : run.text === null ? {} : { text: run.text }),
+        ...(input.carousel ? { isCarouselItem: true } : {}),
+    })
+    return created.kind === 'success'
+        ? { ok: true, containerId: created.value.containerId }
+        : { ok: false, outcome: created.outcome }
 }
 
 /**
@@ -291,7 +629,15 @@ async function resolveThreadsAccessToken(input: {
 async function resolveThreadsMediaUrl(
     execution: BuiltInProviderExecutionInput,
     pinned: PublisherExecutionMedia
-): Promise<{ readonly value: ThreadsMediaInput } | { readonly outcome: ExternalEffectOutcome }> {
+): Promise<
+    | { readonly value: ThreadsMediaInput }
+    | {
+          readonly outcome: Extract<
+              ExternalEffectOutcome,
+              { readonly type: 'permanent_failure' | 'retryable_failure' }
+          >
+      }
+> {
     const target = execution.target
     if (!execution.media) {
         return { outcome: permanentFailure('The Threads media service is unavailable') }
