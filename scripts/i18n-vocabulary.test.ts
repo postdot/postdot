@@ -160,6 +160,55 @@ describe('i18n-vocabulary guard', () => {
             },
             emptyAllowlist
         )
+        const ruViolations = findVocabularyViolations(
+            'ru',
+            {
+                ru_payload: 'Вставьте пейлоад запроса',
+                ru_runtime: 'Значение рантайма',
+                ru_json: 'Скопируйте JSON',
+                ru_instance: 'Этот экземпляр Postdot',
+            },
+            emptyAllowlist
+        )
+        const trViolations = findVocabularyViolations(
+            'tr',
+            {
+                tr_payload: 'İstek payload alanını doldurun',
+                tr_runtime: 'Runtime değerini kontrol edin',
+                tr_schema: 'Şema dosyasını açın',
+                tr_target: 'Hedef kitleyi seçin',
+            },
+            emptyAllowlist
+        )
+        const viViolations = findVocabularyViolations(
+            'vi',
+            {
+                vi_payload: 'Dán payload vào yêu cầu',
+                vi_snapshot: 'Bản snapshot cũ',
+                vi_json: 'Tệp JSON',
+                vi_target: 'Chọn đối tượng',
+            },
+            emptyAllowlist
+        )
+        const thViolations = findVocabularyViolations(
+            'th',
+            {
+                th_payload: 'วาง เพย์โหลด ในคำขอ',
+                th_runtime: 'ค่า รันไทม์ ของเซิร์ฟเวอร์',
+                th_channel: 'ช่องทางนี้เผยแพร่ทันที',
+            },
+            emptyAllowlist
+        )
+        const hiViolations = findVocabularyViolations(
+            'hi',
+            {
+                hi_payload: 'अनुरोध में पेलोड डालें',
+                hi_schema: 'स्कीमा फ़ाइल खोलें',
+                hi_json: 'JSON फ़ाइल',
+                hi_target: 'लक्षित दर्शक चुनें',
+            },
+            emptyAllowlist
+        )
         /* cspell:enable */
         expect(frViolations.map(v => v.key)).toEqual(['fr_rev', 'fr_tag', 'fr_ws'])
         expect(itViolations.map(v => v.key)).toEqual(['it_profile', 'it_json'])
@@ -195,6 +244,13 @@ describe('i18n-vocabulary guard', () => {
             'id_instance',
             'id_source',
         ])
+        // Russian keeps the word for a copy of an installation readable while banning jargon.
+        expect(ruViolations.map(v => v.key)).toEqual(['ru_payload', 'ru_runtime', 'ru_json'])
+        // Turkish names the audience with its own phrase, so only delivery jargon fails here.
+        expect(trViolations.map(v => v.key)).toEqual(['tr_payload', 'tr_runtime', 'tr_schema'])
+        expect(viViolations.map(v => v.key)).toEqual(['vi_payload', 'vi_snapshot', 'vi_json'])
+        expect(thViolations.map(v => v.key)).toEqual(['th_payload', 'th_runtime'])
+        expect(hiViolations.map(v => v.key)).toEqual(['hi_payload', 'hi_schema', 'hi_json'])
     })
 
     test('honors allowlist entries and requires non-empty reasons', () => {
