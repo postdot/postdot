@@ -1,9 +1,10 @@
 import { Image } from 'expo-image'
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 import { Text, View } from 'react-native'
 
 import { fontFor } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
+import { providerBrandMark } from './provider-brand-marks'
 import { ProviderLogo } from './ProviderLogo'
 
 /**
@@ -31,8 +32,13 @@ export function ChannelAvatar({
     readonly foregroundColor?: string
 }): ReactElement {
     const [imageFailed, setImageFailed] = useState(false)
+    useEffect(() => {
+        setImageFailed(false)
+    }, [imageUrl])
     const showImage = imageUrl !== undefined && imageUrl !== null && imageUrl !== '' && !imageFailed
     const badgeSize = Math.max(12, Math.round(size * 0.45))
+    const showBadgeMark =
+        showBadge && profileId !== undefined && providerBrandMark(profileId) !== null
     return (
         <View
             accessibilityLabel={name}
@@ -67,7 +73,7 @@ export function ChannelAvatar({
                     </Text>
                 )}
             </View>
-            {showBadge && profileId !== undefined ? (
+            {showBadgeMark ? (
                 <View
                     style={{
                         position: 'absolute',
@@ -80,7 +86,7 @@ export function ChannelAvatar({
                         alignItems: 'center',
                         justifyContent: 'center',
                     }}>
-                    <ProviderLogo profileId={profileId} size={badgeSize * 0.72} />
+                    <ProviderLogo profileId={profileId ?? ''} size={badgeSize * 0.72} />
                 </View>
             ) : null}
         </View>

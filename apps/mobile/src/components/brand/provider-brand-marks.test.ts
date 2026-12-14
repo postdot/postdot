@@ -74,6 +74,18 @@ describe('provider brand marks', () => {
         expect(signatures.size).toBe(expectedIds.length)
     })
 
+    it('never references a gradient or pattern fill that needs a defs block', () => {
+        for (const [id, mark] of Object.entries(providerBrandMarks)) {
+            for (const element of mark.elements) {
+                const fill = 'fill' in element ? element.fill : undefined
+                expect(
+                    fill?.startsWith('url(#') ?? false,
+                    `${id} fill ${fill} has no defs to resolve against`
+                ).toBe(false)
+            }
+        }
+    })
+
     it('keeps a display label for every mark', () => {
         expect(Object.keys(providerLabels).sort()).toEqual([...expectedIds].sort())
         expect(providerLabels.bluesky).toBe('Bluesky')

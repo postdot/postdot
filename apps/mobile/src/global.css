@@ -30,7 +30,7 @@
     --secondary: var(--surface-control);
     --secondary-foreground: #1c1c1c;
     --muted: var(--surface-inset);
-    --muted-foreground: #666666;
+    --muted-foreground: #6b6b6b;
     --accent: #ededed;
     --accent-foreground: #1c1c1c;
     --destructive: #c62828;

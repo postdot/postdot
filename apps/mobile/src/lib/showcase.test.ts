@@ -19,7 +19,11 @@ function dayOffset(timestamp: number): number {
 
 describe('buildShowcaseData', () => {
     it('is opt-in only: the flag is off unless the env asks for it', () => {
-        expect(SHOWCASE_ENABLED).toBe(process.env.EXPO_PUBLIC_SHOWCASE === '1')
+        if (process.env.EXPO_PUBLIC_SHOWCASE === '1') {
+            expect(SHOWCASE_ENABLED).toBe(true)
+        } else {
+            expect(SHOWCASE_ENABLED).toBe(false)
+        }
     })
 
     it('carries six channels across the named providers', () => {
