@@ -2,6 +2,7 @@ import type { PublicationApprovalRequest } from '@postdot/client'
 import { Redirect, Tabs, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon, type IconName } from '../../components/Icon'
 import { listApprovalRequests } from '../../lib/api'
@@ -17,56 +18,58 @@ function ShellHeader() {
     const serverHost = connection === null ? '' : connection.serverUrl.replace(/^https?:\/\//, '')
 
     return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                backgroundColor: theme.sidebar,
-                borderBottomWidth: 1,
-                borderBottomColor: theme.border,
-            }}>
-            <SolarIcon name="layers" color={theme.foreground} size={20} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(600),
-                        fontSize: 15,
-                    }}>
-                    {currentProject?.name ?? t('project_label')}
-                </Text>
-                <Text
-                    numberOfLines={1}
-                    style={{
-                        color: theme.mutedForeground,
-                        fontFamily: fontFor(),
-                        fontSize: 12,
-                    }}>
-                    {serverHost}
-                </Text>
-            </View>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('theme_label')}
-                onPress={() => router.push('/settings')}
-                hitSlop={6}
+        <SafeAreaView edges={['top', 'left', 'right']} style={{ backgroundColor: theme.sidebar }}>
+            <View
                 style={{
-                    width: 40,
-                    height: 40,
+                    flexDirection: 'row',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 3,
-                    backgroundColor: theme.raised,
-                    borderWidth: 1,
-                    borderColor: theme.border,
+                    gap: 10,
+                    paddingHorizontal: 16,
+                    paddingVertical: 10,
+                    backgroundColor: theme.sidebar,
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.border,
                 }}>
-                <SolarIcon name="settings" color={theme.foreground} size={20} />
-            </Pressable>
-        </View>
+                <SolarIcon name="layers" color={theme.foreground} size={20} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.foreground,
+                            fontFamily: fontFor(600),
+                            fontSize: 15,
+                        }}>
+                        {currentProject?.name ?? t('project_label')}
+                    </Text>
+                    <Text
+                        numberOfLines={1}
+                        style={{
+                            color: theme.mutedForeground,
+                            fontFamily: fontFor(),
+                            fontSize: 12,
+                        }}>
+                        {serverHost}
+                    </Text>
+                </View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('theme_label')}
+                    onPress={() => router.push('/settings')}
+                    hitSlop={6}
+                    style={{
+                        width: 40,
+                        height: 40,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 3,
+                        backgroundColor: theme.raised,
+                        borderWidth: 1,
+                        borderColor: theme.border,
+                    }}>
+                    <SolarIcon name="settings" color={theme.foreground} size={20} />
+                </Pressable>
+            </View>
+        </SafeAreaView>
     )
 }
 
@@ -139,6 +142,14 @@ export default function TabsLayout() {
                 options={{
                     title: t('nav_approvals'),
                     tabBarBadge: approvalCount > 0 ? approvalCount : undefined,
+                    tabBarBadgeStyle: {
+                        backgroundColor: theme.attention,
+                        color: theme.background,
+                    },
+                    tabBarAccessibilityLabel:
+                        approvalCount > 0
+                            ? `${t('nav_approvals')}: ${approvalCount}`
+                            : t('nav_approvals'),
                     tabBarIcon: ({ color, size }) => (
                         <SolarIcon name={tabIcons.approvals!} color={color} size={size} />
                     ),

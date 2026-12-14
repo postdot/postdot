@@ -22,8 +22,9 @@ until the owner opens the store stage, exactly as ADR-112 decided.
 ## Decision
 
 1. **Expo Router owns navigation.** The entry point is `expo-router/entry`
-   and routes live in `apps/mobile/src/app/`: `index` (entry redirect),
-   `connect`, a `(tabs)` group (queue, calendar, compose, approvals), and
+   and routes live in `apps/mobile/src/app/`: `connect`, a `(tabs)` group
+   (queue at `/`, calendar, compose, approvals; the tabs layout owns the
+   redirect to connect while signed out), and
    `settings` as a modal stack route. The shell header with the project
    switcher context and the approvals badge moved into the tabs layout, and
    the settings modal content became `SettingsScreen`. Screens, the data

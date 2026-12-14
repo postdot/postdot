@@ -4,5 +4,5 @@ import { ComposeScreen } from '../../screens/ComposeScreen'
 
 export default function Compose() {
     const router = useRouter()
-    return <ComposeScreen onCreated={() => router.replace('/(tabs)')} />
+    return <ComposeScreen onCreated={() => router.navigate('/(tabs)')} />
 }

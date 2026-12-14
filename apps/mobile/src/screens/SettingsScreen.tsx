@@ -29,7 +29,9 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const serverHost = connection === null ? '' : connection.serverUrl.replace(/^https?:\/\//, '')
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['bottom']}>
+        <SafeAreaView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            edges={['top', 'bottom', 'left', 'right']}>
             <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text
