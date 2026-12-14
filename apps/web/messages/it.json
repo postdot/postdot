@@ -476,6 +476,58 @@
     "calendar_select_all_visible": "Seleziona tutte le visibili",
     "calendar_clear_selection": "Deseleziona",
     "queue_title": "Coda",
+    "csv_import_open": "Importa CSV",
+    "csv_import_title": "Importa post da CSV",
+    "csv_import_description": "Crea bozze o post programmati da un file di foglio di calcolo. Nulla viene creato finché non confermi l’anteprima.",
+    "csv_import_columns_help": "Colonne: text (obbligatorio), channels, scheduled_at, title. Senza scheduled_at la riga diventa una bozza.",
+    "csv_import_download_template": "Scarica il modello",
+    "csv_import_choose_file": "Scegli un file CSV",
+    "csv_import_change_file": "Cambia file",
+    "csv_import_default_channels": "Canali predefiniti",
+    "csv_import_default_channels_help": "Per le righe con la cella channels vuota. Ogni riga richiede almeno un canale.",
+    "csv_import_column_row_label": "Riga",
+    "csv_import_column_text": "Testo",
+    "csv_import_column_channels": "Canali",
+    "csv_import_column_scheduled": "Programmato",
+    "csv_import_column_status": "Stato",
+    "csv_import_status_valid_label": "Pronto",
+    "csv_import_status_created": "Importato",
+    "csv_import_status_error": "Errore",
+    "csv_import_draft": "Bozza",
+    "csv_import_import_button": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importa {count} post",
+                "countPlural=other": "Importa {count} post"
+            }
+        }
+    ],
+    "csv_import_importing": "Importazione in corso…",
+    "csv_import_checking": "Controllo del file…",
+    "csv_import_result_created": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post importato",
+                "countPlural=other": "{count} post importati"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} riga non riuscita",
+                "countPlural=other": "{count} righe non riuscite"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Questo file supera i 512 KiB. Suddividilo in importazioni di al massimo 100 righe.",
+    "csv_import_no_rows_empty": "Il file non contiene righe di dati.",
     "queue_filters": "Filtri della coda",
     "queue_summary": "Riepilogo della coda",
     "queue_filter_aria": "{label} {count}",

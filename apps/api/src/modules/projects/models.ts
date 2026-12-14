@@ -1053,6 +1053,54 @@ export const createPostBody = Type.Object(
     }
 )
 
+export const importPostsCsvBody = Type.Object(
+    {
+        csv: Type.String({
+            minLength: 1,
+            maxLength: 524288,
+            description:
+                'The CSV file content. Needs a text header. Optional headers: channels (channel names or IDs separated by commas or semicolons), scheduled_at (ISO 8601 date and time) and title. At most 100 data rows and 512 KiB.',
+        }),
+        dryRun: Type.Optional(
+            Type.Boolean({
+                description:
+                    'When true, validates every row and creates nothing. When false or omitted, creates the valid rows as drafts or scheduled posts.',
+            })
+        ),
+        defaultChannelIds: Type.Optional(
+            Type.Array(Type.String({ minLength: 1 }), {
+                maxItems: 100,
+                description:
+                    'Channels used for rows whose channels cell is empty. Each ID must belong to the project.',
+            })
+        ),
+        expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+    },
+    {
+        example: {
+            csv: 'text,channels,scheduled_at,title\nOur collection arrives on Friday.,Main channel,2026-02-06T09:00:00Z,Friday collection\nA draft without a time.,Main channel,,\n',
+            dryRun: true,
+        },
+    }
+)
+
+export const importPostsCsvRowSchema = Type.Object({
+    rowNumber: Type.Integer({ minimum: 2 }),
+    status: Type.Union([Type.Literal('valid'), Type.Literal('created'), Type.Literal('error')]),
+    error: Type.Optional(Type.String()),
+    resolvedChannels: Type.Array(Type.Object({ id: Type.String(), name: Type.String() })),
+    scheduledAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    textPreview: Type.String(),
+    postId: Type.Optional(Type.String()),
+})
+
+export const importPostsCsvResponseSchema = Type.Object({
+    dryRun: Type.Boolean(),
+    createdCount: Type.Integer({ minimum: 0 }),
+    failedCount: Type.Integer({ minimum: 0 }),
+    rows: Type.Array(importPostsCsvRowSchema),
+})
+
 export const savePublicationComposerDraftBody = Type.Object({
     expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
     expectedDraftId: Type.Optional(Type.String({ minLength: 1 })),

@@ -476,6 +476,58 @@
     "calendar_select_all_visible": "Tout sélectionner",
     "calendar_clear_selection": "Désélectionner",
     "queue_title": "File d’attente",
+    "csv_import_open": "Importer un CSV",
+    "csv_import_title": "Importer des posts depuis un CSV",
+    "csv_import_description": "Créez des brouillons ou des posts planifiés depuis un fichier tableur. Rien n’est créé avant votre confirmation de l’aperçu.",
+    "csv_import_columns_help": "Colonnes : text (obligatoire), channels, scheduled_at, title. Sans scheduled_at, la ligne devient un brouillon.",
+    "csv_import_download_template": "Télécharger le modèle",
+    "csv_import_choose_file": "Choisir un fichier CSV",
+    "csv_import_change_file": "Changer de fichier",
+    "csv_import_default_channels": "Canaux par défaut",
+    "csv_import_default_channels_help": "Utilisé pour les lignes dont la cellule channels est vide. Chaque ligne demande au moins un canal.",
+    "csv_import_column_row_label": "Ligne",
+    "csv_import_column_text": "Texte",
+    "csv_import_column_channels": "Canaux",
+    "csv_import_column_scheduled": "Planifié",
+    "csv_import_column_status": "Statut",
+    "csv_import_status_valid_label": "Prêt",
+    "csv_import_status_created": "Importé",
+    "csv_import_status_error": "Erreur",
+    "csv_import_draft": "Brouillon",
+    "csv_import_import_button": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importer {count} post",
+                "countPlural=other": "Importer {count} posts"
+            }
+        }
+    ],
+    "csv_import_importing": "Import en cours…",
+    "csv_import_checking": "Vérification du fichier…",
+    "csv_import_result_created": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post importé",
+                "countPlural=other": "{count} posts importés"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} ligne en échec",
+                "countPlural=other": "{count} lignes en échec"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Ce fichier dépasse 512 KiB. Découpez-le en imports de 100 lignes au plus.",
+    "csv_import_no_rows_empty": "Le fichier ne contient aucune ligne de données.",
     "queue_filters": "Filtres de la file d’attente",
     "queue_summary": "Résumé de la file d’attente",
     "queue_filter_aria": "{label} {count}",

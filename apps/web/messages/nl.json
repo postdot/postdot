@@ -476,6 +476,58 @@
     "calendar_select_all_visible": "Alles zichtbaar selecteren",
     "calendar_clear_selection": "Deselecteren",
     "queue_title": "Wachtrij",
+    "csv_import_open": "CSV importeren",
+    "csv_import_title": "Posts uit CSV importeren",
+    "csv_import_description": "Maak concepten of geplande berichten uit een spreadsheetbestand. Er wordt niets aangemaakt voordat je de voorbeeldweergave bevestigt.",
+    "csv_import_columns_help": "Kolommen: text (verplicht), channels, scheduled_at, title. Zonder scheduled_at wordt de rij een concept.",
+    "csv_import_download_template": "Sjabloon downloaden",
+    "csv_import_choose_file": "Een CSV-bestand kiezen",
+    "csv_import_change_file": "Bestand wijzigen",
+    "csv_import_default_channels": "Standaardkanalen",
+    "csv_import_default_channels_help": "Voor rijen met een lege channels-cel. Elke rij heeft minstens één kanaal.",
+    "csv_import_column_row_label": "Rij",
+    "csv_import_column_text": "Tekst",
+    "csv_import_column_channels": "Kanalen",
+    "csv_import_column_scheduled": "Gepland",
+    "csv_import_column_status": "Toestand",
+    "csv_import_status_valid_label": "Gereed",
+    "csv_import_status_created": "Geïmporteerd",
+    "csv_import_status_error": "Fout",
+    "csv_import_draft": "Concept",
+    "csv_import_import_button": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bericht importeren",
+                "countPlural=other": "{count} berichten importeren"
+            }
+        }
+    ],
+    "csv_import_importing": "Bezig met importeren…",
+    "csv_import_checking": "Bestand controleren…",
+    "csv_import_result_created": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bericht geïmporteerd",
+                "countPlural=other": "{count} berichten geïmporteerd"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} rij mislukt",
+                "countPlural=other": "{count} rijen mislukt"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Dit bestand is groter dan 512 KiB. Splits het in importen van hoogstens 100 rijen.",
+    "csv_import_no_rows_empty": "Het bestand bevat geen gegevensrijen.",
     "queue_filters": "Wachtrijfilters",
     "queue_summary": "Samenvatting van de wachtrij",
     "queue_filter_aria": "{label} {count}",

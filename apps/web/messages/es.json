@@ -476,6 +476,58 @@
     "calendar_select_all_visible": "Seleccionar todo lo visible",
     "calendar_clear_selection": "Deseleccionar",
     "queue_title": "Cola",
+    "csv_import_open": "Importar CSV",
+    "csv_import_title": "Importar posts desde un CSV",
+    "csv_import_description": "Crea borradores o posts programados desde un archivo de hoja de cálculo. Nada se crea hasta que confirmes la vista previa.",
+    "csv_import_columns_help": "Columnas: text (obligatorio), channels, scheduled_at, title. Sin scheduled_at, la fila se convierte en un borrador.",
+    "csv_import_download_template": "Descargar plantilla",
+    "csv_import_choose_file": "Elegir un archivo CSV",
+    "csv_import_change_file": "Cambiar archivo",
+    "csv_import_default_channels": "Canales predeterminados",
+    "csv_import_default_channels_help": "Para las filas con la celda channels vacía. Cada fila necesita al menos un canal.",
+    "csv_import_column_row_label": "Fila",
+    "csv_import_column_text": "Texto",
+    "csv_import_column_channels": "Canales",
+    "csv_import_column_scheduled": "Programado",
+    "csv_import_column_status": "Estado",
+    "csv_import_status_valid_label": "Listo",
+    "csv_import_status_created": "Importado",
+    "csv_import_status_error": "No válido",
+    "csv_import_draft": "Borrador",
+    "csv_import_import_button": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importar {count} post",
+                "countPlural=other": "Importar {count} posts"
+            }
+        }
+    ],
+    "csv_import_importing": "Importando…",
+    "csv_import_checking": "Comprobando el archivo…",
+    "csv_import_result_created": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post importado",
+                "countPlural=other": "{count} posts importados"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} fila con error",
+                "countPlural=other": "{count} filas con error"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Este archivo supera los 512 KiB. Divídelo en importaciones de como máximo 100 filas.",
+    "csv_import_no_rows_empty": "El archivo no tiene filas de datos.",
     "queue_filters": "Filtros de la cola",
     "queue_summary": "Resumen de la cola",
     "queue_filter_aria": "{label} {count}",

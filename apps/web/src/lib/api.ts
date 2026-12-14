@@ -1773,6 +1773,22 @@ export const api = {
         )
     },
 
+    async importPostsCsv(
+        projectId: string,
+        input: { csv: string; dryRun: boolean; defaultChannelIds?: readonly string[] }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).posts['import-csv'].post({
+                csv: input.csv,
+                dryRun: input.dryRun,
+                defaultChannelIds:
+                    input.defaultChannelIds === undefined
+                        ? undefined
+                        : [...input.defaultChannelIds],
+            })
+        )
+    },
+
     async createPost(projectId: string, input: WebApiRequests['createPost']) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(

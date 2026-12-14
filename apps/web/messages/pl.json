@@ -500,6 +500,64 @@
     "calendar_select_all_visible": "Wybierz wszystkie widoczne",
     "calendar_clear_selection": "Odznacz",
     "queue_title": "Kolejka",
+    "csv_import_open": "Importuj CSV",
+    "csv_import_title": "Importuj posty z pliku CSV",
+    "csv_import_description": "Utwórz wersje robocze lub zaplanowane posty z pliku arkusza kalkulacyjnego. Nic nie powstaje, zanim nie potwierdzisz podglądu.",
+    "csv_import_columns_help": "Kolumny: text (wymagane), channels, scheduled_at, title. Bez scheduled_at wiersz staje się wersją roboczą.",
+    "csv_import_download_template": "Pobierz szablon",
+    "csv_import_choose_file": "Wybierz plik CSV",
+    "csv_import_change_file": "Zmień plik",
+    "csv_import_default_channels": "Domyślne kanały",
+    "csv_import_default_channels_help": "Dla wierszy z pustą komórką channels. Każdy wiersz wymaga co najmniej jednego kanału.",
+    "csv_import_column_row_label": "Wiersz",
+    "csv_import_column_text": "Tekst",
+    "csv_import_column_channels": "Kanały",
+    "csv_import_column_scheduled": "Zaplanowano",
+    "csv_import_column_status": "Stan",
+    "csv_import_status_valid_label": "Gotowe",
+    "csv_import_status_created": "Zaimportowano",
+    "csv_import_status_error": "Błąd",
+    "csv_import_draft": "Wersja robocza",
+    "csv_import_import_button": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Importuj {count} post",
+                "countPlural=few": "Importuj {count} posty",
+                "countPlural=many": "Importuj {count} postów",
+                "countPlural=other": "Importuj {count} postów"
+            }
+        }
+    ],
+    "csv_import_importing": "Importowanie…",
+    "csv_import_checking": "Sprawdzanie pliku…",
+    "csv_import_result_created": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post zaimportowany",
+                "countPlural=few": "{count} posty zaimportowane",
+                "countPlural=many": "{count} postów zaimportowanych",
+                "countPlural=other": "{count} postów zaimportowanych"
+            }
+        }
+    ],
+    "csv_import_result_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} wiersz nie powiódł się",
+                "countPlural=few": "{count} wiersze nie powiodły się",
+                "countPlural=many": "{count} wierszy nie powiodło się",
+                "countPlural=other": "{count} wierszy nie powiodło się"
+            }
+        }
+    ],
+    "csv_import_file_too_large": "Ten plik ma więcej niż 512 KiB. Podziel go na importy po maksymalnie 100 wierszy.",
+    "csv_import_no_rows_empty": "Plik nie zawiera wierszy danych.",
     "queue_filters": "Filtry kolejek",
     "queue_summary": "Podsumowanie kolejki",
     "queue_filter_aria": "{label} {count}",
