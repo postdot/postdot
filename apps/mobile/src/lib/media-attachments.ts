@@ -11,6 +11,8 @@ export interface PickerAssetLike {
     readonly fileName?: string | null
     readonly mimeType?: string | null
     readonly fileSize?: number
+    /** The real `expo-image-picker` asset discriminator: `'video'` for clips. */
+    readonly type?: string | null
     readonly mediaType?: string | null
 }
 
@@ -31,6 +33,7 @@ export function mediaPermissionDeniedKey(canAskAgain: boolean): MediaPermissionK
 const videoExtensions = ['.mp4', '.mov', '.webm', '.m4v', '.3gp']
 
 export function isVideoPickerAsset(asset: PickerAssetLike): boolean {
+    if (asset.type === 'video' || asset.type === 'pairedVideo') return true
     if (asset.mediaType === 'video') return true
     if (asset.mimeType !== undefined && asset.mimeType !== null) {
         return asset.mimeType.toLowerCase().startsWith('video/')

@@ -1,7 +1,8 @@
 import type { Channel } from '@postdot/client'
 import * as ImagePicker from 'expo-image-picker'
+import * as Linking from 'expo-linking'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Pressable, Text, View } from 'react-native'
+import { Alert, Image, Platform, Pressable, Text, View } from 'react-native'
 
 import { SolarIcon } from '../components/Icon'
 import {
@@ -80,6 +81,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     const [error, setError] = useState<string | null>(null)
     const [done, setDone] = useState<'posted' | 'draft' | null>(null)
     const [busy, setBusy] = useState(false)
+    // Ref mirror of `busy` for the submit handler itself: state updates are
+    // async, so a second tap in the same tick could otherwise start a
+    // second upload run before the first setBusy lands.
+    const submitting = useRef(false)
     const [cadence, setCadence] = useState<PendingCadence | null>(null)
 
     const loadCatalog = useCallback(
@@ -139,20 +144,56 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         if (isAuthenticationError(catalog.error)) void expireSession()
     }, [catalog.error, expireSession])
 
-    async function pickMedia() {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-        if (!permission.granted) {
-            setError(t(mediaPermissionDeniedKey(permission.canAskAgain)))
-            return
+    function explainPermissionDenied(canAskAgain: boolean) {
+        setError(t(mediaPermissionDeniedKey(canAskAgain)))
+        if (!canAskAgain) {
+            Alert.alert(t('media_permission_denied_settings'), undefined, [
+                { text: t('common_cancel'), style: 'cancel' },
+                { text: t('media_open_settings'), onPress: () => void Linking.openSettings() },
+            ])
         }
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images', 'videos'],
-            allowsMultipleSelection: true,
-            quality: 0.85,
-        })
-        if (result.canceled || result.assets.length === 0) return
-        setError(null)
-        setMedia(current => appendPickedMedia(current, result.assets))
+    }
+
+    async function pickMedia() {
+        try {
+            // The system pickers on iOS and Android 13+ need no photo
+            // library permission, so only older Android versions ask up
+            // front. Launching first there keeps the picker itself from
+            // ever being blocked by a prompt it does not need.
+            const needsPermission =
+                Platform.OS === 'android' &&
+                typeof Platform.Version === 'number' &&
+                Platform.Version < 33
+            if (needsPermission) {
+                const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+                if (!permission.granted) {
+                    explainPermissionDenied(permission.canAskAgain)
+                    return
+                }
+            }
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images', 'videos'],
+                allowsMultipleSelection: true,
+                quality: 0.85,
+            })
+            if (result.canceled || result.assets.length === 0) return
+            setError(null)
+            setMedia(current => appendPickedMedia(current, result.assets))
+        } catch {
+            // A launch can still fail on permission where the platform
+            // wants one (older Android, limited iOS access). Ask once and
+            // explain the answer instead of swallowing the failure.
+            try {
+                const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+                if (!permission.granted) {
+                    explainPermissionDenied(permission.canAskAgain)
+                } else {
+                    setError(t('media_pick_failed'))
+                }
+            } catch {
+                setError(t('media_pick_failed'))
+            }
+        }
     }
 
     function toggleChannel(channelId: string) {
@@ -252,6 +293,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         } else {
             intent = { kind: 'now' }
         }
+        if (submitting.current) return
+        submitting.current = true
         setBusy(true)
         let uploading = true
         try {
@@ -280,6 +323,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     : errorMessageFor(caught)
             )
         } finally {
+            submitting.current = false
             setBusy(false)
         }
     }
@@ -452,6 +496,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={t('media_remove')}
+                                    disabled={busy}
                                     hitSlop={8}
                                     onPress={() =>
                                         setMedia(current => removePickedMediaAt(current, index))
@@ -471,6 +516,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     label={t('media_add')}
                     variant="secondary"
                     icon="gallery"
+                    disabled={busy}
                     onPress={() => void pickMedia()}
                 />
             </View>

@@ -60,6 +60,8 @@ describe('mobile catalogs', () => {
             'media_permission_denied',
             'media_permission_denied_settings',
             'media_upload_failed',
+            'media_open_settings',
+            'media_pick_failed',
         ]
         for (const locale of supportedLocales) {
             for (const key of keys) {

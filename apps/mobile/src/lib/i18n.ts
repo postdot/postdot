@@ -157,6 +157,8 @@ const en = {
     media_file_too_large: 'This photo is larger than the server allows.',
     media_file_type_not_allowed: 'This file type is not accepted by the server.',
     media_upload_failed: 'The media could not be uploaded. Try again.',
+    media_open_settings: 'Open device settings',
+    media_pick_failed: 'The photo library could not be opened. Try again.',
     media_permission_denied_settings:
         'Photo library access is turned off. Turn it on in your device settings to add photos or videos.',
     media_permission_denied:
@@ -341,6 +343,8 @@ const fr: Catalog = {
     media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
     media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
     media_upload_failed: 'Le média n’a pas pu être envoyé. Réessayez.',
+    media_open_settings: 'Ouvrir les réglages de l’appareil',
+    media_pick_failed: 'La photothèque n’a pas pu être ouverte. Réessayez.',
     media_permission_denied_settings:
         'L’accès à la photothèque est désactivé. Activez-le dans les réglages de votre appareil pour ajouter des photos ou des vidéos.',
     media_permission_denied:
@@ -527,6 +531,8 @@ const de: Catalog = {
     media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
     media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
     media_upload_failed: 'Das Medium konnte nicht hochgeladen werden. Versuchen Sie es erneut.',
+    media_open_settings: 'Geräteeinstellungen öffnen',
+    media_pick_failed: 'Die Fotobibliothek konnte nicht geöffnet werden. Versuchen Sie es erneut.',
     media_permission_denied_settings:
         'Der Zugriff auf die Fotobibliothek ist ausgeschaltet. Schalten Sie ihn in den Einstellungen Ihres Geräts ein, um Fotos oder Videos hinzuzufügen.',
     media_permission_denied:
@@ -714,6 +720,8 @@ const es: Catalog = {
     media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
     media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
     media_upload_failed: 'No se pudo subir el medio. Inténtalo de nuevo.',
+    media_open_settings: 'Abrir los ajustes del dispositivo',
+    media_pick_failed: 'No se pudo abrir la fototeca. Inténtalo de nuevo.',
     media_permission_denied_settings:
         'El acceso a la fototeca está desactivado. Actívalo en los ajustes de tu dispositivo para añadir fotos o videos.',
     media_permission_denied:
@@ -895,6 +903,8 @@ const it: Catalog = {
     media_file_too_large: 'Questa foto è più grande del limite del server.',
     media_file_type_not_allowed: 'Il server non accetta questo tipo di file.',
     media_upload_failed: 'Non è stato possibile caricare il media. Riprova.',
+    media_open_settings: 'Apri le impostazioni del dispositivo',
+    media_pick_failed: 'Non è stato possibile aprire la libreria foto. Riprova.',
     media_permission_denied_settings:
         'L’accesso alla libreria foto è disattivato. Attivalo nelle impostazioni del dispositivo per aggiungere foto o video.',
     media_permission_denied:
@@ -1081,6 +1091,8 @@ const pt: Catalog = {
     media_permission_denied_settings:
         'O acesso à biblioteca de fotos está desativado. Ative nas configurações do dispositivo para adicionar fotos ou vídeos.',
     media_upload_failed: 'Não foi possível enviar a mídia. Tente de novo.',
+    media_open_settings: 'Abrir as configurações do dispositivo',
+    media_pick_failed: 'Não foi possível abrir a biblioteca de fotos. Tente de novo.',
     common_load_more: 'Carregar mais',
     server_timeout:
         'O servidor demorou demais para responder. Verifique sua conexão e tente de novo.',
@@ -1263,6 +1275,8 @@ const nl: Catalog = {
     media_permission_denied_settings:
         'Toegang tot de fotobibliotheek staat uit. Zet hem aan in de instellingen van je apparaat om foto’s of video’s toe te voegen.',
     media_upload_failed: 'De media kon niet worden geüpload. Probeer het opnieuw.',
+    media_open_settings: 'Apparaatinellingen openen',
+    media_pick_failed: 'De fotobibliotheek kon niet worden geopend. Probeer het opnieuw.',
     common_load_more: 'Meer laden',
     server_timeout:
         'De server duurde te lang met antwoorden. Controleer je verbinding en probeer het opnieuw.',
@@ -1445,6 +1459,8 @@ const pl: Catalog = {
     media_permission_denied_settings:
         'Dostęp do biblioteki zdjęć jest wyłączony. Włącz go w ustawieniach urządzenia, aby dodać zdjęcia lub filmy.',
     media_upload_failed: 'Nie udało się przesłać mediów. Spróbuj ponownie.',
+    media_open_settings: 'Otwórz ustawienia urządzenia',
+    media_pick_failed: 'Nie udało się otworzyć biblioteki zdjęć. Spróbuj ponownie.',
     common_load_more: 'Załaduj więcej',
     server_timeout: 'Serwer zbyt długo odpowiadał. Sprawdź połączenie i spróbuj ponownie.',
     request_timeout: 'Ładowanie trwało zbyt długo. Sprawdź połączenie i spróbuj ponownie.',

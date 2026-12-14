@@ -17,7 +17,12 @@ describe('appendPickedMedia', () => {
             [],
             [
                 photo('file:///a.jpg'),
-                { uri: 'file:///b.mp4', fileName: 'clip.mp4', mimeType: 'video/mp4' },
+                {
+                    uri: 'file:///b.mp4',
+                    fileName: 'clip.mp4',
+                    mimeType: 'video/mp4',
+                    type: 'video',
+                },
             ],
             123
         )
@@ -38,7 +43,7 @@ describe('appendPickedMedia', () => {
     })
 
     it('gives unnamed assets a photo or video fallback name', () => {
-        expect(pickedMediaFile({ uri: 'file:///x', mediaType: 'video' }, 42)).toMatchObject({
+        expect(pickedMediaFile({ uri: 'file:///x', type: 'video' }, 42)).toMatchObject({
             fileName: 'video-42.mp4',
             mediaType: 'video',
         })

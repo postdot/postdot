@@ -165,10 +165,12 @@ describe('QueryCache invalidation', () => {
         const unsubscribe = cache.subscribe(prefix => seen.push(prefix))
         await cache.load(queryKeys.publications('p1'), async () => ['row'])
         cache.invalidate(queryKeys.project('p1'))
-        expect(seen).toEqual([queryKeys.project('p1')])
+        // A load announces its own key so sibling readers repaint; an
+        // invalidation announces the scope it marked stale.
+        expect(seen).toEqual([queryKeys.publications('p1'), queryKeys.project('p1')])
         unsubscribe()
         cache.invalidate(queryKeys.project('p1'))
-        expect(seen).toHaveLength(1)
+        expect(seen).toHaveLength(2)
     })
 
     it('stays quiet when nothing matches the scope', async () => {
@@ -177,7 +179,8 @@ describe('QueryCache invalidation', () => {
         cache.subscribe(prefix => seen.push(prefix))
         await cache.load(queryKeys.publications('p1'), async () => ['row'])
         cache.invalidate(queryKeys.project('p2'))
-        expect(seen).toEqual([])
+        // The load announced its key; the unmatched invalidation adds nothing.
+        expect(seen).toEqual([queryKeys.publications('p1')])
         expect(cache.isFresh(queryKeys.publications('p1'))).toBe(true)
     })
 
@@ -299,5 +302,34 @@ describe('cancellation detection', () => {
         expect(isQueryCanceled(aborted)).toBe(true)
         expect(isQueryCanceled(timedOut)).toBe(false)
         expect(isQueryCanceled(new Error('server down'))).toBe(false)
+    })
+})
+
+describe('sibling subscribers', () => {
+    it('sees the value a load stores, without a load loop', async () => {
+        const cache = new QueryCache({ now: testClock().now })
+        const key = queryKeys.approvalRequests('project-1')
+        const seen: string[] = []
+        let notifications = 0
+        // The sibling (the tab badge) reads the fresh entry on notify, the
+        // same revalidate a subscription runs. A fresh answer must not
+        // start another load or another notification round.
+        cache.subscribe(prefix => {
+            if (prefix !== key) return
+            notifications += 1
+            const value = cache.peek<string[]>(key)
+            if (value !== undefined) seen.push(value.join(','))
+            void cache.load(key, async () => ['looped'])
+        })
+        let loads = 0
+        const value = await cache.load(key, async () => {
+            loads += 1
+            return ['req-1', 'req-2']
+        })
+        expect(value).toEqual(['req-1', 'req-2'])
+        expect(seen).toEqual(['req-1,req-2'])
+        expect(loads).toBe(1)
+        expect(notifications).toBe(1)
+        expect(cache.peek(key)).toEqual(['req-1', 'req-2'])
     })
 })
