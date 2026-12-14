@@ -1216,6 +1216,27 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-pixelfed',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--instance-url',
+            'test-instanceUrl',
+            '--access-token-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/pixelfed/connect',
+        {},
+        {
+            instanceUrl: 'test-instanceUrl',
+            accessToken: 'test-secret',
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-slack',
             '--project',
             'test-projectId',

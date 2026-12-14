@@ -16,6 +16,7 @@ import wordpressIcon from '@iconify-icons/logos/wordpress'
 import xIcon from '@iconify-icons/logos/x'
 import youtubeIcon from '@iconify-icons/logos/youtube-icon'
 import misskeyIcon from '@iconify-icons/simple-icons/misskey'
+import pixelfedIcon from '@iconify-icons/simple-icons/pixelfed'
 
 /** Threads glyph (Simple Icons, CC0), vendored because the installed icon sets predate it. */
 const threadsIcon = {
@@ -38,6 +39,7 @@ export const channelIcons = {
     mastodon: mastodonIcon,
     misskey: misskeyIcon,
     pinterest: pinterestIcon,
+    pixelfed: pixelfedIcon,
     reddit: redditIcon,
     slack: slackIcon,
     threads: threadsIcon,

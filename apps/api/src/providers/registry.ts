@@ -20,6 +20,7 @@ import { matrixModule, createMatrixAdapters } from './matrix/module'
 import { micropubModule, createMicropubAdapters } from './micropub/module'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
 import { pinterestModule, createPinterestAdapters } from './pinterest/module'
+import { pixelfedModule, createPixelfedAdapters } from './pixelfed/module'
 import { redditModule, createRedditAdapters } from './reddit/module'
 import type { ProviderRuntimeContext } from './runtime-context'
 import { slackModule, createSlackAdapters } from './slack/module'
@@ -45,6 +46,7 @@ export const serverProviders = [
     blueskyModule,
     mastodonModule,
     misskeyModule,
+    pixelfedModule,
     redditModule,
     slackModule,
     matrixModule,
@@ -121,6 +123,7 @@ export const providerWorkerFactories = [
     createBlueskyAdapters,
     createMastodonAdapters,
     createMisskeyAdapters,
+    createPixelfedAdapters,
     createRedditAdapters,
     createSlackAdapters,
     createMatrixAdapters,

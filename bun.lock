@@ -75,6 +75,7 @@
         "@postdot/misskey": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/pinterest": "workspace:*",
+        "@postdot/pixelfed": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/slack": "workspace:*",
         "@postdot/telegram": "workspace:*",
@@ -555,6 +556,18 @@
     },
     "packages/pinterest": {
       "name": "@postdot/pinterest",
+      "version": "0.0.0",
+      "dependencies": {
+        "@postdot/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/pixelfed": {
+      "name": "@postdot/pixelfed",
       "version": "0.0.0",
       "dependencies": {
         "@postdot/core": "workspace:*",
@@ -1975,6 +1988,8 @@
     "@postdot/oauth": ["@postdot/oauth@workspace:packages/oauth"],
 
     "@postdot/pinterest": ["@postdot/pinterest@workspace:packages/pinterest"],
+
+    "@postdot/pixelfed": ["@postdot/pixelfed@workspace:packages/pixelfed"],
 
     "@postdot/reddit": ["@postdot/reddit@workspace:packages/reddit"],
 

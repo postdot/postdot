@@ -1,0 +1,91 @@
+---
+title: Pixelfed
+description: Connect a Pixelfed installation with a personal access token.
+---
+
+To publish photos and videos to Pixelfed, add a Pixelfed channel to your Postdot
+project and connect it with a personal access token from your account on your
+Pixelfed installation. Postdot uses that token without an OAuth redirect. There
+is no developer app to register and no callback to configure. Any server that
+exposes the Mastodon-compatible Pixelfed API described below works, including a
+small single-user installation. A server's own limits can differ from the
+shipped profile.
+
+## Create the access token
+
+On your Pixelfed installation, open **Settings → Applications** for the account
+that should publish. Create a new token, name it for example `Postdot`, and grant
+the read and write scopes. Pixelfed shows the token once, so copy it before you
+close the page and store it privately.
+
+This Pixelfed token is different from a Postdot API key: one authorizes the
+Pixelfed account, while the other authorizes clients of your Postdot
+installation. Revoke the token in Pixelfed to disconnect Postdot.
+
+## Connect in Studio
+
+1. Open your Pixelfed channel in **Channels** and start its connection with
+   **Connect Pixelfed**.
+2. Enter the **Pixelfed installation URL**, for example `https://pixelfed.social`.
+   Use the installation origin: a scheme and host, with no path, user name, query
+   string or embedded credentials.
+3. Enter the **Pixelfed access token** and save.
+4. Check the Pixelfed account shown after verification.
+
+Postdot verifies the token by reading your account with
+`GET /api/v1/accounts/verify_credentials` before storing the connection. The
+installation URL must use HTTPS. Plain HTTP is accepted only for `localhost`,
+`127.0.0.1` and `[::1]`, for local development. Credentials remain on the server
+after submission.
+
+Postdot resolves the installation host name, checks the destination, and
+connects to a checked address. Link-local ranges, cloud metadata hosts and other
+non-public destinations stay blocked unless your operator allows them in the
+outbound destination policy. Postdot does not follow redirects from the
+installation, so use its final HTTPS origin.
+
+## Publish a post
+
+Use the Pixelfed photo profile and review its fields in Studio. Pixelfed needs at
+least one media item per post, so a publication without media fails instead of
+creating an empty post.
+
+- **Caption** (`text`): required, plain text of at most 2,000 characters.
+- **Photos or video** (`media`): one to ten images, or one video. Postdot
+  accepts JPEG, PNG and WebP images and MP4 or MOV video. Each item can carry
+  alternative text of up to 1,500 characters.
+- **Visibility** (`visibility`): `public` (the default when unset), `unlisted` or
+  `private`.
+- **Sensitive** (`sensitive`): when true, the media stays behind a warning until
+  a reader reveals it.
+- **Content warning** (`spoilerText`): optional short warning of at most 500
+  characters, shown instead of the caption until a reader expands it.
+
+Postdot uploads each item with `POST /api/v1/media` and its alternative text as
+the media description, then creates the post with `POST /api/v1/statuses` and one
+`media_ids[]` entry per uploaded item. A video is uploaded as a single item.
+Each upload is checkpointed on its media delivery record, so a retry after a
+failed post resumes from the uploaded media instead of uploading the same file
+twice.
+
+## If the connection fails
+
+An insufficient-permissions error (HTTP 403 from the installation) means the
+token lacks read or write access. Create a new token with both scopes, or
+reconnect the channel with a token that has them. An invalid or revoked token is
+rejected as well. Generate a replacement in Pixelfed and reconnect.
+
+An unreachable-API error (HTTP 404 from the installation, reported as an API that
+could not be reached at that installation URL) usually means the URL does not
+name a Pixelfed installation, or its API is not served at that origin. Check the
+URL and enter the final HTTPS origin.
+
+A provider-unavailable error can mean the installation redirected the request,
+timed out, or failed without confirming the account. Postdot does not follow the
+redirect: enter the installation's final HTTPS origin, then try again. Replacing
+a valid token repeatedly will not resolve a network or remote service failure.
+
+If a post fails after Pixelfed may have accepted it, Postdot marks the outcome
+uncertain. Check the post on the installation before you retry, so you do not
+create a duplicate. Saving a connection does not itself create or publish a
+post.

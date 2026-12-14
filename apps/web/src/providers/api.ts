@@ -12,6 +12,7 @@ import { matrixApi } from './matrix/api'
 import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
 import { pinterestApi } from './pinterest/api'
+import { pixelfedApi } from './pixelfed/api'
 import { redditApi } from './reddit/api'
 import { slackApi } from './slack/api'
 import { telegramApi } from './telegram/api'
@@ -30,6 +31,7 @@ export const providerApi = {
     ...discordApi,
     ...mastodonApi,
     ...misskeyApi,
+    ...pixelfedApi,
     ...redditApi,
     ...slackApi,
     ...matrixApi,

@@ -7,6 +7,7 @@ export const nonInteractiveConnectProviders = new Set([
     'hashnode',
     'wordpress',
     'misskey',
+    'pixelfed',
     'reddit',
     'slack',
     'matrix',
@@ -100,6 +101,13 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         openWorld: true,
         confirm: true,
         guidance: 'Connects a Misskey server using an access token stored encrypted at rest.',
+    },
+    {
+        operationId: 'createPixelfedPublisherConnection',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Pixelfed installation using an access token stored encrypted at rest.',
     },
     {
         operationId: 'createWordPressPublisherConnection',
