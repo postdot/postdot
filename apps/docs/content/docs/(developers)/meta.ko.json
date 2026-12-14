@@ -1,0 +1,8 @@
+{
+    "title": "개발",
+    "description": "클라이언트, 연동, 기여를 만드세요.",
+    "root": true,
+    "pages": ["development", "(clients)", "(architecture)"],
+    "pagesIndex": "development",
+    "icon": "code"
+}

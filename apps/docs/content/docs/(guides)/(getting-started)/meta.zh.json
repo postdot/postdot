@@ -1,0 +1,6 @@
+{
+    "title": "入门",
+    "defaultOpen": true,
+    "pages": ["[安装 Postdot](/zh/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

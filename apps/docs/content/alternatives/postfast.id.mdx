@@ -1,0 +1,106 @@
+---
+title: Postdot vs PostFast
+description: Bandingkan Postdot dengan PostFast di postfa.st pada proyek, channel bersama, izin, persetujuan, platform, n8n, agent, dan biaya operasi.
+date: '2026-11-12'
+---
+
+## Proyek dan orang
+
+PostFast menjalankan layanan hosted untuk Anda. Dengan Postdot, Anda menjalankan instalasi Anda sendiri
+dan menggunakan workspace untuk menampung proyek dan tujuan yang dapat digunakan kembali. Pilihan itu membentuk cara
+Anda mengorganisasikan orang dan kampanye sama seperti siapa yang mengoperasikan server.
+
+Di Postdot, buat proyek terpisah untuk produk, acara, atau klien. Masing-masing menyimpan
+postingan, media, dan kolaboratornya sendiri. Lampirkan channel milik workspace ke
+proyek yang membutuhkannya, sehingga mereka berbagi satu koneksi dan jadwal yang terkoordinasi.
+Anggota dapat melihat waktu yang terpakai pada tujuan bersama sementara izin proyek
+mengontrol akses ke konten di baliknya.
+
+[Desain workspace](https://postfa.st/features/post-approvals) PostFast mengisolasi
+akun, kalender, draf, dan anggota berdasarkan klien. Ia juga memungkinkan Anda mengundang klien
+untuk peninjauan atau mengirim tautan koneksi untuk mereka otorisasi akun sosialnya.
+Itu cocok untuk workflow yang dipimpin layanan di mana publikasi tiap klien berada dalam
+lingkungan terpisah.
+
+Postdot mengelola orang melalui keanggotaan workspace, grup, undangan, dan peran
+pemilik proyek, editor, atau viewer. PostFast mendokumentasikan peran Admin, Editor, dan Client dengan
+override per pengguna. Peninjau yang diundang menempati slot pengguna di workspace PostFast mereka,
+yang penting ketika Anda memilih paket untuk daftar klien.
+
+## Publikasi manual dan peninjauan
+
+Di Postdot, publikasi dapat jatuh tempo untuk diselesaikan seseorang. Tambahkan channel manual,
+siapkan teks dan medianya, dan jadwalkan pekerjaan di kalender yang sama dengan postingan
+otomatis. Terbitkan melalui antarmuka tujuan itu sendiri dan catat hasilnya.
+Ini menjaga kiriman komunitas dan pekerjaan lain yang diselesaikan manusia bersama kampanyenya.
+
+[Workflow persetujuan](https://postfa.st/features/post-approvals) PostFast adalah alasan kuat
+untuk memilihnya untuk persetujuan tim terstruktur. Hanya postingan dalam status Approved yang terbit.
+Izinnya dapat menahan pekerjaan editor tertentu untuk ditinjau, termasuk
+postingan yang dibuat melalui integrasi.
+
+Workflow draf dan peninjauan Postdot menggunakan Studio dan penjadwalan eksplisit, dengan akses proyek
+mengontrol tindakan publikasi. Tim yang membutuhkan gerbang persetujuan yang diberlakukan
+harus mengevaluasi kebutuhan itu bersama model perencanaan dan aksesnya.
+
+## Otomasi dan n8n
+
+Kedua alat mengekspos REST API dan MCP. Postdot juga menyediakan CLI dan skill agent.
+Anda dapat meminta agent menyiapkan publikasi, memeriksanya di Studio, dan menjadwalkan
+versi tujuannya ketika siap. [Panduan otomasi](/docs/automation)
+menyediakan contoh konkret untuk instalasi Anda sendiri.
+
+Postdot juga menawarkan [Assistant di dalam Studio](/docs/assistant) dengan
+model yang Anda konfigurasikan pada satu atau beberapa provider. Ia dapat mencari pekerjaan terjadwal atau membuat draf
+dan meminta izin sebelum membuat perubahan pengiriman.
+
+[Node n8n](/docs/n8n) Postdot berfokus pada penyiapan draf untuk n8n self-hosted:
+mendaftar proyek dan channel, membuat draf teks tanpa jadwal, lalu membaca status publikasi
+tersimpannya. Itu cocok untuk workflow di mana peristiwa di alat lain Anda
+memulai peninjauan editorial.
+
+[Integrasi n8n terverifikasi](https://postfa.st/api-integrations/n8n) PostFast berjalan pada
+n8n Cloud dan n8n self-hosted. Node-nya mencakup posting, penemuan akun, analitik,
+dan URL unggah media. PostFast juga menawarkan konektor hosted untuk klien AI
+yang kompatibel. Pilih itu ketika koneksi terkelola itu dan operasi node native yang lebih luas
+adalah yang Anda butuhkan.
+
+## Platform, format, dan bahasa
+
+Koneksi provider Postdot mencakup Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
+Telegram, Facebook, Instagram, dan YouTube. Channel manual dan publisher HTTP kustom memperluas
+jenis tujuan yang dapat Anda simpan dalam rencana. Studio mendukung Inggris, Prancis,
+Spanyol, Jerman, dan Italia.
+
+PostFast mengiklankan [sebelas jaringan terhubung](https://postfa.st/integration),
+termasuk YouTube, TikTok, Pinterest, Threads, dan Google Business Profile. Postdot
+juga mengunggah video ke YouTube melalui aplikasi self-hosted. [Panduan provider](/docs/providers/provider-capabilities) Postdot merinci formatnya saat ini;
+koneksi Instagram-nya mendukung gambar JPEG dan carousel.
+
+Untuk analitik dan keterlibatan, PostFast menawarkan pelaporan dan Social Inbox.
+Postdot menyimpan observasi provider tersimpan untuk Bluesky, Mastodon, DEV.to, Facebook Pages,
+Instagram, X, dan LinkedIn, dengan snapshot komentar pada publikasi yang didukung dari ketujuhnya.
+Cocokkan permukaan itu dengan akun yang Anda kelola dan pertanyaan yang harus Anda jawab.
+
+## Biaya dan operasi
+
+PostFast menggabungkan kuota akun, workspace, pengguna, dan antrean ke dalam
+[paket langganan](https://postfa.st/pricing). Pada tanggal peninjauan, penagihan bulanan
+mendaftar Starter pada €15 dengan empat akun sosial, satu workspace, dan satu pengguna, dan
+Creator pada €29 dengan dua belas akun, empat workspace, dan lima pengguna per workspace.
+Ia menghargai paket daripada mengenakan biaya terpisah untuk tiap seat.
+
+Aplikasi Postdot tidak memiliki tingkatan seat perangkat lunak atau akun. Anda mengoperasikan
+instalasi dan memilih infrastruktur, cadangan, dan aplikasi providernya. Peran proyek, tujuan bersama, empat bahasa Studio, dan antarmuka otomatisasinya
+disertakan dalam aplikasi berlisensi AGPL yang sama.
+
+Pilih SQLite atau PostgreSQL untuk data dan penyimpanan lokal atau kompatibel S3 untuk media.
+PostFast mengoperasikan layanan terkelolanya untuk Anda. Perbandingan biaya yang berguna mencakup
+baik langganan yang akan Anda pilih maupun infrastruktur yang ingin Anda pelihara.
+
+## Coba workflow publikasi Anda
+
+[Instal Postdot](/docs/installation), buat proyek yang dikerjakan tim Anda, dan
+lampirkan tujuan bersama. Tambahkan channel manual, siapkan draf melalui agent
+atau n8n Anda, dan tinjau kampanye di Studio. [Panduan publikasi pertama](/docs/first-publication)
+memandu melalui rencana lengkap pertama itu.

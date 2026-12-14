@@ -1,0 +1,67 @@
+---
+title: Postdot 文档
+description: 安装 Postdot，连接你的网络，并从 Studio 或通过你的智能体发布内容。
+---
+
+Postdot 是一款自托管的社交媒体发布应用。一次写好帖子，针对每个网络进行调整，
+定时发布，并跟踪已发布的内容，可以在浏览器中的 Studio 里操作，
+也可以通过你的智能体、CLI 或 API 操作。它以单个 Docker 容器运行在你自己的服务器上。
+
+## 从这里开始
+
+<Cards>
+    <Card title="安装 Postdot" href="/zh/docs/installation">
+        用几条命令通过 Docker Compose 运行它，然后创建管理员账户。
+    </Card>
+    <Card title="发布第一篇帖子" href="/zh/docs/first-publication">
+        在正在运行的安装中创建草稿，检查内容，并选择发布时间。
+    </Card>
+    <Card title="检查你的网络" href="/zh/docs/providers/provider-capabilities">
+        Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord 和 DEV.to，
+        外加你手动发布的频道。
+    </Card>
+    <Card title="连接你的智能体" href="/zh/docs/connect-your-agent">
+        使用 OAuth 登录，或为你的智能体创建范围受限的密钥。
+    </Card>
+</Cards>
+
+<ThemedProductImage
+    name="compose"
+    alt="Postdot Studio：为 Mastodon、LinkedIn、Bluesky 和 Telegram 准备同一篇帖子，并为每个平台提供预览"
+/>
+
+## 处理发布内容
+
+<Cards>
+    <Card title="连接网络" href="/zh/docs/providers">
+        设置发布账户，并查看每个提供商的要求。
+    </Card>
+    <Card title="帖子与目的地" href="/zh/docs/concepts">
+        了解同一份内容如何为每个目的地生成不同的内容和时间安排。
+    </Card>
+    <Card title="添加图片和视频" href="/zh/docs/media">
+        导入文件，将文件附加到发布内容，并在项目中管理文件的使用。
+    </Card>
+</Cards>
+
+## 使用 Assistant
+
+[在 Studio 中使用 Assistant](/zh/docs/assistant)，寻找待办事项，
+并用管理员启用的模型准备草稿。
+
+## 连接你的工具
+
+通过你的智能体、终端或工作流，使用相同的项目和发布内容。
+
+- [API 和 CLI 指南](/zh/docs/automation)：创建一份待检查的草稿。
+- [MCP](/zh/docs/mcp)：将你的智能体连接到安装实例。
+- [n8n](/zh/docs/n8n)：根据工作流输入创建草稿，并通过 Postdot Trigger 订阅项目事件。
+- [CLI 参考](/zh/docs/cli-reference)：命令、选项和示例。
+
+## 管理安装或参与贡献
+
+[自托管](/zh/docs/self-hosting)涵盖部署、存储、备份和更新。
+[开发](/zh/docs/development)涵盖集成和代码贡献。
+[API 参考](/zh/docs/reference)描述 HTTP 操作和身份验证。
+
+如需查看跨项目使用的目的地，请参阅[共享频道](/zh/docs/shared-channels)。

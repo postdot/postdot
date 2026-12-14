@@ -162,9 +162,9 @@ const copy: SiteCopy = {
         },
         languages: {
             ariaLabel:
-                'Disponible en anglais, français, espagnol, allemand, italien, portugais, néerlandais et polonais',
+                'Disponible en anglais, français, espagnol, allemand, italien, portugais, néerlandais, polonais, japonais, chinois simplifié, coréen et indonésien',
             caption:
-                'Anglais, français, espagnol, allemand, italien, portugais, néerlandais et polonais.',
+                'Anglais, français, espagnol, allemand, italien, portugais, néerlandais, polonais, japonais, chinois simplifié, coréen et indonésien.',
         },
     },
     faq: {

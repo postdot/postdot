@@ -1,0 +1,6 @@
+{
+    "title": "Mulai",
+    "defaultOpen": true,
+    "pages": ["[Instal Postdot](/id/docs/installation)", "first-publication", "help"],
+    "icon": "book"
+}

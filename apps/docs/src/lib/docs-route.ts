@@ -32,6 +32,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const ptPage = lang === 'pt' ? page : source.getPage(slugs, { language: 'pt' })
     const nlPage = lang === 'nl' ? page : source.getPage(slugs, { language: 'nl' })
     const plPage = lang === 'pl' ? page : source.getPage(slugs, { language: 'pl' })
+    const jaPage = lang === 'ja' ? page : source.getPage(slugs, { language: 'ja' })
+    const zhPage = lang === 'zh' ? page : source.getPage(slugs, { language: 'zh' })
+    const koPage = lang === 'ko' ? page : source.getPage(slugs, { language: 'ko' })
+    const idPage = lang === 'id' ? page : source.getPage(slugs, { language: 'id' })
     const hasFr = Boolean(frPage && isTranslation(frPage, 'fr') && enPage !== undefined)
     const hasEs = Boolean(esPage && isTranslation(esPage, 'es') && enPage !== undefined)
     const hasDe = Boolean(dePage && isTranslation(dePage, 'de') && enPage !== undefined)
@@ -39,12 +43,28 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
     const hasPt = Boolean(ptPage && isTranslation(ptPage, 'pt') && enPage !== undefined)
     const hasNl = Boolean(nlPage && isTranslation(nlPage, 'nl') && enPage !== undefined)
     const hasPl = Boolean(plPage && isTranslation(plPage, 'pl') && enPage !== undefined)
+    const hasJa = Boolean(jaPage && isTranslation(jaPage, 'ja') && enPage !== undefined)
+    const hasZh = Boolean(zhPage && isTranslation(zhPage, 'zh') && enPage !== undefined)
+    const hasKo = Boolean(koPage && isTranslation(koPage, 'ko') && enPage !== undefined)
+    const hasId = Boolean(idPage && isTranslation(idPage, 'id') && enPage !== undefined)
     // An untranslated fallback page serves English text at a localized URL: it
     // must not claim a localized canonical or compete with the English original.
     const fallback = lang !== 'en' && !translatedLocale
     const chrome = docsChromeFor(translatedLocale)
     const alternates =
-        !fallback && enPage && (hasFr || hasEs || hasDe || hasIt || hasPt || hasNl || hasPl)
+        !fallback &&
+        enPage &&
+        (hasFr ||
+            hasEs ||
+            hasDe ||
+            hasIt ||
+            hasPt ||
+            hasNl ||
+            hasPl ||
+            hasJa ||
+            hasZh ||
+            hasKo ||
+            hasId)
             ? [
                   { hrefLang: 'en', href: enPage.url },
                   ...(hasFr && frPage ? [{ hrefLang: 'fr', href: frPage.url }] : []),
@@ -54,6 +74,10 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
                   ...(hasPt && ptPage ? [{ hrefLang: 'pt', href: ptPage.url }] : []),
                   ...(hasNl && nlPage ? [{ hrefLang: 'nl', href: nlPage.url }] : []),
                   ...(hasPl && plPage ? [{ hrefLang: 'pl', href: plPage.url }] : []),
+                  ...(hasJa && jaPage ? [{ hrefLang: 'ja', href: jaPage.url }] : []),
+                  ...(hasZh && zhPage ? [{ hrefLang: 'zh', href: zhPage.url }] : []),
+                  ...(hasKo && koPage ? [{ hrefLang: 'ko', href: koPage.url }] : []),
+                  ...(hasId && idPage ? [{ hrefLang: 'id', href: idPage.url }] : []),
                   { hrefLang: 'x-default', href: enPage.url },
               ]
             : undefined
@@ -72,8 +96,19 @@ export async function loadDocsPage(slugs: string[], lang: DocsLanguage) {
         canonicalPath: fallback ? enPage?.url : undefined,
         robots: fallback ? 'noindex, follow' : undefined,
         locale:
-            (translatedLocale as 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | undefined) ??
-            'en',
+            (translatedLocale as
+                | 'fr'
+                | 'es'
+                | 'de'
+                | 'it'
+                | 'pt'
+                | 'nl'
+                | 'pl'
+                | 'ja'
+                | 'zh'
+                | 'ko'
+                | 'id'
+                | undefined) ?? 'en',
         alternates,
     })
     return {

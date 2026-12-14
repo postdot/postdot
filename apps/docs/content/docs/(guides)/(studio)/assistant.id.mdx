@@ -1,0 +1,96 @@
+---
+title: Asisten
+description: Gunakan Asisten untuk menemukan pekerjaan, menyiapkan draf, dan meninjau perubahan sebelum memengaruhi publikasi.
+---
+
+Buka **Asisten** di Studio untuk menanyakan apa yang terjadwal, mengubah catatan menjadi draf, atau menemukan post. Asisten menggunakan akses dan peran proyek Anda. Administrator instalasi harus mengaktifkannya dan menghubungkan model terlebih dahulu. Lihat [Siapkan Asisten](/id/docs/assistant-setup).
+
+## Mulai percakapan
+
+Pilih **Asisten** di sidebar, atau gunakan tombol Asisten di dekat bagian atas Studio pada ponsel. Percakapan baru dimulai di proyek yang terbuka. Tulis pesan dan tekan Enter atau gunakan Shift+Enter untuk menambah baris. Postdot menstreaming jawaban dan mencantumkan tindakan apa pun di atasnya. Setiap percakapan menjalankan satu jawaban pada satu waktu dan menampilkan transkrip yang sama di setiap tab. **Berhenti** mengakhiri jawaban saat ini, dan teks yang belum dikirim tetap di composer saat Anda pergi dan kembali.
+
+Setelah penyiapan, tombol bulat **Buka asisten** berada di sudut kanan bawah. Pada layar yang lebih besar, tombol membuka percakapan di samping halaman Anda; pada ponsel, tombol membuka Asisten. **Ciutkan asisten** mengembalikan percakapan ke tombol, yang menampilkan saat Asisten bekerja atau menunggu persetujuan.
+
+Saat percakapan menaut ke halaman Studio, pilih **Buka di samping** untuk tetap melihat keduanya. Seret pembagi atau fokuskan dan gunakan tombol panah untuk mengubah ukuran halaman. Gunakan **Tukar sisi** untuk memindahkan halaman, atau **Tutup halaman Studio** untuk kembali ke percakapan. Pada ponsel, pilih **Buka** lalu **Kembali ke percakapan**.
+
+## Bagikan percakapan Asisten [#share-an-assistant-conversation]
+
+Administrator instalasi dapat mengaktifkan **Percakapan Asisten bersama** di **Pengaturan -> Instalasi -> Umum -> Labs**. Buka **Asisten**, pilih **Percakapan baru**, dan pilih siapa yang dapat membacanya sebelum Anda mengirim pesan pertama.
+
+| Cakupan       | Siapa yang dapat membaca riwayat yang dipertahankan    |
+| ------------- | ------------------------------------------------------ |
+| Pribadi       | Anda. Percakapan baru dimulai di sini.                 |
+| Proyek        | Orang dengan akses baca ke proyek tersebut.            |
+| Channel       | Orang dengan akses baca ke proyek yang memuat channel. |
+| Lintas proyek | Orang dengan akses baca ke setiap proyek yang dipilih. |
+
+Perubahan cakupan kemudian menambah persyaratan akses. Pembaca harus tetap memenuhi semua persyaratan sebelumnya, bahkan setelah Anda menghapus proyek dari cakupan saat ini. Percakapan pribadi tetap pribadi; mulai percakapan baru tanpa riwayat untuk bekerja dengan orang lain. Orang memerlukan akses edit di setidaknya satu proyek untuk mengirim pesan, dan di setiap proyek saat ini untuk mengganti nama, mengubah model atau cakupan, mengarsipkan, atau memulihkan. Pemilik proyek dapat menghapus permanen percakapan yang diarsipkan.
+
+Gunakan **Sebut orang** untuk memberi tahu seseorang yang dapat membaca percakapan. Mereka mendapat pemberitahuan dalam aplikasi yang membuka pesan. Asisten menyebutkan setiap penulis dan menempatkan balasan di bawah pesan yang dibalasnya. Hanya orang yang memulai giliran yang dapat menyetujui tindakannya. Untuk klien otomatis, lihat [izin kunci API](/id/docs/reference/authentication#use-an-api-key), [referensi CLI](/id/docs/cli-reference#shared-assistant-conversations), dan [alat MCP](/id/docs/mcp#work-with-shared-conversations).
+
+Saat Anda meminta Asisten mengingat aturan proyek atau channel, asisten dapat mencatat aturan tersebut di **Pengaturan proyek -> Panduan**. Aturan menampilkan siapa yang menambahkannya atau mengubahnya dan kapan, dengan tautan ke percakapan yang menambahkannya. Pengelola proyek dapat mengedit atau menghapusnya.
+
+## Minta pekerjaan dan tinjau perubahan
+
+Asisten dapat membaca lintas proyek Anda. Perubahan di luar proyek yang terbuka atau proyek yang Anda rujuk dengan **@** menunggu persetujuan Anda, termasuk pembuatan draf.
+
+| Tanpa persetujuan                                         | Setelah persetujuan Anda                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Cantumkan proyek, channel, publikasi, post, dan media     | Jadwalkan draf atau pindahkan publikasi terjadwal                |
+| Baca teks publikasi dan versi channel                     | Batalkan publikasi terjadwal atau coba lagi publikasi yang gagal |
+| Buat draf belum terjadwal pada channel yang Anda sebutkan | Tandai publikasi manual sebagai diterbitkan                      |
+| Lampirkan media ke draf baru                              | Hapus draf atau lampirkan media ke post yang ada                 |
+
+Kartu persetujuan menyebutkan proyek dan menampilkan post serta channel yang terpengaruh. Periksa waktu terjadwal, media, atau URL terbitan, lalu pilih **Setujui** atau **Tolak**. Perubahan pada post, publikasi, atau channel antara permintaan dan persetujuan Anda menghentikan tindakan dan meminta Anda meninjaunya lagi. Kartu tetap ada sampai Anda memutuskan, termasuk lintas restart.
+
+Waktu menggunakan zona waktu proyek. Jika waktu terjadwal melampaui batas posting channel, Asisten bertanya sebelum melanjutkan.
+
+## Baca hasil di Studio
+
+Minta pratinjau channel, daftar Antrean yang difilter, minggu atau bulan kalender, atau grafik untuk satu metrik keterlibatan yang tersimpan di Performa. Pilih **Buka di samping** untuk membuka halaman yang cocok, atau **Buka** pada ponsel. Daftar lebih dari sepuluh publikasi memiliki tautan **Tampilkan semua di Antrean**. Tampilan tetap di percakapan selagi Anda memiliki akses ke datanya.
+
+Saat Asisten menawarkan pilihan, pilih satu untuk mengirimkannya sebagai balasan Anda. Pilihan Anda tetap tertandai di percakapan.
+
+## Temukan percakapan
+
+Pilih **Percakapan baru** di sidebar Asisten. Model menamainya setelah pertukaran pertama. Cari berdasarkan judul atau kata yang Anda ingat; kecocokan judul muncul pertama, dan hasil dengan kutipan melompat ke pesan tersebut. Setelah peningkatan, Postdot menambahkan percakapan lama ke pencarian pesan saat mengindeksnya. Gunakan menu percakapan untuk mengganti nama, menyematkan, atau menghapusnya. Buka **Pengaturan -> Pribadi -> Akun** dan pilih **Hapus semua percakapan** untuk menghapus semua percakapan Anda.
+
+Cari percakapan Anda dari CLI dengan `postdot assistant search "spring newsletter"`, melalui [API pencarian Asisten](/id/docs/reference/assistant/searchAssistantConversations), atau dengan alat MCP `search_assistant_conversations`.
+
+Pilih model di samping composer. Jika beberapa provider terhubung, filter berdasarkan provider atau cari berdasarkan nama model. Saat tersedia, pilih tingkat penalaran. Pilihan Anda disimpan per percakapan; percakapan baru menggunakan default instalasi. Jika provider atau model nanti dinonaktifkan, pilih model lain yang tersedia atau **Lanjutkan dengan [model]** untuk beralih ke default. ID model OpenRouter yang berakhiran `:free` membawa lencana **Gratis**. Di pemilih, administrator instalasi dapat memilih **Kelola model** atau **Tambah koneksi**, atau [hubungkan provider dan model di Pengaturan](/id/docs/assistant-setup#set-it-up).
+
+Buka **Penggunaan token** di header percakapan untuk melihat token masukan, keluaran, dan total yang dilaporkan model. Jika batas konteks diketahui, panel menampilkan berapa banyak yang digunakan balasan terakhir dan kapan Postdot terakhir meringkas pesan lama. Transkrip mempertahankan pesan asli.
+
+## Lampirkan media
+
+Pilih **Tambah media** di samping composer untuk memilih file dari pustaka media proyek atau mengunggah yang baru. Anda juga dapat menjatuhkan atau menempel gambar ke composer. Postdot mengunggahnya ke pustaka dan menambahkan chip inline di kursor. Menempel teks yang disalin mempertahankan teks bahkan saat aplikasi juga menawarkan gambar.
+
+Untuk model yang menerima gambar, Postdot mengirim pratinjau hingga 768 piksel pada sisi terpanjangnya dengan setiap rujukan dalam dua pesan terbaru Anda. Jika pratinjau tidak tersedia atau terlalu besar, model mendapat nama file. Model lain mendapat nama dan deskripsi. Minta Asisten membuat draf dengan media atau melampirkan media ke post yang ada. Versi channel yang ada mempertahankan kontennya sampai Anda menerapkan perubahan pada halaman post, sehingga pekerjaan terjadwal tidak berubah.
+
+## Dikte pesan
+
+Pilih **Dikte** di samping composer dan izinkan akses mikrofon saat browser meminta. Saat Anda berbicara, composer menampilkan **Merekam** dan waktu tersisa. Pilih **Berhenti merekam** untuk mentranskrip audio, atau **Batal** atau Escape untuk membuangnya. Postdot menyisipkan teks di tempat kursor berada sehingga Anda dapat mengeditnya sebelum mengirim. Perekaman berhenti pada batas yang ditetapkan administrator.
+
+Jika dikte tidak dikonfigurasi, dialog penyiapan menjelaskan apa yang diminta. Administrator instalasi dapat [mengonfigurasi dikte](/id/docs/assistant-setup#set-up-dictation). Postdot mengirim rekaman ke layanan transkripsi tersebut dan menahan audio hanya di memori untuk permintaan tersebut. Postdot tidak pernah menulis audio ke disk, percakapan, atau log. Provider transkripsi menerimanya menurut ketentuan mereka sendiri. Studio tidak menggunakan pengenalan ucapan browser.
+
+## Terbitkan ke blog Anda dengan browser (Labs)
+
+Administrator instalasi harus mengaktifkan **Browser asisten** di **Pengaturan -> Instalasi -> Umum -> Labs**, men-deploy [layanan browser](/id/docs/browser-service)-nya, dan mengonfirmasi layanan terhubung dalam tampilan pengaturan yang sama. Baca [Panduan browser](/id/docs/browser) untuk akses proyek, masuk, tab tersimpan, perilaku pemulihan, dan kontrol.
+
+Untuk menjadwalkan publikasi manual melalui situs web, buka **Instruksi asisten** dari menu channel. Tetapkan nama sesi browser, instruksi, dan mode penerbitannya, lalu jadwalkan publikasi. Eksekusi muncul dalam riwayat Asisten orang yang menyimpan instruksi. **Konfirmasi sebelum menerbitkan** menjeda sebelum kirim akhir untuk persetujuan Anda. Jeda mencakup klik kirim, tekanan Enter yang akan mengirim formulir, dan pintasan post standar, tetapi mengisi field tidak pernah menjeda. **Terbitkan secara otonom** mengirim tanpa menjeda dan dapat membatasi eksekusi ke domain yang diizinkan. Periksa situs web jika eksekusi berhenti sebelum Anda mencoba lagi; publikasi tetap di Antrean Anda sampai Anda mencatatnya sebagai diterbitkan atau menjadwal ulangnya. Kosongkan instruksi untuk menerbitkan secara manual lagi.
+
+CLI menawarkan `postdot channels assistant-instruction` dan `postdot channels set-assistant-instruction`. MCP menawarkan `get_channel_assistant_instruction` dan `set_channel_assistant_instruction`. API menggunakan `GET` dan `PUT /api/projects/{projectId}/channels/{channelId}/assistant-instruction`.
+
+## Ingat preferensi Anda [#remember-your-preferences]
+
+Asisten dapat mengingat bahasa, nada, panjang post, format, audiens, atau kebiasaan penjadwalan Anda. Memori harus diaktifkan untuk instalasi dan untuk Anda. Kartu pertama menawarkan untuk mengaktifkan pengaturan Anda; administrator instalasi dapat mengaktifkan memori untuk semua orang. Saat Anda meminta Asisten mengingat sesuatu, atau mengoreksi preferensi yang sama dua kali dalam satu percakapan, asisten mengusulkan entri singkat pada kartu. Tinjau atau edit, pilih **Semua proyek saya** atau **Hanya di** proyek saat ini, lalu pilih **Simpan** atau **Nanti saja**. Preferensi proyek menimpa preferensi semua proyek pada topik yang sama, sementara permintaan Anda saat ini menimpa keduanya.
+
+Pilih **Urungkan** untuk menghapus preferensi yang tersimpan dan memulihkan apa yang digantikannya. Preferensi yang tersimpan tetap sampai Anda menghapusnya, bahkan setelah Anda menghapus percakapan asalnya. Buka **Pengaturan -> Pribadi -> Memori asisten** untuk meninjau, menambah, mengedit, mengunduh, atau menghapus preferensi Anda. Mematikan memori mempertahankan entri tersimpan tetapi berhenti menerapkannya. Preferensi untuk proyek dihapus saat Anda meninggalkannya. Asisten hanya menyimpan apa yang Anda konfirmasi dari pesan Anda sendiri, tidak pernah dari post atau hasil alat. Preferensi membentuk konten dan gaya; preferensi tidak mengotorisasi tindakan atau akses ke proyek lain, dan tidak dapat berisi kata sandi, kunci, atau token. Administrator dapat [mengaktifkan memori dan menetapkan batasnya](/id/docs/assistant-setup#turn-on-memory).
+
+## Jaga tindakan dan data tetap terlihat
+
+Asisten memperlakukan teks post, nama channel, dan hasil alat sebagai materi rujukan. Model masih dapat salah membacanya, jadi tinjau tindakan dan detailnya sebelum menyetujui. Membuat draf belum terjadwal di proyek yang sedang Anda kerjakan tidak memerlukan persetujuan. Tautan eksternal menampilkan host tujuannya dan membuka di tab baru.
+
+Setelah pesan pertama Anda, Postdot membuat kunci API **Asisten Studio** di **Pengaturan -> Pribadi -> Kunci API**. Asisten menggunakan kunci tersebut, sehingga tindakannya muncul di riwayat Anda sebagai milik Anda. Kunci dapat membaca proyek dan mengelola serta mengirim publikasi; kunci tidak dapat mengubah akses, kunci API lain, atau pengaturan instalasi. Menghapus kunci menghentikan tindakan Asisten sampai pesan berikutnya Anda membuat kunci baru. Menghapus semua percakapan juga menghapusnya.
+
+Pesan Anda, jawaban Asisten, dan hasil tindakan pergi ke provider model yang dikonfigurasi administrator Anda. Pilih provider yang ketentuan datanya cocok untuk konten Anda, atau tanyakan tentang model yang berjalan di server Anda sendiri.

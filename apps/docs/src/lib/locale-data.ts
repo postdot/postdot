@@ -51,7 +51,7 @@ interface Catalog {
  * One catalog module per prefixed language, imported on demand.
  *
  * Every locale is its own chunk: a reader downloads the catalog of the
- * language they read, and adding a ninth language adds a chunk nobody else
+ * language they read, and adding another language adds a chunk nobody else
  * pays for. English has no catalog module: its Fumadocs strings are the
  * literals in the components, and its chrome reads as `null`.
  */
@@ -83,6 +83,22 @@ const catalogLoaders: Record<Exclude<DocsLanguage, 'en'>, () => Promise<{ defaul
     pl: async () => {
         const m = await import('./pl-catalog')
         return { default: { ui: m.plUI, chrome: m.plDocsChrome } }
+    },
+    ja: async () => {
+        const m = await import('./ja-catalog')
+        return { default: { ui: m.jaUI, chrome: m.jaDocsChrome } }
+    },
+    zh: async () => {
+        const m = await import('./zh-catalog')
+        return { default: { ui: m.zhUI, chrome: m.zhDocsChrome } }
+    },
+    ko: async () => {
+        const m = await import('./ko-catalog')
+        return { default: { ui: m.koUI, chrome: m.koDocsChrome } }
+    },
+    id: async () => {
+        const m = await import('./id-catalog')
+        return { default: { ui: m.idUI, chrome: m.idDocsChrome } }
     },
 }
 

@@ -1,0 +1,61 @@
+---
+title: Postdotドキュメント
+description: Postdotをインストールし、ネットワークを接続して、Studioまたはエージェントから公開します。
+---
+
+Postdotはセルフホスト型のソーシャル公開アプリです。投稿を1回書いてネットワークごとに調整し、予約して、公開されたものを確認します。ブラウザのStudioからでも、エージェント、CLI、APIからでも使えます。Dockerコンテナ1つで独自サーバー上に動作します。
+
+## ここから始めます
+
+<Cards>
+    <Card title="Postdotをインストールする" href="/ja/docs/installation">
+        数コマンドでDocker Composeで起動し、管理者アカウントを作成します。
+    </Card>
+    <Card title="最初の投稿を公開する" href="/ja/docs/first-publication">
+        稼働中のインストールに下書きを作成し、確認して公開タイミングを選びます。
+    </Card>
+    <Card title="ネットワークを確認する" href="/ja/docs/providers/provider-capabilities">
+        Bluesky、Mastodon、X、LinkedIn、Facebook、Instagram、YouTube、Telegram、Discord、DEV.toに加え、手動で公開するチャンネルに対応します。
+    </Card>
+    <Card title="エージェントを接続する" href="/ja/docs/connect-your-agent">
+        OAuthでサインインするか、エージェント向けに範囲限定キーを作成します。
+    </Card>
+</Cards>
+
+<ThemedProductImage
+    name="compose"
+    alt="Postdot Studio: Mastodon、LinkedIn、Bluesky、Telegram向けに準備された1つの投稿と、それぞれのプレビュー"
+/>
+
+## 公開を扱います
+
+<Cards>
+    <Card title="ネットワークを接続する" href="/ja/docs/providers">
+        公開アカウントを設定し、各プロバイダの要件を確認します。
+    </Card>
+    <Card title="投稿と配信先" href="/ja/docs/concepts">
+        1つのソースが配信先ごとに別コンテンツと別スケジュールをどう支えるかを理解します。
+    </Card>
+    <Card title="画像と動画を追加する" href="/ja/docs/media">
+        ファイルをインポートし、公開に添付して、プロジェクトでの使い方を管理します。
+    </Card>
+</Cards>
+
+## Assistantを使います
+
+管理者が有効にしたモデルで作業を探し下書きを準備するには、[StudioでAssistantを使う](/ja/docs/assistant) を利用します。
+
+## ツールを接続します
+
+エージェント、ターミナル、ワークフローから同じプロジェクトと公開を使います。
+
+- [APIとCLIのウォークスルー](/ja/docs/automation): レビュー用の下書きを作成します。
+- [MCP](/ja/docs/mcp): エージェントをインストール環境に接続します。
+- [n8n](/ja/docs/n8n): ワークフロー入力から下書きを作成し、Postdot Triggerでプロジェクトイベントを購読します。
+- [CLIリファレンス](/ja/docs/cli-reference): コマンド、オプション、例です。
+
+## インストール環境を管理するか、貢献します
+
+[セルフホスティング](/ja/docs/self-hosting)ではデプロイメント、ストレージ、バックアップ、更新を扱います。[開発](/ja/docs/development)では連携とコードへの貢献を扱います。[APIリファレンス](/ja/docs/reference)ではHTTP操作と認証を説明します。
+
+複数のプロジェクトで使う配信先については、[チャンネルを共有する](/ja/docs/shared-channels) を参照してください。

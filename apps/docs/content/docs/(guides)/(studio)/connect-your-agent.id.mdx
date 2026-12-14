@@ -1,0 +1,60 @@
+---
+title: Hubungkan agen Anda
+description: Hubungkan asisten AI Anda ke Postdot dengan masuk memakai OAuth, atau dengan kunci yang siap pakai.
+---
+
+Asisten AI Anda dapat membaca proyek Anda dan menyiapkan draf untuk Anda setelah terhubung ke Postdot. Studio memandu koneksi tersebut dalam waktu kurang dari satu menit. Bergantung pada agen, Anda masuk ke Postdot di browser atau menggunakan kunci yang dibuat untuk koneksi tersebut. Bagaimanapun, Anda tidak perlu menangani rahasia secara manual.
+
+<Steps>
+<Step>
+
+## Pilih agen Anda
+
+Buka **Hubungkan agen Anda** di Studio. Temukan di menu akun Anda, di **Pengaturan -> Kunci API**, atau dalam pencarian: tekan Ctrl+K (⌘K di Mac) dan pilih **Hubungkan agen Anda**. Pil sidebar juga membukanya. Saat daftar **Mulai** terlihat, gunakan langkah Hubungkan agen di dalamnya karena pil mengalah. Pilih Claude Code, Codex, ChatGPT, Claude, Grok, n8n, atau Lainnya.
+
+</Step>
+<Step>
+
+## Masuk atau salin prompt penyiapan
+
+OAuth didahulukan untuk klien yang mendukungnya. Studio menampilkan alamat MCP instalasi Anda dan langkah penyiapan untuk agen Anda. Claude Code, Codex, ChatGPT, dan Claude menggunakan masuk lewat browser. Klien MCP lain dapat melakukannya jika mendukung OAuth. Tidak perlu kunci. Jalankan `/mcp` di Claude Code atau `codex mcp login postdot` di Codex untuk menyelesaikan masuk setelah menambahkan server. Di browser, pilih proyek dan tindakan yang dapat digunakan koneksi. Penerbitan tetap nonaktif sampai Anda mengizinkannya.
+
+Untuk agen yang menggunakan kunci API, Studio membuat kunci khusus untuk agen ini dan menulis prompt penyiapan singkat di sekitarnya. Secara default kunci dapat membaca proyek Anda dan menyiapkan draf untuk ditinjau Anda. Kunci tidak dapat menerbitkan, menjadwalkan, memindahkan pekerjaan terjadwal, atau menghapus apa pun. Aktifkan **Lanjutan: biarkan menerbitkan untuk Anda** hanya saat Anda ingin agen menerbitkan dan menjadwalkan atas permintaan Anda.
+
+Untuk jalur kunci, salin prompt dan tempelkan ke agen Anda. Agen menyimpan kunci di konfigurasi aman atau lingkungannya sendiri, melakukan satu panggilan bukti yang tidak berbahaya yang mencantumkan proyek Anda, dan melaporkan kembali.
+
+</Step>
+<Step>
+
+## Lihat koneksi
+
+Biarkan langkah terakhir tetap terbuka saat agen Anda melakukan panggilan pertama. Studio mengonfirmasi koneksi saat panggilan tiba. Menutup dialog meninggalkan koneksi tertunda sehingga Anda dapat kembali dari menu akun, tetapi Studio menghapus kunci dari prompt. Pilih **Mulai dari awal** di wizard atau **Batalkan koneksi ini** di **Pengaturan -> Kunci API** untuk membatalkan koneksi kunci yang belum selesai dan mencabut kuncinya.
+
+</Step>
+</Steps>
+
+## Agen yang terhubung
+
+Masuk lewat browser muncul di **Pengaturan -> Kunci API** di bawah **Agen yang terhubung**, dengan nama klien, proyek dan tindakan yang Anda setujui, serta waktu dan klien panggilan terbaru. Cabut satu di sana dan agen kehilangan akses pada panggilan berikutnya. Agen dapat masuk lagi nanti saat Anda menyetujui permintaan baru.
+
+## Cara kerja kunci mulai cepat
+
+Kunci muncul di **Pengaturan -> Kunci API** dengan namanya (misalnya "Claude Code (mulai cepat)"), label **Kunci mulai cepat**, serta waktu dan klien panggilan terbarunya. Kunci hanya bertindak dalam hak Anda sendiri. Kunci dapat membaca proyek Anda dan membuat serta mengedit draf dan tag-nya. Kunci mulai cepat yang tidak digunakan kedaluwarsa setelah 7 hari. Setelah agen Anda terhubung, kunci bertahan 180 hari sejak pembuatan. Membuat kunci mulai cepat baru untuk agen yang sama mencabut yang sebelumnya selagi masih belum digunakan. Cabut kunci dalam satu klik dari daftar yang sama, dan agen kehilangan akses pada panggilan berikutnya. API, MCP, dan CLI menampilkan waktu dan klien terakhir digunakan yang sama seperti Studio.
+
+Prompt juga membawa kunci itu sendiri, karena tujuannya Anda tidak pernah perlu menyalin kunci secara manual. Studio menjaga trade-off tersebut tetap terlihat:
+
+- Prompt awalnya terlipat dengan kunci tertutup, hanya menampilkan awalan dan empat karakter terakhirnya. **Tampilkan prompt lengkap** mengungkapkannya, dan **Salin** mengirim teks asli.
+- Prompt memberi tahu agen untuk menyimpan kunci di konfigurasi aman atau lingkungannya, dan tidak pernah mengulanginya kembali atau mencetaknya di chat.
+- Siapa pun yang membaca prompt lengkap dapat menggunakan kunci sampai Anda mencabutnya, seperti kunci API mana pun. Perlakukan prompt yang ditempel sebagai kredensial: gunakan di agen Anda sendiri, bukan di chat bersama, dan cabut kunci jika salinan bocor.
+
+Jika Anda lebih suka membuat kunci sendiri dan mengonfigurasi agen secara manual, [referensi autentikasi API](/id/docs/reference/authentication) mencakup setiap tindakan yang dapat dimiliki kunci. [Panduan MCP](/id/docs/mcp), [referensi CLI](/id/docs/cli-reference), [panduan n8n](/id/docs/n8n), dan [panduan Grok Bot](/id/docs/grok-bot) menjelaskan setiap metode koneksi secara detail.
+
+## Tidak terhubung?
+
+Pemeriksaan ini berlaku untuk jalur kunci API:
+
+- Salin prompt lengkap dengan kunci asli. Tampilan tertutup hanya pratinjau.
+- Simpan kunci di konfigurasi aman agen, lalu jalankan panggilan buktinya lagi.
+- Periksa agen menggunakan alamat instalasi Anda dan URL `/mcp`-nya.
+
+Menyembunyikan prompt hanya menyembunyikannya di Studio. Prompt tetap tersedia dari menu akun Anda, dari **Pengaturan -> Kunci API**, dan dari pencarian (Ctrl+K atau ⌘K), dan pilihan diingat untuk akun Anda di setiap perangkat.

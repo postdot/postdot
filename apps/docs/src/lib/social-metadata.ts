@@ -19,7 +19,11 @@ export function getOGImageUrl(slugs: string[], locale?: string) {
         locale === 'it' ||
         locale === 'pt' ||
         locale === 'nl' ||
-        locale === 'pl'
+        locale === 'pl' ||
+        locale === 'ja' ||
+        locale === 'zh' ||
+        locale === 'ko' ||
+        locale === 'id'
             ? `/og/${locale}/docs`
             : '/og/docs'
     return `${base}/${[...slugs, 'image.png'].map(encodeURIComponent).join('/')}`
@@ -45,7 +49,7 @@ export function seo({
     /** Canonical target when it differs from this page, e.g. an untranslated fallback points at English. */
     canonicalPath?: string
     robots?: string
-    locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl'
+    locale?: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'ja' | 'zh' | 'ko' | 'id'
     alternates?: { hrefLang: string; href: string }[]
 }) {
     const imageUrl = `${siteUrl}${image}`
@@ -89,7 +93,15 @@ export function seo({
                                             ? 'nl_NL'
                                             : locale === 'pl'
                                               ? 'pl_PL'
-                                              : 'en_US',
+                                              : locale === 'ja'
+                                                ? 'ja_JP'
+                                                : locale === 'zh'
+                                                  ? 'zh_CN'
+                                                  : locale === 'ko'
+                                                    ? 'ko_KR'
+                                                    : locale === 'id'
+                                                      ? 'id_ID'
+                                                      : 'en_US',
                       },
                   ]
                 : []),

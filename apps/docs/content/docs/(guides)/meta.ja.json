@@ -1,0 +1,7 @@
+{
+    "title": "ガイド",
+    "description": "Postdotを使い、投稿を管理します。",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}

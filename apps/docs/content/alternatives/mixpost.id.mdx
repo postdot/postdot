@@ -1,0 +1,108 @@
+---
+title: Postdot vs Mixpost
+description: Bandingkan Postdot dengan Mixpost Lite dan Pro pada channel bersama, tim, bahasa, platform, otomasi, dan fitur yang disertakan di tiap edisi.
+date: '2026-11-12'
+---
+
+## Proyek dan orang
+
+Jika Anda mempertimbangkan Mixpost self-hosted, mulailah dengan memilih edisi yang cocok
+untuk tim Anda. Lite adalah edisi gratis berlisensi MIT di
+[repositori publik](https://github.com/inovector/mixpost). Pro adalah edisi komersial,
+dengan lebih banyak provider, workspace, kolaborasi, dan otomasi.
+
+Postdot menyertakan workspace, proyek, grup, undangan, dan peran proyek dalam
+aplikasi yang sama. Workspace dapat berisi beberapa proyek, masing-masing dengan postingannya sendiri,
+media, dan kolaborator. Pemilik dan administrator workspace mengelola organisasi;
+pemilik proyek, editor, dan viewer bekerja dalam batas akses yang diberikan ke proyek mereka. Keamanan masuk
+adalah bagian dari setiap instalasi: autentikasi dua faktor, passkey, dan single
+sign-on dengan penyedia identitas Anda, yang dikonfigurasi di Studio. Lihat
+[masuk dan keamanan](/docs/sign-in-and-security).
+
+Tujuan dapat melayani lebih dari satu proyek. Lampirkan channel yang sama ke peluncuran produk
+dan proyek acara, gunakan kembali koneksinya, dan koordinasikan waktu yang terpakai.
+[Workflow channel bersama](/docs/shared-channels) memisahkan pengelolaan channel
+dari izin untuk menerbitkan melaluinya. Anda dapat menjaga kampanye tetap terpisah sambil berbagi
+akun perusahaan.
+
+[Model workspace](https://mixpost.app/features) Mixpost Pro memisahkan brand dan
+klien, dengan pengguna, pengaturan, dan peran per workspace. Itu berguna untuk tim yang
+menginginkan tiap klien dalam lingkungan publikasi yang terisolasi.
+
+## Publikasi manual dan peninjauan
+
+Postdot memberi tujuan yang Anda publikasikan sendiri tempat yang sama dalam rencana seperti
+akun terhubung. Channel manual menyimpan publikasi yang disiapkan, media, dan tanggal;
+Anda menyelesaikan penyerahannya di tujuan dan mencatat hasilnya di Postdot.
+Anda dapat merencanakan pengumuman komunitas bersama postingan sosial terjadwal tanpa
+memelihara kalender lain.
+
+Mixpost Pro memiliki kekuatan dalam peninjauan formal: [fitur kolaborasinya](https://mixpost.app/features)
+menyertakan workflow persetujuan, komentar peninjauan, dan linimasa aktivitas. Pro juga menambahkan
+inbox keterlibatan dan pelaporan yang lebih luas. Ini adalah alasan berguna untuk membeli
+edisi komersialnya ketika peninjauan dan pengelolaan keterlibatan mendorong pekerjaan Anda.
+
+Postdot menyediakan peninjauan draf di Studio dan penjadwalan eksplisit dengan izin publikasi terbatas proyek.
+Jika Anda membutuhkan rantai persetujuan Mixpost atau fitur komersial yang menghadap klien,
+bandingkan tugas-tugas itu langsung dengan proses tim Anda.
+
+## Otomasi dan n8n
+
+Postdot menyertakan CLI, HTTP API, MCP, dan skill agent. Agent Anda dapat menyiapkan draf
+yang Anda tinjau di Studio, dan skrip dapat bekerja dengan postingan dan publikasi yang sama.
+[Node komunitas n8n](/docs/n8n) mendaftar proyek dan channel, membuat draf teks tanpa jadwal,
+dan membaca status publikasi pada n8n self-hosted.
+
+Postdot juga menawarkan [Assistant di dalam Studio](/docs/assistant) dengan
+model yang Anda konfigurasikan pada satu atau beberapa provider. Ia dapat mencari pekerjaan terjadwal atau membuat draf
+dan meminta izin sebelum membuat perubahan pengiriman.
+
+[Panduan agent](https://mixpost.app/agents) Mixpost secara eksplisit menyertakan MCP, CLI, dan
+REST API pada Pro dan Enterprise self-hosted, dan mengecualikan akses agent dari Lite.
+[Referensi API](https://docs.mixpost.app/api/)nya juga menunjuk ke node komunitas n8n.
+Perbedaannya adalah apa yang disertakan edisi itu, bukan apakah Mixpost dapat bekerja
+dengan agent sama sekali.
+
+Untuk pipeline yang mengubah catatan rilis menjadi draf, Postdot memungkinkan alat penulisan,
+workflow, dan peninjauan editorial tetap terpisah. Alat eksternal menyiapkan konten;
+Postdot menyimpan versi tujuan dan status publikasinya.
+
+## Platform, format, dan bahasa
+
+[Perbandingan edisi](https://mixpost.app/pricing) Mixpost mendaftar Facebook Pages, X,
+dan Mastodon untuk Lite. Edisi berbayarnya memperluas katalog ke tujuan seperti
+Instagram, LinkedIn, YouTube, TikTok, Pinterest, dan Bluesky.
+
+Postdot menyertakan koneksi untuk Bluesky, Mastodon, DEV.to, Discord, X, LinkedIn,
+Telegram, Facebook, Instagram, dan YouTube. Itu memberi tim yang membutuhkan LinkedIn, Bluesky, dan
+Discord opsi perangkat lunak bebas berbeda dari tiga jaringan yang terdaftar di Mixpost Lite.
+Gunakan [panduan kapabilitas provider](/docs/providers/provider-capabilities) untuk mencocokkan
+format dengan postingan yang Anda rencanakan. Khususnya, koneksi Instagram Postdot menerima
+gambar JPEG atau carousel.
+
+Studio Postdot mendukung Inggris, Prancis, Spanyol, Jerman, Italia, Portugis, Belanda, dan Polandia. Mixpost mendaftar
+dukungan multibahasa di Pro dan menyajikan [pilihan bahasa yang lebih luas](https://mixpost.app/features),
+termasuk preferensi per pengguna. Tim multibahasa harus membandingkan bahasa yang dibutuhkan
+serta edisi yang menyediakannya.
+
+## Biaya dan operasi
+
+Postdot mendistribusikan aplikasi di bawah AGPL-3.0-only, dengan akses proyeknya,
+koneksi provider, dan permukaan integrasinya bersama-sama. Mixpost Lite menggunakan MIT.
+Kode berbayar dan syarat komersial Mixpost adalah penawaran terpisah dari codebase Lite publik itu.
+
+[Halaman harga self-hosted](https://mixpost.app/pricing) mendaftar Pro pada $299 dan
+Enterprise pada $1,199, sebelum VAT, dengan satu tahun pembaruan dan penggunaan lanjutan atas
+versi yang dibeli. Enterprise menambahkan fitur untuk mengoperasikan bisnis langganan.
+Mixpost juga menawarkan [layanan Cloud](https://mixpost.app/cloud) terpisah.
+
+Postdot memungkinkan Anda memilih SQLite atau PostgreSQL dan media lokal atau kompatibel S3
+secara independen. Mixpost menyediakan jalur instalasi Docker, PHP mandiri, dan Laravel. Jika Anda sudah mengoperasikan aplikasi Laravel, integrasi itu dapat cocok dengan
+infrastruktur Anda.
+
+## Coba workflow publikasi Anda
+
+Mulailah dengan [panduan instalasi Postdot](/docs/installation). Buat proyek yang
+Anda kerjakan, undang kolaborator, dan lampirkan channel mereka. Coba satu publikasi terhubung
+dan satu [tujuan manual](/features/manual-publishing), lalu hubungkan
+agent atau workflow n8n Anda ketika Anda ingin menyiapkan draf dari alat lain.

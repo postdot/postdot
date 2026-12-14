@@ -42,6 +42,9 @@
         "shiki": "4.6.1"
     },
     "devDependencies": {
+        "@expo-google-fonts/noto-sans-jp": "^0.4.4",
+        "@expo-google-fonts/noto-sans-kr": "^0.4.4",
+        "@expo-google-fonts/noto-sans-sc": "^0.4.4",
         "@fontsource/host-grotesk": "5.3.1",
         "@iconify-json/logos": "1.2.21",
         "@iconify-json/ph": "1.2.2",

@@ -1,0 +1,6 @@
+{
+    "title": "代码库",
+    "defaultOpen": true,
+    "pages": ["architecture", "packages", "contributing"],
+    "icon": "code"
+}

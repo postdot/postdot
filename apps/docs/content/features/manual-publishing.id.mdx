@@ -1,0 +1,62 @@
+---
+title: Rencanakan postingan sosial manual dan otomatis bersama
+description: Simpan postingan komunitas, newsletter, dan tujuan manual lain di kalender Postdot yang sama dengan publikasi sosial otomatis Anda.
+---
+
+Beberapa tempat Anda menerbitkan membutuhkan seseorang untuk menyelesaikan pekerjaannya. Komunitas dapat
+mengharapkan Anda mengirimkan postingan sendiri, newsletter dapat memiliki editornya sendiri, atau Anda dapat
+ingin meninjau composer akhir platform sebelum apa pun keluar.
+
+Buat channel manual untuk tujuan-tujuan itu. Publikasinya mendapatkan konten, media,
+jadwal, dan status penyelesaian di Postdot, di samping postingan yang dikirim Postdot melalui
+API.
+
+## Satu pengumuman, beberapa tujuan
+
+Misalkan Anda mengumumkan rilis. Anda menginginkan postingan LinkedIn, kiriman komunitas,
+dan penyebutan di newsletter. Tulis postingannya sekali, lalu sesuaikan versi tiap channel. Beri
+versi komunitas penjelasan dan tautannya sendiri. Gunakan teks berbeda dan tanggal lebih lambat untuk
+newsletter.
+
+Jadwalkan tujuan otomatis dan yang manual di kalender yang sama. Anda dapat
+melihat apa yang direncanakan dan publikasi mana yang masih membutuhkan perhatian Anda tanpa menyimpan
+spreadsheet kedua untuk tujuan di luar integrasi API Anda.
+
+## Selesaikan publikasi sendiri
+
+Ketika publikasi manual tiba waktunya, buka di Postdot dan gunakan teks dan
+media yang disiapkan di editor tujuan itu sendiri. Setelah menerbitkan, tandai selesai di Postdot,
+bahkan bila Anda menerbitkan sebelum waktu yang direncanakan.
+Antrean lalu mencerminkan pekerjaan yang telah Anda lakukan.
+
+Channel manual juga dapat mengikuti profil platform. Channel yang Anda gunakan untuk menerbitkan ke X secara manual
+mendapatkan pratinjau X, batasnya, pesan thread, dan tombol salin untuk tiap pesan, sehingga
+teks yang Anda tempel cocok sebelum Anda membuka platform.
+
+Channel manual tidak mengirim apa pun ke tujuan dengan sendirinya. Waktu terjadwalnya
+mengorganisasikan pekerjaan yang akan Anda lakukan. Itu membuatnya berguna baik untuk tujuan
+tanpa integrasi maupun untuk tempat di mana Anda ingin langkah terakhir tetap manual.
+
+## Gunakan alat perencanaan yang sama
+
+Channel manual termasuk dalam workflow proyek yang sama dengan channel otomatis. Anda dapat
+menyiapkan publikasinya di Studio atau meminta agent membuat draf melalui
+CLI, API, atau MCP. Tinjau kontennya, sesuaikan tiap tujuan, dan pilih kapan konten itu
+harus muncul di antrean Anda.
+
+Anda memutuskan apakah tujuan membutuhkan koneksi otomatis. Menambahkannya ke
+rencana Anda tidak membutuhkannya.
+
+Alat juga dapat mengambil alih langkah terakhir. Langganankan alat itu ke `publication.due`
+[webhook](/docs/webhooks): ketika publikasi manual mencapai waktunya, alat membaca
+konten yang disiapkan melalui API, mempostingnya, dan mencatat alamat yang diterbitkan di Postdot.
+
+## Coba channel manual
+
+[Instal Postdot](/docs/installation), buat proyek, dan tambahkan channel manual.
+[Panduan publikasi pertama](/docs/first-publication) memandu menyiapkan,
+meninjau, dan menjadwalkan konten. Untuk setup channel dan lampiran proyek,
+lihat [panduan channel](/docs/channels).
+
+Bila Anda juga menyiapkan postingan dengan agent, baca tentang
+[workflow publikasi agent](/features/agent-workflows).

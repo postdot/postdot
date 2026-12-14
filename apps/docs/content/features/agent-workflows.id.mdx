@@ -1,0 +1,62 @@
+---
+title: Publikasi sosial untuk agent dan skrip Anda
+description: Siapkan postingan sosial melalui CLI, HTTP API, atau MCP Postdot, tinjau draf di Studio, dan jadwalkan publikasi khusus tujuan.
+---
+
+Agent Anda dapat membantu menyiapkan pengumuman rilis, menyesuaikannya untuk beberapa tujuan,
+dan menyimpan drafnya di Postdot. Buka Studio untuk meninjau hasilnya, mengubah keterangan, atau
+menjadwalkan publikasinya. Agent dan aplikasi web bekerja dengan postingan tersimpan yang sama.
+
+Gunakan OAuth dengan klien MCP atau CLI bila mendukung masuk lewat browser. Gunakan
+API key terbatas untuk skrip dan klien yang membutuhkannya. Ikuti [panduan Hubungkan agent Anda](/docs/connect-your-agent), atau pilih [CLI](/docs/cli-reference),
+[HTTP API](/docs/reference), atau [panduan MCP](/docs/mcp). Rencana publikasi Anda tetap
+di server Anda sendiri.
+
+Anda juga dapat bekerja di [Assistant di dalam Studio](/docs/assistant). Mintalah salah satu model yang diaktifkan administrator Anda untuk menemukan pekerjaan terjadwal atau menyiapkan draf, dan setujui perubahan pengiriman di dalam percakapan. Administrator dapat menghubungkan beberapa provider, dan Anda mengganti model dari percakapan. Anda dapat menempelkan gambar ke dalam pesan, dan perubahan pada proyek yang tidak Anda buka atau sebutkan juga menunggu persetujuan Anda.
+
+## Dari catatan rilis ke draf yang ditinjau
+
+Berikan agent Anda materi sumber, tujuan, dan waktu yang dimaksudkan. Mintalah agent
+menyiapkan draf di Postdot. Agent dapat memeriksa proyek dan channel yang tersedia,
+membuat postingan sumber, dan menyesuaikan konten untuk setiap publikasi.
+
+Anda meninjau draf tersebut di Studio sebelum menjadwalkannya. Draf dapat berisi
+teks, media, dan waktu terpisah untuk setiap tujuan, sehingga agent dapat menyiapkan
+pengumuman LinkedIn dan versi komunitas yang lebih singkat tanpa meratakannya
+menjadi postingan yang identik.
+
+[Panduan otomasi](/docs/automation#create-a-draft-for-review) menyertakan
+perintah dan panggilan API untuk membuat draf untuk ditinjau. Panduan itu juga membedakan
+menyimpan draf dari menjadwalkan publikasi.
+
+## Hubungkan alat yang sudah Anda gunakan
+
+Gunakan [CLI](/docs/cli-reference) dari terminal atau agent yang dapat menjalankan perintah. Gunakan
+[HTTP API](/docs/reference) dari aplikasi Anda sendiri atau skrip otomasi. [Panduan MCP](/docs/mcp) menjelaskan cara menghubungkan klien yang kompatibel ke instalasi Anda.
+
+[Skill agent](https://github.com/postdot/postdot/tree/main/skills) Postdot
+menyediakan instruksi untuk penemuan, penyusunan draf, dan penjadwalan. Agent Anda menyediakan
+penyiapan konten; Postdot menyimpan postingan, jadwal, dan status pengiriman.
+
+API key mengontrol apa yang dapat dilakukan integrasi dalam batas akses yang diberikan kepadanya.
+Gunakan [panduan autentikasi](/docs/reference/authentication) untuk mengonfigurasi akses
+untuk pekerjaan yang Anda ingin agent atau skrip lakukan.
+
+## Sertakan pekerjaan yang Anda publikasikan secara manual
+
+Agent dapat menyiapkan publikasi untuk channel manual sebagai bagian dari kampanye yang sama.
+Anda menyelesaikan penyerahan di antarmuka tujuan itu sendiri dan menandainya selesai
+di Postdot. Kalender menyimpan pekerjaan itu bersama publikasi yang dikirim melalui
+koneksi provider.
+
+Lihat [publikasi manual](/features/manual-publishing) untuk workflow yang menggabungkan
+postingan otomatis dan tujuan di mana seseorang melakukan langkah terakhir.
+
+## Jalankan publikasi di infrastruktur Anda sendiri
+
+Aplikasi web, API, penjadwal, dan worker publikasi Postdot berbagi satu container. Pilih
+SQLite atau PostgreSQL untuk data aplikasi, dan penyimpanan lokal atau kompatibel S3 untuk
+media. Konfigurasikan instalasi sekali, lalu gunakan dari Studio dan integrasi Anda.
+
+Mulailah dengan [panduan instalasi](/docs/installation) atau langsung ke
+[panduan otomasi](/docs/automation) bila instalasi Anda sudah berjalan.

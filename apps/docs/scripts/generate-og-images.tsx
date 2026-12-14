@@ -10,7 +10,7 @@ import logos from '@iconify-json/logos/icons.json'
 import { getIconData } from '@iconify/utils'
 import { PostdotLogo } from '@postdot/ui/components/postdot-logo'
 import { Resvg } from '@resvg/resvg-js'
-import satori from 'satori'
+import satori, { type SatoriOptions } from 'satori'
 
 import { translatedLocales } from '../src/lib/i18n'
 import {
@@ -50,6 +50,66 @@ interface Card {
     description?: string
     section: string
     home?: boolean
+    /** CJK locale whose card needs its Noto face; other locales use Host Grotesk alone. */
+    locale?: 'ja' | 'zh' | 'ko'
+}
+
+/**
+ * Single-file Noto faces for the CJK cards (dev-only, build time).
+ *
+ * Host Grotesk has no CJK glyphs, so a Japanese, Chinese or Korean title
+ * rendered with it alone is a row of tofu boxes. The `@fontsource` Noto
+ * packages ship hundreds of unicode-range subset files, and satori picks one
+ * face per weight instead of falling back per glyph, so subsets still tofu.
+ * The Expo packages ship one full TTF per weight, which satori renders.
+ */
+const cjkFamilies = {
+    ja: {
+        family: 'Noto Sans JP',
+        regular: 'noto-sans-jp/400Regular/NotoSansJP_400Regular.ttf',
+        semibold: 'noto-sans-jp/600SemiBold/NotoSansJP_600SemiBold.ttf',
+    },
+    zh: {
+        family: 'Noto Sans SC',
+        regular: 'noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf',
+        semibold: 'noto-sans-sc/600SemiBold/NotoSansSC_600SemiBold.ttf',
+    },
+    ko: {
+        family: 'Noto Sans KR',
+        regular: 'noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf',
+        semibold: 'noto-sans-kr/600SemiBold/NotoSansKR_600SemiBold.ttf',
+    },
+} as const
+
+type CardFonts = {
+    family: string
+    fonts: NonNullable<SatoriOptions['fonts']>
+}
+const cjkCache = new Map<string, Promise<CardFonts>>()
+
+/** The font faces of one card: Host Grotesk, plus its Noto face for CJK locales. */
+function fontsFor(locale: Card['locale']): Promise<CardFonts> {
+    const base: CardFonts['fonts'] = [
+        { name: 'Host Grotesk', data: regular, weight: 400 },
+        { name: 'Host Grotesk', data: semibold, weight: 600 },
+    ]
+    if (!locale) return Promise.resolve({ family: 'Host Grotesk', fonts: base })
+    const cached = cjkCache.get(locale)
+    if (cached) return cached
+    const spec = cjkFamilies[locale]
+    const promise = Promise.all([
+        readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.regular)),
+        readFile(join(appRoot, 'node_modules/@expo-google-fonts', spec.semibold)),
+    ]).then(([notoRegular, notoSemibold]): CardFonts => ({
+        family: `Host Grotesk, ${spec.family}`,
+        fonts: [
+            ...base,
+            { name: spec.family, data: notoRegular, weight: 400 },
+            { name: spec.family, data: notoSemibold, weight: 600 },
+        ],
+    }))
+    cjkCache.set(locale, promise)
+    return promise
 }
 
 /** The title is dark text on the light left half; a layer painted over it leaves only background. */
@@ -65,7 +125,8 @@ function assertTitleVisible(rgba: Uint8Array, title: string) {
 }
 
 async function render(card: Card) {
-    const { title, description, section, home = false } = card
+    const { title, description, section, home = false, locale } = card
+    const { family, fonts } = await fontsFor(locale)
     const size = home ? 72 : title.length > 65 ? 50 : title.length > 42 ? 58 : 72
     const svg = await satori(
         <div
@@ -80,7 +141,7 @@ async function render(card: Card) {
                 backgroundImage: `url(${home ? homeMaterial : material})`,
                 backgroundSize: '1200px 630px',
                 color: '#1c1c1c',
-                fontFamily: 'Host Grotesk',
+                fontFamily: family,
                 position: 'relative',
             }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -161,10 +222,7 @@ async function render(card: Card) {
         {
             width: 1200,
             height: 630,
-            fonts: [
-                { name: 'Host Grotesk', data: regular, weight: 400 },
-                { name: 'Host Grotesk', data: semibold, weight: 600 },
-            ],
+            fonts,
         }
     )
     const image = new Resvg(svg).render()
@@ -183,14 +241,14 @@ const contentRoot = join(appRoot, 'content/docs')
 /** Locates the MDX file of a slug, wherever its folders are grouped. */
 async function frontmatterOf(
     slug: string,
-    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' = 'en'
+    locale: 'en' | 'fr' | 'es' | 'de' | 'it' | 'pt' | 'nl' | 'pl' | 'ja' | 'zh' | 'ko' | 'id' = 'en'
 ) {
     const names = new Bun.Glob('**/*.mdx').scanSync({ cwd: contentRoot })
     for (const name of names) {
         const bare = name.replace(/\([^)/]+\)\//g, '').replace(/\.mdx$/, '')
-        const fileLocale = /\.(fr|es|de|it|pt|nl|pl)$/.exec(bare)?.[1] ?? 'en'
+        const fileLocale = /\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/.exec(bare)?.[1] ?? 'en'
         const resolved = bare
-            .replace(/\.(fr|es|de|it|pt|nl|pl)$/, '')
+            .replace(/\.(fr|es|de|it|pt|nl|pl|ja|zh|ko|id)$/, '')
             .replace(/(^|\/)index$/, '')
             .replace(/\/$/, '')
         if (resolved !== slug || fileLocale !== locale) continue
@@ -233,6 +291,7 @@ for (const locale of translatedLocales) {
             title: title ?? 'Documentation',
             description,
             section: `Documentation / ${sectionOf(path)}`,
+            locale: locale === 'ja' || locale === 'zh' || locale === 'ko' ? locale : undefined,
         })
     }
 }

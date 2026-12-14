@@ -1,0 +1,7 @@
+{
+    "title": "가이드",
+    "description": "Postdot을 사용하고 발행을 관리하세요.",
+    "root": true,
+    "pages": ["index", "(getting-started)", "(studio)"],
+    "icon": "book"
+}
