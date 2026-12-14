@@ -20,6 +20,25 @@ const settingsPath = resolve(webDirectory, 'project.inlang/settings.json')
 const messagesDirectory = resolve(webDirectory, 'messages')
 
 /* cspell:disable */
+/**
+ * CJK copy has no word spaces, so a banned term rarely stands alone: it sits inside a
+ * longer letter run such as 個人資料設定. Wrapping each term in a letter run lets the
+ * shared word-boundary guard still match the compound, because the match can only start
+ * where the left boundary holds.
+ */
+function cjkTerms(terms: readonly string[]): readonly string[] {
+    return terms.map(term => `[\\p{L}\\p{N}]*${term}[\\p{L}\\p{N}]*`)
+}
+
+/**
+ * Korean separates words with spaces but attaches particles to the noun (프로필을), so the
+ * term only needs the trailing letter run. A leading run would also swallow a longer native
+ * word such as 리소스 (resource).
+ */
+function cjkSuffixTerms(terms: readonly string[]): readonly string[] {
+    return terms.map(term => `${term}[\\p{L}\\p{N}]*`)
+}
+
 const BANNED_PATTERNS_BY_LOCALE: Record<string, readonly string[]> = {
     en: [
         'profiles?',
@@ -368,6 +387,145 @@ const BANNED_PATTERNS_BY_LOCALE: Record<string, readonly string[]> = {
         'overrides?',
         'kompozycj\\w*',
         'roszczeni\\w*',
+    ],
+    // Japanese names a channel, never a target. CJK text has no spaces, so the guard
+    // takes the surrounding letter run and matches a compound as well as the bare term.
+    ja: [
+        ...cjkTerms([
+            'プロフィール',
+            'ターゲット',
+            '宛先',
+            '送信先',
+            'デスティネーション',
+            'ペイロード',
+            'コントラクト',
+            '契約',
+            'リビジョン',
+            'リベース',
+            'プロモート',
+            'スナップショット',
+            'ランタイム',
+            'ワーカー',
+            'クレーム',
+            'グラフェム',
+            '書記素',
+            '重み付き文字',
+            'スキーマ',
+            'バインディング',
+            'ケイパビリティ',
+            '曖昧',
+            'アウトカム',
+            'インスタンス',
+            'プロバイダーアプリ',
+            'OAuthアプリ',
+            'OAuth アプリ',
+            'オーバーライド',
+            '手動配信',
+            'json',
+            'mime',
+        ]),
+        // リソース is a resource, not a source, so this term only matches an unbounded run.
+        '(?:[\\p{L}\\p{N}]*[^リ])?ソース[\\p{L}\\p{N}]*',
+    ],
+    // Chinese names a channel, never a target, and uses the same compound-aware guard.
+    zh: [
+        ...cjkTerms([
+            '个人资料',
+            '目标',
+            '目的地',
+            '终结点',
+            '负载',
+            '契约',
+            '合同',
+            '修订',
+            '变基',
+            '快照',
+            '运行时',
+            '工作线程',
+            '认领',
+            '字素',
+            '加权字符',
+            '模式定义',
+            '绑定',
+            '能力',
+            '歧义',
+            '不确定',
+            '结果对象',
+            '来源',
+            '实例',
+            '提供方应用',
+            'OAuth应用',
+            'OAuth 应用',
+            '覆盖',
+            '手动投递',
+            'json',
+            'mime',
+        ]),
+    ],
+    // Korean names a channel, never a target. Particles attach to the noun, so the same
+    // letter-run guard catches 프로필을 and 채널과 alike.
+    ko: [
+        ...cjkSuffixTerms([
+            '프로필',
+            '대상',
+            '목적지',
+            '페이로드',
+            '계약',
+            '리비전',
+            '리베이스',
+            '프로모트',
+            '스냅샷',
+            '런타임',
+            '워커',
+            '클레임',
+            '자소',
+            '가중치 문자',
+            '스키마',
+            '바인딩',
+            '역량',
+            '모호',
+            '불확실',
+            '소스',
+            '인스턴스',
+            '공급자 앱',
+            'OAuth 앱',
+            '재정의',
+            'json',
+            'mime',
+        ]),
+    ],
+    id: [
+        'profil\\w*',
+        'target\\w*',
+        'destinas\\w*',
+        'tujuan\\s+akhir',
+        'payloads?',
+        'kontrak\\w*',
+        'revis\\w*',
+        'rebas(?:e|ed|es|ing)',
+        'promosi\\w*',
+        'promosikan',
+        'snapshots?',
+        'runtimes?',
+        'worker\\w*',
+        'rekonsiliasi\\w*',
+        'klaim\\w*',
+        'grafem\\w*',
+        'karakter\\s+berbobot',
+        'json',
+        'skema',
+        'binding\\w*',
+        'kapabilitas\\w*',
+        'ambigu\\w*',
+        'tidak\\s+pasti',
+        'sumber\\w*',
+        'instance\\w*',
+        'aplikasi\\s+penyedia',
+        'aplikasi\\s+oauth',
+        'oauth\\s+aplikasi',
+        'mime',
+        'komposisi\\w*',
+        'overrides?',
     ],
 }
 /* cspell:enable */

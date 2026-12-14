@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const NON_BASE_LOCALES = ['fr', 'es', 'de', 'it', 'pt', 'nl', 'pl'] as const
+const NON_BASE_LOCALES = ['fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'ja', 'zh', 'ko', 'id'] as const
 type NonBaseLocale = (typeof NON_BASE_LOCALES)[number]
 
 export async function splitLocales(paraglideDirectory: string, localesDirectory: string) {

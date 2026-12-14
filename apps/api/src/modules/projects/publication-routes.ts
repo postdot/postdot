@@ -828,6 +828,10 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                                 Type.Literal('pt'),
                                 Type.Literal('nl'),
                                 Type.Literal('pl'),
+                                Type.Literal('ja'),
+                                Type.Literal('zh'),
+                                Type.Literal('ko'),
+                                Type.Literal('id'),
                             ])
                         ),
                     })

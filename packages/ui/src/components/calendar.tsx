@@ -12,7 +12,7 @@ import {
     type RootProps,
     type WeekNumberProps,
 } from 'react-day-picker'
-import { de, enUS, es, fr, it, nl, pl, pt } from 'react-day-picker/locale'
+import { de, enUS, es, fr, id as idID, it, ja, ko, nl, pl, pt, zhCN } from 'react-day-picker/locale'
 
 import { cn } from '../lib/utils'
 import { Button, buttonVariants } from './button'
@@ -208,6 +208,19 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
     )
 }
 
-const calendarLocales = { en: enUS, fr, es, de, it, nl, pl, pt }
+const calendarLocales = {
+    en: enUS,
+    fr,
+    es,
+    de,
+    id: idID,
+    it,
+    ja,
+    ko,
+    nl,
+    pl,
+    pt,
+    zh: zhCN,
+}
 
 export { Calendar, CalendarDayButton, calendarLocales }
