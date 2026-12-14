@@ -5,6 +5,9 @@
         "scheme": "postdot",
         "version": "0.1.0",
         "orientation": "portrait",
+        "experiments": {
+            "typedRoutes": true
+        },
         "userInterfaceStyle": "automatic",
         "newArchEnabled": true,
         "icon": "./assets/icon.png",

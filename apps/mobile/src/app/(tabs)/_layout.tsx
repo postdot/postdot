@@ -53,7 +53,7 @@ function ShellHeader() {
                 </View>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('theme_label')}
+                    accessibilityLabel={t('settings_title')}
                     onPress={() => router.push('/settings')}
                     hitSlop={6}
                     style={{

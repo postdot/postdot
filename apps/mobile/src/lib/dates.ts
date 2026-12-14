@@ -13,6 +13,9 @@ const tags: Record<MobileLocale, string> = {
     de: 'de-DE',
     es: 'es-ES',
     it: 'it-IT',
+    pt: 'pt-BR',
+    nl: 'nl-NL',
+    pl: 'pl-PL',
 }
 
 export function localeTag(locale: MobileLocale): string {

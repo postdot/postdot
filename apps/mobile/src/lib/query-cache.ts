@@ -210,6 +210,10 @@ export class QueryCache {
             if (this.inFlight.get(key) !== record) throw new QueryCanceledError(key)
             this.inFlight.delete(key)
             this.entries.set(key, { value, storedAt: this.clock(), stale: false })
+            // Sibling subscribers of the same key (the tab badge beside the
+            // screen that loaded) repaint from this store. Their revalidate
+            // answers from the now-fresh entry, so notifying cannot loop.
+            this.notify(key)
             return value
         } catch (error) {
             if (this.inFlight.get(key) === record) this.inFlight.delete(key)

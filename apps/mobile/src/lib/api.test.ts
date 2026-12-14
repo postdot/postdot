@@ -32,6 +32,7 @@ import {
     undoManualPublication,
     unwrap,
     validateApiKey,
+    uploadPickedMedia,
     type UploadPolicy,
 } from './api'
 
@@ -602,5 +603,90 @@ describe('publication sheet helpers', () => {
                 'asset-1'
             ).headers
         ).toEqual({ authorization: 'Bearer key-1' })
+    })
+})
+
+describe('uploadPickedMedia', () => {
+    function mediaClient(
+        reserved: unknown[],
+        policy: UploadPolicy = { allowedContentTypes: ['image/*', 'video/*'], maxFileSize: 1024 }
+    ): PostdotClient {
+        const uploads = Object.assign(
+            (_args: unknown) => ({
+                finalize: {
+                    post: async () => ({
+                        data: { media: { asset: { id: 'asset-1' } } },
+                        error: null,
+                        status: 200,
+                    }),
+                },
+            }),
+            {
+                post: async (body: unknown) => {
+                    reserved.push(body)
+                    return { data: { upload: { intentId: 'intent-1' } }, error: null, status: 200 }
+                },
+            }
+        )
+        return {
+            api: {
+                projects: () => ({
+                    media: {
+                        'upload-policy': {
+                            get: async () => ({ data: policy, error: null, status: 200 }),
+                        },
+                        uploads,
+                    },
+                }),
+            },
+        } as unknown as PostdotClient
+    }
+
+    const webFetcher = async (_input: string | URL | Request, init?: RequestInit) => {
+        if (init?.method === 'PUT') return new Response(null, { status: 204 })
+        return new Response(new Blob(['abc'], { type: 'video/mp4' }), { status: 200 })
+    }
+
+    it('reserves, uploads and finalizes a picked video and returns the asset id', async () => {
+        const reserved: unknown[] = []
+        const client = mediaClient(reserved)
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            client,
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/clip.mp4',
+                fileName: 'clip.mp4',
+                mimeType: 'video/mp4',
+                mediaType: 'video',
+                size: 3,
+            },
+            webFetcher
+        )
+        expect(assetId).toBe('asset-1')
+        expect(reserved).toEqual([
+            { originalFilename: 'clip.mp4', contentType: 'video/mp4', expectedSize: 3 },
+        ])
+    })
+
+    it('refuses an oversized file before reserving an upload', async () => {
+        const reserved: unknown[] = []
+        const client = mediaClient(reserved)
+        const failure = await uploadPickedMedia(
+            'https://postdot.example.com',
+            client,
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/big.jpg',
+                fileName: 'big.jpg',
+                mimeType: 'image/jpeg',
+                size: 4096,
+            },
+            webFetcher
+        ).catch((caught: unknown) => caught)
+        expect(failure).toMatchObject({ code: 'file_too_large' })
+        expect(reserved).toEqual([])
     })
 })

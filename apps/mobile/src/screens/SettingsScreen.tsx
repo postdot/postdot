@@ -41,7 +41,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                             fontFamily: fontFor(600),
                             fontSize: 20,
                         }}>
-                        {t('theme_label')}
+                        {t('settings_title')}
                     </Text>
                     <Pressable
                         accessibilityRole="button"
@@ -69,7 +69,17 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                             { value: 'fr', label: 'Français' },
                             { value: 'de', label: 'Deutsch' },
                             { value: 'es', label: 'Español' },
+                        ]}
+                    />
+                    <Segmented<MobileLocale>
+                        label={t('language_label')}
+                        value={locale}
+                        onChange={setLocale}
+                        options={[
                             { value: 'it', label: 'Italiano' },
+                            { value: 'pt', label: 'Português' },
+                            { value: 'nl', label: 'Nederlands' },
+                            { value: 'pl', label: 'Polski' },
                         ]}
                     />
                 </View>

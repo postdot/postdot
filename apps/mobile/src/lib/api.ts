@@ -902,6 +902,7 @@ export interface PickedMediaFile {
     readonly uri: string
     readonly fileName: string
     readonly mimeType?: string | null
+    readonly mediaType?: 'image' | 'video'
     readonly size?: number
 }
 
@@ -963,7 +964,10 @@ interface NativeFileSystem {
 
 async function loadNativeFileSystem(): Promise<NativeFileSystem | null> {
     try {
-        const loaded = (await import('expo-file-system')) as unknown as NativeFileSystem
+        // The legacy upload API lives on the `/legacy` subpath in SDK 54:
+        // the main entry re-exports stubs that throw on use, so importing
+        // `expo-file-system` here would fail every on-device upload.
+        const loaded = (await import('expo-file-system/legacy')) as unknown as NativeFileSystem
         return typeof loaded.uploadAsync === 'function' ? loaded : null
     } catch {
         return null
