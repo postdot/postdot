@@ -65,6 +65,12 @@ const en = {
     queue_attention: 'Needs attention',
     queue_upcoming: 'Upcoming',
     queue_published: 'Published',
+    queue_filter_all: 'All',
+    queue_filter_drafts: 'Drafts',
+    queue_filter_empty_title: 'Nothing here yet',
+    queue_filter_empty_description: 'Publications in this view will appear here.',
+    queue_empty_cta: 'Create publication',
+    queue_manual_due: 'Manual due',
     queue_empty_title: 'Queue is empty',
     queue_empty_description: 'Create a publication to add work here.',
     queue_load_failed: 'The queue could not be loaded.',
@@ -209,6 +215,11 @@ const en = {
     pub_url_invalid: 'Enter a valid published URL, such as https://example.com/post.',
     pub_link_open_failed: 'The published link could not be opened.',
     pub_review_required_note: 'Review this publication before marking it published.',
+    pub_details: 'Details',
+    pub_actions: 'Actions',
+    pub_status: 'Status',
+    pub_delivery_label: 'Delivery',
+    pub_platform_label: 'Platform',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -257,6 +268,12 @@ const fr: Catalog = {
     queue_attention: 'Action requise',
     queue_upcoming: 'À venir',
     queue_published: 'Publiées',
+    queue_filter_all: 'Tous',
+    queue_filter_drafts: 'Brouillons',
+    queue_filter_empty_title: 'Rien ici pour le moment',
+    queue_filter_empty_description: 'Les publications de cette vue apparaîtront ici.',
+    queue_empty_cta: 'Créer une publication',
+    queue_manual_due: 'À publier à la main',
     queue_empty_title: 'La file d’attente est vide',
     queue_empty_description: 'Créez une publication pour y ajouter du travail.',
     queue_load_failed: 'La file d’attente n’a pas pu être chargée.',
@@ -404,6 +421,11 @@ const fr: Catalog = {
     pub_url_invalid: 'Saisissez une URL publiée valide, par exemple https://example.com/post.',
     pub_link_open_failed: 'Le lien publié n’a pas pu être ouvert.',
     pub_review_required_note: 'Relisez cette publication avant de la marquer publiée.',
+    pub_details: 'Détails',
+    pub_actions: 'Actions',
+    pub_status: 'Statut',
+    pub_delivery_label: 'Livraison',
+    pub_platform_label: 'Plateforme',
 }
 
 const de: Catalog = {
@@ -450,6 +472,12 @@ const de: Catalog = {
     queue_attention: 'Handlungsbedarf',
     queue_upcoming: 'Anstehend',
     queue_published: 'Veröffentlicht',
+    queue_filter_all: 'Alle',
+    queue_filter_drafts: 'Entwürfe',
+    queue_filter_empty_title: 'Noch nichts hier',
+    queue_filter_empty_description: 'Veröffentlichungen in dieser Ansicht erscheinen hier.',
+    queue_empty_cta: 'Veröffentlichung erstellen',
+    queue_manual_due: 'Manuell fällig',
     queue_empty_title: 'Warteschlange ist leer',
     queue_empty_description: 'Erstellen Sie eine Veröffentlichung, um hier Einträge hinzuzufügen.',
     queue_load_failed: 'Die Warteschlange konnte nicht geladen werden.',
@@ -603,6 +631,11 @@ const de: Catalog = {
     pub_link_open_failed: 'Der Veröffentlichungs-Link konnte nicht geöffnet werden.',
     pub_review_required_note:
         'Überprüfen Sie diese Veröffentlichung, bevor Sie sie als veröffentlicht markieren.',
+    pub_details: 'Details',
+    pub_actions: 'Aktionen',
+    pub_status: 'Status',
+    pub_delivery_label: 'Zustellung',
+    pub_platform_label: 'Plattform',
 }
 
 const es: Catalog = {
@@ -647,6 +680,12 @@ const es: Catalog = {
     queue_attention: 'Requiere atención',
     queue_upcoming: 'Próximas',
     queue_published: 'Publicadas',
+    queue_filter_all: 'Todas',
+    queue_filter_drafts: 'Borradores',
+    queue_filter_empty_title: 'Nada aquí todavía',
+    queue_filter_empty_description: 'Las publicaciones de esta vista aparecerán aquí.',
+    queue_empty_cta: 'Crear publicación',
+    queue_manual_due: 'Por publicar a mano',
     queue_empty_title: 'La cola está vacía',
     queue_empty_description: 'Crea una publicación para añadir tareas aquí.',
     queue_load_failed: 'No se pudo cargar la cola.',
@@ -794,6 +833,11 @@ const es: Catalog = {
     pub_url_invalid: 'Escribe una URL publicada válida, como https://example.com/post.',
     pub_link_open_failed: 'No se pudo abrir el enlace publicado.',
     pub_review_required_note: 'Revisa esta publicación antes de marcarla como publicada.',
+    pub_details: 'Detalles',
+    pub_actions: 'Acciones',
+    pub_status: 'Estado',
+    pub_delivery_label: 'Entrega',
+    pub_platform_label: 'Plataforma',
 }
 
 const it: Catalog = {
@@ -838,6 +882,12 @@ const it: Catalog = {
     queue_attention: 'Richiede attenzione',
     queue_upcoming: 'In arrivo',
     queue_published: 'Pubblicate',
+    queue_filter_all: 'Tutti',
+    queue_filter_drafts: 'Bozze',
+    queue_filter_empty_title: 'Ancora niente qui',
+    queue_filter_empty_description: 'Le pubblicazioni in questa vista appariranno qui.',
+    queue_empty_cta: 'Crea pubblicazione',
+    queue_manual_due: 'Da pubblicare a mano',
     queue_empty_title: 'La coda è vuota',
     queue_empty_description: 'Crea una pubblicazione per aggiungere lavoro qui.',
     queue_load_failed: 'Non è stato possibile caricare la coda.',
@@ -985,6 +1035,11 @@ const it: Catalog = {
     pub_url_invalid: 'Inserisci un URL pubblicato valido, ad esempio https://example.com/post.',
     pub_link_open_failed: 'Non è stato possibile aprire il link pubblicato.',
     pub_review_required_note: 'Rivedi questa pubblicazione prima di segnarla come pubblicata.',
+    pub_details: 'Dettagli',
+    pub_actions: 'Azioni',
+    pub_status: 'Stato',
+    pub_delivery_label: 'Consegna',
+    pub_platform_label: 'Piattaforma',
 }
 
 const pt: Catalog = {
@@ -1029,6 +1084,12 @@ const pt: Catalog = {
     queue_attention: 'Precisa de atenção',
     queue_upcoming: 'Em breve',
     queue_published: 'Publicadas',
+    queue_filter_all: 'Todas',
+    queue_filter_drafts: 'Rascunhos',
+    queue_filter_empty_title: 'Nada aqui ainda',
+    queue_filter_empty_description: 'As publicações desta vista aparecerão aqui.',
+    queue_empty_cta: 'Criar publicação',
+    queue_manual_due: 'Por publicar à mão',
     queue_empty_title: 'A fila está vazia',
     queue_empty_description: 'Crie uma publicação para adicionar itens aqui.',
     queue_load_failed: 'Não foi possível carregar a fila.',
@@ -1176,6 +1237,11 @@ const pt: Catalog = {
     pub_url_invalid: 'Digite uma URL publicada válida, como https://example.com/post.',
     pub_link_open_failed: 'Não foi possível abrir o link publicado.',
     pub_review_required_note: 'Revise esta publicação antes de marcá-la como publicada.',
+    pub_details: 'Detalhes',
+    pub_actions: 'Ações',
+    pub_status: 'Estado',
+    pub_delivery_label: 'Entrega',
+    pub_platform_label: 'Plataforma',
 }
 
 const nl: Catalog = {
@@ -1220,6 +1286,12 @@ const nl: Catalog = {
     queue_attention: 'Aandacht nodig',
     queue_upcoming: 'Komend',
     queue_published: 'Gepubliceerd',
+    queue_filter_all: 'Alles',
+    queue_filter_drafts: 'Concepten',
+    queue_filter_empty_title: 'Nog niets hier',
+    queue_filter_empty_description: 'Publicaties in deze weergave verschijnen hier.',
+    queue_empty_cta: 'Publicatie maken',
+    queue_manual_due: 'Handmatig te plaatsen',
     queue_empty_title: 'De wachtrij is leeg',
     queue_empty_description: 'Maak een publicatie om hier werk toe te voegen.',
     queue_load_failed: 'De wachtrij kon niet worden geladen.',
@@ -1367,6 +1439,11 @@ const nl: Catalog = {
     pub_link_open_failed: 'De gepubliceerde link kon niet worden geopend.',
     pub_review_required_note:
         'Beoordeel deze publicatie voordat je haar als gepubliceerd markeert.',
+    pub_details: 'Details',
+    pub_actions: 'Acties',
+    pub_status: 'Status',
+    pub_delivery_label: 'Bezorging',
+    pub_platform_label: 'Platform',
 }
 
 const pl: Catalog = {
@@ -1411,6 +1488,12 @@ const pl: Catalog = {
     queue_attention: 'Potrzebuje uwagi',
     queue_upcoming: 'Nadchodzące',
     queue_published: 'Opublikowane',
+    queue_filter_all: 'Wszystkie',
+    queue_filter_drafts: 'Szkice',
+    queue_filter_empty_title: 'Tu jeszcze nic nie ma',
+    queue_filter_empty_description: 'Publikacje w tym widoku pojawią się tutaj.',
+    queue_empty_cta: 'Utwórz publikację',
+    queue_manual_due: 'Do publikacji ręcznej',
     queue_empty_title: 'Kolejka jest pusta',
     queue_empty_description: 'Utwórz publikację, aby dodać tu pracę.',
     queue_load_failed: 'Nie udało się załadować kolejki.',
@@ -1558,6 +1641,11 @@ const pl: Catalog = {
         'Wpisz prawidłowy opublikowany adres URL, na przykład https://example.com/post.',
     pub_link_open_failed: 'Nie udało się otworzyć opublikowanego linku.',
     pub_review_required_note: 'Zrecenzuj tę publikację, zanim oznaczysz ją jako opublikowaną.',
+    pub_details: 'Szczegóły',
+    pub_actions: 'Działania',
+    pub_status: 'Status',
+    pub_delivery_label: 'Dostawa',
+    pub_platform_label: 'Platforma',
 }
 
 /* cspell:enable */

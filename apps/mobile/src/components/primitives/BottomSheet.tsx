@@ -27,11 +27,18 @@ export function BottomSheet({
     visible,
     onClose,
     title,
+    canDismiss,
     children,
 }: {
     readonly visible: boolean
     readonly onClose: () => void
     readonly title?: string
+    /**
+     * Optional guard for work in flight: while it returns false, drag,
+     * backdrop tap and hardware back spring the sheet back instead of
+     * dismissing it.
+     */
+    readonly canDismiss?: () => boolean
     readonly children: ReactNode
 }) {
     const { t, theme } = useApp()
@@ -72,7 +79,16 @@ export function BottomSheet({
         transform: [{ translateY: translateY.get() }],
     }))
 
+    function settleBack() {
+        translateY.set(withSpring(0, sheetSpring))
+        backdropOpacity.set(withTiming(0.45, { duration: 180 }))
+    }
+
     function dismiss() {
+        if (canDismiss !== undefined && !canDismiss()) {
+            settleBack()
+            return
+        }
         if (reducedMotion) {
             onClose()
             return
@@ -83,6 +99,10 @@ export function BottomSheet({
     }
 
     function finishDismiss() {
+        if (canDismiss !== undefined && !canDismiss()) {
+            settleBack()
+            return
+        }
         closeTimer.current = setTimeout(onClose, 240)
     }
 
