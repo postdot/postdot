@@ -121,9 +121,6 @@ const en = {
     approval_action_failed: 'The action could not be completed. Try again.',
     approval_missing_capability:
         'Your API key cannot approve publications. Create a key with approve access, then sign in again.',
-    approval_request_changes: 'Request changes',
-    approval_changes_done: 'Changes requested.',
-    approval_changes_note_hint: 'Sent to the requester with your feedback.',
     approvals_caught_up_title: 'All caught up',
     approvals_caught_up_description: 'Nothing is waiting for review right now.',
     approval_view_publication: 'View publication',
@@ -335,9 +332,6 @@ const fr: Catalog = {
     approval_action_failed: 'L’action n’a pas pu être terminée. Réessayez.',
     approval_missing_capability:
         'Votre clé API ne peut pas approuver les publications. Créez une clé avec l’accès d’approbation, puis reconnectez-vous.',
-    approval_request_changes: 'Demander des modifications',
-    approval_changes_done: 'Modifications demandées.',
-    approval_changes_note_hint: 'Envoyée au demandeur avec votre retour.',
     approvals_caught_up_title: 'Tout est à jour',
     approvals_caught_up_description: 'Rien n’attend de relecture pour le moment.',
     approval_view_publication: 'Voir la publication',
@@ -551,10 +545,6 @@ const de: Catalog = {
         'Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.',
     approval_missing_capability:
         'Ihr API-Schlüssel kann Veröffentlichungen nicht freigeben. Erstellen Sie einen Schlüssel mit der Freigabeberechtigung und melden Sie sich erneut an.',
-    approval_request_changes: 'Änderungen anfordern',
-    approval_changes_done: 'Änderungen angefordert.',
-    approval_changes_note_hint:
-        'Wird mit Ihrer Rückmeldung an die antragstellende Person gesendet.',
     approvals_caught_up_title: 'Alles erledigt',
     approvals_caught_up_description: 'Im Moment wartet nichts auf eine Prüfung.',
     approval_view_publication: 'Veröffentlichung ansehen',
@@ -770,9 +760,6 @@ const es: Catalog = {
     approval_action_failed: 'No se pudo completar la acción. Inténtalo de nuevo.',
     approval_missing_capability:
         'Tu clave de API no puede aprobar publicaciones. Crea una clave con el acceso de aprobación y vuelve a iniciar sesión.',
-    approval_request_changes: 'Solicitar cambios',
-    approval_changes_done: 'Cambios solicitados.',
-    approval_changes_note_hint: 'Se envía a quien lo solicitó con tus comentarios.',
     approvals_caught_up_title: 'Todo al día',
     approvals_caught_up_description: 'Nada está esperando revisión ahora mismo.',
     approval_view_publication: 'Ver publicación',
@@ -983,9 +970,6 @@ const it: Catalog = {
     approval_action_failed: 'Non è stato possibile completare l’azione. Riprova.',
     approval_missing_capability:
         'La tua chiave API non può approvare le pubblicazioni. Crea una chiave con l’accesso di approvazione e accedi di nuovo.',
-    approval_request_changes: 'Richiedi modifiche',
-    approval_changes_done: 'Modifiche richieste.',
-    approval_changes_note_hint: 'Inviata a chi ha richiesto, con il tuo riscontro.',
     approvals_caught_up_title: 'Tutto aggiornato',
     approvals_caught_up_description: 'Al momento nulla è in attesa di revisione.',
     approval_view_publication: 'Vedi pubblicazione',
@@ -1196,9 +1180,6 @@ const pt: Catalog = {
     approval_action_failed: 'Não foi possível concluir a ação. Tente de novo.',
     approval_missing_capability:
         'Sua chave de API não pode aprovar publicações. Crie uma chave com acesso de aprovação e entre de novo.',
-    approval_request_changes: 'Solicitar alterações',
-    approval_changes_done: 'Alterações solicitadas.',
-    approval_changes_note_hint: 'Enviada a quem solicitou com o seu feedback.',
     approvals_caught_up_title: 'Tudo em dia',
     approvals_caught_up_description: 'Nada está aguardando revisão agora.',
     approval_view_publication: 'Ver publicação',
@@ -1409,9 +1390,6 @@ const nl: Catalog = {
     approval_action_failed: 'De actie kon niet worden voltooid. Probeer het opnieuw.',
     approval_missing_capability:
         'Je API-sleutel kan publicaties niet goedkeuren. Maak een sleutel met goedkeuringsrecht en log opnieuw in.',
-    approval_request_changes: 'Wijzigingen aanvragen',
-    approval_changes_done: 'Wijzigingen aangevraagd.',
-    approval_changes_note_hint: 'Wordt met je feedback naar de aanvrager gestuurd.',
     approvals_caught_up_title: 'Alles bijgewerkt',
     approvals_caught_up_description: 'Er wacht momenteel niets op beoordeling.',
     approval_view_publication: 'Publicatie bekijken',
@@ -1622,9 +1600,6 @@ const pl: Catalog = {
     approval_action_failed: 'Nie udało się ukończyć akcji. Spróbuj ponownie.',
     approval_missing_capability:
         'Twój klucz API nie może zatwierdzać publikacji. Utwórz klucz z dostępem do zatwierdzania i zaloguj się ponownie.',
-    approval_request_changes: 'Poproś o zmiany',
-    approval_changes_done: 'Poproszono o zmiany.',
-    approval_changes_note_hint: 'Wysyłana do osoby wnioskującej razem z Twoją uwagą.',
     approvals_caught_up_title: 'Wszystko aktualne',
     approvals_caught_up_description: 'Obecnie nic nie czeka na przegląd.',
     approval_view_publication: 'Zobacz publikację',

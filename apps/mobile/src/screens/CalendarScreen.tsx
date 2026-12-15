@@ -430,12 +430,13 @@ export function CalendarScreen() {
                             const isSelected = cell.key === selectedKey
                             const isToday = cell.key === todayKey
                             const count = dots.get(cell.key) ?? 0
+                            const trueCount = byDay.get(cell.key)?.length ?? 0
                             if (viewMode === 'week') {
                                 return (
                                     <Pressable
                                         key={cell.key}
                                         accessibilityRole="button"
-                                        accessibilityLabel={dayAccessibilityLabel(cell, count)}
+                                        accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
                                         accessibilityState={{ selected: isSelected }}
                                         onPress={() => pickDay(cell.key)}
                                         style={{
@@ -469,7 +470,7 @@ export function CalendarScreen() {
                                 <Pressable
                                     key={cell.key}
                                     accessibilityRole="button"
-                                    accessibilityLabel={dayAccessibilityLabel(cell, count)}
+                                    accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
                                     accessibilityState={{ selected: isSelected }}
                                     onPress={() => pickDay(cell.key)}
                                     style={{
@@ -546,6 +547,7 @@ export function CalendarScreen() {
         selectedItems.length,
         unscheduled.length,
         items,
+        byDay,
     ])
 
     return (

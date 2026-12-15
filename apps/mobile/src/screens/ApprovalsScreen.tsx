@@ -162,6 +162,7 @@ export function ApprovalsScreen() {
     const renderRow = useCallback(
         ({ item: row }: LegendListRenderItemProps<ApprovalRow>) => (
             <ApprovalCard
+                key={row.request.id}
                 request={row.request}
                 publication={row.publication}
                 onDecided={onDecided}
@@ -231,7 +232,6 @@ export function ApprovalsScreen() {
                     getItemType={(row: ApprovalRow) =>
                         hasApprovalThumbnail(row.publication) ? 'media' : 'text'
                     }
-                    recycleItems
                     estimatedItemSize={210}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
@@ -256,10 +256,7 @@ export function ApprovalsScreen() {
                     key={inspectItem.id}
                     item={inspectItem}
                     onClose={() => setInspecting(null)}
-                    onChanged={async () => {
-                        onDecided()
-                        return true
-                    }}
+                    onChanged={async () => await revalidatePublications()}
                 />
             ) : null}
         </Screen>
@@ -394,7 +391,7 @@ function ApprovalCard({
         setMessage(null)
         try {
             await rejectRequest(client, projectId, request.publicationId, note)
-            setMessage(t('approval_changes_done'))
+            setMessage(t('approval_done_rejected'))
             setCivil(null)
             setScheduleError(null)
             setRejectOpen(false)
@@ -462,7 +459,11 @@ function ApprovalCard({
 
     const channelName = publication?.channelName ?? t('approval_requests_title')
     const headline = title ?? excerpt ?? t('approval_requests_title')
-    const inspectLabelParts = [channelName, headline, t('approval_view_publication')]
+    const inspectLabelParts = [
+        channelName,
+        headline,
+        ...(publication !== undefined ? [t('approval_view_publication')] : []),
+    ]
     if (publication !== undefined && title !== null && excerpt !== null) {
         inspectLabelParts.splice(1, 0, excerpt)
     }
@@ -643,7 +644,7 @@ function ApprovalCard({
                         onPress={() => void scheduleWithNewTime()}
                     />
                     <ActionButton
-                        label={t('approval_request_changes')}
+                        label={t('approval_requests_reject')}
                         variant="secondary"
                         disabled={busy}
                         onPress={openReject}
@@ -670,7 +671,7 @@ function ApprovalCard({
                             onPress={() => void decide('approve')}
                         />
                         <ActionButton
-                            label={t('approval_request_changes')}
+                            label={t('approval_requests_reject')}
                             variant="secondary"
                             disabled={busy}
                             style={{ flex: 1 }}
@@ -698,13 +699,13 @@ function ApprovalCard({
             <BottomSheet
                 visible={rejectOpen}
                 onClose={closeReject}
-                title={t('approval_request_changes')}
+                title={t('approval_reject_confirm')}
                 canDismiss={() => !busy}>
                 <TextField
                     label={t('approval_note_label')}
                     value={note}
                     onChangeText={setNote}
-                    hint={t('approval_changes_note_hint')}
+                    hint={t('approval_note_hint')}
                     editable={!busy}
                 />
                 {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
@@ -712,7 +713,7 @@ function ApprovalCard({
                     <ErrorBanner message={t('approval_missing_capability')} />
                 ) : null}
                 <ActionButton
-                    label={t('approval_request_changes')}
+                    label={t('approval_requests_reject')}
                     variant="destructive"
                     loading={busy}
                     disabled={busy}
