@@ -16,6 +16,12 @@ export const nostrProvider = {
     },
     profileLabel: () => m.channel_nostr_profile(),
     editor: 'plain',
+    /**
+     * The profile carries the 4,000 character limit. Declaring it here too makes
+     * the composer count UTF-16 units, the unit the publisher measures before it
+     * refuses a note, so a note the counter accepts is a note that can publish.
+     */
+    textLimit: () => 4_000,
     loadConnection: () => import('./connection'),
     accountLabel: connection =>
         m.publisher_account({
