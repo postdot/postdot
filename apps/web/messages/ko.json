@@ -2191,6 +2191,7 @@
     "account_photo_choose": "PNG, JPEG, WebP 사진을 선택하세요.",
     "account_photo_removed": "사진을 제거했습니다",
     "account_photo_format": "PNG, JPEG, WebP 이미지를 선택하세요. 최대 5 MB, 1,600만 픽셀까지 가능합니다.",
+    "account_photo_metadata": "사진의 위치 데이터를 삭제할 수 없습니다.",
     "account_security": "보안",
     "account_change_password": "비밀번호 변경",
     "account_current_password": "현재 비밀번호",

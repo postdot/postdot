@@ -2191,6 +2191,7 @@
     "account_photo_choose": "Scegli una foto PNG, JPEG o WebP.",
     "account_photo_removed": "Foto rimossa",
     "account_photo_format": "Scegli un’immagine PNG, JPEG o WebP, fino a 5 MB e 16 milioni di pixel.",
+    "account_photo_metadata": "Impossibile rimuovere i dati di posizione della foto.",
     "account_security": "Sicurezza",
     "account_change_password": "Cambia password",
     "account_current_password": "Password attuale",

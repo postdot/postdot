@@ -2291,6 +2291,7 @@
     "account_photo_choose": "Выберите фото PNG, JPEG или WebP.",
     "account_photo_removed": "Фото удалено",
     "account_photo_format": "Выберите изображение PNG, JPEG или WebP до 5 МБ и 16 миллионов пикселей.",
+    "account_photo_metadata": "Не удалось удалить данные о местоположении фотографии.",
     "account_security": "Безопасность",
     "account_change_password": "Изменить пароль",
     "account_current_password": "Текущий пароль",

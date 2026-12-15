@@ -2191,6 +2191,7 @@
     "account_photo_choose": "Chọn ảnh PNG, JPEG hoặc WebP.",
     "account_photo_removed": "Đã gỡ ảnh",
     "account_photo_format": "Chọn ảnh PNG, JPEG hoặc WebP, tối đa 5 MB và 16 triệu pixel.",
+    "account_photo_metadata": "Không thể xóa dữ liệu vị trí của ảnh.",
     "account_security": "Bảo mật",
     "account_change_password": "Đổi mật khẩu",
     "account_current_password": "Mật khẩu hiện tại",

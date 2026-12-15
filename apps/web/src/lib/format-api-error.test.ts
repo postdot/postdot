@@ -20,6 +20,14 @@ test('shows the server explanation for a code Studio has no sentence for', () =>
     )
 })
 
+test('reads an avatar metadata refusal in words, not the server sentence', () => {
+    expect(
+        formatApiError(
+            new ApiError(400, 'avatar_metadata', 'Image location data could not be removed')
+        )
+    ).toBe(m.account_photo_metadata())
+})
+
 test('webhook address failures read as plain words, never a raw code', () => {
     expect(
         formatApiError(

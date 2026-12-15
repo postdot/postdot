@@ -2599,6 +2599,8 @@ function apiErrorMessage(code: string): string | null {
             return m.post_delete_refused_published()
         case 'account_changed':
             return m.api_account_changed()
+        case 'avatar_metadata':
+            return m.account_photo_metadata()
         case 'provider_unavailable':
             return m.api_provider_unavailable()
         case 'media_capacity_exhausted':

@@ -2191,6 +2191,7 @@
     "account_photo_choose": "اختر صورة PNG أو JPEG أو WebP.",
     "account_photo_removed": "أُزيلت الصورة",
     "account_photo_format": "اختر صورة PNG أو JPEG أو WebP، بحد أقصى 5 MB و16 مليون بكسل.",
+    "account_photo_metadata": "تعذّر إزالة بيانات موقع الصورة.",
     "account_security": "الأمان",
     "account_change_password": "تغيير كلمة المرور",
     "account_current_password": "كلمة المرور الحالية",

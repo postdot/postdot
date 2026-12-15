@@ -2191,6 +2191,7 @@
     "account_photo_choose": "Pilih foto PNG, JPEG, atau WebP.",
     "account_photo_removed": "Foto dihapus",
     "account_photo_format": "Pilih gambar PNG, JPEG, atau WebP, maksimal 5 MB dan 16 juta piksel.",
+    "account_photo_metadata": "Data lokasi foto tidak dapat dihapus.",
     "account_security": "Keamanan",
     "account_change_password": "Ubah kata sandi",
     "account_current_password": "Kata sandi saat ini",

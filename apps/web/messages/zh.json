@@ -2191,6 +2191,7 @@
     "account_photo_choose": "请选择 PNG、JPEG 或 WebP 格式的照片。",
     "account_photo_removed": "照片已移除",
     "account_photo_format": "请选择 PNG、JPEG 或 WebP 图片，最大 5 MB、1600 万像素。",
+    "account_photo_metadata": "无法删除照片的位置数据。",
     "account_security": "安全",
     "account_change_password": "更改密码",
     "account_current_password": "当前密码",
